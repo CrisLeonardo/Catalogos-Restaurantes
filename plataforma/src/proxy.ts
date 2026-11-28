@@ -900,6 +900,7 @@ function buildCsp(nonce: string): string {
   // Origen de Supabase: API REST, Realtime (wss) y Storage (imágenes).
   // Se lee del entorno porque cada despliegue tiene el suyo; si faltara,
   // se cae a un comodín de subdominio en vez de dejar la app sin datos.
+  const hubTls = (process.env.LEOGIN_HUB_DOMAIN ?? '').trim().toLowerCase().replace(/[^a-z0-9.-]/g, '') || null;
   let supabaseHttp = 'https://*.supabase.co';
   let supabaseWs = 'wss://*.supabase.co';
   try {
@@ -946,9 +947,13 @@ function buildCsp(nonce: string): string {
 
     "font-src 'self' data: https://fonts.gstatic.com",
 
-    // localhost: el Agente de impresión Leogin, que corre en la máquina
-    // del restaurante y se habla por http/ws local.
-    `connect-src 'self' ${supabaseHttp} ${supabaseWs} http://localhost:* ws://localhost:* https://localhost:* wss://localhost:*${analytics ? ` ${analytics.origen}` : ''}`,
+    // localhost: el Agente/hub de Leogin en la MISMA PC del restaurante
+    // (hub-fallback cae a http://localhost:<puerto> si la PC no tiene IP de
+    // red). Es a propósito, no un resto de desarrollo (auditoría 28-nov,
+    // SEC-01): se queda solo http/ws, que es lo que el agente habla.
+    // *.LEOGIN_HUB_DOMAIN: el hub con TLS (patrón Plex) al que el checkout y
+    // el mesero llaman cuando se va el internet; sin él, la CSP lo bloqueaba.
+    `connect-src 'self' ${supabaseHttp} ${supabaseWs} http://localhost:* ws://localhost:*${hubTls ? ` https://*.${hubTls}` : ''}${analytics ? ` ${analytics.origen}` : ''}`,
 
     "worker-src 'self' blob:",
     "frame-src 'self'",
