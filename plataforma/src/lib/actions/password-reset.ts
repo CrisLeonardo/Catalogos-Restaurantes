@@ -18,8 +18,7 @@
 import { cookies, headers } from 'next/headers';
 import { createClient } from '@/lib/supabase/server';
 import { rateLimit, clientIp } from '@/lib/rate-limit';
-import { emailEnabled } from '@/lib/email';
-import { sendRecoveryEmail } from '@/lib/auth/recovery-email';
+import { sendRecoveryEmail, recuperacionAutomatica } from '@/lib/auth/recovery-email';
 import { resolveStaffDestination } from '@/lib/auth/destination';
 import { readResetPass, RESET_COOKIE, resetCookieOptions } from '@/lib/auth/reset-session';
 import { writeSessionActivity } from '@/lib/auth/session-activity';
@@ -79,7 +78,7 @@ export async function requestPasswordReset(
   // mandar ahí un enlace es un correo al vacío.
   if (email.endsWith(STAFF_EMAIL_DOMAIN)) return NEUTRAL;
 
-  if (!emailEnabled()) {
+  if (!recuperacionAutomatica()) {
     return {
       error:
         'Todavía no podemos enviar correos. Escríbenos por WhatsApp y te ayudamos a entrar.',

@@ -1,0 +1,10 @@
+<!-- Plantilla «Reset password» de Supabase Auth (auditoría 28-nov, P0-03).
+     En producción se pega en Authentication › Email Templates › Reset password
+     solo si se usa AUTH_RECOVERY_VIA_SUPABASE=1 en vez de Resend. El enlace
+     DEBE ser {{ .RedirectTo }}?token={{ .TokenHash }}: /admin/auth/recuperar
+     canjea ese token y emite el pase de un solo uso. -->
+<h2>Recupera tu contraseña</h2>
+<p>Recibimos una solicitud para cambiar la contraseña con la que entras a tu panel de Leogin.</p>
+<p><a href="{{ .RedirectTo }}?token={{ .TokenHash }}">Crear una contraseña nueva</a></p>
+<p>El enlace funciona una sola vez y caduca en una hora.</p>
+<p>Si no fuiste tú, ignora este correo: tu contraseña sigue siendo la misma.</p>

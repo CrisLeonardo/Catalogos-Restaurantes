@@ -1,5 +1,5 @@
 import { headers } from 'next/headers';
-import { emailEnabled } from '@/lib/email';
+import { recuperacionAutomatica } from '@/lib/auth/recovery-email';
 import RecuperarClient from './recuperar-client';
 
 export const metadata = {
@@ -36,7 +36,7 @@ export default async function RecuperarPage({
     <main style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', padding: 24 }}>
       <RecuperarClient
         expirado={estado === 'vencido'}
-        porCorreo={emailEnabled()}
+        porCorreo={recuperacionAutomatica()}
         slug={slug}
       />
     </main>
