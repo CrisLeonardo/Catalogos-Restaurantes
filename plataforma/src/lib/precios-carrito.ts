@@ -18,14 +18,16 @@ export interface PrecioCambiado { indice: number; nombre: string; antes: number;
 /** Diferencias de centavo o más entre lo que vio y lo que vale ahora. */
 export function preciosCambiados(
   vistos: { name: string; price: number }[],
-  vigentes: { price: number }[],
+  vigentes: { price: number; name?: string }[],
 ): PrecioCambiado[] {
   const cambios: PrecioCambiado[] = [];
   vistos.forEach((v, i) => {
     const ahora = vigentes[i]?.price;
     if (ahora == null) return;
     if (Math.abs(Math.round(ahora * 100) - Math.round(v.price * 100)) >= 1) {
-      cambios.push({ indice: i, nombre: v.name, antes: v.price, ahora });
+      /* El nombre es el de la carta, no el que trajo el carrito (auditoría
+         28-nov, CHK-05): el carrito es del navegador y se puede alterar. */
+      cambios.push({ indice: i, nombre: vigentes[i]?.name || v.name, antes: v.price, ahora });
     }
   });
   return cambios;

@@ -215,6 +215,37 @@ const REGLA_TELEFONO = {
   msg: { message: 'El teléfono es requerido', path: ['customer', 'phone'] as const },
 };
 
+/**
+ * El primer problema de un pedido, dicho en español (auditoría 28-nov, CHK-04).
+ *
+ * Los campos sin mensaje propio devolvían el texto de Zod en inglés
+ * («Too small: expected number to be >0») y el checkout lo enseñaba tal
+ * cual. Aquí: si el mensaje es nuestro (español), se respeta; si es el de
+ * Zod, se traduce según el campo; y nunca sale el texto técnico.
+ */
+export function mensajeDeValidacion(issues: readonly { message?: string; path?: readonly PropertyKey[] }[]): string {
+  const first = issues[0];
+  if (!first) return 'Revisa los datos de tu pedido e inténtalo de nuevo.';
+  const msg = first.message ?? '';
+  const esDeZod = !msg || /^(too small|too big|invalid|expected|required|unrecognized|string must|number must|array must)/i.test(msg);
+  if (!esDeZod) return msg;
+  const campo = String([...(first.path ?? [])].reverse().find((k) => typeof k === 'string') ?? '');
+  switch (campo) {
+    case 'quantity': return 'La cantidad de cada platillo debe ser al menos 1.';
+    case 'price': return 'Un precio de tu carrito no es válido. Vuelve a agregar el platillo.';
+    case 'deliveryFee': return 'El costo de envío no es válido.';
+    case 'cashAmount': return 'El monto en efectivo no es válido.';
+    case 'note': return 'La nota de un platillo es muy larga (máximo 140 letras).';
+    case 'notes': return 'La nota del pedido es muy larga.';
+    case 'name': return 'Revisa tu nombre.';
+    case 'phone': return 'Escribe un teléfono de 8 dígitos.';
+    case 'address': return 'Escribe tu dirección.';
+    case 'items': return 'Revisa los platillos de tu carrito.';
+    case 'couponCode': return 'Ese cupón no es válido.';
+    default: return 'Revisa los datos de tu pedido e inténtalo de nuevo.';
+  }
+}
+
 export const createOrderSchema = createOrderBase
   .refine((data) => data.items.length + data.rewardLines.length >= 1, {
     message: 'El carrito está vacío',

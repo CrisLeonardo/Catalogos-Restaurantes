@@ -8,7 +8,7 @@ import { canActOnGroupBranch } from '@/lib/db/admin';
 import { revalidarSalon } from '@/lib/salon-cache';
 import { after } from 'next/server';
 import { headers } from 'next/headers';
-import { createOrderSchema, waiterOrderSchema, type CreateOrderInput } from '@/lib/schemas';
+import { createOrderSchema, waiterOrderSchema, mensajeDeValidacion, type CreateOrderInput } from '@/lib/schemas';
 import { rateLimit, clientIp } from '@/lib/rate-limit';
 import { cubosDelPedido } from '@/lib/limite-pedidos';
 import { sendPushToRestaurant } from '@/lib/push';
@@ -291,10 +291,7 @@ export async function createOrder(
   rawInput: unknown,
 ): Promise<CreateOrderResult> {
   const parsed = createOrderSchema.safeParse(rawInput);
-  if (!parsed.success) {
-    const first = parsed.error.issues[0];
-    return { error: first?.message ?? 'Datos del pedido inválidos.' };
-  }
+  if (!parsed.success) return { error: mensajeDeValidacion(parsed.error.issues) };
 
   const { restaurantId, items, customer, paymentMethod, cashAmount, tipAccepted, clientId } = parsed.data;
   /* Pedido de prueba del dueño (ficha 2.2): solo con un pase firmado por
@@ -796,10 +793,7 @@ export async function createWaiterOrder(rawInput: unknown): Promise<WaiterOrderR
      El camino del cliente sigue parseando `createOrderSchema`, que ni
      siquiera conoce ese campo. */
   const parsed = waiterOrderSchema.safeParse(rawInput);
-  if (!parsed.success) {
-    const first = parsed.error.issues[0];
-    return { error: first?.message ?? 'Datos del pedido inválidos.' };
-  }
+  if (!parsed.success) return { error: mensajeDeValidacion(parsed.error.issues) };
 
   const { restaurantId, items, customer, tipAccepted, clientId, openItems } = parsed.data;
 

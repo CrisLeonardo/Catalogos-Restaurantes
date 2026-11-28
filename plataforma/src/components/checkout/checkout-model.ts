@@ -86,6 +86,15 @@ export interface WhatsAppForm {
 }
 
 /** El pedido escrito para WhatsApp, o null si no aplica (sin número o en el local). */
+/** Montos a un toque para pagar en efectivo (CHK-03): el exacto y los dos
+    billetes redondos que lo cubren («Exacto · Q50 · Q100»). */
+export function billetesRapidos(total: number): number[] {
+  const exacto = Math.round(total * 100) / 100;
+  if (!(exacto > 0)) return [];
+  const redondos = [20, 50, 100, 200, 500, 1000].filter((b) => b > exacto).slice(0, 2);
+  return [exacto, ...redondos];
+}
+
 /** «¿Dudas?»: un saludo con el número del pedido, no el pedido entero. */
 export function buildWhatsAppDudasUrl(whatsappNumber: string | null, orderNumber: string): string | null {
   const clean = (whatsappNumber ?? '').replace(/\D/g, '');

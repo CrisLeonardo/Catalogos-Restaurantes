@@ -13,6 +13,7 @@ import { createOrder, type CreateOrderResult } from '@/lib/actions/orders';
 import { getMyCheckoutProfile } from '@/lib/actions/loyalty';
 import { addLocalOrder, getLocalProfile, saveLocalProfile } from '@/lib/customer-local';
 import { getQueuedOrders, pedidoParaRetomar, removeQueuedOrder, saveQueuedOrder, type MotivoNoGuardado } from '@/lib/order-queue';
+import { leerBorrador, guardarBorrador, borrarBorrador } from '@/lib/checkout-borrador';
 import { tryHubOrder, warmUpHub } from '@/lib/hub-fallback';
 import { problemaDeTelefono } from '@/lib/schemas';
 import { getScannedTable, clearScannedTable, watchScannedTable } from '@/lib/table-session';
@@ -21,7 +22,7 @@ import { guardarUltimoPedido } from '@/lib/menu/lo-de-siempre';
 import { contarPaso } from '@/lib/menu/embudo';
 import { useStableLinkPrefix } from '@/lib/tenant-client';
 import {
-  NO_ZONE, haversineKm, buildWhatsAppUrl, buildWhatsAppDudasUrl, noSeEnvio,
+  NO_ZONE, haversineKm, buildWhatsAppUrl, buildWhatsAppDudasUrl, billetesRapidos, noSeEnvio,
   type OrderType, type PendingSnapshot, type CheckoutDone,
 } from '@/components/checkout/checkout-model';
 import OrderSummary, { type AppliedCoupon } from '@/components/checkout/order-summary';
@@ -254,12 +255,30 @@ export default function CheckoutForm({
         if (p.lat != null && p.lng != null) { setDeliveryLat(p.lat); setDeliveryLng(p.lng); }
         setWelcomeBack(true);
       } finally {
+        /* Lo que estaba escribiendo antes de recargar gana sobre el perfil
+           guardado (auditoría 28-nov, CHK-02). */
+        const b = !cancelled && !formularioRetomadoRef.current ? leerBorrador(restaurantId) : null;
+        if (b) {
+          if (b.name) setName(b.name);
+          if (b.phone) setPhone(b.phone);
+          if (b.address) setAddress(b.address);
+          if (b.notes) setNotes(b.notes);
+          if (b.zone && deliveryZones.some((z) => z.nombre === b.zone)) setZone(b.zone);
+        }
         if (!cancelled) setProfileChecked(true);
       }
     })();
     return () => { cancelled = true; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [restaurantId]);
+
+  /* El borrador se guarda mientras se escribe (y no antes de leer el que
+     había, o lo pisaría vacío). */
+  useEffect(() => {
+    if (!profileChecked || isKioskMode()) return;
+    const t = setTimeout(() => guardarBorrador(restaurantId, { name, phone, address, notes, zone }), 400);
+    return () => clearTimeout(t);
+  }, [profileChecked, restaurantId, name, phone, address, notes, zone]);
 
   useEffect(() => {
     if (!config.orderTypes.includes('dine_in')) return;
@@ -421,6 +440,7 @@ export default function CheckoutForm({
     });
 
     if (clientIdRef.current) removeQueuedOrder(restaurantId, clientIdRef.current);
+    borrarBorrador(restaurantId);
     clientIdRef.current = null;
     pendingPayloadRef.current = null;
     pendingSnapshotRef.current = null;
@@ -610,7 +630,19 @@ export default function CheckoutForm({
     // (evita pedidos duplicados aunque el botón quede visible).
     if (isPending) return;
     setError('');
-    if (!valid) { setTried(true); return; }
+    if (!valid) {
+      setTried(true);
+      /* En el teléfono los errores quedaban arriba, fuera de la pantalla, y
+         parecía que el botón no hacía nada (auditoría 28-nov, CHK-01). */
+      const form = e.currentTarget as HTMLFormElement;
+      requestAnimationFrame(() => {
+        const campo = form.querySelector<HTMLElement>('[aria-invalid="true"], [data-campo-error]');
+        if (!campo) return;
+        campo.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        if (campo.matches('input, select, textarea, button')) campo.focus({ preventScroll: true });
+      });
+      return;
+    }
 
     const itemsSnapshot = items.map((i) => ({
       name: i.rewardId ? `🎁 ${i.name}` : i.name,
@@ -851,7 +883,7 @@ export default function CheckoutForm({
               </div>
             )}
             {tried && errs.table && (
-              <p style={{ fontSize: 'var(--m-fs-xs)', color: 'var(--c-danger, #ff6b6b)', marginTop: 7 }}>{errs.table}</p>
+              <p data-campo-error role="alert" style={{ fontSize: 'var(--m-fs-xs)', color: 'var(--c-danger, #ff6b6b)', marginTop: 7 }}>{errs.table}</p>
             )}
           </div>
         )}
@@ -931,7 +963,7 @@ export default function CheckoutForm({
               })}
             </div>
             {tried && errs.zone && !outOfZone && (
-              <p style={{ fontSize: 'var(--m-fs-xs)', color: 'var(--c-danger, #ff6b6b)', marginTop: 6 }}>{errs.zone}</p>
+              <p data-campo-error role="alert" style={{ fontSize: 'var(--m-fs-xs)', color: 'var(--c-danger, #ff6b6b)', marginTop: 6 }}>{errs.zone}</p>
             )}
             {outOfZone && (
               <div style={{ marginTop: 10, padding: '12px 14px', borderRadius: 'var(--radius-lg)', background: 'var(--c-warn-bg)', border: '1px solid var(--c-warn-line)', fontSize: 'var(--m-fs-sm)', color: 'var(--u-text-2)', lineHeight: 1.5, display: 'flex', gap: 9, alignItems: 'flex-start' }}>
@@ -1010,7 +1042,7 @@ export default function CheckoutForm({
               </div>
             )}
             {tried && errs.geo && (
-              <p style={{ fontSize: 'var(--m-fs-xs)', color: 'var(--c-danger, #ff6b6b)', marginTop: 6 }}>{errs.geo}</p>
+              <p data-campo-error role="alert" style={{ fontSize: 'var(--m-fs-xs)', color: 'var(--c-danger, #ff6b6b)', marginTop: 6 }}>{errs.geo}</p>
             )}
           </div>
         )}
@@ -1069,18 +1101,39 @@ export default function CheckoutForm({
             {/* Efectivo con cambio — solo DELIVERY + CASH */}
             {type === 'DELIVERY' && paymentMethod === 'CASH' && (
               <div style={{ marginTop: 12 }}>
-                <label className="t-kicker" style={{ fontSize: 'var(--m-fs-xs)', textShadow: labelShadow }}>{content.checkout.cashAmountLabel}</label>
+                <label htmlFor="pago-efectivo" className="t-kicker" style={{ fontSize: 'var(--m-fs-xs)', textShadow: labelShadow }}>{content.checkout.cashAmountLabel}</label>
                 <p style={{ fontSize: 'var(--m-fs-xs)', color: 'var(--u-text-4)', margin: '3px 0 8px', lineHeight: 1.5 }}>
                   {content.checkout.cashAmountSub}
                 </p>
+                {/* Auditoría 28-nov (CHK-03): quien paga exacto no tiene por
+                    qué escribir el monto; los billetes de siempre, a un toque. */}
+                <div role="group" aria-label="Monto rápido" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
+                  {billetesRapidos(finalTotal).map((v) => {
+                    const on = cashAmountNum === v && cashAmount.trim() !== '';
+                    return (
+                      <button key={v} type="button" className="press" aria-pressed={on}
+                        onClick={() => setCashAmount(String(v))}
+                        style={{
+                          minHeight: 40, padding: '0 14px', borderRadius: 'var(--m-r-pill)', cursor: 'pointer',
+                          border: `1.5px solid ${on ? activeBg : 'var(--u-hair-2)'}`,
+                          background: on ? 'var(--surface-2)' : 'var(--surface-1)', color: 'var(--u-text)',
+                          fontSize: 'var(--m-fs-sm)', fontWeight: 700,
+                        }}>
+                        {v === Math.round(finalTotal * 100) / 100 ? 'Exacto' : formatPrice(v, config)}
+                      </button>
+                    );
+                  })}
+                </div>
                 <input
+                  id="pago-efectivo"
                   type="number"
                   inputMode="decimal"
                   value={cashAmount}
                   onChange={(e) => setCashAmount(e.target.value)}
                   min={finalTotal}
                   step="any"
-                  placeholder={`Mínimo ${formatPrice(finalTotal, config)}`}
+                  aria-invalid={tried && !cashAmountValid ? true : undefined}
+                  placeholder={`Otro monto (mínimo ${formatPrice(finalTotal, config)})`}
                   style={{
                     width: '100%',
                     background: 'var(--surface-2)',
