@@ -181,7 +181,7 @@ export default function HojaCobro({
       <div className="sv-cobro-contenido">
         {turno === false && !saldada && (
           <div className="note note-warn" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8 }}>
-            <strong style={{ fontSize: 13.5 }}>No hay turno de caja abierto</strong>
+            <strong style={{ fontSize: 14 }}>No hay turno de caja abierto</strong>
             <span style={{ fontSize: 13 }}>Puedes cobrar igual, pero quedará fuera de un turno. Ábrelo ahora con el efectivo que hay en caja.</span>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
               <CampoImporte label="Fondo de caja" value={fondo} onChange={setFondo} disabled={abriendo} />

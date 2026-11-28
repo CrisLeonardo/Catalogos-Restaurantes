@@ -370,7 +370,7 @@ export default function NuevoRestaurante({
                 />
               </div>
               {(erroresFilas[i] || limpiados[i]) && (
-                <p role={erroresFilas[i] ? 'alert' : 'status'} style={{ gridColumn: '1 / -1', margin: 0, fontSize: 12.5, fontWeight: 600, color: erroresFilas[i] ? 'var(--c-danger)' : 'var(--u-text-3)' }}>
+                <p role={erroresFilas[i] ? 'alert' : 'status'} style={{ gridColumn: '1 / -1', margin: 0, fontSize: 13, fontWeight: 600, color: erroresFilas[i] ? 'var(--c-danger)' : 'var(--u-text-3)' }}>
                   {erroresFilas[i] ?? 'Quitamos lo que no era número: el precio va sin signo ni letras.'}
                 </p>
               )}

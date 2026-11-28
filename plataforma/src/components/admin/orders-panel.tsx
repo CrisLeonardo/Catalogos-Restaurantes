@@ -552,7 +552,7 @@ function OrdersPanelInner({
                           {enviandoTodos ? 'Enviando…' : `Enviar los ${orders.length} a cocina`}
                         </button>
                       )}
-                      {stage.id === 'nuevos' && errorTodos && <p role="alert" style={{ margin: 0, fontSize: 12.5, color: 'var(--c-danger)' }}>{errorTodos}</p>}
+                      {stage.id === 'nuevos' && errorTodos && <p role="alert" style={{ margin: 0, fontSize: 13, color: 'var(--c-danger)' }}>{errorTodos}</p>}
                     </div>
                     {orders.length === 0
                       ? <div className="orders-col-empty">Nada por aquí</div>
