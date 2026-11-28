@@ -8,7 +8,7 @@ import {
   isOverdue, isOnTrial, trialDaysLeft, planLabel,
   type Invoice,
 } from '@/lib/db/billing';
-import { PLANS, capabilityStateLabel, type PlanCode, type planPresentation } from '@/lib/plans';
+import { PLANS, capabilityStateLabel, nextPlan, planPresentation, type PlanCode } from '@/lib/plans';
 import { getEffectivePlanPricing, getRestaurantPlanPresentation } from '@/lib/db/billing';
 import { rootDomainForUrls } from '@/lib/tenant';
 import { fmtMoney } from '@/lib/money';
@@ -142,6 +142,16 @@ export default async function SuscripcionPage() {
 
   const includedCount = contract.includedCount;
   const planFeatures = contract.capabilities;
+  const siguientePlan = nextPlan(currentPlan);
+  const ganasAlSubir = siguientePlan
+    ? {
+        nombre: PLANS[siguientePlan].name,
+        lista: planPresentation({ plan: siguientePlan, pricing }).capabilities
+          .filter((c) => c.included && !planFeatures.find((f) => f.key === c.key)?.enabled)
+          .map((c) => c.label)
+          .slice(0, 5),
+      }
+    : null;
 
   const rootDomain = rootDomainForUrls();
   const isLocalDev = rootDomain.includes('localhost');
@@ -251,9 +261,10 @@ export default async function SuscripcionPage() {
           </div>
         </div>
 
-        {/* Feature list */}
+        {/* Lo que tiene, con palomita; lo que no, como «lo que ganas al subir»
+            (auditoría 28-nov, SUSC-01): veinte ✗ seguidas desanimaban. */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '6px 14px', marginTop: 16 }}>
-          {planFeatures.map((feature) => (
+          {planFeatures.filter((feature) => feature.enabled).map((feature) => (
             <div key={feature.key} style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 13 }}>
               <Icon
                 name={feature.enabled ? 'check' : 'x'}
@@ -265,8 +276,21 @@ export default async function SuscripcionPage() {
           ))}
         </div>
 
+        {ganasAlSubir && ganasAlSubir.lista.length > 0 && (
+          <div style={{ marginTop: 14, padding: '12px 14px', borderRadius: 'var(--radius-lg)', background: 'color-mix(in srgb, var(--u-text) 4%, transparent)' }}>
+            <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--u-text)' }}>Lo que ganas al subir a {ganasAlSubir.nombre}</div>
+            <ul style={{ listStyle: 'none', margin: '6px 0 0', padding: 0, display: 'grid', gap: 4 }}>
+              {ganasAlSubir.lista.map((t) => (
+                <li key={t} style={{ display: 'flex', gap: 7, fontSize: 13, color: 'var(--u-text-2)' }}>
+                  <Icon name="plus" size={14} style={{ color: 'var(--c-ok)', flexShrink: 0, marginTop: 2 }} /> {t}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         <p style={{ fontSize: 12, color: 'var(--u-text-3)', marginTop: 10 }}>
-          {contract.priceExplanation} {contract.orderScope}. {contract.selectedScope}.
+          {contract.priceExplanation} {contract.orderScope}.{contract.selectedScope ? ` ${contract.selectedScope}.` : ''}
         </p>
 
         <a

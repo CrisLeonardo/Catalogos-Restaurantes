@@ -67,6 +67,13 @@ function buildFaqs(pricing: PlanPricing) {
         ? `El plan Básico es gratis para siempre, sin necesidad de probarlo. En línea, Estándar y Premium tienen ${pricing.trialDays} días de prueba gratis, sin tarjeta — tu carta vuelve a Básico al vencer. Para seguir en tu plan, confirma expresamente la mensualidad antes de esa fecha.`
         : 'El plan Básico es gratis para siempre: con él ya tienes tu menú digital con QR y puedes conocer Leogin sin pagar. Los planes con pedidos se cobran desde que los activas, sin contrato: puedes cancelar cuando quieras.',
     },
+    /* Cómo se paga (auditoría 28-nov, PLAN-03). TODO(leonardo): si se elige
+       un proveedor de cobro con tarjeta, cambiar esta respuesta. El pago
+       anual es una decisión pendiente (§6.4 de la auditoría). */
+    {
+      q: '¿Cómo pago mi plan?',
+      a: 'Cada mes, por transferencia o depósito bancario. En tu panel, en Mi suscripción, ves la cuenta, tu código de pago y subes la foto del comprobante; lo revisamos y queda pagado. No necesitas tarjeta.',
+    },
   ];
 }
 
