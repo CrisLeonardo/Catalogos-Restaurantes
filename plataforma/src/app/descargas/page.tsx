@@ -7,10 +7,11 @@ import { SiteHeader, SiteFooter, SectionHead, contactHref, CONTACT_VIA } from '@
 import { DesktopPlatformNotice } from '@/components/desktop-platform-notice';
 import { LeoginMark } from '@/components/leogin-logo';
 import { LEOGIN_CORAL, LEOGIN_CREMA } from '@/lib/marca/trazos.mjs';
+import { primerPlanConImpresion } from '@/lib/plans';
 
-const TITULO = 'Leogin Desktop — la app de escritorio de tu restaurante';
+const TITULO = 'Leogin Escritorio — la app de escritorio de tu restaurante';
 const DESCRIPCION =
-  'Leogin Desktop para Windows: tu panel como una app instalada, con modo cocina, impresión de comandas desde Estándar y respaldo local con una PC principal configurada.';
+  'Leogin Escritorio para Windows: tu panel como una app instalada, con modo cocina, impresión de comandas desde Estándar y respaldo local con una PC principal configurada.';
 const ALT = 'Leogin Escritorio: tu restaurante, instalado en tu PC';
 
 export const metadata: Metadata = {
@@ -69,14 +70,14 @@ const STEPS = [
 ];
 
 const FAQS = [
-  { q: '¿Tiene un costo aparte?', a: 'No. Leogin Desktop está incluido en tu cuenta de Leogin — no es un producto ni un cargo separado.' },
+  { q: '¿Tiene un costo aparte?', a: 'No. Leogin Escritorio está incluido en tu cuenta de Leogin — no es un producto ni un cargo separado.' },
   { q: '¿Necesito crear otra cuenta para usarla?', a: 'No. Es la misma cuenta con la que ya entras a tu panel desde el navegador.' },
   { q: '¿Funciona si se corta el internet?', a: 'Sí, si tu local tiene una PC principal configurada con el respaldo local: esa PC sigue recibiendo pedidos (y, desde Estándar, imprimiéndolos) mientras la nube no responde, y todo se sincroniza al volver la conexión. Esa PC y la red del local tienen que seguir encendidas. La configuramos contigo.' },
   { q: '¿Windows me va a mostrar una advertencia al instalar?', a: 'Por ahora puede mostrarla: Windows marca como «Editor no reconocido» los programas que aún no tienen firma digital, y la nuestra está en trámite. Mientras tanto instalamos Leogin Escritorio contigo, para que no tengas que decidir solo frente a esa pantalla. Tu panel funciona completo desde el navegador sin instalar nada.' },
   /* Escritorio (auditoría funcional, 2.ª ronda): «sin perder ninguna
      función» chocaba con la misma página, que pide una PC principal con
      Windows para imprimir sola y para el respaldo sin internet. */
-  { q: '¿Hay versión para Mac?', a: 'Todavía no: Leogin Desktop es solo para Windows. En una Mac usas el panel completo desde el navegador: pedidos, cocina, caja y reportes. Lo que necesita Windows es la PC principal, que imprime las comandas sola (en Premium) y sirve de respaldo si se corta el internet. Si tu local tiene una PC con Windows configurada como principal, la Mac trabaja junto a ella: lo que pidas desde la Mac también sale impreso. Sin esa PC, la Mac necesita internet y no imprime por su cuenta.' },
+  { q: '¿Hay versión para Mac?', a: `Todavía no: Leogin Escritorio es solo para Windows. En una Mac usas el panel completo desde el navegador: pedidos, cocina, caja y reportes. Lo que necesita Windows es la PC principal, que imprime las comandas sola (desde ${primerPlanConImpresion()}) y sirve de respaldo si se corta el internet. Si tu local tiene una PC con Windows configurada como principal, la Mac trabaja junto a ella: lo que pidas desde la Mac también sale impreso. Sin esa PC, la Mac necesita internet y no imprime por su cuenta.` },
   { q: '¿Cómo la desinstalo?', a: 'Como cualquier programa de Windows: Configuración → Aplicaciones → Leogin → Desinstalar. Se quita por completo, sin dejar residuos.' },
 ];
 

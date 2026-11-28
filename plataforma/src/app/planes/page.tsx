@@ -113,10 +113,7 @@ function PlanFeatureRow({ value }: { value: boolean | number | string }) {
   }
   if (value === 'unlimited') {
     return (
-      <span style={{ fontSize: 13, color: 'var(--u-text-2)', fontWeight: 600 }}>
-        <span aria-hidden>∞</span>
-        <span className="sr-only">Ilimitados</span>
-      </span>
+      <span style={{ fontSize: 13, color: 'var(--u-text-2)', fontWeight: 600 }}>Ilimitados</span>
     );
   }
   return <span style={{ fontSize: 13, color: 'var(--u-text-2)', fontWeight: 600 }}>{String(value)}</span>;
@@ -231,7 +228,7 @@ export default async function PlanesPage() {
                   return (
                     <td key={code} style={{ padding: '10px 8px', textAlign: 'center', fontSize: 13, fontWeight: 600, color: 'var(--u-text-2)' }}>
                       {p.users === 'unlimited'
-                        ? <><span aria-hidden>∞</span><span className="sr-only">Ilimitados</span></>
+                        ? 'Ilimitados'
                         : String(p.users)}
                     </td>
                   );

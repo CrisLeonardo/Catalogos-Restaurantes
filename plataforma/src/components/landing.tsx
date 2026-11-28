@@ -163,8 +163,12 @@ export default async function LeoginLanding() {
                   Ver planes y precios
                 </Link>
               </div>
+              {/* La prueba sin tarjeta, a la vista desde el inicio (auditoría
+                  28-nov, LAND-01): antes solo salía al fondo de /planes. */}
               <p className="lp-body" style={{ fontSize: 14, marginTop: 14, color: 'var(--u-text-3)' }}>
-                La carta con QR es gratis para siempre. Los pedidos van con un plan.
+                {pricing.trialDays > 0
+                  ? `Prueba cualquier plan ${pricing.trialDays} días gratis, sin tarjeta. La carta con QR queda gratis para siempre.`
+                  : 'La carta con QR es gratis para siempre. Los pedidos van con un plan.'}
               </p>
             </div>
             {/* ── 2 · ¿Cuál es tu caso? (V.2) ─────────────────────

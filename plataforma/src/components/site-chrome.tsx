@@ -58,8 +58,9 @@ export function SiteHeader({ home = false }: { home?: boolean }) {
             Acceder
           </Link>
           <Link href="/registro" {...conEvento('lp-btn lp-btn-sm lp-btn-primary', EVENTOS.clicCrear, 'cabecera')} style={{ marginLeft: 6 }}>
+            {/* Mismo texto en PC y teléfono (auditoría 28-nov, UI-16). */}
             <span className="lp-cta-full">Crear mi restaurante</span>
-            <span className="lp-cta-short">Crear cuenta</span>
+            <span className="lp-cta-short">Crear restaurante</span>
           </Link>
           {whatsappHref() && (
             <a href={whatsappHref()!} target="_blank" rel="noopener noreferrer"
