@@ -36,10 +36,13 @@ export default function DosPasosClient({
   paso,
   correo,
   next,
+  opcional = false,
 }: {
   paso: 'inscribir' | 'verificar';
   correo: string | null;
   next: string | null;
+  /** El dueño lo activa por su cuenta desde Mi cuenta › Seguridad (SEC-06). */
+  opcional?: boolean;
 }) {
   const [state, formAction, isPending] = useActionState(confirmarCodigo, empty);
   // Navegación de DOCUMENTO, no `redirect()` del servidor: mismo motivo que
@@ -59,7 +62,7 @@ export default function DosPasosClient({
   const completo = codigo.replace(/\s+/g, '').length === 6;
 
   function preparar() {
-    startPreparar(async () => setInscripcion(await empezarInscripcion()));
+    startPreparar(async () => setInscripcion(await empezarInscripcion(opcional)));
   }
 
   async function copiar(texto: string) {

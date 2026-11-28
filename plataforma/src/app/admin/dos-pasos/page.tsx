@@ -16,10 +16,20 @@ export const metadata = {
  * del sitio no tiene sesión (`getStaffUser`) y la base no le enseña nada
  * (migración 137).
  */
-export default async function DosPasosPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
-  const next = destinoDePanel((await searchParams).next);
+export default async function DosPasosPage({ searchParams }: { searchParams: Promise<{ next?: string; activar?: string }> }) {
+  const sp = await searchParams;
+  const next = destinoDePanel(sp.next);
   const { res, paso } = await getStaffSessionRaw();
   if (!res.data.user) redirect('/admin/login');
+  /* Activarla por voluntad propia (auditoría 28-nov, SEC-06). */
+  const sinApp = !(res.data.user.factors ?? []).some((f) => f.status === 'verified');
+  if (sp.activar === '1' && paso === 'listo' && sinApp) {
+    return (
+      <main style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', padding: 24 }}>
+        <DosPasosClient paso="inscribir" opcional correo={res.data.user.email ?? null} next={next ?? '/mi-cuenta/seguridad'} />
+      </main>
+    );
+  }
   // Ya verificado (o no le toca): a donde iba. También es lo que pinta la
   // respuesta de la acción que acaba de verificar el código (ver
   // destinoTrasSegundoFactor), así que tiene que ser el MISMO destino.

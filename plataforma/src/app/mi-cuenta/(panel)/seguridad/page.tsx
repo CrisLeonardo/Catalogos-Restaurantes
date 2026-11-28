@@ -70,6 +70,23 @@ export default async function SeguridadPage() {
         )}
       </section>
 
+      {/* El dueño la enciende cuando quiera (auditoría 28-nov, SEC-06): maneja
+          caja y datos de clientes. */}
+      {!conApp && (
+        <section className="glass" style={tarjeta}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <Icon name="lock" size={18} style={{ color: 'var(--u-text-3)' }} />
+            <h2 style={{ fontSize: 15, fontWeight: 700, margin: 0, color: 'var(--u-text)' }}>Verificación en dos pasos</h2>
+          </div>
+          <p style={{ fontSize: 13, lineHeight: 1.6, color: 'var(--u-text-3)', margin: 0 }}>
+            Opcional. Además de tu contraseña, al entrar te pedimos un código de una app como Google Authenticator.
+          </p>
+          <a href="/admin/dos-pasos?activar=1&next=/mi-cuenta/seguridad" className="press btn-accent"
+            style={{ alignSelf: 'flex-start', padding: '10px 18px', borderRadius: 'var(--radius-full)', fontWeight: 600, fontSize: 14, textDecoration: 'none', color: '#fff' }}>
+            Activar
+          </a>
+        </section>
+      )}
       {conApp && (
         <section className="glass" style={{ ...tarjeta, flexDirection: 'row', alignItems: 'center' }}>
           <Icon name="checkCircle" size={18} style={{ color: 'var(--c-success, #22c55e)', flexShrink: 0 }} />
