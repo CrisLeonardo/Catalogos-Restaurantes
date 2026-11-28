@@ -10,7 +10,7 @@ import { LEOGIN_CORAL, LEOGIN_CREMA } from '@/lib/marca/trazos.mjs';
 
 const TITULO = 'Leogin Desktop — la app de escritorio de tu restaurante';
 const DESCRIPCION =
-  'Leogin Desktop para Windows: tu panel como una app instalada, con modo cocina, impresión de comandas en Premium y respaldo local con una PC principal configurada.';
+  'Leogin Desktop para Windows: tu panel como una app instalada, con modo cocina, impresión de comandas desde Estándar y respaldo local con una PC principal configurada.';
 const ALT = 'Leogin Escritorio: tu restaurante, instalado en tu PC';
 
 export const metadata: Metadata = {
@@ -58,20 +58,20 @@ const BENEFITS = [
   {
     icon: 'print',
     title: 'Imprime sin complicaciones',
-    desc: 'En Premium, conecta la impresora del local desde adentro de la app, sin descargar nada aparte ni copiar tokens. Necesita una impresora compatible.',
+    desc: 'Desde Estándar, conecta la impresora del local desde adentro de la app, sin descargar nada aparte ni copiar tokens: comandas y recibos en una impresora. En Premium, una por estación (cocina, barra…). Necesita la PC principal y una impresora térmica compatible.',
   },
 ];
 
 const STEPS = [
   { n: '01', title: 'Descarga e instala', body: 'Un solo .exe, sin permisos de administrador. Doble clic y en unos segundos está lista.' },
   { n: '02', title: 'Inicia sesión con tu cuenta', body: 'El mismo correo y contraseña de siempre. La app reconoce sola a qué restaurante perteneces.' },
-  { n: '03', title: 'Ya estás en tu panel', body: 'Tu panel de siempre, ahora como una app instalada, con bandeja y atajos. En Premium, también la impresión.' },
+  { n: '03', title: 'Ya estás en tu panel', body: 'Tu panel de siempre, ahora como una app instalada, con bandeja y atajos. Desde Estándar, también la impresión.' },
 ];
 
 const FAQS = [
   { q: '¿Tiene un costo aparte?', a: 'No. Leogin Desktop está incluido en tu cuenta de Leogin — no es un producto ni un cargo separado.' },
   { q: '¿Necesito crear otra cuenta para usarla?', a: 'No. Es la misma cuenta con la que ya entras a tu panel desde el navegador.' },
-  { q: '¿Funciona si se corta el internet?', a: 'Sí, si tu local tiene una PC principal configurada con el respaldo local: esa PC sigue recibiendo pedidos (y, en Premium, imprimiéndolos) mientras la nube no responde, y todo se sincroniza al volver la conexión. Esa PC y la red del local tienen que seguir encendidas. La configuramos contigo.' },
+  { q: '¿Funciona si se corta el internet?', a: 'Sí, si tu local tiene una PC principal configurada con el respaldo local: esa PC sigue recibiendo pedidos (y, desde Estándar, imprimiéndolos) mientras la nube no responde, y todo se sincroniza al volver la conexión. Esa PC y la red del local tienen que seguir encendidas. La configuramos contigo.' },
   { q: '¿Windows me va a mostrar una advertencia al instalar?', a: 'Por ahora puede mostrarla: Windows marca como «Editor no reconocido» los programas que aún no tienen firma digital, y la nuestra está en trámite. Mientras tanto instalamos Leogin Escritorio contigo, para que no tengas que decidir solo frente a esa pantalla. Tu panel funciona completo desde el navegador sin instalar nada.' },
   /* Escritorio (auditoría funcional, 2.ª ronda): «sin perder ninguna
      función» chocaba con la misma página, que pide una PC principal con
@@ -129,7 +129,7 @@ export default function DescargasPage() {
               { icon: 'key', label: 'Reconoce tu restaurante solo' },
               { icon: 'plug', label: 'Respaldo local' },
               { icon: 'upload', label: 'Se actualiza sola' },
-              { icon: 'print', label: 'Impresión en Premium' },
+              { icon: 'print', label: 'Impresión desde Estándar' },
             ].map((c) => (
               <span key={c.label} className="lp-chip">
                 <Icon name={c.icon} size={14} style={{ color: 'var(--brand-accent-ink)' }} /> {c.label}

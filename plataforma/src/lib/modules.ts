@@ -132,7 +132,7 @@ export const ACTIVATABLE_MODULES: ModuleMeta[] = [
   {
     key: 'cupones',
     label: 'Cupones y descuentos',
-    description: 'Crea códigos de descuento (% o monto fijo) con límite de usos y expiración. Tus clientes los aplican al pagar.',
+    description: 'Crea códigos de descuento (% o monto fijo) con fecha de vencimiento. Tus clientes los escriben al hacer su pedido. Compra mínima y límite de usos vienen en Premium.',
     icon: 'ticket',
     href: '/admin/cupones',
     navLabel: 'Cupones',

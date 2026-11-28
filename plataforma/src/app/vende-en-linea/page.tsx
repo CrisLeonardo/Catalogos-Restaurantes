@@ -324,6 +324,12 @@ export default async function VendeEnLinea() {
                   <span key={t} className="lp-chip">{t}</span>
                 ))}
               </div>
+              {/* El diseño y las funciones de lanzamiento, por separado (auditoría 26-nov, hallazgo 9). */}
+              <p className="lp-body" style={{ marginTop: 16, fontSize: 14 }}>
+                El diseño Vitrina y su modo lanzamiento (cuenta regresiva y archivo de ediciones) vienen en todos
+                los planes: se encienden en Personalizar › Vitrina. El «Quedan 4 de 30» es el cupo de cada platillo
+                y necesita recibir pedidos, desde En línea ({enLineaLabel}).
+              </p>
             </div>
             <div className="lp-split-media" style={{ display: 'flex', justifyContent: 'center' }}>
               <VitrinaMini />

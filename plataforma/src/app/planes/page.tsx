@@ -266,8 +266,12 @@ export default async function PlanesPage() {
           lead="Cada sucursal elige el plan que necesita y paga el suyo. El panel de grupo, para verlas todas juntas, se cobra una sola vez por grupo."
         />
         <p style={{ fontSize: 12.5, color: 'var(--u-text-4)', marginTop: 14, lineHeight: 1.6 }}>
-          El panel de grupo consolidado (ver todas tus sucursales en un solo lugar) cuesta{' '}
+          Con tu cuenta ya ves cada restaurante por separado y entras a su panel sin pagar nada extra. El panel
+          de grupo agrega las ventas de todas tus sucursales en un solo reporte por{' '}
           {fmtQ(pricing.groupPanelFee)}/mes, una sola vez por grupo, sin importar cuántas sucursales tengas.
+          Por ejemplo, una sucursal en Estándar ({fmtQ(pricing.prices.ESTANDAR)}) y otra en En línea
+          ({fmtQ(pricing.prices.EN_LINEA)}) con panel de grupo pagan{' '}
+          {fmtQ(pricing.prices.ESTANDAR + pricing.prices.EN_LINEA + pricing.groupPanelFee)} al mes.
           Para grupos grandes, escríbenos: armamos un plan a medida.
         </p>
         <a
