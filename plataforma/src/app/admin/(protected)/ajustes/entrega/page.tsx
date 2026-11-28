@@ -3,8 +3,6 @@ import { headers } from 'next/headers';
 import { getAdminContext } from '@/lib/db/admin';
 import { getRestaurantBySlug } from '@/lib/db/restaurants';
 import { createClient } from '@/lib/supabase/server';
-import RestaurantLocationEditor from '@/components/admin/restaurant-location-editor';
-import DeliveryZonesEditor from '@/components/admin/delivery-zones-editor';
 import { getDeliveryZones } from '@/lib/db/zones';
 import ModoDeEntrega from '@/components/admin/ajustes/modo-entrega';
 import { estadoEntrega, estadoHorario, modoEntrega } from '@/lib/ajustes-estado';
@@ -85,16 +83,9 @@ export default async function AdminEntregaPage() {
     <div className="anim-fade-up adm-w-read">
       {reglas && <ConfirmarReparto restaurantId={restaurantId} reglas={reglas} />}
       <ModoDeEntrega
-        restaurantId={restaurantId}
+        restaurant={r}
         modo={modo}
-        zonas={zones.length}
-        editorDistancia={<RestaurantLocationEditor restaurant={r} />}
-        editorZonas={
-          <DeliveryZonesEditor
-            restaurantId={restaurantId}
-            initialZones={zones.map((z) => ({ nombre: z.nombre, tarifa: z.tarifa }))}
-          />
-        }
+        zonas={zones.map((z) => ({ nombre: z.nombre, tarifa: z.tarifa }))}
       />
     </div>
   );
