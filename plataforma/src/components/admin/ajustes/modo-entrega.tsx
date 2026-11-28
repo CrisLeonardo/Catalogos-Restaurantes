@@ -88,7 +88,7 @@ export default function ModoDeEntrega({ restaurant, modo: modoGuardado, zonas }:
       )}
       {vista === 'cualquiera' && (
         <p className={s.aviso} style={{ margin: 0 }}>
-          <strong>Cualquier dirección puede pedirte a domicilio.</strong> Si no llegas a todas partes, elige zonas o una distancia.
+          <strong>{cambia ? 'Si guardas, cualquier dirección podrá pedirte a domicilio.' : 'Cualquier dirección puede pedirte a domicilio.'}</strong> Si no llegas a todas partes, elige zonas o una distancia.
         </p>
       )}
       {cambia && vista === 'zonas' && (
