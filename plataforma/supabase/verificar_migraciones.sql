@@ -379,7 +379,12 @@ huellas(n, que, ok, cuando) as (values
      'después de la 204 y antes de desplegar el código'),
   ('206', 'mensualidades automáticas bajadas a la tarifa vigente (nunca sube)',
      to_regprocedure('public.leogin_bajar_a_tarifa_vigente()') is not null,
-     'después de la 196, antes o junto con el despliegue')
+     'después de la 196, antes o junto con el despliegue'),
+  ('207', 'entregar no es cobrar: cobro único de pedidos en línea y reparto confirmado',
+     to_regprocedure('public.leogin_cobrar_pedido(uuid,uuid,uuid,text,numeric)') is not null
+     and exists (select 1 from information_schema.columns where table_schema = 'public'
+                 and table_name = 'restaurants' and column_name = 'reparto_confirmado_en'),
+     'antes de desplegar el código del PR #200')
 )
 select n as migracion,
        case when ok is null then '—' when ok then 'sí' else 'NO' end as aplicada,
