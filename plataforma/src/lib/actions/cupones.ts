@@ -4,7 +4,8 @@ import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
 import { actorEn, tiene } from '@/lib/auth/capacidades';
 import { createServiceClient } from '@/lib/supabase/service';
-import { accesoCupones, resolveCoupon, type DiscountType } from '@/lib/db/cupones';
+import { accesoCupones, diagnosticarCupon, type DiscountType } from '@/lib/db/cupones';
+import { fmtMoney } from '@/lib/money';
 import { conservarSiNoCambio, vigenciaDesdeFormulario } from '@/lib/cupones/vigencia';
 import { rateLimit, clientIp } from '@/lib/rate-limit';
 import { logActivity } from '@/lib/activity';
@@ -30,15 +31,15 @@ export async function validateCoupon(
 ): Promise<{ ok: true; discount: number; code: string } | { ok: false; error: string }> {
   if (!UUID_RE.test(restaurantId)) return { ok: false, error: 'Restaurante inválido.' };
   if (!code?.trim()) return { ok: false, error: 'Escribe un código.' };
-  if (code.length > 64) return { ok: false, error: 'Cupón no válido o no aplica a tu pedido.' };
+  if (code.length > 64) return { ok: false, error: 'No encontramos ese cupón. Revisa cómo se escribe.' };
 
   const ip = clientIp(await headers());
   if (!(await rateLimit(`coupon:${ip}:${restaurantId}`, 15, 10 * 60_000))) {
     return { ok: false, error: 'Demasiados intentos. Espera unos minutos.' };
   }
 
-  const res = await resolveCoupon(restaurantId, code, Number(subtotal) || 0);
-  if (!res) return { ok: false, error: 'Cupón no válido o no aplica a tu pedido.' };
+  const res = await diagnosticarCupon(restaurantId, code, Number(subtotal) || 0, (n) => fmtMoney(n));
+  if (!res.ok) return res;
   return { ok: true, discount: res.discount, code: res.coupon.code };
 }
 

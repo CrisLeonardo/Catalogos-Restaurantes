@@ -48,10 +48,13 @@ export interface CuponVigencia {
 
 /** Estado del cupón en un instante. Pausado gana: es lo que el dueño decidió. */
 export function estadoDelCupon(c: CuponVigencia, ahora: number = Date.now()): EstadoCupon {
-  if (!c.is_active) return 'pausado';
+  /* Lo que ya no tiene vuelta manda (auditoría 28-nov, CUP-01): un cupón
+     vencido y pausado salía «Pausado», como si bastara con reanudarlo.
+     Precedencia: Vencido > Agotado > Pausado > Programado > Activo. */
   if (c.valid_until && ahora >= new Date(c.valid_until).getTime()) return 'vencido';
-  if (c.valid_from && ahora < new Date(c.valid_from).getTime()) return 'programado';
   if (c.max_uses != null && c.uses >= c.max_uses) return 'agotado';
+  if (!c.is_active) return 'pausado';
+  if (c.valid_from && ahora < new Date(c.valid_from).getTime()) return 'programado';
   return 'vigente';
 }
 

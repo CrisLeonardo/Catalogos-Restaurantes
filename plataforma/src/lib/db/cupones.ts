@@ -81,6 +81,37 @@ export function isCouponLive(c: Coupon, subtotal: number): boolean {
 }
 
 /**
+ * Por qué un código no aplica, dicho al comensal (auditoría 28-nov, CHK-08).
+ * Antes todo era «Cupón no válido o no aplica a tu pedido» y quien estaba a
+ * Q10 del mínimo no sabía que le bastaba agregar algo.
+ */
+export async function diagnosticarCupon(
+  restaurantId: string,
+  code: string,
+  subtotal: number,
+  formato: (n: number) => string,
+): Promise<{ ok: true; coupon: Coupon; discount: number } | { ok: false; error: string }> {
+  const NO_EXISTE = 'No encontramos ese cupón. Revisa cómo se escribe.';
+  const acceso = await accesoCupones(restaurantId);
+  if (!acceso?.active || !acceso.acceptsOrders) return { ok: false, error: 'Este restaurante no tiene cupones activos.' };
+  const coupon = await getCouponByCode(restaurantId, code);
+  if (!coupon) return { ok: false, error: NO_EXISTE };
+  switch (estadoDelCupon(coupon)) {
+    case 'vencido': return { ok: false, error: 'Este cupón venció.' };
+    case 'agotado': return { ok: false, error: 'Este cupón ya se usó el máximo de veces.' };
+    case 'pausado': return { ok: false, error: 'Este cupón no está disponible ahora.' };
+    case 'programado': return { ok: false, error: 'Este cupón todavía no empieza.' };
+  }
+  if (coupon.min_order != null && subtotal < Number(coupon.min_order)) {
+    const min = Number(coupon.min_order);
+    return { ok: false, error: `Aplica desde ${formato(min)} (te faltan ${formato(Math.round((min - subtotal) * 100) / 100)}).` };
+  }
+  const discount = computeCouponDiscount(coupon, subtotal);
+  if (discount <= 0) return { ok: false, error: 'Este cupón no aplica a tu pedido.' };
+  return { ok: true, coupon, discount };
+}
+
+/**
  * Resuelve el cupón aplicable a un pedido a partir del código escrito por
  * el cliente en el checkout. Devuelve el cupón + el descuento, o null si
  * el código no existe, está pausado/vencido/agotado, o no aplica al monto.
