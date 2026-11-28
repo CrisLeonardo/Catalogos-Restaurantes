@@ -23,7 +23,7 @@ Si el código llega antes que la migración, el cobro de pedidos en línea respo
 | 6 | La configuración del PIN expone nombres | Corregido | La lista solo se ve en los aparatos del local. Fuera de ellos, si el dueño lo permite, se escribe el nombre. |
 | 7 | El historial del corte muestra «Esp. Q0» | Corregido | «Efectivo esperado» = contado − diferencia en historial, Excel y PDF; las ventas en efectivo van aparte. |
 | 8 | Prueba y cobros con reglas distintas | Corregido en textos | Términos alineado con la regla real; el alta avisa en el primer paso si no hay prueba; Mi suscripción explica cancelar y falta de pago. |
-| 9 | Comparativa contra lo que se habilita | Parcial | Hoy ya no enlaza a Caja si el plan no la incluye. El resto depende de decisiones comerciales (abajo). |
+| 9 | Comparativa contra lo que se habilita | Corregido | Hoy no enlaza a Caja si el plan no la incluye. La tabla agrega «Pantalla de cocina» desde En línea, separa cupón básico de reglas avanzadas y aclara la impresión por plan; Escritorio ya no dice que imprimir es solo de Premium; Vende en línea separa el diseño Vitrina del cupo por pieza; Planes trae un ejemplo de dos sucursales. |
 | 10 | Teléfono `00000000` y «Ir a pagar» | Corregido | Validación de Guatemala (2–7 al inicio, con o sin +502, sin dígito repetido). «Continuar con el pedido», «Efectivo al recibir», «Tarjeta al recibir con POS». |
 | 11 | Contacto, Google y Escritorio | Parcial | El pie usa el mismo canal que los botones. Falta configurar el WhatsApp y lo de Google y la firma. |
 
@@ -49,12 +49,12 @@ Los locales que ya repartían quedan confirmados al aplicar la 207: los que tien
 
 Los aparatos se siguen apuntando solos al entrar con PIN desde la grilla. Entrar escribiendo el nombre no apunta el aparato: si lo hiciera, el teléfono de casa empezaría a ver la lista. Con ningún aparato registrado, Personal pide registrarlos.
 
-## Decisiones abiertas (del dueño)
+## Decisiones tomadas y lo que falta fuera del código
 
-1. **Cocina en En línea.** Hoy la pantalla de Cocina está en el menú de En línea, pero Planes la vende como novedad de Estándar. Hay que elegir entre quitarla de En línea o decir en Planes que la incluye.
-2. **Impresión, Vitrina, cupones y sucursales (hallazgo 9).** Son textos comerciales que hay que reescribir con criterio de venta: qué impresión trae cada plan, separar el diseño Vitrina de las funciones de lanzamiento, unificar los nombres de cupón básico y avanzado, y poner un ejemplo de dos sucursales con el panel de grupo.
-3. **WhatsApp comercial.** El sitio ya lo usa en todos los botones si existe `NEXT_PUBLIC_CONTACT_WHATSAPP` (solo dígitos, con 502). Falta ponerlo en Render.
-4. **Google y Escritorio.** Para que Google muestre «Leogin» hay que configurar un dominio propio de autenticación en Supabase (o la marca de la pantalla de consentimiento). La firma del instalador de Escritorio sigue pendiente.
+1. **Cocina en En línea.** Se quedó incluida (ya estaba en su menú y en la intención original del plan) y ahora Planes lo dice. Estándar se diferencia por mostrador, caja, impresión, inventario y tres usuarios.
+2. **WhatsApp comercial.** El sitio ya lo usa en todos los botones si existe `NEXT_PUBLIC_CONTACT_WHATSAPP` (solo dígitos, con 502). Falta ponerlo en Render.
+3. **Google.** Para que la pantalla de Google muestre «Leogin» hay que configurar un dominio propio de autenticación en Supabase o publicar la marca de la pantalla de consentimiento. Es configuración de cuentas, no de código.
+4. **Escritorio.** La firma del instalador de Windows sigue pendiente (certificado de firma de código).
 
 ## Verificaciones pendientes
 

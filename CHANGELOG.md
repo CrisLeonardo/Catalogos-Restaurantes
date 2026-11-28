@@ -4,6 +4,16 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
+## v0.40.0 · 2026-11-28 · Entregar ya no es cobrar: la caja cuadra con cobros confirmados
+PR #200 · **migración 207** (`supabase/migrations/207_entrega_y_cobro_separados.sql`, se aplica en producción ANTES del despliegue). Registro: [correcciones de la auditoría del 26 de noviembre](docs/auditorias/AUDITORIA_CORRECCIONES_LEOGIN_2026-11-26.md).
+- **Entrega y cobro separados.** El único registro de dinero es `order_payments`. Pedidos ofrece «Entregar y cobrar» o «Entregar sin cobrar», Caja lista los entregados sin cobro con «Cobrar» y `leogin_cobrar_pedido` impide cobrar dos veces. El histórico se concilió sin mover saldos.
+- **Menú.** La ficha del platillo guarda solo lo que cambió y avisa si otra persona cambió lo mismo.
+- **Pedido de prueba.** Visible en carta, Cocina y seguimiento; no avisa, no se entrega y sale del resumen de ventas.
+- **Pausa.** La carta la dice desde que se abre y queda de consulta hasta la hora de regreso.
+- **Reparto.** Un local nuevo no recibe domicilios hasta confirmar cobertura, tarifa y horario.
+- **PIN.** La lista del personal solo se ve en los aparatos del local.
+- **Caja, checkout y textos.** «Efectivo esperado» en el historial de cortes; teléfonos de Guatemala válidos; «Continuar con el pedido»; Términos, alta, Mi suscripción, Planes, Vende en línea y Escritorio dicen lo que el producto hace.
+
 ## v0.39.0 · 2026-11-26 · Cuatro planes claros: Q0, Q75, Q149 y Q299, con 14 días de prueba
 PR #195, #186, #198, #178, #29 y #30 · **migraciones 196 a 206** (`supabase/actualizacion_196_a_206.sql`, aplicadas en producción el 26 de noviembre antes del despliegue). Maquetas aprobadas: [prueba y resumen de ventas](docs/diseno/MAQUETA_PRUEBA_Y_RESUMEN_DE_VENTAS_2026-11-25.html) y [cambio de plan durante la prueba](docs/diseno/MAQUETA_CAMBIO_DE_PLAN_EN_PRUEBA_2026-11-25.html).
 - **Reestructura de planes** (#195). Implementa la [especificación del 25 de noviembre](docs/planes/PLAN_REESTRUCTURA_PLANES_2026-11-25.md).
