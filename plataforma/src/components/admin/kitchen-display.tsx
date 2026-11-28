@@ -257,7 +257,7 @@ export default function KitchenDisplay({
     return marca && (!o.cocina_anulacion_vista_at || o.cocina_anulacion_vista_at < marca) ? [{ o, marca }] : [];
   });
   /* Auditoría 28-nov (KDS-02): una cancelada ya confirmada sale del tablero
-     (sigue en el filtro «Canceladas»), y lo vivo va siempre primero. */
+     (ya no hay nada que hacer con ella), y lo vivo va siempre primero. */
   const pendienteDeConfirmar = new Set(anulaciones.map(({ o }) => o.id));
   const cerradaEnTablero = (o: OrderWithItems) => etapaDe(o) === 'cancelada' || etapaDe(o) === 'salida';
   const visibles = ordenes.filter((o) =>

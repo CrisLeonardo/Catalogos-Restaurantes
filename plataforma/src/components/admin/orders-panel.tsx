@@ -238,6 +238,26 @@ function OrdersPanelInner({
     inKitchen.forEach((o) => printKitchenTicket(o, restaurantName, ticketFormat));
   }, [activeOrders, agentKitchen, restaurantName, ticketFormat]);
 
+  /* «Enviar todos a cocina» (auditoría 28-nov, PED-02): con ocho pedidos
+     nuevos eran ocho toques y ocho scrolls. Mismo intento idempotente que
+     la confirmación automática. */
+  const [enviandoTodos, startEnviarTodos] = useTransition();
+  const [errorTodos, setErrorTodos] = useState<string | null>(null);
+  function enviarTodosACocina(pedidos: Order[]) {
+    setErrorTodos(null);
+    startEnviarTodos(async () => {
+      let fallidos = 0;
+      for (const order of pedidos) {
+        const intento = { id: crypto.randomUUID(), estado: order.status, version: order.updated_at };
+        try {
+          const r = await updateOrderStatus(order.id, 'PREP', intento);
+          if (r.error) fallidos += 1;
+        } catch { fallidos += 1; }
+      }
+      if (fallidos) setErrorTodos(`${fallidos} ${fallidos === 1 ? 'pedido no se pudo enviar' : 'pedidos no se pudieron enviar'}. Revisa cada uno.`);
+      refreshSoon();
+    });
+  }
   const [isExportingXls, startExportXls] = useTransition();
   const [isExportingPdf, startExportPdf] = useTransition();
 
@@ -513,6 +533,14 @@ function OrdersPanelInner({
                         </span>
                       </h2>
                       <span className="adm-label">{stage.hint}</span>
+                      {stage.id === 'nuevos' && orders.length > 1 && (
+                        <button type="button" className="press" disabled={enviandoTodos || !online}
+                          onClick={() => enviarTodosACocina(orders)}
+                          style={{ minHeight: 40, padding: '0 12px', borderRadius: 'var(--radius-full)', border: '1px solid var(--adm-border-2)', background: 'var(--adm-card)', color: 'var(--u-text)', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
+                          {enviandoTodos ? 'Enviando…' : `Enviar los ${orders.length} a cocina`}
+                        </button>
+                      )}
+                      {stage.id === 'nuevos' && errorTodos && <p role="alert" style={{ margin: 0, fontSize: 12.5, color: 'var(--c-danger)' }}>{errorTodos}</p>}
                     </div>
                     {orders.length === 0
                       ? <div className="orders-col-empty">Nada por aquí</div>
