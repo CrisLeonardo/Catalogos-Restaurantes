@@ -143,7 +143,11 @@ export default function DeliveryMap({
       const clientMarker = L.marker([startLat, startLng], {
         draggable: true,
         icon:      clientIcon,
+        // Nombre accesible del pin (auditoría 28-nov, A11Y-01).
+        title:     'Tu dirección de entrega. Arrástralo hasta tu casa.',
+        alt:       'Tu dirección de entrega',
       }).addTo(map);
+      clientMarker.getElement()?.setAttribute('aria-label', 'Tu dirección de entrega. Arrástralo hasta tu casa.');
       clientMarker.bindTooltip('Arrastra hasta tu dirección exacta', { permanent: false });
 
       const notifyChange = (lat: number, lng: number) => {
