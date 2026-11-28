@@ -184,6 +184,8 @@ function OrdersPanelInner({
 
   const scheduleAutoConfirm = useCallback((order: Order) => {
     if (!autoConfirmEnabledRef.current || autoTimers.current.has(order.id)) return;
+    /* Un pedido de mesa por QR lo confirma siempre una persona (MENU-07). */
+    if (order.order_type === 'DINE_IN') return;
     const elapsed = Date.now() - new Date(order.created_at).getTime();
     const delay   = Math.max(0, autoConfirmMinutesRef.current * 60_000 - elapsed);
     const intento = { id: crypto.randomUUID(), estado: order.status, version: order.updated_at };

@@ -7,6 +7,7 @@ import { syncRealtimeAuth } from '@/lib/supabase/realtime-auth';
 import { transicionCocina, reimprimirCopiaCocina, type AccionCocina } from '@/lib/actions/cocina';
 import { isAudioUnlocked, loadSoundSettings, playKitchenSound, playWaiterSound, primeAudio } from '@/lib/sounds';
 import { remainingQuantity, type OrderWithItems } from '@/lib/db/orders';
+import { esDeMesaSinConfirmar } from '@/lib/pedido/mesa-qr';
 import type { FalloDeImpresion } from '@/lib/db/print-stations';
 import { etiquetaDeMesa } from '@/lib/mesa';
 import { shortOrderNumber } from '@/lib/order-number';
@@ -185,11 +186,12 @@ export default function KitchenDisplay({
           if (evento.eventType === 'DELETE') return;
           const o = evento.new as OrderWithItems;
           const reciente = Date.parse(evento.commit_timestamp) >= conectadoDesde - 2000;
-          if (o.status === 'CANCEL' && !canceladas.current.has(o.id)) {
+          if (o.status === 'CANCEL' && !canceladas.current.has(o.id) && o.accepted_at) {
             canceladas.current.add(o.id);
             if (reciente) sonar(true);
           }
           if (o.status !== 'PREP' && (confirmFirst || o.status !== 'NEW')) return;
+          if (esDeMesaSinConfirmar(o)) return;
           if (anunciadas.current.has(o.id)) return;
           anunciadas.current.add(o.id);
           if (reciente) {

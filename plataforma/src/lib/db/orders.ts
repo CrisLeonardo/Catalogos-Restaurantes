@@ -5,6 +5,7 @@ import { diaDeNegocio, inicioDelDia, minutosDelDia, sumarDias as sumarDiasKey } 
 import { corteDelRestaurante } from '@/lib/db/dia-negocio';
 import { llamadaVigenteDesde } from '@/lib/llamada-vigente';
 import type { Order, OrderItem, OrderStatus, OrderVoid } from '@/types';
+import { esDeMesaSinConfirmar } from '@/lib/pedido/mesa-qr';
 
 export type OrderWithItems = Order & {
   items: OrderItem[];
@@ -178,8 +179,11 @@ export async function getKitchenOrders(
     return mapOrderRows(anterior.data);
   }
   if (abiertas.error || recientes.error) throw new Error(abiertas.error?.message ?? recientes.error?.message);
-  const recordadas = mapOrderRows(recientes.data).filter((o) => o.status !== 'CANCEL' || !confirmFirst || !!o.accepted_at);
-  return [...mapOrderRows(abiertas.data), ...recordadas].sort((a, b) =>
+  /* Una anulación solo se le avisa a cocina si el pedido llegó a cocina
+     (auditoría 28-nov, KDS-01): nueve pedidos anulados «sin enviar» tapaban
+     la única comanda viva. */
+  const recordadas = mapOrderRows(recientes.data).filter((o) => o.status !== 'CANCEL' || !!o.accepted_at);
+  return [...mapOrderRows(abiertas.data).filter((o) => !esDeMesaSinConfirmar(o)), ...recordadas].sort((a, b) =>
     a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
 }
 

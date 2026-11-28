@@ -256,7 +256,7 @@ export default function OrdersCurrencyEditor({ restaurantId, config: initial }: 
           <ToggleRow
             label="Confirmar automáticamente"
             desc={patch.autoConfirmEnabled
-              ? `Si nadie lo confirma en ${patch.autoConfirmMinutes} min, pasa a cocina.`
+              ? `Si nadie lo confirma en ${patch.autoConfirmMinutes} min, pasa a cocina. Los de mesa por QR siempre los confirmas tú.`
               : 'Confirmas tú cada pedido que entra.'}
             value={patch.autoConfirmEnabled}
             onChange={(v) => set('autoConfirmEnabled', v)}
