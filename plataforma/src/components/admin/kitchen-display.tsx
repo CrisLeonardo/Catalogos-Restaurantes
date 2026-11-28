@@ -252,14 +252,26 @@ export default function KitchenDisplay({
     }
   }
 
-  const visibles = ordenes.filter((o) =>
-    (filtro === 'todas' || etapaDe(o) === filtro) &&
-    (estacion === PASE || o.items.some((l) => estacionDe(l) === estacion)));
-  const abiertas = ordenes.filter((o) => ['espera', 'preparacion', 'pase'].includes(etapaDe(o)));
   const anulaciones = ordenes.flatMap((o) => {
     const marca = ultimaAnulacion(o);
     return marca && (!o.cocina_anulacion_vista_at || o.cocina_anulacion_vista_at < marca) ? [{ o, marca }] : [];
   });
+  /* Auditoría 28-nov (KDS-02): una cancelada ya confirmada sale del tablero
+     (sigue en el filtro «Canceladas»), y lo vivo va siempre primero. */
+  const pendienteDeConfirmar = new Set(anulaciones.map(({ o }) => o.id));
+  const cerradaEnTablero = (o: OrderWithItems) => etapaDe(o) === 'cancelada' || etapaDe(o) === 'salida';
+  const visibles = ordenes.filter((o) =>
+    (filtro === 'todas' || etapaDe(o) === filtro) &&
+    !(filtro === 'todas' && etapaDe(o) === 'cancelada' && !pendienteDeConfirmar.has(o.id)) &&
+    (estacion === PASE || o.items.some((l) => estacionDe(l) === estacion)))
+    .sort((a, b) => Number(cerradaEnTablero(a)) - Number(cerradaEnTablero(b)));
+  const abiertas = ordenes.filter((o) => ['espera', 'preparacion', 'pase'].includes(etapaDe(o)));
+  async function confirmarTodas() {
+    for (const { o, marca } of anulaciones) {
+      if (pendientes.includes(o.id)) continue;
+      await actuar({ pedido: o, accion: 'anulacion', marca });
+    }
+  }
   const grupos = useMemo(() => agruparPreparaciones(ordenes, estacion), [ordenes, estacion]);
 
   return (
@@ -316,6 +328,12 @@ export default function KitchenDisplay({
         <button type="button" className={styles.boton} onClick={() => setFiltro('todas')}>Ver todas</button>
       </div>}
       {!online && <div className={styles.aviso} data-tono="aviso" role="status">Última vista conservada. Reconecta para actualizar el tablero.</div>}
+      {anulaciones.length > 1 && (
+        <div className={styles.aviso} data-tono="alerta">
+          <strong>{anulaciones.length} anulaciones por confirmar</strong>
+          <button type="button" className={styles.boton} disabled={!online} onClick={() => void confirmarTodas()}>Confirmar todas</button>
+        </div>
+      )}
       {anulaciones.map(({ o, marca }) => (
         <div key={o.id} className={styles.aviso} data-tono="alerta">
           <div><strong>{o.status === 'CANCEL' ? 'Comanda cancelada' : 'Se anuló parte de la comanda'} · {nombrePedido(o)} · {shortOrderNumber(o.order_number)}</strong>
