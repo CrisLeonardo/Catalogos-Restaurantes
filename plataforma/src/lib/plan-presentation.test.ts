@@ -22,6 +22,13 @@ describe('contrato de planes compartido por las superficies', () => {
     expect(c.selectedScope).not.toContain('Para llevar');
     expect(c.selectedScope).toContain('A domicilio');
   });
+  it('ningún texto del plan dice «sin comprobar» (auditoría 28-nov, P0-05)', () => {
+    for (const plan of ['BASICO', 'EN_LINEA', 'ESTANDAR', 'PREMIUM'] as PlanCode[]) {
+      const c = planPresentation({ plan, pricing });
+      const textos = [c.selectedScope, c.orderScope, c.policy, ...c.capabilities.map(capabilityStateLabel)];
+      for (const t of textos) expect(t).not.toMatch(/sin comprobar/i);
+    }
+  });
   it('apagar canales o módulos no modifica el precio fijo de Premium', () => {
     const input = { plan: 'PREMIUM', pricing, billing: { auto_price: true, monthly_fee: 349 }, computedFee: 349 };
     const c = planPresentation({ ...input, orderTypes: ['pickup'], settings: { loyalty: { enabled: false } } });

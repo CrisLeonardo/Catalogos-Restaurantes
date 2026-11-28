@@ -581,7 +581,7 @@ export function planPresentation(input: PlanPresentationInput) {
       ? 'Comer en local (mostrador)' : PLAN_ORDER_TYPE_LABELS[type]).join(' · ');
   const selectedScope = selectedOrderTypes.length
     ? `Modalidades activas: ${selectedOrderTypes.map((type) => PLAN_ORDER_TYPE_LABELS[type]).join(' · ')}`
-    : 'Modalidades activas: sin comprobar';
+    : ''; // Sin dato no se dice nada: «sin comprobar» era un texto interno (P0-05).
   return {
     version: PLAN_CONTRACT_VERSION, code, name: plan.name, tagline: plan.tagline,
     points: PLAN_POINTS[code], capabilities,
@@ -612,7 +612,7 @@ export function planPresentation(input: PlanPresentationInput) {
 
 /** Resumen de operación para Hoy, sin confundir lo permitido con lo encendido. */
 export function planOperationCopy(presentation: ReturnType<typeof planPresentation>): string {
-  return `Tu plan ${presentation.name}: ${presentation.orderScope}. ${presentation.selectedScope}.`;
+  return `Tu plan ${presentation.name}: ${presentation.orderScope}.${presentation.selectedScope ? ` ${presentation.selectedScope}.` : ''}`;
 }
 
 /** Una selección de plan no elimina un acuerdo manual: el motor solo aplica
@@ -629,8 +629,8 @@ export function planChangePresentation(current: ReturnType<typeof planPresentati
 export function capabilityStateLabel(item: ReturnType<typeof planPresentation>['capabilities'][number]): string {
   if (!item.enabled) return 'No incluido ni habilitado';
   const origin = item.included ? 'Incluido en tu plan' : 'Habilitado por excepción';
-  const config = item.configured === null ? 'configuración sin comprobar' : item.configured ? 'configurado' : 'sin configurar';
-  return `${origin} · ${item.active ? 'encendido' : 'apagado'} · ${config}`;
+  const config = item.configured === null ? null : item.configured ? 'configurado' : 'sin configurar';
+  return `${origin} · ${item.active ? 'encendido' : 'apagado'}${config ? ` · ${config}` : ''}`;
 }
 
 /** La misma política se utiliza en las tarjetas y en la FAQ; no promete pedidos ilimitados en En línea. */

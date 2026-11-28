@@ -49,6 +49,9 @@ function nextChargeLabel(billingDay: number): string {
   let y = now.getUTCFullYear();
   let m = now.getUTCMonth();
   const day = Math.min(28, Math.max(1, billingDay || 1));
+  // «28 nov 2026» el mismo 28 de noviembre se leía como una fecha futura
+  // (auditoría 28-nov, P0-05): se dice «hoy».
+  if (now.getUTCDate() === day) return 'hoy';
   if (now.getUTCDate() > day) { m += 1; if (m > 11) { m = 0; y += 1; } }
   // «1 nov 2026»: «1 de noviembre 2026» no cabía en su cifra y se cortaba
   // con «…» hasta en escritorio (auditoría 2026-10-02, AJU-13).

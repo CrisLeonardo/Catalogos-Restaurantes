@@ -3678,3 +3678,18 @@ html[data-admin-area] .glass-solid {
   .caja-pie-cuadre [data-cuadra="0"] { color: var(--c-warn); background: var(--c-warn-bg); }
   .caja-pie-conteo > .caja-cta { width: 100%; }
 }
+
+/* ── Cambiar de plan (auditoría 28-nov, P0-05) ─────────────────
+   Cada tarjeta termina en algo que se lee como botón, y la confirmación
+   de un plan de pago dice cuánto, cuándo y cómo se paga. */
+.adm-elegir-plan {
+  margin-top: auto; align-self: stretch; text-align: center;
+  min-height: 40px; display: grid; place-items: center;
+  border-radius: var(--radius-full); font-size: 13px; font-weight: 700;
+  border: 1px solid var(--adm-border-2); color: var(--u-text);
+}
+.adm-elegir-plan[data-on] { background: var(--u-text); color: var(--adm-card); border-color: transparent; }
+.adm-resumen-cobro { display: grid; gap: 8px; margin: 0; font-size: 13px; }
+.adm-resumen-cobro > div { display: grid; grid-template-columns: 110px 1fr; gap: 10px; align-items: baseline; }
+.adm-resumen-cobro dt { color: var(--u-text-4); }
+.adm-resumen-cobro dd { margin: 0; color: var(--u-text-2); line-height: 1.5; }
