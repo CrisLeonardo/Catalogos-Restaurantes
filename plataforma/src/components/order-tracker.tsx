@@ -24,6 +24,8 @@ import { useTenantPrefix } from '@/lib/tenant-client';
 import type { OrderStatus } from '@/types';
 import { waDigits } from '@/lib/reminder';
 import { minutosSinAceptar, pasosDelSeguimiento } from '@/lib/pedido/seguimiento';
+import { RatingBox } from '@/components/checkout/checkout-success';
+import { numeroCorto } from '@/components/checkout/checkout-model';
 
 /* Superficie sólida del tema: el texto del tema mezclado con su fondo, sin
    transparencia ni desenfoque (antes era vidrio). */
@@ -46,10 +48,13 @@ export default function OrderTracker({
   restaurantId,
   initialOrder,
   whatsapp,
+  encuestasActive = false,
 }: {
   token: string;
   restaurantId: string;
   initialOrder: PublicOrder;
+  /** La encuesta se pregunta cuando el pedido ya llegó (CHK-07). */
+  encuestasActive?: boolean;
   /** WhatsApp del restaurante, para que un pedido cancelado tenga salida. */
   whatsapp?: string | null;
 }) {
@@ -192,7 +197,7 @@ export default function OrderTracker({
         </Link>
         <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
           <h1 className="t-display" style={{ ...trackTitleT.vars, fontSize: 28 * trackTitleT.size }}>{content.tracking.title}</h1>
-          <span className="t-mono" style={{ fontSize: 13, color: 'var(--u-text-3)' }}>{order.orderNumber}</span>
+          <span className="t-mono" style={{ fontSize: 15, fontWeight: 700, color: 'var(--u-text-2)' }} title={order.orderNumber}>{numeroCorto(order.orderNumber)}</span>
         </div>
         {order.esPrueba && (
           <p className="note note-alt" style={{ marginTop: 8 }}>
@@ -446,6 +451,13 @@ export default function OrderTracker({
           </div>
         </div>
       </div>
+
+      {/* La encuesta, cuando ya comió (auditoría 28-nov, CHK-07). */}
+      {encuestasActive && !order.esPrueba && (order.status === 'DELIVERED' || order.status === 'SERVED') && (
+        <div style={{ marginBottom: 18 }}>
+          <RatingBox restaurantId={restaurantId} orderId={order.orderId} customerName={order.customerName} />
+        </div>
+      )}
 
       <PrimaryButton href={backHref} full>{content.tracking.back}</PrimaryButton>
     </main>

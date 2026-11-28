@@ -8,7 +8,7 @@ import { useThemeConfig, useThemeContent, useText } from '@/lib/theme/context';
 import { submitRating } from '@/lib/actions/encuestas';
 import { getFinalDelPedido, type FinalDelPedido } from '@/lib/actions/pedido-final';
 import { celebrarEnvio } from '@/lib/sonido-enviado';
-import type { CheckoutDone } from './checkout-model';
+import { numeroCorto, type CheckoutDone } from './checkout-model';
 
 /* La confirmación del pedido, con su encuesta. Vive aparte del formulario
    (REN-04): las estrellas cambian al pasar el dedo y antes eso volvía a
@@ -57,7 +57,8 @@ export default function CheckoutSuccess({
   /* Sólo lo que se sabe: llegó, todavía nadie lo aceptó (auditoría 1.12,
      M06/X23). Antes decía «…y lo está preparando», y el texto se podía
      cambiar desde el tema como si fuera un acuse real. */
-  const subtitle = `${config.brandName} lo recibió. Te avisamos aquí cuando lo acepte.`;
+  /* «Aceptar y enviar a cocina» es el botón del panel (CHK-10). */
+  const subtitle = `${config.brandName} lo recibió. Te avisamos aquí cuando lo acepte y pase a cocina.`;
   const typeLabel = done.orderType === 'DINE_IN'
     ? `Mesa ${done.tableNumber ?? '?'}`
     : done.orderType === 'PICKUP'
@@ -79,7 +80,8 @@ export default function CheckoutSuccess({
           <p className="t-serif" style={{ fontSize: 'var(--m-fs-lg)', marginTop: 8 }}>{subtitle}</p>
         </div>
         <div className="m-surface" style={{ borderRadius: 'var(--m-r-lg)', padding: 'var(--m-sp-4)', width: '100%', display: 'flex', flexDirection: 'column', gap: 'var(--m-sp-3)' }}>
-          <Row k={content.confirmation.orderNo} v={orderNumber || '—'} />
+          {/* «#118», como lo dicen cocina y mostrador (CHK-09). */}
+          <Row k={content.confirmation.orderNo} v={orderNumber ? numeroCorto(orderNumber) : '—'} title={orderNumber || undefined} />
           <Row k={content.confirmation.type} v={typeLabel} />
           {done.orderType === 'DINE_IN' && done.coursePreference && (
             <Row k="Servicio" v={done.coursePreference} />
@@ -129,7 +131,10 @@ export default function CheckoutSuccess({
           </p>
         )}
 
-        {encuestasActive && (
+        {/* La encuesta ya no va aquí: se pregunta al entregar, en el
+            seguimiento (auditoría 28-nov, CHK-07). Sin seguimiento (kiosko,
+            pedido sin token) se queda, que es la única ocasión. */}
+        {encuestasActive && !trackToken && !kiosk && (
           <RatingBox restaurantId={restaurantId} orderId={done.orderId} customerName={customerName} />
         )}
 
@@ -231,7 +236,7 @@ function Sorpresa({ texto }: { texto: string }) {
 
 /* ── Encuesta de satisfacción ─────────────────────────────── */
 
-function RatingBox({ restaurantId, orderId, customerName }: { restaurantId: string; orderId: string; customerName: string }) {
+export function RatingBox({ restaurantId, orderId, customerName }: { restaurantId: string; orderId: string; customerName: string }) {
   const [value, setValue] = useState(0);
   const [hover, setHover] = useState(0);
   const [comment, setComment] = useState('');
@@ -348,11 +353,11 @@ function RatingBox({ restaurantId, orderId, customerName }: { restaurantId: stri
   );
 }
 
-function Row({ k, v }: { k: string; v: string }) {
+function Row({ k, v, title }: { k: string; v: string; title?: string }) {
   return (
     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--m-fs-sm)', color: 'var(--u-text-3)' }}>
       <span>{k}</span>
-      <span className="t-mono" style={{ color: 'var(--u-text-2)' }}>{v}</span>
+      <span className="t-mono" style={{ color: 'var(--u-text-2)' }} title={title}>{v}</span>
     </div>
   );
 }

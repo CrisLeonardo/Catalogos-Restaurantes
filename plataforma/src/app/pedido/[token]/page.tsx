@@ -5,6 +5,7 @@ import { ThemeProvider } from '@/lib/theme/context';
 import { getRestaurantBySlug } from '@/lib/db/restaurants';
 import { getPublicOrder } from '@/lib/actions/orders';
 import OrderTracker from '@/components/order-tracker';
+import { isModuleActive } from '@/lib/modules';
 
 /* ============================================================
    /pedido/[token] — Seguimiento público del pedido
@@ -44,6 +45,11 @@ export default async function PedidoPage({
         restaurantId={data.restaurant.id}
         initialOrder={order}
         whatsapp={data.restaurant.orders_whatsapp || data.restaurant.whatsapp_number}
+        encuestasActive={isModuleActive(
+          data.restaurant.modules as Record<string, boolean> | null,
+          data.restaurant.module_settings ?? null,
+          'encuestas',
+        )}
       />
     </ThemeProvider>
   );

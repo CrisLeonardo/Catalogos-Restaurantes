@@ -401,7 +401,7 @@ export async function puntosDelPedido(restaurantId: string, orderId: string): Pr
   const db = createServiceClient();
   const [{ data: settings }, { data: order }] = await Promise.all([
     db.from('loyalty_settings').select('earn_rate, earn_amount').eq('restaurant_id', restaurantId).maybeSingle(),
-    db.from('orders').select('id, customer_id, waiter_id').eq('id', orderId).eq('restaurant_id', restaurantId).maybeSingle(),
+    db.from('orders').select('id, customer_id, waiter_id, customer_phone').eq('id', orderId).eq('restaurant_id', restaurantId).maybeSingle(),
   ]);
   if (!settings || !order) return NADA;
   const customerId = (order.customer_id as string | null) ?? null;
@@ -440,7 +440,22 @@ export async function puntosDelPedido(restaurantId: string, orderId: string): Pr
     const extra = await leerAjustesExtraLealtad(restaurantId);
     if (extra.primerPedidoDoble) {
       if (!customerId) {
-        doble = true;
+        /* Sin cuenta, «doble por ser el primero» salía en CADA pedido
+           (auditoría 28-nov, CHK-11): solo si ese teléfono no había pedido
+           antes aquí. */
+        const tel = ((order.customer_phone as string | null) ?? '').replace(/\D/g, '');
+        if (!tel) {
+          doble = false;
+        } else {
+          const { count } = await db
+            .from('orders')
+            .select('id', { count: 'exact', head: true })
+            .eq('restaurant_id', restaurantId)
+            .eq('customer_phone', order.customer_phone as string)
+            .neq('id', orderId)
+            .neq('status', 'CANCEL');
+          doble = (count ?? 0) === 0;
+        }
       } else {
         const { count } = await db
           .from('loyalty_transactions')

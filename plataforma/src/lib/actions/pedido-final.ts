@@ -89,7 +89,17 @@ async function calcularLealtad(restaurantId: string, orderId: string): Promise<F
       esSuya = (await resolveDinerAuthUserId(user?.id ?? null)) === dueno;
     }
   }
-  if (!esSuya) return { puntos, doble, conCuenta, saldo: null, alcanza: null, siguiente: null };
+  if (!esSuya) {
+    /* «Con tu cuenta, este pedido te daba X puntos» solo si hay algo que
+       canjear: sin premios activos es una promesa vacía (CHK-11). */
+    const [{ data: ajustesSin }, premiosSin] = await Promise.all([
+      db.from('loyalty_settings').select('rewards_enabled').eq('restaurant_id', restaurantId).maybeSingle(),
+      getPublicRewards(restaurantId),
+    ]);
+    const hayPremios = ajustesSin?.rewards_enabled !== false && premiosSin.some((p) => p.points_cost > 0);
+    if (!hayPremios) return null;
+    return { puntos, doble, conCuenta, saldo: null, alcanza: null, siguiente: null };
+  }
 
   const [{ data: cuenta }, { data: ajustes }, premios] = await Promise.all([
     db.from('loyalty_accounts').select('points_balance').eq('restaurant_id', restaurantId).eq('customer_id', customerId).maybeSingle(),

@@ -2593,6 +2593,8 @@ export interface PublicOrderItem {
 }
 
 export interface PublicOrder {
+  /** Para la encuesta al entregar (CHK-07): solo lo ve quien tiene el token. */
+  orderId: string;
   orderNumber: string;
   status: OrderStatus;
   orderType: 'PICKUP' | 'DELIVERY' | 'DINE_IN';
@@ -2685,7 +2687,7 @@ export async function getPublicOrder(
   const { data } = await db
     .from('orders')
     .select(
-      'order_number, status, order_type, customer_name, subtotal, delivery_fee, discount, loyalty_points_redeemed, loyalty_discount, total, created_at, accepted_at, ready_at, served_at, delivered_at, restaurant_id, es_prueba, items:order_items(name_snapshot, quantity, subtotal, options_snapshot, cocina_estacion_id, cocina_preparada_at)',
+      'id, order_number, status, order_type, customer_name, subtotal, delivery_fee, discount, loyalty_points_redeemed, loyalty_discount, total, created_at, accepted_at, ready_at, served_at, delivered_at, restaurant_id, es_prueba, items:order_items(name_snapshot, quantity, subtotal, options_snapshot, cocina_estacion_id, cocina_preparada_at)',
     )
     .eq('public_token', token)
     .single();
@@ -2694,6 +2696,7 @@ export async function getPublicOrder(
   if (!data || data.restaurant_id !== restaurantId) return null;
 
   return {
+    orderId: data.id as string,
     orderNumber: data.order_number as string,
     status: data.status as OrderStatus,
     orderType: data.order_type as 'PICKUP' | 'DELIVERY' | 'DINE_IN',
