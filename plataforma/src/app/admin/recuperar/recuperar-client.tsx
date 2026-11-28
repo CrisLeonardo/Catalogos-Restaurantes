@@ -4,19 +4,15 @@ import { useActionState } from 'react';
 import Link from 'next/link';
 import { Icon } from '@/components/icons';
 import { requestPasswordReset, type ResetState } from '@/lib/actions/password-reset';
+import { contactoHref, CONTACT_WHATSAPP } from '@/lib/contacto';
 
 const empty: ResetState = null;
 
 
 /* El contacto de Leogin, con el mismo patrón que /planes y /admin/suscripcion:
    WhatsApp si hay número configurado, y si no, correo — que también llega. */
-const CONTACT_WA = process.env.NEXT_PUBLIC_CONTACT_WHATSAPP;
-const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? 'crisleonardo100@gmail.com';
-
-function contactoHref(msg: string): string {
-  if (CONTACT_WA) return `https://wa.me/${CONTACT_WA}?text=${encodeURIComponent(msg)}`;
-  return `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('Olvidé mi contraseña de Leogin')}&body=${encodeURIComponent(msg)}`;
-}
+const CONTACT_WA = CONTACT_WHATSAPP;
+const contactoRecuperar = (msg: string) => contactoHref(msg, 'Olvidé mi contraseña de Leogin');
 
 /**
  * La pantalla cuando la contraseña se repone A MANO (no hay proveedor de
@@ -31,7 +27,7 @@ function PorContacto({ slug }: { slug: string | null }) {
   return (
     <>
       <a
-        href={contactoHref(mensaje)}
+        href={contactoRecuperar(mensaje)}
         target="_blank"
         rel="noopener noreferrer"
         className="press btn-accent"

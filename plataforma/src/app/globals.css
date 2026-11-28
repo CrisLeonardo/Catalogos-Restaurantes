@@ -3014,6 +3014,10 @@ html[data-platform] .asphalt::after { display: none; }
   .lp-btn-soft:hover { background: var(--lp-card-2); border-color: var(--lp-line-2); }
 }
 
+/* WhatsApp en la cabecera (auditoría 28-nov, P0-06): cuadrado de 44 px
+   en el teléfono, con el verde de WhatsApp solo en el ícono. */
+.lp-wa { color: #128C4A; min-width: 44px; min-height: 44px; padding: 0; justify-content: center; }
+
 /* ── Cabecera ────────────────────────────────────────────── */
 /* Sólida, sin vidrio: un `backdrop-filter` en una barra fija se vuelve a
    pintar en CADA cuadro del deslizar, y en un Android de gama media era el

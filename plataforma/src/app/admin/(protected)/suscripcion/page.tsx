@@ -34,6 +34,7 @@ import { motivoSinPrueba } from '@/lib/db/prueba-del-dueno';
 import { estadoDelTope } from '@/lib/tope-pedidos';
 import { pedidosDelMes } from '@/lib/db/tope-pedidos';
 import AvisoLectura from '@/components/admin/aviso-lectura';
+import { contactoHref, CONTACT_WHATSAPP } from '@/lib/contacto';
 
 export const metadata = { title: 'Mi suscripción – Panel admin' };
 export const dynamic = 'force-dynamic';
@@ -42,8 +43,6 @@ const CONCEPT_LABEL: Record<string, string> = {
   MONTHLY: 'Mensualidad', SETUP: 'Implementación', PRORATE: 'Prorrateo', OTHER: 'Cobro',
 };
 
-const CONTACT_WA = process.env.NEXT_PUBLIC_CONTACT_WHATSAPP;
-const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? 'crisleonardo100@gmail.com';
 
 function nextChargeLabel(billingDay: number): string {
   const now = new Date();
@@ -58,8 +57,7 @@ function nextChargeLabel(billingDay: number): string {
 
 function upgradeHref(restaurantName: string, targetPlan: string): string {
   const msg = `Hola, quiero actualizar mi plan a ${targetPlan} para ${restaurantName}`;
-  if (CONTACT_WA) return `https://wa.me/${CONTACT_WA}?text=${encodeURIComponent(msg)}`;
-  return `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('Quiero actualizar mi plan Leogin')}&body=${encodeURIComponent(msg)}`;
+  return contactoHref(msg, 'Quiero actualizar mi plan Leogin');
 }
 
 export default async function SuscripcionPage() {
@@ -134,7 +132,7 @@ export default async function SuscripcionPage() {
 
   /* «Enviar comprobante»: WhatsApp de soporte (Super › Configuración) o, si
      no está, el del entorno. Con el monto y el restaurante ya escritos. */
-  const waPago = (contacto.support_whatsapp || CONTACT_WA || '').replace(/[^\d]/g, '');
+  const waPago = (contacto.support_whatsapp || CONTACT_WHATSAPP || '').replace(/[^\d]/g, '');
   const comprobanteHref = pendingTotal > 0 && waPago
     ? `https://wa.me/${waPago}?text=${encodeURIComponent(`Hola, soy de ${restaurantName}. Te envío el comprobante de pago de ${fmtMoney(pendingTotal, currency)}.`)}`
     : null;

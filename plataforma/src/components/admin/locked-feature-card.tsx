@@ -8,6 +8,7 @@ import { usePlanPricing } from '@/components/plan-pricing-context';
    `<Link>`). Fuera del panel devuelve la ruta tal cual. */
 import { usePathname as useRutaNavegador } from 'next/navigation';
 import { panelBaseFrom, panelHref } from '@/lib/panel-links';
+import { contactoHref } from '@/lib/contacto';
 
 interface UpgradeFeature {
   icon: string;
@@ -82,8 +83,6 @@ const ALL_UPGRADE_FEATURES: UpgradeFeature[] = [
   },
 ];
 
-const CONTACT_WA = typeof process !== 'undefined' ? process.env.NEXT_PUBLIC_CONTACT_WHATSAPP : undefined;
-const CONTACT_EMAIL = typeof process !== 'undefined' ? process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? 'crisleonardo100@gmail.com' : 'crisleonardo100@gmail.com';
 
 interface Props {
   restaurantName?: string;
@@ -113,9 +112,7 @@ export default function LockedFeatureSection({ restaurantName, planActual = 'BAS
     && !contract.capabilities.find((item) => item.key === keys[f.name])?.enabled);
 
   const waMsg = `Hola, quiero actualizar mi plan ${fromPlanLabel} a Premium para ${restaurantName ?? 'mi restaurante'}`;
-  const ctaHref = CONTACT_WA
-    ? `https://wa.me/${CONTACT_WA}?text=${encodeURIComponent(waMsg)}`
-    : `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('Quiero actualizar a Premium')}`;
+  const ctaHref = contactoHref(waMsg, 'Quiero actualizar a Premium');
 
   const headerTitle = isEstandar
     ? 'Funciones disponibles en Premium'
