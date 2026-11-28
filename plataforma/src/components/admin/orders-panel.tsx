@@ -135,6 +135,8 @@ function OrdersPanelInner({
   const [pedidoAbierto, setPedidoAbierto] = useState<string | null>(null);
   const [online, setOnline] = useState(true);
   const [enVivo, setEnVivo] = useState(false);
+  const enVivoRef = useRef(false);
+  useEffect(() => { enVivoRef.current = enVivo; }, [enVivo]);
   const [conflicto, setConflicto] = useState('');
 
   // Coalescer de router.refresh() (mismo patrón que admin/notifications.tsx):
@@ -158,7 +160,17 @@ function OrdersPanelInner({
   useEffect(() => {
     function red() { setOnline(navigator.onLine); if (navigator.onLine) refreshSoon(); }
     const inicial = setTimeout(red, 0);
-    const respaldo = setInterval(refreshSoon, 25_000);
+    /* Respaldo, no mecanismo (auditoría 28-nov, PERF-01): con Realtime vivo
+       el tablero se refrescaba igual cada 25 s —router.refresh() más el
+       re-prefetch de cada enlace visible, ~18 peticiones por minuto por
+       aparato—. Ahora: cada 25 s solo sin canal, y con canal cada 2 min, y
+       nunca con la pestaña oculta. */
+    let tick = 0;
+    const respaldo = setInterval(() => {
+      if (document.visibilityState === 'hidden') return;
+      tick += 1;
+      if (!enVivoRef.current || tick % 5 === 0) refreshSoon();
+    }, 25_000);
     window.addEventListener('online', red);
     window.addEventListener('offline', red);
     return () => {

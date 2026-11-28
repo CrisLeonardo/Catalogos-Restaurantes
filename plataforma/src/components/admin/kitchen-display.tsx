@@ -92,6 +92,8 @@ export default function KitchenDisplay({
   const enCurso = useRef(new Set<string>());
   const [online, setOnline] = useState(true);
   const [vivo, setVivo] = useState(false);
+  const vivoRef = useRef(false);
+  useEffect(() => { vivoRef.current = vivo; }, [vivo]);
   const [silencio, setSilencio] = useState(false);
   const [sonido, setSonido] = useState('');
   /* ¿Este aparato ya puede sonar? El navegador lo bloquea hasta el primer
@@ -148,7 +150,14 @@ export default function KitchenDisplay({
     window.addEventListener('online', red);
     window.addEventListener('offline', red);
     window.addEventListener('focus', refreshSoon);
-    const respaldo = setInterval(refreshSoon, 25_000); // también recoge el estado de impresión
+    // También recoge el estado de impresión. Con el canal vivo, cada 2 min
+    // (PERF-01); sin canal, cada 25 s; nunca con la pestaña oculta.
+    let tick = 0;
+    const respaldo = setInterval(() => {
+      if (document.visibilityState === 'hidden') return;
+      tick += 1;
+      if (!vivoRef.current || tick % 5 === 0) refreshSoon();
+    }, 25_000);
     return () => {
       window.removeEventListener('online', red);
       window.removeEventListener('offline', red);
