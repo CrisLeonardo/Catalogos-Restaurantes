@@ -19,6 +19,7 @@ import { Icon } from '@/components/icons';
 import { Price, PrimaryButton } from '@/components/menu/ui';
 import { useThemeConfig, useThemeContent, useText } from '@/lib/theme/context';
 import { formatPrice } from '@/lib/theme/resolve';
+import { tiempoEstimado } from '@/lib/theme/defaults';
 import { getPublicOrder, cancelPublicOrder, type PublicOrder } from '@/lib/actions/orders';
 import { useTenantPrefix } from '@/lib/tenant-client';
 import type { OrderStatus } from '@/types';
@@ -206,6 +207,12 @@ export default function OrderTracker({
         )}
         {!cancelled && !TERMINAL.includes(order.status) && (
           <p className="t-serif" style={{ fontStyle: 'italic', fontSize: 15.5, color: 'var(--u-text-2)', marginTop: 6 }}>{subtitle}</p>
+        )}
+        {/* El tiempo que el restaurante dice que suele tardar (CHK-06). */}
+        {!cancelled && !TERMINAL.includes(order.status) && order.status !== 'READY' && tiempoEstimado(config, order.orderType) && (
+          <p style={{ fontSize: 13.5, color: 'var(--u-text-3)', marginTop: 4 }}>
+            Suele tardar <strong style={{ color: 'var(--u-text-2)' }}>{tiempoEstimado(config, order.orderType)}</strong>.
+          </p>
         )}
         {!cancelled && !TERMINAL.includes(order.status) && notifPerm === 'default' && (
           <button

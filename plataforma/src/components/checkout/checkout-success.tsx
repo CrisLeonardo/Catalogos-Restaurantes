@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Icon } from '@/components/icons';
 import { PrimaryButton } from '@/components/menu/ui';
 import { useThemeConfig, useThemeContent, useText } from '@/lib/theme/context';
+import { tiempoEstimado } from '@/lib/theme/defaults';
 import { submitRating } from '@/lib/actions/encuestas';
 import { getFinalDelPedido, type FinalDelPedido } from '@/lib/actions/pedido-final';
 import { celebrarEnvio } from '@/lib/sonido-enviado';
@@ -86,7 +87,11 @@ export default function CheckoutSuccess({
           {done.orderType === 'DINE_IN' && done.coursePreference && (
             <Row k="Servicio" v={done.coursePreference} />
           )}
-          {/* Sin «Tiempo estimado» fijo (decisión del dueño, 2026-11-09). */}
+          {/* Sin «Tiempo estimado» fijo (decisión del dueño, 2026-11-09): solo
+              el que el restaurante puso en Ajustes › Pedidos (CHK-06). */}
+          {tiempoEstimado(config, done.orderType) && (
+            <Row k="Tiempo estimado" v={tiempoEstimado(config, done.orderType)!} />
+          )}
           {done.orderType !== 'DINE_IN' && (
             <Row
               k={content.confirmation.payment}
