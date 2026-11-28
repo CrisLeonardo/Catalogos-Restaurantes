@@ -22,6 +22,7 @@ import PedidoHistorial from '@/components/admin/pedido-historial';
 import { incidenciasDePedido, type ResumenPedidoVivo } from '@/lib/pedidos-en-vivo';
 import { shortOrderNumber } from '@/lib/order-number';
 import styles from './pedidos-en-vivo.module.css';
+import { esDeMesaSinConfirmar } from '@/lib/pedido/mesa-qr';
 
 /** Tipo de servicio tal como lo guarda la tabla `orders` (no confundir con el
  *  `OrderType` en minúsculas de la configuración del tema). */
@@ -185,7 +186,7 @@ function OrdersPanelInner({
   const scheduleAutoConfirm = useCallback((order: Order) => {
     if (!autoConfirmEnabledRef.current || autoTimers.current.has(order.id)) return;
     /* Un pedido de mesa por QR lo confirma siempre una persona (MENU-07). */
-    if (order.order_type === 'DINE_IN') return;
+    if (esDeMesaSinConfirmar(order)) return;
     const elapsed = Date.now() - new Date(order.created_at).getTime();
     const delay   = Math.max(0, autoConfirmMinutesRef.current * 60_000 - elapsed);
     const intento = { id: crypto.randomUUID(), estado: order.status, version: order.updated_at };
