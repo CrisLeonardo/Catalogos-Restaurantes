@@ -632,7 +632,7 @@ function DocumentsList({ restaurantId, settings, documents }: { restaurantId: st
                     )}
                   </td>
                   <td style={{ padding: '10px 12px', color: 'var(--u-text-3)', fontSize: 12, whiteSpace: 'nowrap' }}>
-                    {new Date(d.created_at).toLocaleDateString('es-GT', { day: '2-digit', month: 'short', year: '2-digit' })}
+                    {new Date(d.created_at).toLocaleDateString('es-GT', { timeZone: 'America/Guatemala', day: '2-digit', month: 'short', year: '2-digit' })}
                     {d.origen === 'CAJA' && <div style={{ fontSize: 11, color: 'var(--u-text-4)' }}>automática</div>}
                   </td>
                   <td style={{ padding: '10px 12px', textAlign: 'right', whiteSpace: 'nowrap' }}>

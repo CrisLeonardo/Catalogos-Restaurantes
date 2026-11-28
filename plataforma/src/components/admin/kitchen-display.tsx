@@ -390,7 +390,7 @@ export default function KitchenDisplay({
           });
           const antigua = pendientes.flatMap((o) => o.accepted_at ? [o.accepted_at] : []).sort()[0];
           return <li key={id}><strong>{nombre}</strong> · {pendientes.length} pendientes
-            {antigua && <small>Preparación más antigua desde las {new Date(antigua).toLocaleTimeString('es-GT', { hour: '2-digit', minute: '2-digit' })}</small>}
+            {antigua && <small>Preparación más antigua desde las {new Date(antigua).toLocaleTimeString('es-GT', { timeZone: 'America/Guatemala', hour: '2-digit', minute: '2-digit' })}</small>}
             <small>{tiempos.length >= 3 ? 'Promedio observado ' + minutos(tiempos.reduce((s, t) => s + t, 0) / tiempos.length) +
               ' en ' + tiempos.length + ' partes' : 'Aún no hay suficientes partes medidas.'}</small>
           </li>;
