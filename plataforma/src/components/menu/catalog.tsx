@@ -215,6 +215,18 @@ function useAvisoNoDisponible(p: ProdItem, forceUnavailable: boolean): string | 
   return forceUnavailable ? (locale === 'en' ? 'Not available now' : 'No disponible ahora') : null;
 }
 
+/* «Agotado · vuelve mañana» se partía en dos líneas sobre la foto
+   (auditoría 28-nov, UI-04): en la insignia va «Agotado» y cuándo vuelve,
+   bajo el precio. */
+function avisoCorto(aviso: string | null): string | null {
+  return aviso ? aviso.split(' · ')[0] : aviso;
+}
+function avisoResto(aviso: string | null): string | null {
+  if (!aviso) return null;
+  const i = aviso.indexOf(' · ');
+  return i >= 0 ? aviso.slice(i + 3).replace(/^./, (c) => c.toUpperCase()) : null;
+}
+
 interface Group {
   key: string;
   cat: CatItem | null;
@@ -1559,14 +1571,17 @@ function ProductTile({ p, icon, qty, ordersEnabled, forceUnavailable = false, on
         )}
         <StockLeftBadge p={p} hidden={unavail} />
         {unavail && (
-          <div className="m-art-corner"><span className="m-badge">{aviso}</span></div>
+          <div className="m-art-corner"><span className="m-badge">{avisoCorto(aviso)}</span></div>
         )}
       </div>
       <div className="m-tile-body">
         <div className={`ct-product-name m-name ${unavail ? 'm-strike' : ''}`}>{name}</div>
         <DietaryBadges keys={p.dietary_tags} />
         <div className="m-foot">
-          <Price amount={displayPrice(p)} desde={precioVariable(p)} size={14} muted={unavail} />
+          <span style={{ display: 'flex', flexDirection: 'column' }}>
+            <Price amount={displayPrice(p)} desde={precioVariable(p)} size={14} muted={unavail} />
+            {unavail && avisoResto(aviso) && <small className="m-vuelve">{avisoResto(aviso)}</small>}
+          </span>
           {ordersEnabled && !unavail && <AddControl p={p} qty={qty} onAdd={onAdd} />}
         </div>
       </div>
@@ -1600,7 +1615,7 @@ function MosaicTile({ p, icon, qty, ordersEnabled, forceUnavailable = false, onA
         )}
         <StockLeftBadge p={p} hidden={unavail} />
         {unavail && (
-          <div className="m-art-corner"><span className="m-badge">{aviso}</span></div>
+          <div className="m-art-corner"><span className="m-badge">{avisoCorto(aviso)}</span></div>
         )}
       </div>
       <div className="m-tile-body">
@@ -1608,7 +1623,10 @@ function MosaicTile({ p, icon, qty, ordersEnabled, forceUnavailable = false, onA
         {description && <div className="line-clamp-2 ct-product-desc m-desc">{description}</div>}
         <DietaryBadges keys={p.dietary_tags} />
         <div className="m-foot">
-          <Price amount={displayPrice(p)} desde={precioVariable(p)} size={14} muted={unavail} />
+          <span style={{ display: 'flex', flexDirection: 'column' }}>
+            <Price amount={displayPrice(p)} desde={precioVariable(p)} size={14} muted={unavail} />
+            {unavail && avisoResto(aviso) && <small className="m-vuelve">{avisoResto(aviso)}</small>}
+          </span>
           {ordersEnabled && !unavail && <AddControl p={p} qty={qty} onAdd={onAdd} />}
         </div>
       </div>
@@ -1665,7 +1683,7 @@ function FeaturedTile({ p, icon, qty, ordersEnabled, forceUnavailable = false, w
           </span>
         </div>
         {unavail && aviso && (
-          <div className="m-art-corner"><span className="m-badge">{aviso}</span></div>
+          <div className="m-art-corner"><span className="m-badge">{avisoCorto(aviso)}</span></div>
         )}
       </div>
       <div className="m-tile-body" style={wideFeat ? { padding: '14px 20px 16px' } : undefined}>
@@ -1679,7 +1697,10 @@ function FeaturedTile({ p, icon, qty, ordersEnabled, forceUnavailable = false, w
         </div>
         <DietaryBadges keys={p.dietary_tags} />
         <div className="m-foot">
-          <Price amount={displayPrice(p)} desde={precioVariable(p)} size={wideFeat ? 19 : 16} muted={unavail} />
+          <span style={{ display: 'flex', flexDirection: 'column' }}>
+            <Price amount={displayPrice(p)} desde={precioVariable(p)} size={wideFeat ? 19 : 16} muted={unavail} />
+            {unavail && avisoResto(aviso) && <small className="m-vuelve">{avisoResto(aviso)}</small>}
+          </span>
           {ordersEnabled && !unavail && <AddControl p={p} qty={qty} onAdd={onAdd} />}
         </div>
       </div>

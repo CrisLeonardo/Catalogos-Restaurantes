@@ -326,7 +326,36 @@ const PANTALLA: Record<string, { label: string; icon: string }> = {
   '/admin/lista-espera': { label: 'Espera', icon: 'users' },
   '/admin/caja': { label: 'Caja', icon: 'banknote' },
   '/admin/menu': { label: 'Platillos', icon: 'bag' },
-  '/admin/ajustes/salon': { label: 'Salón', icon: 'settings' },
+  '/admin/ajustes/salon': { label: 'Salón', icon: 'layout' },
+  /* Un ícono por pantalla (auditoría 28-nov, UI-02 y UI-03): las que no
+     estaban aquí tomaban el del grupo, y «Más» mostraba ocho engranes y
+     la barra de Básico la misma bolsa en Platillos y Categorías. */
+  '/admin/categorias': { label: 'Categorías', icon: 'tag' },
+  '/admin/ingredientes': { label: 'Ingredientes', icon: 'leaf' },
+  '/admin/inventario': { label: 'Inventario', icon: 'box' },
+  '/admin/proveedores': { label: 'Proveedores', icon: 'truck' },
+  '/admin/clientes': { label: 'Clientes', icon: 'users' },
+  '/admin/lealtad': { label: 'Lealtad', icon: 'star' },
+  '/admin/cupones': { label: 'Cupones', icon: 'percent' },
+  '/admin/encuestas': { label: 'Encuestas', icon: 'smile' },
+  '/admin/metricas': { label: 'Métricas', icon: 'chart' },
+  '/admin/analitica': { label: 'Analítica', icon: 'chart' },
+  '/admin/finanzas': { label: 'Finanzas', icon: 'wallet' },
+  '/admin/facturacion': { label: 'Facturación', icon: 'receipt' },
+  '/admin/perfil': { label: 'Perfil', icon: 'user' },
+  '/admin/ajustes/restaurante': { label: 'Horarios', icon: 'clock' },
+  '/admin/ajustes/entrega': { label: 'Entrega', icon: 'mapPin' },
+  '/admin/ajustes/pedidos': { label: 'Pedidos y cobro', icon: 'creditCard' },
+  '/admin/repartidores': { label: 'Repartidores', icon: 'truck' },
+  '/admin/whatsapp': { label: 'WhatsApp', icon: 'whatsapp' },
+  '/admin/personalizacion': { label: 'Personalizar', icon: 'sparkle' },
+  '/admin/qr': { label: 'Código QR', icon: 'grid' },
+  '/admin/mi-pc': { label: 'La PC del local', icon: 'monitor' },
+  '/admin/personal': { label: 'Personal', icon: 'key' },
+  '/admin/suscripcion': { label: 'Suscripción', icon: 'creditCard' },
+  '/admin/modulos': { label: 'Funciones', icon: 'plug' },
+  '/admin/respaldo': { label: 'Exportar', icon: 'download' },
+  '/admin/ayuda': { label: 'Ayuda', icon: 'helpCircle' },
 };
 
 /** Cuando el lugar ya no alcanza para todos, gana lo que se usa más. */

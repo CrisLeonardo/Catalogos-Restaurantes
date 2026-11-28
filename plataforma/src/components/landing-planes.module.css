@@ -43,5 +43,6 @@
 .caso em { font-style: normal; font-size: 13px; font-weight: 700; color: var(--u-text); white-space: nowrap; text-align: right; }
 .caso em small { display: block; font-size: 12px; font-weight: 500; color: var(--u-text-3); }
 .soloCarta { margin: 12px 0 0; font-size: 14px; color: var(--u-text-3); text-align: center; }
-.soloCarta a { color: var(--brand-accent-ink); font-weight: 700; text-decoration: none; }
+/* Zona táctil de 44 px (auditoría 28-nov, UI-14): era la única de 18 px. */
+.soloCarta a { color: var(--brand-accent-ink); font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; }
 .soloCarta a:hover { text-decoration: underline; }
