@@ -202,6 +202,14 @@ export default function HojaCobro({
                     <Mono size={18}>{personas} partes pendientes</Mono>
                     <button type="button" className="sv-step" disabled={busy || personas >= 20} aria-label="Una parte más" onClick={() => setPersonas(personas + 1)}>+</button>
                   </div>
+                  {/* Cuánto paga cada parte ANTES de guardar (auditoría 28-nov, MES-02). */}
+                  {personas >= 1 && saldo >= personas && (
+                    <p role="status" className="sv-foot-note" style={{ margin: 0 }}>
+                      {saldo % personas === 0
+                        ? `${personas} ${personas === 1 ? 'parte' : 'partes'} de ${money(saldo / personas / 100)}`
+                        : `${personas} partes de ${money(Math.ceil(saldo / personas) / 100)} o ${money(Math.floor(saldo / personas) / 100)} (los centavos que sobran van a las primeras)`}
+                    </p>
+                  )}
                   <Button type="button" variant="outline" disabled={busy || saldo < personas} onClick={() => {
                     onGuardarPartes(personas);
                     setRedividir(false);

@@ -111,7 +111,7 @@ export default function BillPanel({
         <button
           type="button"
           onClick={onClose}
-          aria-label="Cerrar la cuenta"
+          aria-label="Cerrar panel"
           className="press"
           style={{
             display: 'grid', placeItems: 'center', width: 32, height: 32, flexShrink: 0,
