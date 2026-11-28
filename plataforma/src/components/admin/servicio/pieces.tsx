@@ -51,10 +51,12 @@ export function Kicker({ children, tone, rule = false, aside }: {
 }
 
 /** El chip de estado de una mesa. El color ES el dato. */
-export function ChipEstado({ estado, big = false }: { estado: EstadoServicio; big?: boolean }) {
+export function ChipEstado({ estado, big = false, listo = false }: { estado: EstadoServicio; big?: boolean; listo?: boolean }) {
+  /* «Listo para llevar» (MES-01): mismo chip, con el tono de «listo». */
+  const paraLlevar = listo && estado === 'cocina';
   return (
-    <span className="sv-chip" data-st={estado} data-big={big ? '1' : '0'}>
-      {ESTADO_LABEL[estado]}
+    <span className="sv-chip" data-st={paraLlevar ? 'listo-pase' : estado} data-big={big ? '1' : '0'}>
+      {paraLlevar ? 'Listo para llevar' : ESTADO_LABEL[estado]}
     </span>
   );
 }

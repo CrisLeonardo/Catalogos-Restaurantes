@@ -18,7 +18,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { coincide, leerComanda } from '@/lib/servicio/comanda';
 import { buscarPlato } from '@/lib/servicio/turno';
-import { subtituloDeMesa, ESTADO_LABEL, type MesaServicio } from '@/lib/servicio/estado';
+import { subtituloDeMesa, etiquetaDeEstado, type MesaServicio } from '@/lib/servicio/estado';
 import type { Product } from '@/types';
 
 export interface AccionPaleta {
@@ -95,7 +95,7 @@ export default function Paleta({
           label: m.etiqueta,
           sub: m.estado === 'libre'
             ? `libre${m.sillas ? ` · ${m.sillas} personas` : ''}`
-            : `${ESTADO_LABEL[m.estado]} · ${subtituloDeMesa(m)}`,
+            : `${etiquetaDeEstado(m)} · ${subtituloDeMesa(m)}`,
           run: () => { onMesa(m.n); onClose(); },
         });
       }

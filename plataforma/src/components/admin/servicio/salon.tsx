@@ -26,7 +26,7 @@ import { Icon } from '@/components/icons';
 import { ChipEstado, ChipMano, Mono } from '@/components/admin/servicio/pieces';
 import { FIXTURE_META, fixtureLabel } from '@/components/admin/salon/fixtures';
 import PlanoVisor from '@/components/admin/salon/plano-visor';
-import { ESTADO_LABEL, subtituloDeMesa, type MesaServicio } from '@/lib/servicio/estado';
+import { etiquetaDeEstado, subtituloDeMesa, type MesaServicio } from '@/lib/servicio/estado';
 import { fmtMinShort } from '@/lib/table-state';
 import type { FloorPlan } from '@/lib/theme/defaults';
 
@@ -41,7 +41,7 @@ export interface SalonProps {
 /** La mesa dicha entera, para quien no la ve: la misma frase en el plano y
     en las fichas, que antes se anunciaban «12 Libre» a secas. */
 function descripcionDeMesa(m: MesaServicio, money: (n: number) => string): string {
-  const estado = m.estado === 'cocina' && m.pagada ? 'Por entregar · Pagada' : ESTADO_LABEL[m.estado];
+  const estado = m.estado === 'cocina' && m.pagada ? `${m.listaParaLlevar ? 'Listo para llevar' : 'Por entregar'} · Pagada` : etiquetaDeEstado(m);
   return [`Mesa ${m.n}`, estado, subtituloDeMesa(m), m.saldo > 0 ? `Saldo ${money(m.saldo)}` : null,
     m.reserva ? `Reserva a las ${m.reserva.hora}` : null]
     .filter(Boolean).join(' · ');
@@ -79,7 +79,7 @@ export function SalonRiel({ mesas, sel, onPick, money, estrecho }: SalonProps & 
               <span className="sv-mesa-title">{m.etiqueta}</span>
               {m.atencion
                 ? <ChipMano atencion={m.atencion} corto />
-                : (!estrecho && m.estado !== 'libre' && <ChipEstado estado={m.estado} />)}
+                : (!estrecho && m.estado !== 'libre' && <ChipEstado estado={m.estado} listo={m.listaParaLlevar} />)}
             </span>
             <span className="sv-mesa-row">
               <span className="sv-mesa-sub">{subtituloDeMesa(m, estrecho)}</span>
@@ -112,7 +112,7 @@ export function SalonFichas({ mesas, sel, onPick, money }: SalonProps) {
         >
           <span className="sv-card-top">
             <span className="sv-card-n">{m.n}</span>
-            {m.atencion ? <ChipMano atencion={m.atencion} corto /> : <ChipEstado estado={m.estado} big />}
+            {m.atencion ? <ChipMano atencion={m.atencion} corto /> : <ChipEstado estado={m.estado} listo={m.listaParaLlevar} big />}
           </span>
           <span style={{ display: 'block', textAlign: 'left' }}>
             {/* El alias del plano («Terraza 2») y el nombre que alguien le
@@ -224,7 +224,7 @@ export function SalonPlano({
               <span className="sv-plano-n">{m.n}</span>
               {geo.densidad !== 'mini' && (
                 <>
-                  <span className="sv-plano-sub">{ESTADO_LABEL[m.estado]}</span>
+                  <span className="sv-plano-sub" data-listo={m.listaParaLlevar && m.estado === 'cocina' ? '1' : undefined}>{etiquetaDeEstado(m)}</span>
                   {m.estado === 'cocina' && m.pagada && <span className="sv-plano-sub">Pagada</span>}
                   {sub && <span className="sv-plano-total">{sub}</span>}
                   {m.saldo > 0 && <span className="sv-plano-total">{money(m.saldo)}</span>}
@@ -257,7 +257,7 @@ export function SalonPlano({
               >
                 <span className="sv-card-top">
                   <span className="sv-card-n">{m.n}</span>
-                  {m.atencion ? <ChipMano atencion={m.atencion} corto /> : <ChipEstado estado={m.estado} big />}
+                  {m.atencion ? <ChipMano atencion={m.atencion} corto /> : <ChipEstado estado={m.estado} listo={m.listaParaLlevar} big />}
                 </span>
                 <span className="sv-card-sub">{subtituloDeMesa(m)}</span>
                 {m.saldo > 0 && <Mono size={15} className="sv-card-total">{money(m.saldo)}</Mono>}

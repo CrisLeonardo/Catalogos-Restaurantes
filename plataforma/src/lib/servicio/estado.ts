@@ -96,6 +96,14 @@ export interface MesaServicio {
   meseroId: string | null;
   /** Alergias anotadas en la mesa («maní, mariscos»), o null. */
   alergia: string | null;
+  /** Cocina ya la marcó lista y nadie la ha llevado (auditoría 28-nov, MES-01). */
+  listaParaLlevar?: boolean;
+}
+
+/** Lo que dice la mesa: «Listo para llevar» gana a «Falta servir» (MES-01):
+    antes no se distinguía lo que se cocina de lo que se enfría en el pase. */
+export function etiquetaDeEstado(m: Pick<MesaServicio, 'estado' | 'listaParaLlevar'>): string {
+  return m.estado === 'cocina' && m.listaParaLlevar ? 'Listo para llevar' : ESTADO_LABEL[m.estado];
 }
 
 /** Qué hace falta para resolver una mesa. */
@@ -227,6 +235,7 @@ export function mesasDeServicio(e: EntradaSalon): MesaServicio[] {
       mesero: occ?.waiterName ?? seat?.waiterName ?? null,
       meseroId: occ?.waiterId ?? seat?.waiterId ?? null,
       alergia: seat?.allergies?.trim() || null,
+      listaParaLlevar: occ?.status === 'READY',
     };
   };
 
