@@ -128,6 +128,8 @@ function queHizo(r: ActivityLike): string {
       return `cambió un ajuste${e ? ` — ${e}` : ''}`;
     case 'staff_pin_login':
       return 'entró con su PIN';
+    case 'pin_bloqueado':
+      return `se bloqueó su PIN por ${num(m.intentos) ?? 5} intentos fallidos (5 min)`;
     case 'channel_toggle':
       return `${m.active ? 'encendió' : 'apagó'} «${CANAL[e] ?? humanizarClave(e)}»`;
     case 'vale': {

@@ -222,6 +222,10 @@ export async function verifyStaffPin(prevState: PinVerifyState, formData: FormDa
       failed_attempts: locked ? 0 : attempts,
       locked_until: locked ? new Date(Date.now() + PIN_LOCK_MS).toISOString() : null,
     }).eq('profile_id', profileId);
+    /* Que el dueño lo vea en Personal › Actividad (auditoría 28-nov, SEC-07). */
+    if (locked) {
+      await logActivity({ restaurantId, actorId: profileId, action: 'pin_bloqueado', meta: { intentos: PIN_LOCK_AFTER_ATTEMPTS } });
+    }
     return { error: locked ? 'Demasiados intentos fallidos. Espera unos minutos.' : porNombre ? 'Nombre o PIN incorrecto.' : 'PIN incorrecto.' };
   }
 
