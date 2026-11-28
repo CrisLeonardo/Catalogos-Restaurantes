@@ -274,7 +274,7 @@ export default function WaiterCallsAlert({
               {c.table_number ? `Mesa ${c.table_number}` : 'Llamada al mesero'}
             </div>
             <div style={{ fontSize: 11, color: 'var(--c-warn)', marginTop: 2 }}>
-              Solicita atención · {timeAgo(c.created_at)}
+              {c.reason === 'bill' ? 'Pide la cuenta' : 'Necesita algo'} · {timeAgo(c.created_at)}
             </div>
           </div>
 

@@ -59,14 +59,22 @@ describe('buildSalonTables', () => {
     expect(salon.map((t) => t.n)).toEqual([3, 4, 1, 2, 5]);
   });
 
-  it('una llamada en una mesa sin abrir no secuestra la mesa', () => {
+  it('una llamada vieja en una mesa sin abrir no secuestra la mesa', () => {
     /* Es la llamada que dejó la gente anterior: se fueron, la mesa se
        liberó y nadie resolvió el aviso. Si contara, una mesa recién
        sentada aparecería «pidió la cuenta hace 145 h» — visto tal cual
        antes de que `tableState` lo comprobara. */
-    const salon = build({}, { 3: { since: haceMin(2), reason: 'bill' } as TableCall });
+    const salon = build({}, { 3: { since: haceMin(90), reason: 'bill' } as TableCall });
     expect(salon.find((t) => t.n === 3)!.state.kind).toBe('libre');
     expect(salon.map((t) => t.n)).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  it('alguien que llama desde el QR de una mesa libre sí cuenta (P0-04)', () => {
+    const salon = build({}, { 3: { since: haceMin(2), reason: 'call' } as TableCall });
+    const mesa = salon.find((t) => t.n === 3)!;
+    expect(mesa.state.kind).toBe('atencion');
+    expect(mesa.state.level).toBe('alarma');
+    expect(salon[0].n).toBe(3);
   });
 
   it('a igual motivo, la que lleva más esperando va primero', () => {

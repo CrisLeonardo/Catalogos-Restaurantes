@@ -1227,6 +1227,18 @@ export async function applyTableDiscount(
  * Omitirlo deja los pedidos como estén (compatibilidad con quien llame sin
  * método); pasarlo lo escribe en los pedidos que se cierran.
  */
+/** Al cerrar una mesa, sus llamadas pendientes se dan por atendidas: no
+    pueden quedar colgadas para la gente que se siente después (P0-04). */
+async function cerrarLlamadasDeMesa(restaurantId: string, tableNumber: number): Promise<void> {
+  await createServiceClient()
+    .from('waiter_calls')
+    .update({ resolved_at: new Date().toISOString() })
+    .eq('restaurant_id', restaurantId)
+    .eq('table_number', tableNumber)
+    .is('resolved_at', null)
+    .then(() => undefined, () => undefined);
+}
+
 export async function freeTable(
   restaurantId: string,
   tableNumber: number,
@@ -1287,6 +1299,8 @@ export async function freeTable(
   }
   const ids = confirmados?.orderIds as string[];
   if (!Array.isArray(ids)) return { error: 'No se pudo confirmar el cierre. Reintenta para recuperar el resultado.', incierto: true };
+
+  await cerrarLlamadasDeMesa(restaurantId, tableNumber);
 
   // Una factura por pedido cerrado. En `after` para no dejar al mesero
   // esperando al certificador con la mesa ocupada en pantalla.
