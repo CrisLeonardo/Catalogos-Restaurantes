@@ -37,6 +37,14 @@ describe('describirActividad', () => {
       .toBe('Sentó 5 personas en la mesa 15 de una reservación');
   });
 
+  it('las acciones de cocina se dicen con frase y tilde (LOG-01)', () => {
+    expect(describirActividad(fila('cocina', 'anulacion', { pedido: 'x' }, 'Leonardo')))
+      .toBe('Leonardo confirmó la anulación de la comanda en cocina');
+    expect(describirActividad(fila('cocina', 'preparar', { lineas: ['a', 'b'] }, 'Ana')))
+      .toBe('Ana marcó 2 platillos como preparados');
+    expect(describirActividad(fila('cocina', 'preparar', { lineas: ['a'] }))).not.toMatch(/cocina —/);
+  });
+
   it('un UUID en `entity` no se enseña', () => {
     expect(describirActividad(fila('staff', 'db44adfa-ae91-4d3f-8c7e-332c87ebcab4', { password_reset: true })))
       .toBe('Cambió la contraseña de un miembro del personal');
