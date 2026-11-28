@@ -154,6 +154,11 @@ export function CartPanel({ onClose, sugerencias = [], onPedirDemo, onEditar, me
                     }).join(' · ')}
                   </div>
                 )}
+                {item.note && (
+                  <div style={{ fontSize: 'var(--m-fs-xs)', color: 'var(--u-text-2)', marginTop: 3, fontStyle: 'italic' }}>
+                    {es ? 'Nota' : 'Note'}: {item.note}
+                  </div>
+                )}
                 {item.rewardId ? (
                   <div style={{ marginTop: 3, fontSize: 'var(--m-fs-sm)', fontWeight: 700, color: 'var(--brand-accent-ink)' }}>
                     Gratis · {(item.pointsCost ?? 0).toLocaleString('es-GT')} pts
@@ -164,7 +169,7 @@ export function CartPanel({ onClose, sugerencias = [], onPedirDemo, onEditar, me
                      renglón («Lox del BarrioQ62.00»). */
                   <Price amount={item.price * item.quantity} size={14} style={{ marginTop: 3, display: 'block' }} />
                 )}
-                {onEditar && !item.rewardId && item.options && item.options.length > 0 && (
+                {onEditar && !item.rewardId && ((item.options && item.options.length > 0) || !!item.note) && (
                   <button type="button" className="press" onClick={() => onEditar(item)}
                     aria-label={`${es ? 'Cambiar' : 'Change'} ${item.name}`}
                     style={{ marginTop: 4, padding: '8px 0', minHeight: 40, background: 'none', border: 'none', color: 'var(--brand-accent-ink)', fontWeight: 600, fontSize: 'var(--m-fs-sm)', cursor: 'pointer' }}>

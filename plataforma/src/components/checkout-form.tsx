@@ -646,7 +646,7 @@ export default function CheckoutForm({
 
     const itemsSnapshot = items.map((i) => ({
       name: i.rewardId ? `🎁 ${i.name}` : i.name,
-      opts: i.options?.map((o) => o.variantName ? `${o.choiceName} (${o.variantName})` : o.choiceName).join(', ') ?? '',
+      opts: [i.options?.map((o) => o.variantName ? `${o.choiceName} (${o.variantName})` : o.choiceName).join(', ') ?? '', i.note ? `nota: ${i.note}` : ''].filter(Boolean).join(' · '),
       qty: i.quantity,
       sub: i.price * i.quantity,
     }));
@@ -665,6 +665,7 @@ export default function CheckoutForm({
         price: i.price,
         quantity: i.quantity,
         options: i.options?.map((o) => ({ groupId: o.groupId, choiceId: o.choiceId, ...(o.variantId ? { variantId: o.variantId } : {}) })),
+        ...(i.note ? { note: i.note.slice(0, 140) } : {}),
       })),
       rewardLines: items.filter((i) => i.rewardId).map((i) => ({ rewardId: i.rewardId! })),
       customer: {

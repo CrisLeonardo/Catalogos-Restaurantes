@@ -10,16 +10,18 @@ import {
 import type { CartItem, CartItemOption } from '@/types';
 
 /** Línea única por producto+opciones: "Pizza (grande, extra queso)" ≠ "Pizza (mediana)". */
-export function buildLineId(productId: string, options?: CartItemOption[], rewardId?: string): string {
+export function buildLineId(productId: string, options?: CartItemOption[], rewardId?: string, note?: string): string {
   // Las recompensas son una línea propia por recompensa (no se apilan con su
   // versión pagada del mismo producto, ni entre sí más de una vez).
   if (rewardId) return `reward:${rewardId}`;
-  if (!options?.length) return productId;
+  // Misma hamburguesa «sin cebolla» y «normal» son dos líneas (MENU-04).
+  const conNota = note?.trim() ? `##${note.trim().toLowerCase()}` : '';
+  if (!options?.length) return `${productId}${conNota}`;
   const sig = options
     .map((o) => `${o.groupId}:${o.choiceId}${o.variantId ? `:${o.variantId}` : ''}`)
     .sort()
     .join('|');
-  return `${productId}__${sig}`;
+  return `${productId}__${sig}${conNota}`;
 }
 
 /**
@@ -30,7 +32,7 @@ export function buildLineId(productId: string, options?: CartItemOption[], rewar
 export function reemplazarLinea(
   prev: readonly CartItem[], lineId: string, item: Omit<CartItem, 'quantity' | 'lineId'>, quantity: number,
 ): CartItem[] {
-  const nuevo = buildLineId(item.productId, item.options, item.rewardId);
+  const nuevo = buildLineId(item.productId, item.options, item.rewardId, item.note);
   const i = prev.findIndex((x) => x.lineId === lineId);
   const q = Math.max(1, Math.trunc(quantity) || 1);
   if (i < 0) return [...prev, { ...item, lineId: nuevo, quantity: q }];
@@ -125,7 +127,7 @@ export function CartProvider({
   };
 
   const addItem = useCallback((item: Omit<CartItem, 'quantity' | 'lineId'>, quantity = 1) => {
-    const lineId = buildLineId(item.productId, item.options, item.rewardId);
+    const lineId = buildLineId(item.productId, item.options, item.rewardId, item.note);
     setItems((prev) => {
       const existing = prev.find((i) => i.lineId === lineId);
       // Una recompensa solo puede estar una vez (cantidad fija 1): si ya está, no-op.

@@ -411,4 +411,6 @@ export interface CartItem {
    */
   rewardId?: string;
   pointsCost?: number;
+  /** «Sin cebolla» (auditoría 28-nov, MENU-04): llega a la comanda de esta línea. */
+  note?: string;
 }
