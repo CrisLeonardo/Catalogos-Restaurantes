@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState, useTransition } from 'react';
+import { abrirTurno, hayTurnoAbierto } from '@/lib/actions/finanzas';
 import { Tabs } from '@base-ui/react/tabs';
 import { HojaOperativa } from '@/components/ui/hoja-operativa';
 import { Button } from '@/components/ui/button';
@@ -32,6 +33,8 @@ interface HojaCobroProps {
   mantieneMesa: boolean;
   /** Una nota junto al botón: el turno de práctica dice que no entra dinero. */
   nota?: string;
+  /** Para avisar si no hay turno de caja abierto (CAJA-01). */
+  restaurantId?: string;
 }
 
 const centavos = (n: number) => Math.round(n * 100);
@@ -53,8 +56,30 @@ function billetes(total: number): number[] {
 
 export default function HojaCobro({
   titulo, resumen, desglose, porCobrar, yaCobrado, saldosPlatos, contexto, money, redondear,
-  busy, onClose, onCobrarTodo, onCobrarParte, onAbonar, onGuardarPartes, mantieneMesa, nota,
+  busy, onClose, onCobrarTodo, onCobrarParte, onAbonar, onGuardarPartes, mantieneMesa, nota, restaurantId,
 }: HojaCobroProps) {
+  /* Sin turno abierto, el cobro queda «fuera de turno» y el arqueo no lo
+     encuentra (auditoría 28-nov, CAJA-01): se ofrece abrirlo aquí mismo. */
+  const [turno, setTurno] = useState<boolean | null>(null);
+  const [fondo, setFondo] = useState('');
+  const [abriendo, startAbrir] = useTransition();
+  const [errorTurno, setErrorTurno] = useState<string | null>(null);
+  useEffect(() => {
+    if (!restaurantId || nota) return;
+    let vivo = true;
+    hayTurnoAbierto(restaurantId).then((t) => { if (vivo) setTurno(t); }).catch(() => {});
+    return () => { vivo = false; };
+  }, [restaurantId, nota]);
+  function abrirAhora() {
+    if (!restaurantId) return;
+    const n = Number(fondo.replace(',', '.')) || 0;
+    setErrorTurno(null);
+    startAbrir(async () => {
+      const r = await abrirTurno({ restaurantId, openingFloat: n });
+      if (r.error && r.error !== 'Ya hay un turno abierto.') { setErrorTurno(r.error); return; }
+      setTurno(true);
+    });
+  }
   const [modo, setModo] = useState<ModoCobro>('todo');
   const [personas, setPersonas] = useState(2);
   const [redividir, setRedividir] = useState(false);
@@ -154,6 +179,19 @@ export default function HojaCobro({
       }
     >
       <div className="sv-cobro-contenido">
+        {turno === false && !saldada && (
+          <div className="note note-warn" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8 }}>
+            <strong style={{ fontSize: 13.5 }}>No hay turno de caja abierto</strong>
+            <span style={{ fontSize: 13 }}>Puedes cobrar igual, pero quedará fuera de un turno. Ábrelo ahora con el efectivo que hay en caja.</span>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <CampoImporte label="Fondo de caja" value={fondo} onChange={setFondo} disabled={abriendo} />
+              <Button type="button" variant="outline" onClick={abrirAhora} disabled={abriendo}>
+                {abriendo ? 'Abriendo…' : 'Abrir turno ahora'}
+              </Button>
+            </div>
+            {errorTurno && <p role="alert" className="sv-foot-note" style={{ margin: 0 }}>{errorTurno}</p>}
+          </div>
+        )}
         {desglose && (
           <div className="grid gap-1">
             <Fila label="Consumo" valor={money(desglose.items)} />
