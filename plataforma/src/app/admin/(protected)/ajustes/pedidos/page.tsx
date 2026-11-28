@@ -65,6 +65,7 @@ export default async function AdminPedidosAjustesPage() {
           autoConfirmEnabled: resolved.config.autoConfirmEnabled,
           autoConfirmMinutes: resolved.config.autoConfirmMinutes,
           deliveryFee: resolved.config.deliveryFee,
+          pedidoPorWhatsapp: resolved.config.pedidoPorWhatsapp === true,
         }}
       />
     </div>

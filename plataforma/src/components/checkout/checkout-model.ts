@@ -53,8 +53,11 @@ export interface CheckoutDone {
   payment: PayMethod;
   tableNumber: number | null;
   coursePreference: string;
-  /** Enlace de WhatsApp con el pedido ya escrito (null en el local y en kiosko). */
+  /** Enlace de WhatsApp con el pedido ya escrito, solo si el restaurante
+      pide que también se mande por ahí (`pedidoPorWhatsapp`). */
   waUrl: string | null;
+  /** «¿Dudas? Escríbele al restaurante»: se abre solo si el cliente lo toca. */
+  waDudas: string | null;
 }
 
 export function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
@@ -83,6 +86,20 @@ export interface WhatsAppForm {
 }
 
 /** El pedido escrito para WhatsApp, o null si no aplica (sin número o en el local). */
+/** «¿Dudas?»: un saludo con el número del pedido, no el pedido entero. */
+export function buildWhatsAppDudasUrl(whatsappNumber: string | null, orderNumber: string): string | null {
+  const clean = (whatsappNumber ?? '').replace(/\D/g, '');
+  if (!clean) return null;
+  const n = numeroCorto(orderNumber);
+  return `https://wa.me/${clean}?text=${encodeURIComponent(`Hola, tengo una duda sobre mi pedido${n ? ` ${n}` : ''}.`)}`;
+}
+
+/** «ORD-2026-00118» → «#118», como lo dicen cocina y mostrador (CHK-09). */
+export function numeroCorto(orderNumber: string): string {
+  const m = /(\d+)\s*$/.exec(orderNumber ?? '');
+  return m ? `#${Number(m[1])}` : (orderNumber ?? '');
+}
+
 export function buildWhatsAppUrl({
   whatsappNumber, config, content, orderNumber, snap, form,
 }: {

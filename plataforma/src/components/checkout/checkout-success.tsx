@@ -53,6 +53,7 @@ export default function CheckoutSuccess({
   // Kiosko: sin WhatsApp ni seguimiento en el aparato compartido — solo el
   // número de pedido grande y el regreso al menú para el siguiente cliente.
   const waUrl = kiosk ? null : done.waUrl;
+  const waDudas = kiosk || waUrl ? null : done.waDudas;
   /* Sólo lo que se sabe: llegó, todavía nadie lo aceptó (auditoría 1.12,
      M06/X23). Antes decía «…y lo está preparando», y el texto se podía
      cambiar desde el tema como si fuera un acuse real. */
@@ -97,14 +98,17 @@ export default function CheckoutSuccess({
         {final?.sorpresa && <Sorpresa texto={final.sorpresa} />}
         {final?.lealtad && !kiosk && <PuntosDelPedido l={final.lealtad} cuentaHref={tp('/?openTab=cuenta')} />}
 
+        {/* Auditoría 28-nov (P0-02): nada se abre solo. El pedido ya cuenta;
+            WhatsApp es para dudas, o para mandarlo también si el restaurante
+            lo pide en Ajustes › Pedidos. */}
         {waUrl && (
           <div style={{ width: '100%' }}>
             <a href={waUrl} target="_blank" rel="noopener noreferrer" className="press"
               style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, width: '100%', padding: '13px 24px', borderRadius: 'var(--radius-lg)', fontWeight: 700, fontSize: 'var(--m-fs-md)', textDecoration: 'none', color: '#fff', background: '#25D366', boxShadow: '0 4px 16px rgba(37,211,102,0.35)' }}>
-              <Icon name="whatsapp" size={18} /> Enviar pedido por WhatsApp
+              <Icon name="whatsapp" size={18} /> Enviar también por WhatsApp
             </a>
             <p style={{ fontSize: 'var(--m-fs-xs)', color: 'var(--u-text-3)', marginTop: 7, textAlign: 'center' }}>
-              Si WhatsApp no se abrió solo, toca el botón para confirmar con el restaurante.
+              Tu pedido ya llegó. {config.brandName} te pide mandarlo también por WhatsApp.
             </p>
           </div>
         )}
@@ -127,6 +131,13 @@ export default function CheckoutSuccess({
 
         {encuestasActive && (
           <RatingBox restaurantId={restaurantId} orderId={done.orderId} customerName={customerName} />
+        )}
+
+        {waDudas && (
+          <a href={waDudas} target="_blank" rel="noopener noreferrer" className="press t-mute"
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 'var(--m-fs-sm)', fontWeight: 600, textDecoration: 'none', minHeight: 'var(--m-tap)' }}>
+            <Icon name="whatsapp" size={16} /> ¿Dudas? Escríbele al restaurante
+          </a>
         )}
 
         {kiosk ? (

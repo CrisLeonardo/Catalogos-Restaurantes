@@ -21,7 +21,7 @@ import { guardarUltimoPedido } from '@/lib/menu/lo-de-siempre';
 import { contarPaso } from '@/lib/menu/embudo';
 import { useStableLinkPrefix } from '@/lib/tenant-client';
 import {
-  NO_ZONE, haversineKm, buildWhatsAppUrl, noSeEnvio,
+  NO_ZONE, haversineKm, buildWhatsAppUrl, buildWhatsAppDudasUrl, noSeEnvio,
   type OrderType, type PendingSnapshot, type CheckoutDone,
 } from '@/components/checkout/checkout-model';
 import OrderSummary, { type AppliedCoupon } from '@/components/checkout/order-summary';
@@ -398,12 +398,16 @@ export default function CheckoutForm({
 
     // Kiosko: el aparato del mostrador no tiene WhatsApp del cliente; el
     // pedido ya entró por el sistema y la pantalla vuelve sola al menú.
-    const waUrl = isKioskMode() ? null : buildWhatsAppUrl({
+    /* Auditoría 28-nov (P0-02): el pedido cuenta en cuanto el servidor lo
+       recibe. WhatsApp ya no se abre solo; el pedido escrito solo se ofrece
+       si el restaurante lo pide (`pedidoPorWhatsapp`). */
+    const waUrl = isKioskMode() || !config.pedidoPorWhatsapp ? null : buildWhatsAppUrl({
       whatsappNumber, config, content,
       orderNumber: result.orderNumber ?? '',
       snap,
       form: { name, phone, address, zone, notes, tableNumber, coursePreference, deliveryLat, deliveryLng },
     });
+    const waDudas = isKioskMode() ? null : buildWhatsAppDudasUrl(whatsappNumber, result.orderNumber ?? '');
     setDone({
       orderNumber: result.orderNumber ?? '',
       trackToken: result.publicToken ?? '',
@@ -413,6 +417,7 @@ export default function CheckoutForm({
       tableNumber,
       coursePreference,
       waUrl,
+      waDudas,
     });
 
     if (clientIdRef.current) removeQueuedOrder(restaurantId, clientIdRef.current);
@@ -432,13 +437,6 @@ export default function CheckoutForm({
     contarPaso(restaurantId, 'pedido');
     clearCart();
     setStep('success');
-
-    if (waUrl) {
-      // Nota: si esto corre desde un reintento automático (sin clic directo
-      // del usuario), el navegador puede bloquear el popup — es un
-      // degradado aceptable, el pedido ya quedó confirmado igual.
-      try { window.open(waUrl, '_blank', 'noopener'); } catch {}
-    }
   }
 
   /** Antes de encolar en el dispositivo, intenta el hub local del restaurante

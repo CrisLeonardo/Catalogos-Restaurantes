@@ -253,6 +253,10 @@ export interface ThemeConfig {
       migración 190): con el QR de la mesa, cada teléfono suma lo suyo a una
       lista compartida y uno la manda a cocina. Apagado: piloto por restaurante. */
   pedidoDeMesa?: boolean;
+  /** Pedir al cliente que también mande el pedido por WhatsApp (auditoría
+      28-nov, P0-02). Apagado por omisión: el pedido cuenta en cuanto el
+      servidor lo recibe; WhatsApp solo se abre si el cliente lo toca. */
+  pedidoPorWhatsapp?: boolean;
 
   // ── Lienzo ──
   layoutWidth: LayoutWidth;     // ancho máximo del menú (móvil / ancho / revista)
@@ -479,6 +483,7 @@ export const DEFAULT_CONFIG: ThemeConfig = {
   portadaShowStatus: true,
   portadaCompleta: false,
   pedidoDeMesa: false,
+  pedidoPorWhatsapp: false,
 
   layoutWidth: 'movil',
 

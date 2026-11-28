@@ -39,7 +39,7 @@ type Patch = Pick<ThemeConfig,
   'kdsYellowMin' | 'kdsRedMin' | 'kdsConfirmFirst' |
   'salonReadyMin' | 'salonUnpaidMin' | 'salonUnacceptedMin' |
   'autoConfirmEnabled' | 'autoConfirmMinutes' | 'deliveryFee'
->;
+> & Partial<Pick<ThemeConfig, 'pedidoPorWhatsapp'>>;
 
 const ORDER_TYPE_LABEL: Record<ThemeConfig['orderTypes'][number], string> = {
   dine_in: 'Comer en local',
@@ -276,6 +276,17 @@ export default function OrdersCurrencyEditor({ restaurantId, config: initial }: 
             value={patch.kdsConfirmFirst}
             onChange={(v) => set('kdsConfirmFirst', v)}
           />
+          {/* Auditoría 28-nov (P0-02): apagado por omisión. */}
+          {!patch.orderTypes.every((t) => t === 'dine_in') && (
+            <ToggleRow
+              label="Pedir que también lo manden por WhatsApp"
+              desc={patch.pedidoPorWhatsapp
+                ? 'Al terminar, el cliente ve un botón para mandarte el pedido por WhatsApp. El pedido ya cuenta aunque no lo toque.'
+                : 'El pedido llega aquí y cuenta en cuanto el cliente lo envía. Solo ve «¿Dudas? Escríbele al restaurante».'}
+              value={patch.pedidoPorWhatsapp === true}
+              onChange={(v) => set('pedidoPorWhatsapp', v)}
+            />
+          )}
         </List>
       </Section>
 

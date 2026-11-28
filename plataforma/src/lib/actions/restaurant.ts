@@ -639,7 +639,7 @@ export async function saveOrdersAndCurrency(input: {
   > & Partial<Pick<ThemeConfig,
     'floorPlan' | 'kdsYellowMin' | 'kdsRedMin' | 'kdsConfirmFirst' |
     'salonReadyMin' | 'salonUnpaidMin' | 'salonUnacceptedMin' |
-    'autoConfirmEnabled' | 'autoConfirmMinutes' | 'tipOrderTypes' | 'deliveryFee' | 'pedidoDeMesa'
+    'autoConfirmEnabled' | 'autoConfirmMinutes' | 'tipOrderTypes' | 'deliveryFee' | 'pedidoDeMesa' | 'pedidoPorWhatsapp'
   >>;
 }): Promise<SaveThemeResult> {
   const supabase = await createClient();
@@ -691,6 +691,7 @@ export async function saveOrdersAndCurrency(input: {
   const newConfig = { ...existingConfig, ...input.patch };
   // Viene de un campo numérico del navegador: se acota igual que en el
   // esquema del pedido (0 a 10,000) para no guardar un negativo ni un NaN.
+  if ('pedidoPorWhatsapp' in input.patch) newConfig.pedidoPorWhatsapp = input.patch.pedidoPorWhatsapp === true;
   if ('deliveryFee' in input.patch) {
     const fee = Number(input.patch.deliveryFee);
     newConfig.deliveryFee = Number.isFinite(fee) ? Math.max(0, Math.min(10_000, Math.round(fee * 100) / 100)) : 0;
