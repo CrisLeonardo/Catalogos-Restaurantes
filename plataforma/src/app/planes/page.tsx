@@ -164,11 +164,19 @@ export default async function PlanesPage() {
       <section style={{ maxWidth: 1100, margin: '0 auto', padding: '0 18px 16px' }}>
         <details className="lp-incluye">
           <summary className="lp-btn lp-btn-soft">
-            Lo que incluye Premium <Icon name="chevronDown" size={16} />
+            Lo que solo trae Premium <Icon name="chevronDown" size={16} />
           </summary>
           <div style={{ height: 14 }} />
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: 14 }}>
-          {ACTIVATABLE_MODULES.filter((m) => INCLUDED_MODULES.PREMIUM.includes(m.key)).map((m) => (
+          {/* Solo lo exclusivo (auditoría 28-nov, PLAN-02): los cupones ya vienen
+              desde En línea; lo de Premium son sus reglas avanzadas. */}
+          {[
+            ...ACTIVATABLE_MODULES.filter((m) => INCLUDED_MODULES.PREMIUM.includes(m.key)
+              && !INCLUDED_MODULES.EN_LINEA.includes(m.key) && !INCLUDED_MODULES.ESTANDAR.includes(m.key)),
+            ...(PLANS.PREMIUM.hasAdvancedCoupons && !PLANS.ESTANDAR.hasAdvancedCoupons
+              ? [{ key: 'cupones-avanzados', icon: 'percent', label: 'Reglas avanzadas de cupón', description: 'Compra mínima, límite de usos y fecha de inicio para tus cupones.' }]
+              : []),
+          ].map((m) => (
             <div key={m.key} className="lp-card lp-card-lift" style={{ borderRadius: 18, padding: '17px 18px', display: 'flex', flexDirection: 'column', gap: 8 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
                 <Icon name={m.icon} size={17} style={{ color: 'var(--brand-accent-ink)' }} />
