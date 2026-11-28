@@ -42,6 +42,8 @@
 .caso span { display: block; font-size: 13px; line-height: 1.4; color: var(--u-text-3); margin-top: 2px; }
 .caso em { font-style: normal; font-size: 13px; font-weight: 700; color: var(--u-text); white-space: nowrap; text-align: right; }
 .caso em small { display: block; font-size: 12px; font-weight: 500; color: var(--u-text-3); }
+/* A dónde lleva la tarjeta (LAND-03). */
+.casoDestino { display: block; margin-top: 6px; font-size: 13px; font-weight: 700; color: var(--brand-accent-ink); }
 .soloCarta { margin: 12px 0 0; font-size: 14px; color: var(--u-text-3); text-align: center; }
 /* Zona táctil de 44 px (auditoría 28-nov, UI-14): era la única de 18 px. */
 .soloCarta a { color: var(--brand-accent-ink); font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; }

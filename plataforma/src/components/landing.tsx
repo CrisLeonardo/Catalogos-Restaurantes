@@ -112,10 +112,12 @@ export default async function LeoginLanding() {
      abren la demo CON su caso: la barra de la demo dice qué probar, y su
      «Empezar» y el «Quiero esto» del pedido de prueba llegan al alta con
      ese plan (WEB-UX-01). */
-  const casos: { icono: string; titulo: string; texto: string; plan: PlanAlta; href: string }[] = [
-    { icono: 'utensils', titulo: 'Tengo mesas y meseros', texto: 'El mesero pide en el celular, cocina lo ve en su pantalla y la caja cobra por mesa.', plan: 'PREMIUM', href: `${demoUrl}/?caso=mesas` },
-    { icono: 'coffee', titulo: 'Cafetería o mostrador', texto: 'Piden en el mostrador o para llevar, sin mesero. Cobras y la comanda llega sola a cocina.', plan: 'ESTANDAR', href: `${demoUrl}/?caso=mostrador` },
-    { icono: 'whatsapp', titulo: 'Vendo por redes', texto: 'Tus clientes piden desde WhatsApp o Instagram, para llevar o a domicilio.', plan: 'EN_LINEA', href: '/vende-en-linea' },
+  /* `destino` dice a dónde lleva cada tarjeta (auditoría 28-nov, LAND-03):
+     dos abren la demo y la de redes, su página propia. */
+  const casos: { icono: string; titulo: string; texto: string; plan: PlanAlta; href: string; destino: string }[] = [
+    { icono: 'utensils', titulo: 'Tengo mesas y meseros', texto: 'El mesero pide en el celular, cocina lo ve en su pantalla y la caja cobra por mesa.', plan: 'PREMIUM', href: `${demoUrl}/?caso=mesas`, destino: 'Probar la demo de mesas →' },
+    { icono: 'coffee', titulo: 'Cafetería o mostrador', texto: 'Piden en el mostrador o para llevar, sin mesero. Cobras y la comanda llega sola a cocina.', plan: 'ESTANDAR', href: `${demoUrl}/?caso=mostrador`, destino: 'Probar la demo de mostrador →' },
+    { icono: 'whatsapp', titulo: 'Vendo por redes', texto: 'Tus clientes piden desde WhatsApp o Instagram, para llevar o a domicilio.', plan: 'EN_LINEA', href: '/vende-en-linea', destino: 'Ver cómo vendes en línea →' },
   ];
 
   return (
@@ -186,6 +188,7 @@ export default async function LeoginLanding() {
                       <span style={{ minWidth: 0 }}>
                         <b>{c.titulo}</b>
                         <span>{c.texto}</span>
+                        <span className={planesCss.casoDestino}>{c.destino}</span>
                       </span>
                       <em>{PLANS[c.plan].name}<small>{precio(c.plan)}</small></em>
                     </Link>
