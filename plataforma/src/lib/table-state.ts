@@ -208,6 +208,9 @@ export function fmtMin(min: number): string {
   return r === 0 ? `${h} h` : `${h} h ${r} min`;
 }
 
+/** Una llamada en una mesa libre cuenta durante este tiempo (P0-04). */
+export const LLAMADA_EN_LIBRE_MIN = 30;
+
 /** La llamada, si de verdad es de esta mesa; `undefined` si es de la
     tanda anterior (se pidió antes de que esta se abriera). */
 function call1(call: TableCall | undefined, since: string): TableCall | undefined {
@@ -240,7 +243,23 @@ export function tableState(
   umbrales: SalonUmbrales = UMBRALES_SALON,
   seat?: TableSeating | undefined,
 ): TableState {
-  if (!occ && !seat) return LIBRE;
+  /* Mesa libre con alguien llamando desde el QR (auditoría 28-nov, P0-04):
+     el mesero la veía en su salón y el dueño, en Mesas, la veía «libre» y
+     «Te necesitan 0». Ahora las dos vistas cuentan la misma llamada. Sin
+     pedido no hay cuenta que cobrar: cualquier motivo se lee como
+     «alguien te espera». */
+  if (!occ && !seat) {
+    /* Solo una llamada reciente: la vieja es de la gente que ya se fue
+       (cerrar la mesa también la resuelve, ver `cerrarLlamadasDeMesa`). */
+    const m = now == null ? null : minutosDesde(callRaw?.since ?? null, now);
+    if (!callRaw || (m != null && m > LLAMADA_EN_LIBRE_MIN)) return LIBRE;
+    const quien = callRaw.reason === 'bill' ? 'Piden la cuenta' : 'Te llamaron';
+    return {
+      kind: 'atencion', reason: 'llamada', level: 'alarma',
+      label: m == null ? quien : `${quien} · ${fmtMin(m)}`,
+      short: SHORT.llamada, since: callRaw.since, priority: PRIORITY.llamada,
+    };
+  }
 
   /* DESDE CUÁNDO está ocupada la mesa.
      ------------------------------------------------------------

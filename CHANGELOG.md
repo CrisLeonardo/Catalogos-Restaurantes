@@ -4,6 +4,11 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
+## v0.41.0 · 2026-11-29 · Auditoría QA/UX del 28 de noviembre: los P0 y la mayoría de los P1
+PR #201 · sin migraciones. Registro: [AUDITORIA_QA_UX_2026-11-28](docs/auditorias/AUDITORIA_QA_UX_2026-11-28.md).
+- **Los 8 P0:** la zona de entrega solo se guarda con «Guardar»; el pedido ya no abre WhatsApp; recuperar contraseña también por Supabase Auth; la llamada del QR se ve en Mesas y el cliente sabe cuándo la atienden; el cambio de plan dice cuánto, cuándo y cómo se paga (y Mi cuenta › Pagos); contacto, impresión y configuración asistida desde una sola fuente.
+- **P1 y P2:** checkout (errores, borrador, efectivo, cupones, #118, encuesta al entregar), carta (categorías pegajosas, «desde», nota por platillo, deshacer), cocina y pedidos, mesero («Listo para llevar», partes iguales), caja sin turno, seguridad (`/api/qr`, CSP, 2FA opcional del dueño, bitácora del PIN), rendimiento del panel y web pública.
+
 ## v0.40.0 · 2026-11-28 · Entregar ya no es cobrar: la caja cuadra con cobros confirmados
 PR #200 · **migración 207** (`supabase/migrations/207_entrega_y_cobro_separados.sql`, se aplica en producción ANTES del despliegue). Registro: [correcciones de la auditoría del 26 de noviembre](docs/auditorias/AUDITORIA_CORRECCIONES_LEOGIN_2026-11-26.md).
 - **Entrega y cobro separados.** El único registro de dinero es `order_payments`. Pedidos ofrece «Entregar y cobrar» o «Entregar sin cobrar», Caja lista los entregados sin cobro con «Cobrar» y `leogin_cobrar_pedido` impide cobrar dos veces. El histórico se concilió sin mover saldos.

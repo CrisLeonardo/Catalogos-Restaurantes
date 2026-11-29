@@ -22,6 +22,7 @@ import PedidoHistorial from '@/components/admin/pedido-historial';
 import { incidenciasDePedido, type ResumenPedidoVivo } from '@/lib/pedidos-en-vivo';
 import { shortOrderNumber } from '@/lib/order-number';
 import styles from './pedidos-en-vivo.module.css';
+import { esDeMesaSinConfirmar } from '@/lib/pedido/mesa-qr';
 
 /** Tipo de servicio tal como lo guarda la tabla `orders` (no confundir con el
  *  `OrderType` en minúsculas de la configuración del tema). */
@@ -134,6 +135,8 @@ function OrdersPanelInner({
   const [pedidoAbierto, setPedidoAbierto] = useState<string | null>(null);
   const [online, setOnline] = useState(true);
   const [enVivo, setEnVivo] = useState(false);
+  const enVivoRef = useRef(false);
+  useEffect(() => { enVivoRef.current = enVivo; }, [enVivo]);
   const [conflicto, setConflicto] = useState('');
 
   // Coalescer de router.refresh() (mismo patrón que admin/notifications.tsx):
@@ -157,7 +160,17 @@ function OrdersPanelInner({
   useEffect(() => {
     function red() { setOnline(navigator.onLine); if (navigator.onLine) refreshSoon(); }
     const inicial = setTimeout(red, 0);
-    const respaldo = setInterval(refreshSoon, 25_000);
+    /* Respaldo, no mecanismo (auditoría 28-nov, PERF-01): con Realtime vivo
+       el tablero se refrescaba igual cada 25 s —router.refresh() más el
+       re-prefetch de cada enlace visible, ~18 peticiones por minuto por
+       aparato—. Ahora: cada 25 s solo sin canal, y con canal cada 2 min, y
+       nunca con la pestaña oculta. */
+    let tick = 0;
+    const respaldo = setInterval(() => {
+      if (document.visibilityState === 'hidden') return;
+      tick += 1;
+      if (!enVivoRef.current || tick % 5 === 0) refreshSoon();
+    }, 25_000);
     window.addEventListener('online', red);
     window.addEventListener('offline', red);
     return () => {
@@ -184,6 +197,8 @@ function OrdersPanelInner({
 
   const scheduleAutoConfirm = useCallback((order: Order) => {
     if (!autoConfirmEnabledRef.current || autoTimers.current.has(order.id)) return;
+    /* Un pedido de mesa por QR lo confirma siempre una persona (MENU-07). */
+    if (esDeMesaSinConfirmar(order)) return;
     const elapsed = Date.now() - new Date(order.created_at).getTime();
     const delay   = Math.max(0, autoConfirmMinutesRef.current * 60_000 - elapsed);
     const intento = { id: crypto.randomUUID(), estado: order.status, version: order.updated_at };
@@ -235,6 +250,26 @@ function OrdersPanelInner({
     inKitchen.forEach((o) => printKitchenTicket(o, restaurantName, ticketFormat));
   }, [activeOrders, agentKitchen, restaurantName, ticketFormat]);
 
+  /* «Enviar todos a cocina» (auditoría 28-nov, PED-02): con ocho pedidos
+     nuevos eran ocho toques y ocho scrolls. Mismo intento idempotente que
+     la confirmación automática. */
+  const [enviandoTodos, startEnviarTodos] = useTransition();
+  const [errorTodos, setErrorTodos] = useState<string | null>(null);
+  function enviarTodosACocina(pedidos: Order[]) {
+    setErrorTodos(null);
+    startEnviarTodos(async () => {
+      let fallidos = 0;
+      for (const order of pedidos) {
+        const intento = { id: crypto.randomUUID(), estado: order.status, version: order.updated_at };
+        try {
+          const r = await updateOrderStatus(order.id, 'PREP', intento);
+          if (r.error) fallidos += 1;
+        } catch { fallidos += 1; }
+      }
+      if (fallidos) setErrorTodos(`${fallidos} ${fallidos === 1 ? 'pedido no se pudo enviar' : 'pedidos no se pudieron enviar'}. Revisa cada uno.`);
+      refreshSoon();
+    });
+  }
   const [isExportingXls, startExportXls] = useTransition();
   const [isExportingPdf, startExportPdf] = useTransition();
 
@@ -510,6 +545,14 @@ function OrdersPanelInner({
                         </span>
                       </h2>
                       <span className="adm-label">{stage.hint}</span>
+                      {stage.id === 'nuevos' && orders.length > 1 && (
+                        <button type="button" className="press" disabled={enviandoTodos || !online}
+                          onClick={() => enviarTodosACocina(orders)}
+                          style={{ minHeight: 40, padding: '0 12px', borderRadius: 'var(--radius-full)', border: '1px solid var(--adm-border-2)', background: 'var(--adm-card)', color: 'var(--u-text)', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
+                          {enviandoTodos ? 'Enviando…' : `Enviar los ${orders.length} a cocina`}
+                        </button>
+                      )}
+                      {stage.id === 'nuevos' && errorTodos && <p role="alert" style={{ margin: 0, fontSize: 13, color: 'var(--c-danger)' }}>{errorTodos}</p>}
                     </div>
                     {orders.length === 0
                       ? <div className="orders-col-empty">Nada por aquí</div>

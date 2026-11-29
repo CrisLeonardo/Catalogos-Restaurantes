@@ -293,6 +293,17 @@ export async function updateDeliveryZones(
     return { error: 'Zonas inválidas.' };
   }
 
+  /* «Por zonas» sin zonas = cualquier dirección. Eso no se decide guardando
+     una lista vacía (auditoría 28-nov, P0-01): se elige «A cualquier
+     dirección» a propósito, o se queda el reparto por distancia. */
+  const cambiarModo = formData.get('cambiar_modo') === 'zonas';
+  if (zones.length === 0) {
+    const { data: rr } = await ctx.db
+      .from('restaurants').select('location_lat, location_lng, delivery_radius_km').eq('id', ctx.restaurantId).single();
+    const conRadio = rr?.delivery_radius_km != null && rr?.location_lat != null && rr?.location_lng != null;
+    if (cambiarModo || !conRadio) return { error: 'Agrega al menos una zona para guardar.' };
+  }
+
   // Las filas NO se borran: orders.delivery_zone_id las referencia y un pedido
   // viejo no puede quedarse sin la zona con la que se cobró. Lo que desaparece
   // del formulario se desactiva.
@@ -331,6 +342,14 @@ export async function updateDeliveryZones(
 
   if (aDesactivar.length > 0) {
     await ctx.db.from('delivery_zones').update({ activo: false }).in('id', aDesactivar);
+  }
+
+  /* Desde «Por distancia» a «Por zonas»: la distancia se apaga al guardar,
+     no al tocar la pestaña. */
+  if (cambiarModo) {
+    const { error } = await ctx.db.from('restaurants').update({ delivery_radius_km: null }).eq('id', ctx.restaurantId);
+    if (error) return { error: 'Las zonas se guardaron, pero no se pudo apagar la distancia. Inténtalo de nuevo.' };
+    revalidatePath('/admin/ajustes');
   }
 
   /* Antes terminaba en `redirect('/admin/perfil?saved=1')`: quien guardaba
@@ -372,6 +391,12 @@ export async function updateRestaurantLocation(
   if ((lat === null) !== (lng === null))
     return { error: 'Debes indicar tanto la latitud como la longitud.' };
 
+  /* Desde «Por zonas» a «Por distancia» (auditoría 28-nov, P0-01): las
+     zonas se apagan al guardar, no al tocar la pestaña. */
+  const cambiarModo = formData.get('cambiar_modo') === 'distancia';
+  if (cambiarModo && (lat === null || radius === null))
+    return { error: 'Marca tu local en el mapa y elige hasta cuántos km repartes.' };
+
   const { error } = await ctx.db
     .from('restaurants')
     .update({
@@ -381,7 +406,13 @@ export async function updateRestaurantLocation(
     })
     .eq('id', ctx.restaurantId);
 
-  if (error) return { error: error.message };
+  if (error) return { error: 'No se pudo guardar la ubicación. Inténtalo de nuevo.' };
+
+  if (cambiarModo) {
+    const { error: e2 } = await ctx.db.from('delivery_zones').update({ activo: false }).eq('restaurant_id', ctx.restaurantId);
+    if (e2) return { error: 'La ubicación se guardó, pero no se pudieron apagar las zonas. Inténtalo de nuevo.' };
+    revalidatePath('/admin/ajustes');
+  }
 
   updateTag(`restaurant:${ctx.restaurantId}`);
   if (ctx.isSuperAdmin) {
@@ -608,7 +639,7 @@ export async function saveOrdersAndCurrency(input: {
   > & Partial<Pick<ThemeConfig,
     'floorPlan' | 'kdsYellowMin' | 'kdsRedMin' | 'kdsConfirmFirst' |
     'salonReadyMin' | 'salonUnpaidMin' | 'salonUnacceptedMin' |
-    'autoConfirmEnabled' | 'autoConfirmMinutes' | 'tipOrderTypes' | 'deliveryFee' | 'pedidoDeMesa'
+    'autoConfirmEnabled' | 'autoConfirmMinutes' | 'tipOrderTypes' | 'deliveryFee' | 'pedidoDeMesa' | 'pedidoPorWhatsapp' | 'etaRecogerMin' | 'etaDomicilioMin'
   >>;
 }): Promise<SaveThemeResult> {
   const supabase = await createClient();
@@ -660,6 +691,13 @@ export async function saveOrdersAndCurrency(input: {
   const newConfig = { ...existingConfig, ...input.patch };
   // Viene de un campo numérico del navegador: se acota igual que en el
   // esquema del pedido (0 a 10,000) para no guardar un negativo ni un NaN.
+  if ('pedidoPorWhatsapp' in input.patch) newConfig.pedidoPorWhatsapp = input.patch.pedidoPorWhatsapp === true;
+  for (const k of ['etaRecogerMin', 'etaDomicilioMin'] as const) {
+    if (k in input.patch) {
+      const n = Math.round(Number(input.patch[k]));
+      newConfig[k] = Number.isFinite(n) ? Math.max(0, Math.min(240, n)) : 0;
+    }
+  }
   if ('deliveryFee' in input.patch) {
     const fee = Number(input.patch.deliveryFee);
     newConfig.deliveryFee = Number.isFinite(fee) ? Math.max(0, Math.min(10_000, Math.round(fee * 100) / 100)) : 0;

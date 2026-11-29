@@ -82,6 +82,7 @@ export default function ProductSheet({
   const titleT = useText('heading', 'productTitle');
   const { addItem, replaceItem } = useCart();
   const [qty, setQty] = useState(linea?.quantity ?? 1);
+  const [nota, setNota] = useState(linea?.note ?? '');
   const [heroReady, setHeroReady] = useState(false);
   const heroRef = useRef<HTMLDivElement>(null);
   // La foto de la ficha crece desde la de la tarjeta (antes de pintar, sin salto).
@@ -186,6 +187,7 @@ export default function ProductSheet({
       price: unitPrice,
       image_url: product.image_url,
       options: chosenOptions.length > 0 ? chosenOptions : undefined,
+      ...(nota.trim() ? { note: nota.trim().slice(0, 140) } : {}),
     };
     if (linea) {
       replaceItem(linea.lineId, item, qty);
@@ -444,6 +446,29 @@ export default function ProductSheet({
             </div>
           );
         })}
+
+        {/* Nota para cocina de ESTE platillo (auditoría 28-nov, MENU-04): el
+            panel de mesero ya la tenía; el comensal solo tenía la nota general. */}
+        {ordersEnabled && !noSePide && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <label htmlFor={`nota-${product.id}`} className="t-kicker" style={{ fontSize: 'var(--m-fs-xs)' }}>
+              {es ? 'Nota para cocina (opcional)' : 'Note for the kitchen (optional)'}
+            </label>
+            <input
+              id={`nota-${product.id}`}
+              type="text"
+              value={nota}
+              maxLength={140}
+              onChange={(e) => setNota(e.target.value)}
+              placeholder={es ? 'Ej. sin cebolla, bien cocido…' : 'E.g. no onions…'}
+              style={{
+                width: '100%', minHeight: 44, padding: '10px 12px', borderRadius: 'var(--m-r-md)',
+                background: 'var(--surface-2)', border: '1px solid var(--u-hair)', color: 'var(--u-text)',
+                fontSize: 'max(16px, var(--m-fs-md))', outline: 'none',
+              }}
+            />
+          </div>
+        )}
 
         {ordersEnabled && !linea && !noSePide && (
           <Acompanantes

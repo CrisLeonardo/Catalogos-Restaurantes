@@ -126,7 +126,11 @@ export function PrimerPedido({
       <ol className="m-0 list-none p-0">
         {pasos.map((p, i) => {
           const actual = p.clave === siguiente;
-          const t = TEXTO[p.clave];
+          /* En Básico no hay pedidos: no se menciona «probar un pedido»
+             (auditoría 28-nov, ONB-04). */
+          const t = !conPedidos && p.clave === 'carta'
+            ? { ...TEXTO[p.clave], detalle: 'Abre tu carta en el teléfono, o escanea tu QR, y mírala como la verá la gente.' }
+            : TEXTO[p.clave];
           return (
             <li key={p.clave} aria-current={actual ? 'step' : undefined} className="flex items-start gap-3 px-4 py-3.5 md:px-5">
               <span

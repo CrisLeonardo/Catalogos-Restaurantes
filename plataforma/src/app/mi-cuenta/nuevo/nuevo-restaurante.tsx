@@ -190,15 +190,22 @@ export default function NuevoRestaurante({
   /* El aviso se anuncia solo (ErrorBox, role="alert"); además el foco va a
      lo que falta (LZ-04). */
   const formRef = useRef<HTMLFormElement>(null);
-  const falta = (mensaje: string, selector: string) => {
+  const falta = (mensaje: string, selector: string, campo: 'nombre' | null = null) => {
     setStepError(mensaje);
+    setCampoConError(campo);
     enfocarCampo(formRef.current, selector);
   };
+  /* El error del nombre va bajo el campo, no al final (auditoría 28-nov, ONB-03). */
+  const [campoConError, setCampoConError] = useState<'nombre' | null>(null);
+  /* Platillos: todos los errores a la vez, marcados en su fila (ONB-02). */
+  const [erroresFilas, setErroresFilas] = useState<Record<number, string>>({});
+  const [limpiados, setLimpiados] = useState<Record<number, boolean>>({});
 
   function next() {
     setStepError(null);
+    setCampoConError(null);
     if (step === 0) {
-      if (name.trim().length < 2) return falta('Escribe el nombre de tu negocio.', 'input[autocomplete="organization"]');
+      if (name.trim().length < 2) return falta('Escribe el nombre de tu negocio.', 'input[autocomplete="organization"]', 'nombre');
       if (effectiveSlug.length < 3) {
         setEditandoSlug(true);
         return falta('La dirección de tu carta debe tener al menos 3 letras.', 'input[placeholder="turestaurante"]');
@@ -206,14 +213,25 @@ export default function NuevoRestaurante({
       if (!como) return falta('Elige cómo te piden tus clientes.', 'input[name="como_te_piden"]');
     }
     if (step === 1) {
-      const r = leerPlatosDelAlta(JSON.stringify(filas));
-      if ('error' in r) return setStepError(r.error);
+      const errores: Record<number, string> = {};
+      filas.forEach((f, i) => {
+        const r = leerPlatosDelAlta(JSON.stringify([f]));
+        if ('error' in r) errores[i] = r.error;
+      });
+      setErroresFilas(errores);
+      const n = Object.keys(errores).length;
+      if (n > 0) {
+        setStepError(n === 1 ? Object.values(errores)[0] : `Revisa ${n} platillos marcados en rojo.`);
+        enfocarCampo(formRef.current, `[data-fila-error="${Object.keys(errores)[0]}"]`);
+        return;
+      }
     }
     setStep((s) => Math.min(LAST_STEP, s + 1));
   }
 
   function cambiarFila(i: number, campo: keyof Fila, valor: string) {
     setFilas((prev) => prev.map((f, j) => (j === i ? { ...f, [campo]: valor } : f)));
+    if (erroresFilas[i]) setErroresFilas((prev) => { const n = { ...prev }; delete n[i]; return n; });
   }
 
   const precioPlan = planPriceLabel(pricing, plan);
@@ -246,7 +264,7 @@ export default function NuevoRestaurante({
 
       {/* ── 1 · Tu negocio ── */}
       <div style={{ display: step === 0 ? 'flex' : 'none', flexDirection: 'column', gap: 16 }}>
-        <Field label="¿Cómo se llama tu negocio?">
+        <Field label="¿Cómo se llama tu negocio?" error={campoConError === 'nombre' ? stepError : null}>
           {(ids) => (
           <input
             {...ids}
@@ -337,13 +355,25 @@ export default function NuevoRestaurante({
                 <span style={{ paddingLeft: 12, color: 'var(--u-text-4)', fontSize: 14 }}>Q</span>
                 <input
                   value={f.precio}
-                  onChange={(e) => cambiarFila(i, 'precio', e.target.value.replace(/[^\d.,]/g, ''))}
+                  onChange={(e) => {
+                    const limpio = e.target.value.replace(/[^\d.,]/g, '');
+                    /* «-10» pasaba a «10» sin avisar (ONB-02). */
+                    setLimpiados((prev) => ({ ...prev, [i]: limpio !== e.target.value }));
+                    cambiarFila(i, 'precio', limpio);
+                  }}
                   inputMode="decimal"
                   placeholder="0.00"
                   aria-label={`Precio del platillo ${i + 1}`}
+                  aria-invalid={erroresFilas[i] ? true : undefined}
+                  data-fila-error={erroresFilas[i] ? i : undefined}
                   style={{ flex: 1, minWidth: 0, padding: '12px 10px 12px 6px', border: 'none', background: 'transparent', color: 'inherit', font: 'inherit', outline: 'none', fontVariantNumeric: 'tabular-nums' }}
                 />
               </div>
+              {(erroresFilas[i] || limpiados[i]) && (
+                <p role={erroresFilas[i] ? 'alert' : 'status'} style={{ gridColumn: '1 / -1', margin: 0, fontSize: 13, fontWeight: 600, color: erroresFilas[i] ? 'var(--c-danger)' : 'var(--u-text-3)' }}>
+                  {erroresFilas[i] ?? 'Quitamos lo que no era número: el precio va sin signo ni letras.'}
+                </p>
+              )}
             </div>
           ))}
           {pegando ? (
@@ -451,7 +481,7 @@ export default function NuevoRestaurante({
         </div>
       </div>
 
-      {(stepError || actionError) && <ErrorBox>{stepError ?? actionError}</ErrorBox>}
+      {((stepError && campoConError === null) || actionError) && <ErrorBox>{stepError ?? actionError}</ErrorBox>}
 
       {step === 1 && (
         <button

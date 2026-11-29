@@ -72,7 +72,7 @@ export async function callWaiter(
   restaurantId: string,
   tableNumber: number | null,
   reason: CallReason = 'call',
-): Promise<{ ok?: boolean; error?: string }> {
+): Promise<{ ok?: boolean; error?: string; callId?: string }> {
   if (!UUID_RE.test(restaurantId ?? '')) return { error: 'Restaurante no especificado.' };
 
   // Mesa: entero razonable o nada (evita guardar basura del cliente).
@@ -111,13 +111,13 @@ export async function callWaiter(
      intenta con motivo y, si la columna no está, se reintenta sin ella:
      se pierde el detalle, no el servicio. */
   const base = { restaurant_id: restaurantId, table_number: table };
-  let { error } = await db.from('waiter_calls').insert({ ...base, reason: motivo });
+  let { data: fila, error } = await db.from('waiter_calls').insert({ ...base, reason: motivo }).select('id').single();
 
   if (error && isMissingReason(error)) {
-    ({ error } = await db.from('waiter_calls').insert(base));
+    ({ data: fila, error } = await db.from('waiter_calls').insert(base).select('id').single());
   }
 
-  if (error) return { error: error.message };
+  if (error) return { error: 'No pudimos avisar al mesero. Inténtalo de nuevo.' };
 
   const tableLabel = table ? ` · Mesa ${table}` : '';
   sendPushToRestaurant(restaurantId, {
@@ -132,7 +132,34 @@ export async function callWaiter(
     type: 'waiter_call',
   }).catch(() => {});
 
-  return { ok: true };
+  return { ok: true, callId: (fila?.id as string | undefined) ?? undefined };
+}
+
+/**
+ * ¿Ya alguien atendió la llamada? (auditoría 28-nov, P0-04)
+ *
+ * El comensal veía «Ya viene» al instante, aunque nadie la hubiera visto.
+ * Ahora ve «Avisamos al mesero» y su botón pregunta aquí, cada pocos
+ * segundos, hasta que el mesero toca «Atender» / «Atendido». Público: basta
+ * con el id de la llamada (un uuid que solo tiene quien llamó) y solo dice
+ * si sigue pendiente.
+ */
+export async function estadoDeLlamada(
+  restaurantId: string,
+  callId: string,
+): Promise<'pendiente' | 'atendida' | 'vencida'> {
+  if (!UUID_RE.test(restaurantId ?? '') || !UUID_RE.test(callId ?? '')) return 'vencida';
+  const ip = clientIp(await headers());
+  if (!(await rateLimit(`waiter-estado:${ip}`, 120, 5 * 60_000))) return 'pendiente';
+  const { data } = await createServiceClient()
+    .from('waiter_calls')
+    .select('resolved_at, created_at')
+    .eq('id', callId)
+    .eq('restaurant_id', restaurantId)
+    .maybeSingle();
+  if (!data) return 'vencida';
+  if (data.resolved_at) return 'atendida';
+  return (data.created_at as string) < llamadaVigenteDesde() ? 'vencida' : 'pendiente';
 }
 
 /** Llamadas pendientes (sin resolver) de un restaurante — para el panel. */

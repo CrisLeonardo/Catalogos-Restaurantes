@@ -128,6 +128,8 @@ function queHizo(r: ActivityLike): string {
       return `cambió un ajuste${e ? ` — ${e}` : ''}`;
     case 'staff_pin_login':
       return 'entró con su PIN';
+    case 'pin_bloqueado':
+      return `se bloqueó su PIN por ${num(m.intentos) ?? 5} intentos fallidos (5 min)`;
     case 'channel_toggle':
       return `${m.active ? 'encendió' : 'apagó'} «${CANAL[e] ?? humanizarClave(e)}»`;
     case 'vale': {
@@ -142,6 +144,20 @@ function queHizo(r: ActivityLike): string {
       return 'le asignó un pedido a un repartidor';
     case 'driver_delivered':
       return 'marcó un pedido como entregado';
+    case 'cocina': {
+      /* Auditoría 28-nov (LOG-01): se leía «cocina — anulacion». */
+      const lineas = Array.isArray(m.lineas) ? m.lineas.length : 0;
+      const numero = typeof m.numero === 'string' && m.numero ? ` ${m.numero}` : '';
+      switch (e) {
+        case 'aceptar': return `aceptó la comanda${numero} en cocina`;
+        case 'preparar': return lineas > 1 ? `marcó ${lineas} platillos como preparados${numero ? ` del${numero}` : ''}` : `marcó un platillo como preparado${numero ? ` del${numero}` : ''}`;
+        case 'reabrir': return `devolvió a preparación la comanda${numero}`;
+        case 'salida': return `confirmó la salida de la comanda${numero}`;
+        case 'anulacion': return `confirmó la anulación de la comanda${numero} en cocina`;
+        case 'reimpresion': return `pidió una copia de la comanda${typeof m.motivo === 'string' && m.motivo ? ` («${m.motivo}»)` : ''}`;
+        default: return `actualizó una comanda en cocina`;
+      }
+    }
     case 'whatsapp_connect':
       return 'conectó WhatsApp';
     case 'whatsapp_disconnect':

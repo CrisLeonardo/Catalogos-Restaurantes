@@ -5,10 +5,11 @@ import Link from 'next/link';
 import { Icon } from '@/components/icons';
 import { PrimaryButton } from '@/components/menu/ui';
 import { useThemeConfig, useThemeContent, useText } from '@/lib/theme/context';
+import { tiempoEstimado } from '@/lib/theme/defaults';
 import { submitRating } from '@/lib/actions/encuestas';
 import { getFinalDelPedido, type FinalDelPedido } from '@/lib/actions/pedido-final';
 import { celebrarEnvio } from '@/lib/sonido-enviado';
-import type { CheckoutDone } from './checkout-model';
+import { numeroCorto, type CheckoutDone } from './checkout-model';
 
 /* La confirmación del pedido, con su encuesta. Vive aparte del formulario
    (REN-04): las estrellas cambian al pasar el dedo y antes eso volvía a
@@ -53,10 +54,12 @@ export default function CheckoutSuccess({
   // Kiosko: sin WhatsApp ni seguimiento en el aparato compartido — solo el
   // número de pedido grande y el regreso al menú para el siguiente cliente.
   const waUrl = kiosk ? null : done.waUrl;
+  const waDudas = kiosk || waUrl ? null : done.waDudas;
   /* Sólo lo que se sabe: llegó, todavía nadie lo aceptó (auditoría 1.12,
      M06/X23). Antes decía «…y lo está preparando», y el texto se podía
      cambiar desde el tema como si fuera un acuse real. */
-  const subtitle = `${config.brandName} lo recibió. Te avisamos aquí cuando lo acepte.`;
+  /* «Aceptar y enviar a cocina» es el botón del panel (CHK-10). */
+  const subtitle = `${config.brandName} lo recibió. Te avisamos aquí cuando lo acepte y pase a cocina.`;
   const typeLabel = done.orderType === 'DINE_IN'
     ? `Mesa ${done.tableNumber ?? '?'}`
     : done.orderType === 'PICKUP'
@@ -78,12 +81,17 @@ export default function CheckoutSuccess({
           <p className="t-serif" style={{ fontSize: 'var(--m-fs-lg)', marginTop: 8 }}>{subtitle}</p>
         </div>
         <div className="m-surface" style={{ borderRadius: 'var(--m-r-lg)', padding: 'var(--m-sp-4)', width: '100%', display: 'flex', flexDirection: 'column', gap: 'var(--m-sp-3)' }}>
-          <Row k={content.confirmation.orderNo} v={orderNumber || '—'} />
+          {/* «#118», como lo dicen cocina y mostrador (CHK-09). */}
+          <Row k={content.confirmation.orderNo} v={orderNumber ? numeroCorto(orderNumber) : '—'} title={orderNumber || undefined} />
           <Row k={content.confirmation.type} v={typeLabel} />
           {done.orderType === 'DINE_IN' && done.coursePreference && (
             <Row k="Servicio" v={done.coursePreference} />
           )}
-          {/* Sin «Tiempo estimado» fijo (decisión del dueño, 2026-11-09). */}
+          {/* Sin «Tiempo estimado» fijo (decisión del dueño, 2026-11-09): solo
+              el que el restaurante puso en Ajustes › Pedidos (CHK-06). */}
+          {tiempoEstimado(config, done.orderType) && (
+            <Row k="Tiempo estimado" v={tiempoEstimado(config, done.orderType)!} />
+          )}
           {done.orderType !== 'DINE_IN' && (
             <Row
               k={content.confirmation.payment}
@@ -97,14 +105,17 @@ export default function CheckoutSuccess({
         {final?.sorpresa && <Sorpresa texto={final.sorpresa} />}
         {final?.lealtad && !kiosk && <PuntosDelPedido l={final.lealtad} cuentaHref={tp('/?openTab=cuenta')} />}
 
+        {/* Auditoría 28-nov (P0-02): nada se abre solo. El pedido ya cuenta;
+            WhatsApp es para dudas, o para mandarlo también si el restaurante
+            lo pide en Ajustes › Pedidos. */}
         {waUrl && (
           <div style={{ width: '100%' }}>
             <a href={waUrl} target="_blank" rel="noopener noreferrer" className="press"
               style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, width: '100%', padding: '13px 24px', borderRadius: 'var(--radius-lg)', fontWeight: 700, fontSize: 'var(--m-fs-md)', textDecoration: 'none', color: '#fff', background: '#25D366', boxShadow: '0 4px 16px rgba(37,211,102,0.35)' }}>
-              <Icon name="whatsapp" size={18} /> Enviar pedido por WhatsApp
+              <Icon name="whatsapp" size={18} /> Enviar también por WhatsApp
             </a>
             <p style={{ fontSize: 'var(--m-fs-xs)', color: 'var(--u-text-3)', marginTop: 7, textAlign: 'center' }}>
-              Si WhatsApp no se abrió solo, toca el botón para confirmar con el restaurante.
+              Tu pedido ya llegó. {config.brandName} te pide mandarlo también por WhatsApp.
             </p>
           </div>
         )}
@@ -125,8 +136,18 @@ export default function CheckoutSuccess({
           </p>
         )}
 
-        {encuestasActive && (
+        {/* La encuesta ya no va aquí: se pregunta al entregar, en el
+            seguimiento (auditoría 28-nov, CHK-07). Sin seguimiento (kiosko,
+            pedido sin token) se queda, que es la única ocasión. */}
+        {encuestasActive && !trackToken && !kiosk && (
           <RatingBox restaurantId={restaurantId} orderId={done.orderId} customerName={customerName} />
+        )}
+
+        {waDudas && (
+          <a href={waDudas} target="_blank" rel="noopener noreferrer" className="press t-mute"
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 'var(--m-fs-sm)', fontWeight: 600, textDecoration: 'none', minHeight: 'var(--m-tap)' }}>
+            <Icon name="whatsapp" size={16} /> ¿Dudas? Escríbele al restaurante
+          </a>
         )}
 
         {kiosk ? (
@@ -220,7 +241,7 @@ function Sorpresa({ texto }: { texto: string }) {
 
 /* ── Encuesta de satisfacción ─────────────────────────────── */
 
-function RatingBox({ restaurantId, orderId, customerName }: { restaurantId: string; orderId: string; customerName: string }) {
+export function RatingBox({ restaurantId, orderId, customerName }: { restaurantId: string; orderId: string; customerName: string }) {
   const [value, setValue] = useState(0);
   const [hover, setHover] = useState(0);
   const [comment, setComment] = useState('');
@@ -337,11 +358,11 @@ function RatingBox({ restaurantId, orderId, customerName }: { restaurantId: stri
   );
 }
 
-function Row({ k, v }: { k: string; v: string }) {
+function Row({ k, v, title }: { k: string; v: string; title?: string }) {
   return (
     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--m-fs-sm)', color: 'var(--u-text-3)' }}>
       <span>{k}</span>
-      <span className="t-mono" style={{ color: 'var(--u-text-2)' }}>{v}</span>
+      <span className="t-mono" style={{ color: 'var(--u-text-2)' }} title={title}>{v}</span>
     </div>
   );
 }

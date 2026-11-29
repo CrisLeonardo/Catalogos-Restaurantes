@@ -175,9 +175,17 @@ export default function CatalogPanel({ restaurantId, categories, products, maxPr
   async function confirmarAgotar(hasta: AgotadoHasta): Promise<string | void> {
     if (!hojaAgotar) return;
     const { ids, nombre } = hojaAgotar;
-    const r = await agotarPlatillos(restaurantId, ids, hasta);
-    if (r.error) return r.error;
+    /* Optimista (auditoría 28-nov, AGOT-01): «Agotando…» tardaba ~3 s con
+       la hoja abierta. Se cierra y se marca ya; si el servidor dice que no,
+       vuelve como estaba y se avisa. */
     setHojaAgotar(null);
+    setAgotadosOptimistas((prev) => new Set([...prev, ...ids]));
+    const r = await agotarPlatillos(restaurantId, ids, hasta);
+    if (r.error) {
+      setAgotadosOptimistas((prev) => { const n = new Set(prev); ids.forEach((id) => n.delete(id)); return n; });
+      toast({ title: 'No se pudo agotar', description: r.error, type: 'error' });
+      return;
+    }
     const cuando = hasta === 'manana' && r.vuelve ? `Vuelve ${cuandoVuelveTexto(r.vuelve, timezone)}.`
       : hasta === 'reponer' ? 'Vuelve al reponer.' : 'No vuelve solo.';
     toast({
@@ -199,9 +207,13 @@ export default function CatalogPanel({ restaurantId, categories, products, maxPr
   /* «Agotado» con la misma regla del menú: lo apagado a mano (ya resuelto por
      la página) o sin existencias. Sólo cuenta lo visible: lo oculto es una
      decisión tomada, no algo que se esté dejando de vender. */
+  const [agotadosOptimistas, setAgotadosOptimistas] = useState<Set<string>>(() => new Set());
+  /* Cuando llega la lista nueva del servidor, lo optimista ya no hace falta. */
+  useEffect(() => { setAgotadosOptimistas(new Set()); }, [products]);
   const conDisponibilidad = useMemo(
-    () => products.map((p) => (p.is_active && isOutOfStock(p) ? { ...p, is_available: false } : p)),
-    [products],
+    () => products.map((p) => (
+      (p.is_active && isOutOfStock(p)) || agotadosOptimistas.has(p.id) ? { ...p, is_available: false } : p)),
+    [products, agotadosOptimistas],
   );
   const agotadosAhora = conDisponibilidad.filter((p) => p.is_active && !p.is_available);
   const porInventario = agotadosAhora.filter((p) => isOutOfStock(p)).length;

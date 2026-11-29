@@ -110,6 +110,8 @@ export default function SignupWizard({
   }, [googleEmail, googleName]);
 
   /** Guarda el borrador justo antes de que el navegador se vaya a Google. */
+  const [errores, setErrores] = useState<{ nombre: string | null; correo: string | null; clave: string | null }>({ nombre: null, correo: null, clave: null });
+
   function saveDraft() {
     try {
       sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ fullName } satisfies Draft));
@@ -123,18 +125,21 @@ export default function SignupWizard({
      términos se aceptan al crear la cuenta, dicho junto al botón. */
   function validar(e: React.FormEvent<HTMLFormElement>) {
     setStepError(null);
-    const [error, campo] = fullName.trim().length < 2
-      ? ['Escribe tu nombre.', 'input[autocomplete="name"]']
-      : !withGoogle && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
-        ? ['Escribe un correo válido.', 'input[type="email"]']
-        : !withGoogle && password.length < 8
-          ? ['La contraseña debe tener al menos 8 caracteres.', 'input[autocomplete="new-password"]']
-          : [null, null];
-    if (error) {
+    /* Todo junto y junto a cada campo (auditoría 28-nov, LAND-05): antes
+       salía un error por envío, en una caja al final. */
+    const nuevos = {
+      nombre: fullName.trim().length < 2 ? 'Escribe tu nombre.' : null,
+      correo: !withGoogle && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? 'Escribe un correo válido.' : null,
+      clave: !withGoogle && password.length < 8 ? 'La contraseña debe tener al menos 8 caracteres.' : null,
+    };
+    setErrores(nuevos);
+    const campo = nuevos.nombre ? 'input[autocomplete="name"]'
+      : nuevos.correo ? 'input[type="email"]'
+      : nuevos.clave ? 'input[autocomplete="new-password"]' : null;
+    if (campo) {
       e.preventDefault();
-      setStepError(error);
-      // El aviso se anuncia solo (role="alert"); el foco va a lo que falta.
-      enfocarCampo(e.currentTarget, campo!);
+      // Cada aviso se anuncia solo (role="alert"); el foco va al primero.
+      enfocarCampo(e.currentTarget, campo);
     }
   }
 
@@ -232,13 +237,13 @@ export default function SignupWizard({
           </>
         ) : null}
 
-        <Field label="Tu nombre">
+        <Field label="Tu nombre" error={errores.nombre}>
           {(ids) => (
             <input {...ids} value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Tu nombre y apellido" autoComplete="name" className="adm-field adm-field-lg" />
           )}
         </Field>
         {!withGoogle && (
-        <Field label="Correo" hint="Con este correo entrarás a tu panel y recuperarás tu contraseña si se te olvida. Revísalo bien.">
+        <Field label="Correo" error={errores.correo} hint="Con este correo entrarás a tu panel y recuperarás tu contraseña si se te olvida. Revísalo bien.">
           {(ids) => (
             <input {...ids} type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="tu@email.com" autoComplete="email" className="adm-field adm-field-lg" />
           )}
@@ -246,7 +251,7 @@ export default function SignupWizard({
         )}
         {!withGoogle && (
         <>
-        <Field label="Contraseña" hint="Mínimo 8 caracteres.">
+        <Field label="Contraseña" error={errores.clave} hint="Mínimo 8 caracteres.">
           {(ids) => (
           <div style={{ display: 'flex', gap: 8 }}>
             <input

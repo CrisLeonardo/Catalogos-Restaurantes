@@ -616,6 +616,23 @@ export async function getCajaState(restaurantId: string): Promise<CajaState> {
 
 const SIN_145 = 'Falta la migración 145 en esta base para poder abrir y cerrar turnos.';
 
+/**
+ * ¿Hay turno de caja abierto? (auditoría 28-nov, CAJA-01) Para avisar en la
+ * hoja de cobro antes del primer cobro fuera de turno. `null` = no se sabe
+ * o quien pregunta no puede abrir caja: entonces no se ofrece nada.
+ */
+export async function hayTurnoAbierto(restaurantId: string): Promise<boolean | null> {
+  const ctx = await authRestaurant(restaurantId, 'caja.abrir');
+  if (!ctx) return null;
+  try {
+    const l = await lectura(ctx, restaurantId);
+    if (l.sinMigracion) return null;
+    return !!l.abierto?.openedAt;
+  } catch {
+    return null;
+  }
+}
+
 /** Abre el turno: quién, a qué hora y con cuánto fondo (FUN-01). */
 export async function abrirTurno(input: {
   restaurantId: string;

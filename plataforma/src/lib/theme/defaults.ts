@@ -253,6 +253,16 @@ export interface ThemeConfig {
       migración 190): con el QR de la mesa, cada teléfono suma lo suyo a una
       lista compartida y uno la manda a cocina. Apagado: piloto por restaurante. */
   pedidoDeMesa?: boolean;
+  /** Pedir al cliente que también mande el pedido por WhatsApp (auditoría
+      28-nov, P0-02). Apagado por omisión: el pedido cuenta en cuanto el
+      servidor lo recibe; WhatsApp solo se abre si el cliente lo toca. */
+  pedidoPorWhatsapp?: boolean;
+  /** Minutos que suele tardar un pedido para llevar / a domicilio (auditoría
+      28-nov, CHK-06). 0 o vacío = no se dice: el tiempo fijo de siempre se
+      quitó el 2026-11-09 porque nadie lo había decidido; ahora lo pone el
+      dueño si quiere. Se muestra como «20–30 min». */
+  etaRecogerMin?: number;
+  etaDomicilioMin?: number;
 
   // ── Lienzo ──
   layoutWidth: LayoutWidth;     // ancho máximo del menú (móvil / ancho / revista)
@@ -416,6 +426,14 @@ export const ELEMENT_TARGETS: { key: string; label: string; role: TypographyRole
   { key: 'trackingTitle',       label: 'Seguimiento · Título',    role: 'heading' },
 ];
 
+/** «20–30 min» para un tipo de pedido, o null si el dueño no lo puso (CHK-06). */
+export function tiempoEstimado(config: Pick<ThemeConfig, 'etaRecogerMin' | 'etaDomicilioMin'>, tipo: 'PICKUP' | 'DELIVERY' | 'DINE_IN' | 'pickup' | 'delivery' | 'dine_in'): string | null {
+  const t = tipo.toUpperCase();
+  const min = t === 'PICKUP' ? config.etaRecogerMin : t === 'DELIVERY' ? config.etaDomicilioMin : 0;
+  const n = Math.round(Number(min) || 0);
+  return n > 0 ? `${n}–${n + 10} min` : null;
+}
+
 export const DEFAULT_CONFIG: ThemeConfig = {
   brandName: 'Tu Restaurante',
   /* Vacío: «Sabor que enamora» era relleno y salía publicado en menús reales
@@ -479,6 +497,9 @@ export const DEFAULT_CONFIG: ThemeConfig = {
   portadaShowStatus: true,
   portadaCompleta: false,
   pedidoDeMesa: false,
+  pedidoPorWhatsapp: false,
+  etaRecogerMin: 0,
+  etaDomicilioMin: 0,
 
   layoutWidth: 'movil',
 

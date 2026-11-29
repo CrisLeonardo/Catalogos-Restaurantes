@@ -8,7 +8,7 @@ import { canActOnGroupBranch } from '@/lib/db/admin';
 import { revalidarSalon } from '@/lib/salon-cache';
 import { after } from 'next/server';
 import { headers } from 'next/headers';
-import { createOrderSchema, waiterOrderSchema, type CreateOrderInput } from '@/lib/schemas';
+import { createOrderSchema, waiterOrderSchema, mensajeDeValidacion, type CreateOrderInput } from '@/lib/schemas';
 import { rateLimit, clientIp } from '@/lib/rate-limit';
 import { cubosDelPedido } from '@/lib/limite-pedidos';
 import { sendPushToRestaurant } from '@/lib/push';
@@ -291,10 +291,7 @@ export async function createOrder(
   rawInput: unknown,
 ): Promise<CreateOrderResult> {
   const parsed = createOrderSchema.safeParse(rawInput);
-  if (!parsed.success) {
-    const first = parsed.error.issues[0];
-    return { error: first?.message ?? 'Datos del pedido inválidos.' };
-  }
+  if (!parsed.success) return { error: mensajeDeValidacion(parsed.error.issues) };
 
   const { restaurantId, items, customer, paymentMethod, cashAmount, tipAccepted, clientId } = parsed.data;
   /* Pedido de prueba del dueño (ficha 2.2): solo con un pase firmado por
@@ -796,10 +793,7 @@ export async function createWaiterOrder(rawInput: unknown): Promise<WaiterOrderR
      El camino del cliente sigue parseando `createOrderSchema`, que ni
      siquiera conoce ese campo. */
   const parsed = waiterOrderSchema.safeParse(rawInput);
-  if (!parsed.success) {
-    const first = parsed.error.issues[0];
-    return { error: first?.message ?? 'Datos del pedido inválidos.' };
-  }
+  if (!parsed.success) return { error: mensajeDeValidacion(parsed.error.issues) };
 
   const { restaurantId, items, customer, tipAccepted, clientId, openItems } = parsed.data;
 
@@ -1227,6 +1221,18 @@ export async function applyTableDiscount(
  * Omitirlo deja los pedidos como estén (compatibilidad con quien llame sin
  * método); pasarlo lo escribe en los pedidos que se cierran.
  */
+/** Al cerrar una mesa, sus llamadas pendientes se dan por atendidas: no
+    pueden quedar colgadas para la gente que se siente después (P0-04). */
+async function cerrarLlamadasDeMesa(restaurantId: string, tableNumber: number): Promise<void> {
+  await createServiceClient()
+    .from('waiter_calls')
+    .update({ resolved_at: new Date().toISOString() })
+    .eq('restaurant_id', restaurantId)
+    .eq('table_number', tableNumber)
+    .is('resolved_at', null)
+    .then(() => undefined, () => undefined);
+}
+
 export async function freeTable(
   restaurantId: string,
   tableNumber: number,
@@ -1287,6 +1293,8 @@ export async function freeTable(
   }
   const ids = confirmados?.orderIds as string[];
   if (!Array.isArray(ids)) return { error: 'No se pudo confirmar el cierre. Reintenta para recuperar el resultado.', incierto: true };
+
+  await cerrarLlamadasDeMesa(restaurantId, tableNumber);
 
   // Una factura por pedido cerrado. En `after` para no dejar al mesero
   // esperando al certificador con la mesa ocupada en pantalla.
@@ -2585,6 +2593,8 @@ export interface PublicOrderItem {
 }
 
 export interface PublicOrder {
+  /** Para la encuesta al entregar (CHK-07): solo lo ve quien tiene el token. */
+  orderId: string;
   orderNumber: string;
   status: OrderStatus;
   orderType: 'PICKUP' | 'DELIVERY' | 'DINE_IN';
@@ -2677,7 +2687,7 @@ export async function getPublicOrder(
   const { data } = await db
     .from('orders')
     .select(
-      'order_number, status, order_type, customer_name, subtotal, delivery_fee, discount, loyalty_points_redeemed, loyalty_discount, total, created_at, accepted_at, ready_at, served_at, delivered_at, restaurant_id, es_prueba, items:order_items(name_snapshot, quantity, subtotal, options_snapshot, cocina_estacion_id, cocina_preparada_at)',
+      'id, order_number, status, order_type, customer_name, subtotal, delivery_fee, discount, loyalty_points_redeemed, loyalty_discount, total, created_at, accepted_at, ready_at, served_at, delivered_at, restaurant_id, es_prueba, items:order_items(name_snapshot, quantity, subtotal, options_snapshot, cocina_estacion_id, cocina_preparada_at)',
     )
     .eq('public_token', token)
     .single();
@@ -2686,6 +2696,7 @@ export async function getPublicOrder(
   if (!data || data.restaurant_id !== restaurantId) return null;
 
   return {
+    orderId: data.id as string,
     orderNumber: data.order_number as string,
     status: data.status as OrderStatus,
     orderType: data.order_type as 'PICKUP' | 'DELIVERY' | 'DINE_IN',

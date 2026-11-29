@@ -491,6 +491,7 @@ function Ficha({
                     disabled={bloqueado}
                     title={bloqueado ? 'Incluye tareas que tú no tienes' : undefined}
                     className={s.puesto}
+                    aria-label={`${p.label}. ${p.desc}`}
                     onClick={() => elegirPuesto(p.key)}
                   >
                     <b>{p.label}</b>

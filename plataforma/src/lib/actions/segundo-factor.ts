@@ -32,11 +32,15 @@ export type CodigoState = { error: string } | { url: string } | null;
 const SESION_VENCIDA = 'Tu sesión venció. Vuelve a entrar con tu contraseña.';
 
 /** Prepara una app nueva: devuelve el QR para escanearlo. */
-export async function empezarInscripcion(): Promise<Inscripcion> {
+export async function empezarInscripcion(opcional = false): Promise<Inscripcion> {
   const { res, paso } = await getStaffSessionRaw();
   const user = res.data.user;
   if (!user) return { error: SESION_VENCIDA };
-  if (paso !== 'inscribir') return { error: 'Esta cuenta ya tiene su app configurada.' };
+  /* El dueño puede encenderlo por su cuenta (auditoría 28-nov, SEC-06):
+     no se le exige, pero si lo pide y aún no tiene app, se inscribe. */
+  const yaTieneApp = (user.factors ?? []).some((f) => f.status === 'verified');
+  const puedeOpcional = opcional && paso === 'listo' && !yaTieneApp;
+  if (paso !== 'inscribir' && !puedeOpcional) return { error: 'Esta cuenta ya tiene su app configurada.' };
 
   if (!(await rateLimit(`mfa-inscribir:${user.id}`, 10, 10 * 60_000))) {
     return { error: 'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.' };
@@ -87,6 +91,19 @@ export async function confirmarCodigo(_prev: CodigoState, formData: FormData): P
   if (!(await rateLimit(`mfa-codigo:${user.id}`, 5, 5 * 60_000)) ||
       !(await rateLimit(`mfa-codigo-ip:${ip}`, 20, 5 * 60_000))) {
     return { error: 'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.' };
+  }
+
+  /* Inscripción opcional (SEC-06): la sesión ya estaba «lista», pero llega
+     una app nueva por verificar. */
+  const factorNuevo = String(formData.get('factorId') ?? '');
+  const opcional = paso === 'listo' && !!factorNuevo
+    && (user.factors ?? []).some((f) => f.id === factorNuevo && f.status !== 'verified');
+  if (opcional) {
+    const supabase = await createClient();
+    const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: factorNuevo, code: codigo });
+    if (error) {
+      return { error: 'Código incorrecto o vencido. Escribe el que se ve AHORA en la app y revisa que la hora del celular esté en automático.' };
+    }
   }
 
   if (paso !== 'listo') {

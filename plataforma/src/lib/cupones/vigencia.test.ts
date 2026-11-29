@@ -66,8 +66,12 @@ describe('estadoDelCupon (PA-T04, PA-T05)', () => {
     expect(estadoDelCupon(desde5, t('2026-11-05T06:00:00Z'))).toBe('vigente');
   });
 
-  it('pausado gana a todo lo demás', () => {
-    expect(estadoDelCupon({ ...hasta10, is_active: false }, t('2026-12-01T00:00:00Z'))).toBe('pausado');
+  it('vencido gana a pausado: lo que ya no tiene vuelta manda (CUP-01)', () => {
+    expect(estadoDelCupon({ ...hasta10, is_active: false }, t('2026-12-01T00:00:00Z'))).toBe('vencido');
+  });
+
+  it('pausado gana a programado y a vigente', () => {
+    expect(estadoDelCupon({ ...hasta10, is_active: false }, t('2026-11-05T00:00:00Z'))).toBe('pausado');
   });
 
   it('agotado al llegar al máximo de usos', () => {

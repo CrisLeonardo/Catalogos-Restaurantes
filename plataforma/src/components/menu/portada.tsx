@@ -11,6 +11,7 @@ import { PrimaryButton } from '@/components/menu/ui';
 import { useThemeConfig, useThemeContent, useText } from '@/lib/theme/context';
 import { useEdicion } from '@/lib/vitrina/use-edicion';
 import { enlaceAvisame, fechaCorta } from '@/lib/vitrina/edicion';
+import { tiempoEstimado } from '@/lib/theme/defaults';
 
 /* El botón de la portada BAJA a la carta; no navega a ninguna parte. Su flecha
    apuntaba a la derecha, que es el gesto de "siguiente pantalla". En un hero
@@ -498,13 +499,24 @@ export default function Portada({ isOpen = true, pausado = false, cierraEn = nul
      el aviso de arriba de la carta, con cuándo vuelve a abrir. */
   if (config.portadaVariant === 'directo') {
     const cierraPronto = isOpen && !pausado && cierraEn !== null && cierraEn <= 60;
+    const tiempos = [
+      config.orderTypes.includes('pickup') && tiempoEstimado(config, 'PICKUP') ? `Para llevar ${tiempoEstimado(config, 'PICKUP')}` : null,
+      config.orderTypes.includes('delivery') && tiempoEstimado(config, 'DELIVERY') ? `A domicilio ${tiempoEstimado(config, 'DELIVERY')}` : null,
+    ].filter(Boolean).join(' · ');
     return (
       <section style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 0 0' }}>
         {config.portadaShowLogo && <BrandMark size={48} />}
         <div style={{ flex: 1, minWidth: 0 }}>
           <h1 className="t-display" style={{ ...titleT.vars, fontSize: `calc(${titleT.size} * clamp(22px, 6.5vw, 28px))` }}>{title}</h1>
+          {/* Dos líneas y no una cortada a la mitad (auditoría 28-nov, UI-05). */}
           {subtitle && (
-            <p className="t-serif" style={{ ...subT.vars, fontSize: `calc(var(--m-fs-sm) * ${subT.size})`, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{subtitle}</p>
+            <p className="t-serif" style={{ ...subT.vars, fontSize: `calc(var(--m-fs-sm) * ${subT.size})`, marginTop: 2, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>{subtitle}</p>
+          )}
+          {/* Lo que el comensal quiere saber antes de pedir (MENU-02): cuánto
+              tarda, solo si el dueño lo puso. «Abierto ahora» se sigue
+              callando (CV-13): lo normal no se anuncia. */}
+          {isOpen && !pausado && tiempos && (
+            <p style={{ margin: '4px 0 0', fontSize: 'var(--m-fs-xs)', color: 'var(--u-text-3)' }}>{tiempos}</p>
           )}
         </div>
         {config.portadaShowBadge && cierraPronto && (

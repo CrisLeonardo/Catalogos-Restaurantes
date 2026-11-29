@@ -9,7 +9,7 @@
    valida que su pin caiga dentro del radio.
    ============================================================ */
 
-import { useActionState, useState, useCallback, useEffect } from 'react';
+import { useActionState, useState, useCallback, useEffect, useRef } from 'react';
 import dynamic from 'next/dynamic';
 import { Icon } from '@/components/icons';
 import { Card } from '@/components/ui/card';
@@ -19,6 +19,7 @@ import type { Restaurant } from '@/types';
 import SaveBar from '@/components/admin/save-bar';
 import { useFormDirty } from '@/lib/use-form-dirty';
 import { pruebaDeDistancia } from '@/lib/ajustes-estado';
+import { useConfirm } from '@/components/ui/confirm-dialog';
 import ajustes from '@/components/admin/ajustes/ajustes.module.css';
 
 const LocationMap = dynamic(
@@ -45,10 +46,24 @@ const DEFAULT_RADIUS = 3;
 
 const empty: SaveState = null;
 
-export default function RestaurantLocationEditor({ restaurant }: { restaurant: Restaurant }) {
+export default function RestaurantLocationEditor({
+  restaurant, sinInterruptor = false, cambiaModo = false, zonasQueSeApagan = 0, onDiscard,
+}: {
+  restaurant: Restaurant;
+  /** En «¿A dónde repartes?» la pestaña ya dice que se valida por distancia:
+   *  apagarla es elegir otra pestaña, no un interruptor (auditoría 28-nov, P0-01). */
+  sinInterruptor?: boolean;
+  /** Se llega desde otra manera de repartir: guardar también cambia la manera. */
+  cambiaModo?: boolean;
+  /** Zonas que se apagan al guardar (se pregunta antes). */
+  zonasQueSeApagan?: number;
+  onDiscard?: () => void;
+}) {
   const [state, formAction, isPending] = useActionState(updateRestaurantLocation, empty);
   const { ref: formRef, dirty, markSaved } = useFormDirty();
   useEffect(() => { if (state && 'saved' in state) markSaved(); }, [state, markSaved]);
+  const { confirm, dialog } = useConfirm();
+  const confirmado = useRef(false);
 
   const [lat,    setLat]    = useState(restaurant.location_lat    ?? DEFAULT_LAT);
   const [lng,    setLng]    = useState(restaurant.location_lng    ?? DEFAULT_LNG);
@@ -56,7 +71,8 @@ export default function RestaurantLocationEditor({ restaurant }: { restaurant: R
   const [prueba, setPrueba] = useState<[number, number] | null>(null);
   const resultado = prueba ? pruebaDeDistancia([lat, lng], prueba, radius) : null;
   const [geoEnabled, setGeoEnabled] = useState(
-    restaurant.location_lat !== null && restaurant.location_lng !== null && restaurant.delivery_radius_km !== null
+    sinInterruptor ||
+    (restaurant.location_lat !== null && restaurant.location_lng !== null && restaurant.delivery_radius_km !== null)
   );
 
   const handleLocationChange = useCallback((newLat: number, newLng: number) => {
@@ -65,8 +81,25 @@ export default function RestaurantLocationEditor({ restaurant }: { restaurant: R
   }, []);
 
   return (
-    <form ref={formRef} action={formAction} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+    <form ref={formRef} action={formAction} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}
+      onSubmit={(e) => {
+        if (!cambiaModo || zonasQueSeApagan === 0 || confirmado.current) { confirmado.current = false; return; }
+        e.preventDefault();
+        const form = e.currentTarget;
+        void confirm({
+          title: `¿Quitar tus ${zonasQueSeApagan} ${zonasQueSeApagan === 1 ? 'zona' : 'zonas'}?`,
+          description: 'Desde ahora se reparte por distancia desde tu local. Las zonas se guardan apagadas: si vuelves a «Por zonas» y las escribes igual, regresan.',
+          confirmLabel: 'Quitar las zonas',
+          destructive: true,
+        }).then((ok) => {
+          if (!ok) return;
+          confirmado.current = true;
+          form.requestSubmit();
+        });
+      }}>
+      {dialog}
       <input type="hidden" name="restaurantId" value={restaurant.id} />
+      {cambiaModo && <input type="hidden" name="cambiar_modo" value="distancia" />}
 
       {/* Datos enviados al servidor; se actualizan cuando el usuario mueve el pin */}
       <input type="hidden" name="location_lat"       value={geoEnabled ? lat.toFixed(7)  : ''} />
@@ -75,7 +108,7 @@ export default function RestaurantLocationEditor({ restaurant }: { restaurant: R
 
       <Card className="p-4">
         {/* Toggle para activar/desactivar validación geográfica */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+        {!sinInterruptor && <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
           <div>
             <p style={{ fontWeight: 600, fontSize: 14, color: 'var(--u-text)', marginBottom: 2 }}>
               Validación por mapa (radio)
@@ -91,7 +124,12 @@ export default function RestaurantLocationEditor({ restaurant }: { restaurant: R
             aria-label="Validación por mapa"
             className="ml-4 shrink-0"
           />
-        </div>
+        </div>}
+        {sinInterruptor && (
+          <p style={{ fontWeight: 600, fontSize: 14, color: 'var(--u-text)', marginBottom: 12 }}>
+            Hasta dónde repartes desde tu local
+          </p>
+        )}
 
         {geoEnabled && (
           <>
@@ -195,7 +233,14 @@ export default function RestaurantLocationEditor({ restaurant }: { restaurant: R
       </Card>
 
 
-      <SaveBar dirty={dirty} pending={isPending} status={state} label="Guardar ubicación" />
+      <SaveBar
+        dirty={dirty || cambiaModo}
+        pending={isPending}
+        status={state}
+        label="Guardar ubicación"
+        hint={cambiaModo ? 'Cambias a repartir por distancia' : undefined}
+        onDiscard={onDiscard}
+      />
     </form>
   );
 }

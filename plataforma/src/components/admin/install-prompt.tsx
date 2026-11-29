@@ -207,6 +207,9 @@ function AndroidSteps({
 export default function AdminInstallPrompt() {
   const [platform, setPlatform] = useState<Platform | null>(null);
   const [open, setOpen] = useState(false);
+  /* Abierta sola (recordatorio) = tarjeta abajo que no tapa nada; abierta
+     con el botón = hoja con fondo, como siempre (auditoría 28-nov, PWA-01). */
+  const [auto, setAuto] = useState(false);
   const deferredPrompt = useRef<BeforeInstallPromptEvent | null>(null);
   /* Si el navegador ofreció el prompt nativo. Estado y no el ref leído al
      pintar: el evento suele llegar DESPUÉS de montar y, leyendo el ref, la
@@ -238,14 +241,23 @@ export default function AdminInstallPrompt() {
     if (!platform) return;
     const due = Date.now() - getLastShown() > REMIND_DAYS * 24 * 60 * 60 * 1000;
     if (!due) return;
-    const timer = setTimeout(() => {
-      setOpen(true);
-      markShown();
-    }, 3000);
-    return () => clearTimeout(timer);
+    /* Antes salía a los 3 s de abrir el panel y oscurecía la pantalla del
+       mesero antes de su primer toque. Ahora espera a la primera acción y
+       sale como tarjeta, sin fondo. */
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const trasPrimeraAccion = () => {
+      window.removeEventListener('pointerdown', trasPrimeraAccion);
+      timer = setTimeout(() => { setAuto(true); setOpen(true); markShown(); }, 4000);
+    };
+    window.addEventListener('pointerdown', trasPrimeraAccion, { once: true });
+    return () => {
+      window.removeEventListener('pointerdown', trasPrimeraAccion);
+      if (timer) clearTimeout(timer);
+    };
   }, [platform]);
 
   function openManually() {
+    setAuto(false);
     setOpen(true);
     markShown();
   }
@@ -286,15 +298,18 @@ export default function AdminInstallPrompt() {
         // completa — la hoja terminaba recortada arriba, medio tapada por
         // la cabecera. Desde <body> no hay ese problema.
         <div
-          onClick={close}
+          onClick={auto ? undefined : close}
           style={{
             position: 'fixed', inset: 0, zIndex: 300,
             display: 'flex', alignItems: 'flex-end', justifyContent: 'center',
-            background: 'color-mix(in srgb, black 45%, transparent)',
-            padding: '0 12px calc(16px + env(safe-area-inset-bottom, 0px))',
+            background: auto ? 'transparent' : 'color-mix(in srgb, black 45%, transparent)',
+            pointerEvents: auto ? 'none' : undefined,
+            padding: auto
+              ? '0 12px calc(var(--adm-nav-h, 0px) + 12px + env(safe-area-inset-bottom, 0px))'
+              : '0 12px calc(16px + env(safe-area-inset-bottom, 0px))',
           }}
         >
-          <div onClick={(e) => e.stopPropagation()} className="anim-slide-up" style={{ width: '100%', maxWidth: 460 }}>
+          <div onClick={(e) => e.stopPropagation()} className="anim-slide-up" style={{ width: '100%', maxWidth: 460, pointerEvents: 'auto' }}>
             <Glass style={{ padding: '18px 16px', borderRadius: 'var(--radius-xl)' }}>
               {platform === 'ios' ? (
                 <IOSSteps onDismiss={close} />

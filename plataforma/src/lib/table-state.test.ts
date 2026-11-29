@@ -38,6 +38,16 @@ describe('tableState', () => {
     expect(s.reason).toBeNull();
   });
 
+  it('una mesa libre con alguien llamando desde el QR sí pide atención (P0-04)', () => {
+    const s = tableState(undefined, { reason: 'call', since: haceMin(2) }, NOW);
+    expect(s.kind).toBe('atencion');
+    expect(s.reason).toBe('llamada');
+    expect(s.level).toBe('alarma');
+    expect(tableAction(s).kind).toBe('atender');
+    const cuenta = tableState(undefined, { reason: 'bill', since: haceMin(2) }, NOW);
+    expect(cuenta.label).toContain('Piden la cuenta');
+  });
+
   it('una mesa con gente NO pide atención: es tinta normal', () => {
     const s = tableState(ocupada(), undefined, NOW);
     expect(s.kind).toBe('abierta');

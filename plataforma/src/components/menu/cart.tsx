@@ -3,6 +3,7 @@
 /* Carrito del cliente — barra inferior (resumen) + panel (bottom-sheet).
    Moneda y textos vienen del motor. Portado de ClientScreens.jsx. */
 
+import { useEffect, useState } from 'react';
 import { Icon } from '@/components/icons-carta';
 import { Price, QtyStepper, PrimaryButton } from '@/components/menu/ui';
 import { useCart } from '@/lib/cart-context';
@@ -66,6 +67,25 @@ export function CartPanel({ onClose, sugerencias = [], onPedirDemo, onEditar, me
   onEditar?: (item: CartItem) => void;
 }) {
   const { items, addItem, updateQuantity, removeItem, total, pointsToRedeem } = useCart();
+  /* Bajar a 0 quitaba el platillo sin aviso (auditoría 28-nov, MENU-06):
+     «Quitaste X · Deshacer» durante 4 s, como el «agotado» del panel. */
+  const [quitado, setQuitado] = useState<CartItem | null>(null);
+  useEffect(() => {
+    if (!quitado) return;
+    const t = setTimeout(() => setQuitado(null), 4000);
+    return () => clearTimeout(t);
+  }, [quitado]);
+  const bajar = (item: CartItem) => {
+    if (item.quantity <= 1) setQuitado(item);
+    updateQuantity(item.lineId, item.quantity - 1);
+  };
+  const deshacer = () => {
+    if (!quitado) return;
+    const { lineId: _l, quantity: _q, ...resto } = quitado;
+    void _l; void _q;
+    addItem(resto, 1);
+    setQuitado(null);
+  };
   const content = useThemeContent();
   const config = useThemeConfig();
   const titleT = useText('heading', 'cartTitle');
@@ -103,6 +123,15 @@ export function CartPanel({ onClose, sugerencias = [], onPedirDemo, onEditar, me
       footer={pie}
     >
       {mesaCompartida && <MesaCompartida restaurantId={mesaCompartida.restaurantId} mesa={mesaCompartida.mesa} />}
+      {quitado && (
+        <div role="status" className="m-surface anim-slide-up" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px', marginBottom: 'var(--m-sp-2)', borderRadius: 'var(--m-r-md)', fontSize: 'var(--m-fs-sm)' }}>
+          <span style={{ flex: 1, minWidth: 0, color: 'var(--u-text-2)' }}>{es ? 'Quitaste' : 'Removed'} {quitado.name}</span>
+          <button type="button" className="press" onClick={deshacer}
+            style={{ minHeight: 40, padding: '0 6px', background: 'none', border: 'none', color: 'var(--brand-accent-ink, var(--brand-accent))', fontWeight: 700, fontSize: 'var(--m-fs-sm)', cursor: 'pointer' }}>
+            {es ? 'Deshacer' : 'Undo'}
+          </button>
+        </div>
+      )}
       {items.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '40px 20px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
           <Icon name="bag" size={48} strokeWidth={1.3} style={{ color: 'var(--u-text-4)' }} />
@@ -125,6 +154,11 @@ export function CartPanel({ onClose, sugerencias = [], onPedirDemo, onEditar, me
                     }).join(' · ')}
                   </div>
                 )}
+                {item.note && (
+                  <div style={{ fontSize: 'var(--m-fs-xs)', color: 'var(--u-text-2)', marginTop: 3, fontStyle: 'italic' }}>
+                    {es ? 'Nota' : 'Note'}: {item.note}
+                  </div>
+                )}
                 {item.rewardId ? (
                   <div style={{ marginTop: 3, fontSize: 'var(--m-fs-sm)', fontWeight: 700, color: 'var(--brand-accent-ink)' }}>
                     Gratis · {(item.pointsCost ?? 0).toLocaleString('es-GT')} pts
@@ -135,7 +169,7 @@ export function CartPanel({ onClose, sugerencias = [], onPedirDemo, onEditar, me
                      renglón («Lox del BarrioQ62.00»). */
                   <Price amount={item.price * item.quantity} size={14} style={{ marginTop: 3, display: 'block' }} />
                 )}
-                {onEditar && !item.rewardId && item.options && item.options.length > 0 && (
+                {onEditar && !item.rewardId && ((item.options && item.options.length > 0) || !!item.note) && (
                   <button type="button" className="press" onClick={() => onEditar(item)}
                     aria-label={`${es ? 'Cambiar' : 'Change'} ${item.name}`}
                     style={{ marginTop: 4, padding: '8px 0', minHeight: 40, background: 'none', border: 'none', color: 'var(--brand-accent-ink)', fontWeight: 600, fontSize: 'var(--m-fs-sm)', cursor: 'pointer' }}>
@@ -155,7 +189,7 @@ export function CartPanel({ onClose, sugerencias = [], onPedirDemo, onEditar, me
               ) : (
                 <QtyStepper
                   value={item.quantity}
-                  onMinus={() => updateQuantity(item.lineId, item.quantity - 1)}
+                  onMinus={() => bajar(item)}
                   onPlus={() => updateQuantity(item.lineId, item.quantity + 1)}
                 />
               )}

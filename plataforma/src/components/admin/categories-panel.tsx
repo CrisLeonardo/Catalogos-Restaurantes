@@ -119,8 +119,9 @@ export default function CategoriesPanel({ restaurantId, categories, products }: 
         {/* Sin el «CATEGORÍAS DEL MENÚ» en letra de cartel: la pestaña ya dice
             dónde se está, y ningún otro listado del panel lleva encabezado
             propio (auditoría 2026-10-02, T-10). */}
+        {/* Con una sola categoría no hay flechas (auditoría 28-nov, CAT-01). */}
         <p style={{ fontSize: 13, color: 'var(--u-text-3)', margin: 0 }}>
-          Ordena cómo aparecen en tu menú con las flechas.
+          {lista.length > 1 ? 'Ordena cómo aparecen en tu menú con las flechas.' : 'Agrupa tus platillos para que tus clientes los encuentren.'}
         </p>
         <Button onClick={() => setShowNew(true)} className="rounded-adm-full">
           <Icon name="plus" size={15} /> Nueva
@@ -170,8 +171,8 @@ export default function CategoriesPanel({ restaurantId, categories, products }: 
               )}
             </div>
 
-            {/* Ícono */}
-            <div
+            {/* Ícono. Editando, el selector ya lo muestra: uno solo (CAT-02). */}
+            {editingId !== c.id && <div
               style={{
                 width: 44, height: 44, borderRadius: 'var(--radius-lg)',
                 background: 'color-mix(in srgb, var(--u-text) 6%, transparent)', border: '1px solid var(--u-hair)',
@@ -179,7 +180,7 @@ export default function CategoriesPanel({ restaurantId, categories, products }: 
               }}
             >
               <CatIconDisplay icon={c.icon} name={c.name} />
-            </div>
+            </div>}
 
             {/* Nombre + contador / formulario inline */}
             {editingId === c.id ? (

@@ -23,6 +23,8 @@ export default function MiCuentaNav() {
   const tabs = [
     { href: '/mi-cuenta', label: 'Restaurantes', activa: pathname === '/mi-cuenta' },
     { href: '/mi-cuenta/finanzas', label: 'Finanzas', activa: pathname.startsWith('/mi-cuenta/finanzas') },
+    /* Lo que pagas por cada restaurante (auditoría 28-nov, P0-05). */
+    { href: '/mi-cuenta/pagos', label: 'Pagos', activa: pathname.startsWith('/mi-cuenta/pagos') },
   ];
 
   return (

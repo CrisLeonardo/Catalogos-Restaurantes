@@ -235,6 +235,10 @@ export async function unseatTable(
 
   if (error) return { error: error.message };
 
+  // Sus llamadas pendientes se van con ella (auditoría 28-nov, P0-04).
+  await db.from('waiter_calls').update({ resolved_at: new Date().toISOString() })
+    .eq('restaurant_id', restaurantId).eq('table_number', tableNumber).is('resolved_at', null);
+
   await logActivity({
     restaurantId,
     actorId: acceso.actor.userId,

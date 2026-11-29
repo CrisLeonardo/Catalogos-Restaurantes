@@ -21,6 +21,8 @@ import type { NextConfig } from "next";
 const FUSIONADAS_EN_MI_PC = ['impresion', 'escritorio', 'sin-internet'];
 
 const nextConfig: NextConfig = {
+  /* Sin «X-Powered-By: Next.js» (auditoría 28-nov, SEC-01). */
+  poweredByHeader: false,
   async redirects() {
     return [
       ...FUSIONADAS_EN_MI_PC.flatMap((ruta) => [

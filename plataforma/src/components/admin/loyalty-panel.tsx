@@ -377,7 +377,7 @@ function HojaAjuste({ restaurantId, cuenta, accounts, customers, onClose, onHech
     }
   }
 
-  const fecha = (iso: string) => new Date(iso).toLocaleString('es-GT', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const fecha = (iso: string) => new Date(iso).toLocaleString('es-GT', { timeZone: 'America/Guatemala', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
 
   return (
     <HojaOperativa

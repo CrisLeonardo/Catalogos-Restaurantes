@@ -4,6 +4,10 @@ import { avisoDePrecios, preciosCambiados } from './precios-carrito';
 const q = (n: number) => `Q${n.toFixed(2)}`;
 
 describe('precio que cambia con el carrito abierto (OP-02)', () => {
+  it('el aviso usa el nombre de la carta, no el del carrito (CHK-05)', () => {
+    const c = preciosCambiados([{ name: 'Fettuccine (precio alterado)', price: 1 }], [{ price: 60, name: 'Fettuccine Alfredo' }]);
+    expect(c[0].nombre).toBe('Fettuccine Alfredo');
+  });
   it('sin cambios no avisa nada', () => {
     expect(preciosCambiados([{ name: 'Café', price: 15 }], [{ price: 15 }])).toEqual([]);
   });

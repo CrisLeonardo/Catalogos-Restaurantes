@@ -83,11 +83,14 @@ export function Price({
   size = 16,
   muted = false,
   style,
+  desde = false,
 }: {
   amount: number;
   size?: number;
   muted?: boolean;
   style?: CSSProperties;
+  /** «desde Q10»: hay opciones que suben el precio (auditoría 28-nov, MENU-03). */
+  desde?: boolean;
 }) {
   const { symbol, position } = usePrice();
   const config = useThemeConfig();
@@ -109,6 +112,7 @@ export function Price({
       className="ct-price"
       style={{ fontSize: sz, color: muted ? 'var(--u-text-3)' : undefined, whiteSpace: 'nowrap', ...style }}
     >
+      {desde && <span style={{ fontSize: `max(12px, ${(sz * 0.72).toFixed(2)}px)`, opacity: 0.75, marginRight: 4, fontWeight: 500 }}>desde</span>}
       {position === 'prefix' && sym}
       {format(amount)}
       {position === 'suffix' && sym}

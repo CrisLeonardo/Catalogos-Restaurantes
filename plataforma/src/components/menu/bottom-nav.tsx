@@ -47,7 +47,9 @@ export default function BottomNav({ active, ordersEnabled, loyaltyOn, onSelectMe
     { key: 'menu', label: 'Menú', icon: 'home', action: onSelectMenu },
     ...(ordersEnabled ? [{ key: 'pedidos' as NavTab, label: 'Pedidos', icon: 'receipt', action: onSelectPedidos }] : []),
     // «Mis puntos» y no «Fidelidad»: es la palabra que entiende el comensal (CAT-07).
-    ...(loyaltyOn ? [{ key: 'fidelidad' as NavTab, label: 'Mis puntos', icon: 'star', action: onSelectFidelidad }] : []),
+    /* «Puntos»: con cinco secciones, «Mis puntos» se cortaba en «Mis punt…»
+       (auditoría 28-nov, MENU-09). */
+    ...(loyaltyOn ? [{ key: 'fidelidad' as NavTab, label: 'Puntos', icon: 'star', action: onSelectFidelidad }] : []),
     { key: 'cuenta', label: 'Cuenta', icon: 'user', action: onSelectCuenta },
   ];
   const lleva = !!pedido && pedido.count > 0;

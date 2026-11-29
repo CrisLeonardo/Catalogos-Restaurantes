@@ -77,7 +77,8 @@ export default function RestaurantLocationMap({ lat, lng, radiusKm, onLocationCh
         iconAnchor: [16, 16],
       });
 
-      const marker = L.marker([lat, lng], { draggable: true, icon: restaurantIcon }).addTo(map);
+      const marker = L.marker([lat, lng], { draggable: true, icon: restaurantIcon, title: 'Tu local. Arrástralo hasta donde está.', alt: 'Tu local' }).addTo(map);
+      marker.getElement()?.setAttribute('aria-label', 'Tu local. Arrástralo hasta donde está.');
       marker.bindTooltip('Arrastra para ajustar la ubicación', { permanent: false });
 
       const circle = L.circle([lat, lng], {

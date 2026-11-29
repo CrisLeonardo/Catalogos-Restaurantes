@@ -6,11 +6,18 @@
 
 import { useEffect, useState, useTransition } from 'react';
 import { Icon } from '@/components/icons-carta';
-import { callWaiter, type CallReason } from '@/lib/actions/waiter-call';
+import { callWaiter, estadoDeLlamada, type CallReason } from '@/lib/actions/waiter-call';
 import { getScannedTable, watchScannedTable } from '@/lib/table-session';
 import navStyles from './bottom-nav.module.css';
 
-type Status = 'idle' | 'sending' | 'sent' | 'error';
+/* 'sent' = avisamos, nadie la atendió todavía; 'coming' = el mesero tocó
+   «Atender» (auditoría 28-nov, P0-04: antes decía «Ya viene» al instante). */
+type Status = 'idle' | 'sending' | 'sent' | 'coming' | 'error';
+
+/** Cada cuánto pregunta si ya la atendieron. */
+const SONDEO_MS = 5_000;
+/** Sin respuesta en este tiempo, se puede volver a avisar. */
+const REAVISAR_MS = 3 * 60_000;
 
 export default function WaiterCallButton({
   restaurantId,
@@ -32,6 +39,9 @@ export default function WaiterCallButton({
      flotantes peleando por la misma esquina. */
   const [open, setOpen] = useState(false);
   const [sentReason, setSentReason] = useState<CallReason>('call');
+  const [callId, setCallId] = useState<string | null>(null);
+  const [sentAt, setSentAt] = useState(0);
+  const [puedeReavisar, setPuedeReavisar] = useState(false);
 
   useEffect(() => {
     setTableNumber(getScannedTable(restaurantId));
@@ -40,48 +50,81 @@ export default function WaiterCallButton({
     return watchScannedTable(restaurantId, setTableNumber);
   }, [restaurantId]);
 
-  // Vuelve a 'idle' tras mostrar el resultado un momento.
+  // El error y el «Ya viene» se ven un momento y vuelven a 'idle'.
   useEffect(() => {
-    if (status === 'sent' || status === 'error') {
-      const t = setTimeout(() => setStatus('idle'), 3500);
+    if (status === 'coming' || status === 'error') {
+      const t = setTimeout(() => setStatus('idle'), status === 'coming' ? 8000 : 3500);
       return () => clearTimeout(t);
     }
   }, [status]);
 
+  /* Mientras nadie la atiende: preguntar cada pocos segundos. Si pasa mucho
+     tiempo sin respuesta, el botón deja volver a avisar. */
+  useEffect(() => {
+    if (status !== 'sent') return;
+    if (!callId) {
+      // Sin id (versión vieja del servidor): no hay a quién preguntar.
+      const t = setTimeout(() => setStatus('idle'), 6000);
+      return () => clearTimeout(t);
+    }
+    let vivo = true;
+    const tick = async () => {
+      if (document.visibilityState === 'hidden') return;
+      const e = await estadoDeLlamada(restaurantId, callId).catch(() => 'pendiente' as const);
+      if (!vivo) return;
+      if (e === 'atendida') { setStatus('coming'); setCallId(null); }
+      else if (e === 'vencida') { setStatus('idle'); setCallId(null); }
+      else if (Date.now() - sentAt > REAVISAR_MS) setPuedeReavisar(true);
+    };
+    const id = setInterval(tick, SONDEO_MS);
+    return () => { vivo = false; clearInterval(id); };
+  }, [status, callId, restaurantId, sentAt]);
+
   function handleCall(reason: CallReason) {
-    if (status === 'sending' || status === 'sent' || isPending) return;
+    if (status === 'sending' || isPending) return;
+    if (status === 'sent' && !puedeReavisar) return;
     setOpen(false);
     setSentReason(reason);
     setStatus('sending');
+    setPuedeReavisar(false);
     startTransition(async () => {
       const res = await callWaiter(restaurantId, tableNumber, reason);
-      setStatus(res.ok ? 'sent' : 'error');
+      if (!res.ok) { setStatus('error'); return; }
+      setCallId(res.callId ?? null);
+      setSentAt(Date.now());
+      setStatus('sent');
     });
   }
 
   const sending = status === 'sending' || isPending;
-  const done = status === 'sent';
+  const coming = status === 'coming';
+  const reavisar = status === 'sent' && puedeReavisar;
+  /* Avisado y esperando: no se vuelve a tocar hasta que lo atiendan (o hasta
+     que pase un buen rato sin respuesta). */
+  const done = coming || (status === 'sent' && !puedeReavisar);
   const failed = status === 'error';
 
   const label =
     sending ? 'Avisando…' :
-    done    ? (sentReason === 'bill' ? 'Ya le avisamos, ahí va la cuenta' : '¡El mesero ya viene!') :
+    coming  ? (sentReason === 'bill' ? '¡Ya viene con la cuenta!' : '¡El mesero ya viene!') :
+    reavisar ? 'Volver a avisar' :
+    status === 'sent' ? (sentReason === 'bill' ? 'Avisamos: pediste la cuenta' : 'Avisamos al mesero') :
     failed  ? 'Reintentar' :
               'Llamar al mesero';
 
   const bg =
-    done   ? 'var(--c-ok-bg)' :
+    coming ? 'var(--c-ok-bg)' :
     failed ? 'var(--c-danger-bg)' :
              'var(--surface-2, rgba(22,22,24,0.94))';
   const borderColor =
-    done   ? 'var(--c-ok-line)' :
+    coming ? 'var(--c-ok-line)' :
     failed ? 'var(--c-danger-line)' :
              'var(--u-hair-2)';
   const color =
-    done   ? 'var(--c-ok)' :
+    coming ? 'var(--c-ok)' :
     failed ? 'var(--c-danger)' :
              'var(--u-text)';
-  const iconName = done ? 'check' : failed ? 'x' : 'bell';
+  const iconName = coming ? 'check' : failed ? 'x' : 'bell';
 
   /* Ancla común del FAB y de las dos opciones: el canto derecho de la
      CARTA, no el de la ventana (mismo criterio que active-order-chip.tsx). */
@@ -136,16 +179,16 @@ export default function WaiterCallButton({
           className={navStyles.item}
           onClick={() => {
             if (sending || done) return;
-            if (failed) { handleCall(sentReason); return; }
+            if (failed || reavisar) { handleCall(sentReason); return; }
             setOpen((v) => !v);
           }}
           aria-disabled={sending || done}
           aria-expanded={open}
           aria-label={tableNumber ? `${label} · mesa ${tableNumber}` : label}
-          style={{ color: done ? 'var(--c-ok)' : failed ? 'var(--c-danger)' : undefined }}
+          style={{ color: coming ? 'var(--c-ok)' : failed ? 'var(--c-danger)' : undefined }}
         >
           <span className={navStyles.mark}><Icon name={open && !sending && !done ? 'x' : iconName} size={20} /></span>
-          <span className={navStyles.label}>{sending ? 'Avisando…' : done ? 'Ya viene' : failed ? 'Reintentar' : 'Mesero'}</span>
+          <span className={navStyles.label}>{sending ? 'Avisando…' : coming ? 'Ya viene' : reavisar ? 'Otra vez' : status === 'sent' ? 'Avisado' : failed ? 'Reintentar' : 'Mesero'}</span>
           <span className="sr-only" role="status">{done ? label : ''}</span>
         </button>
       ) : (
@@ -153,12 +196,14 @@ export default function WaiterCallButton({
         type="button"
         onClick={() => {
           if (sending || done) return;
-          if (failed) { handleCall(sentReason); return; }
+          if (failed || reavisar) { handleCall(sentReason); return; }
           setOpen((v) => !v);
         }}
         disabled={sending || done}
         aria-expanded={open}
-        aria-label={tableNumber ? `Llamar al mesero · mesa ${tableNumber}` : 'Llamar al mesero'}
+        // El nombre sigue al estado, como en la barra: antes se anunciaba siempre
+        // «Llamar al mesero» aunque dijera «Avisamos al mesero» (P0-04).
+        aria-label={tableNumber ? `${label} · mesa ${tableNumber}` : label}
         className="press glass-solid"
         style={{
           position: 'fixed',

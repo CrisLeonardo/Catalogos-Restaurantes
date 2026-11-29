@@ -27,6 +27,11 @@ import {
    docs/diseno/MAQUETA_CAMBIO_DE_PLAN_EN_PRUEBA_2026-11-25.html.
    ============================================================ */
 
+/* Cómo se paga hoy la mensualidad: transferencia o depósito con comprobante
+   (components/admin/paga-tu-plan.tsx). TODO(leonardo): si se elige un
+   proveedor de cobro con tarjeta, cambiar este texto y el paso de pago. */
+const COMO_SE_PAGA = 'Por transferencia o depósito. Cuando se genere el cobro, aquí arriba verás la cuenta, tu código de pago y dónde subir el comprobante. Queda pendiente de pago hasta que lo revisemos.';
+
 interface Props {
   restaurantId: string;
   planActual: PlanCode;
@@ -60,6 +65,9 @@ export default function CambiarPlan({ restaurantId, planActual, pricing, esDueno
   const vencePrueba = pruebaEnCurso
     ? new Intl.DateTimeFormat('es-GT', { day: 'numeric', month: 'long', timeZone: 'America/Guatemala' }).format(new Date(pruebaEnCurso.endsAt))
     : '';
+  /* ¿Este cambio termina en un cobro? (no en prueba, no gratis, no precio acordado) */
+  const cobraMensualidad = !!elegido && !!preview && !terminaPrueba && !cambiaPrueba && !iniciaPrueba
+    && pricing.prices[elegido] !== 0 && !preview.manual && !enPrueba;
   const retiro = pruebaEnCurso?.confirmada ? ` Se retira la contratación de ${PLANS[planActual].name} que confirmaste.` : '';
 
   function confirmar() {
@@ -117,6 +125,11 @@ export default function CambiarPlan({ restaurantId, planActual, pricing, esDueno
                   </li>
                 ))}
               </ul>
+              {!actual && esDueno && (
+                <span className="adm-elegir-plan" data-on={activo ? '1' : undefined}>
+                  {activo ? 'Elegido' : 'Elegir este plan'}
+                </span>
+              )}
             </button>
           );
         })}
@@ -144,8 +157,17 @@ export default function CambiarPlan({ restaurantId, planActual, pricing, esDueno
               ? `El cambio del plan es inmediato. Se conserva tu mensualidad acordada (${preview.monthlyLabel}); la tarifa pública de ${preview.name} es ${preview.publicLabel}.`
               : enPrueba
                 ? `Sigues en tu prueba gratis. Al terminar, se cobra ${planPriceLabel(pricing, elegido)}.`
-                : `${sinPrueba ? `${TEXTO_SIN_PRUEBA[sinPrueba]} ` : ''}El cambio es inmediato. La mensualidad nueva se cobra desde tu próximo corte${proximoCorte ? ` (${proximoCorte})` : ''}.`}
+                : `${sinPrueba ? `${TEXTO_SIN_PRUEBA[sinPrueba]} ` : ''}Tendrás ${PLANS[elegido].name} en cuanto confirmes.`}
           </p>
+          {/* Auditoría 28-nov (P0-05): un plan de pago no se activa sin decir
+              cuánto, cuándo y cómo se paga. */}
+          {cobraMensualidad && (
+            <dl className="adm-resumen-cobro">
+              <div><dt>Mensualidad</dt><dd className="t-mono">{preview.monthlyLabel}</dd></div>
+              <div><dt>Primer cobro</dt><dd>{proximoCorte ? (proximoCorte === 'hoy' ? 'Hoy' : `El ${proximoCorte}`) : 'En tu próximo corte'}</dd></div>
+              <div><dt>Cómo pagas</dt><dd>{COMO_SE_PAGA}</dd></div>
+            </dl>
+          )}
           {pierde.length > 0 && (
             <div className="note note-warn" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 4 }}>
               <strong style={{ fontSize: 13 }}>Dejarás de tener:</strong>

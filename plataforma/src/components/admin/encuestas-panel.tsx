@@ -126,7 +126,7 @@ export default function EncuestasPanel({ ratings, summary, estado, leidoEn }: Pr
                 <header>
                   <Estrellas valor={r.rating} />
                   <b>{r.customer_name || 'Sin nombre'}</b>
-                  <time dateTime={r.created_at}>{new Date(r.created_at).toLocaleDateString('es-GT', { day: 'numeric', month: 'short' })}</time>
+                  <time dateTime={r.created_at}>{new Date(r.created_at).toLocaleDateString('es-GT', { timeZone: 'America/Guatemala', day: 'numeric', month: 'short' })}</time>
                 </header>
                 {r.comment?.trim() && <p>«{r.comment.trim()}»</p>}
               </li>

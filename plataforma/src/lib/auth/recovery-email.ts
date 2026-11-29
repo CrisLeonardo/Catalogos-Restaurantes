@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { createClient as createAnonClient } from '@supabase/supabase-js';
 import { createServiceClient } from '@/lib/supabase/service';
 import { sendEmail, emailEnabled } from '@/lib/email';
 import { rootDomainForUrls } from '@/lib/tenant';
@@ -55,8 +56,38 @@ export function resetLandingUrl(): string {
  * que usa el login por PIN) pero el correo sale por `lib/email`, no por el
  * SMTP de GoTrue: así lleva la marca Leogin y apunta a donde queremos.
  */
+/**
+ * Respaldo sin Resend (auditoría 28-nov, P0-03): el correo lo manda Supabase
+ * Auth (`resetPasswordForEmail`) por el SMTP del proyecto. Se enciende con
+ * `AUTH_RECOVERY_VIA_SUPABASE=1` y necesita, en el panel de Supabase:
+ *   · SMTP propio (el de Supabase solo llega a los correos del equipo),
+ *   · la plantilla «Reset password» con el enlace
+ *     `{{ .RedirectTo }}?token={{ .TokenHash }}` (ver
+ *     `supabase/templates/recovery.html`), y
+ *   · `https://<dominio>/admin/auth/recuperar` en las Redirect URLs.
+ * TODO(leonardo): elegir Resend o el SMTP de Supabase y configurarlo en Render.
+ */
+export function recoveryViaSupabase(): boolean {
+  return process.env.AUTH_RECOVERY_VIA_SUPABASE === '1';
+}
+
+/** ¿Se puede recuperar la contraseña sola, por correo? */
+export function recuperacionAutomatica(): boolean {
+  return emailEnabled() || recoveryViaSupabase();
+}
+
 export async function sendRecoveryEmail(email: string): Promise<RecoveryResult> {
-  if (!emailEnabled()) return { ok: false, reason: 'sin-proveedor' };
+  if (!emailEnabled()) {
+    if (!recoveryViaSupabase()) return { ok: false, reason: 'sin-proveedor' };
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    if (!url || !anon) return { ok: false, reason: 'sin-proveedor' };
+    const client = createAnonClient(url, anon, { auth: { persistSession: false, autoRefreshToken: false } });
+    /* GoTrue responde lo mismo exista o no la cuenta: la respuesta neutra
+       la sigue dando quien llama. */
+    const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: resetLandingUrl() });
+    return error ? { ok: false, reason: 'envio' } : { ok: true };
+  }
 
   const db = createServiceClient();
   const { data, error } = await db.auth.admin.generateLink({

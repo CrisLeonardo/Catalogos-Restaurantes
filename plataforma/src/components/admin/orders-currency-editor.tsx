@@ -39,7 +39,7 @@ type Patch = Pick<ThemeConfig,
   'kdsYellowMin' | 'kdsRedMin' | 'kdsConfirmFirst' |
   'salonReadyMin' | 'salonUnpaidMin' | 'salonUnacceptedMin' |
   'autoConfirmEnabled' | 'autoConfirmMinutes' | 'deliveryFee'
->;
+> & Partial<Pick<ThemeConfig, 'pedidoPorWhatsapp' | 'etaRecogerMin' | 'etaDomicilioMin'>>;
 
 const ORDER_TYPE_LABEL: Record<ThemeConfig['orderTypes'][number], string> = {
   dine_in: 'Comer en local',
@@ -256,7 +256,7 @@ export default function OrdersCurrencyEditor({ restaurantId, config: initial }: 
           <ToggleRow
             label="Confirmar automáticamente"
             desc={patch.autoConfirmEnabled
-              ? `Si nadie lo confirma en ${patch.autoConfirmMinutes} min, pasa a cocina.`
+              ? `Si nadie lo confirma en ${patch.autoConfirmMinutes} min, pasa a cocina. Los de mesa por QR siempre los confirmas tú.`
               : 'Confirmas tú cada pedido que entra.'}
             value={patch.autoConfirmEnabled}
             onChange={(v) => set('autoConfirmEnabled', v)}
@@ -276,6 +276,35 @@ export default function OrdersCurrencyEditor({ restaurantId, config: initial }: 
             value={patch.kdsConfirmFirst}
             onChange={(v) => set('kdsConfirmFirst', v)}
           />
+          {/* Auditoría 28-nov (CHK-06): el cliente ve cuánto suele tardar,
+              solo si lo pones. 0 = no se dice. */}
+          {patch.orderTypes.includes('pickup') && (
+            <NumberRow
+              label="Tiempo para llevar" suffix="min"
+              desc={patch.etaRecogerMin ? `El cliente ve «${patch.etaRecogerMin}–${patch.etaRecogerMin + 10} min».` : 'En 0 no se le dice un tiempo.'}
+              value={patch.etaRecogerMin ?? 0} min={0} max={240}
+              onChange={(v) => set('etaRecogerMin', v)}
+            />
+          )}
+          {patch.orderTypes.includes('delivery') && (
+            <NumberRow
+              label="Tiempo a domicilio" suffix="min"
+              desc={patch.etaDomicilioMin ? `El cliente ve «${patch.etaDomicilioMin}–${patch.etaDomicilioMin + 10} min».` : 'En 0 no se le dice un tiempo.'}
+              value={patch.etaDomicilioMin ?? 0} min={0} max={240}
+              onChange={(v) => set('etaDomicilioMin', v)}
+            />
+          )}
+          {/* Auditoría 28-nov (P0-02): apagado por omisión. */}
+          {!patch.orderTypes.every((t) => t === 'dine_in') && (
+            <ToggleRow
+              label="Pedir que también lo manden por WhatsApp"
+              desc={patch.pedidoPorWhatsapp
+                ? 'Al terminar, el cliente ve un botón para mandarte el pedido por WhatsApp. El pedido ya cuenta aunque no lo toque.'
+                : 'El pedido llega aquí y cuenta en cuanto el cliente lo envía. Solo ve «¿Dudas? Escríbele al restaurante».'}
+              value={patch.pedidoPorWhatsapp === true}
+              onChange={(v) => set('pedidoPorWhatsapp', v)}
+            />
+          )}
         </List>
       </Section>
 

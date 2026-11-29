@@ -35,6 +35,7 @@ export default function SaveBar({
   disabled = false,
   hint,
   guardLeave = true,
+  onDiscard,
 }: {
   dirty: boolean;
   pending?: boolean;
@@ -49,6 +50,8 @@ export default function SaveBar({
   /** Preguntar al salir con cambios. `false` cuando la barra sale sin que
    *  se haya tocado nada (p. ej. para activar con los valores de muestra). */
   guardLeave?: boolean;
+  /** «Descartar»: vuelve a lo guardado (auditoría 28-nov, P0-01). */
+  onDiscard?: () => void;
 }) {
   const [justSaved, setJustSaved] = useState(false);
   useEffect(() => {
@@ -80,6 +83,11 @@ export default function SaveBar({
         <span className="min-w-0 flex-1 text-[13px] leading-snug" style={{ color: tone }}>
           {text}
         </span>
+        {dirty && !pending && onDiscard && (
+          <Button type="button" variant="ghost" onClick={onDiscard} className="rounded-adm-full">
+            Descartar
+          </Button>
+        )}
         {(dirty || pending) && (
           <Button
             type={onSave ? 'button' : 'submit'}

@@ -268,6 +268,8 @@ export interface Order {
   customer_name: string;
   customer_phone: string;
   order_type: 'PICKUP' | 'DELIVERY' | 'DINE_IN';
+  /** Mesa del pedido (migración de mesas por número); null fuera del salón. */
+  table_number?: number | null;
   address: string | null;
   delivery_zone: string | null;
   delivery_lat: number | null;
@@ -411,4 +413,6 @@ export interface CartItem {
    */
   rewardId?: string;
   pointsCost?: number;
+  /** «Sin cebolla» (auditoría 28-nov, MENU-04): llega a la comanda de esta línea. */
+  note?: string;
 }

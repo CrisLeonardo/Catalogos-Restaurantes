@@ -1952,6 +1952,7 @@ export default function ServicioPanel({
           onAbonar={abonarMesa}
           onGuardarPartes={repartirMesa}
           mantieneMesa={sel.kind === 'mesa'}
+          restaurantId={restaurantId}
         />
       )}
 

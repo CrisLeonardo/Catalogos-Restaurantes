@@ -67,6 +67,13 @@ function buildFaqs(pricing: PlanPricing) {
         ? `El plan Básico es gratis para siempre, sin necesidad de probarlo. En línea, Estándar y Premium tienen ${pricing.trialDays} días de prueba gratis, sin tarjeta — tu carta vuelve a Básico al vencer. Para seguir en tu plan, confirma expresamente la mensualidad antes de esa fecha.`
         : 'El plan Básico es gratis para siempre: con él ya tienes tu menú digital con QR y puedes conocer Leogin sin pagar. Los planes con pedidos se cobran desde que los activas, sin contrato: puedes cancelar cuando quieras.',
     },
+    /* Cómo se paga (auditoría 28-nov, PLAN-03). TODO(leonardo): si se elige
+       un proveedor de cobro con tarjeta, cambiar esta respuesta. El pago
+       anual es una decisión pendiente (§6.4 de la auditoría). */
+    {
+      q: '¿Cómo pago mi plan?',
+      a: 'Cada mes, por transferencia o depósito bancario. En tu panel, en Mi suscripción, ves la cuenta, tu código de pago y subes la foto del comprobante; lo revisamos y queda pagado. No necesitas tarjeta.',
+    },
   ];
 }
 
@@ -113,10 +120,7 @@ function PlanFeatureRow({ value }: { value: boolean | number | string }) {
   }
   if (value === 'unlimited') {
     return (
-      <span style={{ fontSize: 13, color: 'var(--u-text-2)', fontWeight: 600 }}>
-        <span aria-hidden>∞</span>
-        <span className="sr-only">Ilimitados</span>
-      </span>
+      <span style={{ fontSize: 13, color: 'var(--u-text-2)', fontWeight: 600 }}>Ilimitados</span>
     );
   }
   return <span style={{ fontSize: 13, color: 'var(--u-text-2)', fontWeight: 600 }}>{String(value)}</span>;
@@ -164,11 +168,19 @@ export default async function PlanesPage() {
       <section style={{ maxWidth: 1100, margin: '0 auto', padding: '0 18px 16px' }}>
         <details className="lp-incluye">
           <summary className="lp-btn lp-btn-soft">
-            Lo que incluye Premium <Icon name="chevronDown" size={16} />
+            Lo que solo trae Premium <Icon name="chevronDown" size={16} />
           </summary>
           <div style={{ height: 14 }} />
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: 14 }}>
-          {ACTIVATABLE_MODULES.filter((m) => INCLUDED_MODULES.PREMIUM.includes(m.key)).map((m) => (
+          {/* Solo lo exclusivo (auditoría 28-nov, PLAN-02): los cupones ya vienen
+              desde En línea; lo de Premium son sus reglas avanzadas. */}
+          {[
+            ...ACTIVATABLE_MODULES.filter((m) => INCLUDED_MODULES.PREMIUM.includes(m.key)
+              && !INCLUDED_MODULES.EN_LINEA.includes(m.key) && !INCLUDED_MODULES.ESTANDAR.includes(m.key)),
+            ...(PLANS.PREMIUM.hasAdvancedCoupons && !PLANS.ESTANDAR.hasAdvancedCoupons
+              ? [{ key: 'cupones-avanzados', icon: 'percent', label: 'Reglas avanzadas de cupón', description: 'Compra mínima, límite de usos y fecha de inicio para tus cupones.' }]
+              : []),
+          ].map((m) => (
             <div key={m.key} className="lp-card lp-card-lift" style={{ borderRadius: 18, padding: '17px 18px', display: 'flex', flexDirection: 'column', gap: 8 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
                 <Icon name={m.icon} size={17} style={{ color: 'var(--brand-accent-ink)' }} />
@@ -223,7 +235,7 @@ export default async function PlanesPage() {
                   return (
                     <td key={code} style={{ padding: '10px 8px', textAlign: 'center', fontSize: 13, fontWeight: 600, color: 'var(--u-text-2)' }}>
                       {p.users === 'unlimited'
-                        ? <><span aria-hidden>∞</span><span className="sr-only">Ilimitados</span></>
+                        ? 'Ilimitados'
                         : String(p.users)}
                     </td>
                   );

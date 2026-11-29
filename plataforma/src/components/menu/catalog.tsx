@@ -84,6 +84,14 @@ function displayPrice(p: ProdItem): number {
   return p.price + comboDelta;
 }
 
+/** ¿Puede costar más que el precio que se ve? (MENU-03) Una opción que no es
+    del combo con recargo, o variantes del combo con precios distintos. */
+function precioVariable(p: ProdItem): boolean {
+  return (p.options ?? []).some((g) => g.choices?.some((c) =>
+    (g.type !== 'combo' && (Number(c.priceDelta) || 0) > 0)
+    || (c.variants?.length ? new Set(c.variants.map((v) => Number(v.priceDelta) || 0)).size > 1 : false)));
+}
+
 /** Normaliza para buscar sin acentos ni mayúsculas ("cafe" encuentra "Café"). */
 function fold(s: string): string {
   return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -205,6 +213,18 @@ function useAvisoNoDisponible(p: ProdItem, forceUnavailable: boolean): string | 
     return content.product.soldOut;
   }
   return forceUnavailable ? (locale === 'en' ? 'Not available now' : 'No disponible ahora') : null;
+}
+
+/* «Agotado · vuelve mañana» se partía en dos líneas sobre la foto
+   (auditoría 28-nov, UI-04): en la insignia va «Agotado» y cuándo vuelve,
+   bajo el precio. */
+function avisoCorto(aviso: string | null): string | null {
+  return aviso ? aviso.split(' · ')[0] : aviso;
+}
+function avisoResto(aviso: string | null): string | null {
+  if (!aviso) return null;
+  const i = aviso.indexOf(' · ');
+  return i >= 0 ? aviso.slice(i + 3).replace(/^./, (c) => c.toUpperCase()) : null;
 }
 
 interface Group {
@@ -687,8 +707,15 @@ export default function Catalog({
       )}
 
       {/* Píldoras: filtro de una categoría a la vez. */}
+      {/* Pegajosas como el índice de secciones (auditoría 28-nov, MENU-01):
+          con 36 platillos había que volver hasta arriba para cambiar. */}
       {nav === 'chips' && !searching && !(lupaEnFila && campoAbierto) && (
-        <div className="u-noscroll m-nav-movil" style={{ display: 'flex', gap: 8, overflowX: 'auto', padding: '16px 0 6px' }}>
+        <div className="menu-bleed m-nav-movil" style={{
+          position: 'sticky', top: 0, zIndex: 5,
+          background: 'color-mix(in srgb, var(--brand-bg) 92%, transparent)',
+          backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)',
+        }}>
+        <div className="u-noscroll menu-canvas" style={{ display: 'flex', gap: 8, overflowX: 'auto', padding: '12px 0 8px' }}>
           {lupaEnFila && <LupaChip onClick={abrirCampo} />}
           <CategoryChip label={content.catalog.allLabel} icon={config.showCategoryIcons ? 'grid' : undefined} active={activeCat === null} onClick={() => setActiveCat(null)} />
           {categories.map((c) => (
@@ -698,9 +725,10 @@ export default function Catalog({
               icon={config.showCategoryIcons ? catIcon.get(c.id) : undefined}
               active={activeCat === c.id}
               unavailable={catAvail.get(c.id) === false}
-              onClick={() => setActiveCat(c.id)}
+              onClick={() => { setActiveCat(c.id); rootRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}
             />
           ))}
+        </div>
         </div>
       )}
 
@@ -1543,14 +1571,17 @@ function ProductTile({ p, icon, qty, ordersEnabled, forceUnavailable = false, on
         )}
         <StockLeftBadge p={p} hidden={unavail} />
         {unavail && (
-          <div className="m-art-corner"><span className="m-badge">{aviso}</span></div>
+          <div className="m-art-corner"><span className="m-badge">{avisoCorto(aviso)}</span></div>
         )}
       </div>
       <div className="m-tile-body">
         <div className={`ct-product-name m-name ${unavail ? 'm-strike' : ''}`}>{name}</div>
         <DietaryBadges keys={p.dietary_tags} />
         <div className="m-foot">
-          <Price amount={displayPrice(p)} size={14} muted={unavail} />
+          <span style={{ display: 'flex', flexDirection: 'column' }}>
+            <Price amount={displayPrice(p)} desde={precioVariable(p)} size={14} muted={unavail} />
+            {unavail && avisoResto(aviso) && <small className="m-vuelve">{avisoResto(aviso)}</small>}
+          </span>
           {ordersEnabled && !unavail && <AddControl p={p} qty={qty} onAdd={onAdd} />}
         </div>
       </div>
@@ -1584,7 +1615,7 @@ function MosaicTile({ p, icon, qty, ordersEnabled, forceUnavailable = false, onA
         )}
         <StockLeftBadge p={p} hidden={unavail} />
         {unavail && (
-          <div className="m-art-corner"><span className="m-badge">{aviso}</span></div>
+          <div className="m-art-corner"><span className="m-badge">{avisoCorto(aviso)}</span></div>
         )}
       </div>
       <div className="m-tile-body">
@@ -1592,7 +1623,10 @@ function MosaicTile({ p, icon, qty, ordersEnabled, forceUnavailable = false, onA
         {description && <div className="line-clamp-2 ct-product-desc m-desc">{description}</div>}
         <DietaryBadges keys={p.dietary_tags} />
         <div className="m-foot">
-          <Price amount={displayPrice(p)} size={14} muted={unavail} />
+          <span style={{ display: 'flex', flexDirection: 'column' }}>
+            <Price amount={displayPrice(p)} desde={precioVariable(p)} size={14} muted={unavail} />
+            {unavail && avisoResto(aviso) && <small className="m-vuelve">{avisoResto(aviso)}</small>}
+          </span>
           {ordersEnabled && !unavail && <AddControl p={p} qty={qty} onAdd={onAdd} />}
         </div>
       </div>
@@ -1649,7 +1683,7 @@ function FeaturedTile({ p, icon, qty, ordersEnabled, forceUnavailable = false, w
           </span>
         </div>
         {unavail && aviso && (
-          <div className="m-art-corner"><span className="m-badge">{aviso}</span></div>
+          <div className="m-art-corner"><span className="m-badge">{avisoCorto(aviso)}</span></div>
         )}
       </div>
       <div className="m-tile-body" style={wideFeat ? { padding: '14px 20px 16px' } : undefined}>
@@ -1663,7 +1697,10 @@ function FeaturedTile({ p, icon, qty, ordersEnabled, forceUnavailable = false, w
         </div>
         <DietaryBadges keys={p.dietary_tags} />
         <div className="m-foot">
-          <Price amount={displayPrice(p)} size={wideFeat ? 19 : 16} muted={unavail} />
+          <span style={{ display: 'flex', flexDirection: 'column' }}>
+            <Price amount={displayPrice(p)} desde={precioVariable(p)} size={wideFeat ? 19 : 16} muted={unavail} />
+            {unavail && avisoResto(aviso) && <small className="m-vuelve">{avisoResto(aviso)}</small>}
+          </span>
           {ordersEnabled && !unavail && <AddControl p={p} qty={qty} onAdd={onAdd} />}
         </div>
       </div>
@@ -1799,7 +1836,7 @@ function ProductRow({ p, icon, qty, ordersEnabled, forceUnavailable = false, onA
         </div>
         {description && <div className="line-clamp-2 ct-product-desc m-desc">{description}</div>}
         <DietaryBadges keys={p.dietary_tags} size={12} />
-        <Price amount={displayPrice(p)} size={14} muted={unavail} />
+        <Price amount={displayPrice(p)} desde={precioVariable(p)} size={14} muted={unavail} />
       </div>
       {ordersEnabled && !unavail && <AddControl p={p} qty={qty} onAdd={onAdd} />}
     </MenuSurface>
@@ -1841,7 +1878,7 @@ function TextRow({ p, qty, ordersEnabled, forceUnavailable = false, onAdd, onOpe
           <span aria-hidden style={{ flex: 1, minWidth: 12, alignSelf: 'flex-end', marginBottom: 5, borderBottom: '1px dotted var(--u-hair-2)' }} />
           {/* 16 y no 14 (§4.3; fase 4, F4-15): en la carta sin fotos el precio
               es lo que se compara de un vistazo. */}
-          <Price amount={displayPrice(p)} size={16} muted={unavail} />
+          <Price amount={displayPrice(p)} desde={precioVariable(p)} size={16} muted={unavail} />
         </div>
         {description && (
           <div className="ct-product-desc m-desc" style={{ marginTop: 'var(--m-sp-1)', maxWidth: '46em' }}>

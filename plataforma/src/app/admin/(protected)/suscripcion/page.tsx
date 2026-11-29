@@ -8,7 +8,7 @@ import {
   isOverdue, isOnTrial, trialDaysLeft, planLabel,
   type Invoice,
 } from '@/lib/db/billing';
-import { PLANS, capabilityStateLabel, type PlanCode, type planPresentation } from '@/lib/plans';
+import { PLANS, capabilityStateLabel, nextPlan, planPresentation, type PlanCode } from '@/lib/plans';
 import { getEffectivePlanPricing, getRestaurantPlanPresentation } from '@/lib/db/billing';
 import { rootDomainForUrls } from '@/lib/tenant';
 import { fmtMoney } from '@/lib/money';
@@ -34,6 +34,7 @@ import { motivoSinPrueba } from '@/lib/db/prueba-del-dueno';
 import { estadoDelTope } from '@/lib/tope-pedidos';
 import { pedidosDelMes } from '@/lib/db/tope-pedidos';
 import AvisoLectura from '@/components/admin/aviso-lectura';
+import { contactoHref, CONTACT_WHATSAPP } from '@/lib/contacto';
 
 export const metadata = { title: 'Mi suscripción – Panel admin' };
 export const dynamic = 'force-dynamic';
@@ -42,14 +43,15 @@ const CONCEPT_LABEL: Record<string, string> = {
   MONTHLY: 'Mensualidad', SETUP: 'Implementación', PRORATE: 'Prorrateo', OTHER: 'Cobro',
 };
 
-const CONTACT_WA = process.env.NEXT_PUBLIC_CONTACT_WHATSAPP;
-const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? 'crisleonardo100@gmail.com';
 
 function nextChargeLabel(billingDay: number): string {
   const now = new Date();
   let y = now.getUTCFullYear();
   let m = now.getUTCMonth();
   const day = Math.min(28, Math.max(1, billingDay || 1));
+  // «28 nov 2026» el mismo 28 de noviembre se leía como una fecha futura
+  // (auditoría 28-nov, P0-05): se dice «hoy».
+  if (now.getUTCDate() === day) return 'hoy';
   if (now.getUTCDate() > day) { m += 1; if (m > 11) { m = 0; y += 1; } }
   // «1 nov 2026»: «1 de noviembre 2026» no cabía en su cifra y se cortaba
   // con «…» hasta en escritorio (auditoría 2026-10-02, AJU-13).
@@ -58,8 +60,7 @@ function nextChargeLabel(billingDay: number): string {
 
 function upgradeHref(restaurantName: string, targetPlan: string): string {
   const msg = `Hola, quiero actualizar mi plan a ${targetPlan} para ${restaurantName}`;
-  if (CONTACT_WA) return `https://wa.me/${CONTACT_WA}?text=${encodeURIComponent(msg)}`;
-  return `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('Quiero actualizar mi plan Leogin')}&body=${encodeURIComponent(msg)}`;
+  return contactoHref(msg, 'Quiero actualizar mi plan Leogin');
 }
 
 export default async function SuscripcionPage() {
@@ -134,13 +135,23 @@ export default async function SuscripcionPage() {
 
   /* «Enviar comprobante»: WhatsApp de soporte (Super › Configuración) o, si
      no está, el del entorno. Con el monto y el restaurante ya escritos. */
-  const waPago = (contacto.support_whatsapp || CONTACT_WA || '').replace(/[^\d]/g, '');
+  const waPago = (contacto.support_whatsapp || CONTACT_WHATSAPP || '').replace(/[^\d]/g, '');
   const comprobanteHref = pendingTotal > 0 && waPago
     ? `https://wa.me/${waPago}?text=${encodeURIComponent(`Hola, soy de ${restaurantName}. Te envío el comprobante de pago de ${fmtMoney(pendingTotal, currency)}.`)}`
     : null;
 
   const includedCount = contract.includedCount;
   const planFeatures = contract.capabilities;
+  const siguientePlan = nextPlan(currentPlan);
+  const ganasAlSubir = siguientePlan
+    ? {
+        nombre: PLANS[siguientePlan].name,
+        lista: planPresentation({ plan: siguientePlan, pricing }).capabilities
+          .filter((c) => c.included && !planFeatures.find((f) => f.key === c.key)?.enabled)
+          .map((c) => c.label)
+          .slice(0, 5),
+      }
+    : null;
 
   const rootDomain = rootDomainForUrls();
   const isLocalDev = rootDomain.includes('localhost');
@@ -250,9 +261,10 @@ export default async function SuscripcionPage() {
           </div>
         </div>
 
-        {/* Feature list */}
+        {/* Lo que tiene, con palomita; lo que no, como «lo que ganas al subir»
+            (auditoría 28-nov, SUSC-01): veinte ✗ seguidas desanimaban. */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '6px 14px', marginTop: 16 }}>
-          {planFeatures.map((feature) => (
+          {planFeatures.filter((feature) => feature.enabled).map((feature) => (
             <div key={feature.key} style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 13 }}>
               <Icon
                 name={feature.enabled ? 'check' : 'x'}
@@ -264,8 +276,21 @@ export default async function SuscripcionPage() {
           ))}
         </div>
 
+        {ganasAlSubir && ganasAlSubir.lista.length > 0 && (
+          <div style={{ marginTop: 14, padding: '12px 14px', borderRadius: 'var(--radius-lg)', background: 'color-mix(in srgb, var(--u-text) 4%, transparent)' }}>
+            <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--u-text)' }}>Lo que ganas al subir a {ganasAlSubir.nombre}</div>
+            <ul style={{ listStyle: 'none', margin: '6px 0 0', padding: 0, display: 'grid', gap: 4 }}>
+              {ganasAlSubir.lista.map((t) => (
+                <li key={t} style={{ display: 'flex', gap: 7, fontSize: 13, color: 'var(--u-text-2)' }}>
+                  <Icon name="plus" size={14} style={{ color: 'var(--c-ok)', flexShrink: 0, marginTop: 2 }} /> {t}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         <p style={{ fontSize: 12, color: 'var(--u-text-3)', marginTop: 10 }}>
-          {contract.priceExplanation} {contract.orderScope}. {contract.selectedScope}.
+          {contract.priceExplanation} {contract.orderScope}.{contract.selectedScope ? ` ${contract.selectedScope}.` : ''}
         </p>
 
         <a

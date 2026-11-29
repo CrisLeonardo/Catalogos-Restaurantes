@@ -26,24 +26,30 @@ import type React from 'react';
  *  anuncie con su etiqueta y su ayuda. Antes la etiqueta solo se dibujaba:
  *  el lector leía el placeholder como nombre y la contraseña quedaba sin
  *  nombre (auditoría de lanzamiento 2026-11-23, WEB-04 / LZ-04). */
-export type FieldIds = { id: string; 'aria-describedby'?: string };
+export type FieldIds = { id: string; 'aria-describedby'?: string; 'aria-invalid'?: true };
 
-export function Field({ label, hint, children }: {
+export function Field({ label, hint, error, children }: {
   label: string;
   hint?: string;
+  /** El error de ESTE campo, debajo de él (auditoría 28-nov, LAND-05 y ONB-03):
+   *  antes salía en una caja al final del formulario, uno por envío. */
+  error?: string | null;
   /** Con una función, el campo recibe `id` y `aria-describedby` y la
    *  etiqueta queda asociada; con un nodo suelto solo se dibuja. */
   children: React.ReactNode | ((ids: FieldIds) => React.ReactNode);
 }) {
   const id = useId();
   const hintId = hint ? `${id}-ayuda` : undefined;
+  const errorId = error ? `${id}-error` : undefined;
+  const describedBy = [errorId, hintId].filter(Boolean).join(' ') || undefined;
   const asociado = typeof children === 'function';
   return (
     <div>
       <label htmlFor={asociado ? id : undefined} style={{ fontSize: 12, color: 'var(--u-text-3)', fontWeight: 600, letterSpacing: '0.03em', textTransform: 'uppercase', display: 'block', marginBottom: 6 }}>
         {label}
       </label>
-      {asociado ? children({ id, 'aria-describedby': hintId }) : children}
+      {asociado ? children({ id, 'aria-describedby': describedBy, ...(error ? { 'aria-invalid': true as const } : {}) }) : children}
+      {error && <p id={errorId} role="alert" style={{ fontSize: 13, color: 'var(--c-danger)', fontWeight: 600, margin: '6px 0 0' }}>{error}</p>}
       {hint && <p id={hintId} style={{ fontSize: 12, color: 'var(--u-text-4)', margin: '6px 0 0' }}>{hint}</p>}
     </div>
   );

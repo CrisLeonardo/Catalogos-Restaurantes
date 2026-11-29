@@ -49,7 +49,7 @@ function horaLocal(iso: string | null | undefined, tz: string): string {
   try {
     return new Date(iso).toLocaleTimeString('es-GT', { timeZone: tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
   } catch {
-    return new Date(iso).toLocaleTimeString('es-GT', { hour: '2-digit', minute: '2-digit' });
+    return new Date(iso).toLocaleTimeString('es-GT', { timeZone: 'America/Guatemala', hour: '2-digit', minute: '2-digit' });
   }
 }
 

@@ -525,6 +525,33 @@ export function formatPlanAmount(amount: number, currency = 'GTQ'): string {
   return fmtMoney(amount, currency, Number.isInteger(amount) ? 0 : 2);
 }
 
+/* ── Una sola manera de decirlo (auditoría 28-nov, P0-07 y P0-08) ──
+   La landing decía «impresión en Premium», la demo «con Premium» y /planes
+   «desde Estándar»; la configuración asistida era «consulta su tarifa»,
+   «Q0» y «¡te lo armamos hoy!» a la vez. Estas frases salen de PLANS y de
+   la tarifa vigente, así que todas las pantallas dicen lo mismo. */
+
+/** «Desde Estándar: impresión automática con 1 impresora. Premium: una impresora por estación.» */
+export function impresionCopy(): string {
+  const una = PUBLIC_PLANS.find((c) => PLANS[c].hasPrinting);
+  const varias = PUBLIC_PLANS.find((c) => PLANS[c].hasPrintStations);
+  if (!una) return '';
+  const base = `Desde ${PLANS[una].name}: impresión automática con 1 impresora.`;
+  return varias && varias !== una ? `${base} ${PLANS[varias].name}: una impresora por estación.` : base;
+}
+
+/** El plan más barato que imprime solo («Estándar»). */
+export function primerPlanConImpresion(): string {
+  return PLANS[PUBLIC_PLANS.find((c) => PLANS[c].hasPrinting) ?? 'PREMIUM'].name;
+}
+
+/** «Te ayudamos a configurarlo sin costo», o desde cuánto cuesta si cobra. */
+export function configAsistidaCopy(pricing: PlanPricing): string {
+  const cobros = PUBLIC_PLANS.map((c) => pricing.setupFees?.[c] ?? PLANS[c].setupFee).filter((f) => f > 0);
+  if (cobros.length === 0) return 'Te ayudamos a configurarlo sin costo';
+  return `Te ayudamos a configurarlo: desde ${formatPlanAmount(Math.min(...cobros))}, una sola vez`;
+}
+
 export type PlanBillingSnapshot = {
   monthly_fee: number;
   auto_price: boolean;
@@ -581,7 +608,7 @@ export function planPresentation(input: PlanPresentationInput) {
       ? 'Comer en local (mostrador)' : PLAN_ORDER_TYPE_LABELS[type]).join(' · ');
   const selectedScope = selectedOrderTypes.length
     ? `Modalidades activas: ${selectedOrderTypes.map((type) => PLAN_ORDER_TYPE_LABELS[type]).join(' · ')}`
-    : 'Modalidades activas: sin comprobar';
+    : ''; // Sin dato no se dice nada: «sin comprobar» era un texto interno (P0-05).
   return {
     version: PLAN_CONTRACT_VERSION, code, name: plan.name, tagline: plan.tagline,
     points: PLAN_POINTS[code], capabilities,
@@ -612,7 +639,7 @@ export function planPresentation(input: PlanPresentationInput) {
 
 /** Resumen de operación para Hoy, sin confundir lo permitido con lo encendido. */
 export function planOperationCopy(presentation: ReturnType<typeof planPresentation>): string {
-  return `Tu plan ${presentation.name}: ${presentation.orderScope}. ${presentation.selectedScope}.`;
+  return `Tu plan ${presentation.name}: ${presentation.orderScope}.${presentation.selectedScope ? ` ${presentation.selectedScope}.` : ''}`;
 }
 
 /** Una selección de plan no elimina un acuerdo manual: el motor solo aplica
@@ -629,8 +656,8 @@ export function planChangePresentation(current: ReturnType<typeof planPresentati
 export function capabilityStateLabel(item: ReturnType<typeof planPresentation>['capabilities'][number]): string {
   if (!item.enabled) return 'No incluido ni habilitado';
   const origin = item.included ? 'Incluido en tu plan' : 'Habilitado por excepción';
-  const config = item.configured === null ? 'configuración sin comprobar' : item.configured ? 'configurado' : 'sin configurar';
-  return `${origin} · ${item.active ? 'encendido' : 'apagado'} · ${config}`;
+  const config = item.configured === null ? null : item.configured ? 'configurado' : 'sin configurar';
+  return `${origin} · ${item.active ? 'encendido' : 'apagado'}${config ? ` · ${config}` : ''}`;
 }
 
 /** La misma política se utiliza en las tarjetas y en la FAQ; no promete pedidos ilimitados en En línea. */

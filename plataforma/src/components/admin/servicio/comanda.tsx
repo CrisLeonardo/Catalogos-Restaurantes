@@ -239,7 +239,7 @@ export default function Comanda({
 
       {vacia && (
         <div className="sv-vacio" style={{ padding: '26px 0' }}>
-          Mesa abierta y sin nada.<br />Toca un platillo y aparece aquí.
+          Sin pedido todavía.<br />Toca un platillo y aparece aquí.
         </div>
       )}
 

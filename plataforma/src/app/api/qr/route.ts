@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import QRCode from 'qrcode';
+import { qrPermitido } from '@/lib/qr-permitido';
 
 export const runtime = 'nodejs';
 
@@ -11,6 +12,12 @@ export async function GET(request: NextRequest) {
   }
 
   if (!url.startsWith('http://') && !url.startsWith('https://')) {
+    return new NextResponse('URL no permitida', { status: 400 });
+  }
+  /* Solo nuestros dominios (auditoría 28-nov, SEC-02): antes generaba el
+     QR de cualquier URL, y un QR «de distleogin.com» hacia una página de
+     phishing es justo lo que no queremos firmar con nuestra marca. */
+  if (!qrPermitido(url)) {
     return new NextResponse('URL no permitida', { status: 400 });
   }
 

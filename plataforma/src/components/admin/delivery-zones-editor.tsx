@@ -30,10 +30,15 @@ export interface ZoneDraft {
 }
 
 export default function DeliveryZonesEditor({
-  restaurantId, initialZones,
+  restaurantId, initialZones, cambiaModo = false, quitaDistancia = false, onDiscard,
 }: {
   restaurantId: string;
   initialZones: ZoneDraft[];
+  /** Se llega desde otra manera de repartir: guardar también cambia la manera (P0-01). */
+  cambiaModo?: boolean;
+  /** Al guardar se apaga el reparto por distancia. */
+  quitaDistancia?: boolean;
+  onDiscard?: () => void;
 }) {
   const [state, formAction, isPending] = useActionState(updateDeliveryZones, empty);
   const { ref: formRef, dirty, markSaved } = useFormDirty();
@@ -57,11 +62,22 @@ export default function DeliveryZonesEditor({
     ));
   }
   const sinTarifa = zones.filter((z) => z.tarifa == null).map((z) => z.nombre);
+  /* Sin zonas no se guarda «Por zonas»: quedaría repartiendo a cualquier
+     dirección sin que nadie lo decidiera (auditoría 28-nov, P0-01). */
+  const sinZonas = zones.length === 0;
+  const hint = sinZonas
+    ? 'Agrega al menos una zona para guardar'
+    : sinTarifa.length
+      ? 'Falta el envío de alguna zona'
+      : cambiaModo
+        ? (quitaDistancia ? 'Cambias a repartir por zonas: la distancia se apaga' : 'Cambias a repartir por zonas')
+        : undefined;
 
   return (
     <form ref={formRef} action={formAction} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}
-      onSubmit={(e) => { if (sinTarifa.length) e.preventDefault(); }}>
+      onSubmit={(e) => { if (sinTarifa.length || sinZonas) e.preventDefault(); }}>
       <input type="hidden" name="restaurantId" value={restaurantId} />
+      {cambiaModo && <input type="hidden" name="cambiar_modo" value="zonas" />}
       <input type="hidden" name="zones" value={JSON.stringify(zones)} />
 
       <Glass variant="quiet" style={{ padding: 16 }}>
@@ -161,7 +177,15 @@ export default function DeliveryZonesEditor({
           Falta el envío de {sinTarifa.join(', ')}. Escribe 0 si es gratis.
         </p>
       )}
-      <SaveBar dirty={dirty} pending={isPending} status={state} label="Guardar zonas" />
+      <SaveBar
+        dirty={dirty || cambiaModo}
+        pending={isPending}
+        status={state}
+        label="Guardar zonas"
+        disabled={sinZonas || sinTarifa.length > 0}
+        hint={hint}
+        onDiscard={onDiscard}
+      />
     </form>
   );
 }

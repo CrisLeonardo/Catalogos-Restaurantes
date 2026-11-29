@@ -55,6 +55,7 @@ export default function LoginClient({ restaurantName, restaurantId, logoUrl, slu
   // cada envío, y quien se equivoca de contraseña tenía que volver a
   // escribir su correo. La contraseña sí se borra.
   const [credencial, setCredencial] = useState('');
+  const [verClave, setVerClave] = useState(false);
 
   // Navegación de DOCUMENTO, no `redirect()` del servidor: mismo motivo que
   // `enterRestaurant` (lib/actions/mi-cuenta.ts) — el destino puede compartir
@@ -273,23 +274,40 @@ export default function LoginClient({ restaurantName, restaurantId, logoUrl, slu
                 placeholder="tu@correo.com"
                 className="adm-field adm-field-lg"
               />
-              <p id="ayuda-usuario" className={s.ayuda}>
-                {slug
-                  ? <>¿Te dieron un usuario? Escríbelo tal cual, por ejemplo <strong>carlos</strong>.</>
-                  : <>¿Tienes usuario? Escríbelo así: <strong>carlos@turestaurante</strong>.</>}
-              </p>
+              {/* En la raíz la ayuda del personal se leía como un correo a medio
+                  escribir (auditoría 28-nov, LAND-04): ahora se abre al tocar
+                  «¿Eres parte del equipo?». */}
+              {slug ? (
+                <p id="ayuda-usuario" className={s.ayuda}>
+                  ¿Te dieron un usuario? Escríbelo tal cual, por ejemplo <strong>carlos</strong>.
+                </p>
+              ) : (
+                <details id="ayuda-usuario" className={s.ayuda}>
+                  <summary style={{ cursor: 'pointer', minHeight: 32, display: 'inline-flex', alignItems: 'center' }}>¿Eres parte del equipo de un restaurante?</summary>
+                  Escribe el usuario que te dio el dueño con el nombre del restaurante, por ejemplo <strong>carlos@rincon502</strong>.
+                </details>
+              )}
             </div>
 
             <div>
               <label htmlFor="password" className={s.etiqueta}>Contraseña</label>
-              <input
-                id="password"
-                name="password"
-                type="password"
-                required
-                autoComplete="current-password"
-                className="adm-field adm-field-lg"
-              />
+              {/* Ver la contraseña, como en el registro (LAND-04). */}
+              <div style={{ position: 'relative' }}>
+                <input
+                  id="password"
+                  name="password"
+                  type={verClave ? 'text' : 'password'}
+                  required
+                  autoComplete="current-password"
+                  className="adm-field adm-field-lg"
+                  style={{ paddingRight: 52 }}
+                />
+                <button type="button" onClick={() => setVerClave((v) => !v)}
+                  aria-label={verClave ? 'Ocultar la contraseña' : 'Ver la contraseña'} aria-pressed={verClave}
+                  style={{ position: 'absolute', right: 4, top: '50%', transform: 'translateY(-50%)', width: 44, height: 44, display: 'grid', placeItems: 'center', background: 'none', border: 'none', color: 'var(--u-text-3)', cursor: 'pointer' }}>
+                  <Icon name={verClave ? 'eyeOff' : 'eye'} size={18} />
+                </button>
+              </div>
             </div>
 
             <button
@@ -315,6 +333,11 @@ export default function LoginClient({ restaurantName, restaurantId, logoUrl, slu
                 contraseña tenía que escribir por WhatsApp y esperar a que
                 alguien de Leogin se la cambiara a mano. */}
             <a href="/admin/recuperar" className={s.olvide}>Olvidé mi contraseña</a>
+            {!slug && (
+              <p className={s.ayuda} style={{ textAlign: 'center', margin: 0 }}>
+                ¿Aún no tienes cuenta? <a href="/registro" style={{ color: 'var(--brand-accent-ink)', fontWeight: 600 }}>Crea tu restaurante gratis</a>
+              </p>
+            )}
           </form>
 
           {google && hasTenant && (

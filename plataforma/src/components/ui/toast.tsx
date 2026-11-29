@@ -81,7 +81,10 @@ function ToastList() {
 function Toaster() {
   return (
     <BaseToast.Portal>
-      <BaseToast.Viewport className="fixed bottom-4 right-4 z-[700] flex flex-col gap-2 outline-none sm:bottom-6 sm:right-6">
+      {/* Por encima de la barra de abajo del panel (auditoría 28-nov, AGOT-01):
+          con bottom-4 el aviso tapaba la navegación en el teléfono. */}
+      <BaseToast.Viewport className="fixed right-4 z-[700] flex flex-col gap-2 outline-none sm:right-6"
+        style={{ bottom: 'calc(var(--adm-nav-h, 0px) + 16px + env(safe-area-inset-bottom, 0px))' }}>
         <ToastList />
       </BaseToast.Viewport>
     </BaseToast.Portal>

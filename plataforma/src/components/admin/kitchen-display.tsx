@@ -7,6 +7,7 @@ import { syncRealtimeAuth } from '@/lib/supabase/realtime-auth';
 import { transicionCocina, reimprimirCopiaCocina, type AccionCocina } from '@/lib/actions/cocina';
 import { isAudioUnlocked, loadSoundSettings, playKitchenSound, playWaiterSound, primeAudio } from '@/lib/sounds';
 import { remainingQuantity, type OrderWithItems } from '@/lib/db/orders';
+import { esDeMesaSinConfirmar } from '@/lib/pedido/mesa-qr';
 import type { FalloDeImpresion } from '@/lib/db/print-stations';
 import { etiquetaDeMesa } from '@/lib/mesa';
 import { shortOrderNumber } from '@/lib/order-number';
@@ -91,6 +92,8 @@ export default function KitchenDisplay({
   const enCurso = useRef(new Set<string>());
   const [online, setOnline] = useState(true);
   const [vivo, setVivo] = useState(false);
+  const vivoRef = useRef(false);
+  useEffect(() => { vivoRef.current = vivo; }, [vivo]);
   const [silencio, setSilencio] = useState(false);
   const [sonido, setSonido] = useState('');
   /* ¿Este aparato ya puede sonar? El navegador lo bloquea hasta el primer
@@ -147,7 +150,14 @@ export default function KitchenDisplay({
     window.addEventListener('online', red);
     window.addEventListener('offline', red);
     window.addEventListener('focus', refreshSoon);
-    const respaldo = setInterval(refreshSoon, 25_000); // también recoge el estado de impresión
+    // También recoge el estado de impresión. Con el canal vivo, cada 2 min
+    // (PERF-01); sin canal, cada 25 s; nunca con la pestaña oculta.
+    let tick = 0;
+    const respaldo = setInterval(() => {
+      if (document.visibilityState === 'hidden') return;
+      tick += 1;
+      if (!vivoRef.current || tick % 5 === 0) refreshSoon();
+    }, 25_000);
     return () => {
       window.removeEventListener('online', red);
       window.removeEventListener('offline', red);
@@ -185,11 +195,12 @@ export default function KitchenDisplay({
           if (evento.eventType === 'DELETE') return;
           const o = evento.new as OrderWithItems;
           const reciente = Date.parse(evento.commit_timestamp) >= conectadoDesde - 2000;
-          if (o.status === 'CANCEL' && !canceladas.current.has(o.id)) {
+          if (o.status === 'CANCEL' && !canceladas.current.has(o.id) && o.accepted_at) {
             canceladas.current.add(o.id);
             if (reciente) sonar(true);
           }
           if (o.status !== 'PREP' && (confirmFirst || o.status !== 'NEW')) return;
+          if (esDeMesaSinConfirmar(o)) return;
           if (anunciadas.current.has(o.id)) return;
           anunciadas.current.add(o.id);
           if (reciente) {
@@ -250,14 +261,26 @@ export default function KitchenDisplay({
     }
   }
 
-  const visibles = ordenes.filter((o) =>
-    (filtro === 'todas' || etapaDe(o) === filtro) &&
-    (estacion === PASE || o.items.some((l) => estacionDe(l) === estacion)));
-  const abiertas = ordenes.filter((o) => ['espera', 'preparacion', 'pase'].includes(etapaDe(o)));
   const anulaciones = ordenes.flatMap((o) => {
     const marca = ultimaAnulacion(o);
     return marca && (!o.cocina_anulacion_vista_at || o.cocina_anulacion_vista_at < marca) ? [{ o, marca }] : [];
   });
+  /* Auditoría 28-nov (KDS-02): una cancelada ya confirmada sale del tablero
+     (ya no hay nada que hacer con ella), y lo vivo va siempre primero. */
+  const pendienteDeConfirmar = new Set(anulaciones.map(({ o }) => o.id));
+  const cerradaEnTablero = (o: OrderWithItems) => etapaDe(o) === 'cancelada' || etapaDe(o) === 'salida';
+  const visibles = ordenes.filter((o) =>
+    (filtro === 'todas' || etapaDe(o) === filtro) &&
+    !(filtro === 'todas' && etapaDe(o) === 'cancelada' && !pendienteDeConfirmar.has(o.id)) &&
+    (estacion === PASE || o.items.some((l) => estacionDe(l) === estacion)))
+    .sort((a, b) => Number(cerradaEnTablero(a)) - Number(cerradaEnTablero(b)));
+  const abiertas = ordenes.filter((o) => ['espera', 'preparacion', 'pase'].includes(etapaDe(o)));
+  async function confirmarTodas() {
+    for (const { o, marca } of anulaciones) {
+      if (pendientes.includes(o.id)) continue;
+      await actuar({ pedido: o, accion: 'anulacion', marca });
+    }
+  }
   const grupos = useMemo(() => agruparPreparaciones(ordenes, estacion), [ordenes, estacion]);
 
   return (
@@ -314,6 +337,12 @@ export default function KitchenDisplay({
         <button type="button" className={styles.boton} onClick={() => setFiltro('todas')}>Ver todas</button>
       </div>}
       {!online && <div className={styles.aviso} data-tono="aviso" role="status">Última vista conservada. Reconecta para actualizar el tablero.</div>}
+      {anulaciones.length > 1 && (
+        <div className={styles.aviso} data-tono="alerta">
+          <strong>{anulaciones.length} anulaciones por confirmar</strong>
+          <button type="button" className={styles.boton} disabled={!online} onClick={() => void confirmarTodas()}>Confirmar todas</button>
+        </div>
+      )}
       {anulaciones.map(({ o, marca }) => (
         <div key={o.id} className={styles.aviso} data-tono="alerta">
           <div><strong>{o.status === 'CANCEL' ? 'Comanda cancelada' : 'Se anuló parte de la comanda'} · {nombrePedido(o)} · {shortOrderNumber(o.order_number)}</strong>
@@ -361,7 +390,7 @@ export default function KitchenDisplay({
           });
           const antigua = pendientes.flatMap((o) => o.accepted_at ? [o.accepted_at] : []).sort()[0];
           return <li key={id}><strong>{nombre}</strong> · {pendientes.length} pendientes
-            {antigua && <small>Preparación más antigua desde las {new Date(antigua).toLocaleTimeString('es-GT', { hour: '2-digit', minute: '2-digit' })}</small>}
+            {antigua && <small>Preparación más antigua desde las {new Date(antigua).toLocaleTimeString('es-GT', { timeZone: 'America/Guatemala', hour: '2-digit', minute: '2-digit' })}</small>}
             <small>{tiempos.length >= 3 ? 'Promedio observado ' + minutos(tiempos.reduce((s, t) => s + t, 0) / tiempos.length) +
               ' en ' + tiempos.length + ' partes' : 'Aún no hay suficientes partes medidas.'}</small>
           </li>;

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { LegalShell, LegalSection, LegalP, LegalList } from '@/components/legal-page';
+import { CONTACT_EMAIL } from '@/lib/contacto';
 
 export const metadata: Metadata = {
   title: 'Política de privacidad — Leogin',
@@ -7,7 +8,6 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? 'crisleonardo100@gmail.com';
 const UPDATED = '24 de noviembre de 2026';
 
 export default function PrivacidadPage() {

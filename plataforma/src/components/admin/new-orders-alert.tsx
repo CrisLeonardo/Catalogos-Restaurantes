@@ -96,6 +96,9 @@ function cardSubtitle(...parts: (string | null | undefined)[]): string {
     .join(' · ');
 }
 
+/** El título de la pestaña sin el aviso (compartido entre instancias). */
+let tituloBase: string | null = null;
+
 export default function NewOrdersAlert({
   restaurantId,
   muteChime = false,
@@ -383,8 +386,17 @@ export default function NewOrdersAlert({
      aviso, así que se ve desde la barra de pestañas o la barra de tareas sin
      tener el panel al frente. */
   useEffect(() => {
-    if (orders.length === 0) return;
-    const original = document.title;
+    if (orders.length === 0) {
+      /* Atendido el último: el título vuelve aunque otra instancia lo haya
+         dejado con la campana (auditoría 28-nov, PED-03). */
+      if (document.title.startsWith('🛎') && tituloBase) document.title = tituloBase;
+      return;
+    }
+    /* El título «de verdad» nunca es el del aviso: si dos avisos (o una
+       navegación) leían el título mientras parpadeaba, guardaban
+       «¡Pedido nuevo!» como original y se quedaba pegado (PED-03). */
+    if (!document.title.startsWith('🛎')) tituloBase = document.title;
+    const original = tituloBase ?? document.title.replace(/^🛎[^·]*!\s*/, '') ?? 'Leogin';
     let on = true;
     const label = orders.length === 1
       ? '🛎 ¡Pedido nuevo!'

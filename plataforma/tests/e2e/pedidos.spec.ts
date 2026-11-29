@@ -279,7 +279,7 @@ test.describe('Fase 0 — cobertura mínima E2E', () => {
     // ahí caben las dos credenciales, la del dueño y la del administrador que
     // el dueño da de alta (ver PLAN_ACCESO_MULTICUENTA.md §13).
     await page.getByLabel('Correo o usuario').fill(tenantA.ownerEmail);
-    await page.getByLabel('Contraseña').fill(OWNER_PASSWORD);
+    await page.getByLabel('Contraseña', { exact: true }).fill(OWNER_PASSWORD);
     await page.getByRole('button', { name: 'Entrar', exact: true }).click();
     // Acepta las dos aterrizadas posibles: el dueño cae en Mi cuenta (es su
     // casa desde que se unificó el acceso multi-restaurante) y el personal

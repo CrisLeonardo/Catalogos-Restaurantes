@@ -4,6 +4,7 @@ import { conEvento, EVENTOS } from '@/lib/analytics';
 import LeoginLogo from '@/components/leogin-logo';
 import { SiteMenu, LeoginInstallBanner } from '@/components/islas-de-la-raiz';
 import { subdomainUrl, DEMO_SLUG } from '@/lib/tenant';
+import { CONTACT_EMAIL, CONTACT_ICON, CONTACT_VIA, MENSAJE_PROBAR, contactoHref, whatsappHref } from '@/lib/contacto';
 
 /**
  * Cabecera y pie del SITIO PÚBLICO de Leogin (distleogin.com).
@@ -17,22 +18,9 @@ import { subdomainUrl, DEMO_SLUG } from '@/lib/tenant';
  * paga JavaScript de cliente por su propio chrome.
  */
 
-const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? 'crisleonardo100@gmail.com';
-const CONTACT_WA = process.env.NEXT_PUBLIC_CONTACT_WHATSAPP; // solo dígitos, con código de país
-
-/** El ícono y la forma de decirlo siguen al canal REAL del enlace. Antes los
- *  botones decían «WhatsApp» con su ícono aunque abrieran un correo
- *  (auditoría 2026-11-03, F02). */
-export const CONTACT_ICON = CONTACT_WA ? 'whatsapp' : 'mail';
-export const CONTACT_VIA = CONTACT_WA ? 'por WhatsApp' : 'por correo';
-
-/** Enlace de contacto: WhatsApp si hay número configurado, si no correo. */
-export function contactHref(msg = 'Hola, quiero una demo de Leogin para mi restaurante') {
-  return CONTACT_WA
-    ? `https://wa.me/${CONTACT_WA}?text=${encodeURIComponent(msg)}`
-    : `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(msg)}`;
-}
-
+/* El contacto vive en lib/contacto.ts (auditoría 28-nov, P0-06). */
+export { CONTACT_ICON, CONTACT_VIA };
+export const contactHref = (msg: string = MENSAJE_PROBAR) => contactoHref(msg);
 export const CONTACT_MAIL = CONTACT_EMAIL;
 
 /**
@@ -70,9 +58,17 @@ export function SiteHeader({ home = false }: { home?: boolean }) {
             Acceder
           </Link>
           <Link href="/registro" {...conEvento('lp-btn lp-btn-sm lp-btn-primary', EVENTOS.clicCrear, 'cabecera')} style={{ marginLeft: 6 }}>
+            {/* Mismo texto en PC y teléfono (auditoría 28-nov, UI-16). */}
             <span className="lp-cta-full">Crear mi restaurante</span>
-            <span className="lp-cta-short">Crear cuenta</span>
+            <span className="lp-cta-short">Crear restaurante</span>
           </Link>
+          {whatsappHref() && (
+            <a href={whatsappHref()!} target="_blank" rel="noopener noreferrer"
+              className="lp-btn lp-btn-sm lp-btn-soft lp-wa" aria-label="Escríbenos por WhatsApp"
+              style={{ marginLeft: 6 }}>
+              <Icon name="whatsapp" size={16} />
+            </a>
+          )}
           {/* En el teléfono los cinco enlaces de arriba se ocultan; aquí es a
               donde se van (antes no iban a ningún sitio). */}
           <SiteMenu home={home} contacto={contactHref('Hola, quiero saber más de Leogin para mi restaurante')} />
