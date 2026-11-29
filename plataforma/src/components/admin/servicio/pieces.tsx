@@ -250,11 +250,18 @@ export interface Aviso {
  * poder leerlo es lo mismo que no avisar.
  */
 export function Toast({ aviso, onClose }: { aviso: Aviso; onClose: () => void }) {
+  /* El cierre se guarda en una referencia: quien llama pasa una flecha
+     nueva en cada render, y con el reloj y el tiempo real el panel se
+     vuelve a pintar antes de 2 s. Con `onClose` entre las dependencias el
+     temporizador volvía a empezar cada vez y el aviso «Rincón Clásica» se
+     quedaba flotando sobre las fotos (auditoría 28-nov, UI-19). */
+  const cerrar = useRef(onClose);
+  useEffect(() => { cerrar.current = onClose; }, [onClose]);
   useEffect(() => {
     const ms = aviso.undo ? 9000 : aviso.bad ? 7000 : 1900;
-    const t = setTimeout(onClose, ms);
+    const t = setTimeout(() => cerrar.current(), ms);
     return () => clearTimeout(t);
-  }, [aviso, onClose]);
+  }, [aviso]);
 
   /* En el teléfono el módulo tiene una barra propia a pie de pantalla
      (resumen + «Enviar a cocina»), y el aviso anclado a una altura fija
