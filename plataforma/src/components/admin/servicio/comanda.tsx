@@ -41,6 +41,8 @@ export interface ComandaProps {
   onEditar: (l: LineaServicio) => void;
   /** «Servido» de una línea ya en cocina. */
   onServir: (l: LineaServicio) => void;
+  /** «Servir todo»: todo lo que está en «Falta servir» y ya confirmó la nube. */
+  onServirTodo?: () => void;
   /** El cuerpo de una línea ya enviada: anular, deshacer servido. */
   onLinea: (l: LineaServicio) => void;
   aprendiz: boolean;
@@ -56,10 +58,12 @@ export interface ComandaProps {
 
 export default function Comanda({
   resumen, money, pendientes, onAceptarQr, onRechazarQr, atencion, onAtender,
-  onStep, onEditar, onServir, onLinea, aprendiz, ocupado, onOtraRonda, unidadesRonda = 0, alergia = null,
+  onStep, onEditar, onServir, onServirTodo, onLinea, aprendiz, ocupado, onOtraRonda, unidadesRonda = 0, alergia = null,
 }: ComandaProps) {
   const { nuevas, cocina, servidas, nNuevas, nCocina, nServidas } = resumen;
   const vacia = nuevas.length + cocina.length + servidas.length === 0 && !pendientes;
+  /* Lo que se está enviando todavía no tiene pedido al que marcarle nada. */
+  const servibles = cocina.filter((l) => !l.enviando).reduce((s, l) => s + l.cantidad, 0);
 
   return (
     <div className="sv-ticket-body">
@@ -121,58 +125,26 @@ export default function Comanda({
           <Kicker tone="warn" rule>Sin enviar · {nNuevas}</Kicker>
           {aprendiz && (
             <div className="sv-hint">
-              Esto todavía no lo ha visto cocina. Toca «Enviar a cocina» abajo y le aparece en su pantalla (y en papel, si hay impresora configurada).
+              Esto todavía no lo ha visto cocina. Toca «Revisar pedido» abajo, confirma con «Enviar a cocina» y le aparece en su pantalla (y en papel, si hay impresora configurada).
             </div>
           )}
           {nuevas.map((l) => (
-            <div key={l.id} className="sv-line-new">
-              <div style={{ minWidth: 0 }}>
-                <div className="sv-line-name">
-                  {l.nombre}
-                  {l.libre && (
-                    <span className="sv-chip" style={{ marginLeft: 8 }}>Libre</span>
-                  )}
-                </div>
-                {l.detalle && <div className="sv-line-mods">{l.detalle}</div>}
-                {l.nota && <div className="sv-line-note">Nota · {l.nota}</div>}
-                {l.carrito?.errorEnvio && <div className="sv-line-error" role="status">{l.carrito.errorEnvio}</div>}
-                <div className="sv-line-unit">{money(l.unidad)} c/u</div>
-              </div>
-              <div className="sv-line-ctl">
-                <button
-                  type="button"
-                  className="sv-edit"
-                  onClick={() => onEditar(l)}
-                  aria-label={`Cambiar las opciones de ${l.nombre}`}
-                >
-                  <Icon name="edit" size={16} />
-                </button>
-                <button
-                  type="button"
-                  className="sv-step"
-                  onClick={() => onStep(l, -1)}
-                  aria-label={`Quitar uno de ${l.nombre}`}
-                >
-                  <Icon name="minus" size={17} />
-                </button>
-                <span className="sv-qty">{l.cantidad}</span>
-                <button
-                  type="button"
-                  className="sv-step"
-                  onClick={() => onStep(l, 1)}
-                  aria-label={`Agregar otro ${l.nombre}`}
-                >
-                  <Icon name="plus" size={17} />
-                </button>
-              </div>
-            </div>
+            <LineaNueva key={l.id} linea={l} money={money} onStep={onStep} onEditar={onEditar} />
           ))}
         </div>
       )}
 
       {cocina.length > 0 && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <Kicker tone="info" rule>Falta servir · {nCocina}</Kicker>
+          {/* «Servir todo» (auditoría de error humano, EH-04): cuando sale la
+              ronda entera, un toque y no uno por renglón. Va en la fila del
+              rótulo —no agrega una fila— y solo con dos o más por servir. */}
+          <Kicker tone="info" rule aside={onServirTodo && servibles >= 2 ? (
+            <button type="button" className="sv-serve-all" onClick={onServirTodo} disabled={ocupado}>
+              <Icon name="check" size={15} />
+              Servir todo
+            </button>
+          ) : undefined}>Falta servir · {nCocina}</Kicker>
           {cocina.map((l) => (
             <div key={l.id} className="sv-line" data-paid={l.pagada ? '1' : '0'} data-sending={l.enviando ? '1' : undefined}>
               <button
@@ -258,6 +230,69 @@ export default function Comanda({
           Otra ronda · repetir la última ({unidadesRonda} {unidadesRonda === 1 ? 'platillo' : 'platillos'})
         </button>
       )}
+    </div>
+  );
+}
+
+/* ── Un renglón SIN ENVIAR ─────────────────────────────────────
+   El mismo en la comanda y en el resumen antes de enviar: lo que se
+   corrige en un lado se corrige igual en el otro.
+
+   En cantidad 1 el «−» se dibuja como papelera (EH-06): ese toque ya no
+   resta, BORRA el renglón con sus opciones y su nota, y tiene que
+   decirlo antes de tocarlo. */
+export function LineaNueva({ linea: l, money, onStep, onEditar }: {
+  linea: LineaServicio;
+  money: (n: number) => string;
+  onStep: (l: LineaServicio, delta: number) => void;
+  onEditar: (l: LineaServicio) => void;
+}) {
+  const ultimo = l.cantidad <= 1;
+  return (
+    <div className="sv-line-new">
+      <div style={{ minWidth: 0 }}>
+        <div className="sv-line-name">
+          {l.nombre}
+          {l.libre && (
+            <span className="sv-chip" style={{ marginLeft: 8 }}>Libre</span>
+          )}
+        </div>
+        {l.detalle && <div className="sv-line-mods">{l.detalle}</div>}
+        {l.nota && <div className="sv-line-note">Nota · {l.nota}</div>}
+        {l.carrito?.errorEnvio && <div className="sv-line-error" role="status">{l.carrito.errorEnvio}</div>}
+        <div className="sv-line-unit">{money(l.unidad)} c/u</div>
+      </div>
+      <div className="sv-line-ctl">
+        <button
+          type="button"
+          className="sv-edit"
+          onClick={() => onEditar(l)}
+          aria-label={`Cambiar las opciones de ${l.nombre}`}
+          data-noautofocus
+        >
+          <Icon name="edit" size={16} />
+        </button>
+        <button
+          type="button"
+          className="sv-step"
+          data-quitar={ultimo ? '1' : undefined}
+          onClick={() => onStep(l, -1)}
+          aria-label={ultimo ? `Quitar ${l.nombre} del pedido` : `Quitar uno de ${l.nombre}`}
+          data-noautofocus
+        >
+          <Icon name={ultimo ? 'trash' : 'minus'} size={ultimo ? 16 : 17} />
+        </button>
+        <span className="sv-qty">{l.cantidad}</span>
+        <button
+          type="button"
+          className="sv-step"
+          onClick={() => onStep(l, 1)}
+          aria-label={`Agregar otro ${l.nombre}`}
+          data-noautofocus
+        >
+          <Icon name="plus" size={17} />
+        </button>
+      </div>
     </div>
   );
 }

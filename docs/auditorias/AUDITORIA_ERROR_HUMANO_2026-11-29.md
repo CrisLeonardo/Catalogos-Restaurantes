@@ -95,6 +95,12 @@ Valen para el `Toast` de Servicio y el turno de práctica; el `Toaster` general 
 
 ## Estado
 
+Maqueta aprobada por el dueño el 2026-11-29 con las tres recomendaciones: el resumen también en PC (`Ctrl ⏎` dos veces), un plato servido suelto sin aviso y los errores se quedan hasta tocarlos.
+
 | ID | Estado |
 |---|---|
-| EH-01 – EH-13 | Propuesto. Espera visto bueno de la maqueta. |
+| EH-01, EH-02 | Hecho. `hoja-revisar.tsx`; el pie dice «Revisar pedido · N» en teléfono, PC y turno de práctica. Comprobado en 375 y 1280 px. |
+| EH-03 | Hecho. `Toast` de Servicio: arriba en el teléfono, × / toque / deslizar, 2 s · 4 s con deshacer, errores fijos. Se corrigió además que el temporizador se reiniciaba con cada repintado del panel. Agregar un plato y servir uno suelto ya no avisan. |
+| EH-04 | Hecho. «Servir todo» en la fila de «Falta servir», con deshacer. Comprobado en local. |
+| EH-06 | Hecho (papelera en cantidad 1, en comanda y resumen). |
+| EH-05, EH-07, EH-09 – EH-13 | Pendiente. |
