@@ -201,7 +201,9 @@ export default function WaiterCallButton({
         }}
         disabled={sending || done}
         aria-expanded={open}
-        aria-label={tableNumber ? `Llamar al mesero · mesa ${tableNumber}` : 'Llamar al mesero'}
+        // El nombre sigue al estado, como en la barra: antes se anunciaba siempre
+        // «Llamar al mesero» aunque dijera «Avisamos al mesero» (P0-04).
+        aria-label={tableNumber ? `${label} · mesa ${tableNumber}` : label}
         className="press glass-solid"
         style={{
           position: 'fixed',
