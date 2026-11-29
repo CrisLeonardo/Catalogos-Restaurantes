@@ -21,6 +21,7 @@ const tema = vi.fn();
 const cobro = vi.fn();
 const eliminar = vi.fn();
 const membresia = vi.fn();
+const nuevo = vi.fn();
 
 function alta(plan = 'EN_LINEA') {
   const form = new FormData();
@@ -40,7 +41,7 @@ beforeEach(() => {
   const tablas: Record<string, object> = {
     profiles: { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null }) }) }) },
     restaurants: {
-      insert: () => ({ select: () => ({ single: async () => ({ data: { id }, error: null }) }) }),
+      insert: (fila: unknown) => { nuevo(fila); return { select: () => ({ single: async () => ({ data: { id }, error: null }) }) }; },
       delete: () => ({ eq: eliminar }),
     },
     restaurant_themes: { insert: tema },
@@ -71,5 +72,24 @@ describe('alta comercial', () => {
     expect(mocks.precio).toHaveBeenCalledWith('leogin_apply_auto_price', { p_restaurant_id: id });
     expect(mocks.precio.mock.invocationCallOrder[0]).toBeLessThan(membresia.mock.invocationCallOrder[0]);
     expect(eliminar).not.toHaveBeenCalled();
+  });
+
+  /* Auditoría 28-nov, ONB-01 y MES-03. */
+  it('con pedidos nace con horario y sin paso de limpieza; uno mal formado se rechaza', async () => {
+    await alta();
+    expect(nuevo).toHaveBeenCalledWith(expect.objectContaining({ hours: expect.objectContaining({ 1: [['11:00', '21:00']], 6: [['11:00', '21:00']] }) }));
+    expect(nuevo.mock.calls[0][0].hours).not.toHaveProperty('0');
+    expect(tema).toHaveBeenCalledWith(expect.objectContaining({ config: expect.objectContaining({ pasoLimpieza: false }) }));
+
+    const form = new FormData();
+    form.set('name', 'Café de prueba');
+    form.set('plan_code', 'EN_LINEA');
+    form.set('horario', JSON.stringify({ dias: [], abre: '11:00', cierra: '21:00' }));
+    expect(await createAnotherRestaurant(null, form)).toEqual({ error: 'Elige al menos un día que abras.' });
+  });
+
+  it('Básico (solo la carta) nace sin horario', async () => {
+    await alta('BASICO');
+    expect(nuevo.mock.calls[0][0]).not.toHaveProperty('hours');
   });
 });

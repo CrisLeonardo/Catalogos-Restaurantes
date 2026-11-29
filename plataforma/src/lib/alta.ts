@@ -93,3 +93,52 @@ export function leerPlatosDelAlta(raw: unknown): { lista: PlatoAlta[] } | { erro
   }
   return { lista };
 }
+
+/* ── Horario del alta (auditoría 28-nov, ONB-01) ─────────────
+   Todo restaurante nuevo nacía «a toda hora» y, con pedidos, aceptaba
+   pedidos a las 3 a. m. El alta trae un horario puesto (lunes a sábado,
+   11:00 a 21:00) que se cambia en el mismo renglón: un solo turno para los
+   días elegidos. Turnos partidos, madrugada y feriados siguen en
+   Ajustes › Horario. Maqueta: docs/diseno/MAQUETA_PENDIENTES_QA_2026-11-29.html. */
+
+export interface HorarioAlta {
+  /** Días con la clave de `restaurants.hours` (0 = domingo … 6 = sábado). */
+  dias: number[];
+  abre: string;
+  cierra: string;
+}
+
+export const HORARIO_ALTA_INICIAL: HorarioAlta = { dias: [1, 2, 3, 4, 5, 6], abre: '11:00', cierra: '21:00' };
+
+const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/** Lo que manda el formulario → `restaurants.hours`, o el motivo del error. */
+export function horarioDelAlta(raw: unknown): { hours: Partial<Record<'0' | '1' | '2' | '3' | '4' | '5' | '6', [string, string][]>> } | { error: string } {
+  if (typeof raw !== 'string' || !raw.trim()) return { error: 'Falta el horario.' };
+  let h: Partial<HorarioAlta>;
+  try { h = JSON.parse(raw); } catch { return { error: 'Horario inválido.' }; }
+  const dias = Array.isArray(h.dias) ? [...new Set(h.dias)].filter((d) => Number.isInteger(d) && d >= 0 && d <= 6) : [];
+  if (dias.length === 0) return { error: 'Elige al menos un día que abras.' };
+  if (typeof h.abre !== 'string' || typeof h.cierra !== 'string' || !HORA.test(h.abre) || !HORA.test(h.cierra)) {
+    return { error: 'Las horas deben tener formato HH:MM.' };
+  }
+  if (h.abre === h.cierra) return { error: 'La hora de abrir y la de cerrar no pueden ser la misma.' };
+  const hours: Partial<Record<'0' | '1' | '2' | '3' | '4' | '5' | '6', [string, string][]>> = {};
+  for (const d of dias) hours[String(d) as '0'] = [[h.abre, h.cierra]];
+  return { hours };
+}
+
+const DIA_CORTO = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+
+/** «Lun a sáb, 11:00 a 21:00», «Todos los días, …», «Lun, mié y vie, …». */
+export function textoHorarioAlta(h: HorarioAlta): string {
+  // Lunes primero: la semana del restaurante empieza el lunes.
+  const orden = [...new Set(h.dias)].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7));
+  const pos = orden.map((d) => (d + 6) % 7);
+  let dias: string;
+  if (orden.length === 7) dias = 'Todos los días';
+  else if (orden.length >= 3 && pos.every((p, i) => i === 0 || p === pos[i - 1] + 1)) dias = `${DIA_CORTO[orden[0]]} a ${DIA_CORTO[orden[orden.length - 1]]}`;
+  else dias = orden.length === 1 ? DIA_CORTO[orden[0]] : `${orden.slice(0, -1).map((d) => DIA_CORTO[d]).join(', ')} y ${DIA_CORTO[orden[orden.length - 1]]}`;
+  dias = dias.charAt(0).toUpperCase() + dias.slice(1);
+  return `${dias}, ${h.abre} a ${h.cierra}`;
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { enlaceDeAlta, leerIntencion, leerPlatosDelAlta, modosEstandar, planParaTuCaso, planSugerido } from '@/lib/alta';
+import { enlaceDeAlta, leerIntencion, leerPlatosDelAlta, modosEstandar, planParaTuCaso, planSugerido, horarioDelAlta, textoHorarioAlta, HORARIO_ALTA_INICIAL } from '@/lib/alta';
 
 describe('planSugerido', () => {
   it('sugiere el plan por cómo le piden, no Premium para todos', () => {
@@ -79,5 +79,26 @@ describe('intención que viaja de la web al alta (LZ-11)', () => {
   it('arma el enlace del registro', () => {
     expect(enlaceDeAlta({ plan: 'ESTANDAR', caso: 'mostrador' })).toBe('/registro?plan=ESTANDAR&caso=mostrador');
     expect(enlaceDeAlta(null)).toBe('/registro');
+  });
+});
+
+describe('horario del alta (ONB-01)', () => {
+  it('lo puesto es lunes a sábado de 11:00 a 21:00', () => {
+    expect(textoHorarioAlta(HORARIO_ALTA_INICIAL)).toBe('Lun a sáb, 11:00 a 21:00');
+    expect(horarioDelAlta(JSON.stringify(HORARIO_ALTA_INICIAL))).toEqual({ hours: {
+      1: [['11:00', '21:00']], 2: [['11:00', '21:00']], 3: [['11:00', '21:00']],
+      4: [['11:00', '21:00']], 5: [['11:00', '21:00']], 6: [['11:00', '21:00']],
+    } });
+  });
+  it('dice los días como se leen', () => {
+    expect(textoHorarioAlta({ dias: [0, 1, 2, 3, 4, 5, 6], abre: '07:00', cierra: '15:00' })).toBe('Todos los días, 07:00 a 15:00');
+    expect(textoHorarioAlta({ dias: [5, 1, 3], abre: '18:00', cierra: '01:00' })).toBe('Lun, mié y vie, 18:00 a 01:00');
+    expect(textoHorarioAlta({ dias: [0], abre: '08:00', cierra: '12:00' })).toBe('Dom, 08:00 a 12:00');
+  });
+  it('rechaza sin días, horas mal escritas o iguales', () => {
+    expect(horarioDelAlta(JSON.stringify({ dias: [], abre: '11:00', cierra: '21:00' }))).toEqual({ error: 'Elige al menos un día que abras.' });
+    expect(horarioDelAlta(JSON.stringify({ dias: [1], abre: '25:00', cierra: '21:00' }))).toHaveProperty('error');
+    expect(horarioDelAlta(JSON.stringify({ dias: [1], abre: '11:00', cierra: '11:00' }))).toHaveProperty('error');
+    expect(horarioDelAlta('no es json')).toHaveProperty('error');
   });
 });

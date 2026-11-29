@@ -31,7 +31,7 @@ import { findTemplate } from '@/lib/theme/templates';
 import type { OrderType } from '@/lib/theme/defaults';
 import { registrarEvento } from '@/lib/analytics-server';
 import { EVENTOS } from '@/lib/analytics';
-import { leerIntencion, leerPlatosDelAlta } from '@/lib/alta';
+import { HORARIO_ALTA_INICIAL, horarioDelAlta, leerIntencion, leerPlatosDelAlta } from '@/lib/alta';
 
 const UUID_RE = /^[0-9a-f-]{36}$/i;
 
@@ -236,6 +236,13 @@ export async function createAnotherRestaurant(
      no crear un platillo con precio 0 que el dueño no quiso. */
   const platos = leerPlatosDelAlta(formData.get('platos'));
   if ('error' in platos) return platos;
+  /* Con un plan que recibe pedidos nace con horario, no «a toda hora»
+     (auditoría 28-nov, ONB-01). Básico solo muestra la carta: sin horario. */
+  // Sin el campo (una página del alta anterior a este cambio, aún en caché)
+  // nace con el horario puesto, no «a toda hora»; uno mal formado sí se rechaza.
+  const horario = planCode === 'BASICO' ? null
+    : horarioDelAlta(formData.get('horario') ?? JSON.stringify(HORARIO_ALTA_INICIAL));
+  if (horario && 'error' in horario) return horario;
 
   if (!name || name.length < 2) return { error: 'Escribe el nombre de tu restaurante.' };
   if (name.length > 80) return { error: 'El nombre es demasiado largo.' };
@@ -302,6 +309,7 @@ export async function createAnotherRestaurant(
       contact_email: user.email ?? null,
       whatsapp_number: whatsapp,
       orders_whatsapp: whatsapp,
+      ...(horario ? { hours: horario.hours } : {}),
       ...(organizationId ? { organization_id: organizationId } : {}),
     })
     .select('id')
@@ -324,7 +332,9 @@ export async function createAnotherRestaurant(
   const { error: temaErr } = await db.from('restaurant_themes').insert({
     restaurant_id: restaurantId,
     brand_name: name,
-    config: { ...(template ? structuredClone(template.config) : {}), orderTypes },
+    // Nace sin el paso de limpieza (MES-03): un comedor nuevo libera la mesa
+    // pagada de un toque; lo enciende en Ajustes › Salón si lo necesita.
+    config: { ...(template ? structuredClone(template.config) : {}), orderTypes, pasoLimpieza: false },
   });
 
   // ── Cobro ──────────────────────────────────────────────────
