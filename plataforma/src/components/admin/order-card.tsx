@@ -314,6 +314,9 @@ export default function OrderCard({
   onCambios,
   onError,
   online,
+  compacto = false,
+  abierto = false,
+  onAbrir,
 }: {
   order: OrderWithItems;
   currency: PanelCurrency;
@@ -340,6 +343,12 @@ export default function OrderCard({
   onCambios: () => void;
   onError: (texto: string) => void;
   online: boolean;
+  /** Teléfono y tablet (auditoría 28-nov, PED-02; maqueta del 29-nov): un
+   *  renglón con la acción principal; al tocarlo se abre la tarjeta entera. */
+  compacto?: boolean;
+  /** ¿Está abierto este pedido en la vista compacta? (uno a la vez). */
+  abierto?: boolean;
+  onAbrir?: (id: string | null) => void;
 }) {
   const [isPending, start] = useTransition();
   const [mapOpen, setMapOpen] = useState(false);
@@ -483,6 +492,57 @@ export default function OrderCard({
     ? `entró a las ${ticketTime(order.created_at, ticketFormat)}`
     : `entró el ${ticketDateTime(order.created_at, ticketFormat)}`;
 
+  /* Lo que necesita atención no se pliega (PED-02): impresora que falló,
+     alarma de tiempo, aviso fallido o un cobro pendiente al entregar. */
+  const atencion = fallos.length > 0 || isAlarm || !!resumen?.avisoFallido
+    || (order.status === 'DELIVERED' && pideCobro) || !!printMsg;
+  const plegado = compacto && !abierto && !atencion;
+  const etiquetaAccion = isPending ? '…' : terminaPrueba ? 'Terminar la prueba'
+    : next === 'DELIVERED' && pideCobro ? 'Entregar y cobrar' : next ? nextLabel(order.status, order.order_type) : '';
+
+  if (plegado) {
+    const platillos = order.items.reduce((n, it) => n + remainingQuantity(it, order.voids ?? []), 0);
+    const quien = order.order_type === 'DINE_IN' ? null : order.customer_name?.trim().split(/\s+/)[0] || null;
+    return (
+      <article aria-label={`Pedido ${shortOrderNumber(order.order_number)}`} className="adm-pedido adm-pedido-fila" data-estado={order.status}>
+        <button type="button" className="adm-pedido-fila-cuerpo" aria-expanded={false}
+          onClick={() => onAbrir?.(order.id)}>
+          <span className="adm-pedido-fila-titulo">
+            {shortOrderNumber(order.order_number)} · {type.text} · <span className="t-mono">{money(Number(order.total), currency)}</span>
+          </span>
+          <span className="adm-pedido-fila-detalle">
+            {[quien, `${platillos} ${platillos === 1 ? 'platillo' : 'platillos'}`].filter(Boolean).join(' · ')}
+            {clock && now != null && (
+              <span className={`chip ${clockClass}`} style={{ fontVariantNumeric: 'tabular-nums' }}>
+                <Icon name="clock" size={11} /> {fmtElapsed(elapsedMs)}
+              </span>
+            )}
+          </span>
+        </button>
+        {!isTerminal && next && !esperaEstaciones && (
+          <button type="button" onClick={terminaPrueba ? handleTerminarPrueba : handleAdvance}
+            disabled={isPending || !online} className="press btn-accent adm-pedido-fila-accion">
+            {etiquetaAccion}
+          </button>
+        )}
+        {hojaCobro && restaurantId && (
+          <CobroPedido
+            restaurantId={restaurantId}
+            orderId={order.id}
+            numero={shortOrderNumber(order.order_number)}
+            saldo={porCobrar}
+            metodoIndicado={order.payment_method}
+            pagaCon={order.cash_amount != null ? Number(order.cash_amount) : null}
+            entregar={hojaCobro === 'entregar' ? entregarDesdeCobro : undefined}
+            money={(n) => money(n, currency)}
+            onClose={() => setHojaCobro(null)}
+            onListo={(texto) => { setHojaCobro(null); flashPrint(texto, !texto.includes('No se')); onCambios(); }}
+          />
+        )}
+      </article>
+    );
+  }
+
   return (
     <article
       aria-label={`Pedido ${shortOrderNumber(order.order_number)}`}
@@ -501,6 +561,11 @@ export default function OrderCard({
         transition: 'border-color 200ms',
       }}
     >
+      {compacto && !atencion && (
+        <button type="button" className="adm-pedido-plegar" aria-expanded onClick={() => onAbrir?.(null)}>
+          <Icon name="chevronDown" size={14} style={{ transform: 'rotate(180deg)' }} /> Plegar
+        </button>
+      )}
       {/* Encabezado */}
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
         <div style={{ minWidth: 0, flex: 1 }}>
