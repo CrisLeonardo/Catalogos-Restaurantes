@@ -107,4 +107,7 @@ Maqueta aprobada por el dueño el 2026-11-29 con las tres recomendaciones: el re
 | EH-07 | Hecho. «Cobrar Q136.00 en efectivo / con tarjeta / por transferencia / en pago mixto» en Tomar pedidos y en el cobro de Pedidos en vivo. Comprobado en 375 px. |
 | EH-09 | Aplazado: el servidor solo deja AVANZAR un pedido (`leogin_operar_pedido`, mig. 176) y entregar mueve puntos, inventario y factura. Deshacer necesita una migración que revierta esos efectos; queda para otra entrega. |
 | EH-10 | Hecho. Ficha del platillo: aviso junto al precio si cambia 3 veces o más, o si queda en Q0.00; «Sí, guardar» o «Corregir». Comprobado en 375 px con Q68 → Q680 (no se guardó). |
-| EH-11 – EH-13 | Pendiente. |
+| EH-11 | Pendiente: comprobar si Hoy recuerda una pausa «Hasta reactivar». |
+| EH-12 | Hecho. Mismo carrito en menos de 3 min desde el mismo aparato: «Ya pediste esto hace N minutos» con «Ver mi pedido» y «Pedirlo otra vez». Nunca en kiosko. Pruebas en `lo-de-siempre.test.ts`; comprobado en local con el pedido #660. |
+| EH-13 | Pendiente: comprobar el caso de pedidos del QR que entran directo a cocina. |
+| EH-14 (nuevo) | Encontrado al probar: si el comensal pasa de «A domicilio» a «Para llevar» antes de que cargue el mapa, `delivery-map.tsx` lanza `Cannot read properties of undefined (reading '_leaflet_pos')` (llama a `invalidateSize` con el mapa ya desmontado). No rompe el pago. Pendiente. |
