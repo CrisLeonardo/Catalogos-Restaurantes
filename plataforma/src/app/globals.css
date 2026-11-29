@@ -3139,6 +3139,16 @@ html[data-platform] .asphalt::after { display: none; }
 .lp-comparativa:focus-visible { outline: 2px solid var(--brand-accent-ink); outline-offset: 2px; }
 .lp-comparativa thead th:first-child { width: 34%; }
 @media (min-width: 700px) { .lp-comparativa th:first-child { box-shadow: none; } }
+/* En la PC la tabla cabe entera: sin el desplazamiento interno, el nombre
+   y el precio de cada plan se quedan arriba, bajo la cabecera del sitio
+   (62 px + borde), al bajar por las funciones (auditoría 28-nov, PLAN-01). */
+@media (min-width: 1024px) {
+  .lp-comparativa { overflow: visible !important; }
+  .lp-comparativa thead tr:first-child th {
+    position: sticky; top: 63px; z-index: 2;
+    background: var(--lp-card); box-shadow: 0 1px 0 var(--u-hair);
+  }
+}
 /* En el teléfono la etiqueta va en dos renglones y deja ver casi dos planes. */
 @media (max-width: 699px) { .lp-comparativa thead th:first-child { width: 128px; } }
 /* En el teléfono la cabecera es logo + CTA + menú. "Acceder" sale de la
