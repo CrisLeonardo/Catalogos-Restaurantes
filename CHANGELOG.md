@@ -4,6 +4,17 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
+## v0.42.0 · 2026-11-29 · Lo que quedaba de la auditoría QA/UX del 28 de noviembre
+Rama `fix/pendientes-qa-2026-11-28` · sin migraciones. Registro: [AUDITORIA_QA_UX_2026-11-28](docs/auditorias/AUDITORIA_QA_UX_2026-11-28.md) (segunda pasada). Maqueta aprobada: [MAQUETA_PENDIENTES_QA_2026-11-29](docs/diseno/MAQUETA_PENDIENTES_QA_2026-11-29.html).
+- **Alta con horario.** Un restaurante con pedidos nace con lunes a sábado de 11:00 a 21:00, que se cambia en el resumen; ya no «a toda hora».
+- **Cerrar la mesa.** «Servir los N listos» y, con el paso de limpieza apagado (Ajustes › Salón), «Liberar mesa» de un toque. «Abrir mesa y pedir» ya no pierde las personas.
+- **Pedidos compactos** en teléfono y tablet: un renglón por pedido con su acción principal.
+- **Envío por distancia** con hasta cuatro tramos, calculado en el servidor.
+- **/planes:** cada plan lleva a su alta; en PC la comparativa llega abierta con encabezado fijo.
+- **Carta:** fondo de marca mientras carga la foto, «Favorito» en tres platillos, leyenda de dieta e íconos por platillo sin foto. Precio del platillo con punto.
+- **Web y panel:** video de la portada, tarjetas de caso, demo de mesas, ficha de Personal, tour en el teléfono y aviso del POS que no se cerraba.
+- **Pruebas y rendimiento:** E2E de aislamiento de productos, clientes y caja; axe en el CI (corrigió el contraste de las pestañas bloqueadas); la portada ya no baja el código de la carta (~110 KB). Seed de la demo con tamaños, término y un combo (falta correrlo en producción).
+
 ## v0.41.0 · 2026-11-29 · Auditoría QA/UX del 28 de noviembre: los P0 y la mayoría de los P1
 PR #201 · sin migraciones. Registro: [AUDITORIA_QA_UX_2026-11-28](docs/auditorias/AUDITORIA_QA_UX_2026-11-28.md).
 - **Los 8 P0:** la zona de entrega solo se guarda con «Guardar»; el pedido ya no abre WhatsApp; recuperar contraseña también por Supabase Auth; la llamada del QR se ve en Mesas y el cliente sabe cuándo la atienden; el cambio de plan dice cuánto, cuándo y cómo se paga (y Mi cuenta › Pagos); contacto, impresión y configuración asistida desde una sola fuente.

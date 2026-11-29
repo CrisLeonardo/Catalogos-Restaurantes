@@ -62,12 +62,12 @@ Estado de cada punto: **Hecho** (cambio en código), **Verificado** (ya funciona
 | KDS-02 | Hecho | Las canceladas confirmadas salen del tablero, lo vivo va primero y «Confirmar todas». |
 | MES-01 | Hecho | «Listo para llevar» en chip, plano y paleta. |
 | MES-02 | Hecho | «2 partes de Q35.00» en vivo. |
-| MES-03 | Maqueta (29-nov) | `docs/diseno/MAQUETA_PENDIENTES_QA_2026-11-29.html`: «Servir los N listos» y «Paso de limpieza» en Ajustes › Salón; sin migración. Espera visto bueno. |
+| MES-03 | Hecho (29-nov) | Maqueta aprobada. «Servir los N listos» en la comanda; interruptor «Paso de limpieza» en Ajustes › Salón: apagado, la mesa pagada y entregada se libera de un toque («Liberar mesa»). Encendido en los que ya existen; los nuevos nacen apagado. Sin migración. Comprobado en local con las mesas 7 y 9. |
 | MES-04 | Hecho | «Cerrar panel». |
 | MES-05 | Hecho | «Sin pedido todavía». |
 | MES-06 | Hecho (29-nov) | Se perdían: el botón iba a pedir sin sentar. Ahora sienta con las personas y el mesero elegidos y luego abre la toma del pedido. Comprobado en local («Sentada · 2 pers»). |
 | PED-01 | Hecho | En PC: Por enviar → En cocina → Listos. |
-| PED-02 | Hecho + maqueta | Espacio para el «+» y «Enviar los N a cocina». La vista compacta tiene maqueta (29-nov) y espera visto bueno. |
+| PED-02 | Hecho (29-nov) | «Enviar los N a cocina» y, por debajo de 1024 px, un renglón por pedido con su acción principal; se abre al tocarlo y lo que necesita atención no se pliega. El espacio del «+» pasó al final de la pantalla. Comprobado en local a 390 px. |
 | PED-03 | Hecho | El título vuelve aunque otro aviso lo leyera parpadeando. |
 | PED-04 | Verificado | La «×» abre el diálogo de anulación con motivo: no borra por error. |
 | CAJA-01 | Hecho | La hoja de cobro avisa si no hay turno y deja abrirlo con su fondo. |
@@ -78,7 +78,7 @@ Estado de cada punto: **Hecho** (cambio en código), **Verificado** (ya funciona
 
 | ID | Estado | Nota |
 |---|---|---|
-| ONB-01 | Maqueta (29-nov) | En vez de un paso nuevo, un renglón «Abres» en el resumen final, ya lleno y con «Cambiar». Espera visto bueno y el horario por omisión. Mientras, el reparto ya pide confirmar horario (migración 207). |
+| ONB-01 | Hecho (29-nov) | Renglón «Abres» en el resumen final del alta (lunes a sábado, 11:00 a 21:00, con «Cambiar»); se guarda en `restaurants.hours`. Básico no lo lleva. Comprobado en local creando un restaurante. |
 | ONB-02 | Hecho | Todos los platillos se revisan juntos y se avisa si se quitó un signo. |
 | ONB-03 | Hecho | Error bajo el campo. |
 | ONB-04 | Hecho | Guía de Básico sin «probar un pedido». |
@@ -87,7 +87,7 @@ Estado de cada punto: **Hecho** (cambio en código), **Verificado** (ya funciona
 | AGOT-01 | Hecho | Agotar optimista; avisos por encima de la barra. |
 | SUSC-01 | Hecho | «Lo que ganas al subir a …» con hasta cinco beneficios. |
 | FIN-01 | Decisión | Qué de Finanzas es gratis o de pago es la §6.3; no se cambió lógica. |
-| ENTREGA-01 | Maqueta (29-nov) | Tramos por distancia en el modo «Por distancia», calculados en el servidor con la distancia que ya mide la cobertura; sin migración. Espera visto bueno. |
+| ENTREGA-01 | Hecho (29-nov) | Hasta cuatro tramos en «Por distancia» (`deliveryFeeTiers`, `lib/envio-por-distancia.ts`); el servidor cobra con la distancia de `check_delivery_coverage` y el checkout lo enseña bajo el mapa. Sin migración. Guardado comprobado en local; el cobro de un pedido real a domicilio queda para la prueba en producción. |
 | CUP-01 | Hecho | Vencido > Agotado > Pausado > Programado > Activo. |
 | PWA-01 | Hecho | Tarjeta sin fondo, después de la primera acción. |
 
@@ -100,7 +100,7 @@ Estado de cada punto: **Hecho** (cambio en código), **Verificado** (ya funciona
 | LAND-03 | Hecho | Cada tarjeta dice a dónde lleva. |
 | LAND-04 | Hecho | Enlace a crear cuenta, ojo y ayuda del equipo plegada. |
 | LAND-05 | Hecho | Errores juntos y bajo cada campo. |
-| PLAN-01 | Maqueta (29-nov) | Se conserva la tarjeta única aprobada el 18-nov (cuatro tarjetas grandes es lo que se quitó); cada renglón pasa a ser el botón de su plan y la comparativa viene abierta en PC con encabezado fijo. Espera visto bueno. |
+| PLAN-01 | Hecho (29-nov) | Se conserva la tarjeta única aprobada el 18-nov; cada renglón lleva al alta con su plan y el botón dice «Iniciar prueba de <plan>». En PC la comparativa llega abierta con nombre y precio fijos al bajar. «El más elegido» no se puso: falta el dato real. |
 | PLAN-02 | Hecho | «Lo que solo trae Premium». |
 | PLAN-03 | Hecho | «¿Cómo pago mi plan?»; el pago anual es la §6.4. |
 | DESK-01 | Hecho | «Leogin Escritorio». |
@@ -153,7 +153,7 @@ Estado de cada punto: **Hecho** (cambio en código), **Verificado** (ya funciona
 
 ## Segunda pasada (29-nov, rama `fix/pendientes-qa-2026-11-28`)
 
-- Maqueta de lo que cambia pantallas: [`MAQUETA_PENDIENTES_QA_2026-11-29.html`](../diseno/MAQUETA_PENDIENTES_QA_2026-11-29.html) (ONB-01, MES-03, PED-02 compacto, ENTREGA-01, PLAN-01 y las decisiones FIN-01, LAND-02, ROUTE-01, MENU-07 y MENU-08). Nada de eso se construye sin visto bueno.
+- Maqueta de lo que cambia pantallas: [`MAQUETA_PENDIENTES_QA_2026-11-29.html`](../diseno/MAQUETA_PENDIENTES_QA_2026-11-29.html) (ONB-01, MES-03, PED-02 compacto, ENTREGA-01, PLAN-01), **aprobada por el dueño el 29-nov** y construida. Sus decisiones: horario lunes a sábado 11:00–21:00; paso de limpieza encendido en los existentes y apagado en los nuevos; sin «El más elegido» hasta tener datos. Siguen abiertas FIN-01, LAND-02, ROUTE-01, MENU-07 y MENU-08.
 - Resend (P0-03) se dejó fuera a pedido del dueño.
-- Comprobado en pantalla en local (390 y 1280 px): portada (video y tarjetas), demo de mesas a 1024 px, ficha de Personal, carta con fotos cargando, Mesas con personas.
+- Comprobado en pantalla en local (390 y 1280 px): portada (video y tarjetas), demo de mesas a 1024 px, ficha de Personal, carta con fotos cargando, Mesas con personas, tour en el teléfono, /planes, alta con horario, Pedidos compactos, «Liberar mesa» y tramos de envío.
 - Pruebas: unitarias de íconos y favoritos; E2E de aislamiento (SEC-04) y axe (A11Y-01) verdes en local con el Chromium instalado; `tsc` y `eslint` sin errores.
