@@ -121,7 +121,9 @@ export default function CobroPedido({
           )}
           {error && <p role="alert" className="sv-hint">{error}</p>}
           <Button type="button" size="action" onClick={() => correr('cobrar')} disabled={busy !== null || efectivoInvalido} aria-busy={busy === 'cobrar'}>
-            {busy === 'cobrar' ? 'Cobrando…' : `${entregar ? 'Cobrar y entregar' : 'Cobrar'} ${money(saldo)}`}
+            {/* Con el método en el botón (EH-07), como en Tomar pedidos. */}
+            {busy === 'cobrar' ? 'Cobrando…' : `${entregar ? 'Cobrar y entregar' : 'Cobrar'} ${money(saldo)} ${
+              metodo === 'CASH' ? 'en efectivo' : metodo === 'CARD' ? 'con tarjeta' : 'por transferencia'}`}
           </Button>
           {entregar && (
             <Button type="button" size="touch" variant="ghost" onClick={() => correr('entregar')} disabled={busy !== null} aria-busy={busy === 'entregar'}>

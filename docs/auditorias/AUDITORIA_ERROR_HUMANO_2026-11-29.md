@@ -103,4 +103,6 @@ Maqueta aprobada por el dueño el 2026-11-29 con las tres recomendaciones: el re
 | EH-03 | Hecho. `Toast` de Servicio: arriba en el teléfono, × / toque / deslizar, 2 s · 4 s con deshacer, errores fijos. Se corrigió además que el temporizador se reiniciaba con cada repintado del panel. Agregar un plato y servir uno suelto ya no avisan. |
 | EH-04 | Hecho. «Servir todo» en la fila de «Falta servir», con deshacer. Comprobado en local. |
 | EH-06 | Hecho (papelera en cantidad 1, en comanda y resumen). |
-| EH-05, EH-07, EH-09 – EH-13 | Pendiente. |
+| EH-05 | Hecho. Liberar con platos sin enviar pide confirmación con la lista (`useConfirm`). No se pudo reproducir en local una mesa en limpieza con platos sin enviar; comprobado por tipos y lectura. |
+| EH-07 | Hecho. «Cobrar Q136.00 en efectivo / con tarjeta / por transferencia / en pago mixto» en Tomar pedidos y en el cobro de Pedidos en vivo. Comprobado en 375 px. |
+| EH-09 – EH-13 | Pendiente. |

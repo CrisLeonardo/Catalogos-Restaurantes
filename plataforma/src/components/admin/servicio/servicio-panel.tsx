@@ -36,6 +36,7 @@ import type { AgotadoHasta } from '@/lib/product-availability';
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 
 import { Icon } from '@/components/icons';
+import { useConfirm } from '@/components/ui/confirm-dialog';
 import {
   ChipEstado, Ghost, Key, Kicker, Pill, Toast, atajo, useReloj, useTeclaMod, type Aviso,
 } from '@/components/admin/servicio/pieces';
@@ -1214,6 +1215,26 @@ export default function ServicioPanel({
     });
   };
 
+  /* Liberar una mesa con platos apuntados sin enviar los BORRA (EH-05).
+     Antes era un toque; ahora pide confirmación con la lista de lo que se
+     pierde, para que se lea antes y no después. */
+  const { confirm: confirmar, dialog: dialogoConfirmar } = useConfirm();
+  const liberarConPerdida = async () => {
+    const perdidos = resumen.nuevas;
+    if (perdidos.length > 0) {
+      const n = resumen.nNuevas;
+      const ok = await confirmar({
+        title: `¿Descartar ${n} ${n === 1 ? 'platillo' : 'platillos'} sin enviar?`,
+        description: perdidos.map((l) => `${l.cantidad}× ${l.nombre}`).join(', '),
+        warning: 'No llegaron a cocina y no se pueden recuperar.',
+        confirmLabel: `Descartar ${n} y liberar`,
+        cancelLabel: 'Volver',
+      });
+      if (!ok) return;
+    }
+    cambiarEstadoMesa('liberar');
+  };
+
   const mover = useCallback((destino: number, juntar: boolean) => {
     if (sel.kind !== 'mesa') return;
     const origen = sel.n;
@@ -1532,7 +1553,7 @@ export default function ServicioPanel({
       {resumenCobro && <div className="sv-foot-note">{resumenCobro}</div>}
       {enLimpieza && (
         <button type="button" className="sv-cta" disabled={trabajando || !contextoCobro}
-          onClick={() => cambiarEstadoMesa('liberar')}>
+          onClick={() => void liberarConPerdida()}>
           {mesaSel.sinEnviar > 0 ? `Descartar ${mesaSel.sinEnviar} sin enviar y liberar` : 'Confirmar limpieza y liberar'}
         </button>
       )}
@@ -2139,6 +2160,7 @@ export default function ServicioPanel({
       )}
 
       {aviso && <Toast aviso={aviso} onClose={() => setAviso(null)} arriba={movil} />}
+      {dialogoConfirmar}
     </div>
   );
 }
