@@ -8,8 +8,8 @@ Estado de cada punto: **Hecho** (cambio en código), **Verificado** (ya funciona
 
 | Qué | Para | Dónde |
 |---|---|---|
-| `NEXT_PUBLIC_CONTACT_EMAIL` (correo de dominio) y `NEXT_PUBLIC_CONTACT_WHATSAPP` (solo dígitos, con 502) | P0-06: con número, la cabecera del sitio muestra el botón de WhatsApp y todo «Escríbenos» abre WhatsApp | Render → variables de entorno |
-| Elegir **una** vía de correo para recuperar la contraseña: `RESEND_API_KEY` + dominio verificado, **o** `AUTH_RECOVERY_VIA_SUPABASE=1` con SMTP propio en Supabase, la plantilla `plataforma/supabase/templates/recovery.html` en «Reset password» y `https://distleogin.com/admin/auth/recuperar` en Redirect URLs | P0-03 | Render + panel de Supabase |
+| `NEXT_PUBLIC_CONTACT_EMAIL` (correo de dominio) y `NEXT_PUBLIC_CONTACT_WHATSAPP` (solo dígitos, con 502, **sin «+»**; configurado el 29-nov) | P0-06: con número, la cabecera del sitio muestra el botón de WhatsApp y todo «Escríbenos» abre WhatsApp | Render → variables de entorno |
+| **Decidido el 29-nov: Resend** (pendiente de configurar). `AUTH_RECOVERY_VIA_SUPABASE` queda apagada: el correo propio de Supabase solo entrega al equipo. Mientras, «Olvidé mi contraseña» sigue con el contacto humano. Opción descartada por ahora: elegir **una** vía de correo para recuperar la contraseña: `RESEND_API_KEY` + dominio verificado, **o** `AUTH_RECOVERY_VIA_SUPABASE=1` con SMTP propio en Supabase, la plantilla `plataforma/supabase/templates/recovery.html` en «Reset password» y `https://distleogin.com/admin/auth/recuperar` en Redirect URLs | P0-03 | Render + panel de Supabase |
 | `LEOGIN_HUB_DOMAIN` ya configurado → ahora también entra en la CSP | SEC-01 | — |
 | Proveedor de cobro de la suscripción (hoy transferencia con comprobante; textos marcados `TODO(leonardo)`) | P0-05, PLAN-03 | `components/admin/cambiar-plan.tsx`, `app/planes/page.tsx` |
 
