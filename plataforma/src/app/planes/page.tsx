@@ -222,7 +222,7 @@ export default async function PlanesPage() {
                 <th scope="row" style={{ padding: '10px 16px', fontSize: 12, fontWeight: 400, textAlign: 'left', color: 'var(--u-text-4)', background: 'color-mix(in srgb, var(--u-text) 3.5%, var(--lp-card))' }}>Precio mensual</th>
                 {PUBLIC_PLANS.map((code) => {
                   return (
-                    <td key={code} style={{ padding: '10px 8px', textAlign: 'center', fontFamily: 'var(--ui-font-mono)', fontWeight: 700, fontSize: 13, color: PLAN_ACCENT_INK[code] }}>
+                    <td key={code} style={{ padding: '10px 8px', textAlign: 'center', fontVariantNumeric: 'tabular-nums', fontWeight: 700, fontSize: 13, color: PLAN_ACCENT_INK[code] }}>
                       {planPriceLabel(pricing, code)}
                     </td>
                   );

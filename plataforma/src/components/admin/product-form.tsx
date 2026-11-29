@@ -316,8 +316,13 @@ export default function ProductForm({
             {/* Con la «Q» dentro: un número suelto no dice que es dinero (MEN-05). */}
             <div style={{ position: 'relative' }}>
               <span aria-hidden style={moneyPrefix}>Q</span>
-              <input id="price" name="price" type="number" inputMode="decimal" required min="0" step="0.01"
-                value={priceVal} onChange={(e) => setPriceVal(e.target.value)} placeholder="0.00"
+              {/* Texto con teclado decimal, no `type="number"`: ese lo pinta el
+                  navegador con su idioma y en uno en español salía «10,00»
+                  junto a «Q10.00» del resto del panel (auditoría 28-nov,
+                  UI-01). La coma que escriba se vuelve punto. */}
+              <input id="price" name="price" type="text" inputMode="decimal" required autoComplete="off"
+                pattern="\d+(\.\d{1,2})?" title="Solo números, con punto y hasta dos decimales. Ej. 35.50"
+                value={priceVal} onChange={(e) => setPriceVal(e.target.value.replace(',', '.').replace(/[^\d.]/g, ''))} placeholder="0.00"
                 className="adm-field tabular-nums" style={{ paddingLeft: 30 }} />
             </div>
           </div>
