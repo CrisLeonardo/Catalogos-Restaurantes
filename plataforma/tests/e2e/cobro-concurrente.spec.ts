@@ -428,7 +428,7 @@ test('1.1 · un abono libre mixto deja la mesa abierta y registra los dos métod
     await recibido.fill('100');
     await expect(vuelto).toContainText('Q50.00');
     await expect(vuelto).toBeInViewport({ ratio: 1 });
-    await page.getByRole('button', { name: 'Registrar Q130.00', exact: true }).click();
+    await page.getByRole('button', { name: 'Registrar Q130.00 en pago mixto', exact: true }).click();
     await expect(page.getByText(/Q130\.00 cobrado · la mesa sigue abierta/)).toBeVisible();
     await expect(page.getByText('Consumo Q200.00 · pagado Q130.00 · por cobrar Q70.00', { exact: true })).toBeVisible();
     const rows = check(await db.from('order_payments').select('method,amount,cash_received').eq('order_id', order.id).order('method'));
@@ -468,7 +468,7 @@ test('1.1 · las partes pagadas sobreviven a recargar y el cierre se confirma ap
     await page.getByRole('button', { name: /Parte 1.*Q33\.34/ }).click();
     await page.getByRole('button', { name: /Parte 2.*Q33\.33/ }).click();
     await page.getByRole('button', { name: 'Tarjeta', exact: true }).click();
-    await page.getByRole('button', { name: 'Registrar Q66.67', exact: true }).click();
+    await page.getByRole('button', { name: 'Registrar Q66.67 con tarjeta', exact: true }).click();
     await expect(page.getByText(/Q66\.67 cobrado · la mesa sigue abierta/)).toBeVisible();
     await openBill(page, 9);
     await abrirPartes();
@@ -476,7 +476,7 @@ test('1.1 · las partes pagadas sobreviven a recargar y el cierre se confirma ap
     await expect(page.getByText('Parte 2 · Pagada', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: /Parte 3.*Q33\.33/ }).click();
     await page.getByRole('button', { name: 'Transferencia', exact: true }).click();
-    await page.getByRole('button', { name: 'Registrar Q33.33', exact: true }).click();
+    await page.getByRole('button', { name: 'Registrar Q33.33 por transferencia', exact: true }).click();
     await expect(page.getByText(/Q33\.33 cobrado · la mesa sigue abierta/)).toBeVisible();
     expect(check(await db.from('orders').select('status').eq('id', order.id).single())?.status).toBe('SERVED');
     await page.getByRole('button', { name: /^Ver pagos/ }).click();
