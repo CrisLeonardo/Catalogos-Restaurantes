@@ -3823,9 +3823,11 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; appe
 .lp-intro-video[data-on="1"] { opacity: 1; }
 .lp-intro:hover .lp-intro-video { transform: scale(1.03); }
 .lp-intro:hover .lp-intro-img { transform: scale(1.03); }
+/* En la esquina, junto a la etiqueta y sobre el velo de abajo: al centro
+   tapaba el texto animado del póster (auditoría 28-nov, UI-12). */
 .lp-intro-play {
-  position: absolute; left: 50%; top: 50%; z-index: 1;
-  width: 76px; height: 76px; margin: -38px 0 0 -38px; border-radius: 50%;
+  position: absolute; left: 14px; bottom: 14px; z-index: 1;
+  width: 52px; height: 52px; border-radius: 50%;
   display: grid; place-items: center; color: #fff;
   background: linear-gradient(135deg, #E8534A, #F5A030);
   box-shadow: 0 14px 34px rgba(232, 83, 74, 0.45);
@@ -3833,7 +3835,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; appe
 }
 .lp-intro:hover .lp-intro-play { transform: scale(1.07); }
 .lp-intro-chip {
-  position: absolute; left: 14px; bottom: 14px; z-index: 1;
+  position: absolute; left: 76px; bottom: 23px; z-index: 1;
   font: 600 13.5px/1 var(--font-sans), system-ui, sans-serif; color: #fff;
   background: rgba(18, 18, 20, 0.72); padding: 9px 12px; border-radius: 999px;
 }
