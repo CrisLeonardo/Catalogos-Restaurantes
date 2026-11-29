@@ -150,7 +150,10 @@ test('1.4 · conserva puestos, borradores y la guarnición al recuperar un enví
     await expect(comanda.getByText('Q63.00 c/u')).toBeVisible();
 
     check(await db.from('products').update({ is_available: false, unavailable_at: new Date().toISOString() }).eq('id', pollo));
-    const enviar = page.getByRole('button', { name: /^Enviar a cocina · 1/ });
+    /* El pie abre el resumen y desde ahí se envía (auditoría de error humano, EH-01). */
+    const revisar = page.getByRole('button', { name: /^Revisar pedido · 1/ });
+    const enviar = page.getByRole('dialog', { name: /^Revisar el pedido/ }).getByRole('button', { name: /^Enviar a cocina · Mesa 13/ });
+    await revisar.click();
     await enviar.click();
     await expect(comanda.locator('.sv-line-error')).toContainText('ya no está disponible');
     check(await db.from('products').update({ is_available: true, unavailable_at: null }).eq('id', pollo));
@@ -173,6 +176,7 @@ test('1.4 · conserva puestos, borradores y la guarnición al recuperar un enví
         await route.abort('failed');
       }
     });
+    await revisar.click();
     await enviar.dblclick();
     await expect(comanda.getByText('Ensalada', { exact: true })).toBeVisible();
     await expect.poll(() => mismoIntento).toBe(true);
@@ -362,7 +366,7 @@ test('1.3 · el plano y la comanda muestran pago, entrega y limpieza por separad
     const page = await context.newPage();
     await openBill(page, 12);
     await page.getByRole('button', { name: 'Tarjeta', exact: true }).click();
-    await page.getByRole('button', { name: 'Cobrar Q32.00', exact: true }).click();
+    await page.getByRole('button', { name: 'Cobrar Q32.00 con tarjeta', exact: true }).click();
     await expect(page.getByText('Pagada · quedan pedidos por entregar.')).toBeVisible();
     const mesa = page.getByRole('button', { name: /^Mesa 12 ·/ });
     await expect(mesa).toBeVisible();
@@ -493,7 +497,7 @@ test('1.0 · el cobro mantiene el saldo y la acción visibles y contiene el foco
     const page = await context.newPage();
     await openBill(page);
     const hoja = page.getByRole('dialog', { name: /^Cobrar/ });
-    const cobrar = hoja.getByRole('button', { name: 'Cobrar Q70.00', exact: true });
+    const cobrar = hoja.getByRole('button', { name: 'Cobrar Q70.00 en efectivo', exact: true });
     await expect(cobrar).toBeInViewport({ ratio: 1 });
     await expect(cobrar).toHaveCSS('min-height', '56px');
     await expect(hoja.getByText('Por cobrar', { exact: true })).toBeInViewport({ ratio: 1 });
@@ -636,10 +640,10 @@ test('0.17 · el botón y Postgres conservan Q33.34 + Q33.33 + Q33.33', async ({
       await page.getByRole('button', { name: 'Tarjeta', exact: true }).click();
       if (i < 2) {
         const amount = i === 0 ? '33.34' : '33.33';
-        await page.getByRole('button', { name: `Cobrar Q${amount} de esta parte`, exact: true }).click();
+        await page.getByRole('button', { name: `Cobrar Q${amount} de esta parte con tarjeta`, exact: true }).click();
         await expect(page.getByText(/cobrado · la mesa sigue abierta/)).toBeVisible();
       } else {
-        await page.getByRole('button', { name: 'Cobrar Q33.33', exact: true }).click();
+        await page.getByRole('button', { name: 'Cobrar Q33.33 con tarjeta', exact: true }).click();
         await limpiarYLiberar(page, 3);
       }
     }
