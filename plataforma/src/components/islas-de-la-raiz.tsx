@@ -24,3 +24,12 @@ export const LandingIntro = dynamic(() => import('@/components/landing-intro').t
 export const LandingDemo = dynamic(() => import('@/components/landing-demo').then((m) => m.LandingDemo));
 export const PlanPorPreguntas = dynamic(() => import('@/components/landing-planes').then((m) => m.PlanPorPreguntas));
 export const BranchSelector = dynamic(() => import('@/components/branch-selector'));
+
+/* La carta misma, la demo operativa y el aviso de «la carta no cargó»
+   también: la portada (distleogin.com) bajaba el código entero de la carta,
+   con el cliente de Supabase y Realtime, sin usarlo (~110 KB de 875 KB;
+   auditoría QA/UX 28-nov, PERF-02). En la carta se siguen pintando en el
+   servidor y su código llega con la página, como antes. */
+export const MenuShell = dynamic(() => import('@/components/menu-shell'));
+export const DemoOperativa = dynamic(() => import('@/components/pidelo/demo-operativa').then((m) => m.DemoOperativa));
+export const CartaNoCargo = dynamic(() => import('@/components/menu/carta-no-cargo'));
