@@ -44,6 +44,20 @@
 .caso em small { display: block; font-size: 12px; font-weight: 500; color: var(--u-text-3); }
 /* A dónde lleva la tarjeta (LAND-03). */
 .casoDestino { display: block; margin-top: 6px; font-size: 13px; font-weight: 700; color: var(--brand-accent-ink); }
+/* En la PC son tres columnas angostas: el precio a la derecha le quitaba
+   ancho al título («Tengo mesas y meseros» bajaba a dos líneas y las tres
+   tarjetas quedaban desalineadas) y competía con él. Ahí el plan y su
+   precio van bajo la descripción y el destino al pie, a la misma altura en
+   las tres (auditoría 28-nov, UI-15). */
+.caso .casoPlan { display: none; }
+@media (min-width: 900px) {
+  .caso { grid-template-columns: 44px minmax(0, 1fr); align-items: stretch; padding: 18px 18px 16px; }
+  .caso > span:nth-child(2) { display: flex; flex-direction: column; }
+  .caso > em { display: none; }
+  .caso .casoPlan { display: block; margin-top: 8px; font-size: 13px; font-weight: 700; color: var(--u-text); }
+  .caso .casoPlan small { font-size: 13px; font-weight: 500; color: var(--u-text-3); }
+  .caso .casoDestino { margin-top: auto; padding-top: 10px; }
+}
 .soloCarta { margin: 12px 0 0; font-size: 14px; color: var(--u-text-3); text-align: center; }
 /* Zona táctil de 44 px (auditoría 28-nov, UI-14): era la única de 18 px. */
 .soloCarta a { color: var(--brand-accent-ink); font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; }
