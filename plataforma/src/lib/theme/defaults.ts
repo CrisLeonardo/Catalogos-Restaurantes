@@ -257,6 +257,15 @@ export interface ThemeConfig {
       28-nov, P0-02). Apagado por omisión: el pedido cuenta en cuanto el
       servidor lo recibe; WhatsApp solo se abre si el cliente lo toca. */
   pedidoPorWhatsapp?: boolean;
+  /** Paso de limpieza (auditoría 28-nov, MES-03): con él, la mesa pagada
+      queda «por limpiar» y alguien confirma antes de liberarla. Ausente =
+      encendido (como siempre); los restaurantes nuevos nacen con él apagado:
+      la mesa pagada y entregada se libera de un toque. */
+  pasoLimpieza?: boolean;
+  /** Tramos de costo de envío en el modo «Por distancia» (auditoría 28-nov,
+      ENTREGA-01; lib/envio-por-distancia.ts). Vacío o ausente = la tarifa
+      única de siempre (`deliveryFee`). */
+  deliveryFeeTiers?: { hastaKm: number; costo: number }[] | null;
   /** Minutos que suele tardar un pedido para llevar / a domicilio (auditoría
       28-nov, CHK-06). 0 o vacío = no se dice: el tiempo fijo de siempre se
       quitó el 2026-11-09 porque nadie lo había decidido; ahora lo pone el
@@ -498,6 +507,10 @@ export const DEFAULT_CONFIG: ThemeConfig = {
   portadaCompleta: false,
   pedidoDeMesa: false,
   pedidoPorWhatsapp: false,
+  // Encendido: así trabajaban todos hasta el 29-nov (MES-03). Los nuevos
+  // nacen con `false` guardado (createAnotherRestaurant).
+  pasoLimpieza: true,
+  deliveryFeeTiers: null,
   etaRecogerMin: 0,
   etaDomicilioMin: 0,
 

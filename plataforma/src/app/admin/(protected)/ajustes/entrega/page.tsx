@@ -56,17 +56,22 @@ export default async function AdminEntregaPage() {
   /* Sin reparto confirmado (migración 207) la carta no ofrece domicilio:
      las tres reglas, a la vista, antes de empezar (auditoría 26-nov). */
   let reglas: ReglaReparto[] | null = null;
+  const { data: themeRow } = await createServiceClient()
+    .from('restaurant_themes').select('*').eq('restaurant_id', restaurantId).maybeSingle();
+  const config = resolveTheme((themeRow as ThemeRow) ?? null).config;
+  /* El costo según la distancia (ENTREGA-01) se edita en «Por distancia». */
+  const tramos = config.deliveryFeeTiers?.length ? config.deliveryFeeTiers : null;
+  const tarifaUnica = Math.max(0, Number(config.deliveryFee) || 0);
   if (r.reparto_confirmado_en === null) {
-    const { data: themeRow } = await createServiceClient()
-      .from('restaurant_themes').select('*').eq('restaurant_id', restaurantId).maybeSingle();
-    const config = resolveTheme((themeRow as ThemeRow) ?? null).config;
     if (config.orderTypes.includes('delivery')) {
       const cobertura = estadoEntrega(zones.length, r.delivery_radius_km, r.location_lat != null && r.location_lng != null);
       const horario = estadoHorario(r.hours ?? null, r.hour_exceptions ?? null, r.timezone || 'America/Guatemala', new Date());
       const tarifas = zones.map((z) => Number(z.tarifa) || 0);
       const plana = Math.max(0, Number(config.deliveryFee) || 0);
+      const costosTramo = modo === 'distancia' && tramos ? tramos.map((t) => t.costo) : [];
       const tarifa = tarifas.length
         ? (Math.min(...tarifas) === Math.max(...tarifas) ? `${fmtMoney(tarifas[0])} por envío` : `${fmtMoney(Math.min(...tarifas))} a ${fmtMoney(Math.max(...tarifas))} según la zona`)
+        : costosTramo.length ? `${fmtMoney(Math.min(...costosTramo))} a ${fmtMoney(Math.max(...costosTramo))} según la distancia`
         : plana > 0 ? `${fmtMoney(plana)} por envío` : 'Envío gratis';
       reglas = [
         { etiqueta: 'Hasta dónde', valor: cobertura.texto,
@@ -86,6 +91,7 @@ export default async function AdminEntregaPage() {
         restaurant={r}
         modo={modo}
         zonas={zones.map((z) => ({ nombre: z.nombre, tarifa: z.tarifa }))}
+        envio={{ tarifaUnica, tramos }}
       />
     </div>
   );
