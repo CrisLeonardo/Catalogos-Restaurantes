@@ -177,6 +177,9 @@ export interface ServicioPanelProps {
   puedeTomarPedidos?: boolean;
   /** Cobra cuentas (`caja.cobrar`). El dueño se lo puede quitar a un mesero. */
   puedeCobrarCuentas?: boolean;
+  /** Ajustes › Salón (MES-03): sin paso de limpieza, la mesa pagada y
+      entregada se libera de un toque. */
+  pasoLimpieza?: boolean;
 }
 
 export default function ServicioPanel({
@@ -185,7 +188,7 @@ export default function ServicioPanel({
   occupancy, calls, seatings, reservas, tableCount,
   pickupEnabled, tipEnabled, tipEnabledPickup, currency, floorPlan, hubUrl, hubToken,
   puedeAgotar = false, puedeGestionarCuenta = false,
-  puedeTomarPedidos = true, puedeCobrarCuentas = true,
+  puedeTomarPedidos = true, puedeCobrarCuentas = true, pasoLimpieza = true,
 }: ServicioPanelProps) {
   const servicio = useServiceMode();
   const now = useReloj();
@@ -992,6 +995,25 @@ export default function ServicioPanel({
     });
   }, [restaurantId, sel, cargarMesa]);
 
+  /* «Servir los N» (MES-03): las mismas reglas que servir uno, de una vez,
+     con un solo «Deshacer». */
+  const servirVarias = useCallback((ls: LineaServicio[]) => {
+    const ids = ls.filter((l) => l.orderId).map((l) => l.id);
+    if (ids.length === 0) return;
+    startWork(async () => {
+      const res = await servirLineas(restaurantId, ids);
+      if (res.error) { setAviso({ text: res.error, bad: true }); return; }
+      setAviso({
+        text: `${ids.length} platillos en la mesa`,
+        undo: () => {
+          void deshacerServirLineas(restaurantId, res.ids ?? [], res.pedidosServidos ?? [])
+            .then(() => { if (sel.kind === 'mesa') void cargarMesa(sel.n); });
+        },
+      });
+      if (sel.kind === 'mesa') void cargarMesa(sel.n);
+    });
+  }, [restaurantId, sel, cargarMesa]);
+
   const deshacerServir = useCallback((l: LineaServicio) => {
     startWork(async () => {
       const res = await deshacerServirLineas(restaurantId, [l.id], l.orderId ? [l.orderId] : []);
@@ -1173,6 +1195,34 @@ export default function ServicioPanel({
         sin_cobro: 'por limpiar · salida sin cobrar registrada',
       };
       setAviso({ text: `Mesa ${n} ${estado[accion]}` });
+    });
+  };
+
+  /* Sin paso de limpieza (MES-03): «Liberar mesa» hace las dos transiciones
+     de siempre seguidas —por limpiar y liberada—, con la misma bitácora.
+     Si la segunda falla, la mesa queda «por limpiar» y el pie lo dice. */
+  const liberarSinLimpieza = () => {
+    if (sel.kind !== 'mesa' || !contextoCobro || trabajando || cobrando || envioPendiente) return;
+    const { n } = sel;
+    const turno = seatings[n]?.id ?? null;
+    const cuenta = contextoCobro.cuenta;
+    startWork(async () => {
+      const falla = { error: 'No se pudo liberar la mesa. Actualiza la mesa antes de volver a intentarlo.' };
+      const uno = await transicionDeMesa(restaurantId, n, turno, cuenta, 'limpiar').catch(() => falla);
+      if (uno.error) { setAviso({ text: uno.error, bad: true }); return; }
+      const dos = await transicionDeMesa(restaurantId, n, 'turno' in uno ? uno.turno ?? null : turno, cuenta, 'liberar').catch(() => falla);
+      if (dos.error) {
+        setAviso({ text: `Mesa ${n} quedó por limpiar: ${dos.error}`, bad: true });
+        if (selRef.current.kind === 'mesa' && selRef.current.n === n) void cargarMesa(n);
+        return;
+      }
+      setCarts((prev) => ({ ...prev, [`mesa-${n}`]: [] }));
+      if (selRef.current.kind === 'mesa' && selRef.current.n === n) {
+        setHoja(null);
+        setSel({ kind: 'none' });
+        setPantalla('sala');
+      }
+      setAviso({ text: `Mesa ${n} libre` });
     });
   };
 
@@ -1467,6 +1517,7 @@ export default function ServicioPanel({
       setHoja({ k: 'mods', product: p, qty: l.cantidad, line: l.carrito });
     },
     onServir: servir,
+    onServirVarias: servirVarias,
     onLinea: (l: LineaServicio) => setHoja({ k: 'linea', linea: l }),
     aprendiz,
     ocupado: trabajando,
@@ -1494,10 +1545,13 @@ export default function ServicioPanel({
           {mesaSel.sinEnviar > 0 ? `Descartar ${mesaSel.sinEnviar} sin enviar y liberar` : 'Confirmar limpieza y liberar'}
         </button>
       )}
-      {puedeLimpiar && (
+      {puedeLimpiar && (pasoLimpieza ? (
         <button type="button" className="sv-cta" disabled={trabajando || cobrando}
           onClick={() => cambiarEstadoMesa('limpiar')}>Pasar a limpieza</button>
-      )}
+      ) : (
+        <button type="button" className="sv-cta" data-tone="ok" disabled={trabajando || cobrando}
+          onClick={liberarSinLimpieza}>Liberar mesa</button>
+      ))}
       {contextoCobro?.saldada && sinEntrega && <div className="sv-foot-note">Pagada · quedan pedidos por entregar.</div>}
       {!enLimpieza && resumen.nNuevas > 0 && (
         <button type="button" className="sv-cta" onClick={enviar}>

@@ -41,6 +41,8 @@ export interface ComandaProps {
   onEditar: (l: LineaServicio) => void;
   /** «Servido» de una línea ya en cocina. */
   onServir: (l: LineaServicio) => void;
+  /** «Servir los N»: varias de una vez (auditoría 28-nov, MES-03). */
+  onServirVarias?: (lineas: LineaServicio[]) => void;
   /** El cuerpo de una línea ya enviada: anular, deshacer servido. */
   onLinea: (l: LineaServicio) => void;
   aprendiz: boolean;
@@ -56,9 +58,16 @@ export interface ComandaProps {
 
 export default function Comanda({
   resumen, money, pendientes, onAceptarQr, onRechazarQr, atencion, onAtender,
-  onStep, onEditar, onServir, onLinea, aprendiz, ocupado, onOtraRonda, unidadesRonda = 0, alergia = null,
+  onStep, onEditar, onServir, onServirVarias, onLinea, aprendiz, ocupado, onOtraRonda, unidadesRonda = 0, alergia = null,
 }: ComandaProps) {
   const { nuevas, cocina, servidas, nNuevas, nCocina, nServidas } = resumen;
+  /* «Servir los N» (MES-03, maqueta del 29-nov): con dos o más por servir,
+     un toque en vez de uno por platillo. Si la cocina marca «listo», solo
+     esos; si nada pasa por «listo» (cocina sin pantalla), todos los que
+     faltan, como permite ya el «Servido» de cada uno. */
+  const servibles = cocina.filter((l) => !l.enviando && l.orderId);
+  const listas = servibles.filter((l) => l.estadoPedido === 'READY');
+  const porServir = listas.length > 0 ? listas : servibles;
   const vacia = nuevas.length + cocina.length + servidas.length === 0 && !pendientes;
 
   return (
@@ -210,6 +219,12 @@ export default function Comanda({
               )}
             </div>
           ))}
+          {onServirVarias && porServir.length >= 2 && (
+            <button type="button" className="sv-cta" data-tone="quiet" disabled={ocupado}
+              onClick={() => onServirVarias(porServir)}>
+              {listas.length > 0 ? `Servir los ${porServir.length} listos` : `Servir los ${porServir.length}`}
+            </button>
+          )}
         </div>
       )}
 
