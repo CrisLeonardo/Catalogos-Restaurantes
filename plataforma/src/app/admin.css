@@ -334,7 +334,9 @@
 /* Bloqueada por plan: se ve, se lee y se puede tocar (lleva a la suscripción).
    Atenuada, no escondida — el candado aquí informa; en la barra lateral solo
    estorbaba. */
-.admin-tab[data-locked="1"] { opacity: 0.62; }
+/* Con la tinta terciaria, no con opacidad: al 62 % el texto quedaba bajo
+   4.5:1 (axe, auditoría QA/UX 28-nov, A11Y-01). */
+.admin-tab[data-locked="1"] { color: var(--u-text-3); }
 
 /* Variante para una fila de pestañas DENTRO del contenido (el editor de
    Personalizar). Mismo control segmentado, tres diferencias: ocupa el ancho,
