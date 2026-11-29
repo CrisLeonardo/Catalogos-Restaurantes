@@ -4,6 +4,15 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
+## v0.42.0 · 2026-11-29 · Error humano: revisar antes de enviar, servir todo y deshacer a tiempo
+Sin migraciones. Registro: [AUDITORIA_ERROR_HUMANO_2026-11-29](docs/auditorias/AUDITORIA_ERROR_HUMANO_2026-11-29.md). Maqueta aprobada: [MAQUETA_ERROR_HUMANO_2026-11-29](docs/diseno/MAQUETA_ERROR_HUMANO_2026-11-29.html).
+- **Tomar pedidos.** «Revisar pedido · N» abre un resumen con la mesa en grande, la alergia y cada plato; desde ahí se envía a cocina (también `Ctrl ⏎` dos veces y en el turno de práctica). «Servir todo» con deshacer. Papelera en cantidad 1. Liberar con platos sin enviar pide confirmación.
+- **Avisos de Servicio.** Arriba en el teléfono, se quitan con toque, × o deslizando, 2 s (4 s con deshacer) y los errores se quedan. Ya no se reinician con cada repintado. Agregar un plato o servir uno suelto no avisa.
+- **Cobro.** El botón dice el método: «Cobrar Q136.00 con tarjeta».
+- **Pedidos en vivo.** Avanzar un pedido espera 4 s con «Deshacer» antes de enviarse.
+- **Catálogo y Hoy.** Aviso antes de guardar un precio que cambia 3 veces o más o queda en Q0.00. Hoy avisa cuando la carta tiene los pedidos en pausa.
+- **Comensal.** El mismo carrito en menos de 3 minutos pregunta «Ya pediste esto». El mapa de entrega no revienta al cambiar de tipo antes de cargar.
+
 ## v0.41.0 · 2026-11-29 · Auditoría QA/UX del 28 de noviembre: los P0 y la mayoría de los P1
 PR #201 · sin migraciones. Registro: [AUDITORIA_QA_UX_2026-11-28](docs/auditorias/AUDITORIA_QA_UX_2026-11-28.md).
 - **Los 8 P0:** la zona de entrega solo se guarda con «Guardar»; el pedido ya no abre WhatsApp; recuperar contraseña también por Supabase Auth; la llamada del QR se ve en Mesas y el cliente sabe cuándo la atienden; el cambio de plan dice cuánto, cuándo y cómo se paga (y Mi cuenta › Pagos); contacto, impresión y configuración asistida desde una sola fuente.
