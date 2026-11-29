@@ -105,4 +105,6 @@ Maqueta aprobada por el dueño el 2026-11-29 con las tres recomendaciones: el re
 | EH-06 | Hecho (papelera en cantidad 1, en comanda y resumen). |
 | EH-05 | Hecho. Liberar con platos sin enviar pide confirmación con la lista (`useConfirm`). No se pudo reproducir en local una mesa en limpieza con platos sin enviar; comprobado por tipos y lectura. |
 | EH-07 | Hecho. «Cobrar Q136.00 en efectivo / con tarjeta / por transferencia / en pago mixto» en Tomar pedidos y en el cobro de Pedidos en vivo. Comprobado en 375 px. |
-| EH-09 – EH-13 | Pendiente. |
+| EH-09 | Aplazado: el servidor solo deja AVANZAR un pedido (`leogin_operar_pedido`, mig. 176) y entregar mueve puntos, inventario y factura. Deshacer necesita una migración que revierta esos efectos; queda para otra entrega. |
+| EH-10 | Hecho. Ficha del platillo: aviso junto al precio si cambia 3 veces o más, o si queda en Q0.00; «Sí, guardar» o «Corregir». Comprobado en 375 px con Q68 → Q680 (no se guardó). |
+| EH-11 – EH-13 | Pendiente. |
