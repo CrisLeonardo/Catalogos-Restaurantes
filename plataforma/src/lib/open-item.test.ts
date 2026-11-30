@@ -100,13 +100,16 @@ describe('las reglas que NO cambian por tener su propio esquema', () => {
     expect(r.success).toBe(false);
   });
 
-  it('lo que no es en mesa sigue necesitando teléfono', () => {
+  /* Cambió el 30 de noviembre: el «para llevar» del mostrador no lleva
+     teléfono (el cliente está enfrente y Tomar pedidos no lo pide). Con la
+     regla del público, ninguno se podía enviar. Ver schemas-mostrador.test. */
+  it('para llevar del mostrador no necesita teléfono', () => {
     const r = waiterOrderSchema.safeParse({
       restaurantId: MESA.restaurantId,
       items: [PLATO],
       openItems: [],
       customer: { name: 'Ana', phone: '', type: 'PICKUP' as const },
     });
-    expect(r.success).toBe(false);
+    expect(r.success).toBe(true);
   });
 });
