@@ -42,7 +42,7 @@ confirmarlo antes de citarlo a un cliente.
 
 | Propuesta | Decisión |
 |---|---|
-| IA «Pregúntale a tu restaurante» y carta desde una foto | **Sí, pero con el costo bajo control.** El cálculo está en la sección 6.1. |
+| IA «Pregúntale a tu restaurante» y carta desde una foto | **Pronto: después de los primeros clientes de pago** (decisión del 30 de noviembre). El cálculo de costos está en la sección 6.1, y la prueba de 20 preguntas quedó diseñada pero sin correr. No se anuncia en la web mientras no exista. |
 | Pago en línea | **No por ahora.** |
 | Lealtad en Apple y Google Wallet | **En pausa.** Ya tenemos lealtad propia; Wallet sería otra forma de entregar la misma tarjeta, no un sistema nuevo. Se revisa si los clientes la piden. |
 | Todo lo demás de P0 y P1 | **Aprobado.** |
@@ -353,7 +353,9 @@ nada mantener y después la IA, con su tope.
    existe, y no cuesta nada.
 
 Fuera de P0 por decisión del dueño: pago en línea (no por ahora) y lealtad en
-Wallet (en pausa, porque ya hay lealtad propia).
+Wallet (en pausa, porque ya hay lealtad propia). Los puntos 3 y 4 (IA) quedan
+como «Pronto», para después de los primeros clientes de pago (30 de noviembre).
+Mientras tanto, el P0 se reduce al corte ciego y a la demo guiada.
 
 ### 6.1 Cuánto cuesta la IA
 
