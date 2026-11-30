@@ -59,6 +59,8 @@ Proveedores y FEL no se ofrecen a nadie todavía, sueltos ni en Pro — se react
 
 ### Dónde quedaba Leogin en el mercado guatemalteco
 
+> **Superada.** Los precios de la competencia verificados el 30 de noviembre de 2026 están en la [sección 8 del análisis de Colega POS](ANALISIS_COMPETENCIA_COLEGAPOS_2026-11-29.md#8-precios-de-la-competencia-en-guatemala-30-de-noviembre-de-2026). Sabor Suite bajó a Q155 y Q355, y OlaClick ya no enseña plan gratis.
+
 Referencia verificada el 2026-08-17, para responder en la puerta sin dudar:
 
 | Competidor | Mensual | Alta | FEL |

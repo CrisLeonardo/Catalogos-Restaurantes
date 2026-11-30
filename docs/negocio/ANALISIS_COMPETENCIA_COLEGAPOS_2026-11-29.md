@@ -428,8 +428,9 @@ número real.
     adelante, anfitriones.
 12. **Centro de ayuda y «Novedades» públicos** en distleogin.com. Ya escribimos un
     CHANGELOG muy bueno, pero nadie de afuera lo ve.
-13. **Comparador honesto** en `/planes` contra PosFile, Vendty, Sabor Suite, Fudo y
-    OlaClick, con fuente y fecha como lo hacen ellos.
+13. ~~**Comparador honesto** en `/planes`~~ **Descartado por el dueño (30 de
+    noviembre):** no se compara con otros sistemas en la web. Los precios que se
+    verificaron para hacerlo quedan en la sección 8, para uso interno de venta.
 
 ### P2. Cuando haya grupos y franquicias pagando
 
@@ -456,6 +457,33 @@ número real.
 - **Cuántos restaurantes pagan de verdad:** testimonios con nombre, logos o reseñas.
 - **Su precio:** si bajan de MXN 499 o lanzan un plan gratis, nuestra ventaja de
   entrada se achica.
+
+## 8. Precios de la competencia en Guatemala (30 de noviembre de 2026)
+
+Uso interno, para cotizar y responder objeciones. No se publican en la web. Son
+precios públicos de cada sitio; los dólares se pasan a Q7.75. Reemplaza la tabla
+del 17 de agosto de `PRECIOS_VIGENTES.md`.
+
+| Sistema | Planes | Implementación | Fuente |
+|---|---|---|---|
+| PosFile | Básico Q200 (1 administrador, 1 empleado) · Avanzado Q300 (3 empleados) · Plus Q475 (6 empleados). FEL: Q0.28 por factura, o Q45 al mes solo FEL | Q700 · Q1,200 · Q2,150 | [posfile.com/precios-posfile](https://posfile.com/precios-posfile/) |
+| Vendty | Emprendedor Q315 al mes (5 usuarios, 20 mesas) · Profesional Q173 y Empresarial Q254 al mes **pagando el año** (tienda virtual, domicilios, caja sin internet). FEL con Digifact | No la publica | [vendty.com/gt](https://www.vendty.com/gt) |
+| Sabor Suite | Sucursal Básica Q155 (1 empleado, 1 administrador, **sin pantalla de cocina**) · Sucursal Avanzada Q355 (usuarios ilimitados) | No la publica | [saborsuite.com](https://saborsuite.com/) |
+| Fudo | Avanzado USD 35 · Pro USD 45. Aparte: mesas USD 5, pantalla de cocina USD 10, tienda en línea USD 30, apps de delivery USD 15, recepcionista con IA USD 40 | Sin costo | [fu.do/es/precios](https://fu.do/es/precios/) |
+| OlaClick | Advanced USD 9.90 (75 pedidos al mes) · Premium USD 25 (400) · Elite USD 59 · Impulso USD 160, **todos pagando el año**. Ya no enseña plan gratis en su tabla | Sin costo de adhesión | [pricing.olaclick.app](https://pricing.olaclick.app/es) |
+| Loyverse | Punto de venta, pantalla de cocina y pantalla de cliente gratis; personal USD 5 por empleado y otros complementos aparte. Sin carta ni pedidos en línea | — | [loyverse.com/es/pricing](https://loyverse.com/es/pricing) |
+
+**Primer año por caso** (12 meses más implementación):
+
+| Caso | Leogin | Los demás |
+|---|---|---|
+| Para llevar o a domicilio | En línea Q900 | Vendty Q2,076 (pagando el año) · OlaClick Q2,325 · Fudo Q6,045 |
+| Mostrador | Estándar Q1,788 | OlaClick Q2,325 · PosFile Q3,100 · Vendty Q3,780 · Fudo Q4,185 · Sabor Suite Q4,260 |
+| Mesas con mesero | Premium Q3,588 | **Vendty Q2,076 pagando el año** (Q3,780 mes a mes) · Sabor Suite Q4,260 · Fudo Q4,650 · PosFile Q4,800 · OlaClick Q5,487 |
+
+**A tomar en cuenta:**
+- **Sabor Suite es el rival local más parecido.** Opera en 6 países de Centroamérica y dice tener más de 300 locales. Anuncia arqueo ciego, modo sin internet, 39 permisos por empleado y una app para el dueño. Su Básica no trae pantalla de cocina.
+- **Vendty** es más barato en mesas solo si se paga el año por adelantado. Leogin no tiene pago anual; esa decisión sigue pendiente.
 
 Fuentes: colegapos.com (portada, /precios, /soluciones y sus 6 páginas,
 /colega-ia, /demo-en-vivo, /soporte, /soporte/versiones, /anfitriones,
