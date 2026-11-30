@@ -4,6 +4,13 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
+## v0.46.0 · 2026-11-30 · Pedidos guardados en el mostrador y pedidos programados
+**Migración 209** (`supabase/migrations/209_pedidos_programados.sql`, solo agrega columnas e índice: se aplica antes o después del despliegue; sin ella la función queda oculta). Maqueta aprobada: [MAQUETA_PEDIDOS_GUARDADOS_Y_PROGRAMADOS_2026-11-30](docs/diseno/MAQUETA_PEDIDOS_GUARDADOS_Y_PROGRAMADOS_2026-11-30.html).
+- **Mostrador.** Cada «Para llevar» es un pedido aparte con nombre. «Guardar y atender a otro» deja el de la persona que duda en «Sin enviar», sobrevive a una recarga y se retoma con un toque. «¿Cuándo pasa?» (Ahora, En 30 min, En 1 hora, Otra hora) programa el pedido: el botón dice «Programar para las 15:00».
+- **Pedidos programados del comensal.** Apagado por defecto (Ajustes › Pedidos). Encendido, el checkout ofrece «Lo antes posible» o «Programar» hasta 7 días, solo en horas abiertas y con el tiempo de preparación de anticipo (mínimo 20 min). Con el local cerrado, la carta dice «Puedes dejar tu pedido programado desde ya».
+- **En el local.** Pedidos muestra el grupo «Programados» con «Aceptar»; Cocina no los ve y no se imprimen hasta su hora. Pasan solos a cocina antes de la hora pedida, desde el panel abierto o el agente de impresión, sin imprimir dos veces. El seguimiento dice «Programado para … » y si ya lo aceptaron.
+- Incluye el arreglo de v0.42.1 (#213), sin el cual el mostrador no podía enviar pedidos para llevar.
+
 ## v0.42.1 · 2026-11-30 · Arreglo: el mostrador vuelve a enviar pedidos para llevar
 Sin migraciones. En Tomar pedidos, «Para llevar» fallaba al enviar con «El teléfono es requerido». El esquema del mesero tenía la misma regla de teléfono que el checkout público, pero el mostrador no pide teléfono porque el cliente está enfrente. Ahora el pedido del mostrador se envía sin teléfono, como ya suponía el servidor (guarda «00000000»). Si alguien escribe un teléfono, se sigue validando su formato. El checkout público sigue pidiéndolo. Se encontró al construir los pedidos guardados.
 
