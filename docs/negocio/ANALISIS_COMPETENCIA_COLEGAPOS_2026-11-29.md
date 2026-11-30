@@ -171,7 +171,7 @@ se comprobó en el código de `main`.
 | Cobro con métodos combinados (efectivo, tarjeta y transferencia) | ✅ | ✅ | Leogin ya separa entregar de cobrar (v0.40). |
 | Terminal integrada (Mercado Pago Point) | ✅ | ❌ | En Guatemala el equivalente sería BAC, NeoNet o Recurrente. |
 | Corte de caja | ✅ | ✅ | |
-| **Corte ciego** (el cajero cuenta sin ver lo esperado) | ✅ | ❌ | Barato de hacer y muy fuerte contra robos hormiga. |
+| **Corte ciego** (el cajero cuenta sin ver lo esperado) | ✅ | ✅ **«Arqueo ciego»** (migración 177) | Lo activa el dueño en Personal; quien no tiene «Ver cuánto debería haber» cuenta a ciegas. En Leogin el servidor ni siquiera manda lo esperado al aparato. *Corregido el 30 de noviembre: la primera versión de este análisis lo daba por faltante.* |
 | Vincular la caja con un QR, sin contraseña | ✅ | 🟡 | Leogin tiene un aparato de confianza y entrada con PIN. |
 | PIN por persona | ✅ | ✅ | |
 | Propinas por persona con reporte | ✅ | ✅ | Leogin reparte propinas. |
@@ -213,7 +213,7 @@ se comprobó en el código de `main`.
 | Uber Eats, Rappi y DiDi en la comandera | 🟡 «Pronto» | 🟡 construido y apagado (`CANALES_HABILITADO = false`) |
 | **Pedidos programados** (día y hora, con el local cerrado) | ✅ | ❌ |
 | Anticipo en pedidos para recoger | ✅ | ❌ |
-| «Volver a pedir» | ✅ | 🟡 |
+| «Volver a pedir» | ✅ | ✅ «Lo de siempre» en la carta, y «Mis pedidos» |
 | Seguimiento del pedido y aviso por WhatsApp | ✅ | ✅ |
 | Ninguna orden se cancela sola | ✅ | ✅ |
 | Una tienda para toda la marca que asigna la sucursal más cercana | ✅ | ❌ |
@@ -266,7 +266,7 @@ se comprobó en el código de `main`.
 
 | Función | Colega | Leogin |
 |---|---|---|
-| **Lealtad en Apple y Google Wallet** (sellos, puntos o monedero) | ✅ | ❌ Leogin tiene puntos con sesión de Google, sin Wallet |
+| **Lealtad en Apple y Google Wallet** (sellos, puntos o monedero) | ✅ | 🟡 Leogin tiene puntos con sesión de Google y su propia billetera del comensal (`/billetera`), sin Apple ni Google Wallet |
 | Avisos por wallet (cumpleaños, «te extrañamos») | ✅ | ❌ |
 | Importar el programa de lealtad anterior | ✅ | ❌ |
 | Base de clientes por WhatsApp | ✅ | ✅ |
@@ -316,7 +316,7 @@ se comprobó en el código de `main`.
 | **Distribuidores:** MXN 5,999 al mes, MXN 59 de regalía por sucursal, y el resto se reparte solo con Stripe Connect. El distribuidor tiene panel propio, cobra sus servicios y tiene su propia red de anfitriones | ✅ | ❌ |
 | Agenda una demo | ✅ en cada página | 🟡 «Hablar con ventas» por WhatsApp |
 | Comparador contra competidores | ✅ | ❌ (hay una tabla interna en `PRECIOS_VIGENTES.md`) |
-| Centro de ayuda público y changelog | ✅ | ❌ (está en el repo, no en la web) |
+| Centro de ayuda público y changelog | ✅ | 🟡 ayuda dentro del panel (`/admin/ayuda`, por intención) y CHANGELOG en el repo; nada público |
 | Pauta en Meta | ✅ | Por confirmar |
 
 **Lectura:** la mayor amenaza no es una función. Es **su máquina de distribución**.
@@ -336,7 +336,7 @@ comprobación en pantalla, en teléfono y en PC.
 Orden ajustado con las decisiones del 29 de noviembre: primero lo que no cuesta
 nada mantener y después la IA, con su tope.
 
-1. **Corte ciego** como opción de la caja. Es poco código y vende antifraude.
+1. ~~**Corte ciego**~~ **Ya existe** como «Arqueo ciego» (migración 177). Lo que falta es mostrarlo en la demo y en la web.
 2. **Demo guiada con flecha, «Reproducir solo» y «Hazlo por mí»** sobre la demo por
    caso que ya existe, más el recurso **«Así se entera todo el equipo»** en la web.
 3. **Carta desde una foto con IA.** Ya existe el lector de PDF y Excel. Falta la
@@ -355,7 +355,7 @@ nada mantener y después la IA, con su tope.
 Fuera de P0 por decisión del dueño: pago en línea (no por ahora) y lealtad en
 Wallet (en pausa, porque ya hay lealtad propia). Los puntos 3 y 4 (IA) quedan
 como «Pronto», para después de los primeros clientes de pago (30 de noviembre).
-Mientras tanto, el P0 se reduce al corte ciego y a la demo guiada.
+Mientras tanto, el P0 se reduce a la demo guiada, porque el corte ciego ya existía.
 
 ### 6.1 Cuánto cuesta la IA
 
