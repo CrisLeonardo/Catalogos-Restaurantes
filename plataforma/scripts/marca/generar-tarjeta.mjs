@@ -5,6 +5,9 @@
      · tarjeta-leogin.html            fuente de la tarjeta; ábrela para verla
      · tarjeta-leogin.pdf             para imprenta: 96 × 56 mm (3 mm de sangrado por lado)
      · tarjeta-leogin-con-marcas.pdf  106 × 66 mm: lo mismo con marcas de corte
+     · tarjeta-leogin-para-recortar.pdf  96 × 56 mm con un marco fino alrededor
+                                      de cada tarjeta, solo como guía para
+                                      recortarla a mano (no es para la imprenta)
 
    Cuatro páginas por PDF, en este orden: crema frente, crema reverso,
    tinta frente, tinta reverso. Maqueta aprobada:
@@ -96,7 +99,14 @@ const reverso = (v) => `<div class="t ${v}">
    Sangrado: el color llena 96 × 56 mm; el corte final (90 × 50) queda 3 mm
    adentro. Con marcas, la hoja crece 5 mm por lado para ponerlas afuera. */
 const ESCALA = (90 * 96) / 25.4 / 360; // 90 mm expresados en px de CSS, entre los 360 px del dibujo
-const hoja = (v, cara, conMarcas, vista = false) => {
+/* Marco para recortar a mano: un filete de 0,2 mm que rodea el corte final
+   (90 × 50 mm), por fuera de él. Si se corta por el borde interior del filete,
+   en la tarjeta no queda nada de la línea. Solo es una guía: no va en el PDF
+   de imprenta. El color contrasta con el papel de cada versión. */
+const marcoDeCorte = (v) =>
+  `<svg class="marcas" viewBox="0 0 96 56" width="96mm" height="56mm" aria-hidden="true" fill="none" stroke="${v === 'crema' ? '#6F6E73' : '#B9B6B0'}" stroke-width=".2"><rect x="2.9" y="2.9" width="90.2" height="50.2"/></svg>`;
+
+const hoja = (v, cara, conMarcas, vista = false, recorte = false) => {
   const S = conMarcas ? 5 : 0;
   const W = 96 + 2 * S;
   const H = 56 + 2 * S;
@@ -115,7 +125,7 @@ const hoja = (v, cara, conMarcas, vista = false) => {
   return `<section class="hoja" style="width:${W}mm;height:${H}mm;overflow:${conMarcas ? 'hidden' : 'visible'}" aria-label="${v}, ${cara}">
     <div class="sangre" style="left:${S}mm;top:${S}mm;background:${PAPELES[v].fondo};box-shadow:${relleno}"></div>
     <div class="corte" style="left:${x0}mm;top:${y0}mm">${cara === 'frente' ? frente(v) : reverso(v)}</div>
-    ${marcas}
+    ${marcas}${recorte ? marcoDeCorte(v) : ''}
   </section>`;
 };
 
@@ -151,9 +161,9 @@ body{font-family:Geist,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 
 const FUENTES = '<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">';
 
-function documento(conMarcas, { vista }) {
+function documento(conMarcas, { vista, recorte = false }) {
   const S = conMarcas ? 5 : 0;
-  const hojas = ['crema', 'tinta'].flatMap((v) => ['frente', 'reverso'].map((c) => hoja(v, c, conMarcas, vista))).join('\n');
+  const hojas = ['crema', 'tinta'].flatMap((v) => ['frente', 'reverso'].map((c) => hoja(v, c, conMarcas, vista, recorte))).join('\n');
   /* En pantalla (vista) las hojas se ven sobre gris, una bajo otra; al imprimir
      cada una ocupa su página sin margen. */
   const pantalla = vista
@@ -185,9 +195,14 @@ fs.writeFileSync(path.join(SALIDA, 'tarjeta-leogin.html'), fuente);
 
 const navegador = await chromium.launch({ channel: 'chrome' });
 try {
-  for (const [conMarcas, archivo] of [[false, 'tarjeta-leogin.pdf'], [true, 'tarjeta-leogin-con-marcas.pdf']]) {
+  const PDFS = [
+    { conMarcas: false, recorte: false, archivo: 'tarjeta-leogin.pdf' },
+    { conMarcas: true, recorte: false, archivo: 'tarjeta-leogin-con-marcas.pdf' },
+    { conMarcas: false, recorte: true, archivo: 'tarjeta-leogin-para-recortar.pdf' },
+  ];
+  for (const { conMarcas, recorte, archivo } of PDFS) {
     const pagina = await navegador.newPage();
-    await pagina.setContent(documento(conMarcas, { vista: false }), { waitUntil: 'networkidle' });
+    await pagina.setContent(documento(conMarcas, { vista: false, recorte }), { waitUntil: 'networkidle' });
     await pagina.evaluate(async () => {
       await Promise.all([400, 500, 600, 700].map((w) => document.fonts.load(`${w} 14px Geist`)));
       await document.fonts.ready;
