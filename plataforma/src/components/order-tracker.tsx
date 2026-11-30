@@ -50,12 +50,15 @@ export default function OrderTracker({
   initialOrder,
   whatsapp,
   encuestasActive = false,
+  googleReviewUrl = null,
 }: {
   token: string;
   restaurantId: string;
   initialOrder: PublicOrder;
   /** La encuesta se pregunta cuando el pedido ya llegó (CHK-07). */
   encuestasActive?: boolean;
+  /** Enlace de reseñas de Google del restaurante (208). */
+  googleReviewUrl?: string | null;
   /** WhatsApp del restaurante, para que un pedido cancelado tenga salida. */
   whatsapp?: string | null;
 }) {
@@ -462,7 +465,7 @@ export default function OrderTracker({
       {/* La encuesta, cuando ya comió (auditoría 28-nov, CHK-07). */}
       {encuestasActive && !order.esPrueba && (order.status === 'DELIVERED' || order.status === 'SERVED') && (
         <div style={{ marginBottom: 18 }}>
-          <RatingBox restaurantId={restaurantId} orderId={order.orderId} customerName={order.customerName} />
+          <RatingBox restaurantId={restaurantId} orderId={order.orderId} customerName={order.customerName} googleReviewUrl={googleReviewUrl} />
         </div>
       )}
 

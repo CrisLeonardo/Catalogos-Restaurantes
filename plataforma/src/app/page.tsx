@@ -375,6 +375,7 @@ export default async function Home({
       restaurantLat={data.restaurant.location_lat}
       restaurantLng={data.restaurant.location_lng}
       deliveryRadiusKm={data.restaurant.delivery_radius_km}
+      googleReviewUrl={data.restaurant.google_review_url ?? null}
       menuLanguages={data.restaurant.menu_languages ?? []}
       archivo={archivo}
     />

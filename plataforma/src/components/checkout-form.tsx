@@ -59,6 +59,8 @@ interface Props {
   hasCoupons?: boolean;
   mostrador?: boolean;
   encuestasActive?: boolean;
+  /** Enlace de reseñas de Google del restaurante (208). */
+  googleReviewUrl?: string | null;
   /** URL LAN del hub local del restaurante (Fase 2 offline), si tiene uno
       vinculado. Se intenta ANTES de encolar el pedido en el dispositivo. */
   hubUrl?: string | null;
@@ -85,6 +87,7 @@ export default function CheckoutForm({
   hasCoupons = false,
   mostrador = false,
   encuestasActive = false,
+  googleReviewUrl = null,
   hubUrl = null,
   hubToken = null,
   sugeridos = [],
@@ -778,6 +781,7 @@ export default function CheckoutForm({
         done={done}
         kiosk={kiosk}
         encuestasActive={encuestasActive}
+        googleReviewUrl={googleReviewUrl}
         restaurantId={restaurantId}
         customerName={name}
         tp={tp}

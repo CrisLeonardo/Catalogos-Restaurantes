@@ -384,7 +384,13 @@ huellas(n, que, ok, cuando) as (values
      to_regprocedure('public.leogin_cobrar_pedido(uuid,uuid,uuid,text,numeric)') is not null
      and exists (select 1 from information_schema.columns where table_schema = 'public'
                  and table_name = 'restaurants' and column_name = 'reparto_confirmado_en'),
-     'antes de desplegar el código del PR #200')
+     'antes de desplegar el código del PR #200'),
+  ('208', 'reseñas en Google desde la encuesta',
+     exists (select 1 from information_schema.columns where table_schema = 'public'
+             and table_name = 'restaurants' and column_name = 'google_review_url')
+     and exists (select 1 from information_schema.columns where table_schema = 'public'
+                 and table_name = 'order_ratings' and column_name = 'abrio_google_at'),
+     'antes o después del despliegue: el código funciona sin ella')
 )
 select n as migracion,
        case when ok is null then '—' when ok then 'sí' else 'NO' end as aplicada,
