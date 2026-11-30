@@ -38,6 +38,15 @@
 Tipo de cambio usado para comparar: Q1 ≈ MXN 2.5. Es aproximado y hay que
 confirmarlo antes de citarlo a un cliente.
 
+## 0.1 Decisiones del dueño (29 de noviembre)
+
+| Propuesta | Decisión |
+|---|---|
+| IA «Pregúntale a tu restaurante» y carta desde una foto | **Sí, pero con el costo bajo control.** El cálculo está en la sección 6.1. |
+| Pago en línea | **No por ahora.** |
+| Lealtad en Apple y Google Wallet | **En pausa.** Ya tenemos lealtad propia; Wallet sería otra forma de entregar la misma tarjeta, no un sistema nuevo. Se revisa si los clientes la piden. |
+| Todo lo demás de P0 y P1 | **Aprobado.** |
+
 ---
 
 ## 1. Quién está detrás
@@ -324,23 +333,84 @@ comprobación en pantalla, en teléfono y en PC.
 
 ### P0. Lo que se nota en una demo de 5 minutos
 
-1. **«Pregúntale a tu restaurante» con IA, solo lectura al principio.** Ventas de
+Orden ajustado con las decisiones del 29 de noviembre: primero lo que no cuesta
+nada mantener y después la IA, con su tope.
+
+1. **Corte ciego** como opción de la caja. Es poco código y vende antifraude.
+2. **Demo guiada con flecha, «Reproducir solo» y «Hazlo por mí»** sobre la demo por
+   caso que ya existe, más el recurso **«Así se entera todo el equipo»** en la web.
+3. **Carta desde una foto con IA.** Ya existe el lector de PDF y Excel. Falta la
+   foto (visión) y la asignación automática de fotos a platillos. Reduce el alta de
+   horas a minutos, que es justo el punto donde se cae un prospecto. Se paga una
+   sola vez por restaurante y cuesta centavos (sección 6.1).
+4. **«Pregúntale a tu restaurante» con IA, solo lectura al principio.** Ventas de
    hoy, el platillo que más deja, la hora pico y qué falta. Con la API de Claude,
    sobre las mismas consultas de Ventas y Finanzas y respetando los permisos del
    rol. Después vendría «preparo el cambio, tú confirmas», con bitácora. *Lo
-   superamos así:* incluida sin tokens visibles en Premium y con respuestas que
-   citan de dónde sale cada número.
-2. **Carta desde una foto con IA.** Ya existe el lector de PDF y Excel. Falta la
-   foto (visión) y la asignación automática de fotos a platillos. Reduce el alta de
-   horas a minutos, que es justo el punto donde se cae un prospecto.
-3. **Pago en línea en Guatemala** con Recurrente o un equivalente. Lleva abierta
-   desde agosto y ellos ya lo tienen.
-4. **Lealtad en Google Wallet y Apple Wallet.** Ya existen los puntos; falta el pase
-   (`.pkpass` y Google Wallet API) y que sume solo al cobrar. En un comedor es la
-   función más visible para el comensal.
-5. **Corte ciego** como opción de la caja. Es poco código y vende antifraude.
-6. **Demo guiada con flecha, «Reproducir solo» y «Hazlo por mí»** sobre la demo por
-   caso que ya existe, más el recurso **«Así se entera todo el equipo»** en la web.
+   superamos así:* incluida en Premium con un tope de preguntas al mes (no de
+   «tokens») y con respuestas que citan de dónde sale cada número.
+   «¿Ya estoy listo para abrir?» no necesita IA: sale de `ajustes-estado`, que ya
+   existe, y no cuesta nada.
+
+Fuera de P0 por decisión del dueño: pago en línea (no por ahora) y lealtad en
+Wallet (en pausa, porque ya hay lealtad propia).
+
+### 6.1 Cuánto cuesta la IA
+
+Precios de la API de Claude por millón de tokens (lista de Anthropic, noviembre de
+2026; confirmar en la página de precios antes de decidir):
+
+| Modelo | Entrada | Salida | Entrada en caché |
+|---|---|---|---|
+| Haiku 5.5 | USD 0.10 | USD 0.50 | — |
+| Sonnet 5.5 | USD 2 | USD 10 | USD 0.10 |
+| Opus 5.5 | USD 4 | USD 20 | USD 0.20 |
+
+El modo Batch cobra la mitad, pero la respuesta tarda: sirve para el resumen
+semanal, no para el chat. Conversión usada: USD 1 ≈ Q7.75.
+
+**Carta desde una foto** (por restaurante, una sola vez). Supuesto: 3 fotos de una
+carta de unos 60 platillos. Son unos 6,000 tokens de entrada (cada foto ronda los
+1,600) y unos 5,000 de salida.
+
+| Modelo | Por carta |
+|---|---|
+| Opus 5.5 | ≈ USD 0.12 ≈ **Q0.95** |
+| Sonnet 5.5 | ≈ USD 0.06 ≈ **Q0.48** |
+| Haiku 5.5 | menos de **Q0.03** |
+
+Aunque el dueño la repita tres veces, cuesta menos de Q3 por restaurante. No
+necesita tope.
+
+**«Pregúntale a tu restaurante»** (por local, al mes). Supuesto por pregunta: dos
+llamadas (consultar datos y responder), unos 4,000 tokens nuevos de entrada, 6,000
+en caché y 1,500 de salida. Con 5 preguntas al día salen unas 150 al mes:
+
+| Modelo | Por pregunta | 150 al mes | Parte de Premium (Q299) |
+|---|---|---|---|
+| Opus 5.5 | ≈ Q0.37 | ≈ **Q55** | 18 % |
+| Sonnet 5.5 | ≈ Q0.18 | ≈ **Q27** | 9 % |
+| Haiku 5.5 | ≈ Q0.01 | ≈ **Q1.40** | menos de 1 % |
+
+El **resumen semanal por correo** cuesta menos de Q1.10 al mes por local, incluso
+con Opus y con el descuento de Batch.
+
+**Cómo se mantiene bajo control:**
+
+- Tope de preguntas al mes por local (por ejemplo, 300), dicho en preguntas y no en
+  tokens. Al llegar al tope, la IA avisa y vuelve el mes siguiente; nada se corta en
+  la operación.
+- El mensaje de sistema y las herramientas van en caché, así que se pagan a una
+  vigésima parte desde la segunda pregunta.
+- Las respuestas de datos salen de consultas propias, no de mandarle a la IA todo el
+  historial.
+- La elección del modelo se hace midiendo: unas 20 preguntas reales de un local de
+  prueba, respondidas por cada modelo. Esa prueba cuesta menos de USD 2.
+- Solo Premium al principio. Así el costo queda acotado por el número de locales de
+  pago.
+
+Son estimaciones con supuestos, no mediciones. La prueba de 20 preguntas da el
+número real.
 
 ### P1. Lo que nos pone por delante en el día a día
 
