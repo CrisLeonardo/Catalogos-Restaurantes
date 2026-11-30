@@ -28,6 +28,7 @@ import Carta from '@/components/admin/servicio/carta';
 import Comanda from '@/components/admin/servicio/comanda';
 import HojaOpciones from '@/components/admin/servicio/hoja-opciones';
 import HojaCobro from '@/components/admin/servicio/hoja-cobro';
+import HojaRevisar from '@/components/admin/servicio/hoja-revisar';
 import { HojaLinea } from '@/components/admin/servicio/hojas';
 import { ChipEstado, Hoja, HojaHead, Toast, type Aviso } from '@/components/admin/servicio/pieces';
 import { lineDetail, money as fmtMoney, newLineId, type CartLine } from '@/components/admin/waiter/cart';
@@ -45,6 +46,7 @@ type Hojas =
   | { k: 'linea'; linea: LineaServicio }
   | { k: 'anular'; linea: LineaServicio }
   | { k: 'cobrar' }
+  | { k: 'revisar' }
   | null;
 
 export interface TurnoPracticaProps {
@@ -78,6 +80,7 @@ export default function TurnoPractica({ restaurantId, products, categories, pues
   const [vista, setVista] = useState<'servicio' | 'cocina' | 'fin'>('servicio');
   const [pantalla, setPantalla] = useState<'sala' | 'carta' | 'ticket'>('sala');
   const [hoja, setHoja] = useState<Hojas>(null);
+  const cerrarHoja = useCallback(() => setHoja(null), []);
   const [aviso, setAviso] = useState<Aviso | null>(null);
   const [q, setQ] = useState('');
   const [cat, setCat] = useState<string | null>(null);
@@ -131,7 +134,7 @@ export default function TurnoPractica({ restaurantId, products, categories, pues
     hayExtras
       ? `Agrega dos platillos, uno con un extra${sugerido ? ` (prueba con ${sugerido.name})` : ''}`
       : 'Agrega dos platillos de tu carta',
-    'Envía el pedido a cocina',
+    'Revisa el pedido y envíalo a cocina',
     'Márcalo listo, como lo hará la cocina',
     'Corrige: toca un platillo de la comanda y anúlalo',
     `Cobra ${money(resumen.porCobrar)} en efectivo`,
@@ -154,7 +157,6 @@ export default function TurnoPractica({ restaurantId, products, categories, pues
         ? prev.map((l) => (l === ya ? { ...l, quantity: l.quantity + linea.quantity } : l))
         : [...prev, linea];
     });
-    setAviso({ text: `${linea.quantity}× ${linea.name} · sin enviar` });
   }, []);
 
   const agregar = useCallback((p: Product, qty: number) => {
@@ -280,8 +282,8 @@ export default function TurnoPractica({ restaurantId, products, categories, pues
   /* En el paso 2 todavía no: con un solo plato enviado, el paso de
      corregir no tendría qué anular sin dejar la mesa vacía. */
   const botonEnviar = resumen.nNuevas > 0 && paso !== 2 && (
-    <button type="button" className={movil ? 'sv-cta sv-m-cta' : 'sv-cta'} onClick={enviar}>
-      Enviar a cocina · {resumen.nNuevas}
+    <button type="button" className={movil ? 'sv-cta sv-m-cta' : 'sv-cta'} onClick={() => setHoja({ k: 'revisar' })}>
+      {`Revisar pedido · ${resumen.nNuevas}${movil ? ` · ${money(resumen.totalNuevo)}` : ''}`}
     </button>
   );
 
@@ -423,14 +425,17 @@ export default function TurnoPractica({ restaurantId, products, categories, pues
                 <Carta {...cartaProps} />
                 {movil && lineas.length > 0 && (
                   <div className="sv-m-foot">
-                    <button type="button" className="sv-m-resumen" onClick={() => setPantalla('ticket')}>
-                      <span className="sv-m-resumen-label">
-                        <span>Ver comanda</span>
-                        <small>{`${resumen.nNuevas} por enviar · ${money(resumen.totalNuevo)}`}</small>
-                      </span>
-                      <span className="sv-m-resumen-total">{money(resumen.total)}</span>
-                    </button>
-                    {botonEnviar}
+                    {/* Como en Tomar pedidos (EH-01): con algo por enviar, el pie
+                        es solo «Revisar pedido». */}
+                    {botonEnviar || (
+                      <button type="button" className="sv-m-resumen" onClick={() => setPantalla('ticket')}>
+                        <span className="sv-m-resumen-label">
+                          <span>Ver comanda</span>
+                          <small>{`${resumen.platos} ${resumen.platos === 1 ? 'platillo' : 'platillos'} en la cuenta`}</small>
+                        </span>
+                        <span className="sv-m-resumen-total">{money(resumen.total)}</span>
+                      </button>
+                    )}
                     {botonCobrar}
                   </div>
                 )}
@@ -493,6 +498,26 @@ export default function TurnoPractica({ restaurantId, products, categories, pues
         />
       )}
 
+      {hoja?.k === 'revisar' && (
+        <HojaRevisar
+          destino="Mesa P"
+          lineas={resumen.nuevas}
+          unidades={resumen.nNuevas}
+          total={resumen.totalNuevo}
+          alergia={null}
+          money={money}
+          conTeclado={false}
+          atajo=""
+          onStep={pasoLinea}
+          onEditar={(l) => {
+            const p = products.find((x) => x.id === l.productId);
+            if (p && l.carrito) setHoja({ k: 'mods', product: p, qty: l.cantidad, line: l.carrito });
+          }}
+          onEnviar={() => { setHoja(null); enviar(); }}
+          onClose={cerrarHoja}
+        />
+      )}
+
       {hoja?.k === 'linea' && (
         <HojaLinea
           linea={hoja.linea}
@@ -530,7 +555,7 @@ export default function TurnoPractica({ restaurantId, products, categories, pues
         />
       )}
 
-      {aviso && <Toast aviso={aviso} onClose={() => setAviso(null)} />}
+      {aviso && <Toast aviso={aviso} onClose={() => setAviso(null)} arriba={movil} />}
     </div>
   );
 }

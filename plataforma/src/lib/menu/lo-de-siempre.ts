@@ -30,9 +30,11 @@ export interface LineaGuardada {
   options?: Array<Pick<CartItemOption, 'groupId' | 'choiceId'>>;
 }
 
-interface Guardado { at: number; lineas: LineaGuardada[] }
+/** `token`: el seguimiento de ese pedido, para «Ver mi pedido» si se
+    intenta pedir lo mismo otra vez enseguida (EH-12). */
+interface Guardado { at: number; lineas: LineaGuardada[]; token?: string }
 
-export function guardarUltimoPedido(restaurantId: string, items: readonly CartItem[]): void {
+export function guardarUltimoPedido(restaurantId: string, items: readonly CartItem[], token?: string): void {
   const lineas: LineaGuardada[] = items
     .filter((i) => !i.rewardId && i.quantity > 0)
     .map((i) => ({
@@ -42,7 +44,7 @@ export function guardarUltimoPedido(restaurantId: string, items: readonly CartIt
     }));
   if (lineas.length === 0) return;
   try {
-    localStorage.setItem(CLAVE(restaurantId), JSON.stringify({ at: Date.now(), lineas } satisfies Guardado));
+    localStorage.setItem(CLAVE(restaurantId), JSON.stringify({ at: Date.now(), lineas, ...(token ? { token } : {}) } satisfies Guardado));
   } catch { /* modo privado o sin espacio: no pasa nada */ }
 }
 
@@ -53,6 +55,39 @@ export function leerUltimoPedido(restaurantId: string, now: number = Date.now())
     const g = JSON.parse(raw) as Guardado;
     if (!g || !Array.isArray(g.lineas) || typeof g.at !== 'number' || now - g.at > VIGENCIA_MS || now - g.at < RECIENTE_MS) return null;
     return g.lineas;
+  } catch {
+    return null;
+  }
+}
+
+/* ── EL MISMO PEDIDO, OTRA VEZ (auditoría de error humano, EH-12) ──
+   Se fue la señal o volvió atrás, no vio la confirmación y pide de
+   nuevo lo mismo. El candado del servidor (client_id) solo frena el MISMO
+   envío; un segundo pedido igual entraba como nuevo y la cocina hacía dos.
+   Si el carrito es igual al pedido de hace menos de 3 minutos, se le
+   pregunta antes de mandarlo. */
+export const REPETIDO_MS = 3 * 60 * 1000;
+
+function firmaDeLineas(lineas: readonly LineaGuardada[]): string {
+  return JSON.stringify(lineas
+    .map((l) => [l.productId, l.quantity, (l.options ?? []).map((o) => o.choiceId).sort()] as const)
+    .sort((a, b) => (a[0] + JSON.stringify(a[2])).localeCompare(b[0] + JSON.stringify(b[2]))));
+}
+
+export function pedidoRecienteIgual(
+  restaurantId: string, items: readonly CartItem[], now: number = Date.now(),
+): { minutos: number; token: string | null } | null {
+  try {
+    const raw = localStorage.getItem(CLAVE(restaurantId));
+    if (!raw) return null;
+    const g = JSON.parse(raw) as Guardado;
+    if (!g || !Array.isArray(g.lineas) || typeof g.at !== 'number') return null;
+    const hace = now - g.at;
+    if (hace < 0 || hace > REPETIDO_MS) return null;
+    const actual = items.filter((i) => !i.rewardId && i.quantity > 0)
+      .map((i) => ({ productId: i.productId, quantity: i.quantity, ...(i.options?.length ? { options: i.options } : {}) }));
+    if (actual.length === 0 || firmaDeLineas(actual) !== firmaDeLineas(g.lineas)) return null;
+    return { minutos: Math.max(1, Math.round(hace / 60_000)), token: g.token ?? null };
   } catch {
     return null;
   }

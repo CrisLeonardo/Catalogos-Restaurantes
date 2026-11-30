@@ -203,6 +203,30 @@ export default function ProductForm({
   const [isActive, setIsActive] = useState(product?.is_active ?? true);
   const [priceVal, setPriceVal] = useState<string>(product?.price != null ? Number(product.price).toFixed(2) : '');
   const [costVal, setCostVal] = useState<string>(product?.cost != null ? String(product.cost) : '');
+
+  /* PRECIO CON UN CERO DE MÁS O DE MENOS (auditoría de error humano,
+     EH-10). Q450 por Q45, o un Q0.00 que regala el platillo, se guardaban
+     sin decir nada y la carta los mostraba al instante. Antes de guardar se
+     pregunta UNA vez por ese valor; no bloquea: «Sí, guardar» sigue. */
+  const precioAntes = product?.price != null ? Number(product.price) : null;
+  const [avisoPrecio, setAvisoPrecio] = useState<string | null>(null);
+  const precioConfirmado = useRef<string | null>(null);
+  function precioSospechoso(): string | null {
+    const nuevo = parseFloat(priceVal);
+    if (isNaN(nuevo)) return null;
+    if (nuevo === 0) return precioAntes === 0 ? null : 'Con Q0.00 este platillo sale gratis en la carta.';
+    if (precioAntes == null || precioAntes <= 0 || nuevo === precioAntes) return null;
+    const veces = nuevo > precioAntes ? nuevo / precioAntes : precioAntes / nuevo;
+    if (veces < 3) return null;
+    return `Antes costaba ${fmtMoney(precioAntes)}. El nuevo precio es ${Math.round(veces)} veces ${nuevo > precioAntes ? 'mayor' : 'menor'}.`;
+  }
+  function revisarAntesDeGuardar(e: React.FormEvent<HTMLFormElement>) {
+    const aviso = precioSospechoso();
+    if (!aviso || precioConfirmado.current === priceVal) return;
+    e.preventDefault();
+    setAvisoPrecio(aviso);
+    document.getElementById('price')?.focus();
+  }
   const [loyaltyPtsVal, setLoyaltyPtsVal] = useState<string>(product?.loyalty_points != null ? String(product.loyalty_points) : '');
   const [descripcion, setDescripcion] = useState(product?.description ?? '');
 
@@ -285,7 +309,7 @@ export default function ProductForm({
   };
 
   return (
-    <form ref={formRef} action={enviar} className={s.ficha}>
+    <form ref={formRef} action={enviar} onSubmit={revisarAntesDeGuardar} className={s.ficha}>
       {/* Campos ocultos */}
       <input type="hidden" name="restaurantId" value={restaurantId} />
       {isEdit && <input type="hidden" name="id" value={product!.id} />}
@@ -337,11 +361,36 @@ export default function ProductForm({
                   UI-01). La coma que escriba se vuelve punto. */}
               <input id="price" name="price" type="text" inputMode="decimal" required autoComplete="off"
                 pattern="\d+(\.\d{1,2})?" title="Solo números, con punto y hasta dos decimales. Ej. 35.50"
-                value={priceVal} onChange={(e) => setPriceVal(e.target.value.replace(',', '.').replace(/[^\d.]/g, ''))} placeholder="0.00"
-                className="adm-field tabular-nums" style={{ paddingLeft: 30 }} />
+                value={priceVal} onChange={(e) => { setPriceVal(e.target.value.replace(',', '.').replace(/[^\d.]/g, '')); setAvisoPrecio(null); }} placeholder="0.00"
+                aria-describedby={avisoPrecio ? 'aviso-precio' : undefined} aria-invalid={avisoPrecio ? true : undefined}
+                className="adm-field tabular-nums" style={{ paddingLeft: 30, ...(avisoPrecio ? { borderColor: 'var(--c-warn)', boxShadow: '0 0 0 1px var(--c-warn)' } : {}) }} />
             </div>
           </div>
         </div>
+        {avisoPrecio && (
+          <div id="aviso-precio" role="alert" style={{
+            display: 'grid', gap: 10, padding: '12px 14px', borderRadius: 'var(--radius-md)',
+            background: 'var(--c-warn-bg)', border: '1px solid var(--c-warn-line)', color: 'var(--c-warn)', fontSize: 14, lineHeight: 1.4,
+          }}>
+            <span><strong>{avisoPrecio}</strong> ¿Es correcto?</span>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <Button type="button" size="touch" onClick={() => {
+                precioConfirmado.current = priceVal;
+                setAvisoPrecio(null);
+                formRef.current?.requestSubmit();
+              }}>
+                {`Sí, guardar ${fmtMoney(parseFloat(priceVal) || 0)}`}
+              </Button>
+              <Button type="button" size="touch" variant="outline" onClick={() => {
+                setAvisoPrecio(null);
+                const campo = document.getElementById('price') as HTMLInputElement | null;
+                campo?.focus(); campo?.select();
+              }}>
+                Corregir
+              </Button>
+            </div>
+          </div>
+        )}
         <div>
           <label htmlFor="category_select" style={labelStyle}>Categoría</label>
           <div className={s.categoria}>

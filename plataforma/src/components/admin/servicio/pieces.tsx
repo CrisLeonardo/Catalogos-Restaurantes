@@ -12,7 +12,7 @@
    sistema en tema claro y en oscuro. El prototipo del handoff traía los
    colores incrustados y en oscuro dejaba texto negro sobre negro. */
 
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon, type IconName } from '@/components/icons';
 import { ESTADO_LABEL, ATENCION_LABEL, type EstadoServicio, type AtencionServicio } from '@/lib/servicio/estado';
 
@@ -44,8 +44,8 @@ export function Kicker({ children, tone, rule = false, aside }: {
   return (
     <div className="sv-kicker" data-tone={tone}>
       <span>{children}</span>
-      {aside}
       {rule && <span className="sv-rule" />}
+      {aside}
     </div>
   );
 }
@@ -244,55 +244,65 @@ export interface Aviso {
 /**
  * El acuse de recibo de lo que se acaba de hacer.
  *
- * Dura 1,9 s como pide el handoff, salvo dos casos: si trae «deshacer»
- * aguanta nueve segundos —que es lo que se tarda en LEER que uno se
- * equivocó de mesa— y si es un error, siete. Un aviso que se va antes de
- * poder leerlo es lo mismo que no avisar.
+ * Reglas (auditoría de error humano, EH-03; el dueño vio en el teléfono
+ * avisos a media pantalla, encima del siguiente «Servido», que no se
+ * podían quitar y duraban mucho):
+ *
+ *   · ARRIBA en el teléfono (`arriba`), en una línea. Abajo están el pie y
+ *     los botones que se usan; antes se posaba encima del pie de la
+ *     comanda, que es alto, y quedaba en mitad de la pantalla.
+ *   · Se QUITA tocándolo, con la × o deslizándolo hacia arriba.
+ *   · 2 s si no trae nada que hacer, 4 s con «Deshacer». Los ERRORES no se
+ *     van solos: son lo único que hay que leer y se quedan hasta tocarlos.
+ *   · El temporizador depende SOLO del aviso. Dependía también de
+ *     `onClose`, una función nueva en cada pintura del panel —y el panel se
+ *     repinta con el reloj, con cada lectura de la mesa y con el tiempo
+ *     real—: cada repintado volvía a empezar la cuenta y el aviso duraba
+ *     lo que quisiera.
  */
-export function Toast({ aviso, onClose }: { aviso: Aviso; onClose: () => void }) {
-  /* El cierre se guarda en una referencia: quien llama pasa una flecha
-     nueva en cada render, y con el reloj y el tiempo real el panel se
-     vuelve a pintar antes de 2 s. Con `onClose` entre las dependencias el
-     temporizador volvía a empezar cada vez y el aviso «Rincón Clásica» se
-     quedaba flotando sobre las fotos (auditoría 28-nov, UI-19). */
+export function Toast({ aviso, onClose, arriba = false }: { aviso: Aviso; onClose: () => void; arriba?: boolean }) {
   const cerrar = useRef(onClose);
   useEffect(() => { cerrar.current = onClose; }, [onClose]);
+
   useEffect(() => {
-    const ms = aviso.undo ? 9000 : aviso.bad ? 7000 : 1900;
-    const t = setTimeout(() => cerrar.current(), ms);
+    if (aviso.bad) return;
+    const t = setTimeout(() => cerrar.current(), aviso.undo ? 4000 : 2000);
     return () => clearTimeout(t);
   }, [aviso]);
 
-  /* En el teléfono el módulo tiene una barra propia a pie de pantalla
-     (resumen + «Enviar a cocina»), y el aviso anclado a una altura fija
-     caía encima del resumen. Se mide esa barra y el aviso se posa justo
-     por encima. Vive 2 s: con medirla al aparecer basta. En pantalla
-     grande la barra está en la columna de la derecha y no estorba. */
-  const [bottom, setBottom] = useState<number | null>(null);
-  useLayoutEffect(() => {
-    const pie = document.querySelector<HTMLElement>('.sv-m-foot, .sv-pane > .sv-foot');
-    const r = pie?.getBoundingClientRect();
-    setBottom(r && r.height > 0 ? Math.max(0, window.innerHeight - r.top) + 12 : null);
-  }, [aviso]);
+  /* Deslizar hacia arriba (o hacia abajo, en PC) lo despide. */
+  const inicio = useRef<number | null>(null);
 
   return (
     <div
       className="sv-toast"
       data-bad={aviso.bad ? '1' : '0'}
-      role="status"
-      aria-live="polite"
-      style={bottom != null ? { bottom } : undefined}
+      data-pos={arriba ? 'arriba' : undefined}
+      role={aviso.bad ? 'alert' : 'status'}
+      aria-live={aviso.bad ? 'assertive' : 'polite'}
+      onClick={() => cerrar.current()}
+      onPointerDown={(e) => { inicio.current = e.clientY; }}
+      onPointerMove={(e) => {
+        if (inicio.current == null) return;
+        const dy = e.clientY - inicio.current;
+        if ((arriba && dy < -24) || (!arriba && dy > 24)) { inicio.current = null; cerrar.current(); }
+      }}
+      onPointerUp={() => { inicio.current = null; }}
     >
-      <span>{aviso.text}</span>
+      <span className="sv-toast-text">{aviso.text}</span>
       {aviso.undo && (
         <button
           type="button"
           className="sv-toast-undo"
-          onClick={() => { aviso.undo?.(); onClose(); }}
+          onClick={(e) => { e.stopPropagation(); aviso.undo?.(); cerrar.current(); }}
         >
           {aviso.undoLabel ?? 'Deshacer'}
         </button>
       )}
+      <button type="button" className="sv-toast-x" aria-label="Cerrar aviso"
+        onClick={(e) => { e.stopPropagation(); cerrar.current(); }}>
+        <Icon name="x" size={16} />
+      </button>
     </div>
   );
 }

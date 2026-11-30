@@ -62,7 +62,7 @@ Estado de cada punto: **Hecho** (cambio en código), **Verificado** (ya funciona
 | KDS-02 | Hecho | Las canceladas confirmadas salen del tablero, lo vivo va primero y «Confirmar todas». |
 | MES-01 | Hecho | «Listo para llevar» en chip, plano y paleta. |
 | MES-02 | Hecho | «2 partes de Q35.00» en vivo. |
-| MES-03 | Hecho (29-nov) | Maqueta aprobada. «Servir los N listos» en la comanda; interruptor «Paso de limpieza» en Ajustes › Salón: apagado, la mesa pagada y entregada se libera de un toque («Liberar mesa»). Encendido en los que ya existen; los nuevos nacen apagado. Sin migración. Comprobado en local con las mesas 7 y 9. |
+| MES-03 | Hecho (29-nov) | Maqueta aprobada. Servir varios de un toque lo trae «Servir todo» de la auditoría de error humano (PR #202, EH); el «Servir los N listos» de esta rama se quitó al integrarla para no tener dos botones. Interruptor «Paso de limpieza» en Ajustes › Salón: apagado, la mesa pagada y entregada se libera de un toque («Liberar mesa»). Encendido en los que ya existen; los nuevos nacen apagado. Sin migración. Comprobado en local con las mesas 7 y 9. |
 | MES-04 | Hecho | «Cerrar panel». |
 | MES-05 | Hecho | «Sin pedido todavía». |
 | MES-06 | Hecho (29-nov) | Se perdían: el botón iba a pedir sin sentar. Ahora sienta con las personas y el mesero elegidos y luego abre la toma del pedido. Comprobado en local («Sentada · 2 pers»). |

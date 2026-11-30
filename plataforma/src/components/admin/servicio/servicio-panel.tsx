@@ -36,6 +36,7 @@ import type { AgotadoHasta } from '@/lib/product-availability';
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 
 import { Icon } from '@/components/icons';
+import { useConfirm } from '@/components/ui/confirm-dialog';
 import {
   ChipEstado, Ghost, Key, Kicker, Pill, Toast, atajo, useReloj, useTeclaMod, type Aviso,
 } from '@/components/admin/servicio/pieces';
@@ -43,6 +44,7 @@ import { SalonFichas, SalonPlano, SalonRiel, hayPlano, nivelesConMesas, ocupacio
 import Carta from '@/components/admin/servicio/carta';
 import Comanda from '@/components/admin/servicio/comanda';
 import HojaCobro from '@/components/admin/servicio/hoja-cobro';
+import HojaRevisar from '@/components/admin/servicio/hoja-revisar';
 import {
   HojaAtajos, HojaLibre, HojaLinea, HojaLlevar, HojaMesa, HojaVoz,
 } from '@/components/admin/servicio/hojas';
@@ -134,7 +136,9 @@ type VistaSalon = 'plano' | 'mesas';
 
 type Hoja =
   | null
-  | { k: 'mods'; product: Product; qty: number; line?: CartLine }
+  /* `volver`: se abrió desde el resumen antes de enviar y vuelve a él. */
+  | { k: 'mods'; product: Product; qty: number; line?: CartLine; volver?: 'revisar' }
+  | { k: 'revisar' }
   | { k: 'cobrar' }
   | { k: 'mesa' }
   | { k: 'llevar' }
@@ -261,6 +265,7 @@ export default function ServicioPanel({
   const [q, setQ] = useState('');
   const [cat, setCat] = useState<string | null>(null);
   const [hoja, setHoja] = useState<Hoja>(null);
+  const cerrarHoja = useCallback(() => setHoja(null), []);
   const [aviso, setAviso] = useState<Aviso | null>(null);
   const enviosActivos = useRef(new Set<string>());
   const [aprendiz, setAprendiz] = useState(false);
@@ -639,7 +644,10 @@ export default function ServicioPanel({
     setAviso({ text: 'Elige una mesa primero', bad: true });
   }, []);
 
-  const empujar = useCallback((linea: CartLine, aviso = true) => {
+  /* Agregar un plato no saca aviso por omisión (EH-03): el número sobre la
+     tarjeta y el botón «Revisar pedido · N» ya lo dicen, y un aviso por
+     toque tapaba la carta mientras se seguía pidiendo. */
+  const empujar = useCallback((linea: CartLine, aviso = false) => {
     if (sel.kind === 'none') { tocaMesa(); return; }
     if (enLimpieza) { setAviso({ text: 'La mesa está por limpiar. Elige otra para agregar platillos.', bad: true }); return; }
     const k = cartKey(sel);
@@ -965,6 +973,10 @@ export default function ServicioPanel({
   }, [sel, carrito, nombreLlevar, waiterId, restaurantId, tipEnabled, tipEnabledPickup, hubUrl, hubToken, movil, cargarMesa, contarCola, mesas, enLimpieza]);
 
   /* ── Servir ───────────────────────────────────────────────── */
+  /* Un plato servido NO saca aviso (EH-03): pasa de «Falta servir» a «En
+     la mesa» delante de quien lo tocó, y eso ya es el acuse. El aviso de 9 s
+     que traía se posaba encima del siguiente «Servido». Si fue un error, se
+     deshace tocando el renglón en «En la mesa» (hoja de la línea). */
   const servir = useCallback((l: LineaServicio) => {
     if (!l.orderId) return;
     startWork(async () => {
@@ -984,27 +996,35 @@ export default function ServicioPanel({
         setAviso({ text: res.error, bad: true });
         return;
       }
-      setAviso({
-        text: `${l.nombre} en la mesa`,
-        undo: () => {
-          void deshacerServirLineas(restaurantId, res.ids ?? [], res.pedidosServidos ?? [])
-            .then(() => { if (sel.kind === 'mesa') void cargarMesa(sel.n); });
-        },
-      });
       if (sel.kind === 'mesa') void cargarMesa(sel.n);
     });
   }, [restaurantId, sel, cargarMesa]);
 
-  /* «Servir los N» (MES-03): las mismas reglas que servir uno, de una vez,
-     con un solo «Deshacer». */
-  const servirVarias = useCallback((ls: LineaServicio[]) => {
-    const ids = ls.filter((l) => l.orderId).map((l) => l.id);
-    if (ids.length === 0) return;
+  /* «Servir todo» (EH-04): sale la ronda entera y se marca de un toque.
+     Aquí sí hay aviso, con «Deshacer»: son varios platos de golpe y un
+     toque equivocado los movería todos. */
+  const servirTodo = useCallback(() => {
+    const listas = resumen.cocina.filter((l) => !l.enviando && l.orderId);
+    if (listas.length === 0) return;
+    const unidades = listas.reduce((s, l) => s + l.cantidad, 0);
     startWork(async () => {
-      const res = await servirLineas(restaurantId, ids);
-      if (res.error) { setAviso({ text: res.error, bad: true }); return; }
+      const res = await servirLineas(restaurantId, listas.map((l) => l.id));
+      if (res.error) {
+        if (res.needsMigration) {
+          const pedidos = [...new Set(listas.map((l) => l.orderId as string))];
+          const alts = await Promise.all(pedidos.map((id) => updateOrderStatus(id, 'SERVED')));
+          const fallo = alts.find((a) => a?.error);
+          if (!fallo) {
+            setAviso({ text: `${unidades} en la mesa (falta la migración 133).` });
+            if (sel.kind === 'mesa') void cargarMesa(sel.n);
+            return;
+          }
+        }
+        setAviso({ text: res.error, bad: true });
+        return;
+      }
       setAviso({
-        text: `${ids.length} platillos en la mesa`,
+        text: `${unidades} ${unidades === 1 ? 'platillo' : 'platillos'} en la mesa`,
         undo: () => {
           void deshacerServirLineas(restaurantId, res.ids ?? [], res.pedidosServidos ?? [])
             .then(() => { if (sel.kind === 'mesa') void cargarMesa(sel.n); });
@@ -1012,7 +1032,7 @@ export default function ServicioPanel({
       });
       if (sel.kind === 'mesa') void cargarMesa(sel.n);
     });
-  }, [restaurantId, sel, cargarMesa]);
+  }, [resumen.cocina, restaurantId, sel, cargarMesa]);
 
   const deshacerServir = useCallback((l: LineaServicio) => {
     startWork(async () => {
@@ -1226,6 +1246,26 @@ export default function ServicioPanel({
     });
   };
 
+  /* Liberar una mesa con platos apuntados sin enviar los BORRA (EH-05).
+     Antes era un toque; ahora pide confirmación con la lista de lo que se
+     pierde, para que se lea antes y no después. */
+  const { confirm: confirmar, dialog: dialogoConfirmar } = useConfirm();
+  const liberarConPerdida = async () => {
+    const perdidos = resumen.nuevas;
+    if (perdidos.length > 0) {
+      const n = resumen.nNuevas;
+      const ok = await confirmar({
+        title: `¿Descartar ${n} ${n === 1 ? 'platillo' : 'platillos'} sin enviar?`,
+        description: perdidos.map((l) => `${l.cantidad}× ${l.nombre}`).join(', '),
+        warning: 'No llegaron a cocina y no se pueden recuperar.',
+        confirmLabel: `Descartar ${n} y liberar`,
+        cancelLabel: 'Volver',
+      });
+      if (!ok) return;
+    }
+    cambiarEstadoMesa('liberar');
+  };
+
   const mover = useCallback((destino: number, juntar: boolean) => {
     if (sel.kind !== 'mesa') return;
     const origen = sel.n;
@@ -1393,9 +1433,12 @@ export default function ServicioPanel({
       const escribiendo = !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
       const mod = e.metaKey || e.ctrlKey;
 
+      /* ⌘/Ctrl ⏎ ya no manda: abre el resumen (EH-01). Dentro del
+         resumen, el mismo atajo lo envía. Dos veces a propósito. */
       if (mod && e.key === 'Enter') {
         e.preventDefault();
-        if (resumen.nNuevas > 0) enviar();
+        if (hoja?.k === 'revisar') { setHoja(null); enviar(); return; }
+        if (!hoja && !paleta && resumen.nNuevas > 0) setHoja({ k: 'revisar' });
         return;
       }
       if (e.key === 'Escape') {
@@ -1467,7 +1510,7 @@ export default function ServicioPanel({
     && resumen.nNuevas === 0 && (contextoCobro.saldada || (!!mesaSel?.desde && ordersVivos.length === 0));
 
   const accionesPaleta: AccionPaleta[] = useMemo(() => [
-    { label: 'Enviar a cocina', hint: atajo(mod, '⏎'), run: () => { setPaleta(false); enviar(); }, enabled: resumen.nNuevas > 0 },
+    { label: 'Revisar y enviar a cocina', hint: atajo(mod, '⏎'), run: () => { setPaleta(false); setHoja({ k: 'revisar' }); }, enabled: resumen.nNuevas > 0 },
     { label: etiquetaCobro, hint: 'Alt C', run: () => { setPaleta(false); setHoja({ k: 'cobrar' }); }, enabled: puedeCobrar },
     { label: 'Pedido para llevar', hint: 'sin mesa', run: () => { setPaleta(false); setHoja({ k: 'llevar' }); }, enabled: pickupEnabled },
     { label: 'Juntar o mover mesa', hint: 'la mesa abierta', run: () => { setPaleta(false); setHoja({ k: 'mesa' }); }, enabled: sel.kind === 'mesa' },
@@ -1481,7 +1524,7 @@ export default function ServicioPanel({
       setPaleta(false);
       window.location.assign(panelHref(panelBaseFrom(window.location.pathname), '/admin/mesero/practica'));
     } },
-  ], [resumen.nNuevas, puedeCobrar, etiquetaCobro, pickupEnabled, sel.kind, aprendiz, enviar, cambiarAprendiz, mod, servicio]);
+  ], [resumen.nNuevas, puedeCobrar, etiquetaCobro, pickupEnabled, sel.kind, aprendiz, cambiarAprendiz, mod, servicio]);
 
   /* ══════════════════════════════════════════════════════════
      LO QUE SE DIBUJA
@@ -1514,10 +1557,10 @@ export default function ServicioPanel({
         setAviso({ text: 'Este artículo se escribió a mano: cambia la cantidad con − y +.' });
         return;
       }
-      setHoja({ k: 'mods', product: p, qty: l.cantidad, line: l.carrito });
+      setHoja({ k: 'mods', product: p, qty: l.cantidad, line: l.carrito, ...(hoja?.k === 'revisar' ? { volver: 'revisar' as const } : {}) });
     },
     onServir: servir,
-    onServirVarias: servirVarias,
+    onServirTodo: servirTodo,
     onLinea: (l: LineaServicio) => setHoja({ k: 'linea', linea: l }),
     aprendiz,
     ocupado: trabajando,
@@ -1541,7 +1584,7 @@ export default function ServicioPanel({
       {resumenCobro && <div className="sv-foot-note">{resumenCobro}</div>}
       {enLimpieza && (
         <button type="button" className="sv-cta" disabled={trabajando || !contextoCobro}
-          onClick={() => cambiarEstadoMesa('liberar')}>
+          onClick={() => void liberarConPerdida()}>
           {mesaSel.sinEnviar > 0 ? `Descartar ${mesaSel.sinEnviar} sin enviar y liberar` : 'Confirmar limpieza y liberar'}
         </button>
       )}
@@ -1554,8 +1597,8 @@ export default function ServicioPanel({
       ))}
       {contextoCobro?.saldada && sinEntrega && <div className="sv-foot-note">Pagada · quedan pedidos por entregar.</div>}
       {!enLimpieza && resumen.nNuevas > 0 && (
-        <button type="button" className="sv-cta" onClick={enviar}>
-          {`Enviar a cocina · ${resumen.nNuevas}`}
+        <button type="button" className="sv-cta" onClick={() => setHoja({ k: 'revisar' })}>
+          {`Revisar pedido · ${resumen.nNuevas}`}
           {conTeclado && <span className="sv-cta-key">{atajo(mod, '⏎')}</span>}
         </button>
       )}
@@ -1835,13 +1878,26 @@ export default function ServicioPanel({
                 «0 por enviar · Q0.00» le quitaba una fila de platos a la carta. */}
             {movil && (leyendo || lineas.length > 0) && (
               <div className="sv-m-foot">
+                {/* Con algo por enviar, el pie es UN botón que abre el resumen
+                    (EH-01): «Ver comanda» y «Enviar a cocina» juntos dejaban el
+                    envío a 12 px de los platos que se están tocando. La
+                    comanda sigue a un toque con la flecha de arriba. */}
+                {resumen.nNuevas > 0 ? (
+                  <button type="button" className="sv-cta sv-m-cta" onClick={() => setHoja({ k: 'revisar' })}>
+                    {`Revisar pedido · ${resumen.nNuevas} · ${money(resumen.totalNuevo)}`}
+                  </button>
+                ) : <>
                 <button type="button" className="sv-m-resumen" onClick={() => setPantalla('ticket')}>
                   {/* Mientras se lee la mesa no se afirma nada: al abrirla
                       el pie decía «Pedido vacío · Q0.00» de una mesa con cinco
                       platos, y en una red lenta eso se lee como cierto. */}
                   <span className="sv-m-resumen-label">
                     <span>Ver comanda</span>
-                    <small>{leyendo ? 'Leyendo la mesa…' : `${resumen.nNuevas} por enviar · ${money(resumen.totalNuevo)}`}</small>
+                    {/* Aquí ya no hay nada por enviar: «0 por enviar · Q0.00»
+                        sería un resumen en cero. Se dice lo que sí queda. */}
+                    <small>{leyendo ? 'Leyendo la mesa…' : resumen.nCocina > 0
+                      ? `${resumen.nCocina} por servir`
+                      : `${resumen.platos} ${resumen.platos === 1 ? 'platillo' : 'platillos'} en la cuenta`}</small>
                   </span>
                   <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     <span className="sv-m-resumen-total">{leyendo ? '—' : money(porCobrarReal)}</span>
@@ -1849,16 +1905,12 @@ export default function ServicioPanel({
                   </span>
                 </button>
                 {resumenCobro && <div className="sv-foot-note">{resumenCobro}</div>}
-                {resumen.nNuevas > 0 && (
-                  <button type="button" className="sv-cta sv-m-cta" onClick={enviar}>
-                    {`Enviar a cocina · ${resumen.nNuevas}`}
-                  </button>
-                )}
                 {puedeCobrar && (
                   <button type="button" className="sv-cta sv-m-cta" data-tone="ok" onClick={() => setHoja({ k: 'cobrar' })}>
                     {etiquetaCobro}
                   </button>
                 )}
+                </>}
               </div>
             )}
           </div>
@@ -1957,12 +2009,29 @@ export default function ServicioPanel({
               ...prev,
               [k]: (prev[k] ?? []).map((l) => (l.lineId === lineId ? { ...linea, lineId } : l)),
             }));
-            setHoja(null);
+            setHoja(hoja.volver ? { k: hoja.volver } : null);
             setAviso({ text: antes !== despues
               ? `${linea.name} · ${antes || 'sin opciones ni nota'} → ${despues || 'sin opciones ni nota'}`
               : 'Opciones actualizadas' });
           }}
-          onClose={() => setHoja(null)}
+          onClose={() => setHoja(hoja.volver ? { k: hoja.volver } : null)}
+        />
+      )}
+
+      {hoja?.k === 'revisar' && sel.kind !== 'none' && (
+        <HojaRevisar
+          destino={sel.kind === 'mesa' ? tituloSel : `Para llevar${nombreLlevar.trim() ? ` · ${nombreLlevar.trim()}` : ''}`}
+          lineas={resumen.nuevas}
+          unidades={resumen.nNuevas}
+          total={resumen.totalNuevo}
+          alergia={sel.kind === 'mesa' ? mesaSel?.alergia ?? null : null}
+          money={money}
+          conTeclado={conTeclado}
+          atajo={atajo(mod, '⏎')}
+          onStep={paso}
+          onEditar={comandaProps.onEditar}
+          onEnviar={() => { setHoja(null); enviar(); }}
+          onClose={cerrarHoja}
         />
       )}
 
@@ -2124,7 +2193,8 @@ export default function ServicioPanel({
         />
       )}
 
-      {aviso && <Toast aviso={aviso} onClose={() => setAviso(null)} />}
+      {aviso && <Toast aviso={aviso} onClose={() => setAviso(null)} arriba={movil} />}
+      {dialogoConfirmar}
     </div>
   );
 }
