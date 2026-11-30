@@ -4,6 +4,9 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
+## v0.42.1 · 2026-11-30 · Arreglo: el mostrador vuelve a enviar pedidos para llevar
+Sin migraciones. En Tomar pedidos, «Para llevar» fallaba al enviar con «El teléfono es requerido». El esquema del mesero tenía la misma regla de teléfono que el checkout público, pero el mostrador no pide teléfono porque el cliente está enfrente. Ahora el pedido del mostrador se envía sin teléfono, como ya suponía el servidor (guarda «00000000»). Si alguien escribe un teléfono, se sigue validando su formato. El checkout público sigue pidiéndolo. Se encontró al construir los pedidos guardados.
+
 ## v0.42.0 · 2026-11-29 · Error humano: revisar antes de enviar, servir todo y deshacer a tiempo
 Sin migraciones. Registro: [AUDITORIA_ERROR_HUMANO_2026-11-29](docs/auditorias/AUDITORIA_ERROR_HUMANO_2026-11-29.md). Maqueta aprobada: [MAQUETA_ERROR_HUMANO_2026-11-29](docs/diseno/MAQUETA_ERROR_HUMANO_2026-11-29.html).
 - **Tomar pedidos.** «Revisar pedido · N» abre un resumen con la mesa en grande, la alergia y cada plato; desde ahí se envía a cocina (también `Ctrl ⏎` dos veces y en el turno de práctica). «Servir todo» con deshacer. Papelera en cantidad 1. Liberar con platos sin enviar pide confirmación.

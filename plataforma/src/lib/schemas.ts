@@ -287,8 +287,12 @@ export const waiterOrderSchema = createOrderBase
     (data) => data.items.length + data.rewardLines.length + data.openItems.length >= 1,
     { message: 'El carrito está vacío', path: ['items'] },
   )
-  .refine(REGLA_DIRECCION.check, { ...REGLA_DIRECCION.msg, path: [...REGLA_DIRECCION.msg.path] })
-  .refine(REGLA_TELEFONO.check, { ...REGLA_TELEFONO.msg, path: [...REGLA_TELEFONO.msg.path] });
+  .refine(REGLA_DIRECCION.check, { ...REGLA_DIRECCION.msg, path: [...REGLA_DIRECCION.msg.path] });
+/* SIN la regla del teléfono: en el mostrador el cliente está enfrente y
+   Tomar pedidos no lo pide. Con ella, ningún «para llevar» del mostrador se
+   podía enviar («El teléfono es requerido») desde que la regla entró el 26
+   de noviembre (40d16d87). Si se escribe uno, el campo valida su formato;
+   el servidor guarda «00000000» cuando viene vacío. */
 
 export type WaiterOrderInput = z.infer<typeof waiterOrderSchema>;
 export type OpenItemInput = z.infer<typeof openItemSchema>;
