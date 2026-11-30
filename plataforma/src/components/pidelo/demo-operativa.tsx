@@ -52,7 +52,7 @@ const ICONO_ROL: Record<RolEquipo, string> = { cocina: 'flame', caja: 'wallet', 
 function coincide(a: Objetivo | null, b: Objetivo): boolean {
   if (!a || a.tipo !== b.tipo) return false;
   switch (b.tipo) {
-    case 'plato': return a.tipo === 'plato' && a.id === b.id;
+    case 'platillo': return a.tipo === 'platillo' && a.id === b.id;
     case 'mesa': return a.tipo === 'mesa' && a.numero === b.numero;
     case 'billete': return a.tipo === 'billete' && a.valor === b.valor;
     case 'parte': return a.tipo === 'parte' && a.indice === b.indice;
@@ -229,9 +229,9 @@ export function DemoOperativa({ caso, platos, cartaHref, registroHref, plan, pre
                 const n = cuenta[p.id] ?? 0;
                 return (
                   <button key={p.id} type="button" className={s.plato} data-sel={n > 0 ? '1' : undefined}
-                    {...marcar({ tipo: 'plato', id: p.id })}
+                    {...marcar({ tipo: 'platillo', id: p.id })}
                     onClick={() => agregar(p.id)} aria-label={`Agregar ${p.nombre}, ${dinero(p.precio)}${n ? `. Van ${n}` : ''}`}>
-                    {tocaAqui({ tipo: 'plato', id: p.id })}
+                    {tocaAqui({ tipo: 'platillo', id: p.id })}
                     <b>{p.nombre}</b>
                     <span>{dinero(p.precio)}</span>
                     {n > 0 && <em aria-hidden>{n}</em>}

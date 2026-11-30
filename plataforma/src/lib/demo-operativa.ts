@@ -122,7 +122,7 @@ export function billeteDeDemo(total: number): number {
 export const ultimoPaso = (caso: CasoDemo) => (caso === 'mostrador' ? 3 : PASOS.mesas.length);
 
 export type Objetivo =
-  | { tipo: 'plato'; id: string }
+  | { tipo: 'platillo'; id: string }
   | { tipo: 'mesa'; numero: number }
   | { tipo: 'billete'; valor: number }
   | { tipo: 'parte'; indice: number }
@@ -135,7 +135,7 @@ export function objetivoDe(caso: CasoDemo, platos: PlatoDemo[], e: EstadoDemo): 
   const elegirPlatos = (): Objetivo => {
     const elegidos = platos.filter((p) => (e.cuenta[p.id] ?? 0) > 0).length;
     const falta = platos.slice(0, PLATOS_GUIADOS).find((p) => !((e.cuenta[p.id] ?? 0) > 0));
-    return falta && elegidos < PLATOS_GUIADOS ? { tipo: 'plato', id: falta.id } : { tipo: 'boton' };
+    return falta && elegidos < PLATOS_GUIADOS ? { tipo: 'platillo', id: falta.id } : { tipo: 'boton' };
   };
   if (caso === 'mostrador') {
     if (e.paso === 0) return elegirPlatos();
@@ -158,7 +158,7 @@ export function tocar(caso: CasoDemo, platos: PlatoDemo[], e: EstadoDemo): Estad
   const o = objetivoDe(caso, platos, e);
   if (!o) return e;
   switch (o.tipo) {
-    case 'plato': return { ...e, cuenta: { ...e.cuenta, [o.id]: (e.cuenta[o.id] ?? 0) + 1 } };
+    case 'platillo': return { ...e, cuenta: { ...e.cuenta, [o.id]: (e.cuenta[o.id] ?? 0) + 1 } };
     case 'mesa': return { ...e, paso: 1 };
     case 'billete': return { ...e, recibido: o.valor };
     case 'parte': return { ...e, pagadas: e.pagadas.map((p, i) => (i === o.indice ? true : p)) };

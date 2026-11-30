@@ -58,7 +58,7 @@ describe('demo guiada · «Toca aquí», «Hazlo por mí», «Verla sola» y «A
     for (let i = 0; i < 30; i++) {
       const o = objetivoDe(caso, PLATOS, e);
       if (!o) break;
-      toques.push(o.tipo === 'plato' ? o.id : o.tipo);
+      toques.push(o.tipo === 'platillo' ? o.id : o.tipo);
       e = tocar(caso, PLATOS, e);
     }
     return { e, toques };
@@ -91,7 +91,7 @@ describe('demo guiada · «Toca aquí», «Hazlo por mí», «Verla sola» y «A
 
   it('respeta lo que la persona ya eligió: con dos platillos cualesquiera, lo siguiente es cobrar', () => {
     const e = { ...ESTADO_INICIAL, cuenta: { bacon: 2 } };
-    expect(objetivoDe('mostrador', PLATOS, e)).toEqual({ tipo: 'plato', id: 'clasica' });
+    expect(objetivoDe('mostrador', PLATOS, e)).toEqual({ tipo: 'platillo', id: 'clasica' });
     expect(objetivoDe('mostrador', PLATOS, { ...e, cuenta: { bacon: 1, clasica: 1 } })).toEqual({ tipo: 'boton' });
   });
 
