@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="es" data-tema="claro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maqueta · Pedidos guardados en el mostrador y pedidos programados · 2026-11-30</title>
+<style>
+  :root {
+    --bg: #F2F1EE; --bg2: #E9E7E2; --card: #FFFFFF; --border: #E3E0DA; --border2: #D6D2CA;
+    --t1: #17161A; --t2: #45424A; --t3: #6E6A72; --t4: #8F8B92;
+    --accent: #C2542F; --accent-ink: #A8441F; --on-accent: #FFFFFF;
+    --ok: #1F7A3D; --ok-bg: #E3F3E8; --warn: #8A5A00; --warn-bg: #FDF1D8; --info: #2457A6; --info-bg: #E4EDFA; --danger: #B3261E;
+    --m-bg: #FFF8F1; --m-card: #FFFFFF; --m-line: rgba(60,30,10,.12); --m-t1: #2A1A10; --m-t2: #5B4636; --m-t3: #8A7564; --m-accent: #D2491F; --m-on: #FFFFFF; --m-soft: #F6EADF;
+    font-family: Geist, "Segoe UI", system-ui, sans-serif; color: var(--t1); background: var(--bg);
+  }
+  [data-tema="oscuro"] {
+    --bg: #0C0B0A; --bg2: #151413; --card: #1A1917; --border: #2A2826; --border2: #36332F;
+    --t1: #F5F3EF; --t2: #D3CFC8; --t3: #A39E96; --t4: #7F7A73;
+    --accent: #D9693F; --accent-ink: #F08A60; --ok: #5CC77D; --ok-bg: #16281C; --warn: #E8B44C; --warn-bg: #2B2210; --info: #7FA8EC; --info-bg: #15202F; --danger: #F2867D;
+    --m-bg: #17110D; --m-card: #221A15; --m-line: rgba(255,240,225,.12); --m-t1: #F6ECE3; --m-t2: #D6C6B8; --m-t3: #A8978A; --m-accent: #EE6A3D; --m-soft: #2C2119;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); }
+  .hoja { max-width: 1380px; margin: 0 auto; padding: 32px 24px 80px; }
+  header.top { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  h1 { font-size: 28px; margin: 0 0 6px; letter-spacing: -.02em; }
+  h2.sec { font-size: 22px; margin: 52px 0 6px; letter-spacing: -.02em; }
+  h2.parte { font-size: 26px; margin: 64px 0 4px; padding-top: 18px; border-top: 2px solid var(--border2); }
+  p.lead { color: var(--t2); font-size: 15px; line-height: 1.55; max-width: 860px; margin: 0; }
+  .temas { display: flex; gap: 8px; }
+  .temas button { height: 40px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--border2); background: var(--card); color: var(--t1); font: 600 14px inherit; cursor: pointer; }
+  .temas button[aria-pressed="true"] { background: var(--t1); color: var(--bg); }
+  .por-que { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 16px 18px; font-size: 14px; color: var(--t2); line-height: 1.6; max-width: 900px; margin-top: 14px; }
+  .por-que ul { margin: 6px 0 0; padding-left: 18px; } .por-que b { color: var(--t1); }
+  .fila { display: flex; gap: 28px; flex-wrap: wrap; align-items: flex-start; margin-top: 18px; }
+  .col { display: flex; flex-direction: column; gap: 10px; }
+  .etiqueta { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--t3); } .etiqueta b { color: var(--accent-ink); }
+  .q { font-variant-numeric: tabular-nums; }
+
+  /* ── Panel (Tomar pedidos) ── */
+  .pc { width: 1180px; height: 560px; background: var(--bg); border: 1px solid var(--border2); border-radius: 14px; overflow: hidden; display: grid; grid-template-columns: 240px 1fr 320px; }
+  .lado { border-right: 1px solid var(--border); padding: 14px; display: flex; flex-direction: column; gap: 8px; background: var(--bg); }
+  .lado .titulo { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 14px; }
+  .btn-llevar { height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--border2); background: var(--card); font: 600 13px inherit; color: var(--t1); display: inline-flex; align-items: center; gap: 6px; }
+  .mesa { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; font-size: 14px; font-weight: 600; display: flex; gap: 10px; align-items: center; }
+  .mesa i { width: 26px; height: 26px; border-radius: 8px; background: var(--bg2); display: grid; place-items: center; font-style: normal; font-size: 13px; }
+  .grupo { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--t3); margin-top: 6px; }
+  .guardado { background: var(--card); border: 1px solid var(--border2); border-left: 3px solid var(--warn); border-radius: 12px; padding: 10px 12px; display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; font-size: 13px; }
+  .guardado b { font-size: 14px; } .guardado small { color: var(--t3); grid-column: 1; } .guardado .r { grid-row: 1 / span 2; grid-column: 2; align-self: center; font-weight: 700; color: var(--accent-ink); font-size: 13px; }
+  .guardado.sel { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .centro { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .buscar { height: 40px; border-radius: 12px; border: 1px solid var(--border2); background: var(--card); color: var(--t3); font-size: 14px; display: flex; align-items: center; padding: 0 12px; }
+  .rejilla { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .plato { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px; font-size: 13px; font-weight: 600; min-height: 58px; display: flex; flex-direction: column; justify-content: space-between; }
+  .plato span { font-weight: 500; color: var(--t3); font-size: 12px; }
+  .comanda { border-left: 1px solid var(--border); background: var(--card); display: flex; flex-direction: column; }
+  .comanda .cab { padding: 14px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+  .comanda .cab b { display: block; font-size: 15px; } .comanda .cab small { color: var(--t3); font-size: 12px; }
+  .ghost { height: 36px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--border2); background: var(--card); color: var(--t1); font: 600 12.5px inherit; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+  .lineas { padding: 6px 14px; flex: 1; font-size: 14px; }
+  .lineas div { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .pie { padding: 14px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+  .total { display: flex; justify-content: space-between; font-weight: 700; } .total span { font-weight: 500; color: var(--t3); }
+  .cta { min-height: 48px; border-radius: 12px; border: 0; background: var(--accent); color: var(--on-accent); font: 700 15px inherit; }
+  .aviso { position: absolute; left: 50%; transform: translateX(-50%); bottom: 18px; background: var(--t1); color: var(--bg); border-radius: 12px; padding: 10px 14px; font-size: 13px; font-weight: 600; display: flex; gap: 12px; align-items: center; white-space: nowrap; }
+  .aviso u { text-decoration: none; color: #F0A07E; }
+  .relative { position: relative; }
+
+  /* Teléfono del panel */
+  .tel-panel { width: 390px; height: 760px; border: 10px solid #111; border-radius: 44px; overflow: hidden; background: var(--bg); display: flex; flex-direction: column; }
+  .tel-panel .barra { padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; background: var(--card); border-bottom: 1px solid var(--border); }
+  .tel-panel .barra b { font-size: 17px; }
+  .tel-panel .cuerpo { padding: 14px; display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
+
+  /* Hoja «Para llevar» */
+  .sheet { background: var(--card); border: 1px solid var(--border); border-radius: 22px 22px 0 0; padding: 18px 16px 22px; display: flex; flex-direction: column; gap: 12px; margin-top: auto; box-shadow: 0 -8px 24px rgba(0,0,0,.08); }
+  .sheet h3 { margin: 0; font-size: 18px; } .sheet p { margin: 0; color: var(--t3); font-size: 13px; }
+  .campo label { font-size: 13px; font-weight: 600; color: var(--t2); display: block; margin-bottom: 6px; }
+  .input { height: 46px; border-radius: 12px; border: 1px solid var(--border2); background: var(--card); display: flex; align-items: center; padding: 0 12px; font-size: 15px; color: var(--t1); }
+  .seg { display: flex; gap: 6px; flex-wrap: wrap; }
+  .seg span { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border2); background: var(--card); font: 600 13.5px inherit; display: inline-flex; align-items: center; }
+  .seg span.on { background: var(--t1); border-color: var(--t1); color: var(--bg); }
+
+  /* Pedidos en vivo */
+  .pedidos { width: 1180px; background: var(--bg); border: 1px solid var(--border2); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+  .prog { background: var(--card); border: 1px solid var(--border); border-radius: 16px; }
+  .prog summary, .prog .cabeza { padding: 12px 14px; display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 14px; list-style: none; }
+  .prog .cabeza em { font-style: normal; background: var(--info-bg); color: var(--info); border-radius: 999px; padding: 2px 8px; font-size: 12px; }
+  .prog .cabeza span { margin-left: auto; color: var(--t3); font-weight: 500; font-size: 13px; }
+  .prow { display: grid; grid-template-columns: 120px 1fr auto auto; gap: 12px; align-items: center; padding: 10px 14px; border-top: 1px solid var(--border); font-size: 14px; }
+  .prow .h { font-weight: 700; } .prow .h small { display: block; font-weight: 500; color: var(--t3); font-size: 12px; }
+  .prow .det small { display: block; color: var(--t3); font-size: 12px; }
+  .pill { font-size: 12px; font-weight: 700; border-radius: 999px; padding: 3px 8px; white-space: nowrap; }
+  .pill.warn { background: var(--warn-bg); color: var(--warn); } .pill.ok { background: var(--ok-bg); color: var(--ok); }
+  .b-acc { height: 36px; padding: 0 12px; border-radius: 10px; border: 0; background: var(--accent); color: #fff; font: 700 13px inherit; }
+  .cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .colp { background: var(--bg2); border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 8px; min-height: 150px; }
+  .colp h4 { margin: 0; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--t3); }
+  .tarjeta-p { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; font-size: 13px; }
+  .tarjeta-p b { display: block; font-size: 14px; }
+
+  /* ── Comensal ── */
+  .tel { width: 390px; height: 800px; border: 10px solid #111; border-radius: 44px; overflow: hidden; background: var(--m-bg); color: var(--m-t1); display: flex; flex-direction: column; }
+  .tel .barra { padding: 14px 18px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--m-line); font-weight: 700; }
+  .tel .barra span { width: 30px; height: 30px; border-radius: 9px; background: var(--m-accent); }
+  .tel .cuerpo { padding: 16px; display: flex; flex-direction: column; gap: 14px; flex: 1; overflow: hidden; }
+  .bloque { background: var(--m-card); border: 1px solid var(--m-line); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .bloque h4 { margin: 0; font-size: 15px; }
+  .opc { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .opc span { border: 1px solid var(--m-line); border-radius: 14px; padding: 10px 12px; font-size: 14px; font-weight: 600; min-height: 56px; }
+  .opc span small { display: block; font-weight: 500; color: var(--m-t3); font-size: 12px; margin-top: 2px; }
+  .opc span.on { border-color: var(--m-accent); box-shadow: 0 0 0 1px var(--m-accent); background: var(--m-soft); }
+  .opc span.off { opacity: .55; }
+  .chips { display: flex; gap: 6px; overflow: hidden; }
+  .chips span { flex: none; min-height: 40px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--m-line); display: inline-flex; align-items: center; font-size: 13.5px; font-weight: 600; background: var(--m-card); }
+  .chips span.on { background: var(--m-t1); color: var(--m-bg); border-color: var(--m-t1); }
+  .horas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .horas span { min-height: 40px; border-radius: 10px; border: 1px solid var(--m-line); display: grid; place-items: center; font-size: 13.5px; font-weight: 600; background: var(--m-card); }
+  .horas span.on { background: var(--m-accent); color: var(--m-on); border-color: var(--m-accent); }
+  .m-cta { min-height: 52px; border-radius: 14px; border: 0; background: var(--m-accent); color: var(--m-on); font: 700 15px inherit; margin-top: auto; }
+  .cerrado { border-radius: 14px; padding: 12px 14px; background: var(--m-soft); border: 1px solid var(--m-line); font-size: 13.5px; line-height: 1.45; }
+  .cerrado b { display: block; font-size: 14px; }
+  .nota-m { font-size: 12.5px; color: var(--m-t3); margin: 0; line-height: 1.45; }
+  .seguimiento { text-align: center; } .seguimiento b { display: block; font-size: 20px; } .seguimiento small { color: var(--m-t3); }
+  .reloj { margin: 0 auto; width: 64px; height: 64px; border-radius: 999px; background: var(--m-soft); display: grid; place-items: center; font-size: 28px; }
+</style>
+</head>
+<body>
+<div class="hoja">
+  <header class="top">
+    <div>
+      <h1>Pedidos guardados y pedidos programados</h1>
+      <p class="lead">Dos cosas que Colega anuncia y Leogin no tiene. <b>Guardados:</b> el cajero deja un pedido a medias para atender al siguiente. <b>Programados:</b> el cliente elige día y hora, incluso con el local cerrado, y la cocina lo ve cuando toca prepararlo.</p>
+    </div>
+    <div class="temas" role="group" aria-label="Tema">
+      <button type="button" aria-pressed="true" data-t="claro">Claro</button>
+      <button type="button" aria-pressed="false" data-t="oscuro">Oscuro</button>
+    </div>
+  </header>
+
+  <!-- ══════════════════════ PARTE A ══════════════════════ -->
+  <h2 class="parte">A · Pedidos guardados en el mostrador</h2>
+
+  <h2 class="sec">1 · Antes</h2>
+  <div class="por-que" style="margin-top:8px">
+    <ul>
+      <li>En Tomar pedidos hay <b>un solo</b> carrito de «Para llevar». Si el cajero apunta lo de Juan, llega Ana y toca «Para llevar» otra vez, el carrito <b>sigue con lo de Juan</b> y lo de Ana se mezcla. Para no perder a Juan hay que enviarlo a cocina a medias o borrarlo.</li>
+      <li>Las mesas no tienen el problema: cada mesa ya tiene su propio carrito.</li>
+    </ul>
+  </div>
+
+  <h2 class="sec">2 · Propuesta · PC (también tablet)</h2>
+  <div class="fila"><div class="col"><span class="etiqueta"><b>Propuesta</b> · el cajero apunta lo de Ana con Juan guardado</span>
+    <div class="pc relative">
+      <aside class="lado">
+        <div class="titulo">Salón <span class="btn-llevar">🛍 Para llevar</span></div>
+        <div class="grupo">Sin enviar · 1</div>
+        <div class="guardado"><b>Juan</b><small>3 platillos · <span class="q">Q120.00</span> · hace 2 min</small><span class="r">Retomar</span></div>
+        <div class="guardado sel"><b>Ana</b><small>Apuntando ahora</small><span class="r"></span></div>
+        <div class="grupo">Mesas</div>
+        <div class="mesa"><i>1</i>Mesa 1</div>
+        <div class="mesa"><i>2</i>Mesa 2</div>
+        <div class="mesa"><i>3</i>Mesa 3</div>
+      </aside>
+      <main class="centro">
+        <div class="buscar">🔍 Buscar platillo o alias…</div>
+        <div class="rejilla">
+          <div class="plato">Doble Bacon<span class="q">Q68.00</span></div><div class="plato">Espagueti a la Boloñesa<span class="q">Q68.00</span></div><div class="plato">Rincón Clásica<span class="q">Q52.00</span></div>
+          <div class="plato">Pepperoni<span class="q">Q85.00</span></div><div class="plato">Nachos Supremos<span class="q">Q48.00</span></div><div class="plato">Alitas BBQ 8 unidades<span class="q">Q55.00</span></div>
+        </div>
+      </main>
+      <section class="comanda">
+        <div class="cab"><div><b>Para llevar · Ana</b><small>Mostrador · no ocupa mesa</small></div><span class="ghost">Guardar y atender a otro</span></div>
+        <div class="lineas"><div><span>1× Rincón Clásica</span><span class="q">Q52.00</span></div><div><span>1× Limonada</span><span class="q">Q18.00</span></div></div>
+        <div class="pie"><div class="total">Total <b class="q">Q70.00</b></div><button class="cta">Revisar pedido · 2</button></div>
+      </section>
+      <div class="aviso">Lo de Juan quedó guardado · <u>Retomar</u></div>
+    </div>
+  </div></div>
+  <div class="por-que">
+    <ul>
+      <li><b>El arreglo de fondo:</b> tocar «Para llevar» con un pedido de mostrador a medias ya no mezcla nada. Lo que había pasa solo a «Sin enviar» con su nombre, y el nuevo empieza vacío. Así nunca se pierde ni se mezcla un pedido.</li>
+      <li><b>«Guardar y atender a otro»</b> en la cabecera de la comanda hace lo mismo y abre de una vez el nombre del siguiente. Solo aparece en pedidos de mostrador con algo apuntado.</li>
+      <li>«Sin enviar» va arriba en la columna del salón, con borde de atención, y solo existe si hay alguno. Tocar uno lo retoma tal cual: platillos, notas y nombre.</li>
+      <li>Se guarda en este aparato, como el borrador que ya existe: si se cierra la pestaña sigue ahí. Otro aparato no lo ve; eso se dice en la ayuda.</li>
+    </ul>
+  </div>
+
+  <h2 class="sec">3 · Propuesta · teléfono</h2>
+  <div class="fila">
+    <div class="col"><span class="etiqueta"><b>Propuesta</b> · el salón con uno guardado</span>
+      <div class="tel-panel">
+        <div class="barra"><b>Tomar pedidos</b><span class="btn-llevar">🛍 Para llevar</span></div>
+        <div class="cuerpo">
+          <div class="grupo">Sin enviar · 1</div>
+          <div class="guardado"><b>Juan</b><small>3 platillos · <span class="q">Q120.00</span> · hace 2 min</small><span class="r">Retomar</span></div>
+          <div class="grupo">Mesas</div>
+          <div class="mesa"><i>1</i>Mesa 1</div><div class="mesa"><i>2</i>Mesa 2</div><div class="mesa"><i>3</i>Mesa 3</div><div class="mesa"><i>4</i>Mesa 4</div>
+        </div>
+      </div>
+    </div>
+    <div class="col"><span class="etiqueta"><b>Propuesta</b> · «Para llevar» con la hora de recogida</span>
+      <div class="tel-panel">
+        <div class="barra"><b>Tomar pedidos</b><span class="btn-llevar">🛍 Para llevar</span></div>
+        <div class="cuerpo" style="opacity:.35"><div class="mesa"><i>1</i>Mesa 1</div><div class="mesa"><i>2</i>Mesa 2</div></div>
+        <div class="sheet">
+          <h3>Pedido para llevar</h3><p>Mostrador, barra o alguien que pasa a recoger</p>
+          <div class="campo"><label>¿A nombre de quién?</label><div class="input">Ana</div></div>
+          <div class="campo"><label>¿Cuándo pasa?</label><div class="seg"><span class="on">Ahora</span><span>En 30 min</span><span>En 1 hora</span><span>Otra hora…</span></div></div>
+          <button class="cta">Abrir el pedido</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="por-que">«¿Cuándo pasa?» es para quien llama por teléfono: «paso a la 1». Con una hora, el pedido se envía igual, pero la cocina lo recibe cuando toca prepararlo (parte B). «Ahora» sigue siendo lo de siempre y viene marcado.</div>
+
+  <!-- ══════════════════════ PARTE B ══════════════════════ -->
+  <h2 class="parte">B · Pedidos programados en línea</h2>
+
+  <h2 class="sec">4 · Antes</h2>
+  <div class="por-que" style="margin-top:8px">
+    <ul>
+      <li>Con el local cerrado, la carta dice «Cerrado · Puedes ver el menú. Los pedidos en línea abren mañana a las 08:00.» El cliente no puede dejar su pedido de mañana: se va a otra parte o se le olvida.</li>
+      <li>Con el local abierto, todo pedido es «lo antes posible»: no hay cómo pedir la comida para las 13:00.</li>
+    </ul>
+  </div>
+
+  <h2 class="sec">5 · Propuesta · el comensal</h2>
+  <div class="fila">
+    <div class="col"><span class="etiqueta"><b>Propuesta</b> · abierto: elige «Programar»</span>
+      <div class="tel">
+        <div class="barra"><span></span>Rincón 502</div>
+        <div class="cuerpo">
+          <div class="bloque">
+            <h4>¿Cuándo lo quieres?</h4>
+            <div class="opc"><span>Lo antes posible<small>25 a 35 min</small></span><span class="on">Programar<small>Elige día y hora</small></span></div>
+            <div class="chips"><span>Hoy</span><span class="on">Mañana</span><span>Mié 3</span><span>Jue 4</span><span>Vie 5</span></div>
+            <div class="horas"><span>12:00</span><span>12:15</span><span>12:30</span><span>12:45</span><span class="on">13:00</span><span>13:15</span><span>13:30</span><span>13:45</span></div>
+            <p class="nota-m">Solo horas en las que Rincón 502 está abierto.</p>
+          </div>
+          <div class="bloque"><h4>Para recoger · Rincón 502</h4><p class="nota-m">2 platillos · Q70.00</p></div>
+          <button class="m-cta">Programar para mañana 1:00 p. m. · Q70.00</button>
+        </div>
+      </div>
+    </div>
+    <div class="col"><span class="etiqueta"><b>Propuesta</b> · cerrado: programar ya viene elegido</span>
+      <div class="tel">
+        <div class="barra"><span></span>Rincón 502</div>
+        <div class="cuerpo">
+          <div class="cerrado"><b>Cerrado ahora · abre mañana a las 08:00</b>Puedes dejar tu pedido programado desde ya.</div>
+          <div class="bloque">
+            <h4>¿Cuándo lo quieres?</h4>
+            <div class="opc"><span class="off">Lo antes posible<small>Abre mañana a las 08:00</small></span><span class="on">Programar<small>Elige día y hora</small></span></div>
+            <div class="chips"><span class="on">Mañana</span><span>Mié 3</span><span>Jue 4</span><span>Vie 5</span><span>Sáb 6</span></div>
+            <div class="horas"><span class="on">08:30</span><span>08:45</span><span>09:00</span><span>09:15</span><span>09:30</span><span>09:45</span><span>10:00</span><span>10:15</span></div>
+          </div>
+          <button class="m-cta">Programar para mañana 8:30 a. m. · Q70.00</button>
+        </div>
+      </div>
+    </div>
+    <div class="col"><span class="etiqueta"><b>Propuesta</b> · seguimiento</span>
+      <div class="tel">
+        <div class="barra"><span></span>Rincón 502</div>
+        <div class="cuerpo">
+          <div class="reloj">🕐</div>
+          <div class="seguimiento"><b>Programado para mañana 1:00 p. m.</b><small>Pedido #127 · para recoger</small></div>
+          <div class="bloque"><p class="nota-m" style="font-size:14px;color:var(--m-t2)">Rincón 502 ya lo recibió. Aquí verás cuándo empiezan a prepararlo, unos 20 minutos antes.</p></div>
+          <div class="bloque"><h4>1× Rincón Clásica · 1× Limonada</h4><p class="nota-m">Total Q70.00 · pagas al recoger</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="por-que">
+    <ul>
+      <li><b>Las horas salen del horario del local</b>, de 15 en 15 minutos. La primera de hoy es «ahora + el tiempo de preparación», y se puede programar hasta 7 días adelante. Los días cerrados no aparecen.</li>
+      <li><b>Cerrado:</b> el aviso de la carta cambia de «los pedidos abren mañana» a «puedes dejar tu pedido programado», y en el checkout «Programar» ya viene elegido. Con la cocina en pausa, igual.</li>
+      <li>Funciona para recoger y a domicilio. Para comer en el local no se ofrece: eso es una reservación, y ya existe.</li>
+    </ul>
+  </div>
+
+  <h2 class="sec">6 · Propuesta · el restaurante</h2>
+  <div class="fila"><div class="col"><span class="etiqueta"><b>Propuesta</b> · Pedidos en vivo, PC</span>
+    <div class="pedidos">
+      <details class="prog" open>
+        <summary class="cabeza">🕐 Programados <em>3</em><span>Pasan a cocina solos, 20 min antes de su hora</span></summary>
+        <div class="prow"><div class="h">Hoy 1:00 p. m.<small>en 2 h 10 min</small></div><div class="det">#126 · Luis · para recoger<small>3 platillos</small></div><span class="q">Q145.00</span><span class="pill ok">Aceptado</span></div>
+        <div class="prow"><div class="h">Mañana 1:00 p. m.<small>martes</small></div><div class="det">#127 · Ana · para recoger<small>2 platillos</small></div><span class="q">Q70.00</span><button class="b-acc">Aceptar</button></div>
+        <div class="prow"><div class="h">Mié 8:30 a. m.<small>en 2 días</small></div><div class="det">#128 · Carmen · a domicilio<small>Zona 10 · 4 platillos</small></div><span class="q">Q210.00</span><span class="pill ok">Aceptado</span></div>
+      </details>
+      <div class="cols">
+        <div class="colp"><h4>Nuevos</h4><div class="tarjeta-p"><b>#129 · Mesa 4</b>2 platillos · Q96.00</div></div>
+        <div class="colp"><h4>En cocina</h4><div class="tarjeta-p"><b>#125 · Pedro · para llevar</b>1 platillo · Q52.00</div></div>
+        <div class="colp"><h4>Listos</h4></div>
+      </div>
+    </div>
+  </div></div>
+  <div class="por-que">
+    <ul>
+      <li><b>Llega como cualquier pedido:</b> suena y avisa, y el aviso dice «Programado para mañana 1:00 p. m.». Se acepta en el momento, y el cliente lo ve en su seguimiento.</li>
+      <li><b>La cocina no lo ve antes de tiempo.</b> Queda en «Programados» (arriba, plegable, solo si hay alguno). Con el tiempo estimado del local antes de su hora (mínimo 20 minutos), pasa solo a «En cocina» y suena en la pantalla abierta. El cliente lo ve en su seguimiento y, si el local tiene WhatsApp conectado, le llega el aviso.</li>
+      <li>En Cocina, igual: no aparece hasta su hora. No hay que tocar nada.</li>
+      <li>Ventas y caja lo cuentan el día en que se entrega, no el día en que se pidió.</li>
+    </ul>
+  </div>
+
+  <div class="por-que">
+    <b>Para aprobar</b>
+    <ul>
+      <li><b>¿Programar viene encendido o apagado?</b> Propongo un interruptor en Ajustes › Pedidos en línea, <b>apagado</b> de entrada: un restaurante que no lo espera no debe recibir pedidos para mañana sin saberlo.</li>
+      <li>¿Hasta <b>7 días</b> adelante, o menos?</li>
+      <li>¿Cuánto antes pasa a cocina? Propongo usar el tiempo estimado que ya tiene la carta (para recoger o a domicilio), con un mínimo de 20 minutos.</li>
+      <li>«¿Cuándo pasa?» en el mostrador (pantalla 3, derecha): ¿lo incluimos ya o solo lo del cliente en línea?</li>
+      <li><b>Lo que no hace:</b> no cobra un anticipo, porque no hay pago en línea (decisión del 29 de noviembre). Si el local está cerrado a la hora en que toca prepararlo, nadie lo ve: por eso solo se ofrecen horas dentro del horario.</li>
+      <li>Técnico: una migración pequeña, la hora programada en el pedido y el interruptor del restaurante.</li>
+    </ul>
+  </div>
+</div>
+<script>
+  for (const b of document.querySelectorAll('.temas button')) {
+    b.addEventListener('click', () => {
+      document.documentElement.dataset.tema = b.dataset.t;
+      for (const x of document.querySelectorAll('.temas button')) x.setAttribute('aria-pressed', String(x === b));
+    });
+  }
+</script>
+</body>
+</html>
