@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="es" data-tema="claro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maqueta · Reseñas en Google desde la encuesta · 2026-11-30</title>
+<style>
+  :root {
+    --bg: #F2F1EE; --bg2: #E9E7E2; --card: #FFFFFF; --border: #E3E0DA; --border2: #D6D2CA;
+    --t1: #17161A; --t2: #45424A; --t3: #6E6A72; --t4: #8F8B92;
+    --accent: #C2542F; --accent-ink: #A8441F; --on-accent: #FFFFFF;
+    --ok: #1F7A3D; --ok-bg: #E3F3E8; --warn: #8A5A00; --warn-bg: #FDF1D8; --danger: #B3261E; --danger-bg: #FBE9E7;
+    --star: #E0A100;
+    /* Carta del comensal (paleta de ejemplo de Rincón 502) */
+    --m-bg: #FFF8F1; --m-card: #FFFFFF; --m-line: rgba(60,30,10,.12); --m-t1: #2A1A10; --m-t2: #5B4636; --m-t3: #8A7564; --m-accent: #D2491F; --m-on: #FFFFFF;
+    font-family: Geist, "Segoe UI", system-ui, sans-serif; color: var(--t1); background: var(--bg);
+  }
+  [data-tema="oscuro"] {
+    --bg: #0C0B0A; --bg2: #151413; --card: #1A1917; --border: #2A2826; --border2: #36332F;
+    --t1: #F5F3EF; --t2: #D3CFC8; --t3: #A39E96; --t4: #7F7A73;
+    --accent: #D9693F; --accent-ink: #F08A60; --ok: #5CC77D; --ok-bg: #16281C; --warn: #E8B44C; --warn-bg: #2B2210; --danger: #F2867D; --danger-bg: #2E1513;
+    --m-bg: #17110D; --m-card: #221A15; --m-line: rgba(255,240,225,.12); --m-t1: #F6ECE3; --m-t2: #D6C6B8; --m-t3: #A8978A; --m-accent: #EE6A3D;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); }
+  .hoja { max-width: 1360px; margin: 0 auto; padding: 32px 24px 80px; }
+  header.top { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  h1 { font-size: 28px; margin: 0 0 6px; letter-spacing: -.02em; }
+  h2.sec { font-size: 22px; margin: 52px 0 6px; letter-spacing: -.02em; }
+  p.lead { color: var(--t2); font-size: 15px; line-height: 1.55; max-width: 840px; margin: 0; }
+  .temas { display: flex; gap: 8px; }
+  .temas button { height: 40px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--border2); background: var(--card); color: var(--t1); font: 600 14px inherit; cursor: pointer; }
+  .temas button[aria-pressed="true"] { background: var(--t1); color: var(--bg); }
+  .por-que { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 16px 18px; font-size: 14px; color: var(--t2); line-height: 1.6; max-width: 880px; margin-top: 14px; }
+  .por-que ul { margin: 6px 0 0; padding-left: 18px; } .por-que b { color: var(--t1); }
+  .aviso-regla { border-color: var(--warn); background: var(--warn-bg); color: var(--t1); }
+  .fila { display: flex; gap: 28px; flex-wrap: wrap; align-items: flex-start; margin-top: 18px; }
+  .col { display: flex; flex-direction: column; gap: 10px; }
+  .etiqueta { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--t3); } .etiqueta b { color: var(--accent-ink); }
+
+  /* ── Teléfono del comensal ── */
+  .tel { width: 390px; height: 760px; border: 10px solid #111; border-radius: 44px; overflow: hidden; background: var(--m-bg); color: var(--m-t1); position: relative; display: flex; flex-direction: column; }
+  .tel .barra { padding: 14px 18px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--m-line); font-weight: 700; }
+  .tel .barra span { width: 30px; height: 30px; border-radius: 9px; background: var(--m-accent); }
+  .tel .cuerpo { padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+  .estado { text-align: center; }
+  .estado b { display: block; font-size: 20px; } .estado small { color: var(--m-t3); font-size: 14px; }
+  .caja { background: var(--m-card); border: 1px solid var(--m-line); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .caja .q { font-weight: 700; font-size: 16px; text-align: center; }
+  .estrellas { display: flex; justify-content: center; gap: 4px; }
+  .estrellas i { width: 44px; height: 44px; display: grid; place-items: center; font-style: normal; font-size: 30px; color: var(--m-t3); }
+  .estrellas i.on { color: var(--star); }
+  textarea { width: 100%; min-height: 64px; border-radius: 12px; border: 1px solid var(--m-line); background: var(--m-bg); color: var(--m-t1); padding: 10px 12px; font: 16px inherit; resize: none; }
+  .mini { font-size: 13px; color: var(--m-t3); text-align: center; margin: 0; line-height: 1.45; }
+  .btn { min-height: 48px; border-radius: 14px; border: 0; background: var(--m-accent); color: var(--m-on); font: 700 15px inherit; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .btn-sec { min-height: 48px; border-radius: 14px; border: 1px solid var(--m-line); background: var(--m-card); color: var(--m-t1); font: 600 15px inherit; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .g { width: 18px; height: 18px; border-radius: 4px; background: conic-gradient(#4285F4 0 25%, #34A853 0 50%, #FBBC05 0 75%, #EA4335 0); display: inline-block; }
+  .gracias { text-align: center; } .gracias b { display: block; font-size: 17px; margin-bottom: 4px; } .gracias p { margin: 0; font-size: 14px; color: var(--m-t2); line-height: 1.5; }
+  .ok { color: var(--ok); }
+  .fila-carta { display: flex; align-items: center; gap: 13px; padding: 14px 16px; border-radius: 16px; background: var(--m-card); border: 1px solid var(--m-line); }
+  .fila-carta .ic { width: 36px; height: 36px; border-radius: 10px; background: color-mix(in srgb, var(--m-accent) 12%, var(--m-card)); display: grid; place-items: center; }
+  .fila-carta b { display: block; font-size: 15px; } .fila-carta small { color: var(--m-t3); font-size: 13px; }
+
+  /* ── Panel del dueño (Encuestas) ── */
+  .panel-tel { width: 390px; border: 10px solid #111; border-radius: 44px; overflow: hidden; background: var(--bg); color: var(--t1); padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .pc { width: 1180px; background: var(--bg); border: 1px solid var(--border2); border-radius: 14px; padding: 22px; display: grid; grid-template-columns: 340px 1fr; gap: 16px; align-items: start; }
+  .tarjeta { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 16px; box-shadow: 0 1px 2px rgba(23,22,26,.05); }
+  .titulo-sec { font-size: 18px; font-weight: 700; margin: 0; }
+  .prom { display: flex; align-items: baseline; gap: 10px; } .prom b { font-size: 32px; } .prom span { color: var(--t3); font-size: 14px; }
+  .g-fila { display: flex; align-items: center; gap: 12px; }
+  .g-fila .txt { flex: 1; min-width: 0; } .g-fila b { display: block; font-size: 14px; } .g-fila small { display: block; color: var(--t3); font-size: 13px; line-height: 1.4; }
+  .pill-ok { font-size: 12px; font-weight: 700; color: var(--ok); background: var(--ok-bg); padding: 3px 8px; border-radius: 999px; }
+  .campo { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+  .campo label { font-size: 13px; font-weight: 600; color: var(--t2); }
+  .campo .input { min-height: 44px; border-radius: 12px; border: 1px solid var(--border2); background: var(--card); color: var(--t3); padding: 0 12px; display: flex; align-items: center; font-size: 14px; }
+  .acciones { display: flex; gap: 8px; margin-top: 10px; }
+  .b-primary { min-height: 44px; padding: 0 16px; border-radius: 12px; border: 0; background: var(--accent); color: #fff; font: 700 14px inherit; }
+  .b-ghost { min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--border2); background: var(--card); color: var(--t1); font: 600 14px inherit; }
+  .como { margin-top: 10px; font-size: 13px; color: var(--t3); line-height: 1.5; } .como summary { color: var(--accent-ink); font-weight: 600; cursor: pointer; }
+  .resena { padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 14px; } .resena:last-child { border-bottom: 0; }
+  .resena header { display: flex; gap: 8px; align-items: center; } .resena header b { flex: 1; } .resena time { color: var(--t3); font-size: 13px; }
+  .resena p { margin: 4px 0 0; color: var(--t2); }
+  .resena .g-abrio { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 12px; color: var(--t3); }
+  .resena[data-baja] { box-shadow: inset 3px 0 0 var(--danger); padding-left: 10px; }
+  .st { color: var(--star); letter-spacing: 1px; }
+  .pildoras { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pildoras span { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border2); background: var(--card); font-size: 13px; font-weight: 600; }
+  .pildoras span.on { background: var(--t1); color: var(--bg); border-color: var(--t1); }
+
+  /* ── Aviso en el teléfono del dueño ── */
+  .bloqueo { width: 390px; height: 300px; border: 10px solid #111; border-radius: 44px; background: linear-gradient(160deg, #2b3440, #151a21); padding: 54px 14px 14px; color: #fff; }
+  .bloqueo .hora { text-align: center; font-size: 44px; font-weight: 300; margin-bottom: 18px; }
+  .noti { background: rgba(255,255,255,.88); color: #111; border-radius: 18px; padding: 12px 14px; font-size: 14px; line-height: 1.35; }
+  .noti .app { display: flex; justify-content: space-between; font-size: 12px; color: #555; margin-bottom: 4px; }
+  .noti b { display: block; }
+</style>
+</head>
+<body>
+<div class="hoja">
+  <header class="top">
+    <div>
+      <h1>Reseñas en Google desde la encuesta</h1>
+      <p class="lead">Hoy el comensal califica y ve «¡Gracias por tu calificación! ⭐»; ahí termina. Con esto, cada calificación puede convertirse en una reseña de Google, y si alguien califica mal, el dueño se entera en su teléfono en ese momento, no días después en Encuestas.</p>
+    </div>
+    <div class="temas" role="group" aria-label="Tema">
+      <button type="button" aria-pressed="true" data-t="claro">Claro</button>
+      <button type="button" aria-pressed="false" data-t="oscuro">Oscuro</button>
+    </div>
+  </header>
+
+  <div class="por-que aviso-regla">
+    <b>Por qué no copiamos a Colega tal cual.</b> Colega manda a Google solo a los contentos y a los inconformes los desvía a un mensaje privado. Google lo prohíbe expresamente («review gating»: <i>no se permite pedir reseñas positivas de forma selectiva ni desalentar las negativas</i>) y puede borrarle al restaurante sus reseñas. Leogin lo hace bien y gana igual: <b>a todos se les invita a Google de la misma forma</b>, y la diferencia está en lo que pasa por dentro: la mala calificación le llega al dueño al instante para que la arregle antes de que el cliente se vaya.
+  </div>
+
+  <!-- ═════════ 1 · ANTES ═════════ -->
+  <h2 class="sec">1 · Antes</h2>
+  <div class="fila">
+    <div class="col"><span class="etiqueta">Comensal · después de enviar</span>
+      <div class="tel">
+        <div class="barra"><span></span>Rincón 502</div>
+        <div class="cuerpo">
+          <div class="estado"><b>¡Tu pedido llegó!</b><small>#121 · para llevar</small></div>
+          <p class="mini ok" style="font-size:16px;font-weight:600">¡Gracias por tu calificación! ⭐</p>
+        </div>
+      </div>
+    </div>
+    <div class="por-que" style="align-self:flex-start;max-width:520px">
+      <ul>
+        <li>El cliente contento no tiene a dónde llevar su buena opinión.</li>
+        <li>Un 1★ con «la hamburguesa llegó fría» se ve cuando el dueño abre Encuestas o en el último comentario de Hoy, normalmente tarde.</li>
+        <li>No hay dónde poner el enlace de Google del restaurante.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ═════════ 2 · COMENSAL ═════════ -->
+  <h2 class="sec">2 · Propuesta · el comensal, después de calificar</h2>
+  <p class="lead">El cuadro de la encuesta no cambia hasta enviar. Lo nuevo es el agradecimiento: <b>el mismo botón de Google para cualquier calificación</b>; lo único que cambia es el texto de arriba.</p>
+  <div class="fila">
+    <div class="col"><span class="etiqueta"><b>Propuesta</b> · calificó 5★</span>
+      <div class="tel">
+        <div class="barra"><span></span>Rincón 502</div>
+        <div class="cuerpo">
+          <div class="estado"><b>¡Tu pedido llegó!</b><small>#121 · para llevar</small></div>
+          <div class="caja">
+            <div class="gracias"><b>¡Gracias, Ana!</b><p>Le pasamos tu calificación a Rincón 502.</p></div>
+            <p class="mini">¿Quieres contarlo también en Google? A otros les ayuda a decidir.</p>
+            <a class="btn-sec"><span class="g"></span>Dejar una reseña en Google</a>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col"><span class="etiqueta"><b>Propuesta</b> · eligió 2★, antes de enviar</span>
+      <div class="tel">
+        <div class="barra"><span></span>Rincón 502</div>
+        <div class="cuerpo">
+          <div class="estado"><b>¡Tu pedido llegó!</b><small>#121 · para llevar</small></div>
+          <div class="caja">
+            <div class="q">¿Cómo fue tu experiencia?</div>
+            <div class="estrellas"><i class="on">★</i><i class="on">★</i><i>★</i><i>★</i><i>★</i></div>
+            <textarea placeholder="¿Qué salió mal? Rincón 502 lo lee en este momento"></textarea>
+            <p class="mini">El restaurante verá tu nombre junto a tu calificación.</p>
+            <button class="btn">Enviar calificación</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col"><span class="etiqueta"><b>Propuesta</b> · calificó 2★, después</span>
+      <div class="tel">
+        <div class="barra"><span></span>Rincón 502</div>
+        <div class="cuerpo">
+          <div class="estado"><b>¡Tu pedido llegó!</b><small>#121 · para llevar</small></div>
+          <div class="caja">
+            <div class="gracias"><b>Gracias por decírnoslo, Ana</b><p>Rincón 502 ya lo recibió en su teléfono.</p></div>
+            <p class="mini">¿Quieres contarlo también en Google?</p>
+            <a class="btn-sec"><span class="g"></span>Dejar una reseña en Google</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="por-que">
+    <ul>
+      <li>Con 1 a 3 estrellas, el espacio del comentario pregunta «¿Qué salió mal?» y dice que el restaurante lo lee en ese momento: es cuando más vale el comentario.</li>
+      <li>El botón de Google es secundario (no compite con nada) y abre el enlace del restaurante en otra pestaña. Si el restaurante no puso su enlace, no aparece.</li>
+      <li>Se recuerda que el cliente abrió Google, sin saber qué escribió: solo para que el dueño vea que funciona.</li>
+    </ul>
+  </div>
+
+  <!-- ═════════ 3 · DUEÑO ═════════ -->
+  <h2 class="sec">3 · Propuesta · el dueño se entera al instante</h2>
+  <div class="fila">
+    <div class="col"><span class="etiqueta"><b>Propuesta</b> · aviso con 1 o 2 estrellas</span>
+      <div class="bloqueo">
+        <div class="hora">21:47</div>
+        <div class="noti">
+          <div class="app"><span>LEOGIN · Rincón 502</span><span>ahora</span></div>
+          <b>2★ de Ana · pedido #121</b>
+          «La hamburguesa llegó fría.» Toca para verla y escribirle.
+        </div>
+      </div>
+    </div>
+    <div class="por-que" style="align-self:flex-start;max-width:560px">
+      <ul>
+        <li>Va por el mismo aviso al teléfono que ya usan los pedidos nuevos.</li>
+        <li>Solo con 1 o 2 estrellas: avisar de cada 4★ sería ruido.</li>
+        <li>Al tocarlo abre Encuestas con «3 o menos» y esa reseña arriba. Si el pedido dejó teléfono, ahí mismo está «Escribirle por WhatsApp».</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ═════════ 4 · ENCUESTAS ═════════ -->
+  <h2 class="sec">4 · Propuesta · Encuestas: poner el enlace y ver que funciona</h2>
+  <div class="fila">
+    <div class="col"><span class="etiqueta"><b>Propuesta</b> · teléfono · sin enlace todavía</span>
+      <div class="panel-tel">
+        <p class="titulo-sec">Encuestas</p>
+        <div class="tarjeta">
+          <div class="g-fila"><span class="g"></span><div class="txt"><b>Reseñas en Google</b><small>Al terminar la encuesta, tus clientes verán un botón para dejarte reseña.</small></div></div>
+          <div class="campo"><label>Tu enlace para pedir reseñas</label><div class="input">https://g.page/r/…/review</div></div>
+          <details class="como"><summary>¿Dónde lo encuentro?</summary>En Google, busca tu restaurante, entra a tu Perfil de Empresa y toca «Pedir reseñas». Copia el enlace y pégalo aquí.</details>
+          <div class="acciones"><button class="b-primary">Guardar enlace</button></div>
+        </div>
+        <div class="tarjeta">
+          <div class="prom"><b>4.6</b><span class="st">★★★★★</span><span>38 respuestas</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="col"><span class="etiqueta"><b>Propuesta</b> · PC · con enlace</span>
+      <div class="pc">
+        <div style="display:flex;flex-direction:column;gap:16px">
+          <div class="tarjeta">
+            <div class="prom"><b>4.6</b><span class="st">★★★★★</span></div>
+            <span style="color:var(--t3);font-size:14px">38 respuestas · 9 este mes</span>
+          </div>
+          <div class="tarjeta">
+            <div class="g-fila"><span class="g"></span><div class="txt"><b>Reseñas en Google <span class="pill-ok">Activo</span></b><small>12 clientes abrieron tu enlace este mes.</small></div></div>
+            <div class="acciones"><button class="b-ghost">Probar enlace</button><button class="b-ghost">Cambiar</button></div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div class="pildoras"><span>Todas 38</span><span>Con comentario 14</span><span class="on">3 o menos 4</span></div>
+          <div class="tarjeta" style="padding:4px 16px">
+            <div class="resena" data-baja><header><span class="st">★★</span><b>Ana</b><time>hace 2 min</time></header><p>«La hamburguesa llegó fría.»</p><span class="g-abrio">Pedido #121 · <a style="color:var(--accent-ink);font-weight:600">Escribirle por WhatsApp</a></span></div>
+            <div class="resena"><header><span class="st">★★★</span><b>Luis</b><time>27 nov</time></header><p>«Tardó más de lo que decía.»</p></div>
+            <div class="resena"><header><span class="st">★★★★★</span><b>Carmen</b><time>26 nov</time></header><p>«La mejor Rincón Clásica.»</p><span class="g-abrio"><span class="g" style="width:12px;height:12px"></span>Abrió Google</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="por-que">
+    <ul>
+      <li>Sin enlace, la tarjeta de Google va arriba con su campo; ya puesto, se reduce a una línea con cuántos lo abrieron este mes, «Probar enlace» y «Cambiar».</li>
+      <li>El enlace se valida: tiene que ser de Google (g.page, maps.app.goo.gl, google.com, search.google.com). Otro dominio no se guarda.</li>
+      <li>«Escribirle por WhatsApp» solo aparece si el pedido tiene teléfono.</li>
+    </ul>
+  </div>
+
+  <!-- ═════════ 5 · CARTA ═════════ -->
+  <h2 class="sec">5 · Propuesta · en la carta, junto a «Cómo llegar»</h2>
+  <div class="fila">
+    <div class="col"><span class="etiqueta"><b>Propuesta</b> · hoja «Tu cuenta» de la carta</span>
+      <div class="tel" style="height:430px">
+        <div class="barra"><span></span>Rincón 502</div>
+        <div class="cuerpo">
+          <div class="fila-carta"><span class="ic">📍</span><div><b>Cómo llegar</b><small>Abre la ubicación en Google Maps</small></div></div>
+          <div class="fila-carta"><span class="ic"><span class="g"></span></span><div><b>Déjanos una reseña</b><small>Tu opinión en Google nos ayuda mucho</small></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="por-que" style="align-self:flex-start;max-width:560px">
+      Una fila más, solo si el restaurante puso su enlace. Sirve también para quien pidió en el local y no pasó por la encuesta.
+    </div>
+  </div>
+
+  <div class="por-que">
+    <b>Para aprobar</b>
+    <ul>
+      <li><b>Google para todos por igual</b> (lo que propongo, permitido por Google) en vez de solo a los contentos como Colega (prohibido, riesgo de perder reseñas).</li>
+      <li>¿Aviso al teléfono con <b>1 o 2 estrellas</b>, o también con 3?</li>
+      <li>¿La fila «Déjanos una reseña» en la carta?</li>
+      <li>Técnico: una migración pequeña (enlace de Google del restaurante y la marca de «abrió Google» en cada calificación).</li>
+    </ul>
+  </div>
+</div>
+<script>
+  for (const b of document.querySelectorAll('.temas button')) {
+    b.addEventListener('click', () => {
+      document.documentElement.dataset.tema = b.dataset.t;
+      for (const x of document.querySelectorAll('.temas button')) x.setAttribute('aria-pressed', String(x === b));
+    });
+  }
+</script>
+</body>
+</html>
