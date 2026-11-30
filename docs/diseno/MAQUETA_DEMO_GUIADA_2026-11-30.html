@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="es" data-tema="claro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maqueta · Demo guiada: «Toca aquí», «Hazlo por mí», «Verla sola» y «Al mismo tiempo» · 2026-11-30</title>
+<style>
+  :root {
+    --bg: #F2F1EE; --bg2: #E9E7E2; --card: #FFFFFF; --border: #E3E0DA; --border2: #D6D2CA;
+    --t1: #17161A; --t2: #45424A; --t3: #6E6A72;
+    --accent: #C2542F; --accent-ink: #A8441F; --on-accent: #FFFFFF;
+    --ok: #1F7A3D; --ok-bg: #E3F3E8; --ok-line: #B9DFC5;
+    --warn: #8A5A00; --warn-bg: #FDF1D8; --info: #2457A6; --info-bg: #E4EDFA;
+    --halo: rgba(194, 84, 47, .22);
+    font-family: Geist, "Segoe UI", system-ui, sans-serif; color: var(--t1); background: var(--bg);
+  }
+  [data-tema="oscuro"] {
+    --bg: #0C0B0A; --bg2: #151413; --card: #1A1917; --border: #2A2826; --border2: #36332F;
+    --t1: #F5F3EF; --t2: #D3CFC8; --t3: #A39E96;
+    --accent: #D9693F; --accent-ink: #F08A60; --ok: #5CC77D; --ok-bg: #16281C; --ok-line: #24452F;
+    --warn: #E8B44C; --warn-bg: #2B2210; --info: #7FA8EC; --info-bg: #15202F;
+    --halo: rgba(217, 105, 63, .30);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); }
+  .hoja { max-width: 1360px; margin: 0 auto; padding: 32px 24px 80px; }
+  header.top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+  h1 { font-size: 28px; margin: 0 0 6px; letter-spacing: -.02em; }
+  h2 { font-size: 22px; margin: 52px 0 6px; letter-spacing: -.02em; }
+  p.lead { color: var(--t2); font-size: 15px; line-height: 1.55; max-width: 780px; margin: 0; }
+  .temas { display: flex; gap: 8px; }
+  .temas button { height: 40px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--border2); background: var(--card); color: var(--t1); font: 600 14px inherit; cursor: pointer; }
+  .temas button[aria-pressed="true"] { background: var(--t1); color: var(--bg); }
+  .fila { display: flex; gap: 28px; flex-wrap: wrap; align-items: flex-start; margin-top: 18px; }
+  .col { display: flex; flex-direction: column; gap: 10px; }
+  .etiqueta { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--t3); }
+  .etiqueta b { color: var(--accent-ink); }
+  .por-que { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 16px 18px; font-size: 14px; color: var(--t2); line-height: 1.6; max-width: 820px; margin-top: 14px; }
+  .por-que ul { margin: 6px 0 0; padding-left: 18px; }
+  .por-que b { color: var(--t1); }
+
+  /* ── Réplica de la demo (demo-operativa.module.css) ── */
+  .cinta { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 16px; background: #1C1B1E; color: #E9E6E1; font-size: 13px; }
+  .cinta a { color: #F0A07E; font-weight: 600; text-decoration: none; }
+  .pc { width: 1280px; transform: scale(.78); transform-origin: top left; margin-bottom: calc(-0.22 * 640px); background: var(--bg); border: 1px solid var(--border2); border-radius: 12px; overflow: hidden; }
+  .pc .cuerpo { display: flex; margin: 20px auto; width: 1180px; border: 1px solid var(--border2); border-radius: 18px; overflow: hidden; min-height: 540px; }
+  .lado { width: 280px; flex-shrink: 0; padding: 20px; background: var(--card); border-right: 1px solid var(--border); display: flex; flex-direction: column; gap: 14px; }
+  .ladoTitulo { font-size: 16px; font-weight: 700; }
+  .lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+  .lista li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; font-size: 14px; color: var(--t3); }
+  .lista li i { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 999px; border: 2px solid var(--border2); font: 700 11px inherit; font-style: normal; }
+  .lista li.hecho { color: var(--t2); } .lista li.hecho i { border-color: transparent; background: var(--ok-bg); color: var(--ok); }
+  .lista li.actual { background: var(--bg2); color: var(--t1); font-weight: 600; } .lista li.actual i { border-color: var(--accent); color: var(--accent-ink); }
+  .nota { margin: 0; font-size: 13px; line-height: 1.45; color: var(--t3); }
+  .principal { flex: 1; padding-bottom: 8px; }
+  .guia { padding: 16px 16px 4px; }
+  .guia small { font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--t3); }
+  .guia h1 { margin: 2px 0 0; font-size: 20px; font-weight: 700; letter-spacing: -.01em; line-height: 1.25; }
+  .guia p { margin: 4px 0 0; font-size: 14px; line-height: 1.45; color: var(--t2); }
+  .rejilla { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; padding: 12px 16px; }
+  .tel .rejilla { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .plato { position: relative; min-height: 72px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--border2); background: var(--card); display: flex; flex-direction: column; justify-content: space-between; gap: 6px; text-align: left; }
+  .plato b { font-size: 14px; } .plato span { font-size: 13px; color: var(--t3); font-variant-numeric: tabular-nums; }
+  .plato.sel { border-color: var(--accent); }
+  .plato em { position: absolute; right: 10px; bottom: 10px; padding: 2px 8px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font: 700 12px inherit; font-style: normal; }
+  .pie { width: 320px; flex-shrink: 0; border-left: 1px solid var(--border); padding: 20px; display: flex; flex-direction: column; gap: 10px; justify-content: flex-end; }
+  .boton { min-height: 56px; border-radius: 14px; border: 0; background: var(--accent); color: var(--on-accent); font: 700 15px inherit; display: grid; place-items: center; padding: 0 16px; }
+  .boton[disabled] { background: var(--bg2); color: var(--t3); }
+  .botonSec { min-height: 48px; border-radius: 14px; border: 1px solid var(--border2); background: var(--card); color: var(--t1); font: 600 14px inherit; }
+  .total { display: flex; justify-content: space-between; font-size: 14px; color: var(--t2); } .total b { color: var(--t1); font-variant-numeric: tabular-nums; }
+  .pedido { list-style: none; margin: 0 0 auto; padding: 0; font-size: 14px; } .pedido li { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--border); }
+  .comanda { margin: 12px 16px; padding: 14px; border-radius: 16px; border: 1px solid var(--border2); background: var(--card); }
+  .comandaCab { display: flex; justify-content: space-between; font-size: 12px; color: var(--t3); }
+  .pill { padding: 3px 8px; border-radius: 999px; background: var(--warn-bg); color: var(--warn); font: 700 11px inherit; letter-spacing: .04em; }
+  .comandaTitulo { margin: 8px 0 6px; font-size: 15px; font-weight: 700; }
+  .comanda ul { margin: 0; padding: 0; list-style: none; font-size: 14px; } .comanda li { padding: 3px 0; }
+  .cuadro { margin: 12px 16px; padding: 14px 16px; border-radius: 18px; border: 1px solid var(--border2); background: var(--card); }
+  .cuadro .f { display: flex; justify-content: space-between; padding: 5px 0; font-size: 14px; } .cuadro .f b { font-variant-numeric: tabular-nums; font-size: 15px; }
+  .cuadro hr { border: 0; border-top: 1px solid var(--border); margin: 6px 0; }
+  .aviso { margin: 0 16px; padding: 10px 12px; border-radius: 12px; background: var(--ok-bg); color: var(--ok); font: 600 14px inherit; }
+  .billetes { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+  .billetes span { min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--border2); background: var(--card); display: grid; place-items: center; font: 600 14px inherit; font-variant-numeric: tabular-nums; }
+  .billetes span.sel { border-color: var(--accent); color: var(--accent-ink); }
+
+  /* ── Teléfono ── */
+  .tel { width: 390px; height: 844px; border: 10px solid #111; border-radius: 44px; overflow: hidden; background: var(--bg); position: relative; display: flex; flex-direction: column; }
+  .tel .progreso { display: flex; gap: 6px; padding: 12px 16px 0; } .tel .progreso i { flex: 1; height: 4px; border-radius: 999px; background: var(--border2); } .tel .progreso i.on { background: var(--accent); }
+  .tel .principal { overflow: hidden; }
+  .tel .pie { width: auto; border-left: 0; border-top: 1px solid var(--border); background: var(--card); padding: 12px 16px 22px; margin-top: auto; justify-content: flex-start; }
+
+  /* ── LO NUEVO ── */
+  /* 1 · «Toca aquí»: contorno de 2 px con halo; con movimiento reducido, quieto. */
+  .objetivo { outline: 2px solid var(--accent); outline-offset: 2px; box-shadow: 0 0 0 6px var(--halo); }
+  @media (prefers-reduced-motion: no-preference) {
+    .objetivo { animation-name: latido; animation-duration: 1.6s; animation-timing-function: cubic-bezier(.22,1,.36,1); animation-iteration-count: infinite; }
+    @keyframes latido { 0%,100% { box-shadow: 0 0 0 4px var(--halo); } 50% { box-shadow: 0 0 0 9px transparent; } }
+  }
+  .toca { position: absolute; left: 50%; top: -12px; transform: translate(-50%, -100%); white-space: nowrap; padding: 4px 10px; border-radius: 999px; background: var(--t1); color: var(--bg); font: 700 12px inherit; }
+  .toca::after { content: ''; position: absolute; left: 50%; bottom: -5px; margin-left: -5px; border: 5px solid transparent; border-bottom: 0; border-top-color: var(--t1); }
+
+  /* 2 · Mandos de la guía: dos botones fantasma pequeños, a la derecha del título. */
+  .guiaCab { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .mandos { display: flex; gap: 6px; flex-shrink: 0; margin-top: 14px; }
+  .fantasma { height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--border2); background: var(--card); color: var(--t1); font: 600 13px inherit; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .tel .mandos { margin-top: 10px; }
+  .tel .fantasma { height: 40px; }
+  .reproduciendo { display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin: 10px 16px 0; border-radius: 12px; background: var(--info-bg); color: var(--info); font: 600 13px inherit; }
+  .reproduciendo .barra { flex: 1; height: 4px; border-radius: 999px; background: var(--border2); overflow: hidden; } .reproduciendo .barra i { display: block; width: 55%; height: 100%; background: var(--info); }
+  .reproduciendo button { height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid currentColor; background: transparent; color: inherit; font: 700 12px inherit; }
+  .dedo { position: absolute; width: 34px; height: 34px; border-radius: 999px; background: var(--t1); opacity: .18; right: 30px; bottom: 14px; }
+
+  /* 3 · «Al mismo tiempo»: lo que pasa en las otras pantallas. */
+  .mismo { border: 1px solid var(--border); border-radius: 14px; background: var(--card); padding: 12px 14px; margin-bottom: auto; }
+  .mismo h4 { margin: 0 0 8px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--t3); }
+  .mismo ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .mismo li { display: grid; grid-template-columns: 28px 1fr; gap: 10px; font-size: 14px; line-height: 1.35; }
+  .mismo li .ic { width: 28px; height: 28px; border-radius: 8px; background: var(--bg2); display: grid; place-items: center; font-size: 14px; }
+  .mismo li b { display: block; font-size: 13px; color: var(--t3); font-weight: 600; }
+  .mismo li.nuevo .ic { background: var(--ok-bg); color: var(--ok); }
+  .tel .mismo { margin: 4px 16px 0; padding: 10px 12px; }
+  .tel .mismo ul { gap: 8px; } .tel .mismo li { font-size: 13px; }
+
+  .ciegoNota { margin: 10px 16px 0; font-size: 13px; color: var(--t3); line-height: 1.45; } .ciegoNota a { color: var(--accent-ink); font-weight: 600; }
+
+  table.textos { border-collapse: collapse; margin-top: 14px; font-size: 14px; max-width: 1100px; width: 100%; background: var(--card); border-radius: 14px; overflow: hidden; }
+  table.textos th, table.textos td { border-bottom: 1px solid var(--border); padding: 10px 12px; text-align: left; vertical-align: top; color: var(--t2); }
+  table.textos th { color: var(--t3); font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
+  table.textos td:first-child { color: var(--t1); font-weight: 600; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="hoja">
+  <header class="top">
+    <div>
+      <h1>Demo guiada</h1>
+      <p class="lead">Lo que falta frente a la demo de Colega POS, sin saturar la pantalla. La demo de hoy ya va paso a paso; le faltan tres cosas: <b>señalar dónde tocar</b>, <b>dejar que se haga sola</b> y <b>enseñar qué pasa en las otras pantallas</b> cuando el cajero o el mesero hace algo. Ejemplo con el caso de mostrador; mesas sigue la misma regla (tabla del final).</p>
+    </div>
+    <div class="temas" role="group" aria-label="Tema">
+      <button type="button" aria-pressed="true" data-t="claro">Claro</button>
+      <button type="button" aria-pressed="false" data-t="oscuro">Oscuro</button>
+    </div>
+  </header>
+
+  <div class="por-que">
+    <b>Lo que cambia, en una frase cada uno:</b>
+    <ul>
+      <li><b>«Toca aquí».</b> Lo siguiente que hay que tocar lleva un contorno coral con un latido suave. La etiqueta «Toca aquí» solo sale en el primer paso; después basta el contorno. Con movimiento reducido, el contorno queda quieto.</li>
+      <li><b>«Hazlo por mí».</b> Hace el paso actual (elige dos platillos, el billete o marca listo), para quien solo quiere ver el resultado.</li>
+      <li><b>«Verla sola».</b> Solo en el primer paso. Recorre la demo entera, unos 3 s por paso, con una barra y «Pausar». Si la persona toca cualquier cosa, se detiene y le devuelve el control.</li>
+      <li><b>«Al mismo tiempo».</b> Después de cada acción, tres líneas como máximo dicen qué vio la cocina, la caja y el dueño. En PC ocupa la columna derecha, que hoy queda vacía al empezar. En el teléfono va debajo de la comanda.</li>
+      <li><b>Arqueo ciego, a la vista.</b> Ya existe (migración 177), pero la demo no lo cuenta. En «Cerrar caja» se agrega una línea que dice que el cajero puede contar sin ver cuánto debería haber.</li>
+    </ul>
+  </div>
+
+  <!-- ═════════ 1 · ANTES ═════════ -->
+  <h2>1 · Antes (hoy en producción)</h2>
+  <div class="fila">
+    <div class="col">
+      <span class="etiqueta">PC · 1280 px · paso 1</span>
+      <div class="pc">
+        <div class="cinta"><span>Demo de mostrador · nada se guarda</span><a href="#">Ver la carta del cliente</a></div>
+        <div class="cuerpo">
+          <aside class="lado"><div class="ladoTitulo">Así se atiende en mostrador</div>
+            <ol class="lista"><li class="actual"><i>1</i>Tomar el pedido</li><li><i>2</i>Cobrar y dar cambio</li><li><i>3</i>Cocina lo prepara</li><li><i>4</i>Cerrar caja</li></ol>
+            <p class="nota">Unos 2 minutos, con la carta de Rincón 502.</p><p class="nota" style="margin-top:auto">Estándar · Q149 / mes</p></aside>
+          <main class="principal">
+            <div class="guia"><small>Paso 1 de 4</small><h1>Llega un cliente al mostrador</h1><p>Toca lo que pide. Es la misma pantalla que usará tu cajero.</p></div>
+            <div class="rejilla">
+              <div class="plato"><b>Rincón Clásica</b><span>Q52.00</span></div><div class="plato"><b>Limonada con Menta</b><span>Q18.00</span></div><div class="plato"><b>Doble Bacon</b><span>Q68.00</span></div>
+              <div class="plato"><b>Café Americano</b><span>Q15.00</span></div><div class="plato"><b>Papas a la Francesa con Queso</b><span>Q35.00</span></div><div class="plato"><b>Tres Leches</b><span>Q28.00</span></div>
+            </div>
+          </main>
+          <div class="pie"><button class="boton" disabled>Toca un platillo para empezar</button></div>
+        </div>
+      </div>
+    </div>
+    <div class="col">
+      <span class="etiqueta">Teléfono · 390 px · paso 1</span>
+      <div class="tel">
+        <div class="cinta"><span>Demo de mostrador · nada se guarda</span><a href="#">Ver la carta</a></div>
+        <div class="progreso"><i class="on"></i><i></i><i></i><i></i></div>
+        <main class="principal">
+          <div class="guia"><small>Paso 1 de 4</small><h1>Llega un cliente al mostrador</h1><p>Toca lo que pide. Es la misma pantalla que usará tu cajero.</p></div>
+          <div class="rejilla">
+            <div class="plato"><b>Rincón Clásica</b><span>Q52.00</span></div><div class="plato"><b>Limonada con Menta</b><span>Q18.00</span></div>
+            <div class="plato"><b>Doble Bacon</b><span>Q68.00</span></div><div class="plato"><b>Café Americano</b><span>Q15.00</span></div>
+            <div class="plato"><b>Papas a la Francesa con Queso</b><span>Q35.00</span></div><div class="plato"><b>Tres Leches</b><span>Q28.00</span></div>
+          </div>
+        </main>
+        <div class="pie"><button class="boton" disabled>Toca un platillo para empezar</button></div>
+      </div>
+    </div>
+  </div>
+  <div class="por-que">Problemas: hay que leer para saber qué tocar; quien llega desde WhatsApp y solo quiere mirar no tiene cómo; en PC la columna derecha está vacía; y nada dice que, al cobrar, la cocina, la caja y el dueño se enteran solos, que es justo lo que se vende.</div>
+
+  <!-- ═════════ 2 · PASO 1 ═════════ -->
+  <h2>2 · Propuesta · paso 1: «Toca aquí», «Hazlo por mí» y «Verla sola»</h2>
+  <div class="fila">
+    <div class="col">
+      <span class="etiqueta"><b>Propuesta</b> · PC · 1280 px</span>
+      <div class="pc">
+        <div class="cinta"><span>Demo de mostrador · nada se guarda</span><a href="#">Ver la carta del cliente</a></div>
+        <div class="cuerpo">
+          <aside class="lado"><div class="ladoTitulo">Así se atiende en mostrador</div>
+            <ol class="lista"><li class="actual"><i>1</i>Tomar el pedido</li><li><i>2</i>Cobrar y dar cambio</li><li><i>3</i>Cocina lo prepara</li><li><i>4</i>Cerrar caja</li></ol>
+            <p class="nota">Unos 2 minutos, con la carta de Rincón 502.</p><p class="nota" style="margin-top:auto">Estándar · Q149 / mes</p></aside>
+          <main class="principal">
+            <div class="guia guiaCab">
+              <div><small>Paso 1 de 4</small><h1>Llega un cliente al mostrador</h1><p>Toca lo que pide. Es la misma pantalla que usará tu cajero.</p></div>
+              <div class="mandos"><span class="fantasma">▶ Verla sola</span><span class="fantasma">Hazlo por mí</span></div>
+            </div>
+            <div class="rejilla" style="padding-top:34px">
+              <div class="plato objetivo" style="position:relative"><span class="toca">Toca aquí</span><b>Rincón Clásica</b><span>Q52.00</span></div><div class="plato"><b>Limonada con Menta</b><span>Q18.00</span></div><div class="plato"><b>Doble Bacon</b><span>Q68.00</span></div>
+              <div class="plato"><b>Café Americano</b><span>Q15.00</span></div><div class="plato"><b>Papas a la Francesa con Queso</b><span>Q35.00</span></div><div class="plato"><b>Tres Leches</b><span>Q28.00</span></div>
+            </div>
+          </main>
+          <div class="pie">
+            <div class="mismo">
+              <h4>Al mismo tiempo</h4>
+              <ul>
+                <li><span class="ic">🍳</span><span><b>Cocina</b>Espera el primer pedido.</span></li>
+                <li><span class="ic">💵</span><span><b>Caja</b>Abierta con un fondo de Q100.00.</span></li>
+                <li><span class="ic">📱</span><span><b>Dueño</b>Ventas de hoy: Q0.00.</span></li>
+              </ul>
+            </div>
+            <button class="boton" disabled>Toca un platillo para empezar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col">
+      <span class="etiqueta"><b>Propuesta</b> · Teléfono · 390 px</span>
+      <div class="tel">
+        <div class="cinta"><span>Demo de mostrador · nada se guarda</span><a href="#">Ver la carta</a></div>
+        <div class="progreso"><i class="on"></i><i></i><i></i><i></i></div>
+        <main class="principal">
+          <div class="guia"><small>Paso 1 de 4</small><h1>Llega un cliente al mostrador</h1><p>Toca lo que pide. Es la misma pantalla que usará tu cajero.</p>
+            <div class="mandos"><span class="fantasma">▶ Verla sola</span><span class="fantasma">Hazlo por mí</span></div></div>
+          <div class="rejilla" style="padding-top:34px">
+            <div class="plato objetivo" style="position:relative"><span class="toca">Toca aquí</span><b>Rincón Clásica</b><span>Q52.00</span></div><div class="plato"><b>Limonada con Menta</b><span>Q18.00</span></div>
+            <div class="plato"><b>Doble Bacon</b><span>Q68.00</span></div><div class="plato"><b>Café Americano</b><span>Q15.00</span></div>
+            <div class="plato"><b>Papas a la Francesa con Queso</b><span>Q35.00</span></div><div class="plato"><b>Tres Leches</b><span>Q28.00</span></div>
+          </div>
+        </main>
+        <div class="pie"><button class="boton" disabled>Toca un platillo para empezar</button></div>
+      </div>
+    </div>
+  </div>
+  <div class="por-que">En el teléfono, «Al mismo tiempo» no aparece en el paso 1: no ha pasado nada y quitaría espacio a los platillos. En PC sí, porque esa columna estaba vacía y deja ver desde el inicio que hay otras pantallas.</div>
+
+  <!-- ═════════ 3 · PASO 3 ═════════ -->
+  <h2>3 · Propuesta · paso 3: «Al mismo tiempo» después de cobrar</h2>
+  <div class="fila">
+    <div class="col">
+      <span class="etiqueta"><b>Propuesta</b> · PC · 1280 px</span>
+      <div class="pc">
+        <div class="cinta"><span>Demo de mostrador · nada se guarda</span><a href="#">Ver la carta del cliente</a></div>
+        <div class="cuerpo">
+          <aside class="lado"><div class="ladoTitulo">Así se atiende en mostrador</div>
+            <ol class="lista"><li class="hecho"><i>✓</i>Tomar el pedido</li><li class="hecho"><i>✓</i>Cobrar y dar cambio</li><li class="actual"><i>3</i>Cocina lo prepara</li><li><i>4</i>Cerrar caja</li></ol>
+            <p class="nota">Unos 2 minutos, con la carta de Rincón 502.</p><p class="nota" style="margin-top:auto">Estándar · Q149 / mes</p></aside>
+          <main class="principal">
+            <div class="guia guiaCab">
+              <div><small>Paso 3 de 4</small><h1>Así le llega a la cocina</h1><p>Pagado y en cola. Tócalo cuando esté listo para entregar.</p></div>
+              <div class="mandos"><span class="fantasma">Hazlo por mí</span></div>
+            </div>
+            <div class="comanda">
+              <div class="comandaCab"><span class="pill">EN COCINA</span><span>#121 · hace 1 min</span></div>
+              <div class="comandaTitulo">Para llevar · pagado</div>
+              <ul><li><b>1×</b> Rincón Clásica</li><li><b>1×</b> Limonada con Menta</li></ul>
+            </div>
+          </main>
+          <div class="pie">
+            <div class="mismo">
+              <h4>Al mismo tiempo</h4>
+              <ul>
+                <li class="nuevo"><span class="ic">🍳</span><span><b>Cocina</b>Le sonó la comanda #121 y le salió impresa.</span></li>
+                <li class="nuevo"><span class="ic">💵</span><span><b>Caja</b>Entraron Q70.00 en efectivo; diste Q30.00 de cambio.</span></li>
+                <li class="nuevo"><span class="ic">📱</span><span><b>Dueño</b>Ventas de hoy: Q70.00, en su teléfono.</span></li>
+              </ul>
+            </div>
+            <button class="boton objetivo">Marcar listo</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col">
+      <span class="etiqueta"><b>Propuesta</b> · Teléfono · 390 px</span>
+      <div class="tel">
+        <div class="cinta"><span>Demo de mostrador · nada se guarda</span><a href="#">Ver la carta</a></div>
+        <div class="progreso"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
+        <main class="principal">
+          <div class="guia"><small>Paso 3 de 4</small><h1>Así le llega a la cocina</h1><p>Pagado y en cola. Tócalo cuando esté listo para entregar.</p>
+            <div class="mandos"><span class="fantasma">Hazlo por mí</span></div></div>
+          <div class="comanda">
+            <div class="comandaCab"><span class="pill">EN COCINA</span><span>#121 · hace 1 min</span></div>
+            <div class="comandaTitulo">Para llevar · pagado</div>
+            <ul><li><b>1×</b> Rincón Clásica</li><li><b>1×</b> Limonada con Menta</li></ul>
+          </div>
+          <div class="mismo">
+            <h4>Al mismo tiempo</h4>
+            <ul>
+              <li class="nuevo"><span class="ic">💵</span><span><b>Caja</b>Entraron Q70.00; diste Q30.00 de cambio.</span></li>
+              <li class="nuevo"><span class="ic">📱</span><span><b>Dueño</b>Ventas de hoy: Q70.00, en su teléfono.</span></li>
+            </ul>
+          </div>
+        </main>
+        <div class="pie"><button class="boton objetivo">Marcar listo</button></div>
+      </div>
+    </div>
+  </div>
+  <div class="por-que">En el teléfono la línea de «Cocina» sobra: la comanda ya está en pantalla. Solo se dice lo que <b>no</b> se ve. Las líneas nuevas llevan el ícono en verde durante el paso en que aparecen.</div>
+
+  <!-- ═════════ 4 · VERLA SOLA ═════════ -->
+  <h2>4 · Propuesta · «Verla sola» en marcha</h2>
+  <div class="fila">
+    <div class="col">
+      <span class="etiqueta"><b>Propuesta</b> · Teléfono · 390 px · paso 2 reproduciéndose</span>
+      <div class="tel">
+        <div class="cinta"><span>Demo de mostrador · nada se guarda</span><a href="#">Ver la carta</a></div>
+        <div class="progreso"><i class="on"></i><i class="on"></i><i></i><i></i></div>
+        <div class="reproduciendo" role="status"><span>Reproduciendo</span><span class="barra"><i></i></span><button type="button">Pausar</button></div>
+        <main class="principal">
+          <div class="guia"><small>Paso 2 de 4</small><h1>Paga con un billete de Q100.00</h1><p>Elige con cuánto paga: Leogin te dice el cambio y el cobro entra solo a la caja del turno.</p></div>
+          <div class="cuadro">
+            <div class="f"><span>Total</span><b>Q70.00</b></div>
+            <div class="billetes"><span>Q70.00</span><span>Q75.00</span><span>Q80.00</span><span class="sel">Q100.00</span></div>
+            <div class="f"><span>Cambio</span><b style="color:var(--ok)">Q30.00</b></div>
+          </div>
+        </main>
+        <div class="pie" style="position:relative"><button class="boton objetivo">Cobrar y enviar a cocina</button><span class="dedo" aria-hidden="true"></span></div>
+      </div>
+    </div>
+    <div class="por-que" style="align-self:flex-start;max-width:520px">
+      <b>Cómo se comporta</b>
+      <ul>
+        <li>La barra informativa reemplaza a «Verla sola» y «Hazlo por mí» mientras corre. «Pausar» la detiene en el paso en que va.</li>
+        <li>Cada paso dura unos 3 s: el contorno se mueve al objetivo, una marca circular «toca» y el paso avanza.</li>
+        <li>Tocar cualquier parte de la demo la pausa y devuelve el control.</li>
+        <li>Con movimiento reducido no hay marca circular ni latido; los pasos avanzan igual.</li>
+        <li>Al terminar, queda la invitación de siempre: «Empezar con Estándar · Q149 / mes».</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ═════════ 5 · CERRAR CAJA ═════════ -->
+  <h2>5 · Propuesta · paso 4: el arqueo ciego, dicho</h2>
+  <div class="fila">
+    <div class="col">
+      <span class="etiqueta"><b>Propuesta</b> · Teléfono · 390 px</span>
+      <div class="tel">
+        <div class="cinta"><span>Demo de mostrador · nada se guarda</span><a href="#">Ver la carta</a></div>
+        <div class="progreso"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
+        <main class="principal">
+          <div class="guia"><small>Paso 4 de 4</small><h1>Fin del turno: cuenta el cajón</h1><p>Abriste con Q100.00 y entraron Q70.00 en efectivo.</p></div>
+          <div class="cuadro">
+            <div class="f"><span>Fondo inicial</span><b>Q100.00</b></div>
+            <div class="f"><span>Cobrado en efectivo</span><b>Q70.00</b></div><hr>
+            <div class="f"><span>Debe haber</span><b>Q170.00</b></div>
+            <div class="f"><span>Contaste</span><b>Q170.00</b></div>
+          </div>
+          <div class="aviso">✓ Caja cuadrada · el dueño lo ve desde su teléfono</div>
+          <p class="ciegoNota">¿Prefieres que tu cajero cuente sin ver cuánto debería haber? Con el <b>arqueo ciego</b>, la diferencia solo la ves tú al cerrar.</p>
+        </main>
+        <div class="pie"><button class="boton">Empezar con Estándar · Q149 / mes</button><button class="botonSec">Volver a empezar la demo</button></div>
+      </div>
+    </div>
+    <div class="por-que" style="align-self:flex-start;max-width:520px">Una sola línea, en gris, debajo del resultado. No lleva enlace porque en la demo no hay panel al que mandar; el dueño lo encuentra en Personal cuando ya tiene su restaurante.</div>
+  </div>
+
+  <!-- ═════════ 6 · TEXTOS ═════════ -->
+  <h2>6 · «Al mismo tiempo» en cada paso</h2>
+  <p class="lead">Como máximo tres líneas, y solo lo que no se ve en la pantalla principal. Montos de ejemplo con Rincón Clásica + Limonada (Q70.00) y billete de Q100.00.</p>
+  <table class="textos">
+    <thead><tr><th>Caso · después de</th><th>Cocina</th><th>Caja</th><th>Dueño / salón</th></tr></thead>
+    <tbody>
+      <tr><td>Mostrador · Cobrar</td><td>Le sonó la comanda #121 y le salió impresa.</td><td>Entraron Q70.00 en efectivo; diste Q30.00 de cambio.</td><td>Ventas de hoy: Q70.00, en su teléfono.</td></tr>
+      <tr><td>Mostrador · Marcar listo</td><td>—</td><td>—</td><td>El cliente ve «Listo para recoger» si pidió desde su teléfono.</td></tr>
+      <tr><td>Mostrador · Cerrar caja</td><td>—</td><td>El corte queda guardado con quién lo hizo.</td><td>Recibe el corte: cuadró, sobró o faltó.</td></tr>
+      <tr><td>Mesas · Abrir la mesa</td><td>—</td><td>—</td><td>Salón: Mesa 4 ocupada, con su tiempo corriendo.</td></tr>
+      <tr><td>Mesas · Enviar a cocina</td><td>Le sonó la comanda de la Mesa 4, con «sin cebolla».</td><td>—</td><td>Salón: Mesa 4 «En cocina».</td></tr>
+      <tr><td>Mesas · Marcar listo</td><td>—</td><td>—</td><td>Al mesero le avisa «Mesa 4: listo para servir».</td></tr>
+      <tr><td>Mesas · Cobrar las tres partes</td><td>—</td><td>Tres cobros de Q23.34, Q23.33 y Q23.33 en el turno.</td><td>Ventas de hoy: Q70.00.</td></tr>
+      <tr><td>Mesas · Liberar la mesa</td><td>—</td><td>—</td><td>Salón: Mesa 4 libre para el siguiente cliente.</td></tr>
+    </tbody>
+  </table>
+  <div class="por-que"><b>Para aprobar:</b>
+    <ul>
+      <li>¿Los tres mandos («Toca aquí», «Hazlo por mí», «Verla sola») o solo algunos?</li>
+      <li>¿«Al mismo tiempo» en la demo basta, o además quieres el bloque «Así se entera todo el equipo» en la portada de distleogin.com? (Sería otra maqueta.)</li>
+      <li>¿La línea del arqueo ciego en el paso 4?</li>
+    </ul>
+  </div>
+</div>
+<script>
+  for (const b of document.querySelectorAll('.temas button')) {
+    b.addEventListener('click', () => {
+      document.documentElement.dataset.tema = b.dataset.t;
+      for (const x of document.querySelectorAll('.temas button')) x.setAttribute('aria-pressed', String(x === b));
+    });
+  }
+</script>
+</body>
+</html>
