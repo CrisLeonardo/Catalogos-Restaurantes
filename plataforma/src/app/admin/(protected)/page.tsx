@@ -47,6 +47,7 @@ import { panelHref } from '@/lib/panel-links';
 import { fmtMoney } from '@/lib/money';
 import { ritmoDelDia } from '@/lib/ritmo-del-dia';
 import { slugPlatillo } from '@/lib/menu/enlace-platillo';
+import { horaDePausa, pausaVigente } from '@/lib/pausa-pedidos';
 
 export const metadata = { title: 'Hoy – Panel admin' };
 
@@ -404,6 +405,22 @@ export default async function AdminHomePage({ searchParams }: {
       key: 'reparto', ruta: '/admin/ajustes/entrega', nivel: 'aviso', accion: 'Confirmar',
       titulo: 'Tu carta todavía no recibe domicilios',
       detalle: 'Confirma hasta dónde repartes, cuánto cobras y a qué hora. Mientras tanto recibe pedidos para recoger.',
+    });
+  }
+  /* Pedidos en línea en pausa (auditoría de error humano, EH-11). La
+     pausa solo se veía en Ajustes › Restaurante: una pausa «Hasta
+     reactivar» olvidada dejaba la carta sin vender días enteros sin que
+     nada lo dijera. Con hora de regreso es información; sin ella, aviso. */
+  if (ordersEnabled && restaurant && pausaVigente(restaurant, now) && allow('ajustes')) {
+    const hasta = restaurant.orders_paused_until ?? null;
+    avisos.push(hasta ? {
+      key: 'pausa', ruta: '/admin/ajustes/restaurante', nivel: 'info', accion: 'Ver',
+      titulo: 'Tu carta tiene los pedidos en pausa',
+      detalle: `Vuelve a recibir pedidos a las ${horaDePausa(hasta, timezone)}.`,
+    } : {
+      key: 'pausa', ruta: '/admin/ajustes/restaurante', nivel: 'aviso', accion: 'Reanudar',
+      titulo: 'Tu carta no está recibiendo pedidos',
+      detalle: 'Pausaste los pedidos «Hasta reactivar». Los clientes ven la carta pero no pueden pedir.',
     });
   }
   if (recordarCandado > 0) {

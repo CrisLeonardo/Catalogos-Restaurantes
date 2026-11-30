@@ -140,11 +140,16 @@ export default function HojaCobro({
     else onCobrarTodo(pagos);
   }
 
+  /* El botón dice CON QUÉ se cobra (EH-07). Efectivo viene marcado y, si
+     pagaron con tarjeta y nadie lo cambia, la caja no cuadra en la noche:
+     se lee en el mismo sitio donde se va a tocar. */
+  const conMetodo = metodo === 'mixto' ? 'en pago mixto'
+    : metodo === 'CASH' ? 'en efectivo' : metodo === 'CARD' ? 'con tarjeta' : 'por transferencia';
   const cta = modo === 'platos' && platos.length === 0
     ? 'Marca lo que paga esta persona'
-    : abono ? `Registrar ${money(base / 100)}`
-      : parcialPlatos ? `Cobrar ${money(base / 100)} de esta parte`
-        : `Cobrar ${money(base / 100)}${mantieneMesa ? '' : ' y cerrar'}`;
+    : abono ? `Registrar ${money(base / 100)} ${conMetodo}`
+      : parcialPlatos ? `Cobrar ${money(base / 100)} de esta parte ${conMetodo}`
+        : `Cobrar ${money(base / 100)} ${conMetodo}`;
 
   return (
     <HojaOperativa

@@ -18,7 +18,7 @@ import { tryHubOrder, warmUpHub } from '@/lib/hub-fallback';
 import { problemaDeTelefono } from '@/lib/schemas';
 import { getScannedTable, clearScannedTable, watchScannedTable } from '@/lib/table-session';
 import { isKioskMode } from '@/lib/kiosk';
-import { guardarUltimoPedido } from '@/lib/menu/lo-de-siempre';
+import { guardarUltimoPedido, pedidoRecienteIgual } from '@/lib/menu/lo-de-siempre';
 import { contarPaso } from '@/lib/menu/embudo';
 import { useStableLinkPrefix } from '@/lib/tenant-client';
 import {
@@ -150,6 +150,8 @@ export default function CheckoutForm({
   // Lo que enseña la confirmación; se fija al confirmarse (ver CheckoutDone).
   const [done, setDone] = useState<CheckoutDone | null>(null);
   const [error, setError] = useState('');
+  const [repetido, setRepetido] = useState<{ minutos: number; token: string | null } | null>(null);
+  const repetirAunAsi = useRef(false);
   const [tried, setTried] = useState(false);
   const [isPending, start] = useTransition();
 
@@ -453,7 +455,7 @@ export default function CheckoutForm({
 
     // «Lo de siempre» (CV-33): la próxima vez, este pedido a un toque. Nunca
     // en el kiosko: el aparato es de todos.
-    if (!isKioskMode()) guardarUltimoPedido(restaurantId, items);
+    if (!isKioskMode()) guardarUltimoPedido(restaurantId, items, result.publicToken ?? undefined);
     contarPaso(restaurantId, 'pedido');
     clearCart();
     setStep('success');
@@ -630,6 +632,7 @@ export default function CheckoutForm({
     // (evita pedidos duplicados aunque el botón quede visible).
     if (isPending) return;
     setError('');
+    setRepetido(null);
     if (!valid) {
       setTried(true);
       /* En el teléfono los errores quedaban arriba, fuera de la pantalla, y
@@ -643,6 +646,19 @@ export default function CheckoutForm({
       });
       return;
     }
+
+    /* El mismo carrito que se pidió hace menos de 3 minutos (EH-12): se
+       pregunta una vez. «Pedirlo otra vez» vuelve a enviar sin preguntar. */
+    if (!isKioskMode() && !repetirAunAsi.current) {
+      const igual = pedidoRecienteIgual(restaurantId, items);
+      if (igual) {
+        setRepetido(igual);
+        const form = e.currentTarget as HTMLFormElement;
+        requestAnimationFrame(() => form.querySelector('[data-pedido-repetido]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+        return;
+      }
+    }
+    repetirAunAsi.current = false;
 
     const itemsSnapshot = items.map((i) => ({
       name: i.rewardId ? `🎁 ${i.name}` : i.name,
@@ -1169,6 +1185,33 @@ export default function CheckoutForm({
 
         {error && (
           <p role="alert" style={{ fontSize: 'var(--m-fs-sm)', color: 'var(--c-danger, #ff6b6b)', background: 'color-mix(in srgb, var(--c-danger, #ff6b6b) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--c-danger, #ff6b6b) 20%, transparent)', borderRadius: 'var(--radius-lg)', padding: '10px 14px' }}>{error}</p>
+        )}
+
+        {repetido && (
+          <div data-pedido-repetido role="alert" style={{
+            display: 'grid', gap: 12, padding: '14px 16px', borderRadius: 'var(--radius-lg)',
+            background: 'var(--surface-2)', border: '1px solid var(--u-hair-2)', color: 'var(--u-text)',
+            fontSize: 'var(--m-fs-sm)', lineHeight: 1.45,
+          }}>
+            <span>
+              <strong>Ya pediste esto hace {repetido.minutos} {repetido.minutos === 1 ? 'minuto' : 'minutos'}</strong>
+              {' '}({items.slice(0, 3).map((i) => `${i.quantity}× ${i.name}`).join(', ')}{items.length > 3 ? '…' : ''}).
+              {' '}Puedes seguirlo en tu pedido.
+            </span>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <Link href={tp(repetido.token ? `/pedido/${repetido.token}` : '/mis-pedidos')} className="press"
+                style={{ flex: 1, minHeight: 'var(--m-tap)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '0 14px', borderRadius: 'var(--radius-md)', border: '1px solid var(--u-hair-2)', background: 'transparent', color: 'var(--u-text)', fontWeight: 600, textDecoration: 'none' }}>
+                Ver mi pedido
+              </Link>
+              <button type="button" className="press" onClick={(e) => {
+                repetirAunAsi.current = true;
+                setRepetido(null);
+                e.currentTarget.form?.requestSubmit();
+              }} style={{ flex: 1, minHeight: 'var(--m-tap)', padding: '0 14px', borderRadius: 'var(--radius-md)', border: 'none', background: 'var(--brand-accent)', color: 'var(--brand-on-accent)', font: 'inherit', fontWeight: 700, cursor: 'pointer' }}>
+                Pedirlo otra vez
+              </button>
+            </div>
+          </div>
         )}
 
         <PrimaryButton size="lg" full iconRight="arrowRight" disabled={isPending} style={{ opacity: isPending ? 0.7 : 1, marginTop: 4 }}>

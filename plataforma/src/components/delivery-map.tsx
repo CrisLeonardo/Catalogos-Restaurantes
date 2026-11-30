@@ -203,8 +203,13 @@ export default function DeliveryMap({
       // invalidateSize() inmediato no basta (mismo problema), así que se
       // fuerza uno tras el primer frame Y se sigue vigilando por si el
       // contenedor todavía cambia de tamaño después (ResizeObserver).
-      requestAnimationFrame(() => map.invalidateSize());
-      const ro = new ResizeObserver(() => map.invalidateSize());
+      // Todo lo que llega DESPUÉS (el siguiente cuadro, el observador, la
+      // ubicación) mira `vigente`: si el comensal pasó de «A domicilio» a
+      // «Para llevar» antes de que cargara, el mapa ya se quitó y Leaflet
+      // reventaba con «reading '_leaflet_pos'» (auditoría de error humano,
+      // EH-14).
+      requestAnimationFrame(() => { if (vigente) map.invalidateSize(); });
+      const ro = new ResizeObserver(() => { if (vigente) map.invalidateSize(); });
       ro.observe(containerRef.current!);
       resizeObserverRef.current = ro;
 
@@ -212,6 +217,7 @@ export default function DeliveryMap({
       if (navigator.geolocation && initialLat === undefined) {
         navigator.geolocation.getCurrentPosition(
           ({ coords: { latitude, longitude } }) => {
+            if (!vigente) return;
             (map as ReturnType<typeof L.map>).setView([latitude, longitude], 16);
             (clientMarker as ReturnType<typeof L.marker>).setLatLng([latitude, longitude]);
             notifyChange(latitude, longitude);
@@ -237,6 +243,7 @@ export default function DeliveryMap({
     setCalibrating(true);
     navigator.geolocation.getCurrentPosition(
       ({ coords: { latitude, longitude } }) => {
+        if (!mapRef.current || !markerRef.current) { setCalibrating(false); return; }
         (mapRef.current as { setView: (latlng: [number, number], zoom: number) => void })
           .setView([latitude, longitude], 16);
         (markerRef.current as { setLatLng: (latlng: [number, number]) => void })

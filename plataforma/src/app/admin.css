@@ -3223,20 +3223,57 @@
      pantalla (medido: 720 de 1.440). */
   position: fixed; left: 0; right: 0; margin-inline: auto; width: max-content;
   bottom: calc(26px + var(--adm-nav-h) + env(safe-area-inset-bottom, 0px));
-  z-index: 700; max-width: min(90vw, 560px); text-align: center;
-  display: flex; align-items: center; gap: 12px;
+  z-index: 700; max-width: min(calc(100vw - 24px), 560px);
+  display: flex; align-items: center; gap: 8px;
   background: var(--u-text); color: var(--brand-bg);
-  padding: 13px 20px; border-radius: var(--radius-lg);
-  font-size: 14px; font-weight: 600;
+  padding: 6px 6px 6px 16px; min-height: 48px; border-radius: var(--radius-lg);
+  font-size: 14px; font-weight: 600; cursor: pointer; touch-action: none;
   box-shadow: var(--adm-shadow-lg, 0 12px 30px rgba(0,0,0,.4));
-  animation: fade-up 180ms var(--ease-out) both;
+  animation-name: fade-up; animation-duration: 180ms;
+  animation-timing-function: var(--ease-out); animation-fill-mode: both;
 }
+/* En el teléfono, ARRIBA (EH-03): abajo viven el pie de la comanda y sus
+   botones. Encima de la barra del panel, que no se toca mientras se sirve. */
+.sv-toast[data-pos="arriba"] {
+  bottom: auto; top: calc(8px + env(safe-area-inset-top, 0px));
+  width: calc(100vw - 24px); max-width: 560px;
+  animation-name: sv-toast-baja;
+}
+@keyframes sv-toast-baja { from { transform: translateY(-12px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .sv-toast { animation: none; } }
+.sv-toast-text { flex: 1; min-width: 0; line-height: 1.35; padding-block: 6px; }
 .sv-toast[data-bad="1"] { background: var(--c-danger-solid); color: var(--c-on-solid); }
 .sv-toast-undo {
-  border: none; background: color-mix(in srgb, var(--brand-bg) 18%, transparent);
+  border: none; background: color-mix(in srgb, currentColor 18%, transparent);
   color: inherit; font: inherit; font-size: 13px; font-weight: 700;
-  padding: 6px 12px; border-radius: var(--radius-md); cursor: pointer; flex-shrink: 0;
+  height: 36px; padding: 0 12px; border-radius: var(--radius-md); cursor: pointer; flex-shrink: 0;
 }
+.sv-toast-x {
+  border: none; background: transparent; color: inherit; opacity: 0.8; cursor: pointer;
+  width: 36px; height: 36px; border-radius: var(--radius-md); display: grid; place-items: center; flex-shrink: 0;
+}
+.sv-toast-x:hover { opacity: 1; background: color-mix(in srgb, currentColor 14%, transparent); }
+.sv-toast-undo:focus-visible, .sv-toast-x:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+
+/* «Servir todo» (EH-04): en la fila del rótulo «Falta servir». */
+.sv-serve-all {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  height: 40px; padding: 0 14px; border-radius: var(--radius-md); border: none;
+  background: var(--c-info-bg); color: var(--c-info);
+  font: inherit; font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: none; cursor: pointer;
+}
+.sv-serve-all:hover { background: var(--sv-info-fill); color: var(--c-on-solid); }
+.sv-serve-all:disabled { opacity: 0.5; cursor: default; }
+.sv-serve-all:focus-visible { outline: 2px solid var(--c-info); outline-offset: 2px; }
+
+/* En cantidad 1 el «−» borra el renglón: papelera en tono de peligro (EH-06). */
+.sv-step[data-quitar="1"] { color: var(--c-danger); }
+
+/* Revisar antes de enviar (EH-01/EH-02): el destino en grande. */
+.sv-revisar .sv-revisar-destino { font-size: 28px; font-weight: 800; letter-spacing: -0.03em; }
+.sv-revisar-lista { display: flex; flex-direction: column; gap: 8px; max-height: 46vh; overflow-y: auto; }
+.sv-revisar-acciones { display: flex; flex-direction: column; gap: 8px; }
+.sv-revisar-acciones .sv-cta:not([data-tone]) { height: 56px; font-size: 16px; }
 
 /* ══════════════════════════════════════════════════════════════
    EL PLANO, A PANTALLA COMPLETA
