@@ -4,7 +4,10 @@ import { notFound } from 'next/navigation';
 import { CartProvider } from '@/lib/cart-context';
 import { ThemeProvider } from '@/lib/theme/context';
 import { getRestaurantBySlug } from '@/lib/db/restaurants';
-import { hasAnyHours, isOpenNow } from '@/lib/hours';
+import { hasAnyHours, isOpenNow, nextOpenLabel, type HourExceptions, type WeeklyHours } from '@/lib/hours';
+import { anticipoDe, franjasProgramables } from '@/lib/programados';
+import { tiempoEstimado } from '@/lib/theme/defaults';
+import type { ProgramadosCheckout } from '@/components/checkout/cuando-pedido';
 import { getMenuDataCached, getTopSellingProductIdsCached, type MenuData } from '@/lib/db/menu';
 import { masPedidos } from '@/lib/menu-pairings';
 import { hasActiveCoupons } from '@/lib/db/cupones';
@@ -77,7 +80,27 @@ export default async function CheckoutPage() {
     now: ahora.getTime(),
   }).map((p) => ({ id: p.id, name: p.name, name_en: p.name_en, price: p.price, image_url: p.image_url }));
 
-  if (paused || !open) {
+  /* Pedidos programados (209): si el local los acepta, el checkout ofrece
+     «¿Cuándo lo quieres?»; con el local cerrado (no en pausa) se puede
+     programar en vez de ver «Cerrado», siempre que haya horas que ofrecer. */
+  const horario = restaurant.hours as WeeklyHours | null;
+  const excepciones = (restaurant.hour_exceptions ?? null) as HourExceptions | null;
+  const programados: ProgramadosCheckout | null = restaurant.acepta_programados === true
+    ? {
+        hours: horario,
+        exceptions: excepciones,
+        timezone: tz,
+        anticipo: { PICKUP: anticipoDe(resolved.config.etaRecogerMin), DELIVERY: anticipoDe(resolved.config.etaDomicilioMin) },
+        soloProgramar: !open,
+        abre: !open ? nextOpenLabel(horario, tz, ahora, excepciones) : null,
+        pronto: { PICKUP: tiempoEstimado(resolved.config, 'PICKUP'), DELIVERY: tiempoEstimado(resolved.config, 'DELIVERY') },
+      }
+    : null;
+  const puedeProgramar = !!programados && franjasProgramables({
+    hours: horario, exceptions: excepciones, timezone: tz, ahora, anticipoMin: programados.anticipo.PICKUP,
+  }).length > 0;
+
+  if (paused || (!open && !puedeProgramar)) {
     return (
       <ThemeProvider config={resolved.config} content={resolved.content}>
         <CheckoutBlocked
@@ -107,6 +130,7 @@ export default async function CheckoutPage() {
           hubUrl={hubUrl}
           hubToken={hubToken}
           sugeridos={sugeridos}
+          programados={puedeProgramar ? programados : null}
         />
       </CartProvider>
     </ThemeProvider>

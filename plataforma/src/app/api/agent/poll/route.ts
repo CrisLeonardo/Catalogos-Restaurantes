@@ -10,6 +10,7 @@ import { NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/service';
 import { authenticateAgentResult } from '@/lib/print-agent';
 import { ensureHubTls } from '@/lib/hub-tls';
+import { liberarProgramados } from '@/lib/programados-servidor';
 
 export const runtime = 'nodejs';
 
@@ -80,6 +81,11 @@ export async function POST(req: Request) {
   if (typeof body.hubUrl === 'string' && body.hubUrl.length <= 120) {
     await db.from('print_agents').update({ hub_url: body.hubUrl }).eq('id', agent.agentId);
   }
+
+  // Pedidos programados (209): los que ya tienen que prepararse pasan a
+  // cocina y encolan su comanda ANTES del reclamo, así salen en este mismo
+  // viaje. Cada 30 s como mucho; si falla, la impresión sigue como siempre.
+  await liberarProgramados(agent.restaurantId, { cadaMs: 30_000 }).catch(() => 0);
 
   // Reclamo atómico de trabajos pendientes para este restaurante.
   const { data, error } = await db.rpc('claim_print_jobs', {

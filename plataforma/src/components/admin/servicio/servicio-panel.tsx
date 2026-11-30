@@ -121,14 +121,29 @@ function contarCarts(carts: CartMap): number {
 type Sel =
   | { kind: 'none' }
   | { kind: 'mesa'; n: number }
-  | { kind: 'llevar' }
+  | { kind: 'llevar'; id: string }
   | { kind: 'pedido'; id: string };
 
 function cartKey(sel: Sel): string {
   if (sel.kind === 'mesa') return `mesa-${sel.n}`;
-  if (sel.kind === 'llevar') return 'llevar';
+  if (sel.kind === 'llevar') return `llevar:${sel.id}`;
   return '';
 }
+
+/* Pedidos de mostrador SIN ENVIAR (maqueta de pedidos guardados, 2026-11-30).
+   Había un solo carrito «llevar»: abrir otro «para llevar» con el primero a
+   medias mezclaba los dos pedidos. Ahora cada uno tiene su id y su carrito
+   (`llevar:<id>`), y el que queda a medias aparece en «Sin enviar». */
+type LlevarMeta = {
+  nombre: string;
+  /** Cuándo se abrió, para «hace 3 min». */
+  desde: number;
+  /** «¿Cuándo pasa?» (209): null = ahora. */
+  programadoPara: string | null;
+};
+const nuevoIdLlevar = () => Math.random().toString(36).slice(2, 10);
+/** «13:00», en la hora del aparato (que está en el local). */
+const horaCorta = (iso: string) => new Date(iso).toLocaleTimeString('es-GT', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
 /** Las tres pantallas del teléfono. */
 type Pantalla = 'sala' | 'comanda' | 'ticket';
@@ -258,7 +273,8 @@ export default function ServicioPanel({
   const [carts, setCarts] = useState<CartMap>({});
   /* A nombre de quién va el pedido de mostrador. Vive aparte del carrito
      porque no es un plato: es el rótulo que cocina lee en el papel. */
-  const [nombreLlevar, setNombreLlevar] = useState('');
+  const [llevarMeta, setLlevarMeta] = useState<Record<string, LlevarMeta>>({});
+  const nombreLlevar = sel.kind === 'llevar' ? llevarMeta[sel.id]?.nombre ?? '' : '';
   const [q, setQ] = useState('');
   const [cat, setCat] = useState<string | null>(null);
   const [hoja, setHoja] = useState<Hoja>(null);
@@ -416,16 +432,27 @@ export default function ServicioPanel({
     try {
       const raw = localStorage.getItem(draftKey(restaurantId, waiterId));
       if (!raw) return;
-      const d = JSON.parse(raw) as { carts: CartMap; savedAt: number; version?: number };
+      const d = JSON.parse(raw) as { carts: CartMap; savedAt: number; version?: number; llevar?: Record<string, LlevarMeta> };
       if (!d?.carts || Date.now() - (d.savedAt ?? 0) > DRAFT_TTL_MS) {
         localStorage.removeItem(draftKey(restaurantId, waiterId));
         return;
       }
       if (contarCarts(d.carts) === 0) return;
       const precios = new Map(productosServidor.map((p) => [p.id, p.price]));
-      setCarts(d.version === 2 ? d.carts : Object.fromEntries(Object.entries(d.carts).map(([k, lineas]) => [
+      const recuperados = (d.version ?? 1) >= 2 ? { ...d.carts } : Object.fromEntries(Object.entries(d.carts).map(([k, lineas]) => [
         k, lineas.map((l) => l.open || l.options.length === 0 ? l : { ...l, price: precios.get(l.productId) ?? l.price }),
-      ])));
+      ]));
+      /* El borrador de antes (versión 1 y 2) tenía UN carrito «llevar»: pasa
+         a ser un pedido sin enviar más, sin nombre. */
+      const metas: Record<string, LlevarMeta> = { ...(d.llevar ?? {}) };
+      if (recuperados.llevar?.length) {
+        const id = nuevoIdLlevar();
+        recuperados[`llevar:${id}`] = recuperados.llevar;
+        metas[id] = { nombre: '', desde: d.savedAt ?? Date.now(), programadoPara: null };
+      }
+      delete recuperados.llevar;
+      setCarts(recuperados);
+      setLlevarMeta(metas);
       const n = contarCarts(d.carts);
       setAviso({ text: n === 1 ? 'Se recuperó 1 platillo sin enviar.' : `Se recuperaron ${n} platillos sin enviar.` });
     } catch { /* modo privado: el borrador es un extra */ }
@@ -435,9 +462,9 @@ export default function ServicioPanel({
     const k = draftKey(restaurantId, waiterId);
     try {
       if (contarCarts(carts) === 0) { localStorage.removeItem(k); return; }
-      localStorage.setItem(k, JSON.stringify({ carts, savedAt: Date.now(), version: 2 }));
+      localStorage.setItem(k, JSON.stringify({ carts, llevar: llevarMeta, savedAt: Date.now(), version: 3 }));
     } catch { /* cuota llena */ }
-  }, [carts, restaurantId, waiterId]);
+  }, [carts, llevarMeta, restaurantId, waiterId]);
 
   /* ── La mesa elegida se lee de la base ────────────────────── */
   /* La selección y la última lectura pedida, para las respuestas que
@@ -830,11 +857,16 @@ export default function ServicioPanel({
     const clientId = crypto.randomUUID();
     const subtotal = aEnviar.reduce((s, l) => s + unidadDeCarrito(l) * l.quantity, 0);
     const aplicaPropina = mesa ? tipEnabled : tipEnabledPickup;
+    const idLlevar = sel.kind === 'llevar' ? sel.id : null;
+    const metaEnviada = idLlevar ? llevarMeta[idLlevar] ?? null : null;
 
     const input = {
       restaurantId,
       clientId,
       waiterId,
+      /* «¿Cuándo pasa?» (209): el servidor lo deja en espera y lo pasa solo
+         a cocina a su hora. */
+      ...(metaEnviada?.programadoPara ? { programadoPara: metaEnviada.programadoPara } : {}),
       items: aEnviar.filter((l) => !l.open).map((l) => ({
         productId: l.productId,
         name: l.name,
@@ -879,7 +911,6 @@ export default function ServicioPanel({
        pedido lo dejaría colgando de una mesa ya libre. */
     const unidades = aEnviar.reduce((s, l) => s + l.quantity, 0);
     const lugar = mesa ? `Mesa ${mesa}` : 'Para llevar';
-    const nombreEnviado = nombreLlevar;
 
     const quitarDelVuelo = () => setEnVuelo((prev) => {
       const quedan = (prev[k] ?? []).filter((e) => e.clientId !== clientId);
@@ -896,7 +927,7 @@ export default function ServicioPanel({
           ? error : 'Pendiente. Corrige el platillo señalado antes de reenviar.',
       }));
       setCarts((prev) => ({ ...prev, [k]: [...lineas, ...(prev[k] ?? [])] }));
-      if (!mesa) setNombreLlevar((prev) => prev || nombreEnviado);
+      if (idLlevar && metaEnviada) setLlevarMeta((prev) => ({ ...prev, [idLlevar]: prev[idLlevar] ?? metaEnviada }));
     };
 
     enviosActivos.current.add(k);
@@ -912,7 +943,10 @@ export default function ServicioPanel({
     setEnVuelo((prev) => ({ ...prev, [k]: [...(prev[k] ?? []), { clientId, lineas: aEnviar }] }));
     setAviso({ text: `Enviando ${unidades} a cocina · ${lugar}…` });
     setQ('');
-    if (!mesa) { setSel({ kind: 'none' }); setNombreLlevar(''); }
+    if (!mesa) {
+      setSel({ kind: 'none' });
+      if (idLlevar) setLlevarMeta((prev) => { const out = { ...prev }; delete out[idLlevar]; return out; });
+    }
     /* En el teléfono vuelve al salón: el mesero sigue con la siguiente
        mesa. En pantalla grande se queda donde está, que es lo que hace
        que no haya que moverse en todo el turno. */
@@ -930,7 +964,9 @@ export default function ServicioPanel({
           setAviso({ text: `${res.error} La comanda volvió al carrito · ${lugar}.`, bad: true });
           return;
         }
-        setAviso({ text: `${unidades} a cocina · ${lugar}` });
+        setAviso({ text: res.programado && metaEnviada?.programadoPara
+          ? `Programado · ${lugar}: pasa solo a cocina antes de las ${horaCorta(metaEnviada.programadoPara)}`
+          : `${unidades} a cocina · ${lugar}` });
         /* Sin `router.refresh()` aquí ni tras las demás acciones del
            servicio: todas llaman a revalidarSalon(), y una acción que
            revalida YA trae la pantalla nueva en su propia respuesta (Next
@@ -967,7 +1003,7 @@ export default function ServicioPanel({
         contarCola();
       }
     })();
-  }, [sel, carrito, nombreLlevar, waiterId, restaurantId, tipEnabled, tipEnabledPickup, hubUrl, hubToken, movil, cargarMesa, contarCola, mesas, enLimpieza]);
+  }, [sel, carrito, nombreLlevar, llevarMeta, waiterId, restaurantId, tipEnabled, tipEnabledPickup, hubUrl, hubToken, movil, cargarMesa, contarCola, mesas, enLimpieza]);
 
   /* ── Servir ───────────────────────────────────────────────── */
   /* Un plato servido NO saca aviso (EH-03): pasa de «Falta servir» a «En
@@ -1359,16 +1395,38 @@ export default function ServicioPanel({
     setPantalla(aLaCarta ? 'comanda' : 'ticket');
   }, [seatings, vistaCarta, mesas, puedeTomarPedidos]);
 
-  const abrirLlevar = useCallback((nombre: string) => {
-    setNombreLlevar(nombre);
-    setSel({ kind: 'llevar' });
-    setCarts((prev) => ({ ...prev, llevar: prev.llevar ?? [] }));
+  /* Cada «Para llevar» es un pedido nuevo. El que estaba a medias no se
+     toca: queda en «Sin enviar» con su nombre (antes se mezclaba con este). */
+  const abrirLlevar = useCallback((nombre: string, programadoPara: string | null = null) => {
+    const anterior = selRef.current;
+    const guardado = anterior.kind === 'llevar' && (carts[cartKey(anterior)]?.length ?? 0) > 0
+      ? (llevarMeta[anterior.id]?.nombre || 'Mostrador') : null;
+    const id = nuevoIdLlevar();
+    setLlevarMeta((prev) => ({ ...prev, [id]: { nombre, desde: Date.now(), programadoPara } }));
+    setSel({ kind: 'llevar', id });
+    setCarts((prev) => ({ ...prev, [`llevar:${id}`]: [] }));
     setHoja(null);
     setQ('');
     setVistaCarta(true);
     if (movil) setPantalla('comanda');
-    if (nombre) setAviso({ text: `Pedido para ${nombre}` });
+    if (guardado) setAviso({ text: `Lo de ${guardado} quedó guardado en «Sin enviar».` });
+    else if (nombre) setAviso({ text: programadoPara ? `Pedido para ${nombre} · pasa a las ${horaCorta(programadoPara)}` : `Pedido para ${nombre}` });
+  }, [movil, carts, llevarMeta]);
+
+  /** Retoma un pedido de mostrador sin enviar, tal cual quedó. */
+  const retomarLlevar = useCallback((id: string) => {
+    setSel({ kind: 'llevar', id });
+    setQ('');
+    setVistaCarta(true);
+    if (movil) setPantalla('comanda');
   }, [movil]);
+
+  /* Los pedidos de mostrador con algo apuntado y sin enviar, del más viejo
+     al más nuevo. Uno vacío no se lista: no hay nada que retomar. */
+  const sinEnviar = useMemo(() => Object.entries(llevarMeta)
+    .map(([id, m]) => ({ id, ...m, lineas: carts[`llevar:${id}`] ?? [] }))
+    .filter((g) => g.lineas.length > 0)
+    .sort((a, b) => a.desde - b.desde), [llevarMeta, carts]);
 
   /* ── Teclado ──────────────────────────────────────────────── */
   const favs = useMemo(() => {
@@ -1455,12 +1513,13 @@ export default function ServicioPanel({
   /* ── Lo que el pie puede hacer ────────────────────────────── */
   const tituloSel = sel.kind === 'mesa'
     ? (mesaSel?.etiqueta ?? `Mesa ${sel.n}`)
-    : sel.kind === 'llevar' ? 'Para llevar'
+    : sel.kind === 'llevar' ? `Para llevar${nombreLlevar.trim() ? ` · ${nombreLlevar.trim()}` : ''}`
     : pedidoSel ? `Llevar · ${pedidoSel.customer_name}` : '';
+  const programadoSel = sel.kind === 'llevar' ? llevarMeta[sel.id]?.programadoPara ?? null : null;
   const subSel = sel.kind === 'mesa' && mesaSel
     ? [subtituloDeMesa(mesaSel), ordersVivos.length ? `Ronda ${ordersVivos.length}` : null, mesaSel.mesero]
       .filter(Boolean).join(' · ')
-    : sel.kind === 'llevar' ? 'Mostrador · no ocupa mesa'
+    : sel.kind === 'llevar' ? (programadoSel ? `Mostrador · pasa a las ${horaCorta(programadoSel)}` : 'Mostrador · no ocupa mesa')
     : pedidoSel ? `${shortOrderNumber(pedidoSel.order_number)} · mostrador` : '';
 
   const nivelesPlano = useMemo(() => nivelesConMesas(floorPlan), [floorPlan]);
@@ -1744,6 +1803,37 @@ export default function ServicioPanel({
                 {/* Los «para llevar» en marcha, arriba del salón. Sin esto el
                     mostrador era una puerta de un solo sentido: se mandaba el
                     pedido y desaparecía sin forma de servirlo ni cobrarlo. */}
+                {/* Pedidos de mostrador sin enviar (2026-11-30). Arriba de todo:
+                    son clientes esperando en el mostrador. Solo si hay alguno. */}
+                {sinEnviar.length > 0 && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    <Kicker rule>Sin enviar · {sinEnviar.length}</Kicker>
+                    {sinEnviar.map((g) => {
+                      const unidades = g.lineas.reduce((n, l) => n + l.quantity, 0);
+                      const total = g.lineas.reduce((t, l) => t + unidadDeCarrito(l) * l.quantity, 0);
+                      const minutos = now ? Math.max(0, Math.round((now - g.desde) / 60_000)) : 0;
+                      const elegido = sel.kind === 'llevar' && sel.id === g.id;
+                      return (
+                        <button key={g.id} type="button" className="sv-mesa" data-st="borrador"
+                          data-on={elegido ? '1' : '0'} aria-current={elegido ? 'true' : undefined}
+                          onClick={() => retomarLlevar(g.id)}>
+                          <span className="sv-mesa-n"><Icon name="bag" size={17} /></span>
+                          <span className="sv-mesa-id">
+                            <span className="sv-mesa-title">{g.nombre || 'Mostrador'}</span>
+                            <span className="sv-mesa-sub">
+                              {elegido ? 'Apuntando ahora' : `${unidades} ${unidades === 1 ? 'platillo' : 'platillos'} · ${minutos < 1 ? 'recién' : `hace ${minutos} min`}`}
+                              {g.programadoPara ? ` · pasa ${horaCorta(g.programadoPara)}` : ''}
+                            </span>
+                          </span>
+                          <span className="sv-mesa-right">
+                            <span className="sv-mesa-total">{redondear(total)}</span>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
                 {llevarActivos.length > 0 && filtro !== 'Libres' && (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                     <Kicker rule>Para llevar · {llevarActivos.length}</Kicker>
@@ -1816,6 +1906,11 @@ export default function ServicioPanel({
                   <div className="sv-m-title">{tituloSel}</div>
                   <div className="sv-m-sub">{subSel}</div>
                 </div>
+                {sel.kind === 'llevar' && carrito.length > 0 && pickupEnabled && (
+                  <button type="button" className="sv-ghost" onClick={() => setHoja({ k: 'llevar' })}>
+                    Guardar y atender a otro
+                  </button>
+                )}
                 {sel.kind === 'mesa' && !enLimpieza && (
                   <button type="button" className="sv-m-back" onClick={() => setHoja({ k: 'mesa' })} aria-label="Opciones de la mesa">
                     <Icon name="more" size={20} />
@@ -1921,11 +2016,20 @@ export default function ServicioPanel({
                     )}
                   </div>
                 ) : (
-                  <div className="sv-ticket-head">
-                    <div style={{ flex: 1, minWidth: 0 }}>
+                  <div className="sv-ticket-head" style={{ flexWrap: 'wrap' }}>
+                    {/* `flex-wrap` y título con base de 160 px: con «Guardar y
+                        atender a otro» al lado, el nombre se partía en tres
+                        renglones; ahora, si no caben, el botón baja. */}
+                    <div style={{ flex: '1 1 160px', minWidth: 0 }}>
                       <div className="sv-ticket-title">{tituloSel}</div>
                       <div className="sv-ticket-sub">{subSel}</div>
                     </div>
+                    {sel.kind === 'llevar' && carrito.length > 0 && pickupEnabled && (
+                      <button type="button" className="sv-ghost" onClick={() => setHoja({ k: 'llevar' })}>
+                        Guardar y atender a otro
+                      </button>
+                    )}
+
                     {mesaSel && <ChipEstado estado={mesaSel.estado} />}
                     {sel.kind === 'mesa' && !enLimpieza && (
                       <button type="button" className="sv-edit" onClick={() => setHoja({ k: 'mesa' })} aria-label="Opciones de la mesa">
@@ -1987,6 +2091,7 @@ export default function ServicioPanel({
       {hoja?.k === 'revisar' && sel.kind !== 'none' && (
         <HojaRevisar
           destino={sel.kind === 'mesa' ? tituloSel : `Para llevar${nombreLlevar.trim() ? ` · ${nombreLlevar.trim()}` : ''}`}
+          accion={programadoSel ? `Programar para las ${horaCorta(programadoSel)}` : undefined}
           lineas={resumen.nuevas}
           unidades={resumen.nNuevas}
           total={resumen.totalNuevo}

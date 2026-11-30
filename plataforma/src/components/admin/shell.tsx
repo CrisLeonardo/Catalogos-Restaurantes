@@ -16,6 +16,7 @@ import LogoutButton from '@/components/admin/logout-button';
 import AdminNotifications from '@/components/admin/notifications';
 import WaiterCallsAlert from '@/components/admin/waiter-calls-alert';
 import NewOrdersAlert from '@/components/admin/new-orders-alert';
+import LiberadorProgramados from '@/components/admin/liberador-programados';
 import OfflineSupport from '@/components/offline-support';
 import AdminThemeToggle from '@/components/admin/theme-toggle';
 import WelcomeTour from '@/components/admin/welcome-tour';
@@ -501,6 +502,8 @@ export default function AdminShell({
            que tiene su propio aviso (kitchen-display.tsx). */
         <NewOrdersAlert restaurantId={restaurantId} muteChime={isKitchen} showCards={!isLive && !isKitchen} />
       )}
+      {/* Pasa a cocina los pedidos programados que ya llegaron a su hora (209). */}
+      {!preview && restaurantId && <LiberadorProgramados />}
       {!preview && restaurantId && llamadaMeseroActive && (
         /* OJO: a diferencia de AdminNotifications, ninguna pantalla
            (orders-panel, kitchen-display) reproduce sonido de llamada al

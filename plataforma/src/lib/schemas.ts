@@ -194,6 +194,12 @@ const createOrderBase = z
      * El servidor lo verifica; sin firma válida el pedido es normal.
      */
     prueba: z.string().max(400).optional(),
+    /**
+     * Pedido programado (migración 209): la hora ISO a la que lo quieren.
+     * El servidor la valida contra las horas que de verdad se ofrecen
+     * (lib/programados); sin ella, el pedido es «lo antes posible».
+     */
+    programadoPara: z.string().max(40).optional(),
   });
 
 /** A dónde va el pedido. Vale igual para el público y para el mesero. */

@@ -68,6 +68,10 @@ import {
 import { longDate } from '@/lib/documents/format';
 import { orderTypesForPlan } from '@/lib/plans';
 import { conPunto, fraseDeRegreso, pausaVigente } from '@/lib/pausa-pedidos';
+import {
+  anticipoDe, cuandoLargo, esHoraProgramable, franjasProgramables, horaDeMostradorValida, prepararDesde,
+} from '@/lib/programados';
+import { aceptaProgramados } from '@/lib/programados-servidor';
 import type { DocumentBranding } from '@/lib/documents/types';
 import type {
   OrderItemOption,
@@ -297,6 +301,7 @@ export async function createOrder(
   /* Pedido de prueba del dueño (ficha 2.2): solo con un pase firmado por
      el panel para ESTE restaurante. No registra cliente y nace marcado. */
   const esPrueba = pasePruebaValido(parsed.data.prueba, restaurantId);
+  const programadoPara = parsed.data.programadoPara?.trim() || null;
 
   const db = createServiceClient();
 
@@ -461,7 +466,33 @@ export async function createOrder(
       };
     }
   }
-  if (
+  /* Pedido programado (209): no importa si ahora está cerrado, sino que la
+     hora elegida sea una de las que se ofrecen (dentro del horario, con
+     tiempo para prepararlo, hasta 7 días). Se recalculan aquí: la lista
+     del checkout puede tener rato abierta. */
+  let programacion: { para: string; desde: string; anticipo: number } | null = null;
+  if (programadoPara) {
+    if (customer.type === 'DINE_IN') {
+      return { error: 'Los pedidos para comer en el local no se programan. Pide una reservación.' };
+    }
+    if (!(await aceptaProgramados(restaurantId))) {
+      return { error: 'Este restaurante no recibe pedidos programados.' };
+    }
+    const tema = resolveTheme((themeRow as ThemeRow) ?? null);
+    const anticipo = anticipoDe(customer.type === 'DELIVERY' ? tema.config.etaDomicilioMin : tema.config.etaRecogerMin);
+    const ahora = new Date();
+    const franjas = franjasProgramables({
+      hours: restaurant.hours as WeeklyHours | null,
+      exceptions: restaurant.hour_exceptions as HourExceptions | null,
+      timezone: (restaurant.timezone as string) || 'America/Guatemala',
+      ahora,
+      anticipoMin: anticipo,
+    });
+    if (!esHoraProgramable(programadoPara, franjas)) {
+      return { error: 'Esa hora ya no está disponible. Elige otra.' };
+    }
+    programacion = { para: new Date(programadoPara).toISOString(), desde: prepararDesde(programadoPara, anticipo, ahora), anticipo };
+  } else if (
     !isOpenNow(
       restaurant.hours as WeeklyHours | null,
       (restaurant.timezone as string) || 'America/Guatemala',
@@ -759,11 +790,33 @@ export async function createOrder(
     if (marca) console.error('[pedido de prueba] no se pudo marcar', order.id, marca.message);
   }
 
+  /* La hora del programado va justo después de crearlo, como la marca de
+     prueba: `leogin_crear_pedido` no la recibe y cambiarle la firma crea
+     una sobrecarga (aviso de la migración 031). El pedido nace en NEW, así
+     que en ese instante nadie lo imprime. Si no se puede escribir, NO puede
+     quedar como «lo antes posible» cuando el cliente lo programó: se
+     cancela y se le dice. */
+  if (programacion) {
+    const { error: sinHora } = await db
+      .from('orders')
+      .update({ programado_para: programacion.para, preparar_desde: programacion.desde })
+      .eq('id', order.id)
+      .eq('restaurant_id', restaurantId);
+    if (sinHora) {
+      await db.from('orders').update({ status: 'CANCEL', cancelled_at: new Date().toISOString() }).eq('id', order.id);
+      console.error('[pedido programado] no se pudo guardar la hora', order.id, sinHora.message);
+      return { error: 'No pudimos programar tu pedido. Inténtalo de nuevo o pide para lo antes posible.' };
+    }
+  }
+
   const typeLabel =
     customer.type === 'DELIVERY' ? 'A domicilio' :
     customer.type === 'DINE_IN'  ? 'Comer en local'  :
     'Para llevar';
-  notifyNewOrder(restaurantId, order, `${esPrueba ? 'Prueba · ' : ''}${order.order_number} · ${customer.name} · ${typeLabel}`);
+  const cuando = programacion
+    ? ` · Programado para ${cuandoLargo(programacion.para, new Date(), (restaurant.timezone as string) || 'America/Guatemala')}`
+    : '';
+  notifyNewOrder(restaurantId, order, `${esPrueba ? 'Prueba · ' : ''}${order.order_number} · ${customer.name} · ${typeLabel}${cuando}`);
 
   return {
     success: true,
@@ -779,6 +832,8 @@ export interface WaiterOrderResult {
   orderId?: string;
   orderNumber?: string;
   error?: string;
+  /** Quedó programado (209): pasa solo a cocina a su hora. */
+  programado?: boolean;
 }
 
 /**
@@ -966,12 +1021,34 @@ export async function createWaiterOrder(rawInput: unknown): Promise<WaiterOrderR
   // Las dos escrituras (personas y estado) van a la vez: son filas iguales
   // pero columnas distintas, y siguen separadas por lo dicho arriba.
   const firedAt = new Date().toISOString();
+
+  /* «¿Cuándo pasa?» del mostrador (209): con una hora, el pedido se queda
+     en NEW ya aceptado por quien lo tomó y pasa solo a cocina —con su
+     comanda— cuando toca prepararlo (lib/programados-servidor). Si la hora
+     ya cae dentro del tiempo de preparación, o la columna aún no existe,
+     sigue el camino de siempre: a cocina ahora. */
+  const programadoPara = parsed.data.programadoPara?.trim() || null;
+  let enEsperaHasta: string | null = null;
+  if (programadoPara && waiterOrderType === 'PICKUP' && horaDeMostradorValida(programadoPara, new Date())) {
+    const anticipo = anticipoDe(themeConfig.etaRecogerMin);
+    const desde = prepararDesde(programadoPara, anticipo, new Date());
+    if (new Date(desde).getTime() > Date.now()) {
+      const { error: sinHora } = await db
+        .from('orders')
+        .update({ programado_para: new Date(programadoPara).toISOString(), preparar_desde: desde, programado_aceptado_at: firedAt })
+        .eq('id', order.id);
+      if (!sinHora) enEsperaHasta = desde;
+    }
+  }
+
   await Promise.all([
     personas,
-    db
-      .from('orders')
-      .update({ status: 'PREP', accepted_at: firedAt })
-      .eq('id', order.id),
+    enEsperaHasta
+      ? null
+      : db
+        .from('orders')
+        .update({ status: 'PREP', accepted_at: firedAt })
+        .eq('id', order.id),
   ]);
 
   /* Los artículos libres quedan por escrito (M-09). Es la contrapartida de
@@ -995,9 +1072,15 @@ export async function createWaiterOrder(rawInput: unknown): Promise<WaiterOrderR
   notifyNewOrder(
     restaurantId,
     order,
-    `${order.order_number} · ${customer.name} · ${address ?? 'Para llevar'}`,
+    `${order.order_number} · ${customer.name} · ${address ?? 'Para llevar'}${programadoPara && enEsperaHasta ? ` · Pasa ${cuandoLargo(programadoPara, new Date(), (restaurant?.timezone as string | undefined) || 'America/Guatemala')}` : ''}`,
     '🛎 Nuevo pedido (mesero)',
   );
+
+  /* Un programado no imprime ahora: su comanda sale cuando pase a cocina. */
+  if (enEsperaHasta) {
+    revalidarSalon();
+    return { success: true, orderId: order.id, orderNumber: order.order_number, programado: true };
+  }
 
   // Comanda a cocina vía el Agente de impresión del local. Best-effort: no-op
   // si el restaurante no tiene agente/destino de cocina configurado, y con
@@ -2529,9 +2612,11 @@ export async function getPendingNewOrders(restaurantId: string): Promise<Pending
   if (!ownsBranch) return [];
 
   const since = new Date(Date.now() - 30 * 60_000).toISOString();
+  /* `*` y no la lista de columnas: así la marca de programado aceptado
+     (209) se lee donde exista sin romper la consulta donde no. */
   const { data, error } = await db
     .from('orders')
-    .select('id, order_number, customer_name, order_type, address, created_at')
+    .select('*')
     .eq('restaurant_id', restaurantId)
     .eq('status', 'NEW')
     .gte('created_at', since)
@@ -2539,7 +2624,11 @@ export async function getPendingNewOrders(restaurantId: string): Promise<Pending
     .limit(30);
 
   if (error) return [];
-  return (data ?? []) as PendingNewOrder[];
+  /* Un programado que el local ya aceptó espera su hora en NEW: no es un
+     pedido sin atender y no debe sonar. Uno sin aceptar sí. */
+  return ((data ?? []) as (PendingNewOrder & { programado_aceptado_at?: string | null })[])
+    .filter((o) => !o.programado_aceptado_at)
+    .map(({ id, order_number, customer_name, order_type, address, created_at }) => ({ id, order_number, customer_name, order_type, address, created_at }));
 }
 
 /** Datos ya armados (numéricos + marca) para dibujar el PDF de pedidos en el cliente. */
@@ -2615,6 +2704,9 @@ export interface PublicOrder {
   items: PublicOrderItem[];
   /** Pedido de prueba del dueño (183): el seguimiento lo dice. */
   esPrueba?: boolean;
+  /** Pedido programado (209): para cuándo y si el local ya lo aceptó. */
+  programadoPara?: string | null;
+  programadoAceptado?: boolean;
 }
 
 /**
@@ -2695,7 +2787,15 @@ export async function getPublicOrder(
   // El pedido debe pertenecer al restaurante del subdominio actual.
   if (!data || data.restaurant_id !== restaurantId) return null;
 
+  /* La hora programada (209) en su propia consulta: donde la migración no
+     ha corrido, la de arriba no puede caerse por pedirla. */
+  const { data: prog } = await db
+    .from('orders').select('programado_para, programado_aceptado_at').eq('id', data.id).maybeSingle();
+  const programacion = prog as { programado_para?: string | null; programado_aceptado_at?: string | null } | null;
+
   return {
+    programadoPara: programacion?.programado_para ?? null,
+    programadoAceptado: !!programacion?.programado_aceptado_at,
     orderId: data.id as string,
     orderNumber: data.order_number as string,
     status: data.status as OrderStatus,

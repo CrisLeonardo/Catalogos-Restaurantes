@@ -23,6 +23,8 @@ import { incidenciasDePedido, type ResumenPedidoVivo } from '@/lib/pedidos-en-vi
 import { shortOrderNumber } from '@/lib/order-number';
 import styles from './pedidos-en-vivo.module.css';
 import { esDeMesaSinConfirmar } from '@/lib/pedido/mesa-qr';
+import { enEspera, etiquetaDia, faltaPara, hora12 } from '@/lib/programados';
+import { aceptarProgramado } from '@/lib/actions/programados';
 
 /** Tipo de servicio tal como lo guarda la tabla `orders` (no confundir con el
  *  `OrderType` en minúsculas de la configuración del tema). */
@@ -183,6 +185,14 @@ function OrdersPanelInner({
     };
   }, [refreshSoon]);
 
+  /* Reloj de los programados (209): cada 30 s se vuelve a pintar para que
+     el que llegó a su hora salga de «Programados» y entre al tablero. */
+  const [reloj, setReloj] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setReloj(Date.now()), 30_000);
+    return () => clearInterval(id);
+  }, []);
+
   // ── Auto-confirm timers ────────────────────────────────────────
   const autoTimers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
   const autoConfirmEnabledRef = useRef(autoConfirmEnabled);
@@ -199,13 +209,17 @@ function OrdersPanelInner({
     if (!autoConfirmEnabledRef.current || autoTimers.current.has(order.id)) return;
     /* Un pedido de mesa por QR lo confirma siempre una persona (MENU-07). */
     if (esDeMesaSinConfirmar(order)) return;
+    /* Un programado que espera su hora (209) no se manda a cocina: con la
+       confirmación automática se ACEPTA y pasa solo a su hora. */
+    const programado = enEspera(order, new Date());
+    if (programado && order.programado_aceptado_at) return;
     const elapsed = Date.now() - new Date(order.created_at).getTime();
     const delay   = Math.max(0, autoConfirmMinutesRef.current * 60_000 - elapsed);
     const intento = { id: crypto.randomUUID(), estado: order.status, version: order.updated_at };
     autoTimers.current.set(order.id, setTimeout(async () => {
       try {
         if (navigator.onLine && autoConfirmEnabledRef.current) {
-          const resultado = await updateOrderStatus(order.id, 'PREP', intento);
+          const resultado = programado ? await aceptarProgramado(order.id) : await updateOrderStatus(order.id, 'PREP', intento);
           if (!resultado.error) refreshSoon();
         }
       } catch { /* La próxima lectura recupera el estado vigente. */ }
@@ -407,6 +421,14 @@ function OrdersPanelInner({
   const visibleActive = typeFilter === 'ALL'
     ? activeOrders
     : activeOrders.filter((o) => o.order_type === typeFilter);
+  /* Programados que esperan su hora (209): fuera del tablero, en su propio
+     grupo arriba. A su hora pasan solos al tablero (el reloj vuelve a
+     pintar; el paso a cocina lo hace el panel o la PC del local). */
+  const ahoraTablero = new Date(reloj);
+  const programados = visibleActive
+    .filter((o) => enEspera(o, ahoraTablero))
+    .sort((a, b) => String(a.programado_para).localeCompare(String(b.programado_para)));
+  const enTablero = programados.length ? visibleActive.filter((o) => !enEspera(o, ahoraTablero)) : visibleActive;
   const visibleClosed = typeFilter === 'ALL'
     ? closedToday
     : closedToday.filter((o) => o.order_type === typeFilter);
@@ -519,7 +541,44 @@ function OrdersPanelInner({
             <div className="max-md:hidden">{exportar}</div>
           </div>
 
-          {visibleActive.length === 0 ? (
+          {programados.length > 0 && (
+            <details className={styles.programados} open>
+              <summary>
+                <Icon name="clock" size={16} />
+                <span>Programados</span>
+                <em>{programados.length}</em>
+                <small>Pasan a cocina solos, antes de su hora</small>
+              </summary>
+              <ul>
+                {programados.map((o) => (
+                  <li key={o.id}>
+                    <span className={styles.progHora}>
+                      {etiquetaDia(new Date(o.programado_para!), ahoraTablero, timezone)} {hora12(new Date(o.programado_para!), timezone)}
+                      <small>{faltaPara(o.programado_para!, ahoraTablero)}</small>
+                    </span>
+                    <button type="button" className={styles.progQuien} onClick={() => setPedidoAbierto(o.id)}>
+                      {shortOrderNumber(o.order_number)} · {o.customer_name} · {o.order_type === 'DELIVERY' ? 'a domicilio' : 'para recoger'}
+                      <small>{o.items.length} {o.items.length === 1 ? 'platillo' : 'platillos'}</small>
+                    </button>
+                    <span className={styles.progTotal}>{fmtCurrency(Number(o.total ?? 0), currency)}</span>
+                    {o.programado_aceptado_at
+                      ? <span className={styles.progAceptado}>Aceptado</span>
+                      : (
+                        <button type="button" className={styles.progAceptar} disabled={!online}
+                          onClick={async () => {
+                            const r = await aceptarProgramado(o.id);
+                            if (r.error) showToast(r.error, 'error'); else refreshSoon();
+                          }}>
+                          Aceptar
+                        </button>
+                      )}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+
+          {enTablero.length === 0 ? (
             <Card className="mb-7 p-10 text-center" style={{ color: 'var(--u-text-3)', fontSize: 14 }}>
               <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--u-text-2)', marginBottom: 4 }}>Todo al día</div>
               No hay pedidos en curso{typeFilter !== 'ALL' ? ' de este tipo' : ''}.
@@ -532,7 +591,7 @@ function OrdersPanelInner({
                otro, como siempre (el corte vive en admin.css). */
             <div className="orders-board">
               {STAGES.map((stage) => {
-                const orders = visibleActive.filter((o) => stage.statuses.includes(o.status));
+                const orders = enTablero.filter((o) => stage.statuses.includes(o.status));
                 return (
                   <section key={stage.id} className="orders-col" data-empty={orders.length === 0 ? '1' : '0'}>
                     <div className="orders-col-head">

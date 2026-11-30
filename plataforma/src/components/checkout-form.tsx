@@ -31,6 +31,8 @@ import { PayOption, FormSection, CheckoutQueued } from '@/components/checkout/fo
 import EmptyCart from '@/components/checkout/empty-cart';
 import type { Sugerencia } from '@/components/menu/pairings';
 import { leerPasePrueba, olvidarPasePrueba } from '@/lib/pedido-prueba-cliente';
+import { CuandoPedido, type ProgramadosCheckout } from '@/components/checkout/cuando-pedido';
+import { cuandoLargo } from '@/lib/programados';
 
 const DeliveryMap = dynamic(() => import('./delivery-map'), {
   ssr: false,
@@ -66,6 +68,8 @@ interface Props {
   hubToken?: string | null;
   /** «Lo más pedido» para el carrito vacío (CAT-09). */
   sugeridos?: Sugerencia[];
+  /** Pedidos programados (209): solo si el local los acepta. */
+  programados?: ProgramadosCheckout | null;
 }
 
 type Step = 'form' | 'success' | 'queued';
@@ -88,6 +92,7 @@ export default function CheckoutForm({
   hubUrl = null,
   hubToken = null,
   sugeridos = [],
+  programados = null,
 }: Props) {
   const config  = useThemeConfig();
   const content = useThemeContent();
@@ -332,7 +337,15 @@ export default function CheckoutForm({
     setCashAmount('');
   }, [type, paymentMethod]);
 
+  /* «¿Cuándo lo quieres?» (209): para recoger y a domicilio, si el local
+     acepta programados. Con el local cerrado, «Programar» viene elegido. */
+  const conProgramados = !!programados && type !== 'DINE_IN';
+  const [programar, setProgramar] = useState(!!programados?.soloProgramar);
+  const [programadoPara, setProgramadoPara] = useState<string | null>(null);
+  const horaProgramada = conProgramados && programar ? programadoPara : null;
+
   const errs = {
+    cuando: conProgramados && programar && !programadoPara ? 'Elige la hora en que lo quieres' : '',
     name:  pideContacto && !name.trim() ? content.checkout.errName : '',
     phone: !pideContacto
       ? (phone.trim() ? problemaDeTelefono(phone) ?? '' : '')
@@ -369,7 +382,7 @@ export default function CheckoutForm({
     : '';
   const cashAmountValid = !needsCashAmount || (cashAmount.trim() !== '' && cashAmountNum >= finalTotal);
 
-  const valid = !errs.name && !errs.phone && !errs.address && !errs.zone && !errs.geo && !errs.table
+  const valid = !errs.cuando && !errs.name && !errs.phone && !errs.address && !errs.zone && !errs.geo && !errs.table
     && !outOfZone && !geoOutOfRange && cashAmountValid;
 
   // Si cambia el carrito o el tipo de pedido, el cupón se revalida (se limpia).
@@ -439,6 +452,7 @@ export default function CheckoutForm({
       coursePreference,
       waUrl,
       waDudas,
+      programadoPara: (pendingPayloadRef.current as { programadoPara?: string } | null)?.programadoPara ?? null,
     });
 
     if (clientIdRef.current) removeQueuedOrder(restaurantId, clientIdRef.current);
@@ -701,6 +715,7 @@ export default function CheckoutForm({
       tipAccepted: showTip,
       clientId: clientIdRef.current,
       ...(pasePrueba ? { prueba: pasePrueba } : {}),
+      ...(horaProgramada ? { programadoPara: horaProgramada } : {}),
     };
     pendingPayloadRef.current = payload;
     pendingSnapshotRef.current = {
@@ -829,6 +844,20 @@ export default function CheckoutForm({
               })}
             </div>
           </div>
+        )}
+
+        {conProgramados && programados && (
+          <CuandoPedido
+            cfg={programados}
+            tipo={type === 'DELIVERY' ? 'DELIVERY' : 'PICKUP'}
+            programar={programar}
+            onProgramar={setProgramar}
+            valor={programadoPara}
+            onCambio={setProgramadoPara}
+            activeBg={activeBg}
+            activeText={activeText}
+            error={tried && errs.cuando}
+          />
         )}
 
         <FormSection glass={config.checkoutFormGlass}>
@@ -1215,7 +1244,9 @@ export default function CheckoutForm({
         )}
 
         <PrimaryButton size="lg" full iconRight="arrowRight" disabled={isPending} style={{ opacity: isPending ? 0.7 : 1, marginTop: 4 }}>
-          {isPending ? 'Enviando…' : content.checkout.confirm}
+          {isPending ? 'Enviando…'
+            : horaProgramada && programados ? `Programar para ${cuandoLargo(horaProgramada, new Date(), programados.timezone)}`
+            : content.checkout.confirm}
         </PrimaryButton>
       </form>
     </main>

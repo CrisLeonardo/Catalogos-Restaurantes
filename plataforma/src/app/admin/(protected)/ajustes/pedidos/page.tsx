@@ -5,6 +5,7 @@ import { getRestaurantBySlug } from '@/lib/db/restaurants';
 import { createServiceClient } from '@/lib/supabase/service';
 import { resolveTheme, type ThemeRow } from '@/lib/theme/resolve';
 import OrdersCurrencyEditor from '@/components/admin/orders-currency-editor';
+import AjusteProgramados from '@/components/admin/ajuste-programados';
 
 export const metadata = { title: 'Pedidos y cobro – Panel admin' };
 
@@ -40,6 +41,12 @@ export default async function AdminPedidosAjustesPage() {
 
   const resolved = resolveTheme((themeRow as ThemeRow) ?? null);
 
+  /* Pedidos programados (209). Consulta aparte y tolerante: sin la
+     migración la tarjeta no aparece. */
+  const { data: prog, error: sinProgramados } = await db
+    .from('restaurants').select('acepta_programados').eq('id', restaurantId).maybeSingle();
+  const aceptaProgramados = sinProgramados ? null : (prog as { acepta_programados?: boolean } | null)?.acepta_programados === true;
+
   return (
     <div className="anim-fade-up adm-w-read">
       <OrdersCurrencyEditor
@@ -70,6 +77,11 @@ export default async function AdminPedidosAjustesPage() {
           etaDomicilioMin: resolved.config.etaDomicilioMin ?? 0,
         }}
       />
+      {aceptaProgramados !== null && (
+        <div style={{ marginTop: 24 }}>
+          <AjusteProgramados activo={aceptaProgramados} />
+        </div>
+      )}
     </div>
   );
 }

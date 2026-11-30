@@ -13,7 +13,8 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '@/components/icons';
-import { Campo, Hoja, HojaHead, Kicker, Mono } from '@/components/admin/servicio/pieces';
+import { Campo, Hoja, HojaHead, Kicker, Mono, Pill } from '@/components/admin/servicio/pieces';
+import { horaDesdeAhora } from '@/lib/programados';
 import {
   crearReconocimiento, emparejarDictado, partirDictado, textoDeResultado,
 } from '@/lib/servicio/voz';
@@ -207,9 +208,29 @@ export function HojaMesa({
 
 export function HojaLlevar({ onClose, onCrear }: {
   onClose: () => void;
-  onCrear: (nombre: string) => void;
+  /** `programadoPara`: «¿Cuándo pasa?» (migración 209). null = ahora. */
+  onCrear: (nombre: string, programadoPara: string | null) => void;
 }) {
   const [nombre, setNombre] = useState('');
+  /* Quien llama por teléfono: «paso a la 1». Ahora es lo de siempre y viene
+     marcado; con una hora, el pedido pasa solo a cocina cuando toca. */
+  const [cuando, setCuando] = useState<'ahora' | 30 | 60 | 'otra'>('ahora');
+  const [otra, setOtra] = useState('');
+  const falta = cuando === 'otra' && !/^\d{2}:\d{2}$/.test(otra);
+  const conHora = cuando !== 'ahora' && !falta;
+  /* La hora se calcula al tocar «Abrir el pedido», no al pintar: «en 30
+     min» es desde que se abre el pedido. Una hora ya pasada es de mañana. */
+  const horaElegida = (): string | null => {
+    if (cuando === 'ahora') return null;
+    if (cuando !== 'otra') return horaDesdeAhora(cuando, new Date());
+    const m = /^(\d{2}):(\d{2})$/.exec(otra);
+    if (!m) return null;
+    const d = new Date();
+    d.setHours(Number(m[1]), Number(m[2]), 0, 0);
+    if (d.getTime() <= Date.now()) d.setDate(d.getDate() + 1);
+    return d.toISOString();
+  };
+  const crear = () => { if (!falta) onCrear(nombre.trim(), horaElegida()); };
 
   return (
     <Hoja onClose={onClose} label="Pedido para llevar">
@@ -224,13 +245,28 @@ export function HojaLlevar({ onClose, onCrear }: {
             className="sv-field"
             value={nombre}
             onChange={(e) => setNombre(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter') onCrear(nombre.trim()); }}
+            onKeyDown={(e) => { if (e.key === 'Enter') crear(); }}
             placeholder="Nombre o «mostrador»"
             maxLength={60}
           />
         </Campo>
-        <button type="button" className="sv-cta" onClick={() => onCrear(nombre.trim())}>
-          Abrir el pedido
+        <Campo label="¿Cuándo pasa?">
+          <div className="sv-hs" role="radiogroup" aria-label="¿Cuándo pasa?" style={{ flexWrap: 'wrap' }}>
+            {([['ahora', 'Ahora'], [30, 'En 30 min'], [60, 'En 1 hora'], ['otra', 'Otra hora…']] as const).map(([valor, texto]) => (
+              <Pill key={String(valor)} on={cuando === valor} onClick={() => setCuando(valor)}>{texto}</Pill>
+            ))}
+          </div>
+          {cuando === 'otra' && (
+            <input className="sv-field" type="time" value={otra} onChange={(e) => setOtra(e.target.value)} aria-label="Hora en que pasa" />
+          )}
+          {conHora && (
+            <p style={{ margin: 0, fontSize: 13, color: 'var(--u-text-3)', lineHeight: 1.45 }}>
+              Pasa a cocina solo, antes de esa hora. Mientras tanto queda en Pedidos, en «Programados».
+            </p>
+          )}
+        </Campo>
+        <button type="button" className="sv-cta" onClick={crear} disabled={falta}>
+          {falta ? 'Elige la hora' : 'Abrir el pedido'}
         </button>
       </div>
     </Hoja>
