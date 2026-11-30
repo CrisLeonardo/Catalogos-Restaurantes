@@ -451,6 +451,11 @@ export default function ServicioPanel({
         metas[id] = { nombre: '', desde: d.savedAt ?? Date.now(), programadoPara: null };
       }
       delete recuperados.llevar;
+      /* Un carrito de mostrador sin su nombre se recupera igual, sin nombre. */
+      for (const key of Object.keys(recuperados)) {
+        const id = key.startsWith('llevar:') ? key.slice('llevar:'.length) : null;
+        if (id && !metas[id]) metas[id] = { nombre: '', desde: d.savedAt ?? Date.now(), programadoPara: null };
+      }
       setCarts(recuperados);
       setLlevarMeta(metas);
       const n = contarCarts(d.carts);
@@ -1422,10 +1427,17 @@ export default function ServicioPanel({
   }, [movil]);
 
   /* Los pedidos de mostrador con algo apuntado y sin enviar, del más viejo
-     al más nuevo. Uno vacío no se lista: no hay nada que retomar. */
-  const sinEnviar = useMemo(() => Object.entries(llevarMeta)
-    .map(([id, m]) => ({ id, ...m, lineas: carts[`llevar:${id}`] ?? [] }))
-    .filter((g) => g.lineas.length > 0)
+     al más nuevo. Uno vacío no se lista: no hay nada que retomar. Se lee
+     de los CARRITOS, no de los nombres: un carrito con platillos y sin
+     nombre (borrador viejo, nombre perdido) sale como «Mostrador» en vez
+     de quedar invisible. */
+  const sinEnviar = useMemo(() => Object.entries(carts)
+    .filter(([k, lineas]) => k.startsWith('llevar:') && lineas.length > 0)
+    .map(([k, lineas]) => {
+      const id = k.slice('llevar:'.length);
+      const m = llevarMeta[id] ?? { nombre: '', desde: 0, programadoPara: null };
+      return { id, ...m, lineas };
+    })
     .sort((a, b) => a.desde - b.desde), [llevarMeta, carts]);
 
   /* ── Teclado ──────────────────────────────────────────────── */
@@ -1821,7 +1833,7 @@ export default function ServicioPanel({
                           <span className="sv-mesa-id">
                             <span className="sv-mesa-title">{g.nombre || 'Mostrador'}</span>
                             <span className="sv-mesa-sub">
-                              {elegido ? 'Apuntando ahora' : `${unidades} ${unidades === 1 ? 'platillo' : 'platillos'} · ${minutos < 1 ? 'recién' : `hace ${minutos} min`}`}
+                              {elegido ? 'Apuntando ahora' : `${unidades} ${unidades === 1 ? 'platillo' : 'platillos'}${g.desde ? ` · ${minutos < 1 ? 'recién' : `hace ${minutos} min`}` : ''}`}
                               {g.programadoPara ? ` · pasa ${horaCorta(g.programadoPara)}` : ''}
                             </span>
                           </span>
