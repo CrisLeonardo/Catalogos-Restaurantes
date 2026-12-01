@@ -65,6 +65,8 @@ export interface Restaurant {
   location_lat: number | null;
   location_lng: number | null;
   delivery_radius_km: number | null;
+  /** Migración 209: acepta pedidos programados (apagado de entrada). */
+  acepta_programados?: boolean;
   /** Migración 208: enlace para pedir reseñas en Google. null = no se ofrece. */
   google_review_url?: string | null;
   /** Migración 207: cuándo confirmó el dueño su reparto. null = sin domicilios todavía. */
@@ -266,6 +268,11 @@ export interface Order {
   restaurant_id: string;
   /** Pedido de prueba del dueño (migración 183): se termina sin contar. */
   es_prueba?: boolean;
+  /** Pedido programado (migración 209): la hora pedida, cuándo pasa a
+      cocina y cuándo lo aceptó el local. Ver lib/programados. */
+  programado_para?: string | null;
+  preparar_desde?: string | null;
+  programado_aceptado_at?: string | null;
   order_number: string;
   customer_name: string;
   customer_phone: string;

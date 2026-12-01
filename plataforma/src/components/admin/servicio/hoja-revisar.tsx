@@ -38,10 +38,14 @@ export interface HojaRevisarProps {
   onEditar: (l: LineaServicio) => void;
   onEnviar: () => void;
   onClose: () => void;
+  /** Verbo del botón. Un «para llevar» con hora (209) no va a cocina ahora:
+      «Programar para las 15:00». Sin él, «Enviar a cocina». */
+  accion?: string;
 }
 
 export default function HojaRevisar({
   destino, lineas, unidades, total, alergia, money, conTeclado, atajo, onStep, onEditar, onEnviar, onClose,
+  accion = 'Enviar a cocina',
 }: HojaRevisarProps) {
   /* Quitar el último plato deja el resumen sin nada que enviar: se cierra
      y el mesero vuelve a la carta. */
@@ -74,7 +78,7 @@ export default function HojaRevisar({
         </div>
         <div className="sv-revisar-acciones">
           <button type="button" className="sv-cta" onClick={onEnviar}>
-            {`Enviar a cocina · ${destino}`}
+            {`${accion} · ${destino}`}
             {conTeclado && <span className="sv-cta-key">{atajo}</span>}
           </button>
           <button type="button" className="sv-cta" data-tone="quiet" onClick={onClose} data-noautofocus>

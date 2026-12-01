@@ -7,6 +7,7 @@ import { PrimaryButton } from '@/components/menu/ui';
 import { useThemeConfig, useThemeContent, useText } from '@/lib/theme/context';
 import { tiempoEstimado } from '@/lib/theme/defaults';
 import { marcarAbrioGoogle, submitRating } from '@/lib/actions/encuestas';
+import { fraseProgramado } from '@/lib/programados';
 import { agradecimiento, invitacionAComentar, invitacionAGoogle } from '@/lib/resenas-google';
 import GoogleG from '@/components/auth/google-g';
 import { getFinalDelPedido, type FinalDelPedido } from '@/lib/actions/pedido-final';
@@ -63,7 +64,11 @@ export default function CheckoutSuccess({
      M06/X23). Antes decía «…y lo está preparando», y el texto se podía
      cambiar desde el tema como si fuera un acuse real. */
   /* «Aceptar y enviar a cocina» es el botón del panel (CHK-10). */
-  const subtitle = `${config.brandName} lo recibió. Te avisamos aquí cuando lo acepte y pase a cocina.`;
+  /* Programado (209): la hora va en la frase, que es lo que el cliente
+     necesita recordar. Zona del aparato: el comensal está en el país del local. */
+  const subtitle = done.programadoPara
+    ? `${fraseProgramado(done.programadoPara, new Date(), Intl.DateTimeFormat().resolvedOptions().timeZone)} ${config.brandName} lo recibió; en tu seguimiento verás cuándo empiezan a prepararlo.`
+    : `${config.brandName} lo recibió. Te avisamos aquí cuando lo acepte y pase a cocina.`;
   const typeLabel = done.orderType === 'DINE_IN'
     ? `Mesa ${done.tableNumber ?? '?'}`
     : done.orderType === 'PICKUP'

@@ -27,6 +27,7 @@ import { waDigits } from '@/lib/reminder';
 import { minutosSinAceptar, pasosDelSeguimiento } from '@/lib/pedido/seguimiento';
 import { RatingBox } from '@/components/checkout/checkout-success';
 import { numeroCorto } from '@/components/checkout/checkout-model';
+import { fraseProgramado } from '@/lib/programados';
 
 /* Superficie sólida del tema: el texto del tema mezclado con su fondo, sin
    transparencia ni desenfoque (antes era vidrio). */
@@ -186,7 +187,10 @@ export default function OrderTracker({
     entregado: content.tracking.statusDelivered,
   });
   const ICONO: Record<string, string> = { recibido: 'receipt', aceptado: 'thumbsUp', preparando: 'flame', listo: 'bag', camino: 'truck', final: 'check' };
-  const sinAceptar = minutosSinAceptar(order, ahora);
+  /* Programado que espera su hora (209): ni «sigue sin aceptarse» ni el
+     tiempo de siempre aplican todavía. */
+  const programado = order.status === 'NEW' && order.programadoPara ? order.programadoPara : null;
+  const sinAceptar = programado ? null : minutosSinAceptar(order, ahora);
   const wa = waDigits(whatsapp);
   const subtitle = content.tracking.subtitle || 'El estado se actualiza solo, en vivo.';
 
@@ -208,11 +212,23 @@ export default function OrderTracker({
             <Icon name="flask" size={14} /> Pedido de prueba: no cuenta en tus cifras ni avisa a nadie.
           </p>
         )}
-        {!cancelled && !TERMINAL.includes(order.status) && (
+        {/* Programado (209): mientras espera su hora, eso es lo que importa. */}
+        {programado && (
+          <p className="note" style={{ marginTop: 8, display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+            <Icon name="clock" size={15} style={{ flexShrink: 0, marginTop: 2 }} />
+            <span>
+              <strong>{fraseProgramado(programado, new Date(), Intl.DateTimeFormat().resolvedOptions().timeZone)}</strong>{' '}
+              {order.programadoAceptado
+                ? `${config.brandName} ya lo aceptó. Empiezan a prepararlo un rato antes de esa hora.`
+                : `Esperando que ${config.brandName} lo acepte.`}
+            </span>
+          </p>
+        )}
+        {!cancelled && !TERMINAL.includes(order.status) && !programado && (
           <p className="t-serif" style={{ fontStyle: 'italic', fontSize: 15.5, color: 'var(--u-text-2)', marginTop: 6 }}>{subtitle}</p>
         )}
         {/* El tiempo que el restaurante dice que suele tardar (CHK-06). */}
-        {!cancelled && !TERMINAL.includes(order.status) && order.status !== 'READY' && tiempoEstimado(config, order.orderType) && (
+        {!cancelled && !TERMINAL.includes(order.status) && !programado && order.status !== 'READY' && tiempoEstimado(config, order.orderType) && (
           <p style={{ fontSize: 13.5, color: 'var(--u-text-3)', marginTop: 4 }}>
             Suele tardar <strong style={{ color: 'var(--u-text-2)' }}>{tiempoEstimado(config, order.orderType)}</strong>.
           </p>

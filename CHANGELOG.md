@@ -4,6 +4,12 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
+## v0.46.0 · 2026-11-30 · Pedidos guardados en el mostrador y pedidos programados
+**Migración 209** (`supabase/migrations/209_pedidos_programados.sql`, solo agrega columnas e índice: se aplica antes o después del despliegue; sin ella la función queda oculta). Maqueta aprobada: [MAQUETA_PEDIDOS_GUARDADOS_Y_PROGRAMADOS_2026-11-30](docs/diseno/MAQUETA_PEDIDOS_GUARDADOS_Y_PROGRAMADOS_2026-11-30.html).
+- **Mostrador.** Cada «Para llevar» es un pedido aparte con nombre. «Guardar y atender a otro» deja el de la persona que duda en «Sin enviar», sobrevive a una recarga y se retoma con un toque. «¿Cuándo pasa?» (Ahora, En 30 min, En 1 hora, Otra hora) programa el pedido: el botón dice «Programar para las 15:00».
+- **Pedidos programados del comensal.** Apagado por defecto (Ajustes › Pedidos). Encendido, el checkout ofrece «Lo antes posible» o «Programar» hasta 7 días, solo en horas abiertas y con el tiempo de preparación de anticipo (mínimo 20 min). Con el local cerrado, la carta dice «Puedes dejar tu pedido programado desde ya».
+- **En el local.** Pedidos muestra el grupo «Programados» con «Aceptar»; Cocina no los ve y no se imprimen hasta su hora. Pasan solos a cocina antes de la hora pedida, desde el panel abierto o el agente de impresión, sin imprimir dos veces. El seguimiento dice «Programado para … » y si ya lo aceptaron.
+
 ## v0.45.0 · 2026-11-30 · Reseñas en Google desde la encuesta, sin pedirlas solo a los contentos
 **Migración 208** (`supabase/migrations/208_resenas_en_google.sql`). El código funciona sin ella: no ofrece Google y no guarda el enlace, así que se puede aplicar antes o después del despliegue. Sale del P1 del [análisis de Colega POS](docs/negocio/ANALISIS_COMPETENCIA_COLEGAPOS_2026-11-29.md). Maqueta aprobada: [MAQUETA_RESENAS_GOOGLE_2026-11-30](docs/diseno/MAQUETA_RESENAS_GOOGLE_2026-11-30.html). Va después de la v0.44.0 (PR #205).
 - **El comensal.** Al terminar la encuesta ve «Dejar una reseña en Google» con **cualquier** calificación, porque Google prohíbe pedirlas solo a los contentos («review gating»). Con 1 a 3 estrellas, el comentario pregunta «¿Qué salió mal?». El agradecimiento usa su nombre.

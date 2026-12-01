@@ -58,6 +58,8 @@ export interface CheckoutDone {
   waUrl: string | null;
   /** «¿Dudas? Escríbele al restaurante»: se abre solo si el cliente lo toca. */
   waDudas: string | null;
+  /** Pedido programado (209): la hora elegida. */
+  programadoPara?: string | null;
 }
 
 export function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {

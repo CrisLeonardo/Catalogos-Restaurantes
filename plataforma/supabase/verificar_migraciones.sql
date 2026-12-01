@@ -390,6 +390,12 @@ huellas(n, que, ok, cuando) as (values
              and table_name = 'restaurants' and column_name = 'google_review_url')
      and exists (select 1 from information_schema.columns where table_schema = 'public'
                  and table_name = 'order_ratings' and column_name = 'abrio_google_at'),
+     'antes o después del despliegue: el código funciona sin ella'),
+  ('209', 'pedidos programados: hora del cliente y paso solo a cocina',
+     exists (select 1 from information_schema.columns where table_schema = 'public'
+             and table_name = 'restaurants' and column_name = 'acepta_programados')
+     and exists (select 1 from information_schema.columns where table_schema = 'public'
+                 and table_name = 'orders' and column_name = 'preparar_desde'),
      'antes o después del despliegue: el código funciona sin ella')
 )
 select n as migracion,

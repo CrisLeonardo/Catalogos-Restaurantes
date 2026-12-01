@@ -11,6 +11,7 @@ import { esDeMesaSinConfirmar } from '@/lib/pedido/mesa-qr';
 import type { FalloDeImpresion } from '@/lib/db/print-stations';
 import { etiquetaDeMesa } from '@/lib/mesa';
 import { shortOrderNumber } from '@/lib/order-number';
+import { enEspera } from '@/lib/programados';
 import { useServiceMode } from '@/components/admin/service-mode';
 import {
   PASE, GENERAL, etapaDe, estacionDe, lineasVivas, ultimaAnulacion, opcionesDe, alergenosDe,
@@ -126,11 +127,20 @@ export default function KitchenDisplay({
     });
   }, [initialOrders]);
 
+  /* Programados (209): mientras esperan su hora no son trabajo de cocina.
+     Cada 30 s se revisa quién ya llegó a su hora de preparar. */
+  const [relojProgramados, setRelojProgramados] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setRelojProgramados(Date.now()), 30_000);
+    return () => clearInterval(id);
+  }, []);
+
   const ordenes = useMemo(() => {
-    const mapa = new Map(initialOrders.map((o) => [o.id, o]));
+    const ahora = new Date(relojProgramados);
+    const mapa = new Map(initialOrders.filter((o) => !enEspera(o, ahora)).map((o) => [o.id, o]));
     const vistos = new Set(ordenFijo);
-    return [...ordenFijo.flatMap((id) => mapa.get(id) ?? []), ...initialOrders.filter((o) => !vistos.has(o.id))];
-  }, [initialOrders, ordenFijo]);
+    return [...ordenFijo.flatMap((id) => mapa.get(id) ?? []), ...[...mapa.values()].filter((o) => !vistos.has(o.id))];
+  }, [initialOrders, ordenFijo, relojProgramados]);
 
   const refreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const ultimaLectura = useRef(0);
