@@ -13,14 +13,20 @@
 .opcion:focus-visible { outline: 2px solid var(--brand-accent-ink); outline-offset: 2px; }
 
 .lista { list-style: none; margin: 0; padding: 0; border: 1px solid var(--lp-line); border-radius: 16px; overflow: hidden; background: var(--lp-card); }
-.plan { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: baseline; padding: 12px 14px; }
-.plan + .plan { border-top: 1px solid var(--lp-line); }
+.plan {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto 16px; gap: 2px 12px; align-items: baseline; padding: 12px 14px;
+  color: inherit; text-decoration: none; min-height: 44px;
+}
+.lista > li + li { border-top: 1px solid var(--lp-line); }
+@media (hover: hover) { .plan:hover { background: color-mix(in srgb, var(--brand-accent) 5%, var(--lp-card)); } }
+.plan:focus-visible { outline: 2px solid var(--brand-accent-ink); outline-offset: -2px; }
+.flecha { grid-row: 1 / 3; grid-column: 3; align-self: center; font-size: 20px; line-height: 1; color: var(--u-text-3); }
 .plan[data-elegido] { background: color-mix(in srgb, var(--brand-accent) 7%, var(--lp-card)); }
 .nombre { font-size: 15px; font-weight: 700; color: var(--u-text); }
 .nombre em { font-style: normal; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--brand-accent-ink); }
 .precio { font-size: 18px; font-weight: 800; color: var(--u-text); white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
 .precio small { font-size: 13px; font-weight: 600; color: var(--u-text-3); }
-.resumen { grid-column: 1 / -1; font-size: 13px; line-height: 1.4; color: var(--u-text-3); }
+.resumen { grid-column: 1 / 3; font-size: 13px; line-height: 1.4; color: var(--u-text-3); }
 
 .cta { width: 100%; }
 .mas { align-self: center; font-size: 14px; font-weight: 600; color: var(--brand-accent-ink); text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; }
@@ -44,6 +50,20 @@
 .caso em small { display: block; font-size: 12px; font-weight: 500; color: var(--u-text-3); }
 /* A dónde lleva la tarjeta (LAND-03). */
 .casoDestino { display: block; margin-top: 6px; font-size: 13px; font-weight: 700; color: var(--brand-accent-ink); }
+/* En la PC son tres columnas angostas: el precio a la derecha le quitaba
+   ancho al título («Tengo mesas y meseros» bajaba a dos líneas y las tres
+   tarjetas quedaban desalineadas) y competía con él. Ahí el plan y su
+   precio van bajo la descripción y el destino al pie, a la misma altura en
+   las tres (auditoría 28-nov, UI-15). */
+.caso .casoPlan { display: none; }
+@media (min-width: 900px) {
+  .caso { grid-template-columns: 44px minmax(0, 1fr); align-items: stretch; padding: 18px 18px 16px; }
+  .caso > span:nth-child(2) { display: flex; flex-direction: column; }
+  .caso > em { display: none; }
+  .caso .casoPlan { display: block; margin-top: 8px; font-size: 13px; font-weight: 700; color: var(--u-text); }
+  .caso .casoPlan small { font-size: 13px; font-weight: 500; color: var(--u-text-3); }
+  .caso .casoDestino { margin-top: auto; padding-top: 10px; }
+}
 .soloCarta { margin: 12px 0 0; font-size: 14px; color: var(--u-text-3); text-align: center; }
 /* Zona táctil de 44 px (auditoría 28-nov, UI-14): era la única de 18 px. */
 .soloCarta a { color: var(--brand-accent-ink); font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; }

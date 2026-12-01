@@ -316,6 +316,18 @@ export default function SalonBoard({
     );
   }, [restaurantId, waiters, conMesa]);
 
+  /* «Abrir mesa y pedir» con personas o mesero elegidos: primero se sienta
+     con esos datos y, si salió bien, se va a pedir (MES-06). */
+  const sentarYPedir = useCallback((n: number, pax: number | null, waiterId: string | null) => {
+    setPendiente(n);
+    startAction(async () => {
+      const res = await seatTable(restaurantId, n, { partySize: pax, waiterId });
+      setPendiente(null);
+      if (res.error) { setAviso({ text: res.error }); return; }
+      irAlMesero(n, 'agregar');
+    });
+  }, [restaurantId, irAlMesero]);
+
   const asignar = useCallback((n: number, waiterId: string | null) => {
     const quien = waiters.find((w) => w.id === waiterId)?.name;
     conMesa(
@@ -463,6 +475,7 @@ export default function SalonBoard({
       onDividir={() => irAlMesero(elegida.n, 'dividir')}
       onAgregar={() => irAlMesero(elegida.n, 'agregar')}
       onSentar={(pax, waiterId) => sentar(elegida.n, pax, waiterId)}
+      onSentarYPedir={(pax, waiterId) => sentarYPedir(elegida.n, pax, waiterId)}
       onAsignar={(waiterId) => asignar(elegida.n, waiterId)}
       onPersonas={(pax) => cambiarPersonas(elegida.n, pax)}
       onSoltar={() => soltar(elegida.n)}

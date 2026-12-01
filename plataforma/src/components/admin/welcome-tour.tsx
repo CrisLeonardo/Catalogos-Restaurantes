@@ -15,6 +15,8 @@ type StepDef = {
   target: string | null;
   /** El último paso invita al turno de práctica (ficha 2.5). */
   practica?: boolean;
+  /** En el teléfono: otro objetivo y su texto. */
+  movil?: { title: string; desc: string; target: string };
 };
 
 const PASOS: StepDef[] = [
@@ -27,6 +29,14 @@ const PASOS: StepDef[] = [
     title: 'Pocos lugares, nada más',
     desc: 'Todo el sistema vive en estas secciones. Al entrar en cualquiera aparecen sus pestañas arriba. En el teléfono, lo que usas menos está en «Más»: nada escondido, solo un toque más adentro.',
     target: 'nav',
+    /* En el teléfono «nav» es la barra inferior entera y el resaltado no
+       señalaba nada en concreto (auditoría 28-nov, UI-11): ahí el paso
+       señala «Más», que es lo que el teléfono añade. */
+    movil: {
+      title: 'Lo demás, en «Más»',
+      desc: 'Abajo tienes lo de todos los días. Lo que usas menos está en «Más»: nada escondido, solo un toque más adentro.',
+      target: 'mas',
+    },
   },
   {
     title: 'Hoy',
@@ -95,7 +105,8 @@ export default function WelcomeTour({ restaurantName, preview, enEspera = false,
   }, []);
 
   const locateTarget = useCallback((stepIdx: number) => {
-    const { target } = STEPS[stepIdx];
+    const paso = STEPS[stepIdx];
+    const target = isMobile && paso.movil ? paso.movil.target : paso.target;
     if (!target) { setSpotRect(null); return; }
 
     const el = objetivoDelTour(target);
@@ -107,7 +118,7 @@ export default function WelcomeTour({ restaurantName, preview, enEspera = false,
     // paso sigue sin foco en vez de señalar a la nada.
     if (r.height === 0) { setSpotRect(null); return; }
     setSpotRect(r);
-  }, [STEPS]);
+  }, [STEPS, isMobile]);
 
   useEffect(() => {
     if (!active) return;
@@ -128,7 +139,8 @@ export default function WelcomeTour({ restaurantName, preview, enEspera = false,
 
   if (!active) return null;
 
-  const current = STEPS[step];
+  const paso = STEPS[step];
+  const current = isMobile && paso.movil ? { ...paso, ...paso.movil } : paso;
   const isLast = step === STEPS.length - 1;
   const vw = typeof window !== 'undefined' ? window.innerWidth : 1200;
   const vh = typeof window !== 'undefined' ? window.innerHeight : 800;

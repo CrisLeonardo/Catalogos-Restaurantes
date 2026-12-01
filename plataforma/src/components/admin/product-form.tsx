@@ -101,6 +101,21 @@ const etiquetaDeSello = (t: string) => PRESET_TAGS.find((p) => p.id === t)?.labe
 /** Ícono del patrón de marca cuando el platillo no tiene foto. */
 const PRODUCT_ICONS = [
   { id: 'utensils',  label: 'General',   keywords: ['comida', 'food', 'menu', 'plato', 'platillo', 'general'] },
+  /* Comida concreta (auditoría 28-nov, UI-09): la carta ya los sugiere por
+     el nombre; aquí se pueden elegir a mano. Van antes de los genéricos
+     para que «Pollo» o «Papas» no caigan en «Pan» o «Picante». */
+  { id: 'chicken',   label: 'Pollo',     keywords: ['pollo', 'chicken', 'alitas', 'wings', 'pechuga', 'nuggets'] },
+  { id: 'fries',     label: 'Papas',     keywords: ['papas', 'papitas', 'fries'] },
+  { id: 'burger',    label: 'Hamburguesa', keywords: ['hamburguesa', 'burger'] },
+  { id: 'pizza',     label: 'Pizza',     keywords: ['pizza', 'calzone'] },
+  { id: 'taco',      label: 'Taco',      keywords: ['taco', 'burrito', 'quesadilla', 'nacho', 'gringa'] },
+  { id: 'sandwich',  label: 'Sándwich',  keywords: ['sandwich', 'sanwich', 'panini', 'shuco', 'chuco'] },
+  { id: 'steak',     label: 'Carne',     keywords: ['churrasco', 'lomito', 'steak', 'filete', 'bistec', 'costilla', 'chorizo'] },
+  { id: 'shrimp',    label: 'Mariscos',  keywords: ['camaron', 'shrimp', 'marisco', 'ceviche', 'pescado', 'tilapia'] },
+  { id: 'noodles',   label: 'Pasta',     keywords: ['pasta', 'espagueti', 'spaghetti', 'fideos', 'ramen', 'chow mein', 'lasagna'] },
+  { id: 'rice',      label: 'Arroz',     keywords: ['arroz', 'rice', 'bowl', 'poke'] },
+  { id: 'egg',       label: 'Huevo',     keywords: ['huevo', 'desayuno', 'omelette'] },
+  { id: 'softDrink', label: 'Bebida',    keywords: ['gaseosa', 'refresco', 'soda', 'limonada', 'horchata', 'jamaica', 'jugo'] },
   { id: 'coffee',    label: 'Café',      keywords: ['cafe', 'coffee', 'expreso', 'latte', 'capuchino', 'americano', 'bebida', 'drink', 'moca', 'mocha'] },
   { id: 'bagel',     label: 'Bagel',     keywords: ['bagel', 'rosquilla'] },
   { id: 'croissant', label: 'Croissant', keywords: ['croissant', 'medialuna'] },
@@ -340,8 +355,13 @@ export default function ProductForm({
             {/* Con la «Q» dentro: un número suelto no dice que es dinero (MEN-05). */}
             <div style={{ position: 'relative' }}>
               <span aria-hidden style={moneyPrefix}>Q</span>
-              <input id="price" name="price" type="number" inputMode="decimal" required min="0" step="0.01"
-                value={priceVal} onChange={(e) => { setPriceVal(e.target.value); setAvisoPrecio(null); }} placeholder="0.00"
+              {/* Texto con teclado decimal, no `type="number"`: ese lo pinta el
+                  navegador con su idioma y en uno en español salía «10,00»
+                  junto a «Q10.00» del resto del panel (auditoría 28-nov,
+                  UI-01). La coma que escriba se vuelve punto. */}
+              <input id="price" name="price" type="text" inputMode="decimal" required autoComplete="off"
+                pattern="\d+(\.\d{1,2})?" title="Solo números, con punto y hasta dos decimales. Ej. 35.50"
+                value={priceVal} onChange={(e) => { setPriceVal(e.target.value.replace(',', '.').replace(/[^\d.]/g, '')); setAvisoPrecio(null); }} placeholder="0.00"
                 aria-describedby={avisoPrecio ? 'aviso-precio' : undefined} aria-invalid={avisoPrecio ? true : undefined}
                 className="adm-field tabular-nums" style={{ paddingLeft: 30, ...(avisoPrecio ? { borderColor: 'var(--c-warn)', boxShadow: '0 0 0 1px var(--c-warn)' } : {}) }} />
             </div>

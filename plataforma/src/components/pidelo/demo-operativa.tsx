@@ -393,6 +393,12 @@ export function DemoOperativa({ caso, platos, cartaHref, registroHref, plan, pre
             <button type="button" className={s.boton} {...marcar({ tipo: 'boton' })} onClick={() => irA(3)}>Marcar listo</button>
           )}
 
+          {/* El primer paso también tiene su acción aquí: en la PC esta
+              columna quedaba como un bloque negro vacío (auditoría 28-nov,
+              UI-18). Tocar la Mesa 4 en el salón sigue funcionando igual. */}
+          {!fin && caso === 'mesas' && paso === 0 && (
+            <button type="button" className={s.boton} onClick={() => setPaso(1)}>Abrir la Mesa {MESA_DEMO}</button>
+          )}
           {!fin && caso === 'mesas' && paso === 1 && (
             <>
               {total > 0 && <div className={s.total}><span>Mesa {MESA_DEMO} · {unidades} {unidades === 1 ? 'platillo' : 'platillos'}</span><b>{dinero(total)}</b></div>}

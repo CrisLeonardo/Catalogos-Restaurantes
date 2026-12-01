@@ -181,6 +181,9 @@ export interface ServicioPanelProps {
   puedeTomarPedidos?: boolean;
   /** Cobra cuentas (`caja.cobrar`). El dueño se lo puede quitar a un mesero. */
   puedeCobrarCuentas?: boolean;
+  /** Ajustes › Salón (MES-03): sin paso de limpieza, la mesa pagada y
+      entregada se libera de un toque. */
+  pasoLimpieza?: boolean;
 }
 
 export default function ServicioPanel({
@@ -189,7 +192,7 @@ export default function ServicioPanel({
   occupancy, calls, seatings, reservas, tableCount,
   pickupEnabled, tipEnabled, tipEnabledPickup, currency, floorPlan, hubUrl, hubToken,
   puedeAgotar = false, puedeGestionarCuenta = false,
-  puedeTomarPedidos = true, puedeCobrarCuentas = true,
+  puedeTomarPedidos = true, puedeCobrarCuentas = true, pasoLimpieza = true,
 }: ServicioPanelProps) {
   const servicio = useServiceMode();
   const now = useReloj();
@@ -1215,6 +1218,34 @@ export default function ServicioPanel({
     });
   };
 
+  /* Sin paso de limpieza (MES-03): «Liberar mesa» hace las dos transiciones
+     de siempre seguidas —por limpiar y liberada—, con la misma bitácora.
+     Si la segunda falla, la mesa queda «por limpiar» y el pie lo dice. */
+  const liberarSinLimpieza = () => {
+    if (sel.kind !== 'mesa' || !contextoCobro || trabajando || cobrando || envioPendiente) return;
+    const { n } = sel;
+    const turno = seatings[n]?.id ?? null;
+    const cuenta = contextoCobro.cuenta;
+    startWork(async () => {
+      const falla = { error: 'No se pudo liberar la mesa. Actualiza la mesa antes de volver a intentarlo.' };
+      const uno = await transicionDeMesa(restaurantId, n, turno, cuenta, 'limpiar').catch(() => falla);
+      if (uno.error) { setAviso({ text: uno.error, bad: true }); return; }
+      const dos = await transicionDeMesa(restaurantId, n, 'turno' in uno ? uno.turno ?? null : turno, cuenta, 'liberar').catch(() => falla);
+      if (dos.error) {
+        setAviso({ text: `Mesa ${n} quedó por limpiar: ${dos.error}`, bad: true });
+        if (selRef.current.kind === 'mesa' && selRef.current.n === n) void cargarMesa(n);
+        return;
+      }
+      setCarts((prev) => ({ ...prev, [`mesa-${n}`]: [] }));
+      if (selRef.current.kind === 'mesa' && selRef.current.n === n) {
+        setHoja(null);
+        setSel({ kind: 'none' });
+        setPantalla('sala');
+      }
+      setAviso({ text: `Mesa ${n} libre` });
+    });
+  };
+
   /* Liberar una mesa con platos apuntados sin enviar los BORRA (EH-05).
      Antes era un toque; ahora pide confirmación con la lista de lo que se
      pierde, para que se lea antes y no después. */
@@ -1557,10 +1588,13 @@ export default function ServicioPanel({
           {mesaSel.sinEnviar > 0 ? `Descartar ${mesaSel.sinEnviar} sin enviar y liberar` : 'Confirmar limpieza y liberar'}
         </button>
       )}
-      {puedeLimpiar && (
+      {puedeLimpiar && (pasoLimpieza ? (
         <button type="button" className="sv-cta" disabled={trabajando || cobrando}
           onClick={() => cambiarEstadoMesa('limpiar')}>Pasar a limpieza</button>
-      )}
+      ) : (
+        <button type="button" className="sv-cta" data-tone="ok" disabled={trabajando || cobrando}
+          onClick={liberarSinLimpieza}>Liberar mesa</button>
+      ))}
       {contextoCobro?.saldada && sinEntrega && <div className="sv-foot-note">Pagada · quedan pedidos por entregar.</div>}
       {!enLimpieza && resumen.nNuevas > 0 && (
         <button type="button" className="sv-cta" onClick={() => setHoja({ k: 'revisar' })}>

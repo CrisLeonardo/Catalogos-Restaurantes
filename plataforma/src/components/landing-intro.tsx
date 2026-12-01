@@ -163,7 +163,7 @@ export function LandingIntro({
           onPlaying={() => setEnMovimiento(true)}
         />
         <span className="lp-intro-play" aria-hidden>
-          <svg viewBox="0 0 24 24" width="30" height="30"><path d="M8 5.5v13l11-6.5z" fill="currentColor" /></svg>
+          <svg viewBox="0 0 24 24" width="24" height="24"><path d="M8 5.5v13l11-6.5z" fill="currentColor" /></svg>
         </span>
         <span className="lp-intro-chip">{etiqueta}</span>
       </button>

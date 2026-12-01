@@ -3139,6 +3139,16 @@ html[data-platform] .asphalt::after { display: none; }
 .lp-comparativa:focus-visible { outline: 2px solid var(--brand-accent-ink); outline-offset: 2px; }
 .lp-comparativa thead th:first-child { width: 34%; }
 @media (min-width: 700px) { .lp-comparativa th:first-child { box-shadow: none; } }
+/* En la PC la tabla cabe entera: sin el desplazamiento interno, el nombre
+   y el precio de cada plan se quedan arriba, bajo la cabecera del sitio
+   (62 px + borde), al bajar por las funciones (auditoría 28-nov, PLAN-01). */
+@media (min-width: 1024px) {
+  .lp-comparativa { overflow: visible !important; }
+  .lp-comparativa thead tr:first-child th {
+    position: sticky; top: 63px; z-index: 2;
+    background: var(--lp-card); box-shadow: 0 1px 0 var(--u-hair);
+  }
+}
 /* En el teléfono la etiqueta va en dos renglones y deja ver casi dos planes. */
 @media (max-width: 699px) { .lp-comparativa thead th:first-child { width: 128px; } }
 /* En el teléfono la cabecera es logo + CTA + menú. "Acceder" sale de la
@@ -3823,9 +3833,11 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; appe
 .lp-intro-video[data-on="1"] { opacity: 1; }
 .lp-intro:hover .lp-intro-video { transform: scale(1.03); }
 .lp-intro:hover .lp-intro-img { transform: scale(1.03); }
+/* En la esquina, junto a la etiqueta y sobre el velo de abajo: al centro
+   tapaba el texto animado del póster (auditoría 28-nov, UI-12). */
 .lp-intro-play {
-  position: absolute; left: 50%; top: 50%; z-index: 1;
-  width: 76px; height: 76px; margin: -38px 0 0 -38px; border-radius: 50%;
+  position: absolute; left: 14px; bottom: 14px; z-index: 1;
+  width: 52px; height: 52px; border-radius: 50%;
   display: grid; place-items: center; color: #fff;
   background: linear-gradient(135deg, #E8534A, #F5A030);
   box-shadow: 0 14px 34px rgba(232, 83, 74, 0.45);
@@ -3833,7 +3845,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; appe
 }
 .lp-intro:hover .lp-intro-play { transform: scale(1.07); }
 .lp-intro-chip {
-  position: absolute; left: 14px; bottom: 14px; z-index: 1;
+  position: absolute; left: 76px; bottom: 23px; z-index: 1;
   font: 600 13.5px/1 var(--font-sans), system-ui, sans-serif; color: #fff;
   background: rgba(18, 18, 20, 0.72); padding: 9px 12px; border-radius: 999px;
 }
@@ -4507,6 +4519,14 @@ html:has([data-wizard-nav]) { scroll-padding-bottom: 96px; }
 .alta-v { flex: 1; min-width: 0; font-weight: 600; color: var(--u-text); }
 .alta-renglon .alta-enlace { min-height: 44px; font-size: 13px; }
 .alta-elegir { display: flex; flex-direction: column; gap: 8px; padding: 4px 14px 14px; }
+/* Días del horario del alta (ONB-01): círculos de 44 px, el elegido en tinta. */
+.alta-dia {
+  width: 100%; aspect-ratio: 1; min-width: 36px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; padding: 0;
+  border: 1px solid var(--u-hair-2); background: var(--surface-1, var(--brand-bg));
+  font: inherit; font-size: 14px; font-weight: 700; color: var(--u-text-3);
+}
+.alta-dia[aria-pressed="true"] { background: var(--u-text); border-color: var(--u-text); color: var(--brand-bg); }
+.alta-dia:focus-visible { outline: 2px solid var(--brand-accent-ink, var(--brand-accent)); outline-offset: 2px; }
 
 /* La carta en vivo del alta (components/signup/carta-en-vivo.tsx). */
 .listo-telefono {

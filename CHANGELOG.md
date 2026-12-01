@@ -13,6 +13,19 @@ Sin migraciones. Sale del [análisis de Colega POS](docs/negocio/ANALISIS_COMPET
 - **El arqueo ciego, dicho.** El último paso del mostrador cuenta que el cajero puede contar sin ver cuánto debería haber.
 - La lógica vive en `lib/demo-operativa.ts` (`objetivoDe`, `tocar`, `hacerPaso`, `alMismoTiempo`): «Verla sola» toca exactamente lo que se señala.
 
+## v0.43.0 · 2026-11-29 · Lo que quedaba de la auditoría QA/UX del 28 de noviembre
+PR #203 · sin migraciones. Registro: [AUDITORIA_QA_UX_2026-11-28](docs/auditorias/AUDITORIA_QA_UX_2026-11-28.md) (segunda pasada). Maqueta aprobada: [MAQUETA_PENDIENTES_QA_2026-11-29](docs/diseno/MAQUETA_PENDIENTES_QA_2026-11-29.html).
+- **Alta con horario.** Un restaurante con pedidos nace con lunes a sábado de 11:00 a 21:00, que se cambia en el resumen; ya no «a toda hora».
+- **Cerrar la mesa.** Con el paso de limpieza apagado (Ajustes › Salón), «Liberar mesa» de un toque. «Abrir mesa y pedir» ya no pierde las personas.
+- **Pedidos compactos** en teléfono y tablet: un renglón por pedido con su acción principal.
+- **Envío por distancia** con hasta cuatro tramos, calculado en el servidor.
+- **/planes:** cada plan lleva a su alta; en PC la comparativa llega abierta con encabezado fijo.
+- **Carta:** fondo de marca mientras carga la foto, «Favorito» en tres platillos, leyenda de dieta e íconos por platillo sin foto. Precio del platillo con punto.
+- **Web y panel:** video de la portada, tarjetas de caso, demo de mesas, ficha de Personal, tour en el teléfono y aviso del POS que no se cerraba.
+- **Pruebas y rendimiento:** E2E de aislamiento de productos, clientes y caja; axe en el CI (corrigió el contraste de las pestañas bloqueadas); la portada ya no baja el código de la carta (~110 KB). Seed de la demo con tamaños, término y un combo (falta correrlo en producción).
+## v0.42.1 · 2026-11-30 · Arreglo: el mostrador vuelve a enviar pedidos para llevar
+Sin migraciones. En Tomar pedidos, «Para llevar» fallaba al enviar con «El teléfono es requerido». El esquema del mesero tenía la misma regla de teléfono que el checkout público, pero el mostrador no pide teléfono porque el cliente está enfrente. Ahora el pedido del mostrador se envía sin teléfono, como ya suponía el servidor (guarda «00000000»). Si alguien escribe un teléfono, se sigue validando su formato. El checkout público sigue pidiéndolo. Se encontró al construir los pedidos guardados.
+
 ## v0.42.0 · 2026-11-29 · Error humano: revisar antes de enviar, servir todo y deshacer a tiempo
 Sin migraciones. Registro: [AUDITORIA_ERROR_HUMANO_2026-11-29](docs/auditorias/AUDITORIA_ERROR_HUMANO_2026-11-29.md). Maqueta aprobada: [MAQUETA_ERROR_HUMANO_2026-11-29](docs/diseno/MAQUETA_ERROR_HUMANO_2026-11-29.html).
 - **Tomar pedidos.** «Revisar pedido · N» abre un resumen con la mesa en grande, la alergia y cada plato; desde ahí se envía a cocina (también `Ctrl ⏎` dos veces y en el turno de práctica). «Servir todo» con deshacer. Papelera en cantidad 1. Liberar con platos sin enviar pide confirmación.
