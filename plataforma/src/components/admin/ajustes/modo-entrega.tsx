@@ -15,7 +15,7 @@ import { useRouter } from 'next/navigation';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { elegirModoDeEntrega } from '@/lib/actions/restaurant';
 import type { ModoEntrega } from '@/lib/ajustes-estado';
-import RestaurantLocationEditor from '@/components/admin/restaurant-location-editor';
+import RestaurantLocationEditor, { type CostoEnvioDistancia } from '@/components/admin/restaurant-location-editor';
 import DeliveryZonesEditor, { type ZoneDraft } from '@/components/admin/delivery-zones-editor';
 import SaveBar, { type SaveStatus } from '@/components/admin/save-bar';
 import type { Restaurant } from '@/types';
@@ -27,10 +27,12 @@ const OPCIONES: { v: 'zonas' | 'distancia' | 'cualquiera'; label: string }[] = [
   { v: 'cualquiera', label: 'A cualquier dirección' },
 ];
 
-export default function ModoDeEntrega({ restaurant, modo: modoGuardado, zonas }: {
+export default function ModoDeEntrega({ restaurant, modo: modoGuardado, zonas, envio }: {
   restaurant: Restaurant;
   modo: ModoEntrega;
   zonas: ZoneDraft[];
+  /** Tarifa única y tramos por distancia guardados (ENTREGA-01). */
+  envio?: CostoEnvioDistancia;
 }) {
   const [vista, setVista] = useState<ModoEntrega>(modoGuardado);
   /* Cambia al descartar: vuelve a montar los editores con lo guardado. */
@@ -105,6 +107,7 @@ export default function ModoDeEntrega({ restaurant, modo: modoGuardado, zonas }:
           cambiaModo={cambia}
           zonasQueSeApagan={cambia ? zonas.length : 0}
           onDiscard={descartar}
+          envio={envio}
         />
       )}
       {(vista === 'zonas' || vista === 'ambos') && (

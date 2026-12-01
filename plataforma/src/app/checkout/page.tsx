@@ -127,6 +127,7 @@ export default async function CheckoutPage() {
           hasCoupons={hasCoupons}
           mostrador={tieneMostrador(planActual)}
           encuestasActive={encuestasActive}
+          googleReviewUrl={restaurant.google_review_url ?? null}
           hubUrl={hubUrl}
           hubToken={hubToken}
           sugeridos={sugeridos}

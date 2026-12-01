@@ -1,14 +1,12 @@
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
-import MenuShell from '@/components/menu-shell';
 import LeoginLanding from '@/components/landing';
-import { BranchSelector } from '@/components/islas-de-la-raiz';
+import { BranchSelector, MenuShell, DemoOperativa, CartaNoCargo } from '@/components/islas-de-la-raiz';
 import { getRestaurantBySlugCached } from '@/lib/db/restaurants';
 import { getGroupBranches } from '@/lib/db/org-public';
 import { getEstadosVigentesCached } from '@/lib/db/estados';
 import { getMenuDataCached, getMasPedidosSemanaCached, withStockLeft, LecturaMenuFallida, type MenuData } from '@/lib/db/menu';
-import CartaNoCargo from '@/components/menu/carta-no-cargo';
 import { buildThemeVars, formatPriceCarta } from '@/lib/theme/resolve';
 import { getArchivoVitrinaCached, getVendidosDesdeCached, withStockTotal } from '@/lib/db/vitrina';
 import { isVitrina } from '@/lib/theme/defaults';
@@ -18,7 +16,6 @@ import { isOpenNow, minutosParaCerrar, nextOpenLabel } from '@/lib/hours';
 import { conPunto, fraseDeRegreso, pausaVigente } from '@/lib/pausa-pedidos';
 import { isModuleActive } from '@/lib/modules';
 import { DEMO_SLUG, rootDomainForUrls, isAdminSubdomain, isGroupSubdomain, subdomainUrl, marketingUrl } from '@/lib/tenant';
-import { DemoOperativa } from '@/components/pidelo/demo-operativa';
 import { casoDemo, platosDeDemo } from '@/lib/demo-operativa';
 import { getEffectivePlanPricing } from '@/lib/db/billing';
 import { currencyCodeFor, jsonLdScript, restaurantJsonLd } from '@/lib/seo/restaurant-jsonld';
@@ -376,6 +373,7 @@ export default async function Home({
       restaurantLng={data.restaurant.location_lng}
       deliveryRadiusKm={data.restaurant.delivery_radius_km}
       aceptaProgramados={data.restaurant.acepta_programados === true}
+      googleReviewUrl={data.restaurant.google_review_url ?? null}
       menuLanguages={data.restaurant.menu_languages ?? []}
       archivo={archivo}
     />

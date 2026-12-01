@@ -49,10 +49,10 @@ Estado de cada punto: **Hecho** (cambio en código), **Verificado** (ya funciona
 | MENU-04 | Hecho | Nota para cocina por platillo (140 letras); el servidor y la comanda ya la soportaban. |
 | MENU-05 | Verificado, sin cambio | «Alérgenos sin indicar» se mantiene por la decisión M08: callar se lee como «no contiene». |
 | MENU-06 | Hecho | «Quitaste X · Deshacer» 4 s. |
-| MENU-07 | Hecho en parte | Un pedido de mesa por QR no entra a cocina ni se confirma solo hasta que alguien lo acepta. El QR con token rotativo queda pendiente. |
-| MENU-08 | Pendiente | Servir la carta de mesa bajo el subdominio cambia el enrutamiento del QR (ver el arreglo de PWA del 2026-07-29); va aparte. |
+| MENU-07 | Hecho en parte | Un pedido de mesa por QR no entra a cocina ni se confirma solo hasta que alguien lo acepta. El QR con token rotativo obligaría a reimprimir los QR: se propone no hacerlo (decisión del dueño, maqueta del 29-nov). |
+| MENU-08 | Decisión | Mover el QR de mesa al subdominio toca el arreglo de PWA del 2026-07-29; se propone hacerlo junto con ROUTE-01 (maqueta del 29-nov, «Decisiones»). |
 | MENU-09 | Hecho | «Puntos». |
-| DEMO-01 | Pendiente | Actualizar `seed_demo_rincon502.sql` con tamaños, término y un combo. |
+| DEMO-01 | Hecho (29-nov) | Bloque 5b de `seed_demo_rincon502.sql`, idempotente: pizzas con «Tamaño» (sin «(mediana)»), término y extras en tres hamburguesas y «Combo Rincón» con bebida a elegir. Probado dos veces en local. **Falta correrlo en producción** (solo ese bloque o el script completo). |
 
 ### Pedidos, cocina, mesero, caja
 
@@ -62,23 +62,23 @@ Estado de cada punto: **Hecho** (cambio en código), **Verificado** (ya funciona
 | KDS-02 | Hecho | Las canceladas confirmadas salen del tablero, lo vivo va primero y «Confirmar todas». |
 | MES-01 | Hecho | «Listo para llevar» en chip, plano y paleta. |
 | MES-02 | Hecho | «2 partes de Q35.00» en vivo. |
-| MES-03 | Pendiente | «Cobrar y liberar» y limpieza opcional tocan el ciclo de mesa (migraciones 128 y 169); necesita maqueta. |
+| MES-03 | Hecho (29-nov) | Maqueta aprobada. Servir varios de un toque lo trae «Servir todo» de la auditoría de error humano (PR #202, EH); el «Servir los N listos» de esta rama se quitó al integrarla para no tener dos botones. Interruptor «Paso de limpieza» en Ajustes › Salón: apagado, la mesa pagada y entregada se libera de un toque («Liberar mesa»). Encendido en los que ya existen; los nuevos nacen apagado. Sin migración. Comprobado en local con las mesas 7 y 9. |
 | MES-04 | Hecho | «Cerrar panel». |
 | MES-05 | Hecho | «Sin pedido todavía». |
-| MES-06 | Pendiente | Verificar si se pierden las personas al «Abrir mesa y pedir». |
+| MES-06 | Hecho (29-nov) | Se perdían: el botón iba a pedir sin sentar. Ahora sienta con las personas y el mesero elegidos y luego abre la toma del pedido. Comprobado en local («Sentada · 2 pers»). |
 | PED-01 | Hecho | En PC: Por enviar → En cocina → Listos. |
-| PED-02 | Hecho | Espacio para el «+» y «Enviar los N a cocina». La vista compacta queda pendiente. |
+| PED-02 | Hecho (29-nov) | «Enviar los N a cocina» y, por debajo de 1024 px, un renglón por pedido con su acción principal; se abre al tocarlo y lo que necesita atención no se pliega. El espacio del «+» pasó al final de la pantalla. Comprobado en local a 390 px. |
 | PED-03 | Hecho | El título vuelve aunque otro aviso lo leyera parpadeando. |
 | PED-04 | Verificado | La «×» abre el diálogo de anulación con motivo: no borra por error. |
 | CAJA-01 | Hecho | La hoja de cobro avisa si no hay turno y deja abrirlo con su fondo. |
-| ROUTE-01 | Pendiente | Unificar `/admin/*` bajo `/panel/{slug}` es un cambio de arquitectura con su propio plan. |
+| ROUTE-01 | Decisión | Unificar `/admin/*` bajo `/panel/{slug}` es una mudanza de unas 80 rutas con su propio plan y PR; se pide decisión (maqueta del 29-nov). |
 | LOG-01 | Hecho | Frases para las acciones de cocina. |
 
 ### Alta, menú, ajustes, suscripción
 
 | ID | Estado | Nota |
 |---|---|---|
-| ONB-01 | Pendiente | Paso «¿A qué hora abres?» en el alta: es un paso nuevo del asistente y necesita maqueta. Mientras, el reparto ya pide confirmar horario (migración 207). |
+| ONB-01 | Hecho (29-nov) | Renglón «Abres» en el resumen final del alta (lunes a sábado, 11:00 a 21:00, con «Cambiar»); se guarda en `restaurants.hours`. Básico no lo lleva. Comprobado en local creando un restaurante. |
 | ONB-02 | Hecho | Todos los platillos se revisan juntos y se avisa si se quitó un signo. |
 | ONB-03 | Hecho | Error bajo el campo. |
 | ONB-04 | Hecho | Guía de Básico sin «probar un pedido». |
@@ -87,7 +87,7 @@ Estado de cada punto: **Hecho** (cambio en código), **Verificado** (ya funciona
 | AGOT-01 | Hecho | Agotar optimista; avisos por encima de la barra. |
 | SUSC-01 | Hecho | «Lo que ganas al subir a …» con hasta cinco beneficios. |
 | FIN-01 | Decisión | Qué de Finanzas es gratis o de pago es la §6.3; no se cambió lógica. |
-| ENTREGA-01 | Pendiente | Tarifa por rango de km: dinero en el servidor, con su prueba de cobro. |
+| ENTREGA-01 | Hecho (29-nov) | Hasta cuatro tramos en «Por distancia» (`deliveryFeeTiers`, `lib/envio-por-distancia.ts`); el servidor cobra con la distancia de `check_delivery_coverage` y el checkout lo enseña bajo el mapa. Sin migración. Guardado comprobado en local; el cobro de un pedido real a domicilio queda para la prueba en producción. |
 | CUP-01 | Hecho | Vencido > Agotado > Pausado > Programado > Activo. |
 | PWA-01 | Hecho | Tarjeta sin fondo, después de la primera acción. |
 
@@ -96,11 +96,11 @@ Estado de cada punto: **Hecho** (cambio en código), **Verificado** (ya funciona
 | ID | Estado | Nota |
 |---|---|---|
 | LAND-01 | Hecho | Prueba de 14 días bajo los botones. |
-| LAND-02 | Decisión | Faltan los tres pilotos reales (`TODO(leonardo)`). |
+| LAND-02 | Decisión | La sección ya existe: sale sola en la portada al guardar testimonios desde el Super (WEB-02). Faltan los tres pilotos reales, con permiso. |
 | LAND-03 | Hecho | Cada tarjeta dice a dónde lleva. |
 | LAND-04 | Hecho | Enlace a crear cuenta, ojo y ayuda del equipo plegada. |
 | LAND-05 | Hecho | Errores juntos y bajo cada campo. |
-| PLAN-01 | Pendiente | Rediseño de las tarjetas de /planes: necesita maqueta. |
+| PLAN-01 | Hecho (29-nov) | Se conserva la tarjeta única aprobada el 18-nov; cada renglón lleva al alta con su plan y el botón dice «Iniciar prueba de <plan>». En PC la comparativa llega abierta con nombre y precio fijos al bajar. «El más elegido» no se puso: falta el dato real. |
 | PLAN-02 | Hecho | «Lo que solo trae Premium». |
 | PLAN-03 | Hecho | «¿Cómo pago mi plan?»; el pago anual es la §6.4. |
 | DESK-01 | Hecho | «Leogin Escritorio». |
@@ -112,15 +112,15 @@ Estado de cada punto: **Hecho** (cambio en código), **Verificado** (ya funciona
 | SEC-01 | Hecho | `poweredByHeader: false`. `localhost` se queda (http/ws) porque es el hub en la misma PC; se agregó `*.LEOGIN_HUB_DOMAIN`, que la CSP bloqueaba. |
 | SEC-02 | Hecho | `/api/qr` solo para dominios de Leogin (`lib/qr-permitido.ts`, con prueba). |
 | SEC-03 | Verificado + prueba | `computeTotals` toma la tarifa de la zona o del tema; nunca la del cliente. Prueba e2e con zona de Q15. |
-| SEC-04 | Pendiente en parte | `tests/e2e/pedidos.spec.ts` ya prueba que un dueño no lee pedidos de otro; falta extenderlo a productos, clientes y caja. |
+| SEC-04 | Hecho (29-nov) | `tests/e2e/pedidos.spec.ts` prueba con el JWT de A que no lee, cambia, borra ni inserta productos, clientes ni caja de B, con un control de que A sí ve lo suyo. Verde en local. |
 | SEC-05 | Verificado | Llave por IP (30/min) y por teléfono (6/min), `lib/limite-pedidos.ts`. |
 | SEC-06 | Hecho | El dueño activa la verificación en dos pasos desde Mi cuenta › Seguridad. |
 | SEC-07 | Verificado + Hecho | Bloqueo de 5 min tras 5 intentos ya existía; ahora queda en la bitácora. |
 | PERF-01 | Hecho | Con Realtime vivo, pedidos y cocina refrescan cada 2 min en vez de 25 s, y nunca con la pestaña oculta. |
-| PERF-02 | Pendiente | JS de la landing. |
-| PERF-03 | Pendiente | Caché de la carta con `revalidateTag`. |
+| PERF-02 | Hecho en parte (29-nov) | La portada bajaba la carta entera con Supabase y Realtime (~110 KB de 875 KB medidos en producción): ahora la carta, la demo y «la carta no cargó» van por `islas-de-la-raiz`. Lo demás es React y Next; la meta de <300 KB decodificados no se alcanza sin quitar React. |
+| PERF-03 | Verificado | Los datos de la carta ya van en `unstable_cache` con `revalidateTag(menu:<id>)` al editar (`lib/db/menu.ts`). La página sigue siendo dinámica (mesa, sesión, pausa); hacerla estática es otro cambio. |
 | TECH-01 | Hecho | Horas formateadas con zona fija (en Render el servidor corre en UTC). |
-| A11Y-01 | Hecho en parte | Puestos de Personal, pines de los mapas y efectivo del checkout. Falta axe en el CI. |
+| A11Y-01 | Hecho (29-nov) | Puestos de Personal, pines de los mapas y efectivo del checkout. `tests/e2e/accesibilidad.spec.ts` corre axe en el CI (portada, /planes, carta, checkout y Pedidos); encontró y se corrigió el contraste de las pestañas bloqueadas por plan. |
 
 ## P2
 
@@ -134,10 +134,26 @@ Estado de cada punto: **Hecho** (cambio en código), **Verificado** (ya funciona
 | UI-14 | Hecho: 44 px. |
 | UI-16 | Hecho: «Crear restaurante». |
 | UI-17 | Hecho: «Ilimitados». |
-| UI-01, UI-06, UI-08, UI-09, UI-10, UI-11, UI-12, UI-15, UI-18, UI-19 | Pendientes. |
+| UI-01 | Hecho (29-nov): el precio del platillo se escribe con punto (antes `type=number` lo pintaba «10,00»); /planes sin monoespaciada. El panel sigue con su cifra monoespaciada y la carta con «Q52» (CV-18). |
+| UI-06 | Hecho (29-nov): fondo sólido con el tono de la marca y el ícono mientras carga la foto, en la tarjeta y en el detalle. |
+| UI-08 | Hecho (29-nov): «Favorito» solo en los tres primeros platillos (`limitarFavoritos`) y leyenda de los íconos de dieta al final de la carta. |
+| UI-09 | Hecho (29-nov): doce íconos de comida que elige el nombre del platillo o de su categoría; también en el formulario del platillo. |
+| UI-10 | Hecho (29-nov): la ficha de Personal mide las barras pegadas antes de desplazarse. |
+| UI-11 | Hecho (29-nov): en el teléfono el paso de navegación del tour señala «Más». No se vio el tour en local (en desarrollo no arranca con la guía de primeros pasos a la vista); se comprobó el objetivo. |
+| UI-12 | Hecho (29-nov): el botón de reproducir va abajo, junto a la etiqueta. |
+| UI-15 | Hecho (29-nov): en PC el plan va bajo la descripción y el destino al pie, alineado en las tres. |
+| UI-18 | Hecho (29-nov): la columna derecha de la demo de mesas tiene «Abrir la Mesa 4». |
+| UI-19 | Hecho (29-nov): el aviso se reiniciaba con cada render; ahora se cierra a los 2 s. |
 
 ## Pruebas
 
 - Unitarias nuevas: mensajes de validación, nombre en el aviso de precio, cupones, mesa libre con llamada, bitácora de cocina, `qrPermitido`, «sin comprobar». `vitest` completo en verde; `eslint` sin errores.
 - E2E nuevas en `tests/e2e/auditoria-qa-28nov.spec.ts` (P0-01, P0-04, P0-05, SEC-03). No se corrieron en local porque falta el navegador de esta versión de Playwright; corren en el CI.
 - Comprobado en pantalla: zona de entrega (pestañas, «Descartar», resumen en Ajustes), llamada al mesero entre carta y Mesas, carta móvil con categorías pegajosas, portada y confirmación de cambio de plan.
+
+## Segunda pasada (29-nov, rama `fix/pendientes-qa-2026-11-28`)
+
+- Maqueta de lo que cambia pantallas: [`MAQUETA_PENDIENTES_QA_2026-11-29.html`](../diseno/MAQUETA_PENDIENTES_QA_2026-11-29.html) (ONB-01, MES-03, PED-02 compacto, ENTREGA-01, PLAN-01), **aprobada por el dueño el 29-nov** y construida. Sus decisiones: horario lunes a sábado 11:00–21:00; paso de limpieza encendido en los existentes y apagado en los nuevos; sin «El más elegido» hasta tener datos. Siguen abiertas FIN-01, LAND-02, ROUTE-01, MENU-07 y MENU-08.
+- Resend (P0-03) se dejó fuera a pedido del dueño.
+- Comprobado en pantalla en local (390 y 1280 px): portada (video y tarjetas), demo de mesas a 1024 px, ficha de Personal, carta con fotos cargando, Mesas con personas, tour en el teléfono, /planes, alta con horario, Pedidos compactos, «Liberar mesa» y tramos de envío.
+- Pruebas: unitarias de íconos y favoritos; E2E de aislamiento (SEC-04) y axe (A11Y-01) verdes en local con el Chromium instalado; `tsc` y `eslint` sin errores.

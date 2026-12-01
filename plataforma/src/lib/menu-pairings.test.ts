@@ -1,6 +1,6 @@
 /** «Acompáñalo con…» (auditoría 2026-10-02, CAT-13). */
 import { describe, it, expect } from 'vitest';
-import { tipoDeCategoria, sugerirAcompanantes, esDestacado, deUnToque, masPedidos, type ProductoSugerible } from './menu-pairings';
+import { tipoDeCategoria, sugerirAcompanantes, esDestacado, limitarFavoritos, deUnToque, masPedidos, type ProductoSugerible } from './menu-pairings';
 
 const CATS = [
   { id: 'bagels', name: 'Bagels' },
@@ -119,5 +119,20 @@ describe('lo más pedido (checkout con el carrito vacío)', () => {
   it('deja fuera lo agotado', () => {
     const carta = CARTA.map((x) => (x.id === 'brownie' ? { ...x, is_available: false } : x));
     expect(ids(masPedidos({ productos: carta, topIds: ['brownie'], max: 1 }))).toEqual(['cold-brew']);
+  });
+});
+
+describe('limitarFavoritos (UI-08)', () => {
+  it('deja «Favorito» solo en los primeros tres y conserva las demás etiquetas', () => {
+    const carta = [
+      { id: 'a', tags: ['Favorito'] },
+      { id: 'b', tags: ['Nuevo'] },
+      { id: 'c', tags: ['favorito', 'Picosito'] },
+      { id: 'd', tags: ['Destacado'] },
+      { id: 'e', tags: ['Favorito', 'Nuevo'] },
+    ];
+    const r = limitarFavoritos(carta);
+    expect(r.map((p) => p.tags)).toEqual([['Favorito'], ['Nuevo'], ['favorito', 'Picosito'], ['Destacado'], ['Nuevo']]);
+    expect(r[0]).toBe(carta[0]);
   });
 });

@@ -6,8 +6,10 @@ import { Icon } from '@/components/icons';
 import { PrimaryButton } from '@/components/menu/ui';
 import { useThemeConfig, useThemeContent, useText } from '@/lib/theme/context';
 import { tiempoEstimado } from '@/lib/theme/defaults';
-import { submitRating } from '@/lib/actions/encuestas';
+import { marcarAbrioGoogle, submitRating } from '@/lib/actions/encuestas';
 import { fraseProgramado } from '@/lib/programados';
+import { agradecimiento, invitacionAComentar, invitacionAGoogle } from '@/lib/resenas-google';
+import GoogleG from '@/components/auth/google-g';
 import { getFinalDelPedido, type FinalDelPedido } from '@/lib/actions/pedido-final';
 import { celebrarEnvio } from '@/lib/sonido-enviado';
 import { numeroCorto, type CheckoutDone } from './checkout-model';
@@ -22,11 +24,13 @@ import { numeroCorto, type CheckoutDone } from './checkout-model';
    puntos suma y cuánto le falta para su premio. Nada de Leo aquí: en el
    menú la marca es la del restaurante. */
 export default function CheckoutSuccess({
-  done, kiosk, encuestasActive, restaurantId, customerName, tp,
+  done, kiosk, encuestasActive, restaurantId, customerName, tp, googleReviewUrl = null,
 }: {
   done: CheckoutDone;
   kiosk: boolean;
   encuestasActive: boolean;
+  /** Enlace de reseñas de Google del restaurante (208). */
+  googleReviewUrl?: string | null;
   restaurantId: string;
   customerName: string;
   /** Enlace con el prefijo estable de la mesa. */
@@ -145,7 +149,7 @@ export default function CheckoutSuccess({
             seguimiento (auditoría 28-nov, CHK-07). Sin seguimiento (kiosko,
             pedido sin token) se queda, que es la única ocasión. */}
         {encuestasActive && !trackToken && !kiosk && (
-          <RatingBox restaurantId={restaurantId} orderId={done.orderId} customerName={customerName} />
+          <RatingBox restaurantId={restaurantId} orderId={done.orderId} customerName={customerName} googleReviewUrl={googleReviewUrl} />
         )}
 
         {waDudas && (
@@ -246,7 +250,14 @@ function Sorpresa({ texto }: { texto: string }) {
 
 /* ── Encuesta de satisfacción ─────────────────────────────── */
 
-export function RatingBox({ restaurantId, orderId, customerName }: { restaurantId: string; orderId: string; customerName: string }) {
+export function RatingBox({ restaurantId, orderId, customerName, googleReviewUrl = null }: {
+  restaurantId: string;
+  orderId: string;
+  customerName: string;
+  /** Enlace de reseñas de Google del restaurante (208). Sin él no se ofrece. */
+  googleReviewUrl?: string | null;
+}) {
+  const restaurante = useThemeConfig().brandName || 'El restaurante';
   const [value, setValue] = useState(0);
   const [hover, setHover] = useState(0);
   const [comment, setComment] = useState('');
@@ -254,11 +265,38 @@ export function RatingBox({ restaurantId, orderId, customerName }: { restaurantI
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
+  /* Después de enviar (maqueta de reseñas en Google, 2026-11-30): el MISMO
+     botón de Google para cualquier calificación. Google prohíbe pedir
+     reseñas solo a los contentos; con 1 o 2 estrellas lo distinto es que el
+     dueño ya recibió el aviso en su teléfono. */
   if (sent) {
+    const gracias = agradecimiento(value, customerName, restaurante);
     return (
-      <p style={{ fontSize: 'var(--m-fs-md)', color: 'var(--c-ok)', fontWeight: 600, textAlign: 'center' }}>
-        ¡Gracias por tu calificación! ⭐
-      </p>
+      <div className="m-surface" style={{ borderRadius: 'var(--m-r-lg)', padding: 'var(--m-sp-4)', width: '100%', display: 'flex', flexDirection: 'column', gap: 'var(--m-sp-3)', textAlign: 'center' }}>
+        <div role="status">
+          <div style={{ fontSize: 'var(--m-fs-md)', fontWeight: 700, color: 'var(--u-text)' }}>{gracias.titulo}</div>
+          <p style={{ margin: '4px 0 0', fontSize: 'var(--m-fs-sm)', color: 'var(--u-text-2)', lineHeight: 1.5 }}>{gracias.detalle}</p>
+        </div>
+        {googleReviewUrl && (
+          <>
+            <p style={{ margin: 0, fontSize: 'var(--m-fs-sm)', color: 'var(--u-text-3)', lineHeight: 1.45 }}>{invitacionAGoogle(value)}</p>
+            <a
+              href={googleReviewUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="press"
+              onClick={() => { void marcarAbrioGoogle({ restaurantId, orderId }); }}
+              style={{
+                minHeight: 'var(--m-tap)', borderRadius: 'var(--m-r-md)', border: '1px solid var(--u-hair)',
+                background: 'var(--surface-1)', color: 'var(--u-text)', fontWeight: 600, fontSize: 'var(--m-fs-md)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, textDecoration: 'none',
+              }}
+            >
+              <GoogleG size={18} /> Dejar una reseña en Google
+            </a>
+          </>
+        )}
+      </div>
     );
   }
 
@@ -303,7 +341,7 @@ export function RatingBox({ restaurantId, orderId, customerName }: { restaurantI
         <textarea
           value={comment}
           onChange={(e) => setComment(e.target.value)}
-          placeholder="Comentario opcional…"
+          placeholder={invitacionAComentar(value, restaurante)}
           rows={2}
           style={{
             background: 'var(--surface-1)', border: '1px solid var(--u-hair)',

@@ -10,6 +10,32 @@ Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop 
 - **Pedidos programados del comensal.** Apagado por defecto (Ajustes › Pedidos). Encendido, el checkout ofrece «Lo antes posible» o «Programar» hasta 7 días, solo en horas abiertas y con el tiempo de preparación de anticipo (mínimo 20 min). Con el local cerrado, la carta dice «Puedes dejar tu pedido programado desde ya».
 - **En el local.** Pedidos muestra el grupo «Programados» con «Aceptar»; Cocina no los ve y no se imprimen hasta su hora. Pasan solos a cocina antes de la hora pedida, desde el panel abierto o el agente de impresión, sin imprimir dos veces. El seguimiento dice «Programado para … » y si ya lo aceptaron.
 
+## v0.45.0 · 2026-11-30 · Reseñas en Google desde la encuesta, sin pedirlas solo a los contentos
+**Migración 208** (`supabase/migrations/208_resenas_en_google.sql`). El código funciona sin ella: no ofrece Google y no guarda el enlace, así que se puede aplicar antes o después del despliegue. Sale del P1 del [análisis de Colega POS](docs/negocio/ANALISIS_COMPETENCIA_COLEGAPOS_2026-11-29.md). Maqueta aprobada: [MAQUETA_RESENAS_GOOGLE_2026-11-30](docs/diseno/MAQUETA_RESENAS_GOOGLE_2026-11-30.html). Va después de la v0.44.0 (PR #205).
+- **El comensal.** Al terminar la encuesta ve «Dejar una reseña en Google» con **cualquier** calificación, porque Google prohíbe pedirlas solo a los contentos («review gating»). Con 1 a 3 estrellas, el comentario pregunta «¿Qué salió mal?». El agradecimiento usa su nombre.
+- **El dueño se entera al momento.** Con 1 o 2 estrellas recibe un aviso en el teléfono («1★ de Lucía · pedido #646»), que abre Encuestas en «3 o menos». Las calificaciones bajas con teléfono traen «Escribirle por WhatsApp».
+- **Encuestas.** Hay un campo para el enlace de «Pedir reseñas» del Perfil de Empresa; solo acepta dominios de Google y, si falta, le pone `https://`. Una vez puesto, dice cuántos clientes lo abrieron este mes y cada reseña marca «Abrió Google».
+- **La carta.** «Déjanos una reseña» aparece junto a «Cómo llegar» si el restaurante puso su enlace.
+
+## v0.44.0 · 2026-11-30 · Demo guiada: «Toca aquí», «Hazlo por mí», «Verla sola» y «Al mismo tiempo»
+Sin migraciones. Sale del [análisis de Colega POS](docs/negocio/ANALISIS_COMPETENCIA_COLEGAPOS_2026-11-29.md) (P0). Maqueta aprobada: [MAQUETA_DEMO_GUIADA_2026-11-30](docs/diseno/MAQUETA_DEMO_GUIADA_2026-11-30.html). Va después de la v0.43.0 (PR #203).
+- **«Toca aquí».** En `demo.<dominio>/?caso=mostrador` y `?caso=mesas`, lo siguiente que hay que tocar lleva un anillo coral con latido, que queda quieto con movimiento reducido. La etiqueta «Toca aquí» solo sale antes del primer toque.
+- **«Hazlo por mí»** termina el paso actual.
+- **«Verla sola»** recorre la demo entera con «Pausar». Si la persona toca o teclea algo, la demo se detiene y respeta lo que la persona eligió.
+- **«Al mismo tiempo».** Después de cada acción, hasta tres líneas dicen qué vieron cocina, caja, salón y dueño. En PC usa la columna que quedaba vacía. En el teléfono solo aparece lo nuevo que no está ya en pantalla.
+- **El arqueo ciego, dicho.** El último paso del mostrador cuenta que el cajero puede contar sin ver cuánto debería haber.
+- La lógica vive en `lib/demo-operativa.ts` (`objetivoDe`, `tocar`, `hacerPaso`, `alMismoTiempo`): «Verla sola» toca exactamente lo que se señala.
+
+## v0.43.0 · 2026-11-29 · Lo que quedaba de la auditoría QA/UX del 28 de noviembre
+PR #203 · sin migraciones. Registro: [AUDITORIA_QA_UX_2026-11-28](docs/auditorias/AUDITORIA_QA_UX_2026-11-28.md) (segunda pasada). Maqueta aprobada: [MAQUETA_PENDIENTES_QA_2026-11-29](docs/diseno/MAQUETA_PENDIENTES_QA_2026-11-29.html).
+- **Alta con horario.** Un restaurante con pedidos nace con lunes a sábado de 11:00 a 21:00, que se cambia en el resumen; ya no «a toda hora».
+- **Cerrar la mesa.** Con el paso de limpieza apagado (Ajustes › Salón), «Liberar mesa» de un toque. «Abrir mesa y pedir» ya no pierde las personas.
+- **Pedidos compactos** en teléfono y tablet: un renglón por pedido con su acción principal.
+- **Envío por distancia** con hasta cuatro tramos, calculado en el servidor.
+- **/planes:** cada plan lleva a su alta; en PC la comparativa llega abierta con encabezado fijo.
+- **Carta:** fondo de marca mientras carga la foto, «Favorito» en tres platillos, leyenda de dieta e íconos por platillo sin foto. Precio del platillo con punto.
+- **Web y panel:** video de la portada, tarjetas de caso, demo de mesas, ficha de Personal, tour en el teléfono y aviso del POS que no se cerraba.
+- **Pruebas y rendimiento:** E2E de aislamiento de productos, clientes y caja; axe en el CI (corrigió el contraste de las pestañas bloqueadas); la portada ya no baja el código de la carta (~110 KB). Seed de la demo con tamaños, término y un combo (falta correrlo en producción).
 ## v0.42.1 · 2026-11-30 · Arreglo: el mostrador vuelve a enviar pedidos para llevar
 Sin migraciones. En Tomar pedidos, «Para llevar» fallaba al enviar con «El teléfono es requerido». El esquema del mesero tenía la misma regla de teléfono que el checkout público, pero el mostrador no pide teléfono porque el cliente está enfrente. Ahora el pedido del mostrador se envía sin teléfono, como ya suponía el servidor (guarda «00000000»). Si alguien escribe un teléfono, se sigue validando su formato. El checkout público sigue pidiéndolo. Se encontró al construir los pedidos guardados.
 

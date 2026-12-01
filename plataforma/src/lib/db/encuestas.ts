@@ -9,6 +9,18 @@ export interface OrderRating {
   comment: string | null;
   customer_name: string | null;
   created_at: string;
+  /** Cuándo abrió el enlace de Google desde la encuesta (208). */
+  abrio_google_at?: string | null;
+  /** Teléfono del pedido, para «Escribirle por WhatsApp». */
+  customer_phone?: string | null;
+}
+
+/** El enlace de reseñas de Google y cuántos lo abrieron este mes (208). */
+export interface ResenasGoogle {
+  /** false sin la migración 208: no se ofrece la tarjeta. */
+  disponible: boolean;
+  url: string | null;
+  abiertosEsteMes: number;
 }
 
 export interface RatingsSummary {
@@ -25,11 +37,32 @@ export async function getRatings(restaurantId: string, limit = 100): Promise<Lec
   const db = createServiceClient();
   const { data, error } = await db
     .from('order_ratings')
-    .select('*')
+    .select('*, orders(customer_phone)')
     .eq('restaurant_id', restaurantId)
     .order('created_at', { ascending: false })
     .limit(limit);
-  return lecturaDe(error, data as OrderRating[] | null, [], { contexto: 'getRatings' });
+  const filas = (data as (OrderRating & { orders?: { customer_phone: string | null } | null })[] | null)
+    ?.map(({ orders, ...r }) => ({ ...r, customer_phone: orders?.customer_phone ?? null })) ?? null;
+  return lecturaDe(error, filas, [], { contexto: 'getRatings' });
+}
+
+/** Sin la migración 208 (o si la lectura falla) devuelve `disponible: false`. */
+export async function getResenasGoogle(restaurantId: string): Promise<ResenasGoogle> {
+  const db = createServiceClient();
+  const inicioDeMes = new Date();
+  inicioDeMes.setDate(1);
+  inicioDeMes.setHours(0, 0, 0, 0);
+  const [rest, abiertos] = await Promise.all([
+    db.from('restaurants').select('google_review_url').eq('id', restaurantId).maybeSingle(),
+    db.from('order_ratings').select('id', { count: 'exact', head: true })
+      .eq('restaurant_id', restaurantId).gte('abrio_google_at', inicioDeMes.toISOString()),
+  ]);
+  if (rest.error) return { disponible: false, url: null, abiertosEsteMes: 0 };
+  return {
+    disponible: true,
+    url: (rest.data?.google_review_url as string | null) ?? null,
+    abiertosEsteMes: abiertos.error ? 0 : abiertos.count ?? 0,
+  };
 }
 
 export async function getRatingsSummary(restaurantId: string): Promise<Lectura<RatingsSummary>> {

@@ -10,8 +10,21 @@ import { useEffect } from 'react';
  * Con esto, llegar por el ancla —al cargar o con un enlace de la misma
  * página— abre la sección y la deja a la vista. Sin JavaScript queda como
  * antes: el botón sigue abriendo. */
-export function AbrirPorAncla({ id }: { id: string }) {
+export function AbrirPorAncla({ id, desde }: {
+  id: string;
+  /** Con un ancho mínimo, abre la sección al cargar en pantallas desde ese
+   *  ancho, sin ancla ni desplazamiento (la comparativa de /planes en la PC,
+   *  auditoría 28-nov, PLAN-01). */
+  desde?: number;
+}) {
   useEffect(() => {
+    if (desde == null) return;
+    if (!window.matchMedia(`(min-width: ${desde}px)`).matches) return;
+    const detalle = document.getElementById(id)?.querySelector('details');
+    if (detalle) detalle.open = true;
+  }, [id, desde]);
+  useEffect(() => {
+    if (desde != null) return;
     const abrir = () => {
       if (window.location.hash !== `#${id}`) return;
       const seccion = document.getElementById(id);
@@ -31,6 +44,6 @@ export function AbrirPorAncla({ id }: { id: string }) {
       window.removeEventListener('load', alCargar);
       window.removeEventListener('hashchange', abrir);
     };
-  }, [id]);
+  }, [id, desde]);
   return null;
 }

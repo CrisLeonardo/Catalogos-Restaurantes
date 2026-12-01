@@ -37,9 +37,9 @@ import { isOpenNow, nextOpenLabel, hasAnyHours, todayWindowLabel, type WeeklyHou
 import { DIETARY_TAG_MAP } from '@/lib/dietary-tags';
 import { useLocale, useLocalized } from '@/lib/locale/context';
 import { cuandoVuelveTexto, isUnavailable } from '@/lib/product-availability';
-import { esDestacado } from '@/lib/menu-pairings';
+import { esDestacado, limitarFavoritos } from '@/lib/menu-pairings';
 import type { Category, Product } from '@/types';
-import { suggestIcon } from '@/lib/category-icon';
+import { suggestIcon, suggestPlatoIcon } from '@/lib/category-icon';
 import { antojosDisponibles, coincideAntojo, type AntojoId } from '@/lib/menu/antojos';
 import { marcarOrigen } from '@/lib/menu/origen-ficha';
 
@@ -251,8 +251,10 @@ interface CatalogProps {
 }
 
 export default function Catalog({
-  categories, products, ordersEnabled, timezone = 'America/Guatemala', qtyOf, onAdd, onOpen, pieRiel = null,
+  categories, products: productosDeLaCarta, ordersEnabled, timezone = 'America/Guatemala', qtyOf, onAdd, onOpen, pieRiel = null,
 }: CatalogProps) {
+  /* «Favorito» solo en los primeros tres de la carta (UI-08). */
+  const products = useMemo(() => limitarFavoritos(productosDeLaCarta), [productosDeLaCarta]);
   const config = useThemeConfig();
   const content = useThemeContent();
   const kickerT = useText('kicker', 'catalogKicker');
@@ -304,6 +306,28 @@ export default function Catalog({
     for (const c of categories) m.set(c.id, c.icon && pickIcon(c.icon) !== 'utensils' ? pickIcon(c.icon) : suggestIcon(c.name));
     return m;
   }, [categories]);
+
+  /* Leyenda de los íconos de dieta y alérgenos que usa ESTA carta: en la
+     tarjeta solo se ve 🌾 o 🌶️ y su nombre vivía en un `title`, que en el
+     teléfono no existe (auditoría 28-nov, UI-08). */
+  const leyendaDieta = useMemo(() => {
+    const vistos = new Map<string, (typeof DIETARY_TAG_MAP)[string]>();
+    for (const p of products) for (const k of p.dietary_tags ?? []) {
+      const t = DIETARY_TAG_MAP[k];
+      if (t && !vistos.has(t.icon + t.label)) vistos.set(t.icon + t.label, t);
+    }
+    return [...vistos.values()];
+  }, [products]);
+
+  /* Para el ARTE de un platillo sin foto, la categoría también se lee con
+     los íconos de comida concretos («Hamburguesas» → hamburguesa, no el pan
+     genérico). Las píldoras de categoría siguen con `catIcon`, igual que el
+     panel de Categorías (auditoría 28-nov, UI-09). */
+  const artIcon = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const c of categories) m.set(c.id, catIcon.get(c.id) !== 'utensils' && c.icon ? catIcon.get(c.id)! : (suggestPlatoIcon(c.name) ?? catIcon.get(c.id) ?? 'utensils'));
+    return m;
+  }, [categories, catIcon]);
 
   // Disponibilidad por categoría según hora y zona horaria del restaurante.
   const catAvail = useMemo(() => {
@@ -600,7 +624,7 @@ export default function Catalog({
   }, [config.launchMode, card, groups]);
 
   const itemsProps = {
-    card, width, featuredIds, catIcon, ordersEnabled, qtyOf, onAdd, onOpen, edition,
+    card, width, featuredIds, artIcon, ordersEnabled, qtyOf, onAdd, onOpen, edition,
   };
 
   return (
@@ -907,6 +931,15 @@ export default function Catalog({
           </div>
         </div>
       )}
+      {!searching && totalItems > 0 && leyendaDieta.length > 0 && (
+        <p className="t-mute" style={{ margin: '28px 0 0', fontSize: 'var(--m-fs-xs)', lineHeight: 1.6, textAlign: 'center' }}>
+          {leyendaDieta.map((t, i) => (
+            <span key={t.key} style={{ whiteSpace: 'nowrap' }}>
+              {i > 0 && ' · '}<span aria-hidden>{t.icon}</span> {locale === 'en' ? t.labelEn : t.label}
+            </span>
+          ))}
+        </p>
+      )}
     </div>
     </ZonaCatalogo.Provider>
   );
@@ -923,7 +956,8 @@ interface ItemsProps {
   /** Composición (esqueleto) que toca. Ver lib/theme/canvas.ts. */
   width: LayoutWidth;
   featuredIds: Set<string>;
-  catIcon: Map<string, string>;
+  /** Ícono de respaldo del arte de un platillo sin foto, por categoría. */
+  artIcon: Map<string, string>;
   ordersEnabled: boolean;
   qtyOf: (id: string) => number;
   onAdd: (p: ProdItem, el: HTMLElement) => void;
@@ -940,7 +974,7 @@ const ENTRAN_CON_RELOJ = 6;
 /** Piezas que dibuja una repisa de Estantes antes de «Ver los N» (F4-14). */
 const REPISA_MAX = 8;
 
-function Items({ items, locked, card, width, featuredIds, catIcon, ordersEnabled, qtyOf, onAdd, onOpen, edition, primera = false }: ItemsProps) {
+function Items({ items, locked, card, width, featuredIds, artIcon, ordersEnabled, qtyOf, onAdd, onOpen, edition, primera = false }: ItemsProps) {
   const config = useThemeConfig();
   const anim = config.animations;
   /* Estantes con carta grande (CV-38; fase 4, F4-14): la repisa dibuja
@@ -957,7 +991,11 @@ function Items({ items, locked, card, width, featuredIds, catIcon, ordersEnabled
   };
   useEffect(() => { if (card === 'carrusel') medirRepisa(); }, [card, items.length, repisaEntera]);
 
-  const iconFor = (p: ProdItem) => p.icon || catIcon.get(p.category_id ?? '') || 'utensils';
+  /* Sin ícono propio: lo que dice su nombre, luego lo que dice el nombre de
+     su categoría con los íconos de comida concretos («Rincón Clásica» en
+     «Hamburguesas» → hamburguesa) y al final el de la categoría (UI-09). */
+  const iconFor = (p: ProdItem) => (p.icon && ICON_PATHS[p.icon] ? p.icon : null)
+    || suggestPlatoIcon(p.name) || artIcon.get(p.category_id ?? '') || 'utensils';
   const common = (p: ProdItem) => ({
     p, icon: iconFor(p), qty: qtyOf(p.id), ordersEnabled, forceUnavailable: locked, onAdd, onOpen,
   });
@@ -1430,7 +1468,20 @@ function ProductArt({ p, icon, scale = 1, sizes = PRODUCT_ART_SIZES, behindText 
   const config = useThemeConfig();
   const usePhoto = p.image_url && config.productArt !== 'pattern';
   if (usePhoto) {
-    return <AssetImage src={p.image_url!} alt={p.name} fill style={{ objectFit: 'cover' }} sizes={sizes} />;
+    /* Mientras baja la foto se veía un rectángulo gris vacío (auditoría
+       28-nov, UI-06): debajo va un fondo sólido con el tono de la marca y
+       el ícono del platillo, que la foto tapa al llegar. */
+    return (
+      <>
+        <span aria-hidden style={{
+          position: 'absolute', inset: 0, display: 'grid', placeItems: 'center',
+          background: 'color-mix(in srgb, var(--brand-accent) 12%, var(--surface-2))', color: 'var(--brand-accent)',
+        }}>
+          <Icon name={icon} size={Math.round(28 * scale)} style={{ opacity: 0.35 }} />
+        </span>
+        <AssetImage src={p.image_url!} alt={p.name} fill style={{ objectFit: 'cover' }} sizes={sizes} />
+      </>
+    );
   }
   /* Sin foto, la destacada pintaba el icono enorme y casi opaco al centro,
      justo debajo del nombre y la descripción: trazo blanco bajo letra blanca,

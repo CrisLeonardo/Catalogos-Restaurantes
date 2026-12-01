@@ -6,6 +6,7 @@ import { Icon } from '@/components/icons-carta';
 import { getLocalProfile, saveLocalProfile, type LocalCustomerProfile } from '@/lib/customer-local';
 import { getMyAccount, linkMyAccountByPhone } from '@/lib/actions/loyalty';
 import GoogleSignInButton from '@/components/menu/google-signin';
+import GoogleG from '@/components/auth/google-g';
 import LeoginCuentaLink from '@/components/menu/leogin-cuenta-link';
 import OverlayBackground from '@/components/menu/overlay-background';
 import type { MyAccount } from '@/lib/actions/loyalty';
@@ -40,6 +41,8 @@ interface Props {
   restaurantLat?: number | null;
   restaurantLng?: number | null;
   deliveryRadiusKm?: number | null;
+  /** Enlace de reseñas de Google (208): «Déjanos una reseña» junto a «Cómo llegar». */
+  googleReviewUrl?: string | null;
   onClose: () => void;
 }
 
@@ -64,7 +67,7 @@ const inputStyle: React.CSSProperties = {
 
 export default function AccountSheet({
   restaurantId, loyaltyOn, googleAuthEnabled, whatsappNumber,
-  restaurantLat = null, restaurantLng = null, deliveryRadiusKm = null,
+  restaurantLat = null, restaurantLng = null, deliveryRadiusKm = null, googleReviewUrl = null,
   onClose,
 }: Props) {
   const [name, setName] = useState('');
@@ -504,6 +507,31 @@ export default function AccountSheet({
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontWeight: 600, fontSize: 'var(--m-fs-md)' }}>Cómo llegar</div>
               <div className="t-mute" style={{ fontSize: 'var(--m-fs-xs)' }}>Ver ubicación en el mapa</div>
+            </div>
+            <Icon name="chevronRight" size={15} style={{ color: 'var(--u-text-4)', flexShrink: 0 }} />
+          </a>
+        )}
+
+        {/* Reseñas en Google (208), solo si el restaurante puso su enlace. */}
+        {googleReviewUrl && (
+          <a
+            href={googleReviewUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="press"
+            style={{
+              display: 'flex', alignItems: 'center', gap: 13,
+              padding: '14px 16px', borderRadius: 'var(--m-r-lg)',
+              background: 'var(--surface-1)', border: '1px solid var(--u-hair)',
+              textDecoration: 'none', color: 'var(--u-text)',
+            }}
+          >
+            <span style={{ width: 40, height: 40, borderRadius: 'var(--m-r-md)', display: 'grid', placeItems: 'center', flexShrink: 0, background: 'var(--surface-2)' }}>
+              <GoogleG size={20} />
+            </span>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontWeight: 600, fontSize: 'var(--m-fs-md)' }}>Déjanos una reseña</div>
+              <div className="t-mute" style={{ fontSize: 'var(--m-fs-xs)' }}>Tu opinión en Google nos ayuda mucho</div>
             </div>
             <Icon name="chevronRight" size={15} style={{ color: 'var(--u-text-4)', flexShrink: 0 }} />
           </a>

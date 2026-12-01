@@ -385,6 +385,12 @@ huellas(n, que, ok, cuando) as (values
      and exists (select 1 from information_schema.columns where table_schema = 'public'
                  and table_name = 'restaurants' and column_name = 'reparto_confirmado_en'),
      'antes de desplegar el código del PR #200'),
+  ('208', 'reseñas en Google desde la encuesta',
+     exists (select 1 from information_schema.columns where table_schema = 'public'
+             and table_name = 'restaurants' and column_name = 'google_review_url')
+     and exists (select 1 from information_schema.columns where table_schema = 'public'
+                 and table_name = 'order_ratings' and column_name = 'abrio_google_at'),
+     'antes o después del despliegue: el código funciona sin ella'),
   ('209', 'pedidos programados: hora del cliente y paso solo a cocina',
      exists (select 1 from information_schema.columns where table_schema = 'public'
              and table_name = 'restaurants' and column_name = 'acepta_programados')

@@ -253,7 +253,7 @@ export default function ProductSheet({
       footer={pie}
     >
       {/* Hero · nace de la foto tocada (lib/menu/origen-ficha.ts) */}
-      <div ref={heroRef} style={{ borderRadius: 'var(--m-r-xl)', overflow: 'hidden', position: 'relative', aspectRatio: '1.5', background: 'var(--surface-1)', border: '1px solid var(--u-hair)' }}>
+      <div ref={heroRef} style={{ borderRadius: 'var(--m-r-xl)', overflow: 'hidden', position: 'relative', aspectRatio: '1.5', background: usePhoto ? 'color-mix(in srgb, var(--brand-accent) 12%, var(--surface-2))' : 'var(--surface-1)', border: '1px solid var(--u-hair)' }}>
         {usePhoto ? (
           <>
             {/* Capa de fondo: la MISMA foto que la tarjeta que se acaba de
