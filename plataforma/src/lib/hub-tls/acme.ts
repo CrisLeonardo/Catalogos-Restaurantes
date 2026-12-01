@@ -14,6 +14,7 @@
    ============================================================ */
 
 import acme from 'acme-client';
+import { CONTACT_EMAIL } from '@/lib/contacto';
 import { createServiceClient } from '@/lib/supabase/service';
 import { getZoneId, setTxtRecord, deleteTxtRecord } from './cloudflare';
 
@@ -29,11 +30,7 @@ function directoryUrl(): string {
 }
 
 function contactEmail(): string {
-  return (
-    process.env.LEOGIN_ACME_EMAIL?.trim() ||
-    process.env.NEXT_PUBLIC_CONTACT_EMAIL?.trim() ||
-    'soporte@leogin.online'
-  );
+  return process.env.LEOGIN_ACME_EMAIL?.trim() || CONTACT_EMAIL;
 }
 
 /** Llave de cuenta ACME persistida (una por directorio prod/staging). */
