@@ -112,7 +112,7 @@ export default function LockedFeatureSection({ restaurantName, planActual = 'BAS
     && !contract.capabilities.find((item) => item.key === keys[f.name])?.enabled);
 
   const waMsg = `Hola, quiero actualizar mi plan ${fromPlanLabel} a Premium para ${restaurantName ?? 'mi restaurante'}`;
-  const ctaHref = contactoHref(waMsg, 'Quiero actualizar a Premium');
+  const ctaHref = contactoHref(waMsg);
 
   const headerTitle = isEstandar
     ? 'Funciones disponibles en Premium'

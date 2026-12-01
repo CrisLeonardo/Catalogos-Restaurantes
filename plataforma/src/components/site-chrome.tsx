@@ -4,7 +4,7 @@ import { conEvento, EVENTOS } from '@/lib/analytics';
 import LeoginLogo from '@/components/leogin-logo';
 import { SiteMenu, LeoginInstallBanner } from '@/components/islas-de-la-raiz';
 import { subdomainUrl, DEMO_SLUG } from '@/lib/tenant';
-import { CONTACT_EMAIL, CONTACT_ICON, CONTACT_VIA, MENSAJE_PROBAR, contactoHref, whatsappHref } from '@/lib/contacto';
+import { CONTACT_ICON, CONTACT_VIA, contactoHref as contactHref } from '@/lib/contacto';
 
 /**
  * Cabecera y pie del SITIO PÚBLICO de Leogin (distleogin.com).
@@ -19,9 +19,7 @@ import { CONTACT_EMAIL, CONTACT_ICON, CONTACT_VIA, MENSAJE_PROBAR, contactoHref,
  */
 
 /* El contacto vive en lib/contacto.ts (auditoría 28-nov, P0-06). */
-export { CONTACT_ICON, CONTACT_VIA };
-export const contactHref = (msg: string = MENSAJE_PROBAR) => contactoHref(msg);
-export const CONTACT_MAIL = CONTACT_EMAIL;
+export { CONTACT_ICON, CONTACT_VIA, contactHref };
 
 /**
  * `home` decide si los enlaces de sección apuntan a anclas de esta misma
@@ -62,13 +60,11 @@ export function SiteHeader({ home = false }: { home?: boolean }) {
             <span className="lp-cta-full">Crear mi restaurante</span>
             <span className="lp-cta-short">Crear restaurante</span>
           </Link>
-          {whatsappHref() && (
-            <a href={whatsappHref()!} target="_blank" rel="noopener noreferrer"
-              className="lp-btn lp-btn-sm lp-btn-soft lp-wa" aria-label="Escríbenos por WhatsApp"
-              style={{ marginLeft: 6 }}>
-              <Icon name="whatsapp" size={16} />
-            </a>
-          )}
+          <a href={contactHref()} target="_blank" rel="noopener noreferrer"
+            className="lp-btn lp-btn-sm lp-btn-soft lp-wa" aria-label="Escríbenos por WhatsApp"
+            style={{ marginLeft: 6 }}>
+            <Icon name="whatsapp" size={16} />
+          </a>
           {/* En el teléfono los cinco enlaces de arriba se ocultan; aquí es a
               donde se van (antes no iban a ningún sitio). */}
           <SiteMenu home={home} contacto={contactHref('Hola, quiero saber más de Leogin para mi restaurante')} />

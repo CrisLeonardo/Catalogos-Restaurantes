@@ -166,6 +166,8 @@ Estas 4 bastan para que la app arranque. Los módulos que hablan con terceros pi
 
 3. **Create Web Service**. Render compila (2-5 min). Cuando termine, abre la URL `https://menuvivo.onrender.com`.
 
+El WhatsApp y el correo públicos de Leogin se mantienen en [`contacto.ts`](../../plataforma/src/lib/contacto.ts). Los botones y las páginas legales toman sus datos de ese archivo. El contacto del panel se puede editar en Super Admin → Configuración → Soporte. En una instalación existente, la migración 210 actualiza ambos datos de soporte.
+
 ## 3.2b Cron de la cola de facturas (solo si usas FEL con certificador)
 
 Si un restaurante factura con INFILE, las facturas que no certificaron al primer intento quedan en cola y hay que drenarla. En Render: **New → Cron Job**, cada 5 minutos (`*/5 * * * *`):

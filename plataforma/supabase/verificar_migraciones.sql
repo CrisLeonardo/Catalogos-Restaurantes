@@ -396,7 +396,13 @@ huellas(n, que, ok, cuando) as (values
              and table_name = 'restaurants' and column_name = 'acepta_programados')
      and exists (select 1 from information_schema.columns where table_schema = 'public'
                  and table_name = 'orders' and column_name = 'preparar_desde'),
-     'antes o después del despliegue: el código funciona sin ella')
+     'antes o después del despliegue: el código funciona sin ella'),
+  ('210', 'contacto oficial de soporte de Leogin en el panel',
+     exists (select 1 from public.platform_settings
+             where key = 'support_whatsapp' and regexp_replace(value, '[^0-9]', '', 'g') = '50244922337')
+     and exists (select 1 from public.platform_settings
+                 where key = 'support_email' and lower(trim(value)) = 'leogin.gt@gmail.com'),
+     'antes o después del despliegue; comprueba los valores vigentes de soporte')
 )
 select n as migracion,
        case when ok is null then '—' when ok then 'sí' else 'NO' end as aplicada,

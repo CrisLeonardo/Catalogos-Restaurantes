@@ -4,15 +4,10 @@ import { useActionState } from 'react';
 import Link from 'next/link';
 import { Icon } from '@/components/icons';
 import { requestPasswordReset, type ResetState } from '@/lib/actions/password-reset';
-import { contactoHref, CONTACT_WHATSAPP } from '@/lib/contacto';
+import { contactoHref, CONTACT_ICON, CONTACT_VIA } from '@/lib/contacto';
 
 const empty: ResetState = null;
 
-
-/* El contacto de Leogin, con el mismo patrón que /planes y /admin/suscripcion:
-   WhatsApp si hay número configurado, y si no, correo — que también llega. */
-const CONTACT_WA = CONTACT_WHATSAPP;
-const contactoRecuperar = (msg: string) => contactoHref(msg, 'Olvidé mi contraseña de Leogin');
 
 /**
  * La pantalla cuando la contraseña se repone A MANO (no hay proveedor de
@@ -27,7 +22,7 @@ function PorContacto({ slug }: { slug: string | null }) {
   return (
     <>
       <a
-        href={contactoRecuperar(mensaje)}
+        href={contactoHref(mensaje)}
         target="_blank"
         rel="noopener noreferrer"
         className="press btn-accent"
@@ -37,8 +32,8 @@ function PorContacto({ slug }: { slug: string | null }) {
           textDecoration: 'none', color: '#fff',
         }}
       >
-        <Icon name={CONTACT_WA ? 'whatsapp' : 'mail'} size={17} />
-        {CONTACT_WA ? 'Escribirnos por WhatsApp' : 'Escribirnos por correo'}
+        <Icon name={CONTACT_ICON} size={17} />
+        Escribirnos {CONTACT_VIA}
       </a>
       <p style={{ fontSize: 12, lineHeight: 1.6, color: 'var(--u-text-4)', margin: 0 }}>
         Te vamos a pedir un par de datos para confirmar que la cuenta es tuya antes de

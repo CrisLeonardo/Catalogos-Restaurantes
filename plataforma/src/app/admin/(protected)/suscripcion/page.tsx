@@ -60,7 +60,7 @@ function nextChargeLabel(billingDay: number): string {
 
 function upgradeHref(restaurantName: string, targetPlan: string): string {
   const msg = `Hola, quiero actualizar mi plan a ${targetPlan} para ${restaurantName}`;
-  return contactoHref(msg, 'Quiero actualizar mi plan Leogin');
+  return contactoHref(msg);
 }
 
 export default async function SuscripcionPage() {
