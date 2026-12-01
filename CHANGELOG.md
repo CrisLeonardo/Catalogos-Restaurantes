@@ -14,6 +14,8 @@ PR #203 · sin migraciones. Registro: [AUDITORIA_QA_UX_2026-11-28](docs/auditori
 - **Carta:** fondo de marca mientras carga la foto, «Favorito» en tres platillos, leyenda de dieta e íconos por platillo sin foto. Precio del platillo con punto.
 - **Web y panel:** video de la portada, tarjetas de caso, demo de mesas, ficha de Personal, tour en el teléfono y aviso del POS que no se cerraba.
 - **Pruebas y rendimiento:** E2E de aislamiento de productos, clientes y caja; axe en el CI (corrigió el contraste de las pestañas bloqueadas); la portada ya no baja el código de la carta (~110 KB). Seed de la demo con tamaños, término y un combo (falta correrlo en producción).
+## v0.42.1 · 2026-11-30 · Arreglo: el mostrador vuelve a enviar pedidos para llevar
+Sin migraciones. En Tomar pedidos, «Para llevar» fallaba al enviar con «El teléfono es requerido». El esquema del mesero tenía la misma regla de teléfono que el checkout público, pero el mostrador no pide teléfono porque el cliente está enfrente. Ahora el pedido del mostrador se envía sin teléfono, como ya suponía el servidor (guarda «00000000»). Si alguien escribe un teléfono, se sigue validando su formato. El checkout público sigue pidiéndolo. Se encontró al construir los pedidos guardados.
 
 ## v0.42.0 · 2026-11-29 · Error humano: revisar antes de enviar, servir todo y deshacer a tiempo
 Sin migraciones. Registro: [AUDITORIA_ERROR_HUMANO_2026-11-29](docs/auditorias/AUDITORIA_ERROR_HUMANO_2026-11-29.md). Maqueta aprobada: [MAQUETA_ERROR_HUMANO_2026-11-29](docs/diseno/MAQUETA_ERROR_HUMANO_2026-11-29.html).
