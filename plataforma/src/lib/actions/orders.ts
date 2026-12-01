@@ -14,6 +14,7 @@ import { cubosDelPedido } from '@/lib/limite-pedidos';
 import { sendPushToRestaurant } from '@/lib/push';
 import { resolveTheme, computeTip, type ThemeRow } from '@/lib/theme/resolve';
 import { mesaExiste } from '@/lib/mesa-valida';
+import { costoPorDistancia } from '@/lib/envio-por-distancia';
 import type { ThemeConfig } from '@/lib/theme/defaults';
 import { edicionPermitePedir, estadoEdicion, motivoSinPedidos } from '@/lib/vitrina/edicion';
 import { isOpenNow, type WeeklyHours, type HourExceptions } from '@/lib/hours';
@@ -209,6 +210,9 @@ async function computeOrderPricing(
   verifiedItems: VerifiedOrderItem[],
   zoneName: string | null | undefined,
   zones: DeliveryZone[],
+  /** Distancia del cliente al local según la cobertura del servidor (null
+   *  sin mapa). Con tramos por distancia decide el costo (ENTREGA-01). */
+  distanciaKm: number | null = null,
 ): Promise<{
   subtotal: number;
   fee: number;
@@ -229,8 +233,13 @@ async function computeOrderPricing(
   // `zones` es la lista que createOrder ya leyó de la BD para validar la
   // cobertura (antes resolveZoneFee la volvía a pedir).
   const zoneFee = orderType === 'DELIVERY' ? zoneFeeFrom(zones, zoneName) : null;
+  // Por distancia con tramos (ENTREGA-01): la distancia la midió el
+  // servidor, nunca la manda el cliente. Fuera de los tramos, la única.
+  const tramoFee = orderType === 'DELIVERY' && zoneFee === null
+    ? costoPorDistancia(themeConfig.deliveryFeeTiers, distanciaKm)
+    : null;
   const fee = orderType === 'DELIVERY'
-    ? (zoneFee ?? Math.max(0, Number(themeConfig.deliveryFee) || 0))
+    ? (zoneFee ?? tramoFee ?? Math.max(0, Number(themeConfig.deliveryFee) || 0))
     : 0;
 
   // Cupón (código escrito por el cliente). Autoritativo en el servidor:
@@ -614,6 +623,9 @@ export async function createOrder(
     restaurantId, themeConfig, customer.type, tipAccepted, parsed.data.couponCode, verifiedItems,
     customer.type === 'DELIVERY' ? customer.zone : null,
     zones,
+    customer.type === 'DELIVERY'
+      ? ((coverage as { distance_km: number | null } | null)?.distance_km ?? null)
+      : null,
   );
 
   /* El checkout solo manda el código de un cupón que ya validó y cuyo

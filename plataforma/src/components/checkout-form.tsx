@@ -8,6 +8,7 @@ import { Field, PrimaryButton } from '@/components/menu/ui';
 import { useCart } from '@/lib/cart-context';
 import { useThemeConfig, useThemeContent, useText } from '@/lib/theme/context';
 import { formatPrice, shadowCss, tipAppliesToType } from '@/lib/theme/resolve';
+import { costoPorDistancia } from '@/lib/envio-por-distancia';
 import { avisoDePrecios } from '@/lib/precios-carrito';
 import { createOrder, type CreateOrderResult } from '@/lib/actions/orders';
 import { getMyCheckoutProfile } from '@/lib/actions/loyalty';
@@ -352,8 +353,10 @@ export default function CheckoutForm({
   // calcula computeOrderPricing en el servidor — si no, el comensal vería un
   // total y se le cobraría otro.
   const selectedZone = deliveryZones.find((z) => z.nombre === zone) ?? null;
+  // Por distancia con tramos (ENTREGA-01): la misma regla que el servidor.
+  const feeTramo = type === 'DELIVERY' && !selectedZone ? costoPorDistancia(config.deliveryFeeTiers, geoDistanceKm) : null;
   const deliveryFee  = type === 'DELIVERY'
-    ? (selectedZone ? selectedZone.tarifa : config.deliveryFee)
+    ? (selectedZone ? selectedZone.tarifa : feeTramo ?? config.deliveryFee)
     : 0;
   const discount     = appliedCoupon ? Math.min(appliedCoupon.discount, total) : 0;
 
@@ -1058,7 +1061,9 @@ export default function CheckoutForm({
                 />
                 {geoOutOfRange
                   ? `Fuera del rango — estás a ${geoDistanceKm.toFixed(1)} km (máx. ${deliveryRadiusKm} km)`
-                  : `Dentro del rango — a ${geoDistanceKm.toFixed(1)} km del restaurante`
+                  : feeTramo !== null
+                    ? `Envío a ${geoDistanceKm.toFixed(1)} km · ${formatPrice(feeTramo, config)}`
+                    : `Dentro del rango — a ${geoDistanceKm.toFixed(1)} km del restaurante`
                 }
               </div>
             )}

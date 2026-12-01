@@ -62,7 +62,8 @@ describe('íconos de la carta', () => {
   });
 
   it('el panel sigue teniendo todos', () => {
-    expect(Object.keys(ICON_PATHS)).toHaveLength(83);
+    // 83 + 12 de comida para platillos sin foto (auditoría 28-nov, UI-09).
+    expect(Object.keys(ICON_PATHS)).toHaveLength(95);
     for (const n of Object.keys(ICONOS_CARTA)) expect(ICON_PATHS[n]).toBe(ICONOS_CARTA[n]);
   });
 });

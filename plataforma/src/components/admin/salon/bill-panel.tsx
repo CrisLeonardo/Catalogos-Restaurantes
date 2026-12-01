@@ -31,7 +31,7 @@ export interface BillData {
 
 export default function BillPanel({
   t, data, loading, error, money, sentados, canWaiter, waiters, busy,
-  onClose, onCobrar, onDividir, onAgregar, onSentar, onAsignar, onPersonas, onSoltar,
+  onClose, onCobrar, onDividir, onAgregar, onSentar, onSentarYPedir, onAsignar, onPersonas, onSoltar,
 }: {
   t: SalonTable;
   data: BillData | null;
@@ -53,6 +53,8 @@ export default function BillPanel({
   onAgregar: () => void;
   /** Sentar gente en una mesa libre. */
   onSentar: (pax: number | null, waiterId: string | null) => void;
+  /** Sienta con lo elegido y luego abre la toma del pedido. */
+  onSentarYPedir: (pax: number | null, waiterId: string | null) => void;
   onAsignar: (waiterId: string | null) => void;
   onPersonas: (pax: number | null) => void;
   /** Soltar la mesa sin cobrar: se levantaron sin consumir. */
@@ -263,7 +265,10 @@ export default function BillPanel({
         )}
 
         {libre && (
-          <Secundario icon="plus" label="Abrir mesa y pedir" onClick={onAgregar} disabled={!canWaiter} />
+          /* Con las personas o el mesero ya elegidos, se sienta con ellos
+             antes de ir a pedir: antes se perdían (auditoría 28-nov, MES-06). */
+          <Secundario icon="plus" label="Abrir mesa y pedir" disabled={!canWaiter || busy}
+            onClick={() => (paxNuevo || meseroNuevo ? onSentarYPedir(paxNuevo, meseroNuevo || null) : onAgregar())} />
         )}
 
         {/* Sentados sin consumo: lo único que se puede hacer además de irles

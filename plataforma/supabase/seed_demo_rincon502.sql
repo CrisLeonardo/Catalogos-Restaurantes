@@ -308,6 +308,60 @@ begin
   end if;
 
   -- ══════════════════════════════════════════════════════════
+  -- 5b. Opciones, tamaños y un combo (auditoría QA/UX 28-nov, DEMO-01)
+  --     Los tamaños estaban resueltos duplicando platillos («Margarita
+  --     (mediana)») y ningún platillo usaba opciones ni combos: quien
+  --     probaba la demo creía que el sistema no los tenía.
+  --     Idempotente: vale para una demo nueva y para la que ya existe
+  --     (renombra, pone opciones donde no hay y crea el combo una vez).
+  -- ══════════════════════════════════════════════════════════
+
+  -- Pizzas: un platillo con «Tamaño» (personal, mediana, familiar).
+  update products set
+    name = replace(name, ' (mediana)', ''),
+    description = replace(description, 'Pizza mediana ', 'Pizza '),
+    options = jsonb_build_array(jsonb_build_object(
+      'id', 'tam', 'name', 'Tamaño', 'type', 'single', 'required', true, 'defaultChoiceId', 'tam-m',
+      'choices', jsonb_build_array(
+        jsonb_build_object('id', 'tam-p', 'name', 'Personal', 'priceDelta', -20),
+        jsonb_build_object('id', 'tam-m', 'name', 'Mediana', 'priceDelta', 0),
+        jsonb_build_object('id', 'tam-f', 'name', 'Familiar', 'priceDelta', 45))))
+  where restaurant_id = v_rid and category_id = v_cat_pizzas and name like '% (mediana)';
+
+  -- Hamburguesas de carne: término (obligatorio) y extras con precio.
+  update products set
+    options = jsonb_build_array(
+      jsonb_build_object('id', 'ter', 'name', 'Término', 'type', 'single', 'required', true,
+        'choices', jsonb_build_array(
+          jsonb_build_object('id', 'ter-m', 'name', 'Medio', 'priceDelta', 0),
+          jsonb_build_object('id', 'ter-t', 'name', 'Tres cuartos', 'priceDelta', 0),
+          jsonb_build_object('id', 'ter-b', 'name', 'Bien cocido', 'priceDelta', 0))),
+      jsonb_build_object('id', 'ext', 'name', 'Extras', 'type', 'multi', 'max', 3,
+        'choices', jsonb_build_array(
+          jsonb_build_object('id', 'ext-q', 'name', 'Queso extra', 'priceDelta', 6),
+          jsonb_build_object('id', 'ext-t', 'name', 'Tocino', 'priceDelta', 9),
+          jsonb_build_object('id', 'ext-a', 'name', 'Aguacate', 'priceDelta', 8))))
+  where restaurant_id = v_rid and category_id = v_cat_hamburguesas
+    and name in ('Rincón Clásica', 'Doble Bacon', 'Hongo Suizo')
+    and (options is null or options = '[]'::jsonb);
+
+  -- Un combo: hamburguesa, papas y bebida a elegir.
+  if not exists (select 1 from products where restaurant_id = v_rid and name = 'Combo Rincón') then
+    insert into products (restaurant_id, category_id, name, description, price, tags, is_available, sort_order, options) values
+      (v_rid, v_cat_hamburguesas, 'Combo Rincón', 'Rincón Clásica, papas a la francesa y bebida.', 72.00, array['Nuevo'], true, 6,
+       jsonb_build_array(
+         jsonb_build_object('id', 'cmb', 'name', 'Incluye', 'type', 'combo',
+           'choices', jsonb_build_array(
+             jsonb_build_object('id', 'cmb-h', 'name', 'Rincón Clásica', 'priceDelta', 0),
+             jsonb_build_object('id', 'cmb-p', 'name', 'Papas a la francesa', 'priceDelta', 0),
+             jsonb_build_object('id', 'cmb-b', 'name', 'Bebida', 'priceDelta', 0,
+               'variants', jsonb_build_array(
+                 jsonb_build_object('id', 'cmb-b-g', 'name', 'Gaseosa', 'priceDelta', 0),
+                 jsonb_build_object('id', 'cmb-b-l', 'name', 'Limonada con menta', 'priceDelta', 3),
+                 jsonb_build_object('id', 'cmb-b-j', 'name', 'Refresco de jamaica', 'priceDelta', 0)))))));
+  end if;
+
+  -- ══════════════════════════════════════════════════════════
   -- 6. Cupones
   --    Esquema real (045_cupones.sql): coupons_unique_code
   --    unique(restaurant_id, code) → ON CONFLICT idempotente.

@@ -188,6 +188,7 @@ export default async function LeoginLanding() {
                       <span style={{ minWidth: 0 }}>
                         <b>{c.titulo}</b>
                         <span>{c.texto}</span>
+                        <span className={planesCss.casoPlan}>{PLANS[c.plan].name} <small>· {precio(c.plan)}</small></span>
                         <span className={planesCss.casoDestino}>{c.destino}</span>
                       </span>
                       <em>{PLANS[c.plan].name}<small>{precio(c.plan)}</small></em>

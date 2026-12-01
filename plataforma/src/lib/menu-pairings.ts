@@ -57,6 +57,22 @@ export function esDestacado(tags: string[] | null | undefined): boolean {
   return (tags ?? []).some((t) => DESTACADO.has(fold(t.trim())));
 }
 
+/** Cuántos platillos llevan la etiqueta «Favorito» a la vista en una carta. */
+export const FAVORITOS_A_LA_VISTA = 3;
+
+/** «Favorito» en la mitad de la carta deja de decir nada (auditoría 28-nov,
+ *  UI-08): la etiqueta se queda en los primeros `max` platillos que la
+ *  llevan, en el orden de la carta; a los demás se les quita SOLO esa
+ *  etiqueta (las otras del dueño siguen). No cambia nada guardado. */
+export function limitarFavoritos<T extends { tags?: string[] | null }>(productos: T[], max = FAVORITOS_A_LA_VISTA): T[] {
+  let quedan = max;
+  return productos.map((p) => {
+    if (!esDestacado(p.tags)) return p;
+    if (quedan > 0) { quedan -= 1; return p; }
+    return { ...p, tags: (p.tags ?? []).filter((t) => !DESTACADO.has(fold(t.trim()))) };
+  });
+}
+
 export interface ProductoSugerible extends AvailabilityFields {
   id: string;
   category_id: string | null;
