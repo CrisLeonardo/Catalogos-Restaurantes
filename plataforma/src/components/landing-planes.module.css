@@ -43,7 +43,7 @@
 }
 @media (hover: hover) { .caso:hover { background: color-mix(in srgb, var(--brand-accent) 5%, var(--lp-card)); } }
 .caso:focus-visible { outline: 2px solid var(--brand-accent-ink); outline-offset: -2px; }
-.casoIcono { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: color-mix(in srgb, var(--brand-accent) 10%, var(--lp-card)); color: var(--brand-accent-ink); }
+.caso .casoIcono { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: color-mix(in srgb, var(--brand-accent) 10%, var(--lp-card)); color: var(--brand-accent-ink); }
 .caso b { display: block; font-size: 15px; color: var(--u-text); }
 .caso span { display: block; font-size: 13px; line-height: 1.4; color: var(--u-text-3); margin-top: 2px; }
 .caso em { font-style: normal; font-size: 13px; font-weight: 700; color: var(--u-text); white-space: nowrap; text-align: right; }
