@@ -4,6 +4,13 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
+## v0.45.0 · 2026-11-30 · Reseñas en Google desde la encuesta, sin pedirlas solo a los contentos
+**Migración 208** (`supabase/migrations/208_resenas_en_google.sql`). El código funciona sin ella: no ofrece Google y no guarda el enlace, así que se puede aplicar antes o después del despliegue. Sale del P1 del [análisis de Colega POS](docs/negocio/ANALISIS_COMPETENCIA_COLEGAPOS_2026-11-29.md). Maqueta aprobada: [MAQUETA_RESENAS_GOOGLE_2026-11-30](docs/diseno/MAQUETA_RESENAS_GOOGLE_2026-11-30.html). Va después de la v0.44.0 (PR #205).
+- **El comensal.** Al terminar la encuesta ve «Dejar una reseña en Google» con **cualquier** calificación, porque Google prohíbe pedirlas solo a los contentos («review gating»). Con 1 a 3 estrellas, el comentario pregunta «¿Qué salió mal?». El agradecimiento usa su nombre.
+- **El dueño se entera al momento.** Con 1 o 2 estrellas recibe un aviso en el teléfono («1★ de Lucía · pedido #646»), que abre Encuestas en «3 o menos». Las calificaciones bajas con teléfono traen «Escribirle por WhatsApp».
+- **Encuestas.** Hay un campo para el enlace de «Pedir reseñas» del Perfil de Empresa; solo acepta dominios de Google y, si falta, le pone `https://`. Una vez puesto, dice cuántos clientes lo abrieron este mes y cada reseña marca «Abrió Google».
+- **La carta.** «Déjanos una reseña» aparece junto a «Cómo llegar» si el restaurante puso su enlace.
+
 ## v0.44.0 · 2026-11-30 · Demo guiada: «Toca aquí», «Hazlo por mí», «Verla sola» y «Al mismo tiempo»
 Sin migraciones. Sale del [análisis de Colega POS](docs/negocio/ANALISIS_COMPETENCIA_COLEGAPOS_2026-11-29.md) (P0). Maqueta aprobada: [MAQUETA_DEMO_GUIADA_2026-11-30](docs/diseno/MAQUETA_DEMO_GUIADA_2026-11-30.html). Va después de la v0.43.0 (PR #203).
 - **«Toca aquí».** En `demo.<dominio>/?caso=mostrador` y `?caso=mesas`, lo siguiente que hay que tocar lleva un anillo coral con latido, que queda quieto con movimiento reducido. La etiqueta «Toca aquí» solo sale antes del primer toque.

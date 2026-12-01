@@ -84,6 +84,8 @@ interface Props {
   restaurantLat?: number | null;
   restaurantLng?: number | null;
   deliveryRadiusKm?: number | null;
+  /** Enlace de reseñas de Google (208). */
+  googleReviewUrl?: string | null;
 }
 
 /** «Acompáñalo con…» para lo que ya se lleva (CAT-13, lib/menu-pairings.ts). */
@@ -110,7 +112,7 @@ export default function MenuClient({
   categories, products, ordersEnabled = false, restaurantId, timezone = 'America/Guatemala',
   llamadaMeseroEnabled = false, initialPlato = null, masPedidos = [], estados = [], initialMesa, mesaInvalida = null, loyaltyOn = false, rewardsCatalog = null,
   googleAuthEnabled = false, whatsappNumber = null,
-  restaurantLat = null, restaurantLng = null, deliveryRadiusKm = null,
+  restaurantLat = null, restaurantLng = null, deliveryRadiusKm = null, googleReviewUrl = null,
 }: Props) {
   const { items, addItem, qtyOfProduct, total: cartTotal } = useCart();
   const [selected, setSelected] = useState<ProdItem | null>(null);
@@ -603,6 +605,7 @@ export default function MenuClient({
           restaurantLat={restaurantLat}
           restaurantLng={restaurantLng}
           deliveryRadiusKm={deliveryRadiusKm}
+          googleReviewUrl={googleReviewUrl}
           onClose={() => setAccountOpen(false)}
         />
       )}

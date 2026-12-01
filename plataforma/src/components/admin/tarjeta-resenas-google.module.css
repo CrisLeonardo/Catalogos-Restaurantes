@@ -1,0 +1,105 @@
+/* Reseñas en Google dentro de Encuestas (maqueta del 2026-11-30, §4). */
+
+.tarjeta {
+  background: var(--adm-card);
+  border: 1px solid var(--adm-border);
+  border-radius: 18px;
+  box-shadow: var(--adm-shadow-xs);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cabeza {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.logo {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--adm-bg);
+  border: 1px solid var(--adm-border);
+}
+
+.texto {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.texto b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--u-text);
+}
+
+.texto small {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--u-text-3);
+}
+
+.activo {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--c-ok-bg);
+  color: var(--c-ok);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.etiqueta {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--u-text-2);
+}
+
+.error {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--c-danger);
+}
+
+.como {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--u-text-3);
+}
+
+.como summary {
+  cursor: pointer;
+  width: fit-content;
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+  color: var(--brand-accent-ink);
+}
+
+.como p {
+  margin: 2px 0 0;
+}
+
+.acciones {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}

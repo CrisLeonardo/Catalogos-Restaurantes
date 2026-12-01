@@ -45,6 +45,7 @@ export default async function PedidoPage({
         restaurantId={data.restaurant.id}
         initialOrder={order}
         whatsapp={data.restaurant.orders_whatsapp || data.restaurant.whatsapp_number}
+        googleReviewUrl={data.restaurant.google_review_url ?? null}
         encuestasActive={isModuleActive(
           data.restaurant.modules as Record<string, boolean> | null,
           data.restaurant.module_settings ?? null,
