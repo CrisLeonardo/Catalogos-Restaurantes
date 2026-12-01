@@ -397,7 +397,7 @@ export function DemoOperativa({ caso, platos, cartaHref, registroHref, plan, pre
               columna quedaba como un bloque negro vacío (auditoría 28-nov,
               UI-18). Tocar la Mesa 4 en el salón sigue funcionando igual. */}
           {!fin && caso === 'mesas' && paso === 0 && (
-            <button type="button" className={s.boton} onClick={() => setPaso(1)}>Abrir la Mesa {MESA_DEMO}</button>
+            <button type="button" className={s.boton} onClick={() => irA(1)}>Abrir la Mesa {MESA_DEMO}</button>
           )}
           {!fin && caso === 'mesas' && paso === 1 && (
             <>
