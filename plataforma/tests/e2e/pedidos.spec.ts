@@ -375,4 +375,63 @@ test.describe('Fase 0 — cobertura mínima E2E', () => {
 
     await asA.auth.signOut();
   });
+
+  /* Auditoría QA/UX 28-nov, SEC-04: además de pedidos, productos, clientes y
+     caja. Con el JWT del dueño de A contra PostgREST, no por la interfaz:
+     leer, cambiar, borrar e insertar en B no debe tocar nada. */
+  test('aislamiento multi-tenant: productos, clientes y caja de B no se leen ni se escriben desde A', async () => {
+    const { data: prodB } = await admin.from('products').select('id').eq('restaurant_id', tenantB.id).single();
+    const { data: clienteB, error: cliErr } = await admin.from('customers')
+      .insert({ restaurant_id: tenantB.id, name: 'Cliente de B', phone: `5${SUFFIX.replace(/\D/g, '').padEnd(7, '0').slice(0, 7)}` })
+      .select('id').single();
+    expect(cliErr).toBeNull();
+    const { data: cajaB, error: cajaErr } = await admin.from('cash_counts')
+      .insert({ restaurant_id: tenantB.id, business_date: '2026-11-28', opening_float: 500, counted_cash: 900 })
+      .select('id').single();
+    expect(cajaErr).toBeNull();
+
+    // El dueño de A con su membresía, como los dueños de hoy: caja y
+    // clientes se leen por `is_member_of`, no por el perfil antiguo.
+    const { error: memErr } = await admin.from('restaurant_members')
+      .upsert({ user_id: tenantA.ownerId, restaurant_id: tenantA.id, role: 'OWNER', status: 'active' }, { onConflict: 'user_id,restaurant_id' });
+    expect(memErr).toBeNull();
+
+    const asA = createClient(url!, anonKey!, { auth: { autoRefreshToken: false, persistSession: false } });
+    const { error: signErr } = await asA.auth.signInWithPassword({ email: tenantA.ownerEmail, password: OWNER_PASSWORD });
+    expect(signErr).toBeNull();
+
+    // Control: con la misma sesión, A sí ve lo suyo (si no, los «0» de abajo
+    // no probarían nada).
+    await admin.from('cash_counts').insert({ restaurant_id: tenantA.id, business_date: '2026-11-28', counted_cash: 10 });
+    await admin.from('customers').insert({ restaurant_id: tenantA.id, name: 'Cliente de A', phone: '41234567' });
+    expect((await asA.from('cash_counts').select('id').eq('restaurant_id', tenantA.id)).data ?? []).toHaveLength(1);
+    expect((await asA.from('customers').select('id').eq('restaurant_id', tenantA.id)).data ?? []).toHaveLength(1);
+
+    // Leer: nada de B. (Productos activos son públicos para la carta; los
+    // ocultos y todo lo demás no.)
+    await admin.from('products').update({ is_active: false }).eq('id', prodB!.id);
+    expect((await asA.from('products').select('id').eq('id', prodB!.id)).data ?? []).toHaveLength(0);
+    expect((await asA.from('customers').select('id').eq('restaurant_id', tenantB.id)).data ?? []).toHaveLength(0);
+    expect((await asA.from('cash_counts').select('id').eq('restaurant_id', tenantB.id)).data ?? []).toHaveLength(0);
+
+    // Escribir: ni cambiar, ni borrar, ni insertar.
+    await admin.from('products').update({ is_active: true }).eq('id', prodB!.id);
+    expect((await asA.from('products').update({ price: 1 }).eq('id', prodB!.id).select('id')).data ?? []).toHaveLength(0);
+    expect((await asA.from('products').delete().eq('id', prodB!.id).select('id')).data ?? []).toHaveLength(0);
+    expect((await asA.from('products').insert({ restaurant_id: tenantB.id, name: 'Inyectado por A', price: 1 }).select('id')).error).not.toBeNull();
+    expect((await asA.from('customers').update({ name: 'Cambiado por A' }).eq('id', clienteB!.id).select('id')).data ?? []).toHaveLength(0);
+    expect((await asA.from('customers').insert({ restaurant_id: tenantB.id, name: 'Inyectado', phone: '99999999' }).select('id')).error).not.toBeNull();
+    expect((await asA.from('cash_counts').update({ counted_cash: 1 }).eq('id', cajaB!.id).select('id')).data ?? []).toHaveLength(0);
+    expect((await asA.from('cash_counts').insert({ restaurant_id: tenantB.id, business_date: '2026-11-29', counted_cash: 1 }).select('id')).error).not.toBeNull();
+
+    // Y nada cambió en B.
+    const { data: prodDespues } = await admin.from('products').select('price').eq('id', prodB!.id).single();
+    expect(Number(prodDespues?.price)).toBe(42);
+    const { data: cliDespues } = await admin.from('customers').select('name').eq('id', clienteB!.id).single();
+    expect(cliDespues?.name).toBe('Cliente de B');
+    const { data: cajaDespues } = await admin.from('cash_counts').select('counted_cash').eq('id', cajaB!.id).single();
+    expect(Number(cajaDespues?.counted_cash)).toBe(900);
+
+    await asA.auth.signOut();
+  });
 });

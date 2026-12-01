@@ -196,6 +196,8 @@ export default async function PlanesPage() {
       {/* Tabla de comparación completa */}
       <section id="comparativa" style={{ maxWidth: 1100, margin: '0 auto', padding: '0 18px 64px', scrollMarginTop: 84 }}>
         <AbrirPorAncla id="comparativa" />
+        {/* En la PC llega abierta (PLAN-01); en el teléfono sigue plegada. */}
+        <AbrirPorAncla id="comparativa" desde={1024} />
         <details className="lp-incluye">
           <summary className="lp-btn lp-btn-soft">
             Ver todo lado a lado <Icon name="chevronDown" size={16} />
@@ -212,19 +214,14 @@ export default async function PlanesPage() {
                 {PUBLIC_PLANS.map((code) => {
                   const p = PLANS[code];
                   return (
-                    <th key={code} scope="col" style={{ padding: '12px 8px', textAlign: 'center', fontSize: 11.5, fontWeight: 700, color: p.highlight ? PLAN_ACCENT_INK[code] : 'var(--u-text-3)', whiteSpace: 'nowrap' }}>
+                    <th key={code} scope="col" style={{ padding: '12px 8px', textAlign: 'center', fontSize: 13, fontWeight: 800, color: 'var(--u-text)', whiteSpace: 'nowrap' }}>
                       {p.name}
+                      {/* El precio va con el nombre: al bajar por la tabla, los
+                          dos se quedan arriba (PLAN-01). */}
+                      <span style={{ display: 'block', marginTop: 2, fontSize: 12, fontWeight: 700, color: PLAN_ACCENT_INK[code], fontVariantNumeric: 'tabular-nums' }}>
+                        {planPriceLabel(pricing, code)}
+                      </span>
                     </th>
-                  );
-                })}
-              </tr>
-              <tr style={{ borderBottom: '1px solid var(--u-hair)', background: 'color-mix(in srgb, var(--u-text) 3.5%, transparent)' }}>
-                <th scope="row" style={{ padding: '10px 16px', fontSize: 12, fontWeight: 400, textAlign: 'left', color: 'var(--u-text-4)', background: 'color-mix(in srgb, var(--u-text) 3.5%, var(--lp-card))' }}>Precio mensual</th>
-                {PUBLIC_PLANS.map((code) => {
-                  return (
-                    <td key={code} style={{ padding: '10px 8px', textAlign: 'center', fontFamily: 'var(--ui-font-mono)', fontWeight: 700, fontSize: 13, color: PLAN_ACCENT_INK[code] }}>
-                      {planPriceLabel(pricing, code)}
-                    </td>
                   );
                 })}
               </tr>

@@ -43,3 +43,33 @@ export function suggestIcon(name: string): string {
   }
   return 'utensils';
 }
+
+/* ── Ícono sugerido para un PLATILLO sin foto ─────────────────
+   Sin icono propio, el platillo tomaba el de su categoría, y en una
+   carta con una sola categoría («General») todos salían con los mismos
+   cubiertos: el pollo, las papas y la bebida (auditoría 28-nov, UI-09).
+   Primero lo que dice el nombre del platillo, con íconos de comida más
+   concretos; si no dice nada, el de su categoría. */
+export const PLATO_ICON_MAP: [string, string[]][] = [
+  ['fries',     ['papas', 'papitas', 'fries', 'french fries', 'yuca frita']],
+  ['chicken',   ['pollo', 'chicken', 'alitas', 'wings', 'pechuga', 'nuggets', 'tenders']],
+  ['burger',    ['hamburguesa', 'burger', 'cheeseburger']],
+  ['pizza',     ['pizza', 'calzone']],
+  ['taco',      ['taco', 'burrito', 'burritos', 'quesadilla', 'nacho', 'nachos', 'gringa']],
+  ['sandwich',  ['sandwich', 'sanwich', 'sandwiches', 'club', 'panini', 'sub', 'torta', 'shuco', 'chuco']],
+  ['steak',     ['churrasco', 'lomito', 'puyazo', 'steak', 'filete', 'bistec', 'costilla', 'costillas', 'res', 'chorizo', 'longaniza']],
+  ['shrimp',    ['camaron', 'camarones', 'shrimp', 'mariscos', 'ceviche', 'pescado', 'tilapia', 'filete de pescado']],
+  ['noodles',   ['pasta', 'espagueti', 'spaghetti', 'fideos', 'ramen', 'chow mein', 'noodles', 'lasagna']],
+  ['rice',      ['arroz', 'rice', 'bowl', 'poke', 'arroz chino']],
+  ['egg',       ['huevo', 'huevos', 'desayuno', 'omelette', 'tortilla espanola', 'chapin']],
+  ['softDrink', ['gaseosa', 'refresco', 'soda', 'coca', 'pepsi', 'limonada', 'naranjada', 'horchata', 'jamaica', 'rosa de jamaica', 'tamarindo', 'agua', 'jugo', 'licuado', 'bebida']],
+];
+
+export function suggestPlatoIcon(name: string): string | null {
+  const n = fold(name);
+  for (const [icon, kws] of PLATO_ICON_MAP) {
+    for (const kw of kws) if (hasWord(n, kw)) return icon;
+  }
+  const deCategoria = suggestIcon(name);
+  return deCategoria === 'utensils' ? null : deCategoria;
+}

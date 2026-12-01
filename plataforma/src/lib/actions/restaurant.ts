@@ -1,5 +1,6 @@
 'use server';
 
+import { leerTramosEnvio } from '@/lib/envio-por-distancia';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
 import { resolveGroupBranchId, canActOnGroupBranch } from '@/lib/db/admin';
@@ -397,6 +398,12 @@ export async function updateRestaurantLocation(
   if (cambiarModo && (lat === null || radius === null))
     return { error: 'Marca tu local en el mapa y elige hasta cuántos km repartes.' };
 
+  /* Costo según la distancia (ENTREGA-01). Solo viaja desde el editor que
+     lo enseña: sin el campo, los tramos guardados no se tocan. */
+  const conTramos = formData.has('tramos_envio');
+  const tramos = conTramos ? leerTramosEnvio(formData.get('tramos_envio'), radius) : null;
+  if (tramos && 'error' in tramos) return { error: tramos.error };
+
   const { error } = await ctx.db
     .from('restaurants')
     .update({
@@ -407,6 +414,18 @@ export async function updateRestaurantLocation(
     .eq('id', ctx.restaurantId);
 
   if (error) return { error: 'No se pudo guardar la ubicación. Inténtalo de nuevo.' };
+
+  if (tramos) {
+    // Con el cliente de servicio, como el resto de la configuración del tema
+    // (saveOrdersAndCurrency): el permiso ya lo comprobó resolveContext, y con
+    // la sesión del dueño la RLS dejaba el cambio en cero filas sin avisar.
+    const svc = createServiceClient();
+    const { data: tema } = await svc.from('restaurant_themes').select('config').eq('restaurant_id', ctx.restaurantId).maybeSingle();
+    const config = { ...((tema?.config as Record<string, unknown>) ?? {}), deliveryFeeTiers: tramos.tramos };
+    const { error: eT } = await svc.from('restaurant_themes')
+      .upsert({ restaurant_id: ctx.restaurantId, config }, { onConflict: 'restaurant_id' });
+    if (eT) return { error: 'La ubicación se guardó, pero no el costo por distancia. Inténtalo de nuevo.' };
+  }
 
   if (cambiarModo) {
     const { error: e2 } = await ctx.db.from('delivery_zones').update({ activo: false }).eq('restaurant_id', ctx.restaurantId);
@@ -639,7 +658,7 @@ export async function saveOrdersAndCurrency(input: {
   > & Partial<Pick<ThemeConfig,
     'floorPlan' | 'kdsYellowMin' | 'kdsRedMin' | 'kdsConfirmFirst' |
     'salonReadyMin' | 'salonUnpaidMin' | 'salonUnacceptedMin' |
-    'autoConfirmEnabled' | 'autoConfirmMinutes' | 'tipOrderTypes' | 'deliveryFee' | 'pedidoDeMesa' | 'pedidoPorWhatsapp' | 'etaRecogerMin' | 'etaDomicilioMin'
+    'autoConfirmEnabled' | 'autoConfirmMinutes' | 'tipOrderTypes' | 'deliveryFee' | 'pedidoDeMesa' | 'pedidoPorWhatsapp' | 'etaRecogerMin' | 'etaDomicilioMin' | 'pasoLimpieza'
   >>;
 }): Promise<SaveThemeResult> {
   const supabase = await createClient();
@@ -692,6 +711,7 @@ export async function saveOrdersAndCurrency(input: {
   // Viene de un campo numérico del navegador: se acota igual que en el
   // esquema del pedido (0 a 10,000) para no guardar un negativo ni un NaN.
   if ('pedidoPorWhatsapp' in input.patch) newConfig.pedidoPorWhatsapp = input.patch.pedidoPorWhatsapp === true;
+  if ('pasoLimpieza' in input.patch) newConfig.pasoLimpieza = input.patch.pasoLimpieza !== false;
   for (const k of ['etaRecogerMin', 'etaDomicilioMin'] as const) {
     if (k in input.patch) {
       const n = Math.round(Number(input.patch[k]));

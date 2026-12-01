@@ -108,7 +108,18 @@ export default function StaffPanel({
   function abrir(member: StaffMember | null) {
     setEditor({ member });
     // En el teléfono la ficha queda debajo de la lista: se lleva a la vista.
-    requestAnimationFrame(() => fichaRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+    /* Las barras pegadas de arriba (título y sección) tapaban el campo
+       «Nombre» con un margen fijo de 16 px (auditoría 28-nov, UI-10): el
+       margen se mide con lo que de verdad ocupa la parte de arriba. */
+    requestAnimationFrame(() => {
+      const ficha = fichaRef.current;
+      if (!ficha) return;
+      const tapa = [...document.querySelectorAll<HTMLElement>('.admin-topbar, .admin-subbar')]
+        .filter((el) => getComputedStyle(el).position === 'sticky')
+        .reduce((max, el) => Math.max(max, el.getBoundingClientRect().bottom), 0);
+      ficha.style.scrollMarginTop = `${Math.ceil(tapa) + 16}px`;
+      ficha.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    });
   }
 
   return (
@@ -210,7 +221,7 @@ export default function StaffPanel({
       </div>
 
       {editor ? (
-        <section ref={fichaRef} className={`${s.card} ${s.ficha}`} aria-labelledby="ficha-titulo" style={{ scrollMarginTop: 16 }}>
+        <section ref={fichaRef} className={`${s.card} ${s.ficha}`} aria-labelledby="ficha-titulo">
           {editor.member && soloLectura(editor.member) ? (
             <FichaLectura
               key={editor.member.id}

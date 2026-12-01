@@ -416,7 +416,21 @@ function OrdersPanelInner({
   // hasta que el mesero cierre la mesa), pero tampoco está cerrado.
   const servedOpen = visibleActive.filter((o) => o.status === 'SERVED');
 
+  /* PED-02 (maqueta del 29-nov): en teléfono y tablet, un renglón por
+     pedido con su acción a la mano; al tocarlo se abre entero, uno a la vez.
+     En la PC (1024 px o más) el tablero de tres columnas no cambia. */
+  const [compacto, setCompacto] = useState(false);
+  const [pedidoDesplegado, setPedidoDesplegado] = useState<string | null>(null);
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 1023.98px)');
+    const ver = () => setCompacto(mq.matches);
+    ver();
+    mq.addEventListener('change', ver);
+    return () => mq.removeEventListener('change', ver);
+  }, []);
+
   const cardProps = {
+    compacto, abierto: false, onAbrir: setPedidoDesplegado,
     currency, restaurantName, ticketFormat, now,
     kitchenYellowMin, kitchenRedMin,
     agentKitchen, agentReceipt,
@@ -558,7 +572,7 @@ function OrdersPanelInner({
                       ? <div className="orders-col-empty">Nada por aquí</div>
                       : (
                         <div className="orders-col-cards">
-                          {orders.map((order) => <OrderCard key={order.id} order={order} {...cardProps} />)}
+                          {orders.map((order) => <OrderCard key={order.id} order={order} {...cardProps} abierto={pedidoDesplegado === order.id} />)}
                         </div>
                       )}
                   </section>
@@ -579,7 +593,7 @@ function OrdersPanelInner({
                 <span className="adm-label">Se cierran al liberar la mesa</span>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 290px), 1fr))', gap: 12 }}>
-                {servedOpen.map((order) => <OrderCard key={order.id} order={order} {...cardProps} />)}
+                {servedOpen.map((order) => <OrderCard key={order.id} order={order} {...cardProps} abierto={pedidoDesplegado === order.id} />)}
               </div>
             </section>
           )}
@@ -603,7 +617,7 @@ function OrdersPanelInner({
               </button>
               {showClosed && (
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 290px), 1fr))', gap: 12 }}>
-                  {visibleClosed.map((order) => <OrderCard key={order.id} order={order} {...cardProps} />)}
+                  {visibleClosed.map((order) => <OrderCard key={order.id} order={order} {...cardProps} abierto={pedidoDesplegado === order.id} />)}
                 </div>
               )}
             </section>

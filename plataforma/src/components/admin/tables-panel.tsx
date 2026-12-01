@@ -18,7 +18,7 @@ type Patch = Pick<ThemeConfig,
   'orderTypes' | 'dineInTableCount' | 'dineInCourseOptions' |
   'tipEnabled' | 'tipPercent' | 'acceptsCard' |
   'currencySymbol' | 'currencyPosition' | 'locale' | 'animations' | 'floorPlan'
-> & Partial<Pick<ThemeConfig, 'pedidoDeMesa'>>;
+> & Partial<Pick<ThemeConfig, 'pedidoDeMesa' | 'pasoLimpieza'>>;
 
 interface Props {
   restaurantId: string;
@@ -248,6 +248,24 @@ export default function TablesPanel({ restaurantId, slug, menuUrl, config: initi
               aria-label="Pedido de la mesa"
               checked={patch.pedidoDeMesa === true}
               onCheckedChange={(on) => set('pedidoDeMesa', on)}
+            />
+          </div>
+        )}
+
+        {/* MES-03 (maqueta del 29-nov): quien no necesita el paso de
+            limpieza libera la mesa pagada de un toque. */}
+        {dineInEnabled && (
+          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 14, paddingTop: 12, borderTop: '1px solid var(--u-hair)' }}>
+            <div>
+              <div style={{ fontSize: 13, color: 'var(--u-text-2)', fontWeight: 500 }}>Paso de limpieza</div>
+              <div style={{ fontSize: 12, color: 'var(--u-text-4)', marginTop: 2, lineHeight: 1.4 }}>
+                La mesa pagada queda «por limpiar» y alguien confirma que está lista antes de volver a sentarse. Apagado, se libera de un toque.
+              </div>
+            </div>
+            <Switch
+              aria-label="Paso de limpieza"
+              checked={patch.pasoLimpieza !== false}
+              onCheckedChange={(on) => set('pasoLimpieza', on)}
             />
           </div>
         )}

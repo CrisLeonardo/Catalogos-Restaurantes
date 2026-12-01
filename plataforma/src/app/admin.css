@@ -334,7 +334,9 @@
 /* Bloqueada por plan: se ve, se lee y se puede tocar (lleva a la suscripción).
    Atenuada, no escondida — el candado aquí informa; en la barra lateral solo
    estorbaba. */
-.admin-tab[data-locked="1"] { opacity: 0.62; }
+/* Con la tinta terciaria, no con opacidad: al 62 % el texto quedaba bajo
+   4.5:1 (axe, auditoría QA/UX 28-nov, A11Y-01). */
+.admin-tab[data-locked="1"] { color: var(--u-text-3); }
 
 /* Variante para una fila de pestañas DENTRO del contenido (el editor de
    Personalizar). Mismo control segmentado, tres diferencias: ocupa el ancho,
@@ -854,8 +856,9 @@
 .orders-col:nth-child(3) { order: -2; }
 .orders-col:nth-child(1) { order: -1; }
 /* El botón flotante «Tomar pedido» tapaba «Enviar a cocina» de la última
-   tarjeta (auditoría 28-nov, PED-02): sitio libre debajo del tablero. */
-@media (max-width: 1279px) { .orders-board { padding-bottom: 88px; } }
+   tarjeta (auditoría 28-nov, PED-02): sitio libre al final de la pantalla,
+   no bajo el tablero (ahí dejaba un hueco antes de «Servidos»). */
+@media (max-width: 1279px) { .orders-grid { padding-bottom: 88px; } }
 @media (min-width: 1280px) {
   .orders-board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; margin-bottom: 26px; }
   /* En PC las columnas siguen el flujo: Por enviar → En cocina → Listos
@@ -3736,3 +3739,26 @@ html[data-admin-area] .glass-solid {
 .adm-resumen-cobro > div { display: grid; grid-template-columns: 110px 1fr; gap: 10px; align-items: baseline; }
 .adm-resumen-cobro dt { color: var(--u-text-4); }
 .adm-resumen-cobro dd { margin: 0; color: var(--u-text-2); line-height: 1.5; }
+
+/* ── Pedidos compactos en teléfono y tablet (auditoría 28-nov, PED-02;
+   maqueta del 29-nov). Un renglón por pedido con su acción principal; la
+   fila entera abre la tarjeta. Superficie sólida, como las tarjetas. */
+.adm-pedido-fila {
+  display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 12px;
+  background: var(--adm-card); border: 1px solid var(--adm-border); border-radius: var(--radius-lg);
+}
+.adm-pedido-fila-cuerpo {
+  flex: 1; min-width: 0; min-height: 44px; display: flex; flex-direction: column; justify-content: center; gap: 2px;
+  padding: 0; border: 0; background: none; text-align: left; color: inherit; font: inherit; cursor: pointer;
+}
+.adm-pedido-fila-cuerpo:focus-visible, .adm-pedido-plegar:focus-visible { outline: 2px solid var(--brand-accent-ink); outline-offset: 2px; border-radius: 8px; }
+.adm-pedido-fila-titulo { font-size: 15px; font-weight: 700; color: var(--u-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.adm-pedido-fila-detalle { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--u-text-3); flex-wrap: wrap; }
+.adm-pedido-fila-accion {
+  flex-shrink: 0; min-height: 44px; padding: 0 14px; border: none; border-radius: var(--radius-lg);
+  font-weight: 700; font-size: 14px; cursor: pointer;
+}
+.adm-pedido-plegar {
+  align-self: flex-end; display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0 4px;
+  border: 0; background: none; color: var(--u-text-3); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+}

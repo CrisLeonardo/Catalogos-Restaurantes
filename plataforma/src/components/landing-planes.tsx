@@ -31,6 +31,12 @@ export type PlanDeLaWeb = {
   resumen: string;
 };
 
+/* El caso con el que llega al alta quien toca un plan sin contestar la
+   pregunta: el que ese plan resuelve. */
+const CASO_DEL_PLAN: Record<PlanAlta, CasoDeLaWeb> = {
+  BASICO: 'carta', EN_LINEA: 'llevar', ESTANDAR: 'mostrador', PREMIUM: 'mesas',
+};
+
 const CASOS: { valor: CasoDeLaWeb; texto: string }[] = [
   { valor: 'carta', texto: 'Solo quiero mi carta' },
   { valor: 'llevar', texto: 'Para llevar o a domicilio' },
@@ -75,15 +81,27 @@ export function PlanPorPreguntas({ planes, origen, contacto, trialDays = 0 }: {
         </fieldset>
       )}
 
+      {/* Cada renglón es el camino a su plan (auditoría 28-nov, PLAN-01;
+          maqueta del 29-nov): antes eran filas que no se tocaban y elegir
+          otro plan obligaba a contestar la pregunta o a cambiarlo en el alta.
+          La tarjeta única aprobada el 18-nov se queda. */}
       <ul className={s.lista} aria-live="polite">
         {planes.map((p) => (
-          <li key={p.code} className={s.plan} data-elegido={p.code === elegido ? '' : undefined}>
-            <span className={s.nombre}>
-              {p.nombre}
-              {p.code === elegido && <em> · para ti</em>}
-            </span>
-            <span className={s.precio}><span>{p.precio}</span>{!p.gratis && <small> /mes</small>}</span>
-            <span className={s.resumen}>{p.resumen}</span>
+          <li key={p.code}>
+            <Link
+              href={enlaceDeAlta({ plan: p.code, caso: caso ?? CASO_DEL_PLAN[p.code] })}
+              {...conEvento(s.plan, EVENTOS.clicCrear, `${origen} · renglón ${p.nombre}`)}
+              data-elegido={p.code === elegido ? '' : undefined}
+              onClick={p.code === 'EN_LINEA' ? () => guardarPerfil('en-linea') : undefined}
+            >
+              <span className={s.nombre}>
+                {p.nombre}
+                {p.code === elegido && <em> · para ti</em>}
+              </span>
+              <span className={s.precio}><span>{p.precio}</span>{!p.gratis && <small> /mes</small>}</span>
+              <span className={s.flecha} aria-hidden>›</span>
+              <span className={s.resumen}>{p.resumen}</span>
+            </Link>
           </li>
         ))}
       </ul>
@@ -96,7 +114,7 @@ export function PlanPorPreguntas({ planes, origen, contacto, trialDays = 0 }: {
         {...conEvento(`lp-btn lp-btn-lg lp-btn-primary ${s.cta}`, EVENTOS.clicCrear, `${origen} · ${plan?.nombre ?? 'sin plan'}`)}
         onClick={elegido === 'EN_LINEA' ? () => guardarPerfil('en-linea') : undefined}
       >
-        {plan ? (plan.gratis ? 'Empezar gratis con Básico' : trialDays > 0 ? 'Iniciar prueba' : `Empezar con ${plan.nombre}`) : 'Crear mi restaurante'}
+        {plan ? (plan.gratis ? 'Empezar gratis con Básico' : trialDays > 0 ? `Iniciar prueba de ${plan.nombre}` : `Empezar con ${plan.nombre}`) : 'Crear mi restaurante'}
       </Link>
       {plan && !plan.gratis && trialDays > 0 && (
         <p className={s.mas}>{trialDays} días gratis. Empieza sin tarjeta.</p>

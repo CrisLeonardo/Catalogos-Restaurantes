@@ -10,8 +10,8 @@ import { createAnotherRestaurant, type NewRestaurantState } from '@/lib/actions/
 import { CartaEnVivo } from '@/components/signup/carta-en-vivo';
 import { PLANS, defaultPlanPricing, planPriceLabel, type PlanPricing } from '@/lib/plans';
 import {
-  leerPlatosDelAlta, modosEstandar, planSugerido,
-  type ComoTePiden, type IntencionAlta, type ModoPedido, type PlanAlta,
+  leerPlatosDelAlta, modosEstandar, planSugerido, HORARIO_ALTA_INICIAL, textoHorarioAlta,
+  type ComoTePiden, type HorarioAlta, type IntencionAlta, type ModoPedido, type PlanAlta,
 } from '@/lib/alta';
 import { diaDeCobroDelAlta } from '@/lib/billing-signup';
 import { fmtMoney } from '@/lib/money';
@@ -80,6 +80,12 @@ function detallePlan(plan: PlanAlta, como: ComoTePiden): string {
   return 'Todo: los tres modos, mesas y meseros, inventario, lealtad y usuarios sin límite';
 }
 
+/* Lunes primero, con la clave de `restaurants.hours` (0 = domingo). */
+const DIAS_ALTA: [number, string, string][] = [
+  [1, 'L', 'Lunes'], [2, 'M', 'Martes'], [3, 'M', 'Miércoles'], [4, 'J', 'Jueves'],
+  [5, 'V', 'Viernes'], [6, 'S', 'Sábado'], [0, 'D', 'Domingo'],
+];
+
 type Fila = { nombre: string; precio: string };
 const FILAS_VACIAS: Fila[] = [{ nombre: '', precio: '' }, { nombre: '', precio: '' }, { nombre: '', precio: '' }];
 
@@ -133,7 +139,9 @@ export default function NuevoRestaurante({
      uno): encabeza las opciones de «Cambiar» y no se mueve al elegir otra. */
   const [estiloInicial, setEstiloInicial] = useState('lino-coral');
   const [filas, setFilas] = useState<Fila[]>(FILAS_VACIAS);
-  const [cambiando, setCambiando] = useState<'estilo' | 'plan' | null>(null);
+  const [cambiando, setCambiando] = useState<'estilo' | 'plan' | 'horario' | null>(null);
+  /* ONB-01: con pedidos, nace con horario; viene puesto y se cambia aquí. */
+  const [horario, setHorario] = useState<HorarioAlta>(HORARIO_ALTA_INICIAL);
   /* «Pegar mi lista» (ficha 2.4): la carta que ya tiene escrita llena las
      filas, con el mismo lector que la importación del panel. */
   const [pegando, setPegando] = useState(false);
@@ -259,6 +267,7 @@ export default function NuevoRestaurante({
       <input type="hidden" name="name" value={name} />
       <input type="hidden" name="slug" value={effectiveSlug} />
       <input type="hidden" name="platos" value={JSON.stringify(filas)} />
+      <input type="hidden" name="horario" value={JSON.stringify(horario)} />
 
       <Stepper steps={pasos} step={esElPrimero ? step + 1 : step} />
 
@@ -462,6 +471,52 @@ export default function NuevoRestaurante({
                   </label>
                 ))}
                 <Link href="/planes" target="_blank" className="alta-enlace" style={{ fontSize: 13 }}>Comparar los planes</Link>
+              </div>
+            )}
+            {/* ONB-01 (maqueta del 29-nov): un renglón más, no un paso nuevo.
+                Si le sirve el horario puesto, no toca nada. */}
+            {plan !== 'BASICO' && (
+              <div className="alta-renglon">
+                <span className="alta-k">Abres</span>
+                <span className="alta-v">{horario.dias.length ? textoHorarioAlta(horario) : 'Sin días elegidos'}</span>
+                <button type="button" className="alta-enlace" aria-expanded={cambiando === 'horario'}
+                  onClick={() => setCambiando((c) => (c === 'horario' ? null : 'horario'))}>Cambiar</button>
+              </div>
+            )}
+            {plan !== 'BASICO' && cambiando === 'horario' && (
+              <div className="alta-elegir">
+                <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
+                  <legend style={{ padding: 0, marginBottom: 8, fontSize: 13, color: 'var(--u-text-3)' }}>Días que abres</legend>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 44px))', gap: 6 }}>
+                    {DIAS_ALTA.map(([d, corto, largo]) => {
+                      const on = horario.dias.includes(d);
+                      return (
+                        <button key={d} type="button" className="alta-dia" aria-pressed={on} aria-label={largo}
+                          onClick={() => setHorario((h) => ({ ...h, dias: on ? h.dias.filter((x) => x !== d) : [...h.dias, d] }))}>
+                          {corto}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </fieldset>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, color: 'var(--u-text-3)' }}>
+                    De
+                    <input type="time" value={horario.abre} required className="adm-field" style={{ width: 'auto', fontVariantNumeric: 'tabular-nums' }}
+                      onChange={(e) => setHorario((h) => ({ ...h, abre: e.target.value }))} />
+                  </label>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, color: 'var(--u-text-3)' }}>
+                    a
+                    <input type="time" value={horario.cierra} required className="adm-field" style={{ width: 'auto', fontVariantNumeric: 'tabular-nums' }}
+                      onChange={(e) => setHorario((h) => ({ ...h, cierra: e.target.value }))} />
+                  </label>
+                </div>
+                {horario.dias.length === 0 && (
+                  <p role="alert" style={{ margin: 0, fontSize: 13, fontWeight: 600, color: 'var(--c-danger)' }}>Elige al menos un día que abras.</p>
+                )}
+                <p style={{ margin: 0, fontSize: 12, color: 'var(--u-text-3)' }}>
+                  Fuera de este horario tu carta se ve, pero no recibe pedidos. Turnos, madrugada y feriados, en Ajustes › Horario.
+                </p>
               </div>
             )}
           </div>
