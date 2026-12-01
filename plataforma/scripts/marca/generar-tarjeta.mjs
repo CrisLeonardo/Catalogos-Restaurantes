@@ -40,10 +40,10 @@ const DATOS = {
   instagram: '@leogin.gt',
   frase: 'Tu restaurante bajo control.',
   apoyo: 'Empieza gratis.',
-  /* El QR abre una carta de ejemplo, no la portada: el dueño ve el producto
-     en su propio teléfono. */
-  urlQr: 'https://demo.distleogin.com',
-  pieQr: 'Escanéalo y míralo<br>en tu celular',
+  /* El QR abre la página web de Leogin (decisión del dueño, 2026-11-30); lleva
+     el logo al centro, como los QR de los restaurantes. */
+  urlQr: 'https://distleogin.com',
+  pieQr: 'Escanéalo y<br>conoce Leogin',
 };
 
 const PAPELES = {
@@ -61,10 +61,23 @@ const nombreLogo = (letra) => {
 const logo = (h, color) =>
   `<span role="img" aria-label="Leogin" style="display:inline-flex;align-items:center;gap:${(h * 0.83 * 0.3).toFixed(1)}px">${marca(h, color)}${nombreLogo(h * 0.83)}</span>`;
 
-const svgQr = (await QRCode.toString(DATOS.urlQr, {
-  type: 'svg', errorCorrectionLevel: 'M', margin: 0, color: { dark: '#17161A', light: '#ffffff' },
-}))
-  .replace(/<rect[^>]*fill="#ffffff"[^>]*\/>/, '')
+/* QR con el logo al centro, igual que el de los restaurantes
+   (src/lib/documents/qr-art.ts): corrección de errores alta (H, aguanta ~30 %
+   tapado), un cuadro blanco redondeado de 22 % del lado y la marca adentro con
+   12 % de margen. La marca es la versión chica (sin plato): a este tamaño la
+   normal se empasta. */
+const crudoQr = await QRCode.toString(DATOS.urlQr, {
+  type: 'svg', errorCorrectionLevel: 'H', margin: 0, color: { dark: '#17161A', light: '#ffffff' },
+});
+const lado = Number(crudoQr.match(/viewBox="0 0 (\d+) \d+"/)[1]); // módulos por lado
+const caja = lado * 0.22;
+const ini = (lado - caja) / 2;
+const margen = caja * 0.12;
+const dentro = caja - margen * 2;
+const logoQr = `<rect x="${ini}" y="${ini}" width="${caja}" height="${caja}" rx="${caja * 0.2}" fill="#ffffff" shape-rendering="geometricPrecision"/>
+<svg x="${ini + margen}" y="${ini + margen}" width="${dentro}" height="${dentro}" viewBox="${T.COMANDA_VIEWBOX}" preserveAspectRatio="xMidYMid meet" shape-rendering="geometricPrecision"><path fill-rule="evenodd" clip-rule="evenodd" d="${T.COMANDA_CHICA}" fill="${PAPELES.crema.coral}"/></svg>`;
+const svgQr = crudoQr
+  .replace('</svg>', `${logoQr}</svg>`)
   .replace('<svg ', '<svg aria-hidden="true" style="display:block;width:100%;height:100%" shape-rendering="crispEdges" ');
 
 const ICONOS = {
