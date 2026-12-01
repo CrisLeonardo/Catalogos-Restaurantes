@@ -257,7 +257,7 @@
   function destination([key,label,symbol],state,rail = false) {
     const isSheet = ['waiter','more'].includes(key);
     const notified = key === 'waiter' && state.requested;
-    const accessible = notified ? 'Mesero · aviso enviado' : label;
+    const accessible = notified ? 'Avisado · mesero de la mesa 4' : label;
     let current = state.tab === key ? 'aria-current="page"' : '';
     if (key === 'more' && extras.some(([id]) => id === state.tab)) current = 'data-current';
     const glyph = rail ? icon(symbol) : `<span class="mark">${icon(symbol)}</span>`;
@@ -469,7 +469,9 @@
     render(key,{focus,top});
   }
 
-  const resize = new ResizeObserver(entries => entries.forEach(({target}) => fit(target)));
+  const resize = new ResizeObserver(entries => {
+    requestAnimationFrame(() => entries.forEach(({target}) => fit(target)));
+  });
   for (const key of keys) {
     const preview = $(key + '-preview');
     resize.observe(preview);
