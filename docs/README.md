@@ -28,6 +28,8 @@ La [auditoría funcional para el piloto del 25 de noviembre](auditorias/AUDITORI
 
 Para mejorar la carta del comensal como vendedora del restaurante, consulta la [auditoría «La carta que vende»](auditorias/AUDITORIA_CARTA_QUE_VENDE_2026-11-18.md) y su [maqueta](diseno/MAQUETA_CARTA_QUE_VENDE_2026-11-18.html).
 
+La [maqueta de navegación de Leogin](diseno/MAQUETA_NAVEGACION_2026-12-01.html) compara la barra actual con una propuesta para el menú digital y el panel del restaurante.
+
 ## Convenciones de nombre
 
 - `PLAN_<TEMA>_<AAAA-MM-DD>.md` — planes. La fecha es la de creación.

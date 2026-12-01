@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="es-GT" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Maqueta de navegación · Leogin</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg:#f2f1ee; --card:#fff; --ink:#17161a; --muted:#5b5853; --line:#d7d4cf;
+    --accent:#9d3f23; --fill:#b34b2b; --tint:#f7e9e2; --shadow:0 8px 24px -12px #24191355;
+    font:15px/1.5 Geist,system-ui,sans-serif;
+  }
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --bg:#0c0b0a; --card:#1a1917; --ink:#f5f3ef; --muted:#b9b4ac; --line:#3d3934;
+    --accent:#ff9c7e; --fill:#a84225; --tint:#39271f; --shadow:0 8px 24px -12px #000b;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); }
+  button, input { font:inherit; }
+  button { color:inherit; cursor:pointer; }
+  button:focus-visible,a:focus-visible,input:focus-visible,.scroll:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  [hidden] { display:none !important; }
+  h1,h2,h3,p { margin:0; }
+  a { color:var(--accent); text-underline-offset:3px; }
+  img { display:block; object-fit:cover; }
+  .page { max-width:1120px; margin:auto; padding:36px 28px 48px; }
+  .intro { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:24px; }
+  h1 { font-size:clamp(28px,5vw,42px); line-height:1.05; letter-spacing:-.035em; }
+  .intro p { color:var(--muted); margin-top:8px; }
+  .toolbar,.options { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+  .toolbar { justify-content:space-between; padding:10px 0; border-block:1px solid var(--line); }
+  .options { padding:10px 0; }
+  .options label { display:flex; align-items:center; gap:7px; min-height:44px; padding-inline:5px; cursor:pointer; }
+  .options input { width:16px; height:16px; accent-color:var(--accent); }
+  .options .control { margin-inline-start:auto; }
+  .control { min-height:44px; padding:6px 11px; border:1px solid var(--line); border-radius:10px; background:var(--card); font-weight:600; }
+  .control[aria-pressed="true"] { color:var(--bg); background:var(--ink); border-color:var(--ink); }
+  .comparison { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-areas:"before after"; gap:24px; max-width:804px; margin-inline:auto; }
+  .comparison[data-device="desktop"] { max-width:none; }
+  .comparison[data-device="narrow"] { max-width:664px; }
+  .comparison article:first-child { grid-area:after; }
+  .comparison article:last-child { grid-area:before; }
+  .comparison > article { display:flex; flex-direction:column; align-items:center; min-width:0; padding-top:10px; border-top:1px solid var(--line); }
+  .caption { width:min(100%,390px); display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin-bottom:10px; }
+  .caption h2 { font-size:18px; }
+  .caption span { color:var(--muted); font-size:12px; }
+  .preview { position:relative; width:min(100%,390px); overflow:hidden; border-radius:24px; outline:1px solid var(--line); background:var(--card); }
+  [data-device="narrow"] :is(.preview,.caption) { width:min(100%,320px); }
+  [data-device="desktop"] :is(.preview,.caption) { width:100%; }
+  [data-device="desktop"] .preview { border-radius:12px; }
+  .scene { position:absolute; inset:0 auto auto 0; width:390px; height:844px; isolation:isolate; transform-origin:top left; overflow:hidden; background:var(--bg); color:var(--ink); font-size:14px; line-height:1.35; --safe:18px; }
+  .scene.desktop { width:1280px; --safe:0px; }
+  .scene.narrow { width:320px; }
+  .carta { --bg:#f8f4ec; --card:#fffcf5; --bar:#eee9e1; --ink:#261f19; --muted:#61554a; --line:#dfd5c8; --accent:#9d3f23; --tint:#f7e1d4; }
+  [data-theme="dark"] .carta { --bg:#161512; --card:#26241f; --bar:#262420; --ink:#f7f3ef; --muted:#c0b8ae; --line:#454038; --accent:#ffab8d; --tint:#402d24; }
+  .icon { display:inline-block; width:20px; height:20px; flex:none; stroke:currentColor; stroke-width:1.75; fill:none; stroke-linecap:round; stroke-linejoin:round; vertical-align:middle; }
+  .scroll { position:absolute; inset:0; overflow:auto; scrollbar-width:none; overscroll-behavior:contain; }
+  .scene:not(.desktop) .scroll { bottom:13px; }
+  .scroll:focus-visible { outline-offset:-3px; }
+  .body { padding:16px 16px calc(96px + var(--safe)); }
+  .brand { display:flex; align-items:center; gap:12px; margin-bottom:23px; }
+  .brand i { display:grid; place-items:center; flex:none; width:48px; height:48px; border:1px solid var(--line); border-radius:14px; background:var(--card); font-size:20px; font-weight:800; font-style:normal; }
+  .brand h3 { font-size:28px; font-weight:850; line-height:1.05; letter-spacing:-.04em; }
+  .brand p { color:var(--muted); font-size:13px; margin-top:2px; }
+  .popular-title,.section-title { font-weight:750; margin-bottom:8px; }
+  .popular { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .popular button { display:flex; align-items:center; gap:9px; text-align:left; min-width:0; padding:8px; border:1px solid var(--line); border-radius:14px; background:var(--card); }
+  .popular img { width:54px; height:54px; flex:none; border-radius:9px; }
+  .popular span { display:grid; gap:3px; font-size:12px; }
+  .popular strong { font-size:13px; }
+  .price { font-variant-numeric:tabular-nums; font-weight:750; }
+  .filters { display:flex; gap:8px; margin:16px 0; }
+  .filters button { min-height:44px; padding:7px 11px; border:1px solid var(--line); border-radius:24px; background:var(--card); font-size:13px; font-weight:600; }
+  .filters button[aria-pressed="true"] { background:var(--ink); color:var(--bg); }
+  .product { border:1px solid var(--line); border-radius:16px; background:var(--card); overflow:hidden; margin-bottom:10px; }
+  .product img { width:100%; height:200px; }
+  .product footer { padding:10px 12px 12px; }
+  .product h3 { font-size:20px; line-height:1.1; font-weight:800; letter-spacing:-.03em; }
+  .product p,.task p,.report p { margin-top:3px; font-size:13px; color:var(--muted); }
+  .buy { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:8px; }
+  .square { min-width:44px; min-height:44px; display:inline-grid; place-items:center; border:1px solid var(--line); border-radius:12px; background:var(--card); }
+  .buy .square { color:var(--bg); background:var(--ink); border:0; }
+  .dock { position:absolute; bottom:var(--safe); left:12px; right:12px; display:flex; align-items:stretch; min-height:60px; padding:0 6px; background:var(--bar,var(--card)); border:1px solid var(--line); border-radius:24px; box-shadow:var(--shadow); }
+  .destination { display:flex; align-items:center; justify-content:center; flex-direction:column; gap:3px; flex:1 1 0; min-width:0; min-height:44px; padding:0; background:none; border:0; border-radius:12px; color:var(--muted); font-size:12px; font-weight:600; white-space:nowrap; }
+  .destination[aria-current="page"],.destination[data-current] { color:var(--ink); font-weight:750; }
+  .mark { display:grid; place-items:center; width:52px; height:28px; border-radius:24px; transition:transform 150ms cubic-bezier(.22,1,.36,1); }
+  .destination:active .mark { transform:scale(.94); }
+  .before.carta .destination[aria-current="page"] .mark { background:var(--ink); color:var(--bg); }
+  .before.carta .has-cart .destination { flex:0 0 42px; }
+  .before.carta .has-cart .mark { width:38px; height:34px; }
+  .before.carta .has-cart .destination .label { display:none; }
+  .cart { display:flex; align-items:center; justify-content:space-between; gap:4px; padding:0 8px; margin:0 4px; align-self:center; flex:1 1 auto; min-width:0; height:46px; background:var(--ink); color:var(--bg); border:0; border-radius:15px; font-weight:750; white-space:nowrap; }
+  .cart .icon { width:15px; height:15px; }
+  .cart-count { display:inline-flex; align-items:center; gap:4px; font-variant-numeric:tabular-nums; }
+  .before .cart-count { border-radius:24px; background:color-mix(in srgb,var(--bg) 18%,var(--ink)); padding:6px; }
+  .after.carta .dock { border-radius:26px; padding:4px; background:var(--card); }
+  .after .mark { width:auto; height:24px; }
+  .after.carta .destination[aria-current="page"] { color:var(--accent); }
+  .after.carta .destination[aria-current="page"] .icon { stroke-width:2.5; }
+  .after.carta .destination[aria-current="page"] .label { text-decoration:underline; text-underline-offset:3px; text-decoration-thickness:2px; }
+  .after.carta .destination { min-width:44px; }
+  .after .cart { flex:0 1 96px; min-width:76px; height:48px; margin:0 0 0 4px; flex-direction:column; justify-content:center; padding:3px 4px; gap:0; font-size:12px; border-radius:21px; }
+  .after .cart .price { font-size:13px; }
+  .after.narrow.carta .dock { left:5px; right:5px; }
+  .narrow .filters { gap:5px; }
+  .narrow .filters button { padding-inline:8px; }
+  .home-line { position:absolute; display:block; bottom:4px; left:50%; width:112px; height:3px; translate:-50%; border-radius:3px; background:var(--ink); opacity:.45; pointer-events:none; }
+  .panel-header { background:var(--card); border-bottom:1px solid var(--line); min-height:54px; display:flex; align-items:center; justify-content:space-between; padding:4px 14px 4px 16px; }
+  .panel-header h3 { font-size:22px; font-weight:800; letter-spacing:-.03em; }
+  .panel-header .square + .square { margin-left:6px; }
+  .branch { display:flex; justify-content:space-between; gap:8px; color:var(--muted); margin:4px 0 22px; font-size:13px; }
+  .branch strong { color:var(--ink); }
+  .task,.report { background:var(--card); border-radius:16px; border:1px solid var(--line); }
+  .task { display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:74px; padding:12px; }
+  .task + .task { margin-top:8px; }
+  .text-btn { border:0; background:none; color:var(--accent); min-height:44px; padding:4px 6px; font-weight:700; }
+  .section-title { margin-top:23px; }
+  .report { padding:14px; }
+  .report strong.price { font-size:23px; }
+  .bars { display:flex; align-items:end; gap:6px; height:114px; margin:16px 0 8px; border-bottom:1px solid var(--line); }
+  .bars span { flex:1; min-height:2px; background:var(--line); border-radius:3px 3px 0 0; }
+  .bars span:last-child { background:var(--accent); }
+  .range { display:flex; justify-content:space-between; color:var(--muted); font-size:12px; }
+  .before.panel .dock { min-height:calc(56px + var(--safe)); padding:4px 4px var(--safe); inset:auto 0 0; border-width:1px 0 0; border-radius:0; box-shadow:none; }
+  .before.panel .destination[aria-current="page"],.before.panel .destination[data-current] { color:var(--accent); }
+  .take .mark { width:44px; height:29px; background:var(--fill); color:#fff; border-radius:11px; }
+  .narrow .take { min-width:77px; }
+  .before .take .mark { position:absolute; top:-27px; width:56px; height:56px; border-radius:50%; box-shadow:var(--shadow); }
+  .before .take .label { margin-top:22px; }
+  .after.panel .dock { min-height:62px; padding:3px 5px; border-radius:20px; }
+  .after.panel .destination[aria-current="page"],.after.panel .destination[data-current] { color:var(--accent); background:var(--tint); }
+  .after.panel .take[aria-current="page"] .mark { outline:2px solid var(--accent); outline-offset:2px; }
+  .desk { display:grid; align-items:start; height:100%; }
+  .desk.carta-desk { max-width:1028px; grid-template-columns:220px minmax(0,1fr) 300px; gap:24px; margin:auto; }
+  .carta-desk .body { padding-inline:0; }
+  .desk.panel-desk { grid-template-columns:224px 1fr; }
+  .rail,.desk-order { display:grid; gap:3px; padding:12px; background:var(--card); border:1px solid var(--line); border-radius:18px; }
+  .carta-desk :is(.rail,.desk-order) { margin-top:24px; }
+  .panel-desk .rail { height:100%; align-content:start; border-radius:0; border-width:0 1px 0 0; }
+  .rail button { display:flex; flex-direction:row; justify-content:flex-start; align-items:center; gap:8px; min-height:44px; text-align:left; background:none; border:0; border-radius:10px; padding:5px 10px; font-size:14px; font-weight:600; }
+  .rail button[aria-current="page"] { color:var(--accent); background:var(--tint); }
+  .rail strong { font-size:21px; padding:10px; }
+  .desk-order p { color:var(--muted); }
+  .desk-order .text-btn { justify-self:start; }
+  .panel-desk .body { max-width:910px; }
+  .scene dialog[open] { display:block; position:absolute; z-index:5; inset:auto 0 0; margin:0; padding:16px 16px calc(16px + var(--safe)); width:100%; max-width:none; max-height:75%; overflow:auto; color:var(--ink); background:var(--card); border:1px solid var(--line); border-radius:20px 20px 0 0; box-shadow:0 -5px 24px #0004; }
+  .desktop dialog[open] { left:50%; width:440px; translate:-50%; }
+  .sheet-head,.sheet-row { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .sheet-head { margin-bottom:10px; }
+  .sheet-head h3,.subpage h3 { font-size:20px; letter-spacing:-.025em; }
+  .sheet-row { padding:12px 0; border-bottom:1px solid var(--line); }
+  .choice { width:100%; text-align:left; border:0; border-bottom:1px solid var(--line); background:none; min-height:48px; padding:8px 0; font-weight:650; }
+  .shade { position:absolute; z-index:4; inset:0; background:#0006; }
+  .subpage p { color:var(--muted); margin:6px 0 12px; }
+  .notes { margin-top:24px; padding-top:16px; border-top:1px solid var(--line); }
+  .notes h2 { font-size:18px; margin-bottom:8px; }
+  .notes p { color:var(--muted); margin-top:10px; max-width:75ch; }
+  .notes table { width:100%; max-width:660px; border-collapse:collapse; font-size:14px; }
+  .notes th,.notes td { border-bottom:1px solid var(--line); padding:8px 6px; text-align:left; }
+  .notes th:not(:first-child),.notes td:not(:first-child) { text-align:center; }
+  .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+  @media (max-width:650px) {
+    .page { padding:22px 14px 32px; }
+    .intro { flex-direction:column; margin-bottom:14px; }
+    .toolbar { justify-content:flex-start; }
+    .comparison { grid-template-columns:minmax(0,1fr); grid-template-areas:"after" "before"; }
+    .options .control { margin-inline-start:0; }
+  }
+  @media (prefers-reduced-motion:reduce) { .mark { transition:none; } }
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="intro">
+    <div><h1>Navegación de Leogin</h1><p>Maquetas interactivas de la carta y el panel del restaurante.</p></div>
+    <button type="button" class="control" id="theme" aria-pressed="true">Tema oscuro</button>
+  </header>
+  <div class="toolbar">
+    <div role="group" aria-label="Pantalla">
+      <button type="button" class="control" data-surface="carta" aria-pressed="true">Menú digital</button>
+      <button type="button" class="control" data-surface="panel" aria-pressed="false">Panel Leogin</button>
+    </div>
+    <div role="group" aria-label="Tamaño de pantalla">
+      <button type="button" class="control" data-size="narrow" aria-pressed="false">320 px</button>
+      <button type="button" class="control" data-size="mobile" aria-pressed="true">390 px</button>
+      <button type="button" class="control" data-size="desktop" aria-pressed="false">1280 px</button>
+    </div>
+  </div>
+  <div class="options">
+    <label><input type="checkbox" id="qr" checked>Mesa por QR</label>
+    <label><input type="checkbox" id="points" checked>Puntos</label>
+    <label><input type="checkbox" id="order">Con pedido</label>
+    <button type="button" class="control" id="reset">Reiniciar</button>
+  </div>
+  <div class="comparison" id="comparison" data-device="mobile">
+    <article aria-labelledby="after-label">
+      <div class="caption"><h2 id="after-label">Propuesta</h2><span id="after-measure"></span></div>
+      <div class="preview" id="after-preview"></div>
+    </article>
+    <article aria-labelledby="before-label">
+      <div class="caption"><h2 id="before-label">Barra actual</h2><span id="before-measure"></span></div>
+      <div class="preview" id="before-preview"></div>
+    </article>
+  </div>
+  <section class="notes" aria-labelledby="review-title">
+    <h2 id="review-title">Recorridos y decisiones</h2>
+    <div id="review"></div>
+    <p>Referencia de una variante flotante de Instagram en iPhone, publicada durante su despliegue gradual. <a href="https://www.igen.fr/app-store/2026/05/instagram-le-liquid-glass-arrive-doucement-la-version-ipad-remaniee-156005">Captura en iPhone</a> · <a href="https://about.fb.com/news/2025/09/in-india-instagram-debuts-a-reels-first-experience-for-its-mobile-app/">Anuncio de Meta</a></p>
+  </section>
+  <p class="sr-only" id="status" aria-live="polite"></p>
+</main>
+<script>
+
+  const icons = {
+    home:'<path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM9 21v-7h6v7"/>',
+    receipt:'<path d="M6 3h12l2 2v16l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5L4 21V5zM8 8h8m-8 4h8m-8 4h4"/>',
+    star:'<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"/>',
+    user:'<circle cx="12" cy="7" r="3.5"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/>',
+    bell:'<path d="M5 17h14m-12 0v-4a5 5 0 0 1 10 0v4m-5-9V6m-2 14h4"/>',
+    bag:'<rect x="4" y="6" width="16" height="15" rx="3"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/>',
+    plus:'<path d="M12 5v14M5 12h14"/>',
+    close:'<path d="m6 6 12 12M6 18 18 6"/>',
+    more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+    grid:'<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>',
+    chart:'<path d="M4 19h16M7 15v-3m5 3V8m5 7V5"/>',
+    settings:'<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="var(--card)"/><circle cx="15" cy="17" r="2" fill="var(--card)"/>',
+    bank:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h1m10 0h1"/>',
+  };
+  const icon = name => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${icons[name]}</svg>`;
+  const photos = '../../plataforma/public/demo/rincon502/';
+  const dishes = {
+    clasica:{name:'Rincón Clásica', price:52, photo:'rincon-clasica.webp', group:'Hamburguesas', detail:'Carne de res, cheddar, lechuga y tomate. Incluye papas.'},
+    bacon:{name:'Doble Bacon', price:68, photo:'doble-bacon.webp', group:'Hamburguesas', detail:'Doble carne, cheddar y tocino crocante.'},
+    lasana:{name:'Lasaña de la Casa', price:75, photo:'lasana-de-la-casa.webp', group:'Pastas', detail:'Pasta al horno con salsa de tomate y queso.'},
+    pizza:{name:'Pepperoni', price:85, photo:'pizza-pepperoni.webp', group:'Pizzas', detail:'Salsa de tomate, mozzarella y pepperoni.'},
+  };
+  const menuTabs = [['menu','Menú','home'],['orders','Pedidos','receipt'],['points','Puntos','star'],['account','Cuenta','user'],['waiter','Mesero','bell']];
+  const panelTabs = [['today','Hoy','home'],['orders','Pedidos','receipt'],['take','Tomar pedido','plus'],['menu','Menú','bag'],['more','Más','more']];
+  const extras = [['tables','Mesas','grid'],['cash','Caja','bank'],['business','Negocio','chart'],['settings','Ajustes','settings']];
+  const desktopPanelTabs = [...panelTabs.filter(([id]) => !['take','more'].includes(id)),['clients','Clientes','user'],...extras.slice(2)];
+  const categories = ['Todo','Hamburguesas','Pastas','Pizzas'];
+  const money = amount => 'Q' + amount.toLocaleString('en-US',{minimumFractionDigits:2, maximumFractionDigits:2});
+  const total = state => state.order.reduce((acc,id) => acc + dishes[id].price,0);
+  const $ = id => document.getElementById(id);
+  const keys = ['after','before'];
+  const models = {};
+  let surface = 'carta';
+  let size = 'mobile';
+  const isMenu = () => surface === 'carta';
+  const menuEnabled = ([key]) => (key !== 'waiter' || $('qr').checked) && (key !== 'points' || $('points').checked);
+  const actionButton = (action, text, extra = '') => `<button type="button" data-action="${action}" ${extra}>${text}</button>`;
+  const iconButton = (action,label,symbol) => actionButton(action,icon(symbol),`class="square" aria-label="${label}"`);
+
+  function destination([key,label,symbol],state,rail = false) {
+    const isSheet = ['waiter','more'].includes(key);
+    const notified = key === 'waiter' && state.requested;
+    const accessible = notified ? 'Mesero · aviso enviado' : label;
+    let current = state.tab === key ? 'aria-current="page"' : '';
+    if (key === 'more' && extras.some(([id]) => id === state.tab)) current = 'data-current';
+    const glyph = rail ? icon(symbol) : `<span class="mark">${icon(symbol)}</span>`;
+    return actionButton('tab:' + key, `${glyph}<span class="label">${notified ? 'Avisado' : label}</span>`,
+      `class="destination ${key === 'take' ? 'take' : ''}" aria-label="${accessible}" ${current} ${isSheet ? 'aria-haspopup="dialog"' : ''}`);
+  }
+
+  function dock(state,key) {
+    const buttons = (isMenu() ? menuTabs.filter(menuEnabled) : panelTabs).map(entry => destination(entry,state));
+    const count = isMenu() ? state.order.length : 0;
+    if (count) {
+      const amount = money(total(state));
+      const contents = `<span class="cart-count">${icon('bag')}${count}</span><span class="price">${amount}</span>`;
+      const label = `Ver pedido · ${count} ${count === 1 ? 'platillo' : 'platillos'} · ${amount}`;
+      buttons.splice(key === 'before' ? 1 : buttons.length,0,actionButton('open:cart',contents,`class="cart" aria-haspopup="dialog" aria-label="${label}" title="Ver pedido"`));
+    }
+    return `<nav class="dock${count ? ' has-cart' : ''}" aria-label="${isMenu() ? 'Navegación de la carta' : 'Navegación del panel'}">${buttons.join('')}</nav><span class="home-line" aria-hidden="true"></span>`;
+  }
+
+  function carta(state) {
+    if (state.tab !== 'menu') return subpage(state);
+    const popular = ['bacon','lasana'].map(id => {
+      const dish = dishes[id];
+      const contents = `<img src="${photos + dish.photo}" alt=""><span><strong>${dish.name}</strong><span class="price">${money(dish.price)}</span></span>`;
+      return actionButton('open:' + id,contents,'aria-haspopup="dialog"');
+    });
+    const products = Object.entries(dishes).filter(([,dish]) => state.category === 'Todo' || state.category === dish.group);
+    return `<div class="brand"><i aria-hidden="true">R</i><div><h3>Rincón 502</h3><p>Hamburguesas, pizzas y pastas</p></div></div>
+      <p class="popular-title" data-start>Lo más pedido esta semana</p>
+      <div class="popular">${popular.join('')}</div>
+      ${size !== 'desktop' ? `<div class="filters" role="group" aria-label="Categorías">${categories.map(name => actionButton('filter:' + name,name,`aria-pressed="${state.category === name}"`)).join('')}</div>` : '<div class="filters"></div>'}
+      ${products.map(([id,dish]) => `<article class="product"><img src="${photos + dish.photo}" alt=""><footer><h3>${dish.name}</h3><p>${dish.detail}</p><div class="buy"><span class="price">${money(dish.price)}</span>${iconButton('add:' + id,'Agregar ' + dish.name,'plus')}</div></footer></article>`).join('')}`;
+  }
+
+  function panel(state) {
+    if (state.tab !== 'today') return subpage(state);
+    return `<div class="branch"><strong>Rincón 502</strong><span>Martes, 1 de diciembre</span></div>
+      <div class="task" data-start><div><strong>2 pedidos por confirmar</strong><p>Revisa los pedidos que acaban de entrar.</p></div>${actionButton('tab:orders','Ver pedidos','class="text-btn"')}</div>
+      <p class="section-title">Cómo va el día</p>
+      <section class="report"><p>Ventas en los últimos 14 días</p><strong class="price">Q2,460.50</strong>
+      <div class="bars" aria-hidden="true">${[22,36,29,38,17,27,51,22,47,56,41,79,57,27].map(height => `<span style="height:${height}%"></span>`).join('')}</div>
+      <div class="range"><span>Hace 14 días</span><span>Hoy · Q92.00</span></div></section>
+      <p class="section-title">Pedidos recientes</p><div class="task"><div><strong>Mesa 4 · Pedido 124</strong><p>2 hamburguesas</p></div><span class="price">Q120.00</span></div>`;
+  }
+
+  function subpage(state) {
+    const menu = {
+      orders:['Pedidos','Tus pedidos de Rincón 502.','Todavía no tienes pedidos enviados.'],
+      points:['Puntos','Acumula puntos al pedir en Rincón 502.','Inicia sesión para ver tu saldo.'],
+      account:['Cuenta','Consulta tus datos y tus pedidos.','Inicia sesión para continuar.'],
+    };
+    const work = {
+      orders:['2 pedidos por confirmar','Mesa 4 · Pedido 124','Para llevar · Pedido 125'],
+      take:['Elige un tipo de pedido.','Comer aquí','Para llevar'],
+      menu:['Catálogo de Rincón 502.','Hamburguesas','Entradas'],
+      tables:['Salón principal','Mesa 4 · En servicio','Mesa 5 · Disponible'],
+      cash:['Turno de la tarde','Ventas de hoy · Q92.00'],
+      clients:['Clientes del restaurante','Puntos y recompensas'],
+      business:['Resumen de ventas','Últimos 14 días · Q2,460.50'],
+      settings:['Configuración del restaurante','Perfil del restaurante'],
+    };
+    const [title,description,...rows] = isMenu() ? menu[state.tab] : ['', ...work[state.tab]];
+    return `<div class="subpage">${title ? `<h3>${title}</h3>` : ''}<p data-start>${description}</p>${rows.map(row => `<div class="task"><strong>${row}</strong></div>`).join('')}</div>`;
+  }
+
+  function view(state) {
+    if (isMenu()) {
+      const menu = `<div class="body">${carta(state)}</div>`;
+      if (size !== 'desktop') return menu;
+      const filters = categories.map(name => actionButton('filter:' + name,icon('grid') + name,state.category === name && state.tab === 'menu' ? 'aria-current="page"' : ''));
+      const direct = menuTabs.filter(entry => !['menu','waiter'].includes(entry[0]) && menuEnabled(entry));
+      const order = state.order.length
+        ? `<p>${state.order.length} en el pedido · ${money(total(state))}</p>${actionButton('open:cart','Ver pedido','class="text-btn" aria-haspopup="dialog"')}`
+        : '<p>Todavía vacío. Toca «+» en un platillo.</p>';
+      const waiter = $('qr').checked ? actionButton('tab:waiter','Mesero','class="text-btn" aria-haspopup="dialog"') : '';
+      return `<div class="desk carta-desk"><nav class="rail" aria-label="Navegación de la carta">${filters.join('')}${direct.map(entry => destination(entry,state,true)).join('')}</nav>${menu}<section class="desk-order"><h3>Tu pedido</h3>${order}${waiter}</section></div>`;
+    }
+    const title = [...panelTabs,...extras,...desktopPanelTabs].find(([id]) => id === state.tab)?.[1] ?? 'Hoy';
+    const header = `<header class="panel-header"><h3>${title}</h3><div>${iconButton('open:alerts','Notificaciones','bell')}${iconButton('open:more','Opciones del panel','more')}</div></header>`;
+    const content = header + `<div class="body">${panel(state)}</div>`;
+    if (size !== 'desktop') return content;
+    return `<div class="desk panel-desk"><nav class="rail" aria-label="Navegación del panel"><strong>Rincón 502</strong>${desktopPanelTabs.map(entry => destination(entry,state,true)).join('')}</nav><div>${content}</div></div>`;
+  }
+
+
+  function sheet(state,key) {
+    const kind = state.sheet;
+    if (!kind) return '';
+    let title;
+    let contents;
+    if (kind === 'cart') {
+      title = 'Tu pedido';
+      contents = state.order.map(id => `<div class="sheet-row"><span>${dishes[id].name}</span><span class="price">${money(dishes[id].price)}</span></div>`).join('') +
+        `<div class="sheet-row"><strong>Total</strong><strong class="price">${money(total(state))}</strong></div>`;
+    } else if (kind === 'more') {
+      title = 'Más';
+      contents = extras.map(([id,label,symbol]) => actionButton('tab:' + id,icon(symbol) + ' ' + label,'class="choice"')).join('');
+    } else if (kind === 'waiter') {
+      title = 'Llamar al mesero · mesa 4';
+      contents = state.requested ? '<p>Avisamos al mesero.</p>' :
+        ['Necesito algo','Pedir la cuenta'].map(label => actionButton('call',label,'class="choice"')).join('');
+    } else if (kind === 'alerts') {
+      title = 'Notificaciones';
+      contents = actionButton('tab:orders','2 pedidos por confirmar','class="choice"');
+    } else {
+      const dish = dishes[kind];
+      title = dish.name;
+      contents = `<p>${dish.detail}</p>` + actionButton('add:' + kind,'Agregar · ' + money(dish.price),'class="choice"');
+    }
+    return `<div class="shade" data-action="close" aria-hidden="true"></div><dialog open aria-modal="true" aria-labelledby="sheet-${key}">
+      <div class="sheet-head"><h3 id="sheet-${key}">${title}</h3>${iconButton('close','Cerrar','close')}</div>${contents}</dialog>`;
+  }
+
+  function fit(preview) {
+    const scene = preview.firstElementChild;
+    if (!scene) return;
+    const scale = preview.clientWidth / scene.offsetWidth;
+    scene.style.transform = `scale(${scale})`;
+    preview.style.height = `${scene.offsetHeight * scale}px`;
+  }
+
+  function render(key,{focus,top = false} = {}) {
+    const state = models[key];
+    const preview = $(key + '-preview');
+    const oldTop = preview.querySelector('.scroll')?.scrollTop ?? 0;
+    const inert = state.sheet ? 'inert' : '';
+    preview.innerHTML = `<div class="scene ${key} ${surface} ${size}">
+      <div class="scroll" tabindex="0" aria-label="Contenido de ${key === 'after' ? 'la propuesta' : 'la barra actual'}" ${inert}>${view(state)}</div>
+      ${size !== 'desktop' ? `<div ${inert}>${dock(state,key)}</div>` : ''}${sheet(state,key)}</div>`;
+    fit(preview);
+    const scroll = preview.querySelector('.scroll');
+    const start = preview.querySelector('[data-start]');
+    const scale = preview.clientWidth / preview.firstElementChild.offsetWidth;
+    const startY = start ? Math.round((start.getBoundingClientRect().top - scroll.getBoundingClientRect().top) / scale) : 0;
+    $(key + '-measure').textContent = start ? `Contenido desde ${startY} px` : '';
+    scroll.scrollTop = top ? 0 : oldTop;
+    if (focus) {
+      const close = preview.querySelector('dialog button[data-action="close"]');
+      const target = [...preview.querySelectorAll('button[data-action]')].find(button => button.dataset.action === focus);
+      (close ?? target ?? scroll).focus({preventScroll:true});
+    }
+  }
+
+  function renderAll() {
+    $('comparison').dataset.device = size;
+    keys.forEach(key => render(key,{top:true}));
+    const rows = isMenu()
+      ? [['Abrir el pedido después de agregar un plato',1,1],['Consultar pedidos anteriores',1,1],['Avisar al mesero desde una mesa',2,2]]
+      : [['Abrir Pedidos',1,1],['Abrir Tomar pedido',1,1],['Abrir un destino disponible en Más',2,2]];
+    $('review').innerHTML = `<table><thead><tr><th scope="col">Toques en móvil</th><th scope="col">Actual</th><th scope="col">Propuesta</th></tr></thead><tbody>${rows.map(([label,before,after]) =>
+      `<tr><th scope="row">${label}</th><td>${before}</td><td>${after}</td></tr>`).join('')}</tbody></table>
+      ${isMenu()
+        ? '<p>El comensal abre la carta desde un QR para elegir y pedir. La propuesta realza el destino activo con un subrayado y un icono más grueso. Al agregar un plato, las secciones conservan su nombre y la bolsa con el total aparece a la derecha en la misma fila. «Mesero» requiere un QR de mesa y el módulo activo.</p><p><strong>Por aprobar.</strong> Bolsa y total a la derecha, con «Ver pedido» como nombre accesible. El tema claro representa otra paleta de carta. El oscuro se basa en Rincón 502. Cada lado tiene su propio pedido de ejemplo.</p>'
+        : '<p>El personal entra a operar pedidos y el dueño a revisar el día. La maqueta conserva las etiquetas y coloca «Tomar pedido» dentro de la barra. Los destinos del ejemplo corresponden a un dueño. En la app dependen del rol y los módulos.</p><p><strong>Por aprobar.</strong> Integrar el botón central en la barra móvil y compartir el lenguaje visual con la carta.</p>'}
+      ${size === 'desktop' ? '<p>Vista de escritorio a escala. La carta usa categorías a la izquierda y el pedido a la derecha. El panel usa navegación lateral.</p>' : ''}`;
+  }
+
+  function reset() {
+    $('order').checked = false;
+    $('order').indeterminate = false;
+    $('qr').checked = true;
+    $('points').checked = true;
+    for (const key of keys) {
+      models[key] = {tab:isMenu() ? 'menu' : 'today', category:'Todo', sheet:null, order:[], from:null, requested:false};
+    }
+    renderAll();
+  }
+
+  function closeSheet(state) {
+    const trigger = state.from;
+    state.sheet = null;
+    state.from = null;
+    return trigger;
+  }
+
+  function updateOrderControl() {
+    const present = keys.filter(key => models[key].order.length > 0).length;
+    $('order').checked = present === keys.length;
+    $('order').indeterminate = present === 1;
+  }
+
+  function act(key,action) {
+    const state = models[key];
+    const [event,id] = action.split(':');
+    let focus = action;
+    let top = false;
+    if (event === 'close') {
+      focus = closeSheet(state);
+    } else if (event === 'open' || (event === 'tab' && ['waiter','more'].includes(id))) {
+      state.sheet = id;
+      state.from = action;
+    } else if (event === 'tab') {
+      state.tab = id;
+      if (state.sheet) focus = closeSheet(state);
+      top = true;
+    } else if (event === 'filter') {
+      state.category = id;
+      state.tab = 'menu';
+      top = true;
+    } else if (event === 'add') {
+      state.order.push(id);
+      if (state.sheet) focus = closeSheet(state);
+      updateOrderControl();
+      $('status').textContent = `${dishes[id].name} agregado. Total ${money(total(state))}.`;
+    } else if (event === 'call') {
+      state.requested = true;
+      $('status').textContent = 'Avisamos al mesero en la maqueta.';
+    }
+    render(key,{focus,top});
+  }
+
+  const resize = new ResizeObserver(entries => entries.forEach(({target}) => fit(target)));
+  for (const key of keys) {
+    const preview = $(key + '-preview');
+    resize.observe(preview);
+    preview.addEventListener('click', event => {
+      const action = event.target.closest('[data-action]')?.dataset.action;
+      if (action) act(key,action);
+    });
+    preview.addEventListener('keydown',event => {
+      const dialog = preview.querySelector('dialog[open]');
+      if (!dialog) return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        act(key,'close');
+      } else if (event.key === 'Tab') {
+        const buttons = [...dialog.querySelectorAll('button')];
+        const from = event.shiftKey ? buttons[0] : buttons.at(-1);
+        if (document.activeElement === from) {
+          event.preventDefault();
+          (event.shiftKey ? buttons.at(-1) : buttons[0]).focus();
+        }
+      }
+    });
+  }
+
+  function select(selector,selected) {
+    document.querySelectorAll(selector).forEach(button => button.setAttribute('aria-pressed',String(button === selected)));
+  }
+  document.querySelectorAll('[data-surface]').forEach(button => button.addEventListener('click',() => {
+    if (surface === button.dataset.surface) return;
+    surface = button.dataset.surface;
+    select('[data-surface]',button);
+    for (const label of document.querySelectorAll('.options label')) label.hidden = !isMenu();
+    reset();
+  }));
+  document.querySelectorAll('[data-size]').forEach(button => button.addEventListener('click',() => {
+    size = button.dataset.size;
+    select('[data-size]',button);
+    keys.forEach(key => closeSheet(models[key]));
+    renderAll();
+  }));
+  $('theme').addEventListener('click',() => {
+    const dark = document.documentElement.dataset.theme !== 'dark';
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    $('theme').setAttribute('aria-pressed',String(dark));
+  });
+  $('order').addEventListener('change',() => {
+    for (const state of Object.values(models)) {
+      state.order = $('order').checked ? ['clasica','bacon'] : [];
+      closeSheet(state);
+    }
+    renderAll();
+  });
+  $('points').addEventListener('change',() => {
+    for (const state of Object.values(models)) {
+      if (state.tab === 'points' && !$('points').checked) state.tab = 'menu';
+    }
+    renderAll();
+  });
+  $('qr').addEventListener('change',() => {
+    for (const state of Object.values(models)) {
+      if (state.sheet === 'waiter') closeSheet(state);
+      if (!$('qr').checked) state.requested = false;
+    }
+    renderAll();
+  });
+  $('reset').addEventListener('click',reset);
+  reset();
+</script>
+</body>
+</html>
