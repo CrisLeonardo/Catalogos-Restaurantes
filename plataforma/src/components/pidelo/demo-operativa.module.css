@@ -20,6 +20,9 @@
   --d-ok-line: #B9DFC5;
   --d-warn: #8A5A00;
   --d-warn-bg: #FDF1D8;
+  --d-info: #2457A6;
+  --d-info-bg: #E4EDFA;
+  --d-halo: rgba(194, 84, 47, .22);
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
@@ -45,6 +48,9 @@
     --d-ok-line: #24452F;
     --d-warn: #E8B44C;
     --d-warn-bg: #2B2210;
+    --d-info: #7FA8EC;
+    --d-info-bg: #15202F;
+    --d-halo: rgba(217, 105, 63, .30);
   }
 }
 
@@ -603,4 +609,264 @@
   .boton:active:not(:disabled) {
     transform: translateY(1px);
   }
+}
+
+/* ── Demo guiada (maqueta aprobada el 2026-11-30:
+   docs/diseno/MAQUETA_DEMO_GUIADA_2026-11-30.html) ── */
+
+/* «Toca aquí»: anillo coral con halo. Va en box-shadow para que el
+   contorno de foco (outline) siga libre para el teclado. */
+.demo [data-objetivo] {
+  box-shadow: 0 0 0 2px var(--d-accent), 0 0 0 6px var(--d-halo);
+}
+
+/* `.demo .toca` gana a `.plato span` y `.mesa span`, que lo pintarían en gris. */
+.demo .toca {
+  position: absolute;
+  left: 50%;
+  top: -10px;
+  transform: translate(-50%, -100%);
+  white-space: nowrap;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--d-t1);
+  color: var(--d-bg);
+  font-size: 12px;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.demo .toca::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  margin-left: -5px;
+  border: 5px solid transparent;
+  border-bottom: 0;
+  border-top-color: var(--d-t1);
+}
+
+/* La Mesa 4 está en la segunda fila: encima taparía otra mesa, así que
+   la etiqueta va dentro de la tarjeta, arriba a la derecha. */
+.demo .mesa .toca {
+  top: 8px;
+  right: 8px;
+  left: auto;
+  transform: none;
+}
+
+.demo .mesa .toca::after {
+  display: none;
+}
+
+.rejilla[data-con-toca] {
+  padding-top: 40px;
+}
+
+/* Título del paso con «Verla sola» y «Hazlo por mí»: debajo en el
+   teléfono, a la derecha en PC. */
+.guiaCab {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mandos {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.fantasma {
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--d-border2);
+  background: var(--d-card);
+  color: var(--d-t1);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.fantasma:hover {
+  background: var(--d-bg2);
+}
+
+.fantasma:focus-visible,
+.reproduciendo button:focus-visible {
+  outline: 2px solid var(--d-accent-ink);
+  outline-offset: 2px;
+}
+
+/* «Verla sola» en marcha. */
+.reproduciendo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 16px 0;
+  padding: 8px 8px 8px 12px;
+  border-radius: 12px;
+  background: var(--d-info-bg);
+  color: var(--d-info);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.barra {
+  flex: 1;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--d-border2);
+  overflow: hidden;
+}
+
+.barra i {
+  display: block;
+  height: 100%;
+  background: currentColor;
+}
+
+.reproduciendo button {
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* «Al mismo tiempo». */
+.mismo {
+  border: 1px solid var(--d-border);
+  border-radius: 14px;
+  background: var(--d-card);
+  padding: 12px 14px;
+}
+
+.mismo h2 {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--d-t3);
+}
+
+.mismo ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mismo li {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--d-t2);
+}
+
+.mismo li b {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--d-t3);
+}
+
+.mismoIc {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--d-bg2);
+  color: var(--d-t2);
+  display: grid;
+  place-items: center;
+}
+
+.mismo li[data-nueva] .mismoIc {
+  background: var(--d-ok-bg);
+  color: var(--d-ok);
+}
+
+.mismoPC {
+  display: none;
+}
+
+.mismoTel {
+  margin: 12px 16px 0;
+}
+
+.ciegoNota {
+  margin: 10px 16px 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--d-t3);
+}
+
+.ciegoNota b {
+  color: var(--d-t2);
+}
+
+@media (min-width: 900px) {
+  .guiaCab {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+
+  .mandos {
+    flex-shrink: 0;
+    flex-wrap: nowrap;
+    margin-top: 14px;
+  }
+
+  .fantasma {
+    min-height: 36px;
+  }
+
+  .mismoPC {
+    display: block;
+    margin-bottom: auto;
+  }
+
+  .mismoPC:has(+ .pedido) {
+    margin-bottom: 4px;
+  }
+
+  .mismoTel {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .demo [data-objetivo] {
+    animation-name: latido;
+    animation-duration: 1.6s;
+    animation-timing-function: cubic-bezier(.22, 1, .36, 1);
+    animation-iteration-count: infinite;
+  }
+
+  .demo [data-tocando] {
+    transform: scale(.97);
+  }
+}
+
+@keyframes latido {
+  0%, 100% { box-shadow: 0 0 0 2px var(--d-accent), 0 0 0 4px var(--d-halo); }
+  50% { box-shadow: 0 0 0 2px var(--d-accent), 0 0 0 10px transparent; }
 }
