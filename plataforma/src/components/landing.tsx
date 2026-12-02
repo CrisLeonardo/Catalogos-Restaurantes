@@ -206,8 +206,8 @@ export default async function LeoginLanding() {
                   ruta="un-lugar"
                   cuadrada
                   pelicula
-                  alt="Hoy tu restaurante vive en 8 lugares. Video: qué es Leogin"
-                  etiqueta="Qué es Leogin · 53 s"
+                  alt="Del caos en hora pico a tu restaurante bajo control. Video: qué es Leogin"
+                  etiqueta="Qué es Leogin · 50 s"
                 />
               </div>
             </div>

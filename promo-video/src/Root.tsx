@@ -8,6 +8,8 @@ import { OtraVez } from './otra-vez/OtraVez';
 import { T } from './otra-vez/base';
 import { UnSoloLugar } from './un-lugar/UnSoloLugar';
 import { U } from './un-lugar/guion';
+import { LeoginReel } from './presentacion/LeoginReel';
+import presentacionTimeline from './presentacion/timeline.json';
 
 // «Otra vez»: un video por tipo de negocio, en vertical (redes) y horizontal (PC).
 const PUBLICOS = ['meseros', 'comedor', 'domicilio'] as const;
@@ -22,7 +24,14 @@ export const RemotionRoot: React.FC = () => (
         <Composition id={`OtraVez-${publico}-horizontal`} component={OtraVez} durationInFrames={T.fin} fps={30} width={1920} height={1080} defaultProps={{ publico }} />
       </React.Fragment>
     ))}
-    {/* «Un solo lugar»: el video general de Leogin */}
+    {/* «Presentación Leogin» (2026-12-02): video principal de portada con voz oficial de marca y versión sin voz */}
+    <Composition id="Presentacion-vertical" component={LeoginReel} durationInFrames={presentacionTimeline.totalFrames} fps={30} width={1080} height={1920} defaultProps={{ conVoz: true, format: 'vertical' }} />
+    <Composition id="Presentacion-vertical-sin-voz" component={LeoginReel} durationInFrames={presentacionTimeline.totalFrames} fps={30} width={1080} height={1920} defaultProps={{ conVoz: false, format: 'vertical' }} />
+    <Composition id="Presentacion-horizontal" component={LeoginReel} durationInFrames={presentacionTimeline.totalFrames} fps={30} width={1920} height={1080} defaultProps={{ conVoz: true, format: 'horizontal' }} />
+    <Composition id="Presentacion-horizontal-sin-voz" component={LeoginReel} durationInFrames={presentacionTimeline.totalFrames} fps={30} width={1920} height={1080} defaultProps={{ conVoz: false, format: 'horizontal' }} />
+    <Composition id="Presentacion-bucle-16x9" component={LeoginReel} durationInFrames={225} fps={30} width={1920} height={1080} defaultProps={{ conVoz: false, format: 'horizontal', muteAll: true }} />
+    <Composition id="Presentacion-bucle-cuadrado" component={LeoginReel} durationInFrames={225} fps={30} width={1080} height={1080} defaultProps={{ conVoz: false, format: 'square', muteAll: true }} />
+    {/* «Un solo lugar»: el video general anterior de Leogin */}
     <Composition id="UnSoloLugar-vertical" component={UnSoloLugar} durationInFrames={U.fin} fps={30} width={1080} height={1920} />
     <Composition id="UnSoloLugar-horizontal" component={UnSoloLugar} durationInFrames={U.fin} fps={30} width={1920} height={1080} />
     <Composition id="Leogin-40s-A"component={VideoLeogin} durationInFrames={DURACION} fps={30} width={1080} height={1920}
