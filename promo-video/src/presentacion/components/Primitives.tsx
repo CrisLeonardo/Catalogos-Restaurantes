@@ -14,7 +14,21 @@ export const useFormat = () => React.useContext(FormatContext);
  * - horizontal (1920×1080): proyecta el escenario 2.5D en la mitad derecha panorámica (x: 860..1850) sin chocar con el titular izquierdo.
  * - square (1080×1080): encuadra el escenario completo debajo del titular para la portada y bucle cuadrado móvil.
  */
-export const StageBox: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+export const StageBox: React.FC<{
+  children: React.ReactNode;
+  horizScale?: number;
+  horizOffsetY?: number;
+  horizOffsetX?: number;
+  squareScale?: number;
+  squareOffsetY?: number;
+}> = ({
+  children,
+  horizScale = 0.76,
+  horizOffsetY = 0,
+  horizOffsetX = 0,
+  squareScale = 0.56,
+  squareOffsetY = 0,
+}) => {
   const format = useFormat();
   if (format === "vertical") {
     return <AbsoluteFill>{children}</AbsoluteFill>;
@@ -26,9 +40,9 @@ export const StageBox: React.FC<{ children: React.ReactNode }> = ({ children }) 
           position: "absolute",
           width: 1080,
           height: 1920,
-          left: 835,
-          top: -580,
-          transform: "scale(0.68)",
+          left: 785 + horizOffsetX,
+          top: -580 + horizOffsetY,
+          transform: `scale(${horizScale})`,
           transformOrigin: "540px 1120px",
           pointerEvents: "none",
         }}
@@ -44,8 +58,8 @@ export const StageBox: React.FC<{ children: React.ReactNode }> = ({ children }) 
         width: 1080,
         height: 1920,
         left: 0,
-        top: -455,
-        transform: "scale(0.56)",
+        top: -455 + squareOffsetY,
+        transform: `scale(${squareScale})`,
         transformOrigin: "540px 1120px",
         pointerEvents: "none",
       }}
@@ -211,8 +225,8 @@ export const KineticHeadline: React.FC<{
               position: "absolute",
               top: 0,
               bottom: 0,
-              left: 108,
-              width: 720,
+              left: 96,
+              width: 650,
               display: "flex",
               flexDirection: "column",
               justifyContent: "center",

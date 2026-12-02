@@ -1,7 +1,7 @@
 ﻿import React from "react";
 import { AbsoluteFill, Img, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { COLORS, FONT_DISPLAY, FONT_MONO, FONT_SANS } from "../brand";
-import { IPhoneFrame, KineticHeadline, LeoginLogoLockup, StageBox, ThermalTicket } from "../components/Primitives";
+import { IPhoneFrame, KineticHeadline, LeoginLogoLockup, StageBox, ThermalTicket, useFormat } from "../components/Primitives";
 import { OwnerTodayScreen, RinconMenuScreen, WaiterPhoneScreen } from "../components/RinconScreens";
 
 /**
@@ -957,6 +957,8 @@ export const SceneLoyaltyGrowth: React.FC<{ durationInFrames: number }> = ({ dur
 export const SceneZeroCommission: React.FC<{ durationInFrames: number }> = ({ durationInFrames }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
+  const format = useFormat();
+  const isHoriz = format === "horizontal";
 
   const exit = interpolate(frame, [durationInFrames - 9, durationInFrames], [0, 1], {
     extrapolateLeft: "clamp",
@@ -970,6 +972,186 @@ export const SceneZeroCommission: React.FC<{ durationInFrames: number }> = ({ du
   });
   const winPop = spring({ frame: frame - 28, fps, config: { damping: 12, stiffness: 190 } });
   const plansPop = spring({ frame: frame - 52, fps, config: { damping: 14, stiffness: 180 } });
+
+  const cardsContent = (
+    <div
+      style={
+        isHoriz
+          ? {
+              position: "absolute",
+              top: 150,
+              bottom: 110,
+              left: 770,
+              right: 88,
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "center",
+              gap: 30,
+            }
+          : {
+              position: "absolute",
+              top: 550,
+              left: 72,
+              right: 72,
+              display: "flex",
+              flexDirection: "column",
+              gap: 26,
+            }
+      }
+    >
+      {/* Superficie SÓLIDA oscura (#1B1917, cero transparencia) y tachado solo en −25% */}
+      <div
+        style={{
+          background: "#1B1917",
+          color: COLORS.white,
+          borderRadius: 30,
+          padding: isHoriz ? "32px 40px" : "28px 34px",
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          boxShadow: "0 28px 56px rgba(0, 0, 0, 0.30)",
+          transform: `scale(${cardIn})`,
+        }}
+      >
+        <div>
+          <div style={{ fontFamily: FONT_SANS, fontSize: isHoriz ? 28 : 23, fontWeight: 800, color: "#E7E2DA" }}>
+            Otras apps de pedidos
+          </div>
+          <div style={{ fontFamily: FONT_SANS, fontSize: isHoriz ? 21 : 18, color: "#A8A29A", marginTop: 6 }}>
+            Se quedan con parte de cada plato que vendes
+          </div>
+        </div>
+
+        <div style={{ position: "relative", padding: "4px 10px" }}>
+          <span style={{ fontFamily: FONT_MONO, fontSize: isHoriz ? 58 : 48, fontWeight: 800, color: "#FCA5A5" }}>
+            −25%
+          </span>
+          <svg
+            viewBox="0 0 180 70"
+            style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none" }}
+          >
+            <line
+              x1="8"
+              y1="58"
+              x2="172"
+              y2="12"
+              stroke={COLORS.butter}
+              strokeWidth="9"
+              strokeLinecap="round"
+              strokeDasharray="190"
+              strokeDashoffset={190 * (1 - slashProg)}
+            />
+          </svg>
+        </div>
+      </div>
+
+      {/* Tarjeta ganadora sólida de Leogin aprovechando todo el ancho panorámico */}
+      <div
+        style={{
+          background: COLORS.white,
+          color: COLORS.ink,
+          borderRadius: 36,
+          padding: isHoriz ? "44px 44px" : "38px 36px",
+          boxShadow: "0 40px 80px rgba(0, 0, 0, 0.34)",
+          transform: `scale(${winPop})`,
+        }}
+      >
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <LeoginLogoLockup size={isHoriz ? 64 : 54} />
+          <span
+            style={{
+              background: COLORS.okBg,
+              color: COLORS.okInk,
+              fontFamily: FONT_SANS,
+              fontSize: isHoriz ? 22 : 19,
+              fontWeight: 800,
+              padding: isHoriz ? "10px 22px" : "8px 18px",
+              borderRadius: 999,
+            }}
+          >
+            100 % tuyo
+          </span>
+        </div>
+
+        <div
+          style={{
+            marginTop: isHoriz ? 30 : 26,
+            display: "flex",
+            alignItems: "baseline",
+            gap: 22,
+          }}
+        >
+          <span
+            style={{
+              fontFamily: FONT_DISPLAY,
+              fontSize: isHoriz ? 132 : 112,
+              fontWeight: 800,
+              letterSpacing: "-0.04em",
+              color: COLORS.coral,
+              lineHeight: 0.94,
+            }}
+          >
+            0%
+          </span>
+          <div>
+            <div style={{ fontFamily: FONT_DISPLAY, fontSize: isHoriz ? 42 : 34, fontWeight: 800 }}>de comisión</div>
+            <div style={{ fontFamily: FONT_SANS, fontSize: isHoriz ? 24 : 20, color: COLORS.inkMuted, marginTop: 4 }}>
+              Un plan para cada tipo de negocio:
+            </div>
+          </div>
+        </div>
+
+        {/* 4 planes grandes y súper legibles */}
+        <div
+          style={{
+            marginTop: isHoriz ? 34 : 30,
+            paddingTop: isHoriz ? 28 : 24,
+            borderTop: `2px solid ${COLORS.border}`,
+            display: "grid",
+            gridTemplateColumns: "repeat(4, 1fr)",
+            gap: isHoriz ? 16 : 10,
+            opacity: plansPop,
+            transform: `translateY(${interpolate(plansPop, [0, 1], [18, 0])}px)`,
+          }}
+        >
+          {[
+            { caso: "Solo carta", n: "Básico", p: "Gratis" },
+            { caso: "Por redes", n: "En línea", p: "Q75" },
+            { caso: "Mostrador", n: "Estándar", p: "Q149" },
+            { caso: "Con salón", n: "Premium", p: "Q299" },
+          ].map((pl, idx) => (
+            <div
+              key={pl.n}
+              style={{
+                background: idx === 3 ? "#FCEAE3" : COLORS.creamWarm,
+                borderRadius: 20,
+                padding: isHoriz ? "20px 12px" : "14px 8px",
+                textAlign: "center",
+              }}
+            >
+              <div style={{ fontFamily: FONT_SANS, fontSize: isHoriz ? 16 : 13, fontWeight: 800, color: COLORS.coral }}>
+                {pl.caso}
+              </div>
+              <div style={{ fontFamily: FONT_SANS, fontSize: isHoriz ? 18 : 15, fontWeight: 700, color: COLORS.inkMuted, marginTop: 4 }}>
+                {pl.n}
+              </div>
+              <div
+                style={{
+                  fontFamily: FONT_DISPLAY,
+                  fontSize: isHoriz ? 36 : 26,
+                  fontWeight: 800,
+                  color: idx === 3 ? COLORS.coral : COLORS.ink,
+                  marginTop: 6,
+                }}
+              >
+                {pl.p}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
 
   return (
     <AbsoluteFill style={{ opacity: 1 - exit }}>
@@ -991,171 +1173,7 @@ export const SceneZeroCommission: React.FC<{ durationInFrames: number }> = ({ du
         ]}
       />
 
-      <StageBox>
-      <div
-        style={{
-          position: "absolute",
-          top: 550,
-          left: 72,
-          right: 72,
-          display: "flex",
-          flexDirection: "column",
-          gap: 26,
-        }}
-      >
-        {/* Superficie SÓLIDA oscura (#1B1917, cero transparencia) y tachado solo en −25% */}
-        <div
-          style={{
-            background: "#1B1917",
-            color: COLORS.white,
-            borderRadius: 28,
-            padding: "28px 34px",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            boxShadow: "0 24px 48px rgba(0, 0, 0, 0.28)",
-            transform: `scale(${cardIn})`,
-          }}
-        >
-          <div>
-            <div style={{ fontFamily: FONT_SANS, fontSize: 23, fontWeight: 800, color: "#E7E2DA" }}>
-              Otras apps de pedidos
-            </div>
-            <div style={{ fontFamily: FONT_SANS, fontSize: 18, color: "#A8A29A", marginTop: 4 }}>
-              Se quedan con parte de cada plato que vendes
-            </div>
-          </div>
-
-          <div style={{ position: "relative", padding: "4px 8px" }}>
-            <span style={{ fontFamily: FONT_MONO, fontSize: 48, fontWeight: 800, color: "#FCA5A5" }}>
-              −25%
-            </span>
-            <svg
-              viewBox="0 0 180 70"
-              style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none" }}
-            >
-              <line
-                x1="8"
-                y1="58"
-                x2="172"
-                y2="12"
-                stroke={COLORS.butter}
-                strokeWidth="9"
-                strokeLinecap="round"
-                strokeDasharray="190"
-                strokeDashoffset={190 * (1 - slashProg)}
-              />
-            </svg>
-          </div>
-        </div>
-
-        {/* Tarjeta ganadora sólida de Leogin */}
-        <div
-          style={{
-            background: COLORS.white,
-            color: COLORS.ink,
-            borderRadius: 34,
-            padding: "38px 36px",
-            boxShadow: "0 38px 76px rgba(0, 0, 0, 0.34)",
-            transform: `scale(${winPop})`,
-          }}
-        >
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <LeoginLogoLockup size={54} />
-            <span
-              style={{
-                background: COLORS.okBg,
-                color: COLORS.okInk,
-                fontFamily: FONT_SANS,
-                fontSize: 19,
-                fontWeight: 800,
-                padding: "8px 18px",
-                borderRadius: 999,
-              }}
-            >
-              100 % tuyo
-            </span>
-          </div>
-
-          <div
-            style={{
-              marginTop: 26,
-              display: "flex",
-              alignItems: "baseline",
-              gap: 18,
-            }}
-          >
-            <span
-              style={{
-                fontFamily: FONT_DISPLAY,
-                fontSize: 112,
-                fontWeight: 800,
-                letterSpacing: "-0.04em",
-                color: COLORS.coral,
-                lineHeight: 0.95,
-              }}
-            >
-              0%
-            </span>
-            <div>
-              <div style={{ fontFamily: FONT_DISPLAY, fontSize: 34, fontWeight: 800 }}>de comisión</div>
-              <div style={{ fontFamily: FONT_SANS, fontSize: 20, color: COLORS.inkMuted, marginTop: 4 }}>
-                Un plan para cada tipo de negocio:
-              </div>
-            </div>
-          </div>
-
-          {/* 4 planes explicados por caso de uso real (no solo nombre abstracto) */}
-          <div
-            style={{
-              marginTop: 30,
-              paddingTop: 24,
-              borderTop: `2px solid ${COLORS.border}`,
-              display: "grid",
-              gridTemplateColumns: "repeat(4, 1fr)",
-              gap: 10,
-              opacity: plansPop,
-              transform: `translateY(${interpolate(plansPop, [0, 1], [18, 0])}px)`,
-            }}
-          >
-            {[
-              { caso: "Solo carta", n: "Básico", p: "Gratis" },
-              { caso: "Por redes", n: "En línea", p: "Q75" },
-              { caso: "Mostrador", n: "Estándar", p: "Q149" },
-              { caso: "Con salón", n: "Premium", p: "Q299" },
-            ].map((pl, idx) => (
-              <div
-                key={pl.n}
-                style={{
-                  background: idx === 3 ? "#FCEAE3" : COLORS.creamWarm,
-                  borderRadius: 18,
-                  padding: "14px 8px",
-                  textAlign: "center",
-                }}
-              >
-                <div style={{ fontFamily: FONT_SANS, fontSize: 13, fontWeight: 800, color: COLORS.coral }}>
-                  {pl.caso}
-                </div>
-                <div style={{ fontFamily: FONT_SANS, fontSize: 15, fontWeight: 700, color: COLORS.inkMuted, marginTop: 2 }}>
-                  {pl.n}
-                </div>
-                <div
-                  style={{
-                    fontFamily: FONT_DISPLAY,
-                    fontSize: 26,
-                    fontWeight: 800,
-                    color: idx === 3 ? COLORS.coral : COLORS.ink,
-                    marginTop: 4,
-                  }}
-                >
-                  {pl.p}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-      </StageBox>
+      {isHoriz ? cardsContent : <StageBox>{cardsContent}</StageBox>}
     </AbsoluteFill>
   );
 };
