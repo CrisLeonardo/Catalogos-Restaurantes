@@ -1,0 +1,9 @@
+{
+  "nombre": "Dalia Estilo Spotify (Voz Oficial Leogin)",
+  "engine": "edge-tts",
+  "voice": "es-MX-DaliaNeural",
+  "rate": "+10%",
+  "pitch": "+7Hz",
+  "boundary": "WordBoundary",
+  "notas": "Aprobada por el dueño (2026-12-02) como la voz oficial para todos los videos promocionales y demostrativos de Leogin."
+}
