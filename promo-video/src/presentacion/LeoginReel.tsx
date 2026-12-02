@@ -44,13 +44,10 @@ export const LeoginReel: React.FC<LeoginReelProps> = ({
   const b8 = getBeat("zero_commission");
   const b9 = getBeat("closing_cta");
 
-  const theme: BackdropTheme =
-    frame < b3.startFrame ? "dark" : frame < b9.startFrame ? "coral" : "cream";
+  // Un solo mundo Coral Leogin #C2542F de principio a fin (0 s hasta cierre),
+  // y giro dramático a Crema cálido #F2F1EE en el CTA final (exacto al lenguaje visual de referencia).
+  const theme: BackdropTheme = frame < b9.startFrame ? "coral" : "cream";
 
-  const wipeTurn = interpolate(frame, [b3.startFrame - 2, b3.startFrame + 14], [0, 140], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-  });
   const wipeCta = interpolate(frame, [b9.startFrame - 2, b9.startFrame + 12], [0, 140], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
@@ -65,19 +62,10 @@ export const LeoginReel: React.FC<LeoginReelProps> = ({
           />
         )}
 
-        {frame < b3.startFrame + 15 && <AmbientBackdrop theme="dark" seed={1} />}
-        {frame >= b3.startFrame - 2 && frame < b9.startFrame + 14 && (
-          <AbsoluteFill
-            style={{
-              clipPath:
-                frame < b3.startFrame + 14
-                  ? `circle(${wipeTurn}% at 50% 60%)`
-                  : undefined,
-            }}
-          >
-            <AmbientBackdrop theme="coral" seed={2} />
-          </AbsoluteFill>
-        )}
+        {/* Fondo coral continuo desde el fotograma 0 hasta el cierre */}
+        {frame < b9.startFrame + 14 && <AmbientBackdrop theme="coral" seed={2} />}
+
+        {/* Giro total a crema cálido en el cierre / CTA */}
         {frame >= b9.startFrame - 2 && (
           <AbsoluteFill
             style={{
@@ -91,7 +79,6 @@ export const LeoginReel: React.FC<LeoginReelProps> = ({
           </AbsoluteFill>
         )}
 
-        {/* En cierre 16:9 centramos la etiqueta superior para simetría total */}
         <FormatContext.Provider value={theme === "cream" && format === "horizontal" ? "vertical" : format}>
           <NicheTopTag darkText={theme === "cream"} />
         </FormatContext.Provider>

@@ -3,159 +3,154 @@
   "voice": "es-MX-DaliaNeural",
   "rate": "+10%",
   "pitch": "+7Hz",
-  "totalSec": 49.842,
-  "totalFrames": 1496,
+  "totalSec": 49.04,
+  "totalFrames": 1472,
   "beats": [
     {
       "id": "hook_pdf",
-      "text": "¿Hora pico y todo es un caos? Un PDF en un QR no basta.",
+      "text": "¿Hora pico y tu restaurante vive regado en cuatro lados?",
       "startSec": 0.12,
-      "speechEndSec": 4.618,
-      "endSec": 4.758,
+      "speechEndSec": 2.874,
+      "endSec": 3.014,
       "startFrame": 4,
-      "speechEndFrame": 139,
-      "endFrame": 143,
+      "speechEndFrame": 86,
+      "endFrame": 90,
       "sfx": "chaos_pings",
       "words": [
         {
           "text": "Hora",
           "start": 0.0,
-          "duration": 0.193
+          "duration": 0.182
         },
         {
           "text": "pico",
-          "start": 0.177,
-          "duration": 0.341
+          "start": 0.167,
+          "duration": 0.295
         },
         {
           "text": "y",
-          "start": 0.529,
-          "duration": 0.114
+          "start": 0.474,
+          "duration": 0.057
         },
         {
-          "text": "todo",
-          "start": 0.654,
-          "duration": 0.25
+          "text": "tu",
+          "start": 0.542,
+          "duration": 0.091
         },
         {
-          "text": "es",
-          "start": 0.915,
-          "duration": 0.148
+          "text": "restaurante",
+          "start": 0.645,
+          "duration": 0.636
         },
         {
-          "text": "un",
-          "start": 1.074,
-          "duration": 0.114
+          "text": "vive",
+          "start": 1.292,
+          "duration": 0.216
         },
         {
-          "text": "caos",
-          "start": 1.199,
-          "duration": 0.477
-        },
-        {
-          "text": "Un",
-          "start": 2.467,
-          "duration": 0.148
-        },
-        {
-          "text": "PDF",
-          "start": 2.627,
-          "duration": 0.545
+          "text": "regado",
+          "start": 1.52,
+          "duration": 0.318
         },
         {
           "text": "en",
-          "start": 3.183,
-          "duration": 0.114
+          "start": 1.849,
+          "duration": 0.102
         },
         {
-          "text": "un",
-          "start": 3.308,
-          "duration": 0.148
+          "text": "cuatro",
+          "start": 1.963,
+          "duration": 0.261
         },
         {
-          "text": "QR",
-          "start": 3.467,
-          "duration": 0.386
-        },
-        {
-          "text": "no",
-          "start": 3.865,
-          "duration": 0.17
-        },
-        {
-          "text": "basta",
-          "start": 4.047,
-          "duration": 0.398
+          "text": "lados",
+          "start": 2.236,
+          "duration": 0.477
         }
       ]
     },
     {
       "id": "pain_chaos",
-      "text": "Chats, audios y comandas en papel que se pierden.",
-      "startSec": 4.758,
-      "speechEndSec": 7.377,
-      "endSec": 7.517,
-      "startFrame": 143,
-      "speechEndFrame": 221,
-      "endFrame": 226,
+      "text": "Chats de WhatsApp, audios eternos y comandas en papel que se pierden.",
+      "startSec": 3.014,
+      "speechEndSec": 6.604,
+      "endSec": 6.744,
+      "startFrame": 90,
+      "speechEndFrame": 198,
+      "endFrame": 202,
       "sfx": "chaos_avalanche",
       "words": [
         {
           "text": "Chats",
           "start": 0.0,
-          "duration": 0.364
+          "duration": 0.273
+        },
+        {
+          "text": "de",
+          "start": 0.254,
+          "duration": 0.08
+        },
+        {
+          "text": "WhatsApp",
+          "start": 0.345,
+          "duration": 0.466
         },
         {
           "text": "audios",
-          "start": 0.6,
-          "duration": 0.352
+          "start": 1.163,
+          "duration": 0.341
+        },
+        {
+          "text": "eternos",
+          "start": 1.516,
+          "duration": 0.42
         },
         {
           "text": "y",
-          "start": 0.964,
+          "start": 1.947,
           "duration": 0.057
         },
         {
           "text": "comandas",
-          "start": 1.032,
-          "duration": 0.466
+          "start": 2.016,
+          "duration": 0.455
         },
         {
           "text": "en",
-          "start": 1.509,
+          "start": 2.482,
           "duration": 0.091
         },
         {
           "text": "papel",
-          "start": 1.612,
+          "start": 2.584,
           "duration": 0.307
         },
         {
           "text": "que",
-          "start": 1.93,
-          "duration": 0.08
+          "start": 2.902,
+          "duration": 0.091
         },
         {
           "text": "se",
-          "start": 2.021,
+          "start": 3.004,
           "duration": 0.125
         },
         {
           "text": "pierden",
-          "start": 2.157,
-          "duration": 0.432
+          "start": 3.141,
+          "duration": 0.42
         }
       ]
     },
     {
       "id": "pain_cash",
       "text": "¡Y al cerrar, la caja en cuaderno nunca cuadra!",
-      "startSec": 7.517,
-      "speechEndSec": 10.085,
-      "endSec": 10.325,
-      "startFrame": 226,
-      "speechEndFrame": 303,
-      "endFrame": 310,
+      "startSec": 6.744,
+      "speechEndSec": 9.312,
+      "endSec": 9.512,
+      "startFrame": 202,
+      "speechEndFrame": 279,
+      "endFrame": 285,
       "sfx": "whoosh_turn",
       "words": [
         {
@@ -208,12 +203,12 @@
     {
       "id": "turn_leogin",
       "text": "¡Respira! Con Leogin, todo tu restaurante se conecta en minutos.",
-      "startSec": 10.325,
-      "speechEndSec": 14.802,
-      "endSec": 15.002,
-      "startFrame": 310,
-      "speechEndFrame": 444,
-      "endFrame": 450,
+      "startSec": 9.512,
+      "speechEndSec": 13.989,
+      "endSec": 14.189,
+      "startFrame": 285,
+      "speechEndFrame": 420,
+      "endFrame": 426,
       "sfx": "reveal_chime",
       "words": [
         {
@@ -271,12 +266,12 @@
     {
       "id": "channels_menu",
       "text": "Tu carta QR con tus colores: piden en mesa, mostrador, o por WhatsApp e Instagram a domicilio.",
-      "startSec": 15.002,
-      "speechEndSec": 20.49,
-      "endSec": 20.69,
-      "startFrame": 450,
-      "speechEndFrame": 615,
-      "endFrame": 621,
+      "startSec": 14.189,
+      "speechEndSec": 19.677,
+      "endSec": 19.877,
+      "startFrame": 426,
+      "speechEndFrame": 590,
+      "endFrame": 596,
       "sfx": "fan_pop",
       "words": [
         {
@@ -369,12 +364,12 @@
     {
       "id": "waiter_kitchen",
       "text": "Tu mesero entra con un PIN de cuatro números, toca, ¡y cocina lo ve e imprime al instante!",
-      "startSec": 20.69,
-      "speechEndSec": 25.575,
-      "endSec": 25.795,
-      "startFrame": 621,
-      "speechEndFrame": 767,
-      "endFrame": 774,
+      "startSec": 19.877,
+      "speechEndSec": 24.763,
+      "endSec": 24.983,
+      "startFrame": 596,
+      "speechEndFrame": 743,
+      "endFrame": 749,
       "sfx": "printer_zip",
       "words": [
         {
@@ -472,12 +467,12 @@
     {
       "id": "control_offline",
       "text": "Ese cobro cuadra tu caja, descuenta inventario y ves tu ganancia en vivo... ¡incluso sin internet!",
-      "startSec": 25.795,
-      "speechEndSec": 30.878,
-      "endSec": 31.098,
-      "startFrame": 774,
-      "speechEndFrame": 926,
-      "endFrame": 933,
+      "startSec": 24.983,
+      "speechEndSec": 30.066,
+      "endSec": 30.286,
+      "startFrame": 749,
+      "speechEndFrame": 902,
+      "endFrame": 909,
       "sfx": "pop_stack",
       "words": [
         {
@@ -565,12 +560,12 @@
     {
       "id": "loyalty_growth",
       "text": "Suma puntos de lealtad, cupones y reservas para que vuelvan más seguido, en uno o varios locales.",
-      "startSec": 31.098,
-      "speechEndSec": 36.394,
-      "endSec": 36.614,
-      "startFrame": 933,
-      "speechEndFrame": 1092,
-      "endFrame": 1098,
+      "startSec": 30.286,
+      "speechEndSec": 35.592,
+      "endSec": 35.812,
+      "startFrame": 909,
+      "speechEndFrame": 1068,
+      "endFrame": 1074,
       "sfx": "fan_pop",
       "words": [
         {
@@ -663,12 +658,12 @@
     {
       "id": "zero_commission",
       "text": "Vendas por redes, mostrador o salón: mensualidad fija y cero por ciento de comisión.",
-      "startSec": 36.614,
-      "speechEndSec": 41.381,
-      "endSec": 41.661,
-      "startFrame": 1098,
-      "speechEndFrame": 1241,
-      "endFrame": 1250,
+      "startSec": 35.812,
+      "speechEndSec": 40.58,
+      "endSec": 40.86,
+      "startFrame": 1074,
+      "speechEndFrame": 1217,
+      "endFrame": 1226,
       "sfx": "stamp_punch",
       "words": [
         {
@@ -746,12 +741,12 @@
     {
       "id": "closing_cta",
       "text": "Tu restaurante, bajo control. ¡Pruébalo catorce días gratis en distleogin punto com! Sin tarjeta.",
-      "startSec": 41.661,
-      "speechEndSec": 48.542,
-      "endSec": 49.842,
-      "startFrame": 1250,
-      "speechEndFrame": 1456,
-      "endFrame": 1495,
+      "startSec": 40.86,
+      "speechEndSec": 47.74,
+      "endSec": 49.04,
+      "startFrame": 1226,
+      "speechEndFrame": 1432,
+      "endFrame": 1471,
       "sfx": "cta_check",
       "words": [
         {

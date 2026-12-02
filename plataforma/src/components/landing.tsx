@@ -207,7 +207,7 @@ export default async function LeoginLanding() {
                   cuadrada
                   pelicula
                   alt="Del caos en hora pico a tu restaurante bajo control. Video: qué es Leogin"
-                  etiqueta="Qué es Leogin · 50 s"
+                  etiqueta="Qué es Leogin · 49 s"
                 />
               </div>
             </div>

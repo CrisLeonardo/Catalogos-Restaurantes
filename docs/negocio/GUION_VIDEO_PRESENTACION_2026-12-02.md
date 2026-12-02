@@ -9,8 +9,8 @@
 
 ## Dirección creativa y psicológica
 
-1. **Primera impresión inmediata (`0.0 s`):** el fotograma cero arranca nítido con el titular *«¿Hora pico y todo es un caos?»* y las alertas de urgencia estallando en los primeros `0.8 s`.
-2. **Caos compacto (`0.0 – 10.3 s`):** tres escenas cortas sobre fondo carbón (`#161413`) que transmiten el estrés real de trabajar con un PDF en QR, chats sueltos de WhatsApp/Instagram, comandas en papel perdidas y un cuaderno de caja en quetzales que no cuadra (`−Q65.00`).
+1. **Primera impresión inmediata sobre coral (`0.0 s`):** todo el video mantiene el fondo coral oficial de Leogin (`#C2542F`) desde el fotograma cero hasta el cierre crema (`#F2F1EE`), arrancando con el titular *«¿Tu restaurante vive regado en 4 lados?»* y 4 tarjetas táctiles grandes (*WhatsApp +14 · PDF en QR · Cocina en apuros · 3 llamadas*).
+2. **Caos fluido (`0.0 – 9.5 s`):** tres escenas encadenadas con transiciones rápidas tipo *whip-slide* hacia la comanda física perdida y el cuaderno de caja en quetzales (`−Q65.00`), sin cortes oscuros ni pantallas grises estáticas.
 3. **Un solo hilo conductor (`10.3 – 42.6 s`):** transición circular al coral oficial de Leogin (`#C2542F`). En lugar de listar módulos inconexos, un mismo pedido real de **Rincón 502** (`Mesa 4 · 2× Rincón Clásica · Q104.00`) recorre todo el ecosistema:
    - **Carta QR personalizable:** con fotos reales, 8 diseños y 26 paletas, sin descargar aplicaciones; pedidos desde **mesa**, **mostrador/para llevar** y **WhatsApp/Instagram a domicilio** con rastreo en vivo.
    - **Salón, cocina e impresión:** el mesero entra con **PIN de 4 dígitos** y botones grandes; cocina recibe en su **pantalla KDS** y la comanda `#128` **se imprime sola** por estación.

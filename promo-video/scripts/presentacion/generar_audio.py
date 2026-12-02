@@ -1,4 +1,4 @@
-import asyncio
+﻿import asyncio
 import json
 import math
 import os
@@ -33,13 +33,13 @@ PITCH = VOICE_CFG["pitch"]   # +7Hz
 BEATS = [
     {
         "id": "hook_pdf",
-        "text": "¿Hora pico y todo es un caos? Un PDF en un QR no basta.",
+        "text": "¿Hora pico y tu restaurante vive regado en cuatro lados?",
         "pad_after": 0.14,
         "sfx": "chaos_pings",
     },
     {
         "id": "pain_chaos",
-        "text": "Chats, audios y comandas en papel que se pierden.",
+        "text": "Chats de WhatsApp, audios eternos y comandas en papel que se pierden.",
         "pad_after": 0.14,
         "sfx": "chaos_avalanche",
     },
