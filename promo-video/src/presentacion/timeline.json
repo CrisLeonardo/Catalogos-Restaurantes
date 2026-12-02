@@ -1,0 +1,830 @@
+{
+  "fps": 30,
+  "voice": "es-MX-DaliaNeural",
+  "rate": "+10%",
+  "pitch": "+7Hz",
+  "totalSec": 49.842,
+  "totalFrames": 1496,
+  "beats": [
+    {
+      "id": "hook_pdf",
+      "text": "¿Hora pico y todo es un caos? Un PDF en un QR no basta.",
+      "startSec": 0.12,
+      "speechEndSec": 4.618,
+      "endSec": 4.758,
+      "startFrame": 4,
+      "speechEndFrame": 139,
+      "endFrame": 143,
+      "sfx": "chaos_pings",
+      "words": [
+        {
+          "text": "Hora",
+          "start": 0.0,
+          "duration": 0.193
+        },
+        {
+          "text": "pico",
+          "start": 0.177,
+          "duration": 0.341
+        },
+        {
+          "text": "y",
+          "start": 0.529,
+          "duration": 0.114
+        },
+        {
+          "text": "todo",
+          "start": 0.654,
+          "duration": 0.25
+        },
+        {
+          "text": "es",
+          "start": 0.915,
+          "duration": 0.148
+        },
+        {
+          "text": "un",
+          "start": 1.074,
+          "duration": 0.114
+        },
+        {
+          "text": "caos",
+          "start": 1.199,
+          "duration": 0.477
+        },
+        {
+          "text": "Un",
+          "start": 2.467,
+          "duration": 0.148
+        },
+        {
+          "text": "PDF",
+          "start": 2.627,
+          "duration": 0.545
+        },
+        {
+          "text": "en",
+          "start": 3.183,
+          "duration": 0.114
+        },
+        {
+          "text": "un",
+          "start": 3.308,
+          "duration": 0.148
+        },
+        {
+          "text": "QR",
+          "start": 3.467,
+          "duration": 0.386
+        },
+        {
+          "text": "no",
+          "start": 3.865,
+          "duration": 0.17
+        },
+        {
+          "text": "basta",
+          "start": 4.047,
+          "duration": 0.398
+        }
+      ]
+    },
+    {
+      "id": "pain_chaos",
+      "text": "Chats, audios y comandas en papel que se pierden.",
+      "startSec": 4.758,
+      "speechEndSec": 7.377,
+      "endSec": 7.517,
+      "startFrame": 143,
+      "speechEndFrame": 221,
+      "endFrame": 226,
+      "sfx": "chaos_avalanche",
+      "words": [
+        {
+          "text": "Chats",
+          "start": 0.0,
+          "duration": 0.364
+        },
+        {
+          "text": "audios",
+          "start": 0.6,
+          "duration": 0.352
+        },
+        {
+          "text": "y",
+          "start": 0.964,
+          "duration": 0.057
+        },
+        {
+          "text": "comandas",
+          "start": 1.032,
+          "duration": 0.466
+        },
+        {
+          "text": "en",
+          "start": 1.509,
+          "duration": 0.091
+        },
+        {
+          "text": "papel",
+          "start": 1.612,
+          "duration": 0.307
+        },
+        {
+          "text": "que",
+          "start": 1.93,
+          "duration": 0.08
+        },
+        {
+          "text": "se",
+          "start": 2.021,
+          "duration": 0.125
+        },
+        {
+          "text": "pierden",
+          "start": 2.157,
+          "duration": 0.432
+        }
+      ]
+    },
+    {
+      "id": "pain_cash",
+      "text": "¡Y al cerrar, la caja en cuaderno nunca cuadra!",
+      "startSec": 7.517,
+      "speechEndSec": 10.085,
+      "endSec": 10.325,
+      "startFrame": 226,
+      "speechEndFrame": 303,
+      "endFrame": 310,
+      "sfx": "whoosh_turn",
+      "words": [
+        {
+          "text": "Y",
+          "start": 0.0,
+          "duration": 0.091
+        },
+        {
+          "text": "al",
+          "start": 0.071,
+          "duration": 0.102
+        },
+        {
+          "text": "cerrar",
+          "start": 0.184,
+          "duration": 0.341
+        },
+        {
+          "text": "la",
+          "start": 0.809,
+          "duration": 0.102
+        },
+        {
+          "text": "caja",
+          "start": 0.923,
+          "duration": 0.25
+        },
+        {
+          "text": "en",
+          "start": 1.184,
+          "duration": 0.08
+        },
+        {
+          "text": "cuaderno",
+          "start": 1.275,
+          "duration": 0.443
+        },
+        {
+          "text": "nunca",
+          "start": 1.73,
+          "duration": 0.364
+        },
+        {
+          "text": "cuadra",
+          "start": 2.105,
+          "duration": 0.432
+        }
+      ]
+    },
+    {
+      "id": "turn_leogin",
+      "text": "¡Respira! Con Leogin, todo tu restaurante se conecta en minutos.",
+      "startSec": 10.325,
+      "speechEndSec": 14.802,
+      "endSec": 15.002,
+      "startFrame": 310,
+      "speechEndFrame": 444,
+      "endFrame": 450,
+      "sfx": "reveal_chime",
+      "words": [
+        {
+          "text": "Respira",
+          "start": 0.0,
+          "duration": 0.636
+        },
+        {
+          "text": "Con",
+          "start": 1.39,
+          "duration": 0.159
+        },
+        {
+          "text": "Leogin",
+          "start": 1.561,
+          "duration": 0.409
+        },
+        {
+          "text": "todo",
+          "start": 2.265,
+          "duration": 0.227
+        },
+        {
+          "text": "tu",
+          "start": 2.504,
+          "duration": 0.102
+        },
+        {
+          "text": "restaurante",
+          "start": 2.618,
+          "duration": 0.602
+        },
+        {
+          "text": "se",
+          "start": 3.231,
+          "duration": 0.114
+        },
+        {
+          "text": "conecta",
+          "start": 3.356,
+          "duration": 0.398
+        },
+        {
+          "text": "en",
+          "start": 3.765,
+          "duration": 0.057
+        },
+        {
+          "text": "minutos",
+          "start": 3.834,
+          "duration": 0.58
+        }
+      ]
+    },
+    {
+      "id": "channels_menu",
+      "text": "Tu carta QR con tus colores: piden en mesa, mostrador, o por WhatsApp e Instagram a domicilio.",
+      "startSec": 15.002,
+      "speechEndSec": 20.49,
+      "endSec": 20.69,
+      "startFrame": 450,
+      "speechEndFrame": 615,
+      "endFrame": 621,
+      "sfx": "fan_pop",
+      "words": [
+        {
+          "text": "Tu",
+          "start": 0.0,
+          "duration": 0.114
+        },
+        {
+          "text": "carta",
+          "start": 0.09,
+          "duration": 0.295
+        },
+        {
+          "text": "QR",
+          "start": 0.397,
+          "duration": 0.409
+        },
+        {
+          "text": "con",
+          "start": 0.817,
+          "duration": 0.148
+        },
+        {
+          "text": "tus",
+          "start": 0.977,
+          "duration": 0.125
+        },
+        {
+          "text": "colores",
+          "start": 1.113,
+          "duration": 0.511
+        },
+        {
+          "text": "piden",
+          "start": 1.897,
+          "duration": 0.25
+        },
+        {
+          "text": "en",
+          "start": 2.158,
+          "duration": 0.102
+        },
+        {
+          "text": "mesa",
+          "start": 2.272,
+          "duration": 0.273
+        },
+        {
+          "text": "mostrador",
+          "start": 2.806,
+          "duration": 0.466
+        },
+        {
+          "text": "o",
+          "start": 3.511,
+          "duration": 0.045
+        },
+        {
+          "text": "por",
+          "start": 3.567,
+          "duration": 0.17
+        },
+        {
+          "text": "WhatsApp",
+          "start": 3.749,
+          "duration": 0.375
+        },
+        {
+          "text": "e",
+          "start": 4.136,
+          "duration": 0.102
+        },
+        {
+          "text": "Instagram",
+          "start": 4.249,
+          "duration": 0.5
+        },
+        {
+          "text": "a",
+          "start": 4.761,
+          "duration": 0.034
+        },
+        {
+          "text": "domicilio",
+          "start": 4.806,
+          "duration": 0.625
+        }
+      ]
+    },
+    {
+      "id": "waiter_kitchen",
+      "text": "Tu mesero entra con un PIN de cuatro números, toca, ¡y cocina lo ve e imprime al instante!",
+      "startSec": 20.69,
+      "speechEndSec": 25.575,
+      "endSec": 25.795,
+      "startFrame": 621,
+      "speechEndFrame": 767,
+      "endFrame": 774,
+      "sfx": "printer_zip",
+      "words": [
+        {
+          "text": "Tu",
+          "start": 0.0,
+          "duration": 0.102
+        },
+        {
+          "text": "mesero",
+          "start": 0.069,
+          "duration": 0.33
+        },
+        {
+          "text": "entra",
+          "start": 0.41,
+          "duration": 0.227
+        },
+        {
+          "text": "con",
+          "start": 0.649,
+          "duration": 0.148
+        },
+        {
+          "text": "un",
+          "start": 0.808,
+          "duration": 0.114
+        },
+        {
+          "text": "PIN",
+          "start": 0.933,
+          "duration": 0.182
+        },
+        {
+          "text": "de",
+          "start": 1.126,
+          "duration": 0.068
+        },
+        {
+          "text": "cuatro",
+          "start": 1.206,
+          "duration": 0.295
+        },
+        {
+          "text": "números",
+          "start": 1.512,
+          "duration": 0.5
+        },
+        {
+          "text": "toca",
+          "start": 2.24,
+          "duration": 0.318
+        },
+        {
+          "text": "y",
+          "start": 2.762,
+          "duration": 0.08
+        },
+        {
+          "text": "cocina",
+          "start": 2.853,
+          "duration": 0.432
+        },
+        {
+          "text": "lo",
+          "start": 3.297,
+          "duration": 0.125
+        },
+        {
+          "text": "ve",
+          "start": 3.433,
+          "duration": 0.216
+        },
+        {
+          "text": "e",
+          "start": 3.66,
+          "duration": 0.102
+        },
+        {
+          "text": "imprime",
+          "start": 3.774,
+          "duration": 0.386
+        },
+        {
+          "text": "al",
+          "start": 4.172,
+          "duration": 0.102
+        },
+        {
+          "text": "instante",
+          "start": 4.285,
+          "duration": 0.568
+        }
+      ]
+    },
+    {
+      "id": "control_offline",
+      "text": "Ese cobro cuadra tu caja, descuenta inventario y ves tu ganancia en vivo... ¡incluso sin internet!",
+      "startSec": 25.795,
+      "speechEndSec": 30.878,
+      "endSec": 31.098,
+      "startFrame": 774,
+      "speechEndFrame": 926,
+      "endFrame": 933,
+      "sfx": "pop_stack",
+      "words": [
+        {
+          "text": "Ese",
+          "start": 0.0,
+          "duration": 0.216
+        },
+        {
+          "text": "cobro",
+          "start": 0.188,
+          "duration": 0.261
+        },
+        {
+          "text": "cuadra",
+          "start": 0.461,
+          "duration": 0.284
+        },
+        {
+          "text": "tu",
+          "start": 0.756,
+          "duration": 0.102
+        },
+        {
+          "text": "caja",
+          "start": 0.87,
+          "duration": 0.307
+        },
+        {
+          "text": "descuenta",
+          "start": 1.483,
+          "duration": 0.352
+        },
+        {
+          "text": "inventario",
+          "start": 1.847,
+          "duration": 0.557
+        },
+        {
+          "text": "y",
+          "start": 2.415,
+          "duration": 0.102
+        },
+        {
+          "text": "ves",
+          "start": 2.529,
+          "duration": 0.205
+        },
+        {
+          "text": "tu",
+          "start": 2.745,
+          "duration": 0.08
+        },
+        {
+          "text": "ganancia",
+          "start": 2.836,
+          "duration": 0.409
+        },
+        {
+          "text": "en",
+          "start": 3.256,
+          "duration": 0.068
+        },
+        {
+          "text": "vivo",
+          "start": 3.336,
+          "duration": 0.295
+        },
+        {
+          "text": "incluso",
+          "start": 3.824,
+          "duration": 0.466
+        },
+        {
+          "text": "sin",
+          "start": 4.302,
+          "duration": 0.182
+        },
+        {
+          "text": "internet",
+          "start": 4.495,
+          "duration": 0.5
+        }
+      ]
+    },
+    {
+      "id": "loyalty_growth",
+      "text": "Suma puntos de lealtad, cupones y reservas para que vuelvan más seguido, en uno o varios locales.",
+      "startSec": 31.098,
+      "speechEndSec": 36.394,
+      "endSec": 36.614,
+      "startFrame": 933,
+      "speechEndFrame": 1092,
+      "endFrame": 1098,
+      "sfx": "fan_pop",
+      "words": [
+        {
+          "text": "Suma",
+          "start": 0.0,
+          "duration": 0.295
+        },
+        {
+          "text": "puntos",
+          "start": 0.278,
+          "duration": 0.295
+        },
+        {
+          "text": "de",
+          "start": 0.585,
+          "duration": 0.068
+        },
+        {
+          "text": "lealtad",
+          "start": 0.665,
+          "duration": 0.466
+        },
+        {
+          "text": "cupones",
+          "start": 1.415,
+          "duration": 0.477
+        },
+        {
+          "text": "y",
+          "start": 1.903,
+          "duration": 0.057
+        },
+        {
+          "text": "reservas",
+          "start": 1.972,
+          "duration": 0.455
+        },
+        {
+          "text": "para",
+          "start": 2.437,
+          "duration": 0.136
+        },
+        {
+          "text": "que",
+          "start": 2.585,
+          "duration": 0.102
+        },
+        {
+          "text": "vuelvan",
+          "start": 2.699,
+          "duration": 0.33
+        },
+        {
+          "text": "más",
+          "start": 3.04,
+          "duration": 0.159
+        },
+        {
+          "text": "seguido",
+          "start": 3.21,
+          "duration": 0.364
+        },
+        {
+          "text": "en",
+          "start": 3.767,
+          "duration": 0.159
+        },
+        {
+          "text": "uno",
+          "start": 3.937,
+          "duration": 0.261
+        },
+        {
+          "text": "o",
+          "start": 4.21,
+          "duration": 0.102
+        },
+        {
+          "text": "varios",
+          "start": 4.324,
+          "duration": 0.33
+        },
+        {
+          "text": "locales",
+          "start": 4.665,
+          "duration": 0.591
+        }
+      ]
+    },
+    {
+      "id": "zero_commission",
+      "text": "Vendas por redes, mostrador o salón: mensualidad fija y cero por ciento de comisión.",
+      "startSec": 36.614,
+      "speechEndSec": 41.381,
+      "endSec": 41.661,
+      "startFrame": 1098,
+      "speechEndFrame": 1241,
+      "endFrame": 1250,
+      "sfx": "stamp_punch",
+      "words": [
+        {
+          "text": "Vendas",
+          "start": 0.0,
+          "duration": 0.341
+        },
+        {
+          "text": "por",
+          "start": 0.344,
+          "duration": 0.125
+        },
+        {
+          "text": "redes",
+          "start": 0.48,
+          "duration": 0.42
+        },
+        {
+          "text": "mostrador",
+          "start": 1.105,
+          "duration": 0.477
+        },
+        {
+          "text": "o",
+          "start": 1.594,
+          "duration": 0.034
+        },
+        {
+          "text": "salón",
+          "start": 1.639,
+          "duration": 0.364
+        },
+        {
+          "text": "mensualidad",
+          "start": 2.276,
+          "duration": 0.58
+        },
+        {
+          "text": "fija",
+          "start": 2.867,
+          "duration": 0.364
+        },
+        {
+          "text": "y",
+          "start": 3.242,
+          "duration": 0.08
+        },
+        {
+          "text": "cero",
+          "start": 3.333,
+          "duration": 0.261
+        },
+        {
+          "text": "por",
+          "start": 3.605,
+          "duration": 0.17
+        },
+        {
+          "text": "ciento",
+          "start": 3.787,
+          "duration": 0.307
+        },
+        {
+          "text": "de",
+          "start": 4.105,
+          "duration": 0.102
+        },
+        {
+          "text": "comisión",
+          "start": 4.219,
+          "duration": 0.511
+        }
+      ]
+    },
+    {
+      "id": "closing_cta",
+      "text": "Tu restaurante, bajo control. ¡Pruébalo catorce días gratis en distleogin punto com! Sin tarjeta.",
+      "startSec": 41.661,
+      "speechEndSec": 48.542,
+      "endSec": 49.842,
+      "startFrame": 1250,
+      "speechEndFrame": 1456,
+      "endFrame": 1495,
+      "sfx": "cta_check",
+      "words": [
+        {
+          "text": "Tu",
+          "start": 0.0,
+          "duration": 0.091
+        },
+        {
+          "text": "restaurante",
+          "start": 0.069,
+          "duration": 0.682
+        },
+        {
+          "text": "bajo",
+          "start": 1.0,
+          "duration": 0.227
+        },
+        {
+          "text": "control",
+          "start": 1.239,
+          "duration": 0.443
+        },
+        {
+          "text": "Pruébalo",
+          "start": 2.473,
+          "duration": 0.341
+        },
+        {
+          "text": "catorce",
+          "start": 2.825,
+          "duration": 0.409
+        },
+        {
+          "text": "días",
+          "start": 3.246,
+          "duration": 0.273
+        },
+        {
+          "text": "gratis",
+          "start": 3.53,
+          "duration": 0.409
+        },
+        {
+          "text": "en",
+          "start": 3.95,
+          "duration": 0.102
+        },
+        {
+          "text": "distleogin",
+          "start": 4.064,
+          "duration": 0.58
+        },
+        {
+          "text": "punto",
+          "start": 4.655,
+          "duration": 0.273
+        },
+        {
+          "text": "com",
+          "start": 4.939,
+          "duration": 0.25
+        },
+        {
+          "text": "Sin",
+          "start": 5.985,
+          "duration": 0.239
+        },
+        {
+          "text": "tarjeta",
+          "start": 6.235,
+          "duration": 0.614
+        }
+      ]
+    }
+  ]
+}
