@@ -4,6 +4,13 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
+## Pendiente de publicación · Encargos desde la carta
+
+**Migración 211** (`supabase/migrations/211_encargos_desde_carta.sql`, antes de desplegar). [Maqueta aprobada](docs/diseno/MAQUETA_ENCARGOS_2026-12-02.html).
+
+- El cliente puede elegir un trabajo anterior o pedir algo a medida. La carta guarda la fecha, la cantidad y los detalles, y prepara el mensaje para WhatsApp con la referencia de la solicitud.
+- En **Pedidos › Encargos**, el negocio puede publicar trabajos, abrir las solicitudes, escribir al cliente y marcar el encargo como confirmado. La carta muestra Encargos cuando el negocio lo activa y tiene WhatsApp configurado.
+
 ## v0.46.0 · 2026-11-30 · Pedidos guardados en el mostrador y pedidos programados
 **Migración 209** (`supabase/migrations/209_pedidos_programados.sql`, solo agrega columnas e índice: se aplica antes o después del despliegue; sin ella la función queda oculta). Maqueta aprobada: [MAQUETA_PEDIDOS_GUARDADOS_Y_PROGRAMADOS_2026-11-30](docs/diseno/MAQUETA_PEDIDOS_GUARDADOS_Y_PROGRAMADOS_2026-11-30.html).
 - **Mostrador.** Cada «Para llevar» es un pedido aparte con nombre. «Guardar y atender a otro» deja el de la persona que duda en «Sin enviar», sobrevive a una recarga y se retoma con un toque. «¿Cuándo pasa?» (Ahora, En 30 min, En 1 hora, Otra hora) programa el pedido: el botón dice «Programar para las 15:00».

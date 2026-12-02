@@ -352,6 +352,7 @@ export default function AdminShell({
     '/admin/mesero/practica': 'Turno de práctica',
     '/admin/mesero': 'Tomar pedidos',
     '/admin/mesas': 'Mesas · Comer en local',
+    '/admin/pedidos/encargos': 'Encargos',
     '/admin/pedidos': 'Pedidos en vivo',
     // Sin pestañas encima (un puesto con su barra propia) el título dice la
     // pantalla: caían en el «Panel» de reserva.
@@ -428,7 +429,8 @@ export default function AdminShell({
   // Secciones con portada (Ajustes): sus pantallas hijas no llevan fila de
   // pestañas —serían nueve— sino un "volver" explícito, como cualquier vista
   // de detalle de una lista de ajustes.
-  const backToIndex = !!activeGroup?.index && pathname !== activeGroup.href;
+  const enEncargos = pathname === '/admin/pedidos/encargos';
+  const backToIndex = enEncargos || (!!activeGroup?.index && pathname !== activeGroup.href);
   /* La barra de sección solo existe si tiene algo que enseñar. En "Hoy" (que
      no tiene pestañas por diseño) y en la portada de Ajustes se pintaba igual:
      17 px de barra vacía con su línea debajo, que en un teléfono es una banda
@@ -456,7 +458,7 @@ export default function AdminShell({
     ? activeGroup.label
     : Object.entries(TITLES).find(([p]) => pathname.startsWith(p))?.[1] ?? 'Panel';
 
-  const isLive    = pathname.startsWith('/admin/pedidos');
+  const isLive    = pathname.startsWith('/admin/pedidos') && !enEncargos;
   const isKitchen = pathname.startsWith('/admin/cocina');
   const isWaiter  = pathname.startsWith('/admin/mesero');
   /* Las dos pantallas que dibujan el salón entero. Ahí la llamada de una

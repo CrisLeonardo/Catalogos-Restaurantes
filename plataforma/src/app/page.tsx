@@ -4,6 +4,7 @@ import { notFound, redirect } from 'next/navigation';
 import LeoginLanding from '@/components/landing';
 import { BranchSelector, MenuShell, DemoOperativa, CartaNoCargo } from '@/components/islas-de-la-raiz';
 import { getRestaurantBySlugCached } from '@/lib/db/restaurants';
+import { whatsappEncargos } from '@/lib/encargos';
 import { getGroupBranches } from '@/lib/db/org-public';
 import { getEstadosVigentesCached } from '@/lib/db/estados';
 import { getMenuDataCached, getMasPedidosSemanaCached, withStockLeft, LecturaMenuFallida, type MenuData } from '@/lib/db/menu';
@@ -167,10 +168,8 @@ export default async function Home({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const [slug, params] = await Promise.all([
-    headers().then((h) => h.get('x-tenant-slug')),
-    searchParams,
-  ]);
+  const [h, params] = await Promise.all([headers(), searchParams]);
+  const slug = h.get('x-tenant-slug');
   const rawMesa = typeof params.mesa === 'string' ? params.mesa : undefined;
   const initialMesa = rawMesa ? (parseInt(rawMesa, 10) || undefined) : undefined;
   const initialPlato = platoDe(params);
@@ -344,6 +343,10 @@ export default async function Home({
     productos = withStockTotal(productos, await getVendidosDesdeCached(data.restaurant.id, new Date(edicion.abre).toISOString()));
   }
   const archivo = lanzamiento ? await getArchivoVitrinaCached(data.restaurant.id) : [];
+  const idEstable = h.get('x-tenant-stable-id');
+  const encargosHref = !initialMesa && data.restaurant.status === 'active' && data.restaurant.encargos_activos && whatsappEncargos(data.restaurant)
+    ? `${idEstable ? `/m/${idEstable}` : ''}/encargos`
+    : undefined;
 
   return (
     <>
@@ -373,6 +376,7 @@ export default async function Home({
       restaurantLng={data.restaurant.location_lng}
       deliveryRadiusKm={data.restaurant.delivery_radius_km}
       aceptaProgramados={data.restaurant.acepta_programados === true}
+      encargosHref={encargosHref}
       googleReviewUrl={data.restaurant.google_review_url ?? null}
       menuLanguages={data.restaurant.menu_languages ?? []}
       archivo={archivo}

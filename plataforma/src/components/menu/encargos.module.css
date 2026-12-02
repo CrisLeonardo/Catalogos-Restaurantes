@@ -1,0 +1,254 @@
+.entry {
+  display: flex;
+  justify-content: flex-end;
+  padding-block: 8px;
+}
+
+.canvas {
+  padding-block: 12px 32px;
+}
+
+.head,
+.sectionHead,
+.dialogHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.head {
+  padding-block: 8px 16px;
+  border-bottom: 1px solid var(--u-hair);
+  font-size: 22px;
+  font-weight: 750;
+}
+
+.head span,
+.work strong,
+.work small {
+  overflow-wrap: anywhere;
+}
+
+.section {
+  padding-block: 12px;
+}
+
+.sectionHead h1,
+.dialogHead h2 {
+  font-size: 22px;
+  line-height: 1.25;
+  font-weight: 750;
+  margin: 0;
+}
+
+.sectionHead {
+  margin-bottom: 12px;
+}
+
+.control,
+.work,
+.whatsapp {
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 1px solid var(--u-hair);
+  border-radius: var(--m-r-md);
+  background: var(--panel-fill, var(--brand-bg));
+  color: var(--u-text);
+  font-size: 14px;
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.control,
+.whatsapp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.control:disabled {
+  opacity: .65;
+  cursor: default;
+}
+
+.control:focus-visible,
+.work:focus-visible,
+.whatsapp:focus-visible,
+.form :is(input, textarea, button):focus-visible {
+  outline: 2px solid var(--brand-accent-ink);
+  outline-offset: 2px;
+}
+
+.gallery {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.work {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px;
+  text-align: left;
+}
+
+.work img {
+  width: 88px;
+  height: 84px;
+  object-fit: cover;
+  border-radius: var(--m-r-sm);
+}
+
+.work strong,
+.work small {
+  display: block;
+}
+
+.work strong {
+  font-size: 16px;
+}
+
+.work small,
+.quiet,
+.summary dt {
+  color: var(--u-text-2);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.action {
+  padding-inline: 4px;
+}
+
+.dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  overflow: auto;
+  width: min(460px, 100% - 24px);
+  max-height: calc(100dvh - 24px);
+  border: 1px solid var(--u-hair);
+  border-radius: var(--m-r-lg);
+  background: var(--panel-fill, var(--brand-bg));
+  color: var(--u-text);
+  padding: 16px;
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / .6);
+}
+
+.dialogHead {
+  margin-bottom: 12px;
+}
+
+.dialogHead button {
+  min-width: 48px;
+}
+
+.form {
+  display: grid;
+  gap: 12px;
+  line-height: 1.45;
+}
+
+.form p, .summary, .summary dd {
+  margin: 0;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+}
+
+.form label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.form :is(input, textarea) {
+  width: 100%;
+  min-height: 48px;
+  min-width: 0;
+  border: 1px solid var(--u-hair);
+  border-radius: var(--m-r-sm);
+  background: var(--brand-bg);
+  color: var(--u-text);
+  padding: 8px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 400;
+}
+
+.form textarea {
+  resize: vertical;
+}
+
+.error {
+  font-size: 14px;
+  color: var(--c-danger);
+}
+
+.status {
+  width: fit-content;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: var(--c-warn-bg);
+  color: var(--c-warn);
+  font-size: 13px;
+}
+
+.summary {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--u-hair);
+  border-radius: var(--m-r-sm);
+}
+
+.summary div {
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr);
+  gap: 8px;
+  font-size: 14px;
+}
+
+.summary dd {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.whatsapp {
+  border: 0;
+  background: #25d366;
+  color: #082711;
+}
+
+@media (max-width: 360px) {
+  .sectionHead h1 {
+    font-size: 18px;
+  }
+
+  .work {
+    grid-template-columns: 68px minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+
+  .work img {
+    width: 68px;
+    height: 68px;
+  }
+}

@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { syncRealtimeAuth } from '@/lib/supabase/realtime-auth';
@@ -13,6 +14,7 @@ import { createDoc, drawPdfHeader, brandedAutoTable, finalizePdf } from '@/lib/d
 import { formatDocMoney, longDate } from '@/lib/documents/format';
 import type { TicketFormat } from '@/lib/escpos';
 import { Card } from '@/components/ui/card';
+import { buttonVariants } from '@/components/ui/button';
 import { useToastManager } from '@/components/ui/toast';
 import type { OrderWithItems, OrderStats } from '@/lib/db/orders';
 import type { TimesData } from '@/components/admin/times-widget';
@@ -38,6 +40,7 @@ interface Props {
   stats:          OrderStats;
   /** null cuando hoy no hubo pedidos cerrados suficientes para medir. */
   times?:         TimesData | null;
+  encargosHref:   string;
   /** Con qué comparar el día. null si no hay días iguales anteriores. */
   currency:       PanelCurrency;
   timezone:       string;
@@ -97,7 +100,7 @@ const TYPE_FILTERS: { id: 'ALL' | ServiceType; label: string; icon: string }[] =
 ];
 
 function OrdersPanelInner({
-  activeOrders: activosNuevos, closedToday: cerradosNuevos, restaurantId, restaurantName, stats, times, currency, timezone,
+  activeOrders: activosNuevos, closedToday: cerradosNuevos, restaurantId, restaurantName, stats, times, currency, timezone, encargosHref,
   kitchenYellowMin = 10, kitchenRedMin = 20,
   agentKitchen = false, agentReceipt = false,
   fallosDeImpresion: fallosNuevos,
@@ -549,6 +552,7 @@ function OrdersPanelInner({
                 </button>
               ))}
             </div>
+            <Link href={encargosHref} prefetch={false} className={buttonVariants({ variant: 'secondary', size: 'touch' })}>Encargos</Link>
             {/* Exportar: nadie exporta en mitad del servicio. En escritorio
                 queda como icono al final de la fila; en el teléfono baja al
                 pie de la lista. */}

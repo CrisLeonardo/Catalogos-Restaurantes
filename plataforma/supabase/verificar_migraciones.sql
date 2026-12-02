@@ -402,7 +402,13 @@ huellas(n, que, ok, cuando) as (values
              where key = 'support_whatsapp' and regexp_replace(value, '[^0-9]', '', 'g') = '50244922337')
      and exists (select 1 from public.platform_settings
                  where key = 'support_email' and lower(trim(value)) = 'leogin.gt@gmail.com'),
-     'antes o después del despliegue; comprueba los valores vigentes de soporte')
+     'antes o después del despliegue; comprueba los valores vigentes de soporte'),
+  ('211', 'encargos desde la carta y solicitudes con WhatsApp',
+     exists (select 1 from information_schema.columns where table_schema = 'public'
+             and table_name = 'restaurants' and column_name = 'encargos_activos')
+     and to_regclass('public.encargo_trabajos') is not null
+     and to_regclass('public.encargo_solicitudes') is not null,
+     'antes de desplegar la carta y el panel de encargos')
 )
 select n as migracion,
        case when ok is null then '—' when ok then 'sí' else 'NO' end as aplicada,
