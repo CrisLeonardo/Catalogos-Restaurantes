@@ -1,0 +1,521 @@
+<!doctype html>
+<html lang="es-GT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Encargos desde la carta · Maqueta Leogin</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --adm-bg: #f2f1ee;
+      --adm-card: #fff;
+      --adm-border: #d8d2ca;
+      --u-text: #17161a;
+      --u-text-2: #5e5752;
+      --adm-accent-fill: #a23f22;
+      --brand-bg: #f9f3ec;
+      --brand-surface: #fffaf5;
+      --brand-accent: #823d38;
+      --brand-on-accent: #fff;
+      --c-warn-bg: #f8e6c6;
+      --c-warn: #6a410f;
+      --wa-fill: #25d366;
+      --wa-ink: #082711;
+      --m-tap: 48px;
+      --radius: 18px;
+      font: 16px/1.45 system-ui, sans-serif;
+    }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --adm-bg: #0c0b0a;
+      --adm-card: #1a1917;
+      --adm-border: #4a413b;
+      --u-text: #f5f3ef;
+      --u-text-2: #c2b7ae;
+      --adm-accent-fill: #a23f22;
+      --brand-bg: #1d1616;
+      --brand-surface: #292020;
+      --brand-accent: #f0ada5;
+      --brand-on-accent: #2e1717;
+      --c-warn-bg: #493213;
+      --c-warn: #ffdda6;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; background: var(--adm-bg); color: var(--u-text); }
+    h1, h2, h3, p, ul, dl, dt, dd { margin: 0; }
+    button, input, textarea { font: inherit; color: inherit; }
+    button, a { -webkit-tap-highlight-color: transparent; }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+    button {
+      min-height: var(--m-tap);
+      padding: 8px 12px;
+      cursor: pointer;
+      border: 1px solid var(--adm-border);
+      border-radius: 12px;
+      background: var(--adm-card);
+      font-weight: 650;
+    }
+    nav button[aria-pressed="true"] { background: var(--u-text); color: var(--adm-card); }
+    .shell { width: min(100%, 1080px); margin: auto; padding: 24px 20px; }
+    .toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 16px; }
+    .toolbar h1 { font-size: 24px; line-height: 1.2; }
+    .toolbar nav { display: flex; flex-wrap: wrap; gap: 8px; }
+    .toolbar button { font-size: 14px; }
+    .comparison { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+    .stage { min-width: 0; }
+    .stage-label { color: var(--u-text-2); font-size: 13px; font-weight: 650; margin: 0 0 6px 4px; }
+    .frame { border: 1px solid var(--adm-border); border-radius: var(--radius); overflow: hidden; background: var(--brand-bg); }
+    .shop { background: var(--brand-surface); }
+    .shop-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 16px; border-bottom: 1px solid var(--adm-border); }
+    .shop-name { font: 700 22px/1.2 Georgia, serif; letter-spacing: -.025em; }
+    .shop-head button { background: var(--brand-surface); color: var(--u-text); }
+    .shop-head button[aria-expanded="false"] { border-color: var(--brand-accent); color: var(--brand-accent); }
+    .content { display: grid; gap: 12px; padding: 12px 16px 20px; }
+    .content h2, .panel h2, dialog h2 { font-size: 22px; line-height: 1.2; letter-spacing: -.02em; }
+    .section-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .section-head button { flex-shrink: 0; font-size: 14px; background: var(--brand-surface); color: var(--brand-accent); }
+    .gallery, .menu-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+    .gallery button, .menu-row {
+      width: 100%;
+      min-width: 0;
+      display: grid;
+      grid-template-columns: 88px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 12px;
+      text-align: left;
+      padding: 8px;
+      background: var(--brand-surface);
+      border: 1px solid var(--adm-border);
+      border-radius: 14px;
+    }
+    .gallery img, .menu-row img { width: 88px; height: 84px; object-fit: cover; border-radius: 8px; }
+    .row-name { display: block; font-weight: 700; overflow-wrap: anywhere; }
+    .row-sub { display: block; color: var(--u-text-2); font-size: 13px; font-weight: 400; }
+    .row-end { margin-right: 4px; color: var(--brand-accent); font-size: 14px; font-weight: 700; white-space: nowrap; }
+    .money { font-variant-numeric: tabular-nums; }
+    .nav-demo { padding: 8px 16px; border-top: 1px solid var(--adm-border); display: flex; justify-content: space-around; gap: 8px; }
+    .nav-demo span { min-height: 44px; display: grid; align-items: center; font-size: 13px; color: var(--u-text-2); }
+    .nav-demo span:first-child { font-weight: 700; color: var(--brand-accent); }
+    .panel { background: var(--adm-card); min-height: 300px; }
+    .panel .shop-head { background: var(--adm-card); }
+    .panel .shop-head strong { font-size: 18px; }
+    .panel-tabs { display: flex; gap: 8px; padding: 12px 16px 0; }
+    .panel-tabs button { flex: 1; font-size: 14px; }
+    .panel-list { display: grid; gap: 0; list-style: none; padding: 0; }
+    .panel-list li + li { border-top: 1px solid var(--adm-border); }
+    .panel-row { width: 100%; border: 0; border-radius: 0; display: flex; justify-content: space-between; align-items: center; text-align: left; gap: 8px; padding: 12px 0; }
+    .panel-row span { min-width: 0; }
+    .status { display: inline-block; width: fit-content; font-size: 12px; border-radius: 999px; padding: 4px 8px; background: var(--c-warn-bg); color: var(--c-warn); white-space: nowrap; }
+    .status[data-confirmed="true"] { background: var(--adm-bg); color: var(--u-text); }
+    .footnote { max-width: 720px; color: var(--u-text-2); font-size: 14px; margin-top: 12px; }
+    .footnote p + p { margin-top: 6px; }
+    dialog {
+      width: min(100% - 24px, 460px);
+      max-height: calc(100% - 24px);
+      padding: 16px;
+      border: 1px solid var(--adm-border);
+      border-radius: var(--radius);
+      background: var(--brand-surface);
+      color: var(--u-text);
+    }
+    dialog::backdrop { background: #17161a9c; }
+    dialog[data-admin] { background: var(--adm-card); }
+    .dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+    .dialog-head button { min-width: var(--m-tap); font-size: 22px; line-height: 1; }
+    .dialog-body, form, .confirmation { display: grid; gap: 12px; }
+    .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    label { display: grid; gap: 4px; font-size: 14px; font-weight: 650; min-width: 0; }
+    label small { font-weight: 400; }
+    input, textarea {
+      width: 100%;
+      min-width: 0;
+      min-height: var(--m-tap);
+      border: 1px solid var(--adm-border);
+      border-radius: 10px;
+      padding: 8px;
+      background: var(--brand-bg);
+      font-size: 16px;
+    }
+    textarea { resize: vertical; max-height: 180px; }
+    .primary { background: var(--brand-accent); color: var(--brand-on-accent); border-color: transparent; min-height: 52px; }
+    [data-admin] .primary { background: var(--adm-accent-fill); color: #fff; }
+    .whatsapp { background: var(--wa-fill); color: var(--wa-ink); border-color: transparent; }
+    .quiet { font-size: 14px; color: var(--u-text-2); }
+    .summary { padding: 12px; display: grid; gap: 6px; border: 1px solid var(--adm-border); border-radius: 12px; background: var(--brand-bg); }
+    .summary div { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 8px; font-size: 14px; }
+    .summary dt { color: var(--u-text-2); }
+    .summary dd, .chat { overflow-wrap: anywhere; white-space: pre-wrap; }
+    .chat { padding: 12px; border-radius: 12px; background: var(--brand-bg); border: 1px solid var(--adm-border); }
+    @media (max-width: 720px) {
+      .shell { padding: 12px; }
+      .toolbar h1 { font-size: 20px; }
+      .toolbar { margin-bottom: 10px; }
+      .toolbar nav { gap: 4px; }
+      .toolbar button { padding: 6px 7px; font-size: 13px; }
+      .comparison { display: block; }
+      body:not([data-view="antes"]) #before,
+      body[data-view="antes"] #after { display: none; }
+    }
+    @media (max-width: 360px) {
+      .section-head h2 { font-size: 18px; }
+      .gallery button, .menu-row { grid-template-columns: 70px minmax(0, 1fr) auto; gap: 8px; }
+      .gallery img, .menu-row img { width: 70px; height: 72px; }
+    }
+  </style>
+</head>
+<body data-view="carta">
+  <main class="shell">
+    <header class="toolbar">
+      <h1>Encargos desde la carta</h1>
+      <nav aria-label="Vistas de la maqueta">
+        <button type="button" data-view-button="antes" aria-pressed="false">Antes</button>
+        <button type="button" data-view-button="carta" aria-pressed="true">Propuesta</button>
+        <button type="button" data-view-button="panel" aria-pressed="false">Panel</button>
+        <button type="button" id="theme" aria-label="Modo oscuro" aria-pressed="false">Oscuro</button>
+      </nav>
+    </header>
+
+    <div class="comparison">
+      <section class="stage" id="before" aria-labelledby="before-label">
+        <h2 class="stage-label" id="before-label">Antes · Carta actual con datos de muestra</h2>
+        <div class="frame">
+          <div class="shop-head shop"><strong class="shop-name">Miga Dulce</strong></div>
+          <div class="content">
+            <h2>Postres</h2>
+            <ul class="menu-list" data-menu></ul>
+          </div>
+          <div class="nav-demo" aria-label="Navegación de muestra"><span>Menú</span><span>Pedidos</span><span>Cuenta</span></div>
+        </div>
+      </section>
+
+      <section class="stage" id="after" aria-labelledby="after-label">
+        <h2 class="stage-label" id="after-label">Propuesta · Carta del cliente</h2>
+        <div class="frame" id="customer">
+          <header class="shop-head shop">
+            <strong class="shop-name">Miga Dulce</strong>
+            <button type="button" id="shop-view" aria-controls="gallery" aria-expanded="true">Ver carta</button>
+          </header>
+          <div class="content" id="gallery">
+            <div class="section-head">
+              <h2>Trabajos anteriores</h2>
+              <button type="button" id="custom">Pedir a medida</button>
+            </div>
+            <ul class="gallery" id="gallery-list"></ul>
+            <p class="quiet" id="gallery-empty" hidden>Cuéntanos qué tienes en mente para tu encargo.</p>
+          </div>
+          <div class="content" id="new-menu" hidden>
+            <h2>Postres</h2>
+            <ul class="menu-list" data-menu></ul>
+          </div>
+          <div class="nav-demo" aria-label="Navegación de muestra"><span>Menú</span><span>Pedidos</span><span>Cuenta</span></div>
+        </div>
+
+        <div class="frame panel" id="business" hidden>
+          <header class="shop-head"><strong>Encargos</strong></header>
+          <nav class="panel-tabs" aria-label="Secciones de encargos">
+            <button type="button" id="tab-requests" aria-pressed="true">Solicitudes</button>
+            <button type="button" id="tab-works" aria-pressed="false">Trabajos publicados</button>
+          </nav>
+          <div class="content">
+            <ul class="panel-list" id="requests" aria-label="Solicitudes de encargo"></ul>
+            <ul class="panel-list" id="works" aria-label="Trabajos del catálogo" hidden></ul>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="footnote">
+      <p>Desde la carta, el cliente toca Encargos, elige un trabajo o pide algo a medida, guarda la solicitud y continúa por WhatsApp. El negocio ve la fecha solicitada desde su panel.</p>
+      <p>Propuesta para aprobación. La maqueta simula el guardado, la confirmación y WhatsApp. Las fotos de referencia del cliente se compartirían en el chat.</p>
+    </div>
+  </main>
+
+  <dialog id="dialog" aria-labelledby="dialog-title">
+    <div class="dialog-head">
+      <h2 id="dialog-title"></h2>
+      <button id="close-dialog" type="button" aria-label="Cerrar">×</button>
+    </div>
+    <div class="dialog-body" id="dialog-body"></div>
+  </dialog>
+
+  <template id="request-form">
+    <form>
+      <div class="fields">
+        <label>Fecha deseada<input name="date" type="date" required></label>
+        <label>Cantidad o porciones<input name="quantity" type="number" min="1" max="9999" inputmode="numeric" required></label>
+      </div>
+      <label>Tu nombre<input name="name" type="text" maxlength="80" autocomplete="name" required></label>
+      <label>Tu WhatsApp<input name="phone" type="tel" maxlength="24" autocomplete="tel" required></label>
+      <label><span id="details-label">Detalles</span><textarea name="details" maxlength="500" rows="2"></textarea></label>
+      <p class="quiet">El negocio te confirmará la fecha y el precio. Puedes compartir fotos de referencia en el chat.</p>
+      <button class="primary" type="submit">Guardar solicitud</button>
+    </form>
+  </template>
+
+  <script>
+    const photos = '../../plataforma/public/demo/rincon502/';
+    const works = [
+      { title: 'Cheesecake de fresa', note: 'Fruta fresca y base de galleta', image: 'cheesecake-de-fresa.webp', price: 'Q32', visible: true },
+      { title: 'Volcán de chocolate', note: 'Chocolate oscuro y crema', image: 'volcan-de-chocolate.webp', price: 'Q38', visible: true },
+    ];
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Guatemala', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    const futureDate = new Date(`${today}T12:00:00Z`);
+    futureDate.setUTCDate(futureDate.getUTCDate() + 10);
+    const requests = [
+      { id: 'E-103', title: 'Cheesecake de fresa', date: futureDate.toISOString().slice(0, 10), quantity: '12', name: 'Ana López', phone: '5555 0101', details: 'Con fresas y un mensaje de cumpleaños.', confirmed: false },
+    ];
+    const dateText = (date) => new Intl.DateTimeFormat('es-GT', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${date}T12:00:00Z`));
+    const byId = (id) => document.getElementById(id);
+    const dialog = byId('dialog');
+    const dialogBody = byId('dialog-body');
+    let trigger = null;
+
+    function el(tag, className, value) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (value !== undefined) node.textContent = value;
+      return node;
+    }
+
+    function button(label, action, className) {
+      const node = el('button', className, label);
+      node.type = 'button';
+      node.addEventListener('click', action);
+      return node;
+    }
+
+    function picture(work) {
+      const img = el('img');
+      img.src = photos + work.image;
+      img.alt = '';
+      img.width = 88;
+      img.height = 84;
+      return img;
+    }
+
+    function rowCopy(title, sub) {
+      const copy = el('span');
+      copy.append(el('span', 'row-name', title), el('span', 'row-sub', sub));
+      return copy;
+    }
+
+    for (const menu of document.querySelectorAll('[data-menu]')) {
+      for (const work of works) {
+        const row = el('li', 'menu-row');
+        row.append(picture(work), rowCopy(work.title, work.note), el('span', 'row-end money', work.price));
+        menu.append(row);
+      }
+    }
+
+    function renderGallery() {
+      const visible = works.filter((work) => work.visible);
+      byId('gallery-list').replaceChildren(...visible.map((work) => {
+        const row = el('li');
+        const open = button('', () => openForm(work));
+        open.setAttribute('aria-label', `Pedir algo parecido a ${work.title}`);
+        const action = el('span', 'row-end', 'Pedir');
+        action.setAttribute('aria-hidden', 'true');
+        open.append(picture(work), rowCopy(work.title, work.note), action);
+        row.append(open);
+        return row;
+      }));
+      byId('gallery-empty').hidden = visible.length > 0;
+    }
+
+    function setView(view) {
+      document.body.dataset.view = view;
+      for (const control of document.querySelectorAll('[data-view-button]')) {
+        control.setAttribute('aria-pressed', String(control.dataset.viewButton === view));
+      }
+      const panel = view === 'panel';
+      byId('after-label').textContent = panel ? 'Propuesta · Panel del negocio' : 'Propuesta · Carta del cliente';
+      byId('customer').hidden = panel;
+      byId('business').hidden = !panel;
+      if (panel) renderRequests();
+    }
+
+    function setShop(tab) {
+      const inGallery = tab === 'gallery';
+      byId('gallery').hidden = !inGallery;
+      byId('new-menu').hidden = inGallery;
+      byId('shop-view').textContent = inGallery ? 'Ver carta' : 'Encargos';
+      byId('shop-view').setAttribute('aria-expanded', String(inGallery));
+    }
+
+    function setPanel(tab) {
+      const requestsSelected = tab === 'requests';
+      byId('tab-requests').setAttribute('aria-pressed', String(requestsSelected));
+      byId('tab-works').setAttribute('aria-pressed', String(!requestsSelected));
+      byId('requests').hidden = !requestsSelected;
+      byId('works').hidden = requestsSelected;
+    }
+
+    function showDialog(title, content, admin = false) {
+      dialog.toggleAttribute('data-admin', admin);
+      byId('dialog-title').textContent = title;
+      dialogBody.replaceChildren(content);
+      if (!dialog.open) {
+        trigger = document.activeElement;
+        dialog.showModal();
+      }
+      (dialogBody.querySelector('input') ?? byId('close-dialog')).focus();
+    }
+
+    function openForm(work) {
+      const form = byId('request-form').content.firstElementChild.cloneNode(true);
+      form.elements.date.min = today;
+      form.elements.details.required = !work;
+      form.querySelector('#details-label').textContent = work ? 'Qué quieres cambiar (opcional)' : 'Cuéntanos qué necesitas';
+      form.elements.details.placeholder = work ? 'Por ejemplo, sin nueces y con fresas extra' : 'Por ejemplo, una torta de cumpleaños de vainilla';
+      form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const values = new FormData(form);
+        for (const field of ['name', 'phone', 'details']) {
+          const input = form.elements[field];
+          input.value = input.value.trim();
+          if (!input.reportValidity()) return;
+        }
+        const phone = form.elements.phone;
+        const digits = phone.value.replace(/\D/g, '');
+        if (digits.length < 8 || digits.length > 15) {
+          phone.setCustomValidity('Escribe un número de WhatsApp válido.');
+          phone.reportValidity();
+          return;
+        }
+        const request = {
+          id: `E-${103 + requests.length}`,
+          title: work?.title ?? 'Encargo personalizado',
+          date: values.get('date'),
+          quantity: values.get('quantity'),
+          name: form.elements.name.value,
+          phone: phone.value,
+          details: form.elements.details.value,
+          confirmed: false,
+        };
+        requests.unshift(request);
+        openConfirmation(request);
+      });
+      form.elements.phone.addEventListener('input', (event) => event.target.setCustomValidity(''));
+      showDialog(work ? `Encargar · ${work.title}` : 'Encargo personalizado', form);
+    }
+
+    function summary(fields) {
+      const list = el('dl', 'summary');
+      for (const [label, value] of fields) {
+        if (!value) continue;
+        const row = el('div');
+        row.append(el('dt', '', label), el('dd', '', value));
+        list.append(row);
+      }
+      return list;
+    }
+
+    function openConfirmation(request) {
+      const content = el('div', 'confirmation');
+      content.append(
+        el('span', 'status', 'Pendiente de confirmación'),
+        summary([['Solicitud', request.id], ['Encargo', request.title], ['Fecha', dateText(request.date)], ['Cantidad', request.quantity], ['Detalles', request.details]]),
+        el('p', 'quiet', 'Abre WhatsApp y envía el mensaje preparado para acordar los detalles con Miga Dulce.'),
+        button('Continuar por WhatsApp', () => openChat(request), 'whatsapp'),
+      );
+      showDialog('Solicitud guardada', content);
+    }
+
+    function openChat(request, admin = false) {
+      const message = admin
+        ? `Hola, ${request.name}. Te escribo de Miga Dulce por tu solicitud ${request.id} para el ${dateText(request.date)}.`
+        : [
+            `Hola, soy ${request.name}. Les escribo por mi solicitud ${request.id}.`,
+            `Encargo: ${request.title}`,
+            `Fecha deseada: ${dateText(request.date)}`,
+            `Cantidad o porciones: ${request.quantity}`,
+            ...(request.details ? [`Detalles: ${request.details}`] : []),
+            '¿Me confirman disponibilidad y precio?',
+          ].join('\n');
+      const content = el('div', 'dialog-body');
+      content.append(el('p', 'quiet', 'Vista previa del mensaje que se abriría en WhatsApp.'), el('p', 'chat', message));
+      content.append(button(admin ? 'Volver a la solicitud' : 'Volver al resumen', () => admin ? openRequest(request) : openConfirmation(request)));
+      showDialog('Mensaje para WhatsApp', content, admin);
+    }
+
+    function renderRequests() {
+      byId('requests').replaceChildren(...requests.map((request) => {
+        const item = el('li');
+        const open = button('', () => openRequest(request), 'panel-row');
+        const status = el('span', 'status', request.confirmed ? 'Confirmado' : 'Pendiente');
+        status.dataset.confirmed = String(request.confirmed);
+        open.append(rowCopy(request.title, `${request.id} · ${dateText(request.date)} · ${request.name}`), status);
+        item.append(open);
+        return item;
+      }));
+    }
+
+    function openRequest(request) {
+      const content = el('div', 'dialog-body');
+      const status = el('span', 'status', request.confirmed ? 'Confirmado' : 'Pendiente de confirmación');
+      status.dataset.confirmed = String(request.confirmed);
+      content.append(
+        status,
+        summary([['Encargo', request.title], ['Fecha', dateText(request.date)], ['Cantidad', request.quantity], ['Cliente', request.name], ['WhatsApp', request.phone], ['Detalles', request.details]]),
+        button('Escribir al cliente', () => openChat(request, true), 'whatsapp'),
+      );
+      if (!request.confirmed) {
+        content.append(button('Marcar como confirmado', () => {
+          request.confirmed = true;
+          const rowStatus = trigger?.querySelector('.status');
+          if (rowStatus) {
+            rowStatus.textContent = 'Confirmado';
+            rowStatus.dataset.confirmed = 'true';
+          }
+          openRequest(request);
+        }));
+      }
+      showDialog(`Solicitud ${request.id}`, content, true);
+    }
+
+    function renderWorks() {
+      byId('works').replaceChildren(...works.map((work) => {
+        const item = el('li');
+        const toggle = button('', () => {
+          work.visible = !work.visible;
+          update();
+          renderGallery();
+        }, 'panel-row');
+        const update = () => {
+          toggle.setAttribute('aria-label', `Mostrar en la carta: ${work.title}`);
+          toggle.setAttribute('aria-pressed', String(work.visible));
+          toggle.replaceChildren(rowCopy(work.title, work.visible ? 'Visible en la carta' : 'Oculto en la carta'), el('span', 'row-sub', work.visible ? 'Ocultar' : 'Mostrar'));
+        };
+        update();
+        item.append(toggle);
+        return item;
+      }));
+    }
+
+    for (const control of document.querySelectorAll('[data-view-button]')) {
+      control.addEventListener('click', () => {
+        if (control.dataset.viewButton === 'carta') setShop('gallery');
+        setView(control.dataset.viewButton);
+        if (control.dataset.viewButton === 'antes') byId('before').scrollIntoView({ block: 'nearest' });
+      });
+    }
+    byId('theme').addEventListener('click', (event) => {
+      const dark = document.documentElement.dataset.theme !== 'dark';
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      event.currentTarget.setAttribute('aria-pressed', String(dark));
+    });
+    byId('shop-view').addEventListener('click', () => setShop(byId('gallery').hidden ? 'gallery' : 'menu'));
+    byId('custom').addEventListener('click', () => openForm(null));
+    byId('tab-requests').addEventListener('click', () => setPanel('requests'));
+    byId('tab-works').addEventListener('click', () => setPanel('works'));
+    byId('close-dialog').addEventListener('click', () => dialog.close());
+    dialog.addEventListener('close', () => trigger?.focus());
+
+    setShop('gallery');
+    renderGallery();
+    renderRequests();
+    renderWorks();
+  </script>
+</body>
+</html>
