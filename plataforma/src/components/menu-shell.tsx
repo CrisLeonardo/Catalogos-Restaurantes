@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import encargosStyles from '@/components/menu/encargos.module.css';
 import { setScannedTable, isStandaloneLaunch } from '@/lib/table-session';
 import { capturarPasePrueba, leerPasePrueba } from '@/lib/pedido-prueba-cliente';
 import { mesaExiste } from '@/lib/mesa-valida';
@@ -67,6 +69,7 @@ interface Props {
   deliveryRadiusKm?: number | null;
   /** Pedidos programados (209): cerrado no impide dejar el pedido para después. */
   aceptaProgramados?: boolean;
+  encargosHref?: string;
   /** Enlace de reseñas de Google (208). */
   googleReviewUrl?: string | null;
   /** Idiomas adicionales al español activos para el menú (migración 086). */
@@ -81,7 +84,7 @@ interface Props {
   pausa?: { mensaje: string; regreso: string | null; hasta: string | null } | null;
 }
 
-export default function MenuShell({ config, content, categories, products, restaurantId, ordersEnabled, isOpen = true, reopenHint = null, cierraEn = null, timezone = 'America/Guatemala', initialMesa, initialPlato = null, masPedidos = [], estados = [], llamadaMeseroEnabled = false, loyaltyOn = false, rewardsCatalog = null, googleAuthEnabled = false, whatsappNumber = null, restaurantLat = null, restaurantLng = null, deliveryRadiusKm = null, aceptaProgramados = false, googleReviewUrl = null, menuLanguages = [], archivo = [], muestra = false, pausa = null }: Props) {
+export default function MenuShell({ config, content, categories, products, restaurantId, ordersEnabled, isOpen = true, reopenHint = null, cierraEn = null, timezone = 'America/Guatemala', initialMesa, initialPlato = null, masPedidos = [], estados = [], llamadaMeseroEnabled = false, loyaltyOn = false, rewardsCatalog = null, googleAuthEnabled = false, whatsappNumber = null, restaurantLat = null, restaurantLng = null, deliveryRadiusKm = null, aceptaProgramados = false, encargosHref, googleReviewUrl = null, menuLanguages = [], archivo = [], muestra = false, pausa = null }: Props) {
   /* Una mesa que no existe en el local no se guarda: la carta lo dice y no
      deja pedir a esa mesa (auditoría 1.12, M01). */
   /* Pedido de prueba del dueño (ficha 2.2): guarda el pase de la URL. */
@@ -175,6 +178,13 @@ export default function MenuShell({ config, content, categories, products, resta
           }}
         >
           <Cinta />
+          {encargosHref && (
+            <div className={encargosStyles.entry}>
+              <Link href={encargosHref} className={encargosStyles.control} prefetch={false}>
+                Encargos
+              </Link>
+            </div>
+          )}
           {/* Con las animaciones prendidas, la portada se queda atrás al bajar
               ([data-portada-viva] en globals.css). `contents`: la envoltura no
               crea caja, así que no cambia nada de cómo se maqueta. */}

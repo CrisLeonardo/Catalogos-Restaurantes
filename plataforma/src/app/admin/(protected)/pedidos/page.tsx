@@ -156,6 +156,7 @@ export default async function PedidosPage() {
       autoConfirmMinutes={themeConfig.autoConfirmMinutes}
       drivers={activeDrivers}
       times={times}
+      encargosHref={await panelLink('/admin/pedidos/encargos')}
     />
   );
 }

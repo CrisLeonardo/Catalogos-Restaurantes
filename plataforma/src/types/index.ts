@@ -67,6 +67,7 @@ export interface Restaurant {
   delivery_radius_km: number | null;
   /** Migración 209: acepta pedidos programados (apagado de entrada). */
   acepta_programados?: boolean;
+  encargos_activos?: boolean;
   /** Migración 208: enlace para pedir reseñas en Google. null = no se ofrece. */
   google_review_url?: string | null;
   /** Migración 207: cuándo confirmó el dueño su reparto. null = sin domicilios todavía. */
