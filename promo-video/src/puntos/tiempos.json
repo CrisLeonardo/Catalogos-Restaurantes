@@ -1,0 +1,13 @@
+{
+  "fps": 30,
+  "tramos": [
+    ["hook", 3.6],
+    ["premia", 3.6],
+    ["pivote", 3.0],
+    ["gana", 3.4],
+    ["sintarjeta", 3.6],
+    ["vuelven", 3.8],
+    ["dueno", 3.6],
+    ["cta", 6.0]
+  ]
+}

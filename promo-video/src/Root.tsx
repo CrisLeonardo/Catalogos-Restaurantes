@@ -10,6 +10,11 @@ import { UnSoloLugar } from './un-lugar/UnSoloLugar';
 import { U } from './un-lugar/guion';
 import { LeoginReel } from './presentacion/LeoginReel';
 import presentacionTimeline from './presentacion/timeline.json';
+import { AppPropia } from './app-propia/AppPropia';
+import { totalDe } from './app-propia/base';
+import { DUR_GANCHO, PuntosGancho, PuntosGanchos } from './puntos/PuntosGanchos';
+import { Puntos, totalPuntos } from './puntos/Puntos';
+import { Portada } from './destacados/Portada';
 
 // «Otra vez»: un video por tipo de negocio, en vertical (redes) y horizontal (PC).
 const PUBLICOS = ['meseros', 'comedor', 'domicilio'] as const;
@@ -18,6 +23,23 @@ const PUBLICOS = ['meseros', 'comedor', 'domicilio'] as const;
 // más los tres ganchos sueltos de 3 s para pruebas A/B.
 export const RemotionRoot: React.FC = () => (
   <>
+    {/* «Característica 02 · Puntos» (2026-12-03): gancho 5, dentro de la zona segura de Instagram */}
+    <Composition id="Puntos" component={Puntos} durationInFrames={totalPuntos()} fps={30} width={1080} height={1920} defaultProps={{ sinAudio: false }} />
+    {/* Portadas de los Destacados de Instagram (2026-12-03) */}
+    {(['app', 'lealtad', 'leogin'] as const).map((tipo) => (
+      <Composition key={tipo} id={`Portada-${tipo}`} component={Portada} durationInFrames={1} fps={30} width={1080} height={1920} defaultProps={{ tipo }} />
+    ))}
+    {/* «Puntos» (2026-12-03): seis ganchos para elegir */}
+    <Composition id="PuntosGanchos" component={PuntosGanchos} durationInFrames={DUR_GANCHO * 6} fps={30} width={1080} height={1920} />
+    {[1, 2, 3, 4, 5, 6].map((n) => (
+      <Composition key={n} id={`PuntosGancho-${n}`} component={PuntosGancho} durationInFrames={DUR_GANCHO} fps={30} width={1080} height={1920} defaultProps={{ n }} />
+    ))}
+    {/* «Tu restaurante, con su propia app» (2026-12-03): menú digital, tres ganchos A/B/C */}
+    {(['A', 'B', 'C'] as const).map((v) => (
+      <Composition key={v} id={`AppPropia-${v}`} component={AppPropia} durationInFrames={totalDe(v)} fps={30} width={1080} height={1920} defaultProps={{ variante: v, sinAudio: false, conVoz: v === 'A' }} />
+    ))}
+    <Composition id="AppPropia-A-sin-voz" component={AppPropia} durationInFrames={totalDe('A')} fps={30} width={1080} height={1920} defaultProps={{ variante: 'A' as const, sinAudio: false, conVoz: false }} />
+    <Composition id="AppPropia-A-destacados" component={AppPropia} durationInFrames={totalDe('A')} fps={30} width={1080} height={1920} defaultProps={{ variante: 'A' as const, sinAudio: false, conVoz: false, seguro: true }} />
     {PUBLICOS.map((publico) => (
       <React.Fragment key={publico}>
         <Composition id={`OtraVez-${publico}-vertical`} component={OtraVez} durationInFrames={T.fin} fps={30} width={1080} height={1920} defaultProps={{ publico }} />

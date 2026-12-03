@@ -1,0 +1,107 @@
+[
+ {
+  "tramo": "hook",
+  "retraso": 3,
+  "archivo": "A-hook-1.mp3",
+  "texto": "Esta app no está en ninguna tienda.",
+  "dur": 1.75
+ },
+ {
+  "tramo": "pivote",
+  "retraso": 3,
+  "archivo": "A-pivote-1.mp3",
+  "texto": "Es el menú digital de un restaurante.",
+  "dur": 1.89
+ },
+ {
+  "tramo": "nodl",
+  "retraso": 3,
+  "archivo": "A-nodl-1.mp3",
+  "texto": "Y nadie descarga una app para pedir una pizza.",
+  "dur": 2.24
+ },
+ {
+  "tramo": "sinapp",
+  "retraso": 3,
+  "archivo": "A-sinapp-1.mp3",
+  "texto": "Aquí no hace falta.",
+  "dur": 1.12
+ },
+ {
+  "tramo": "qr",
+  "retraso": 3,
+  "archivo": "A-qr-1.mp3",
+  "texto": "Entran con un código QR.",
+  "dur": 1.46
+ },
+ {
+  "tramo": "goog",
+  "retraso": 3,
+  "archivo": "A-goog-1.mp3",
+  "texto": "Te encuentran en Google.",
+  "dur": 1.0
+ },
+ {
+  "tramo": "link",
+  "retraso": 3,
+  "archivo": "A-link-1.mp3",
+  "texto": "O con un link en tus redes.",
+  "dur": 1.41
+ },
+ {
+  "tramo": "guarda",
+  "retraso": 3,
+  "archivo": "A-guarda-1.mp3",
+  "texto": "Y si les gusta, la guardan en su celular.",
+  "dur": 2.19
+ },
+ {
+  "tramo": "icono",
+  "retraso": 3,
+  "archivo": "A-icono-1.mp3",
+  "texto": "Con tu logo. Tu nombre. Tu propia app.",
+  "dur": 3.64
+ },
+ {
+  "tramo": "pedido",
+  "retraso": 3,
+  "archivo": "A-pedido-1.mp3",
+  "texto": "Piden sin descargar nada.",
+  "dur": 1.27
+ },
+ {
+  "tramo": "pedido",
+  "retraso": 58,
+  "archivo": "A-pedido-2.mp3",
+  "texto": "Y el pedido cae directo en tu cocina.",
+  "dur": 1.9
+ },
+ {
+  "tramo": "domicilio",
+  "retraso": 3,
+  "archivo": "A-domicilio-1.mp3",
+  "texto": "¿A domicilio? También, con mapa y seguimiento.",
+  "dur": 3.41
+ },
+ {
+  "tramo": "comision",
+  "retraso": 3,
+  "archivo": "A-comision-1.mp3",
+  "texto": "Sin comisión por pedido.",
+  "dur": 1.2
+ },
+ {
+  "tramo": "cta",
+  "retraso": 12,
+  "archivo": "A-cta-1.mp3",
+  "texto": "Tu restaurante merece su propia app.",
+  "dur": 1.67
+ },
+ {
+  "tramo": "cta",
+  "retraso": 92,
+  "archivo": "A-cta-2.mp3",
+  "texto": "Crea tu menú gratis en distleogin punto com.",
+  "dur": 2.3
+ }
+]
