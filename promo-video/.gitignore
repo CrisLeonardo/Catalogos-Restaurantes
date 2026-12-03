@@ -13,3 +13,10 @@ public/audio
 # Se genera: npm run banda:una-toma
 public/una-toma/banda-*.wav
 public/otra-vez
+
+# Se generan: node scripts/app-propia/sonido.mjs y node scripts/puntos/sonido.mjs
+public/app-propia/banda-*.wav
+public/puntos/banda.wav
+
+# Se generan con scripts/app-propia/voz.py (voz sintética descartada por el dueño; el video final va sin voz)
+public/app-propia/voz
