@@ -402,7 +402,12 @@ huellas(n, que, ok, cuando) as (values
              where key = 'support_whatsapp' and regexp_replace(value, '[^0-9]', '', 'g') = '50244922337')
      and exists (select 1 from public.platform_settings
                  where key = 'support_email' and lower(trim(value)) = 'leogin.gt@gmail.com'),
-     'antes o después del despliegue; comprueba los valores vigentes de soporte')
+     'antes o después del despliegue; comprueba los valores vigentes de soporte'),
+  ('211', 'encargos y galería de trabajos realizados (encargo_ajustes, galeria_trabajos, encargo_pedidos)',
+     to_regclass('public.encargo_ajustes') is not null
+     and to_regclass('public.galeria_trabajos') is not null
+     and to_regclass('public.encargo_pedidos') is not null,
+     'antes o después del despliegue: el código funciona sin ella')
 )
 select n as migracion,
        case when ok is null then '—' when ok then 'sí' else 'NO' end as aplicada,

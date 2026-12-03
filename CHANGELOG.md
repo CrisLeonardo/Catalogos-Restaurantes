@@ -4,6 +4,12 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
+## v0.47.0 · 2026-12-03 · Encargos y galería de trabajos realizados
+**Migración 211** (`supabase/migrations/211_encargos_y_galeria.sql`, crea `encargo_ajustes`, `galeria_trabajos` y `encargo_pedidos` con RLS y candado de segundo factor; se aplica antes o después del despliegue y sin ella la función queda oculta). Maqueta aprobada: [MAQUETA_ENCARGOS_Y_GALERIA_2026-12-02](docs/diseno/MAQUETA_ENCARGOS_Y_GALERIA_2026-12-02.html).
+- **Galería visible en la carta.** Los locales con encargos muestran arriba el selector «Para hoy | Por encargo» (o entran directo a la galería si marcan «Solo trabajamos bajo encargo»). Cada pieza admite ocasión, porciones y precio flexible (`Q265`, `Desde Q340` o `Cotizar`). Disponible como vitrina pública desde Básico (`Q0`).
+- **Tres entradas de encargo.** Desde En línea (`Q75`), el comensal puede encargar un trabajo anterior («Encargar uno como este»), cotizar una idea nueva que el local aún no ha hecho (subiendo hasta 2 fotos de referencia saneadas con `sharp`) o elegir fecha respetando la anticipación mínima, días bloqueados y cupo diario.
+- **Seguimiento y cierre en `/encargo/[token]`.** El dueño responde el importe acordado y las condiciones de anticipo desde `Menú › Encargos`, avisa con un toque por WhatsApp y el cliente confirma en su enlace en vivo. Al entregar un encargo, «+ A galería» lo convierte en nueva pieza pública.
+
 ## v0.46.0 · 2026-11-30 · Pedidos guardados en el mostrador y pedidos programados
 **Migración 209** (`supabase/migrations/209_pedidos_programados.sql`, solo agrega columnas e índice: se aplica antes o después del despliegue; sin ella la función queda oculta). Maqueta aprobada: [MAQUETA_PEDIDOS_GUARDADOS_Y_PROGRAMADOS_2026-11-30](docs/diseno/MAQUETA_PEDIDOS_GUARDADOS_Y_PROGRAMADOS_2026-11-30.html).
 - **Mostrador.** Cada «Para llevar» es un pedido aparte con nombre. «Guardar y atender a otro» deja el de la persona que duda en «Sin enviar», sobrevive a una recarga y se retoma con un toque. «¿Cuándo pasa?» (Ahora, En 30 min, En 1 hora, Otra hora) programa el pedido: el botón dice «Programar para las 15:00».

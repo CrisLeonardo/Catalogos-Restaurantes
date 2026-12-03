@@ -6,6 +6,7 @@ import { BranchSelector, MenuShell, DemoOperativa, CartaNoCargo } from '@/compon
 import { getRestaurantBySlugCached } from '@/lib/db/restaurants';
 import { getGroupBranches } from '@/lib/db/org-public';
 import { getEstadosVigentesCached } from '@/lib/db/estados';
+import { getEncargosCartaCached } from '@/lib/db/encargos';
 import { getMenuDataCached, getMasPedidosSemanaCached, withStockLeft, LecturaMenuFallida, type MenuData } from '@/lib/db/menu';
 import { buildThemeVars, formatPriceCarta } from '@/lib/theme/resolve';
 import { getArchivoVitrinaCached, getVendidosDesdeCached, withStockTotal } from '@/lib/db/vitrina';
@@ -25,7 +26,7 @@ import { isGoogleAuthEnabled } from '@/lib/auth-config';
 import { resolverPlatillo, valorPlatillo } from '@/lib/menu/enlace-platillo';
 import { platilloEstrella } from '@/lib/menu/estrella';
 import { enlaceDeAlta, leerIntencion, type IntencionAlta } from '@/lib/alta';
-import { PLANS, planPriceLabel } from '@/lib/plans';
+import { PLANS, hasPlanFeature, planPriceLabel } from '@/lib/plans';
 import { imagenesWeb } from '@/lib/og-web';
 
 /* ── Metadata dinámica por restaurante ─────────────────────── */
@@ -174,6 +175,8 @@ export default async function Home({
   const rawMesa = typeof params.mesa === 'string' ? params.mesa : undefined;
   const initialMesa = rawMesa ? (parseInt(rawMesa, 10) || undefined) : undefined;
   const initialPlato = platoDe(params);
+  const initialTrabajoId = typeof params.trabajo === 'string' ? params.trabajo : null;
+  const initialVistaEncargos = params.vista === 'encargos' || !!initialTrabajoId;
 
   // Dominio raíz → landing comercial de Leogin.
   //
@@ -282,6 +285,8 @@ export default async function Home({
   const masPedidosP = getMasPedidosSemanaCached(data.restaurant.id).catch(() => []);
   // Estados del día (CV-32): si falla o falta la migración 189, no se pintan.
   const estadosP = getEstadosVigentesCached(data.restaurant.id).catch(() => []);
+  // Encargos y galería (migración 211): si falla o no aplica, la carta sigue igual.
+  const encargosP = getEncargosCartaCached(data.restaurant.id).catch(() => null);
   try {
     menu = await getMenuDataCached(data.restaurant.id);
   } catch (e) {
@@ -364,6 +369,10 @@ export default async function Home({
       initialPlato={initialPlato}
       masPedidos={await masPedidosP}
       estados={await estadosP}
+      encargos={await encargosP}
+      encargosOrdersEnabled={hasPlanFeature(data.restaurant.plan_actual, mod, 'orders')}
+      initialVistaEncargos={initialVistaEncargos}
+      initialTrabajoId={initialTrabajoId}
       llamadaMeseroEnabled={isModuleActive(mod, modSettings, 'llamada_mesero')}
       loyaltyOn={loyaltyOn}
       rewardsCatalog={rewardsCatalog}

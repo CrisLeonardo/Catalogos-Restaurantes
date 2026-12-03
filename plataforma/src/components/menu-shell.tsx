@@ -25,6 +25,7 @@ import type { WeeklyHours } from '@/lib/hours';
 import type { Category, Product } from '@/types';
 import type { MasPedido } from '@/lib/db/menu';
 import type { EstadoDelDia } from '@/lib/db/estados';
+import type { DatosEncargosCarta } from '@/lib/encargos/fechas';
 
 type CatItem = Pick<Category, 'id' | 'name' | 'icon' | 'name_en'> & { availability?: WeeklyHours | null };
 type ProdItem = Pick<Product, 'id' | 'category_id' | 'name' | 'name_en' | 'description' | 'description_en' | 'price' | 'image_url' | 'icon' | 'tags' | 'dietary_tags' | 'options'>;
@@ -52,6 +53,11 @@ interface Props {
   masPedidos?: MasPedido[];
   /** Estados del día (CV-32). */
   estados?: EstadoDelDia[];
+  /** Encargos y galería de trabajos realizados (mig. 211). */
+  encargos?: DatosEncargosCarta | null;
+  encargosOrdersEnabled?: boolean;
+  initialVistaEncargos?: boolean;
+  initialTrabajoId?: string | null;
   /** Módulos activos para mostrar funciones opcionales en el menú. */
   llamadaMeseroEnabled?: boolean;
   /** Módulo de lealtad activo (independiente del catálogo de canje). */
@@ -81,7 +87,7 @@ interface Props {
   pausa?: { mensaje: string; regreso: string | null; hasta: string | null } | null;
 }
 
-export default function MenuShell({ config, content, categories, products, restaurantId, ordersEnabled, isOpen = true, reopenHint = null, cierraEn = null, timezone = 'America/Guatemala', initialMesa, initialPlato = null, masPedidos = [], estados = [], llamadaMeseroEnabled = false, loyaltyOn = false, rewardsCatalog = null, googleAuthEnabled = false, whatsappNumber = null, restaurantLat = null, restaurantLng = null, deliveryRadiusKm = null, aceptaProgramados = false, googleReviewUrl = null, menuLanguages = [], archivo = [], muestra = false, pausa = null }: Props) {
+export default function MenuShell({ config, content, categories, products, restaurantId, ordersEnabled, isOpen = true, reopenHint = null, cierraEn = null, timezone = 'America/Guatemala', initialMesa, initialPlato = null, masPedidos = [], estados = [], encargos = null, encargosOrdersEnabled = false, initialVistaEncargos = false, initialTrabajoId = null, llamadaMeseroEnabled = false, loyaltyOn = false, rewardsCatalog = null, googleAuthEnabled = false, whatsappNumber = null, restaurantLat = null, restaurantLng = null, deliveryRadiusKm = null, aceptaProgramados = false, googleReviewUrl = null, menuLanguages = [], archivo = [], muestra = false, pausa = null }: Props) {
   /* Una mesa que no existe en el local no se guarda: la carta lo dice y no
      deja pedir a esa mesa (auditoría 1.12, M01). */
   /* Pedido de prueba del dueño (ficha 2.2): guarda el pase de la URL. */
@@ -234,7 +240,7 @@ export default function MenuShell({ config, content, categories, products, resta
                 </div>
               </div>
             )}
-            <MenuClient initialPlato={initialPlato} masPedidos={masPedidos} estados={estados} categories={categories} products={products} ordersEnabled={pedidos} restaurantId={restaurantId} timezone={timezone} llamadaMeseroEnabled={llamadaMeseroEnabled} initialMesa={mesaInvalida ? undefined : initialMesa}
+            <MenuClient initialPlato={initialPlato} masPedidos={masPedidos} estados={estados} encargos={encargos} encargosOrdersEnabled={encargosOrdersEnabled} initialVistaEncargos={initialVistaEncargos} initialTrabajoId={initialTrabajoId} categories={categories} products={products} ordersEnabled={pedidos} restaurantId={restaurantId} timezone={timezone} llamadaMeseroEnabled={llamadaMeseroEnabled} initialMesa={mesaInvalida ? undefined : initialMesa}
           mesaInvalida={mesaInvalida} loyaltyOn={loyaltyOn} rewardsCatalog={rewardsCatalog} googleAuthEnabled={googleAuthEnabled} whatsappNumber={whatsappNumber} restaurantLat={restaurantLat} restaurantLng={restaurantLng} deliveryRadiusKm={deliveryRadiusKm} googleReviewUrl={googleReviewUrl} />
           </div>
           {vitrina && cfg.launchMode && (
