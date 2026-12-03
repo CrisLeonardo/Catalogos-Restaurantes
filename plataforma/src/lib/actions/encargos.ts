@@ -21,6 +21,7 @@ import { faltaLaMigracion } from '@/lib/db/migracion-ausente';
 import { hasPlanFeature } from '@/lib/plans';
 import { fmtMoney } from '@/lib/money';
 import { subdomainUrl } from '@/lib/tenant';
+import { clientIp, rateLimit } from '@/lib/rate-limit';
 import {
   armarWhatsappPropuesta,
   calcularDiasEncargo,
@@ -39,6 +40,8 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const YMD_RE = /^\d{4}-\d{2}-\d{2}$/;
 const DEMO_ASSET_RE = /^\/(demo|vitrina-prueba)\/[A-Za-z0-9/_-]+\.(webp|png|jpe?g)$/;
 const MSG_SIN_MIGRACION = 'Falta aplicar la migración 211 de encargos y galería.';
+const CODIGO_SIN_CUPO = 'P2110';
+const MSG_SIN_CUPO = 'Esa fecha ya no tiene cupo o está bloqueada.';
 
 function esImagenValidaDelRestaurante(url: string, restaurantId: string): boolean {
   const limpia = url.trim();
@@ -346,7 +349,9 @@ export async function responderCotizacionEncargo(input: {
     .eq('id', input.id)
     .eq('restaurant_id', ctx.restaurantId);
 
-  if (error) return { ok: false, error: 'No se pudo guardar la propuesta.' };
+  if (error) {
+    return { ok: false, error: error.code === CODIGO_SIN_CUPO ? MSG_SIN_CUPO : 'No se pudo guardar la propuesta.' };
+  }
   updateTag(`encargos:${ctx.restaurantId}`);
 
   const base = subdomainUrl(String(rest.slug));
@@ -398,7 +403,9 @@ export async function cambiarEstadoEncargo(input: {
     .eq('id', input.id)
     .eq('restaurant_id', ctx.restaurantId);
 
-  if (error) return { ok: false, error: 'No se pudo actualizar el encargo.' };
+  if (error) {
+    return { ok: false, error: error.code === CODIGO_SIN_CUPO ? MSG_SIN_CUPO : 'No se pudo actualizar el encargo.' };
+  }
   updateTag(`encargos:${ctx.restaurantId}`);
   return { ok: true };
 }
@@ -421,11 +428,15 @@ export async function crearSolicitudEncargo(input: {
   tipoEntrega?: TipoEntregaEncargo;
   direccionEntrega?: string | null;
 }): Promise<ResultadoAccionEncargo<{ token: string; folio: number }>> {
-  const slug = (await headers()).get('x-tenant-slug');
+  const requestHeaders = await headers();
+  const slug = requestHeaders.get('x-tenant-slug');
   const tenant = slug ? await getRestaurantBySlug(slug) : null;
   const restaurantId = tenant?.restaurant.id ?? input.restaurantId;
   if (!UUID_RE.test(restaurantId)) {
     return { ok: false, error: 'No pudimos identificar el establecimiento.' };
+  }
+  if (!(await rateLimit(`encargos:${restaurantId}:${clientIp(requestHeaders)}`, 10, 10 * 60_000))) {
+    return { ok: false, error: 'Espera unos minutos antes de enviar más solicitudes.' };
   }
 
   const db = createServiceClient();
@@ -601,7 +612,7 @@ export async function confirmarPropuestaCliente(input: {
   const db = createServiceClient();
   const { data: enc } = await db
     .from('encargo_pedidos')
-    .select('id, estado, fecha_entrega')
+    .select('id, estado')
     .eq('token', input.token)
     .eq('restaurant_id', input.restaurantId)
     .maybeSingle();
@@ -614,35 +625,30 @@ export async function confirmarPropuestaCliente(input: {
     return { ok: false, error: 'Este encargo todavía está pendiente de cotización.' };
   }
 
-  // Verificar que siga habiendo cupo en esa fecha si el local tiene tope diario
-  const { data: aj } = await db
-    .from('encargo_ajustes')
-    .select('cupo_diario')
-    .eq('restaurant_id', input.restaurantId)
-    .maybeSingle();
-
-  if (aj && typeof aj.cupo_diario === 'number' && aj.cupo_diario > 0) {
-    const { count } = await db
-      .from('encargo_pedidos')
-      .select('id', { count: 'exact', head: true })
-      .eq('restaurant_id', input.restaurantId)
-      .eq('fecha_entrega', enc.fecha_entrega)
-      .in('estado', ['CONFIRMADO', 'ENTREGADO']);
-    if ((count ?? 0) >= aj.cupo_diario) {
-      return { ok: false, error: 'El cupo de esa fecha ya se completó. Escríbenos por WhatsApp para elegir otro horario.' };
-    }
-  }
-
-  const { error } = await db
+  const { data: confirmado, error } = await db
     .from('encargo_pedidos')
     .update({
       estado: 'CONFIRMADO',
       confirmado_at: new Date().toISOString(),
     })
     .eq('id', enc.id)
-    .eq('estado', 'COTIZADO');
+    .eq('estado', 'COTIZADO')
+    .select('id')
+    .maybeSingle();
 
-  if (error) return { ok: false, error: 'No se pudo confirmar tu encargo. Intenta de nuevo.' };
+  if (error) {
+    return {
+      ok: false,
+      error: error.code === CODIGO_SIN_CUPO
+        ? `${MSG_SIN_CUPO} Escríbenos por WhatsApp para elegir otro día.`
+        : 'No se pudo confirmar tu encargo. Intenta de nuevo.',
+    };
+  }
+  if (!confirmado) {
+    const actual = await getEncargoPublicoPorToken(input.token, input.restaurantId);
+    if (actual?.estado === 'CONFIRMADO' || actual?.estado === 'ENTREGADO') return { ok: true };
+    return { ok: false, error: 'La cotización cambió. Vuelve a abrir el enlace para ver su estado.' };
+  }
   updateTag(`encargos:${input.restaurantId}`);
   return { ok: true };
 }

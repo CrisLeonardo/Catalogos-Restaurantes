@@ -3,6 +3,7 @@ import sharp from 'sharp';
 import { createServiceClient } from '@/lib/supabase/service';
 import { getRestaurantBySlug } from '@/lib/db/restaurants';
 import { hasPlanFeature } from '@/lib/plans';
+import { clientIp, rateLimit } from '@/lib/rate-limit';
 
 /* ============================================================
    POST /api/encargos/referencia
@@ -18,6 +19,10 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const MAX_BYTES = 6 * 1024 * 1024; // 6 MB máx de entrada
 
 export async function POST(req: NextRequest) {
+  if (!(await rateLimit(`encargos-fotos:${clientIp(req.headers)}`, 12, 10 * 60_000))) {
+    return NextResponse.json({ ok: false, error: 'Espera unos minutos antes de subir más fotos.' }, { status: 429 });
+  }
+
   try {
     const form = await req.formData();
     const file = form.get('file');

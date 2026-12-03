@@ -407,7 +407,11 @@ huellas(n, que, ok, cuando) as (values
      to_regclass('public.encargo_ajustes') is not null
      and to_regclass('public.galeria_trabajos') is not null
      and to_regclass('public.encargo_pedidos') is not null,
-     'antes o después del despliegue: el código funciona sin ella')
+     'antes del despliegue, seguida de la 212'),
+  ('212', 'control de cupo al confirmar encargos',
+     exists (select 1 from pg_trigger where tgrelid = to_regclass('public.encargo_pedidos')
+             and tgname = 'validar_cupo_de_encargo' and tgenabled = 'O' and not tgisinternal),
+     'antes del despliegue, después de la 211')
 )
 select n as migracion,
        case when ok is null then '—' when ok then 'sí' else 'NO' end as aplicada,

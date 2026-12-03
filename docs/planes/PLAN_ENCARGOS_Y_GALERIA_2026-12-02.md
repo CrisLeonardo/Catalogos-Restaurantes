@@ -41,3 +41,5 @@ Permitir que pastelerías, reposterías, panaderías artesanales, servicios de c
 - [x] **Fase 5 · Panel `/admin/encargos` y prueba integral en local**:
   - Pestañas *Por responder*, *Próximas entregas* y *Trabajos en galería*, ajuste de cupo/anticipación, aviso por WhatsApp y pase `+ A galería` al entregar.
   - Verificación en local (`typecheck`, `lint`, `audit-rls-candados`, `audit-security-definer`, `type-scale.test.ts` y recorrido real en navegador).
+- [x] **Preparación para producción**. La migración 212 protege el cupo al confirmar desde el panel o desde el seguimiento. Las migraciones 211 y 212 se aplican en ese orden antes del código.
+- [ ] **Entrada desde un catálogo fijo por encargo**. Queda pendiente en la carta. La versión actual recibe solicitudes desde un trabajo anterior o una idea nueva.
