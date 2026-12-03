@@ -147,6 +147,7 @@ export function buildNav(ctx: NavContext): NavGroup[] {
       items: [
         { href: '/admin/menu', label: 'Platillos', key: 'catalogo' },
         { href: '/admin/categorias', label: 'Categorías', key: 'categorias' },
+        { href: '/admin/encargos', label: 'Encargos', key: 'catalogo' },
         ...(on(ctx.ingredientesEnabled) ? [{ href: '/admin/ingredientes', label: 'Ingredientes', key: 'ingredientes' }] : []),
         ...lockable(ctx, ctx.inventarioEnabled, plan.hasProductInventory, { href: '/admin/inventario', label: 'Inventario', key: 'inventario' }),
         ...(on(ctx.proveedoresActive) ? [{ href: '/admin/proveedores', label: 'Proveedores', key: 'proveedores' }] : []),
@@ -326,6 +327,7 @@ const PANTALLA: Record<string, { label: string; icon: string }> = {
   '/admin/lista-espera': { label: 'Espera', icon: 'users' },
   '/admin/caja': { label: 'Caja', icon: 'banknote' },
   '/admin/menu': { label: 'Platillos', icon: 'bag' },
+  '/admin/encargos': { label: 'Encargos', icon: 'calendar' },
   '/admin/ajustes/salon': { label: 'Salón', icon: 'layout' },
   /* Un ícono por pantalla (auditoría 28-nov, UI-02 y UI-03): las que no
      estaban aquí tomaban el del grupo, y «Más» mostraba ocho engranes y

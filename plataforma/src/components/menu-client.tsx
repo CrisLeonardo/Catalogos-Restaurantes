@@ -33,6 +33,8 @@ import MasPedidos from '@/components/menu/mas-pedidos';
 import PedidoLateral from '@/components/menu/pedido-lateral';
 import Estados from '@/components/menu/estados';
 import type { EstadoDelDia } from '@/lib/db/estados';
+import EncargosGaleria, { EncargosModoSelector } from '@/components/menu/encargos-carta';
+import type { DatosEncargosCarta } from '@/lib/encargos/fechas';
 import { elegirMasPedidos } from '@/lib/menu/mas-pedidos';
 import { leerUltimoPedido, rearmarPedido, type PedidoRearmado } from '@/lib/menu/lo-de-siempre';
 import { abrirEmbudo, contarPaso } from '@/lib/menu/embudo';
@@ -70,6 +72,11 @@ interface Props {
   masPedidos?: MasPedido[];
   /** Estados del día vigentes (CV-32). */
   estados?: EstadoDelDia[];
+  /** Encargos y galería de trabajos realizados (mig. 211). */
+  encargos?: DatosEncargosCarta | null;
+  encargosOrdersEnabled?: boolean;
+  initialVistaEncargos?: boolean;
+  initialTrabajoId?: string | null;
   initialMesa?: number;
   /** QR de una mesa que no existe en el local (1.12, M01): se avisa y no se guarda. */
   mesaInvalida?: number | null;
@@ -110,7 +117,9 @@ function hasOptions(p: ProdItem): boolean {
 
 export default function MenuClient({
   categories, products, ordersEnabled = false, restaurantId, timezone = 'America/Guatemala',
-  llamadaMeseroEnabled = false, initialPlato = null, masPedidos = [], estados = [], initialMesa, mesaInvalida = null, loyaltyOn = false, rewardsCatalog = null,
+  llamadaMeseroEnabled = false, initialPlato = null, masPedidos = [], estados = [],
+  encargos = null, encargosOrdersEnabled = false, initialVistaEncargos = false, initialTrabajoId = null,
+  initialMesa, mesaInvalida = null, loyaltyOn = false, rewardsCatalog = null,
   googleAuthEnabled = false, whatsappNumber = null,
   restaurantLat = null, restaurantLng = null, deliveryRadiusKm = null, googleReviewUrl = null,
 }: Props) {
@@ -129,6 +138,13 @@ export default function MenuClient({
   const [mesaActual, setMesaActual] = useState<number | null>(null);
   const config = useThemeConfig();
   const content = useThemeContent();
+  const mostrarEncargos = Boolean(
+    !tableScanned && encargos?.activo && (encargos.trabajos.length > 0 || encargosOrdersEnabled),
+  );
+  const soloEncargo = Boolean(mostrarEncargos && (encargos?.soloEncargo || products.length === 0));
+  const [vistaCarta, setVistaCarta] = useState<'hoy' | 'encargo'>(() =>
+    Boolean(encargos?.activo && (encargos?.soloEncargo || products.length === 0)) || initialVistaEncargos ? 'encargo' : 'hoy',
+  );
   const [authError, setAuthError] = useState(false);
   // MODO KIOSKO (autoservicio): dispositivo compartido del local. Se ocultan
   // cuenta/fidelidad/mis pedidos (datos personales de otros clientes) y los
@@ -424,42 +440,63 @@ export default function MenuClient({
         </button>
       )}
 
-      {!vitrina && (
-        <MasPedidos
-          items={destacadosVentas}
-          onOpen={(p) => { setCartOpen(false); setAvisoAbierto(null); setSelected(p); }}
+      {mostrarEncargos && !soloEncargo && (
+        <EncargosModoSelector
+          vista={vistaCarta}
+          onChange={setVistaCarta}
         />
       )}
 
-      <Catalog
-        categories={categories}
-        products={products}
-        ordersEnabled={ordersEnabled}
-        timezone={timezone}
-        qtyOf={qtyOfProduct}
-        onAdd={onAdd}
-        onOpen={(p, aviso) => { setCartOpen(false); setAvisoAbierto(aviso ? { id: p.id, texto: aviso } : null); setSelected(p); }}
-        pieRiel={barraVisible ? (
-          /* En PC la barra del teléfono se va (fase 4, F4-4): lo que llevaba
-             pasa al pie del riel. Solo se ve donde el riel y «Tu pedido»
-             caben a la vez (globals.css, `.m-pc-pie`). */
-          <>
-            {ordersEnabled && (
-              <button type="button" className="m-pc-rail-item" aria-current={activeTab === 'pedidos' ? 'page' : undefined} onClick={openPedidos}>
-                <Icon name="receipt" size={16} /><span>Pedidos</span>
-              </button>
-            )}
-            {loyaltyOn && (
-              <button type="button" className="m-pc-rail-item" aria-current={activeTab === 'fidelidad' ? 'page' : undefined} onClick={openRewards}>
-                <Icon name="star" size={16} /><span>Mis puntos</span>
-              </button>
-            )}
-            <button type="button" className="m-pc-rail-item" aria-current={activeTab === 'cuenta' ? 'page' : undefined} onClick={openAccount}>
-              <Icon name="user" size={16} /><span>Cuenta</span>
-            </button>
-          </>
-        ) : null}
-      />
+      {mostrarEncargos && (soloEncargo || vistaCarta === 'encargo') && encargos && restaurantId ? (
+        <EncargosGaleria
+          restaurantId={restaurantId}
+          datos={encargos}
+          ordersEnabled={encargosOrdersEnabled && !demo}
+          deliveryEnabled={config.orderTypes?.includes('delivery') ?? false}
+          timezone={timezone}
+          whatsappNumber={whatsappNumber}
+          initialTrabajoId={initialTrabajoId}
+        />
+      ) : (
+        <>
+          {!vitrina && (
+            <MasPedidos
+              items={destacadosVentas}
+              onOpen={(p) => { setCartOpen(false); setAvisoAbierto(null); setSelected(p); }}
+            />
+          )}
+
+          <Catalog
+            categories={categories}
+            products={products}
+            ordersEnabled={ordersEnabled}
+            timezone={timezone}
+            qtyOf={qtyOfProduct}
+            onAdd={onAdd}
+            onOpen={(p, aviso) => { setCartOpen(false); setAvisoAbierto(aviso ? { id: p.id, texto: aviso } : null); setSelected(p); }}
+            pieRiel={barraVisible ? (
+              /* En PC la barra del teléfono se va (fase 4, F4-4): lo que llevaba
+                 pasa al pie del riel. Solo se ve donde el riel y «Tu pedido»
+                 caben a la vez (globals.css, `.m-pc-pie`). */
+              <>
+                {ordersEnabled && (
+                  <button type="button" className="m-pc-rail-item" aria-current={activeTab === 'pedidos' ? 'page' : undefined} onClick={openPedidos}>
+                    <Icon name="receipt" size={16} /><span>Pedidos</span>
+                  </button>
+                )}
+                {loyaltyOn && (
+                  <button type="button" className="m-pc-rail-item" aria-current={activeTab === 'fidelidad' ? 'page' : undefined} onClick={openRewards}>
+                    <Icon name="star" size={16} /><span>Mis puntos</span>
+                  </button>
+                )}
+                <button type="button" className="m-pc-rail-item" aria-current={activeTab === 'cuenta' ? 'page' : undefined} onClick={openAccount}>
+                  <Icon name="user" size={16} /><span>Cuenta</span>
+                </button>
+              </>
+            ) : null}
+          />
+        </>
+      )}
 
       {ordersEnabled && <div style={{ height: count > 0 ? 88 : 24 }} />}
 
