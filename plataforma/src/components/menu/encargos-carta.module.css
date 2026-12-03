@@ -176,6 +176,7 @@
   margin-top: auto;
   padding-top: 6px;
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: 6px;
@@ -249,7 +250,7 @@
 .backdrop {
   position: fixed;
   inset: 0;
-  z-index: 85;
+  z-index: 100;
   background: rgba(12, 11, 10, 0.62);
   display: flex;
   align-items: flex-end;
