@@ -4,6 +4,11 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
+## Sin publicar · Asistente Leo
+- **Web y panel.** Leo responde preguntas frecuentes, reconoce variantes de escritura y orienta hacia las guías y la atención de Leogin. Las respuestas comerciales usan las tarifas configuradas.
+- **Privacidad.** Las consultas nuevas de Ayuda no se guardan ni se incorporan al borrador de contacto. Los registros anteriores siguen sujetos a su tratamiento existente.
+- **Diagnóstico de pedidos.** Se inicia a petición, consulta el restaurante de la sesión y limita la frecuencia. No requiere migraciones nuevas.
+
 ## v0.47.0 · 2026-12-03 · Encargos y galería de trabajos realizados
 **Migraciones 211 y 212**. Aplica ambas en orden antes del despliegue. La 211 crea las tablas con RLS y candado de segundo factor. La 212 hace cumplir el cupo diario incluso con confirmaciones simultáneas. Maqueta aprobada: [MAQUETA_ENCARGOS_Y_GALERIA_2026-12-02](docs/diseno/MAQUETA_ENCARGOS_Y_GALERIA_2026-12-02.html).
 - **Galería visible en la carta.** Los locales con encargos muestran arriba el selector «Para hoy | Por encargo» (o entran directo a la galería si marcan «Solo trabajamos bajo encargo»). Cada pieza admite ocasión, porciones y precio flexible (`Q265`, `Desde Q340` o `Cotizar`). Disponible como vitrina pública desde Básico (`Q0`).

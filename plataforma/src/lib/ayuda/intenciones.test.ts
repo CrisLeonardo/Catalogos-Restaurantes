@@ -41,8 +41,8 @@ describe('ayuda por intención (R39, X18)', () => {
 });
 
 describe('mensaje a soporte (R39.4)', () => {
-  it('lleva el contexto y nada privado', () => {
-    expect(mensajeASoporte({ restaurante: 'Rincón 502', plan: 'Premium', busqueda: 'no me entran pedidos', version: 'abc1234' }))
-      .toBe('Hola, soy de Rincón 502 (plan Premium). Busqué «no me entran pedidos» en Ayuda y no lo resolví. Versión abc1234.');
+  it('solo lleva el contexto del panel al borrador de soporte', () => {
+    expect(mensajeASoporte({ restaurante: 'Rincón 502', plan: 'Premium', version: 'abc1234' }))
+      .toBe('Hola, soy de Rincón 502 (plan Premium). Necesito ayuda con mi panel. Versión abc1234.');
   });
 });

@@ -29,6 +29,7 @@ export default async function AyudaPage({ searchParams }: { searchParams: Promis
     proveedores:  isModuleActive(mod, modSettings, 'proveedores'),
     encuestas:    isModuleActive(mod, modSettings, 'encuestas'),
     reservaciones: isModuleActive(mod, modSettings, 'reservaciones'),
+    lista_espera: isModuleActive(mod, modSettings, 'lista_espera'),
     cupones:      isModuleActive(mod, modSettings, 'cupones'),
     recetas:      isModuleActive(mod, modSettings, 'recetas'),
   };
