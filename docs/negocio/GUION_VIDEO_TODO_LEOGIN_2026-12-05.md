@@ -1,7 +1,7 @@
 # «Todo Leogin» — video de presentación (borrador para aprobar)
 
 **Fecha:** 5 de diciembre de 2026
-**Estado:** el dueño aprobó el video para la portada (5 dic.); lleva voz («Renata») y música generadas con ElevenLabs, pendientes de que el dueño las escuche y de confirmar la licencia del plan. Está en la portada de la web en lugar del video de 50 s del 2 de diciembre (`plataforma/public/un-lugar/`).
+**Estado:** el dueño aprobó el video para la portada (5 dic.); lleva la **voz del dueño** (clon «Leonardo (yo)», elegida el 5 dic. tras comparar con «Renata») y música generadas con ElevenLabs; falta confirmar la licencia del plan. Está en la portada de la web en lugar del video de 50 s del 2 de diciembre (`plataforma/public/un-lugar/`).
 **Para qué:** que quien entra a la web entienda, con solo verlo, **qué es Leogin y todo lo que abarca**, y que se quede hasta el final.
 
 ## Qué cambia frente a los anteriores
@@ -80,7 +80,7 @@ Código: `promo-video/src/todo-leogin/` (`plan.json` = tiempos; `capitulos.tsx` 
 
 ## Falta
 
-1. **Escuchar las dos voces (Renata y la del dueño) y elegir** (o pedir otra: cada voz nueva cuesta unos 2 000 créditos de ElevenLabs).
+1. ~~Elegir voz~~ → elegida la del dueño. Si se quiere otra ( cada voz nueva cuesta unos 2 000 créditos de ElevenLabs).
 2. **Confirmar la licencia comercial** de la voz y la música de ElevenLabs en el plan de la cuenta (ver «Sonido»).
 3. Fusionar el PR de la portada solo con lo anterior resuelto y el CI en verde.
 
@@ -88,7 +88,7 @@ Código: `promo-video/src/todo-leogin/` (`plan.json` = tiempos; `capitulos.tsx` 
 
 `plataforma/public/un-lugar/` (la ruta que ya usa `components/landing-intro.tsx`) lleva ahora este video: `horizontal.mp4` (1280×720, 14 MB) y `vertical.mp4` (720×1280, 13 MB) con la voz y la música, más `portada.jpg`, `portada-cuadrada.jpg` y los bucles `bucle.webm` / `bucle-cuadrado.webm` (el reloj 8:14 y los avisos que se acumulan). Se generan con `node scripts/todo-leogin/web.mjs <carpeta>` a partir de los dos MP4 de `out/todo-leogin/`. La tarjeta dice «Qué es Leogin · 3 min 43 s».
 
-Al reemplazarlo se pierde la **voz de marca** del video de 50 s (`es-MX-DaliaNeural`): el nuevo lleva la voz «Renata» de ElevenLabs.
+Al reemplazarlo se pierde la **voz de marca** del video de 50 s (`es-MX-DaliaNeural`): el nuevo lleva la voz clonada del dueño («Leonardo (yo)», ElevenLabs).
 
 ## Licencia del sonido (revisada el 5 de diciembre)
 
