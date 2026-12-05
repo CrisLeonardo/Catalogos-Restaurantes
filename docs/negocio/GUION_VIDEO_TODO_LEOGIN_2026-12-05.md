@@ -33,7 +33,7 @@
 
 **Versión 2 (música de librería).** La banda sintetizada de la primera entrega se reemplazó por una pista de las que ya están en el repo (`public/chat-infinito/musica/`: `happy-vibe`, `good-vibe`, `soul-beat`; se generaron tres mezclas y **el dueño eligió `good-vibe`**, volumen 0,7). La pista entra en el golpe que corta el gancho a coral, se alarga con un bucle cruzado de su cola (duran 150–185 s y el video 223 s), **se calla de verdad cuando se cae el internet** y baja al empezar el cierre. Encima van los **efectos hechos con código** (tic-tac y avisos del gancho, riser, golpe, toques, ticket que se imprime, campana de cocina, sello de caja), que siguen sincronizados con `plan.json`.
 
-> **Por confirmar antes de publicar:** el origen y la licencia de esas tres pistas no están anotados en el repo (parecen del catálogo de HyperFrames/HeyGen). Si el video va a la portada o a redes, conviene verificar que se pueden usar comercialmente.
+> **BLOQUEA LA PUBLICACIÓN hasta confirmar** (revisado el 5 dic.): el origen y la licencia de esas tres pistas no están anotados en el repo (parecen del catálogo de HyperFrames/HeyGen). Si el video va a la portada o a redes, conviene verificar que se pueden usar comercialmente.
 
 La banda sintetizada anterior sigue disponible (`node scripts/todo-leogin/sonido.mjs` → `banda.wav`; copia en `banda-sintetica.wav`).
 
@@ -79,3 +79,7 @@ Código: `promo-video/src/todo-leogin/` (`plan.json` = tiempos; `capitulos.tsx` 
 `plataforma/public/un-lugar/` (la ruta que ya usa `components/landing-intro.tsx`) lleva ahora este video: `horizontal.mp4` (1280×720, 14 MB) y `vertical.mp4` (720×1280, 13 MB) con la música, más `portada.jpg`, `portada-cuadrada.jpg` y los bucles `bucle.webm` / `bucle-cuadrado.webm` (el reloj 8:14 y los avisos que se acumulan). Se generan con `node scripts/todo-leogin/web.mjs <carpeta>` a partir de los dos MP4 de `out/todo-leogin/`. La tarjeta dice «Qué es Leogin · 3 min 43 s».
 
 Al reemplazarlo se pierde la **voz de marca** del video de 50 s (`es-MX-DaliaNeural`): este va solo con música. Si la voz de vidIQ no convence, queda la opción de volver a esa.
+
+## Licencia de la música (revisada el 5 de diciembre)
+
+Las pistas `good-vibe`, `happy-vibe` y `soul-beat` no traen metadatos ni documento de licencia, y el repo no registra de dónde se bajaron (parecen del catálogo de música de HeyGen/HyperFrames). Los [Términos de HeyGen](https://www.heygen.com/terms) no tratan su biblioteca de música: solo dicen que el uso comercial del material generado es para planes de pago y que el plan gratis es personal y no comercial. **Sin la licencia de la pista, no se debe publicar con ella.** Opciones: confirmar la licencia en la cuenta donde se bajó, cambiar a una pista con licencia conocida, o usar la banda sintetizada por código del propio proyecto (`public/todo-leogin/banda-sintetica.wav`, sin problema de derechos). Hasta decidirlo, el PR de la portada **no debe fusionarse**.
