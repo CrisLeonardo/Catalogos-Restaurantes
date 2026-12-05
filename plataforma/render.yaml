@@ -1,13 +1,21 @@
 services:
   - type: web
-    name: menuvivo
+    name: Catalogos-Restaurantes
     runtime: node
     plan: starter
     region: virginia   # junto a Supabase (Virginia); Oregón sumaba latencia a cada consulta
-    autoDeploy: true   # cada fusión a main se despliega. Si Render no lo detecta: Manual Deploy y revisar el webhook de GitHub (ver docs/guias/GUIA_DESPLIEGUE.md)
-    buildCommand: npm install && npm run build
+    rootDir: plataforma
+    autoDeployTrigger: checksPass
+    buildCommand: npm ci && npm run build
     startCommand: npm run start
+    healthCheckPath: /api/health
     envVars:
+      - key: NODE_VERSION
+        value: "24"
+
+      - key: SALUD_CRON_SECRET
+        sync: false
+
       # Dominio raíz de la plataforma (sin https://, sin www)
       # Ejemplo: midominio.com
       - key: NEXT_PUBLIC_ROOT_DOMAIN

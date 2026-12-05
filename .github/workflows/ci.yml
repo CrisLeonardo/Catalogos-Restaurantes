@@ -50,10 +50,10 @@ jobs:
           reservados=$(sysctl -n net.ipv4.ip_local_reserved_ports)
           sudo sysctl -w "net.ipv4.ip_local_reserved_ports=${reservados:+$reservados,}54600-54607"
 
-      - name: Node 22
+      - name: Node de la plataforma
         uses: actions/setup-node@v7
         with:
-          node-version: "22"
+          node-version-file: plataforma/.node-version
           cache: npm
           cache-dependency-path: plataforma/package-lock.json
 
@@ -100,7 +100,7 @@ jobs:
       - name: Levantar Supabase local
         run: supabase start
 
-      - name: Aplicar todas las migraciones (001…090) desde cero
+      - name: Aplicar todas las migraciones desde cero
         run: supabase db reset --local --yes
 
       - name: Exportar credenciales del Supabase local a variables de entorno

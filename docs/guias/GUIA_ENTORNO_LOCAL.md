@@ -54,7 +54,7 @@ Docker es solo el "motor" que levanta esa copia local de Supabase. No programas 
 Ya hice todo esto por ti (no tienes que repetirlo, solo entenderlo):
 
 1. Instalé el CLI de Supabase y lo inicialicé (`supabase/config.toml`).
-2. Levanté Supabase local con Docker (`npx supabase start`).
+2. Levanté Supabase local con Docker (`npx --yes supabase@3.0.0 start`).
 3. Apliqué las **6 migraciones** (creó las 7 tablas + 31 políticas de seguridad RLS + el restaurante demo).
 4. Creé el archivo **`.env.local`** apuntando a ese Supabase local.
 5. Creé un **Super Admin** de prueba y un **Dueño** de prueba.
@@ -135,9 +135,11 @@ Cada vez que te sientes a trabajar:
 ```powershell
 # 1) Asegúrate de que Docker Desktop esté abierto (ícono de la ballena).
 
+# Desde la raíz del repositorio, usa Node 24.
 # 2) Enciende Supabase local (si no está ya encendido)
-cd "C:\Users\minec\Documents\Catalogos Restaurantes\plataforma"
-npx supabase start
+Set-Location .\plataforma
+npm ci
+npx --yes supabase@3.0.0 start
 
 # 3) Enciende la app
 npm run dev
@@ -157,7 +159,7 @@ Abre **http://localhost:3000** y ya estás trabajando.
 # Apaga la app: Ctrl + C en la terminal donde corre npm run dev
 
 # Apaga Supabase local (opcional; libera RAM/Docker)
-npx supabase stop
+npx --yes supabase@3.0.0 stop
 ```
 
 `supabase stop` **no borra tus datos**: la próxima vez que hagas `supabase start` siguen ahí.
@@ -167,26 +169,26 @@ npx supabase stop
 ## 5. Comandos útiles de Supabase local
 
 ```powershell
-cd "C:\Users\minec\Documents\Catalogos Restaurantes\plataforma"
+cd ".\plataforma"
 
-npx supabase status     # ver URLs y claves locales
-npx supabase start      # encender
-npx supabase stop       # apagar (conserva datos)
-npx supabase db reset   # ⚠️ BORRA y recrea la base desde las migraciones (vuelve a 0)
+npx --yes supabase@3.0.0 status     # ver URLs y claves locales
+npx --yes supabase@3.0.0 start      # encender
+npx --yes supabase@3.0.0 stop       # apagar (conserva datos)
+npx --yes supabase@3.0.0 db reset --local   # ⚠️ BORRA y recrea la base desde las migraciones (vuelve a 0)
 ```
 
 ### Studio: ver tu base de datos con el mouse
 
-Con Supabase local encendido, abre **http://localhost:54323** — es el "panel de Supabase" pero local. Ahí puedes ver tablas, usuarios, correr SQL, etc. Igual que el dashboard de la nube, pero en tu PC.
+Con Supabase local encendido, abre **http://localhost:54602** — es el "panel de Supabase" pero local. Ahí puedes ver tablas, usuarios, correr SQL, etc. Igual que el dashboard de la nube, pero en tu PC.
 
 ### URLs del Supabase local
 
 | Servicio | URL |
 |----------|-----|
-| API (la que usa la app) | http://127.0.0.1:54321 |
-| Studio (panel visual) | http://127.0.0.1:54323 |
-| Base de datos directa | postgresql://postgres:postgres@127.0.0.1:54322/postgres |
-| Mailpit (correos de prueba) | http://127.0.0.1:54324 |
+| API (la que usa la app) | http://127.0.0.1:54600 |
+| Studio (panel visual) | http://127.0.0.1:54602 |
+| Base de datos directa | postgresql://postgres:postgres@127.0.0.1:54601/postgres |
+| Mailpit (correos de prueba) | http://127.0.0.1:54603 |
 
 ---
 
@@ -207,7 +209,7 @@ Si creas otro restaurante con slug `tacos-pepe`, lo verás en `http://tacos-pepe
 Para crear otro Super Admin (o recrearlo) usa el script que dejé:
 
 ```powershell
-cd "C:\Users\minec\Documents\Catalogos Restaurantes\plataforma"
+cd ".\plataforma"
 node scripts/crear-super-admin.mjs tucorreo@ejemplo.com TuContraseña123
 ```
 
@@ -224,10 +226,10 @@ Para crear **dueños de restaurante** NO necesitas script: entra como Super Admi
 | `npm no se reconoce` | Node no está en el PATH de esa terminal | `$env:Path = "C:\Program Files\nodejs;" + $env:Path` |
 | `npm.ps1 ... la ejecución de scripts está deshabilitada` | PowerShell con ExecutionPolicy `Restricted` | Una vez: `Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned` (di `S`). O usa `npm.cmd run dev` sin cambiar nada |
 | `supabase start` se queda colgado o falla | Docker Desktop no está abierto | Abre Docker Desktop y espera a que diga "running" |
-| `port 54321 already in use` | Ya estaba encendido | Usa `npx supabase status`; si no, `npx supabase stop` y vuelve a `start` |
+| `port 54600 already in use` | Ya estaba encendido | Usa `npx --yes supabase@3.0.0 status`; si no, `npx --yes supabase@3.0.0 stop` y vuelve a `start` |
 | La app muestra solo la demo | Falta o está mal `.env.local` | Revisa que `.env.local` tenga las 3 claves y reinicia `npm run dev` |
 | `/admin` o `/super` me mandan a la portada | No hay sesión o Supabase no responde | Verifica que Supabase local esté encendido y vuelve a hacer login |
-| Cambié una migración y no se refleja | Las migraciones ya aplicadas no se re-corren solas | `npx supabase db reset` (¡borra datos locales!) |
+| Cambié una migración inédita y no se refleja | Las migraciones aplicadas se registran en la base local | Usa `npx --yes supabase@3.0.0 db reset --local` solo en una base local descartable |
 
 ---
 

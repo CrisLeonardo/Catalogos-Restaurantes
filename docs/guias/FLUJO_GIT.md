@@ -6,7 +6,7 @@ Una página, para no tener que pensarlo cada vez. Aplica a todo el repositorio.
 
 **Nada va directo a `main`.** Cada cambio vive en una rama, se abre un Pull Request, el CI se pone en verde y recién entonces se fusiona. `main` siempre debe poder ir a producción.
 
-> Importante: si Render tiene el auto-deploy activo (revísalo en su panel), **cada fusión a `main` se despliega a producción**. Por eso `main` no es un borrador.
+> Render usa **After CI Checks Pass**. Una fusión a `main` se puede desplegar después de pasar el CI. Si el PR incluye SQL, confirma el orden antes de fusionar y verifica el commit en vivo al terminar.
 
 ## 1. Ramas
 
@@ -51,11 +51,13 @@ La plantilla `.gitmessage` te lo recuerda al hacer `git commit` sin `-m`.
 6. Fusiona. Usa **Squash and merge** para cambios chicos (un commit limpio en `main`) y **Create a merge commit** para trabajos por fases donde cada commit de la rama cuenta una parte de la historia.
 7. Borra la rama.
 
-`main` no se puede proteger con reglas de GitHub porque el repositorio es privado en plan gratuito. Lo compensa el hook `pre-push` de `.githooks/`: **rechaza el push directo a `main`**. Si de verdad necesitas saltártelo (urgencia en producción), hazlo a propósito: `PERMITIR_PUSH_MAIN=1 git push`.
+GitHub protege `main` con la regla **Proteger main de Leogin**. Exige PR, conversaciones resueltas y el check `ci` de GitHub Actions con la rama actualizada. También bloquea borrados y pushes forzados. El hook `pre-push` de `.githooks/` detecta un push directo antes de enviarlo.
+
+El repositorio es público. Guarda material interno, credenciales y copias de datos fuera de Git y revisa las alertas de secretos y Dependabot.
 
 ## 4. Migraciones SQL
 
-- Van en `plataforma/supabase/migrations/NNN_nombre.sql`, con número consecutivo (hoy la última es la 140).
+- Van en `plataforma/supabase/migrations/NNN_nombre.sql`, con número consecutivo. Revisa `origin/main` y los PR con SQL antes de asignar uno.
 - **Una migración que ya corrió en producción no se edita jamás.** Si hay que corregirla, se crea otra.
 - Al aplicar una migración en producción, anótalo en el commit o PR y compruébalo con `plataforma/supabase/verificar_migraciones.sql`.
 - Un PR con migración se fusiona **solo cuando** ya sabes en qué orden se aplicará en producción respecto al despliegue del código.

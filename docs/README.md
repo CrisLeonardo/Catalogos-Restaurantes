@@ -1,5 +1,7 @@
 # Documentación
 
+La [guía de operación de entornos](guias/GUIA_OPERACION_ENTORNOS.md) reúne el despliegue, las comprobaciones de migraciones, la recuperación y el monitoreo.
+
 Índice de todo lo que no es código. Regla de oro: **un tipo de documento, una carpeta.** Si dudas dónde va algo, mira la columna «Qué va aquí».
 
 | Carpeta | Qué va aquí | Se actualiza |
