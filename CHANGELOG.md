@@ -5,6 +5,7 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
 ## Sin publicar · Video «Todo Leogin» en la portada
+- **Portada: se veía la imagen vieja.** Quien ya había visitado la web seguía viendo la imagen de portada del video anterior hasta el reproducir, porque el navegador guarda 31 días las imágenes optimizadas y la dirección no había cambiado. Los archivos pasan de `public/un-lugar/` a `public/todo-leogin/` para que todos descarguen los nuevos. Sin migraciones.
 - **Portada.** El video de presentación de 50 s se reemplaza por «Todo Leogin» (3 min 43 s): qué es Leogin y todo lo que abarca, con pantallas reales de la demo Rincón 502. Horizontal en pantallas anchas y vertical nativo (9:16) en el teléfono; con la voz del dueño (clonada en ElevenLabs) y música generadas con ElevenLabs (licencia por confirmar antes de fusionar). Sin migraciones. Guion y cómo se genera: [GUION_VIDEO_TODO_LEOGIN_2026-12-05](docs/negocio/GUION_VIDEO_TODO_LEOGIN_2026-12-05.md).
 
 ## Sin publicar · Asistente Leo
