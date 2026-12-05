@@ -28,6 +28,8 @@ La [auditoría funcional para el piloto del 25 de noviembre](auditorias/AUDITORI
 
 Para mejorar la carta del comensal como vendedora del restaurante, consulta la [auditoría «La carta que vende»](auditorias/AUDITORIA_CARTA_QUE_VENDE_2026-11-18.md) y su [maqueta](diseno/MAQUETA_CARTA_QUE_VENDE_2026-11-18.html).
 
+La [guía de respaldo cifrado](guias/GUIA_RESPALDO_CIFRADO.md) explica cómo copiar PostgreSQL y Storage a Google Drive y verificar la recuperación.
+
 ## Convenciones de nombre
 
 - `PLAN_<TEMA>_<AAAA-MM-DD>.md` — planes. La fecha es la de creación.
