@@ -10,3 +10,11 @@ docs/diseno/nuevo-diseno-admin/Cambio UI/UX V1/
 
 # Scripts de migración armados para pegar en producción (derivados, se regeneran)
 plataforma/supabase/.produccion/
+
+# Dependencias instaladas en la raíz por herramientas auxiliares.
+/node_modules/
+
+# Configuración privada que se pueda crear en cualquier subproyecto.
+.env*
+!.env.example
+!.env.local.example

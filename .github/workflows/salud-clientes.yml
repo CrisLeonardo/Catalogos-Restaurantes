@@ -10,15 +10,14 @@
 #  usa Actions, y el endpoint no sabe quién lo llama — un cron de Render o
 #  un monitor externo servirían igual.
 #
-#  Cada HORA y no más seguido: el repositorio es privado y los minutos de
-#  Actions se cuentan (cada corrida gasta 1). Cada hora son ~720 al mes.
+#  Cada hora basta para este chequeo de dispositivos e impresión.
 #
 #  Configurar antes de que sirva de algo (Settings → Secrets → Actions):
 #    SALUD_CRON_URL     https://distleogin.com/api/cron/salud-clientes
 #    SALUD_CRON_SECRET  el mismo valor que la variable SALUD_CRON_SECRET de Render
 #
-#  Sin esos secretos el trabajo termina sin hacer nada y lo dice, en vez de
-#  fallar cada hora y llenar el historial de rojo.
+#  Sin ambos secretos, la corrida falla para que se vea que el monitoreo
+#  está inactivo.
 # ============================================================
 
 name: Salud de los clientes
@@ -27,6 +26,9 @@ on:
   schedule:
     - cron: '7 * * * *'
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 concurrency:
   group: salud-clientes
@@ -43,17 +45,16 @@ jobs:
           SECRET: ${{ secrets.SALUD_CRON_SECRET }}
         run: |
           if [ -z "$URL" ] || [ -z "$SECRET" ]; then
-            echo "SALUD_CRON_URL o SALUD_CRON_SECRET no están configurados: no hay nada que hacer."
-            exit 0
+            echo "::error::Falta SALUD_CRON_URL o SALUD_CRON_SECRET; no se ejecutó el monitoreo."
+            exit 1
           fi
 
-          codigo=$(curl -sS -o respuesta.json -w '%{http_code}' \
+          codigo=$(curl -sS -o /dev/null -w '%{http_code}' \
             --max-time 60 \
             -X POST "$URL" \
             -H "Authorization: Bearer $SECRET")
 
           echo "HTTP $codigo"
-          cat respuesta.json
           echo
 
           if [ "$codigo" != "200" ]; then

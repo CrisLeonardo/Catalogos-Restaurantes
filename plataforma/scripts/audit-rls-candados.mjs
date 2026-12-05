@@ -18,6 +18,8 @@
  *      tocar `staff_pins` (hashes de PIN).
  *   4. Las tablas que la 136 dejó en solo lectura no recuperan reglas de
  *      escritura.
+ *   5. La vista de ventas aplica los permisos del invocador y su lectura
+ *      queda reservada al rol de servicio (213).
  *
  * Uso:  node scripts/audit-rls-candados.mjs
  * Conexión: SUPABASE_DB_URL o el Supabase local (igual que audit-security-definer.mjs).
@@ -70,6 +72,18 @@ async function main() {
   await db.connect();
 
   const hallazgos = [];
+
+  const { rows: vistas } = await db.query(`
+    select 1 from pg_class
+     where oid = to_regclass('public.restaurant_gmv_current_month')
+       and 'security_invoker=true' = any(reloptions)
+       and not has_table_privilege('anon', oid, 'SELECT')
+       and not has_table_privilege('authenticated', oid, 'SELECT')
+       and has_table_privilege('service_role', oid, 'SELECT');
+  `);
+  if (vistas.length !== 1) {
+    hallazgos.push('La vista de ventas no tiene el aislamiento de la migración 213.');
+  }
 
   // 1. La regla restrictiva del segundo factor en cada tabla con RLS.
   const { rows: sinCandado } = await db.query(`
