@@ -86,7 +86,7 @@ Código: `promo-video/src/todo-leogin/` (`plan.json` = tiempos; `capitulos.tsx` 
 
 ## En la portada
 
-`plataforma/public/un-lugar/` (la ruta que ya usa `components/landing-intro.tsx`) lleva ahora este video: `horizontal.mp4` (1280×720, 14 MB) y `vertical.mp4` (720×1280, 13 MB) con la voz y la música, más `portada.jpg`, `portada-cuadrada.jpg` y los bucles `bucle.webm` / `bucle-cuadrado.webm` (el reloj 8:14 y los avisos que se acumulan). Se generan con `node scripts/todo-leogin/web.mjs <carpeta>` a partir de los dos MP4 de `out/todo-leogin/`. La tarjeta dice «Qué es Leogin · 3 min 43 s».
+`plataforma/public/todo-leogin/` (la carpeta que `components/landing.tsx` pasa a `landing-intro.tsx`; se llamaba `un-lugar/` y se renombró el 5 dic. porque el navegador guardaba 31 días la portada vieja ya optimizada: **si se cambia la portada otra vez, hay que cambiar el nombre de la carpeta o del archivo**) lleva ahora este video: `horizontal.mp4` (1280×720, 14 MB) y `vertical.mp4` (720×1280, 13 MB) con la voz y la música, más `portada.jpg`, `portada-cuadrada.jpg` y los bucles `bucle.webm` / `bucle-cuadrado.webm` (el reloj 8:14 y los avisos que se acumulan). Se generan con `node scripts/todo-leogin/web.mjs <carpeta>` a partir de los dos MP4 de `out/todo-leogin/`. La tarjeta dice «Qué es Leogin · 3 min 43 s».
 
 Al reemplazarlo se pierde la **voz de marca** del video de 50 s (`es-MX-DaliaNeural`): el nuevo lleva la voz clonada del dueño («Leonardo (yo)», ElevenLabs).
 
