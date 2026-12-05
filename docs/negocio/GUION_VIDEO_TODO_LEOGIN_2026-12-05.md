@@ -16,7 +16,7 @@
 | # | Capítulo | Seg. | Qué se dice (texto en pantalla) | Qué se ve |
 |---|---|---|---|---|
 | 0 | Gancho | 16 | «Cinco canales. Una libreta. *Cero control.*» → «Todo tu restaurante, *en un solo lugar.*» | Sábado 8:14 p. m.: ocho avisos se amontonan (WhatsApp, Instagram, mesa, caja…) hasta que se cortan; el coral irrumpe con el logo y las 9 áreas. |
-| 1 | Tu marca | 17 | «Tu carta. Tu marca. *Tu propia app.*» · «Elige tu *estilo.*» · «Un QR en la mesa. *Cero* descargas.» | Ícono en el teléfono → carta; 8 estructuras × 26 paletas; escaneo del QR. |
+| 1 | Tu marca | 17 | «Tu carta. Tu marca. *Tu propia app.*» · «Elige tu *estilo.* Y tus *colores.*» · «Un QR en la mesa. *Cero* descargas.» | Ícono en el teléfono → carta; el teléfono recorre cinco diseños reales de la carta de Rincón 502 (con su nombre: «Carta de autor · Marfil & Oro», «Kiosco», «Pizarra», «Vitrina», «Compacto»); escaneo del QR. **Sin cifras** de diseños ni paletas (decisión del dueño, 5 dic.). |
 | 2 | Pedidos | 24 | «Mesa, mostrador, para llevar o *a domicilio.*» · «Con *mapa*…» · «Y lo siguen *en vivo.*» · «Programa tu pedido…» · «O haz un *encargo*…» | Carrito, mapa con zona de reparto, seguimiento, pedido programado, galería de encargos. |
 | 3 | El salón | 20 | «Tu mesero entra con su *PIN.*» · «Ve sus mesas…» · «Toma el pedido. *Sin papel.*» · «Divide la *cuenta.*» | Teclado de PIN, plano, toma del pedido con nota, cuenta dividida, aviso «Enviado a cocina». |
 | 4 | La cocina | 15 | «La cocina lo ve *al instante.*» · «Cada estación imprime *lo suyo.*» · «…el mesero lo sabe.» | Tableta de cocina, tres tickets que se imprimen (cocina, barra, caja), aviso «Listo para llevar». |
@@ -37,9 +37,9 @@
 
 **Versión 3 (la vigente): voz y música de ElevenLabs.** El 5 de diciembre se generó con la cuenta de ElevenLabs del dueño:
 
-- **Voz:** «Renata» (`vTh15aXpXCElYDOJnJK0`), modelo `eleven_v4`, 41 frases en español. Texto y segundo de entrada de cada frase en `promo-video/scripts/todo-leogin/voz/locucion.json`; cada frase entra en su tramo de `plan.json`.
+- **Voz (dos versiones para comparar):** «Renata» (`vTh15aXpXCElYDOJnJK0`) y la voz clonada del dueño «Leonardo (yo)» (`YsGjOvsjTuiIrWjZI57f`), las dos con el modelo `eleven_v4`, 41 frases en español. Textos idénticos; los tiempos de la de Leonardo están en `scripts/todo-leogin/voz/locucion-leonardo.json`. Texto y segundo de entrada de cada frase en `promo-video/scripts/todo-leogin/voz/locucion.json`; cada frase entra en su tramo de `plan.json`.
 - **Música:** `eleven_music_v2_5`, 225 s, instrumental (comprobado por transcripción: sin letra), pedida a la medida del video (entra en el golpe del gancho, se calla sin internet, baja en el cierre).
-- **Mezcla:** `node scripts/todo-leogin/mezclar-voz.mjs` → `out/todo-leogin/audio-voz.wav`. La música baja sola cuando habla la voz (ducking), los efectos con código siguen encima y todo se normaliza a −16 LUFS.
+- **Mezcla:** `node scripts/todo-leogin/mezclar-voz.mjs` → `out/todo-leogin/audio-voz.wav` (Renata). Para la voz del dueño: `VOZ_DIR=out/todo-leogin/voz-leonardo LINEAS_JSON=locucion-leonardo.json SALIDA=audio-voz-leonardo.wav node scripts/todo-leogin/mezclar-voz.mjs`. La música baja sola cuando habla la voz (ducking), los efectos con código siguen encima y todo se normaliza a −16 LUFS.
 - **Pendiente de oído humano:** quien aprobó el video no ha escuchado aún la voz; hay que revisar pronunciación de «PIN», «QR», «PC» y «distleogin punto com», y que cada frase caiga en su escena.
 
 > **Licencia por confirmar antes de publicar como anuncio.** El video vive en la portada de la web de Leogin (uso comercial). Los términos de ElevenLabs para la música generada dependen del plan y de la versión de la tabla de derechos («Music Commercial Rights Table»): según el texto consultado, en el plan Starter el uso en publicidad, contenido patrocinado o trabajo para clientes puede quedar fuera. Confirmar en la cuenta/plan antes de fusionar el PR de la portada; si no alcanza el plan, subir de plan o volver a la banda sintetizada por código (`public/todo-leogin/banda-sintetica.wav`, sin derechos de terceros).
@@ -80,7 +80,7 @@ Código: `promo-video/src/todo-leogin/` (`plan.json` = tiempos; `capitulos.tsx` 
 
 ## Falta
 
-1. **Escuchar la voz y aprobarla** (o pedir otra: cada voz nueva cuesta unos 2 000 créditos de ElevenLabs).
+1. **Escuchar las dos voces (Renata y la del dueño) y elegir** (o pedir otra: cada voz nueva cuesta unos 2 000 créditos de ElevenLabs).
 2. **Confirmar la licencia comercial** de la voz y la música de ElevenLabs en el plan de la cuenta (ver «Sonido»).
 3. Fusionar el PR de la portada solo con lo anterior resuelto y el CI en verde.
 
