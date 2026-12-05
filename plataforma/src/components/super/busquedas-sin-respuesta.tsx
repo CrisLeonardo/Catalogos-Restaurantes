@@ -13,16 +13,16 @@ export default function BusquedasSinRespuesta({ filas, migracionPendiente }: { f
           Lo que buscan en Ayuda y no encuentran
         </h3>
         <p style={{ fontSize: 12, color: 'var(--u-text-4)', margin: 0, lineHeight: 1.5 }}>
-          Últimos 30 días, lo más pedido primero. Solo se guarda la frase, nunca quién la escribió.
+          Consultas registradas antes de Leo, durante los últimos 30 días. Las nuevas búsquedas ya no se guardan.
         </p>
       </div>
       {migracionPendiente ? (
         <p style={{ fontSize: 13, color: 'var(--u-text-3)', margin: 0, lineHeight: 1.55 }}>
           Falta correr <code>supabase/migrations/186_ayuda_sin_respuesta.sql</code> en esta base. Hasta entonces
-          la Ayuda funciona igual, pero no anota lo que no encuentra.
+          la Ayuda funciona igual. Las nuevas búsquedas no se guardan.
         </p>
       ) : filas.length === 0 ? (
-        <p style={{ fontSize: 13, color: 'var(--u-text-3)', margin: 0 }}>Nadie se ha quedado sin respuesta en estos 30 días.</p>
+        <p style={{ fontSize: 13, color: 'var(--u-text-3)', margin: 0 }}>No hay consultas anteriores para mostrar.</p>
       ) : (
         <ul role="list" style={{ listStyle: 'none', margin: 0, padding: 0, border: '1px solid var(--adm-border)', borderRadius: 12, overflow: 'hidden' }}>
           {filas.map((f, i) => (

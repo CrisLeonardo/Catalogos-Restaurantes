@@ -1,0 +1,99 @@
+.formulario {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.entrada {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
+.entrada input {
+  min-width: 0;
+  min-height: 48px;
+  font-size: 16px;
+}
+
+.aviso {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--u-text-3);
+}
+
+.publico {
+  /* Los controles compartidos toman la paleta de la web en este bloque. */
+  --adm-accent-fill: var(--brand-accent);
+  --adm-accent-fill-hover: var(--brand-accent-ink);
+  --adm-accent-500: var(--brand-accent);
+  --adm-card: var(--lp-card);
+  --adm-card-hover: var(--lp-card-2);
+  --adm-border-2: var(--lp-line-2);
+  --adm-shadow-xs: none;
+  --adm-shadow-accent: none;
+  margin-bottom: 16px;
+  padding: 0 12px;
+  border: 1px solid var(--lp-line-2);
+  border-radius: 18px;
+  background: var(--lp-card);
+}
+
+.resumen {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  font-size: 16px;
+  font-weight: 650;
+  cursor: pointer;
+  list-style: none;
+}
+
+.resumen::-webkit-details-marker { display: none; }
+.resumen > svg { flex: 0 0 auto; }
+.resumen > svg:last-child { margin-inline-start: auto; }
+.publico[open] > .resumen > svg:last-child { transform: rotate(180deg); }
+
+.resumen:focus-visible,
+.enlace:focus-visible {
+  outline: 2px solid var(--brand-accent-ink);
+  outline-offset: 3px;
+}
+
+.cuerpo {
+  display: grid;
+  gap: 12px;
+  padding-bottom: 12px;
+}
+
+.sugeridas { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.respuesta {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid var(--lp-line-2);
+  border-radius: 12px;
+  background: var(--lp-card-2);
+}
+
+.respuesta p {
+  margin: 0;
+  color: var(--u-text);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.enlace {
+  display: inline-flex;
+  min-height: 44px;
+  width: fit-content;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--brand-accent-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

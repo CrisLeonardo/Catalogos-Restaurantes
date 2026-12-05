@@ -4,7 +4,9 @@ import { Icon } from '@/components/icons';
 import { conEvento, EVENTOS } from '@/lib/analytics';
 import { SiteHeader, SiteFooter, SectionHead, contactHref, CONTACT_ICON, CONTACT_VIA } from '@/components/site-chrome';
 import { subdomainUrl, rootDomainForUrls, DEMO_SLUG } from '@/lib/tenant';
-import { PLANS, PUBLIC_PLANS, planPriceQ, planPresentation, configAsistidaCopy, impresionCopy, primerPlanConImpresion, type PlanPricing } from '@/lib/plans';
+import { PLANS, PUBLIC_PLANS, planPriceQ, planPresentation, configAsistidaCopy, type PlanPricing } from '@/lib/plans';
+import { frecuentesPublicas, preguntasPublicas } from '@/lib/ayuda/preguntas-publicas';
+import { AsistenteLeoPublico } from '@/components/asistente-leo/publico';
 import { getEffectivePlanPricing } from '@/lib/db/billing';
 import { getLandingProof } from '@/lib/db/landing';
 import { Testimonials } from '@/components/landing-proof';
@@ -50,18 +52,6 @@ function planesDeLaWeb(pricing: PlanPricing): PlanDeLaWeb[] {
   });
 }
 
-const faqs = (pricing: PlanPricing) => [
-  { q: '¿Necesito saber de tecnología?', a: `No. Te guiamos paso a paso y en minutos tienes tu menú en vivo. ¿Prefieres que lo hagamos contigo? ${configAsistidaCopy(pricing)}.` },
-  { q: '¿Cobran comisión por cada pedido?', a: 'No. Pagas una mensualidad fija según tu plan. Lo que vendes es tuyo: igual en un mes flojo que en tu mejor mes, sin porcentajes sobre tus ventas.' },
-  { q: '¿Mis clientes tienen que descargar una app?', a: 'No. Todo abre con el QR en el navegador del celular, al instante. Si tu cliente quiere, puede “instalarlo” en su pantalla de inicio, pero es opcional.' },
-  { q: '¿Y si se va el internet en el restaurante?', a: `Si configuramos contigo una PC principal con Leogin Escritorio, el local sigue tomando pedidos por tu red (y, desde ${primerPlanConImpresion()}, imprimiendo las comandas) y todo se sincroniza con la nube al volver la conexión. Sin esa PC, el panel necesita internet. ${impresionCopy()}` },
-  { q: '¿Cómo se verá mi carta?', a: 'Con tus colores, tu logo y tus fotos. Al crear tu restaurante eliges entre ocho maneras de recorrer la carta y decenas de paletas, y la cambias cuando quieras. La demo de Rincón 502 es una de ellas.' },
-  { q: '¿Qué pasa cuando crezca?', a: 'Empiezas con lo que necesitas hoy y subes de plan cuando lo pidas, sin cambiar de sistema: mesas, cocina, inventario, lealtad, reservas y varias sucursales viven en el mismo panel.' },
-  { q: '¿Puedo cambiar de plan después?', a: 'Sí, cuando quieras y sin penalización. Empiezas en el plan que te convenga hoy y subes a medida que creces.' },
-  { q: '¿Sirve si tengo varias sucursales?', a: 'Sí. Cada sucursal tiene su propio menú, su QR y su equipo, y tú ves todo consolidado desde Mi cuenta.' },
-  { q: '¿De quién son mis datos?', a: 'Tuyos. Puedes exportar tu menú, tus pedidos y tus reportes cuando quieras desde el panel, sin pedirle permiso a nadie.' },
-];
-
 /* Datos estructurados (JSON-LD): ficha de producto + FAQ para que Google
    entienda qué es Leogin, muestre precios y despliegue las preguntas
    frecuentes como rich results en la búsqueda. */
@@ -91,7 +81,7 @@ function structuredData(pricing: PlanPricing) {
     {
       '@context': 'https://schema.org',
       '@type': 'FAQPage',
-      mainEntity: faqs(pricing).map((f) => ({
+      mainEntity: frecuentesPublicas(pricing).map((f) => ({
         '@type': 'Question',
         name: f.q,
         acceptedAnswer: { '@type': 'Answer', text: f.a },
@@ -281,10 +271,11 @@ export default async function LeoginLanding() {
         </section>
 
         {/* ── 6 · Preguntas frecuentes ──────────────────────── */}
-        <section className="lp-shell lp-section lp-diferido">
+        <section id="preguntas-frecuentes" className="lp-shell lp-section lp-diferido">
           <SectionHead eyebrow="Dudas" title="Preguntas frecuentes" center />
           <div style={{ maxWidth: 820, margin: '30px auto 0' }}>
-            {faqs(pricing).map((f) => (
+            <AsistenteLeoPublico temas={preguntasPublicas(pricing, demoUrl)} soporteHref={ctaHref} />
+            {frecuentesPublicas(pricing).map((f) => (
               <details key={f.q} className="lp-faq">
                 <summary>
                   {f.q}

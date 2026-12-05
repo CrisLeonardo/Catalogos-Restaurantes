@@ -1,4 +1,13 @@
 /* Ayuda por lo que necesitas (ficha 2.9). Superficies sólidas del panel. */
+.leo { display: flex; align-items: center; gap: 10px; }
+.leo svg { flex: none; }
+.leo h2 { margin: 0; font-size: 18px; font-weight: 700; color: var(--u-text); }
+.leo p { margin: 2px 0 0; font-size: 13px; color: var(--u-text-3); }
+.resultado:not(:has(.soporte)) { position: absolute; }
+.resultado:focus-visible, .soporte:focus-visible { outline: 2px solid var(--brand-accent-ink); outline-offset: 2px; }
+.soporte { display: inline-flex; min-height: 44px; align-items: center; justify-self: start; font-size: 14px; font-weight: 650; color: var(--brand-accent-ink); text-decoration: underline; text-underline-offset: 3px; }
+.resultado:has(.soporte) { display: grid; gap: 8px; }
+
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip {
   min-height: 44px; padding: 0 14px; border-radius: 12px; cursor: pointer;

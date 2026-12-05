@@ -13,12 +13,14 @@
      que caduquen con cada cambio de UI.
    ============================================================ */
 
-import { useEffect, useState, useMemo } from 'react';
+import { useState, useMemo, useRef } from 'react';
 /* `Link` es aqui `PanelLink`: traduce las rutas del panel al origen desde el
    que se sirve la pagina. Lo que no es del panel pasa de largo sin tocarse.
    Ver components/admin/panel-link.tsx. */
 import Link from '@/components/admin/panel-link';
 import { Icon } from '@/components/icons';
+import { Leo } from '@/components/leo';
+import { FormularioLeo } from '@/components/asistente-leo/formulario';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { List, ListButton, ListText } from '@/components/ui/list';
@@ -37,8 +39,9 @@ import {
 import { usePathname as useRutaNavegador } from 'next/navigation';
 import { panelBaseFrom, panelHref } from '@/lib/panel-links';
 import { CasosComunes, Respuestas } from '@/components/admin/ayuda/por-intencion';
-import { buscarIntenciones, mensajeASoporte, type IdIntencion } from '@/lib/ayuda/intenciones';
-import { anotarBusquedaSinRespuesta } from '@/lib/actions/ayuda';
+import { mensajeASoporte, type IdIntencion } from '@/lib/ayuda/intenciones';
+import { buscarRespuestaDelPanel } from '@/lib/ayuda/respuestas-panel';
+import { pedirOtraPregunta } from '@/lib/ayuda/conversacion-leo';
 import ayuda from '@/components/admin/ayuda/ayuda.module.css';
 
 interface Props {
@@ -68,6 +71,8 @@ export default function TutorialHub({ plan, modules, contact, abribles, restaura
   const base = panelBaseFrom(useRutaNavegador());
   const planNum = getPlanLevelNum(plan);
   const [query, setQuery] = useState(consultaInicial);
+  const [borrador, setBorrador] = useState(consultaInicial);
+  const respuestaRef = useRef<HTMLDivElement>(null);
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({
     'primeros-pasos': true,
   });
@@ -85,20 +90,20 @@ export default function TutorialHub({ plan, modules, contact, abribles, restaura
   );
 
   /* Ficha 2.9: primero lo que la persona necesita hacer, después el manual. */
-  const intenciones = useMemo(() => buscarIntenciones(query), [query]);
+  const { intenciones, guia, conversacion } = useMemo(
+    () => buscarRespuestaDelPanel(query, planNum, modules), [query, planNum, modules],
+  );
   const abriblesSet = useMemo(() => new Set(abribles), [abribles]);
-  const sinRespuesta = query.trim().length >= 3 && intenciones.length === 0 && filteredSections.length === 0;
 
-  /* Lo que no encuentra respuesta se anota (solo la frase) cuando se deja de
-     escribir, para que Leogin agregue respuestas. */
-  useEffect(() => {
-    if (!sinRespuesta) return;
-    const t = setTimeout(() => { void anotarBusquedaSinRespuesta(query); }, 1500);
-    return () => clearTimeout(t);
-  }, [sinRespuesta, query]);
+  function elegir(titulo: string) {
+    setBorrador(titulo);
+    setQuery(titulo);
+    respuestaRef.current?.focus();
+  }
 
   function abrirGuia(id: string) {
     setQuery('');
+    setBorrador('');
     setOpenSections({ [id]: true });
     setTimeout(() => document.getElementById(`ayuda-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
   }
@@ -112,55 +117,46 @@ export default function TutorialHub({ plan, modules, contact, abribles, restaura
   return (
     <div className="anim-fade-up" style={{ display: 'flex', flexDirection: 'column', gap: 20, maxWidth: 860 }}>
 
-      {/* Entradilla. El título lo pone la barra de arriba ("Centro de ayuda");
-          repetirlo aquí a 22 px solo empujaba hacia abajo el buscador, que es
-          lo que de verdad se usa en esta pantalla. */}
-      <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--u-text)' }}>¿Qué necesitas hacer?</h2>
+      <header className={ayuda.leo}>
+        <Leo id="leo-ayuda-del-panel" size={40} expresion="senala" />
+        <div><h2>Pregúntale a Leo</h2><p>Asistente automático</p></div>
+      </header>
 
-      {/* Barra de búsqueda */}
-      <div style={{ position: 'relative' }}>
-        <Icon
-          name="search"
-          size={16}
-          style={{
-            position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)',
-            color: 'var(--u-text-4)', pointerEvents: 'none',
-          }}
-        />
-        <input
-          type="search"
-          placeholder="Qué pasa o qué quieres hacer"
-          aria-label="Qué necesitas hacer"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          className="adm-field"
-          style={{ paddingLeft: 40, borderRadius: 'var(--radius-lg)' }}
-        />
-        {query && (
-          <button
-            type="button"
-            onClick={() => setQuery('')}
-            style={{
-              position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)',
-              background: 'none', border: 'none', cursor: 'pointer',
-              color: 'var(--u-text-4)', padding: 4,
-            }}
-          >
-            <Icon name="x" size={14} />
-          </button>
-        )}
-      </div>
+      <FormularioLeo pregunta={borrador} onCambiar={(texto) => {
+        setBorrador(texto);
+        if (!texto) setQuery('');
+      }} onPreguntar={setQuery}
+        placeholder="Qué pasa o qué quieres hacer" aviso="Evita compartir contraseñas, PIN o datos de pago." />
 
       {/* El tour, como primera fila y no como botón peleando con el titular:
           es un destino ("empezá por aquí"), y de fila se lee y se toca igual
           que todo lo demás de esta pantalla. Se esconde mientras se busca,
           porque entonces lo único que importa son los resultados. */}
-      {!isSearching && <CasosComunes onElegir={setQuery} />}
+      {!isSearching && <CasosComunes onElegir={elegir} />}
 
-      {isSearching && (
-        <Respuestas intenciones={intenciones} abribles={abriblesSet} restaurantId={restaurantId}
-          onGuia={abrirGuia} onElegir={setQuery} />
-      )}
+      <div ref={respuestaRef} tabIndex={-1} className={ayuda.resultado}>
+        <p className="sr-only" role="status">
+          {isSearching && (intenciones[0]?.titulo ?? guia?.titulo ?? conversacion ??
+            (filteredSections.length ? 'Encontré guías relacionadas.' : 'No encontré una respuesta para esa pregunta.'))}
+        </p>
+        {isSearching && intenciones.length > 0 && (
+          <Respuestas intenciones={intenciones} abribles={abriblesSet}
+            puedeDiagnosticar={!!restaurantId} onGuia={abrirGuia} onElegir={elegir} />
+        )}
+        {isSearching && guia && (
+          <section className={ayuda.respuesta} aria-label={guia.titulo}>
+            <h2>{guia.titulo}</h2>
+            <p>{guia.texto}</p>
+            {guia.paso && <p><strong>En el panel:</strong> {guia.paso}</p>}
+            {guia.guia && <Button type="button" variant="outline" size="touch" onClick={() => abrirGuia(guia.guia!)}>Ver la guía paso a paso</Button>}
+          </section>
+        )}
+        {isSearching && conversacion && <Card className={ayuda.respuesta}><p>{conversacion}</p></Card>}
+        {isSearching && !conversacion && !guia && intenciones.length === 0 && filteredSections.length === 0 && (
+          <Card className={ayuda.respuesta}><p>{pedirOtraPregunta(query, 'panel')}</p></Card>
+        )}
+        {isSearching && <a className={ayuda.soporte} href="#soporte-de-ayuda">Contactar a soporte</a>}
+      </div>
 
       {!isSearching && <span className={ayuda.rotulo} style={{ marginBottom: -10 }}>TODAS LAS GUÍAS</span>}
       {isSearching && filteredSections.length > 0 && <span className={ayuda.rotulo} style={{ marginBottom: -10 }}>GUÍAS RELACIONADAS</span>}
@@ -193,15 +189,6 @@ export default function TutorialHub({ plan, modules, contact, abribles, restaura
         </List>
       )}
 
-      {/* Resultados vacíos */}
-      {isSearching && intenciones.length === 0 && filteredSections.length === 0 && (
-        <Card className="px-5 py-8 text-center" style={{ color: 'var(--u-text-3)' }}>
-          <Icon name="helpCircle" size={28} style={{ marginBottom: 10 }} />
-          <p style={{ fontSize: 14 }}>Todavía no tenemos respuesta para <strong>&quot;{query}&quot;</strong>. Escríbenos abajo y lo resolvemos.</p>
-          <p style={{ fontSize: 12, marginTop: 4 }}>Intenta con otra palabra o <button type="button" onClick={() => setQuery('')} style={{ background: 'none', border: 'none', color: 'var(--brand-accent-ink)', cursor: 'pointer', fontSize: 12 }}>limpia la búsqueda</button>.</p>
-        </Card>
-      )}
-
       {/* Secciones */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {filteredSections.map((section) => {
@@ -224,7 +211,7 @@ export default function TutorialHub({ plan, modules, contact, abribles, restaura
 
       {/* Contactar soporte */}
       <ContactSupportCard contact={contact}
-        mensaje={mensajeASoporte({ restaurante, plan: plan ? getPlanDisplayName(plan) : null, busqueda: query, version })} />
+        mensaje={mensajeASoporte({ restaurante, plan: plan ? getPlanDisplayName(plan) : null, version })} />
     </div>
   );
 }
@@ -232,10 +219,7 @@ export default function TutorialHub({ plan, modules, contact, abribles, restaura
 /* ── Contactar soporte ───────────────────────────────────── */
 
 function ContactSupportCard({ contact, mensaje: inicial }: { contact: PlatformContactSettings; mensaje: string }) {
-  /* Ficha 2.9 (R39.4): el primer mensaje lleva el contexto —restaurante,
-     plan, lo que buscó y la versión— y se puede cambiar antes de enviarlo.
-     Nunca contraseñas ni pedidos. Se actualiza con la búsqueda hasta que
-     la persona lo edita. */
+  /* El borrador usa el contexto del panel. La consulta de Leo queda en el navegador. */
   const [editado, setEditado] = useState<string | null>(null);
   const mensaje = editado ?? inicial;
   const waLink = contact.support_whatsapp
@@ -246,7 +230,7 @@ function ContactSupportCard({ contact, mensaje: inicial }: { contact: PlatformCo
     : null;
 
   return (
-    <Card className="px-5 py-4.5 mt-1">
+    <Card id="soporte-de-ayuda" className="px-5 py-4.5 mt-1 scroll-mt-20">
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
         <span style={{
           width: 38, height: 38, borderRadius: 'var(--radius-md)', flexShrink: 0,
@@ -266,7 +250,7 @@ function ContactSupportCard({ contact, mensaje: inicial }: { contact: PlatformCo
       <label style={{ display: 'grid', gap: 6, marginBottom: 12 }}>
         <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--u-text-3)' }}>Tu mensaje</span>
         <textarea className={ayuda.mensaje} value={mensaje} onChange={(e) => setEditado(e.target.value)} maxLength={600} />
-        <span className={ayuda.nota}>Puedes cambiarlo antes de enviarlo. No incluye contraseñas ni pedidos.</span>
+        <span className={ayuda.nota}>Puedes cambiarlo antes de enviarlo. Evita incluir contraseñas o datos de comensales.</span>
       </label>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {waLink ? (
