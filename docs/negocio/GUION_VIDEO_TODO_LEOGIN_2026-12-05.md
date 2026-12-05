@@ -1,7 +1,7 @@
 # «Todo Leogin» — video de presentación (borrador para aprobar)
 
 **Fecha:** 5 de diciembre de 2026
-**Estado:** el dueño lo aprobó para la portada (5 dic.) con música de librería (`good-vibe`) y **sin voz**; la voz humana con vidIQ queda para después. Está en la portada de la web en lugar del video de 50 s del 2 de diciembre (`plataforma/public/un-lugar/`).
+**Estado:** el dueño aprobó el video para la portada (5 dic.); lleva voz («Renata») y música generadas con ElevenLabs, pendientes de que el dueño las escuche y de confirmar la licencia del plan. Está en la portada de la web en lugar del video de 50 s del 2 de diciembre (`plataforma/public/un-lugar/`).
 **Para qué:** que quien entra a la web entienda, con solo verlo, **qué es Leogin y todo lo que abarca**, y que se quede hasta el final.
 
 ## Qué cambia frente a los anteriores
@@ -33,9 +33,18 @@
 
 **Versión 2 (música de librería).** La banda sintetizada de la primera entrega se reemplazó por una pista de las que ya están en el repo (`public/chat-infinito/musica/`: `happy-vibe`, `good-vibe`, `soul-beat`; se generaron tres mezclas y **el dueño eligió `good-vibe`**, volumen 0,7). La pista entra en el golpe que corta el gancho a coral, se alarga con un bucle cruzado de su cola (duran 150–185 s y el video 223 s), **se calla de verdad cuando se cae el internet** y baja al empezar el cierre. Encima van los **efectos hechos con código** (tic-tac y avisos del gancho, riser, golpe, toques, ticket que se imprime, campana de cocina, sello de caja), que siguen sincronizados con `plan.json`.
 
-> **BLOQUEA LA PUBLICACIÓN hasta confirmar** (revisado el 5 dic.): el origen y la licencia de esas tres pistas no están anotados en el repo (parecen del catálogo de HyperFrames/HeyGen). Si el video va a la portada o a redes, conviene verificar que se pueden usar comercialmente.
+> Esa versión con `good-vibe` quedó **descartada para publicar**: el origen y la licencia de las tres pistas no están anotados en el repo. Se conserva solo como referencia (`entrega/con-audio/…LICENCIA-SIN-VERIFICAR`).
 
-La banda sintetizada anterior sigue disponible (`node scripts/todo-leogin/sonido.mjs` → `banda.wav`; copia en `banda-sintetica.wav`).
+**Versión 3 (la vigente): voz y música de ElevenLabs.** El 5 de diciembre se generó con la cuenta de ElevenLabs del dueño:
+
+- **Voz:** «Renata» (`vTh15aXpXCElYDOJnJK0`), modelo `eleven_v4`, 41 frases en español. Texto y segundo de entrada de cada frase en `promo-video/scripts/todo-leogin/voz/locucion.json`; cada frase entra en su tramo de `plan.json`.
+- **Música:** `eleven_music_v2_5`, 225 s, instrumental (comprobado por transcripción: sin letra), pedida a la medida del video (entra en el golpe del gancho, se calla sin internet, baja en el cierre).
+- **Mezcla:** `node scripts/todo-leogin/mezclar-voz.mjs` → `out/todo-leogin/audio-voz.wav`. La música baja sola cuando habla la voz (ducking), los efectos con código siguen encima y todo se normaliza a −16 LUFS.
+- **Pendiente de oído humano:** quien aprobó el video no ha escuchado aún la voz; hay que revisar pronunciación de «PIN», «QR», «PC» y «distleogin punto com», y que cada frase caiga en su escena.
+
+> **Licencia por confirmar antes de publicar como anuncio.** El video vive en la portada de la web de Leogin (uso comercial). Los términos de ElevenLabs para la música generada dependen del plan y de la versión de la tabla de derechos («Music Commercial Rights Table»): según el texto consultado, en el plan Starter el uso en publicidad, contenido patrocinado o trabajo para clientes puede quedar fuera. Confirmar en la cuenta/plan antes de fusionar el PR de la portada; si no alcanza el plan, subir de plan o volver a la banda sintetizada por código (`public/todo-leogin/banda-sintetica.wav`, sin derechos de terceros).
+
+La banda sintetizada de la primera entrega sigue disponible (`node scripts/todo-leogin/sonido.mjs` → `banda.wav`; copia en `banda-sintetica.wav`).
 
 ## Lo que es real y lo que es ilustración (a revisar antes de publicar)
 
@@ -71,15 +80,17 @@ Código: `promo-video/src/todo-leogin/` (`plan.json` = tiempos; `capitulos.tsx` 
 
 ## Falta
 
-1. **Voz humana con vidIQ.** El conector de vidIQ aún no está autorizado en esta sesión (se autoriza con `/mcp`); no se ha verificado qué voces ofrece. Cuando esté, se escribe el texto por tramo ajustado a `plan.json`, se genera la voz y se mezcla con la música (bajándola al hablar).
-2. Verificar origen y licencia de las tres pistas de música antes de publicar.
+1. **Escuchar la voz y aprobarla** (o pedir otra: cada voz nueva cuesta unos 2 000 créditos de ElevenLabs).
+2. **Confirmar la licencia comercial** de la voz y la música de ElevenLabs en el plan de la cuenta (ver «Sonido»).
+3. Fusionar el PR de la portada solo con lo anterior resuelto y el CI en verde.
 
 ## En la portada
 
-`plataforma/public/un-lugar/` (la ruta que ya usa `components/landing-intro.tsx`) lleva ahora este video: `horizontal.mp4` (1280×720, 14 MB) y `vertical.mp4` (720×1280, 13 MB) con la música, más `portada.jpg`, `portada-cuadrada.jpg` y los bucles `bucle.webm` / `bucle-cuadrado.webm` (el reloj 8:14 y los avisos que se acumulan). Se generan con `node scripts/todo-leogin/web.mjs <carpeta>` a partir de los dos MP4 de `out/todo-leogin/`. La tarjeta dice «Qué es Leogin · 3 min 43 s».
+`plataforma/public/un-lugar/` (la ruta que ya usa `components/landing-intro.tsx`) lleva ahora este video: `horizontal.mp4` (1280×720, 14 MB) y `vertical.mp4` (720×1280, 13 MB) con la voz y la música, más `portada.jpg`, `portada-cuadrada.jpg` y los bucles `bucle.webm` / `bucle-cuadrado.webm` (el reloj 8:14 y los avisos que se acumulan). Se generan con `node scripts/todo-leogin/web.mjs <carpeta>` a partir de los dos MP4 de `out/todo-leogin/`. La tarjeta dice «Qué es Leogin · 3 min 43 s».
 
-Al reemplazarlo se pierde la **voz de marca** del video de 50 s (`es-MX-DaliaNeural`): este va solo con música. Si la voz de vidIQ no convence, queda la opción de volver a esa.
+Al reemplazarlo se pierde la **voz de marca** del video de 50 s (`es-MX-DaliaNeural`): el nuevo lleva la voz «Renata» de ElevenLabs.
 
-## Licencia de la música (revisada el 5 de diciembre)
+## Licencia del sonido (revisada el 5 de diciembre)
 
-Las pistas `good-vibe`, `happy-vibe` y `soul-beat` no traen metadatos ni documento de licencia, y el repo no registra de dónde se bajaron (parecen del catálogo de música de HeyGen/HyperFrames). Los [Términos de HeyGen](https://www.heygen.com/terms) no tratan su biblioteca de música: solo dicen que el uso comercial del material generado es para planes de pago y que el plan gratis es personal y no comercial. **Sin la licencia de la pista, no se debe publicar con ella.** Opciones: confirmar la licencia en la cuenta donde se bajó, cambiar a una pista con licencia conocida, o usar la banda sintetizada por código del propio proyecto (`public/todo-leogin/banda-sintetica.wav`, sin problema de derechos). Hasta decidirlo, el PR de la portada **no debe fusionarse**.
+- Las pistas de librería `good-vibe`, `happy-vibe` y `soul-beat` **ya no se usan**: no traen metadatos ni licencia, y los [Términos de HeyGen](https://www.heygen.com/terms) no tratan su biblioteca de música.
+- La voz y la música actuales son de ElevenLabs. Su [ayuda sobre publicar contenido](https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform) dice que los planes de pago incluyen licencia comercial, pero las [condiciones de Eleven Music](https://elevenlabs.io/eleven-music-v1-terms) limitan por plan el uso en publicidad y contenido patrocinado. **No se verificó cuál aplica al plan Starter de la cuenta.** Hasta confirmarlo, el PR de la portada **no debe fusionarse**.
