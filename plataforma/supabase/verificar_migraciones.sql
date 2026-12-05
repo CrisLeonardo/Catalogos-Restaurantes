@@ -411,7 +411,17 @@ huellas(n, que, ok, cuando) as (values
   ('212', 'control de cupo al confirmar encargos',
      exists (select 1 from pg_trigger where tgrelid = to_regclass('public.encargo_pedidos')
              and tgname = 'validar_cupo_de_encargo' and tgenabled = 'O' and not tgisinternal),
-     'antes del despliegue, después de la 211')
+     'antes del despliegue, después de la 211'),
+  ('213', 'vista de ventas por restaurante reservada al servidor',
+     exists (
+       select 1 from pg_class
+        where oid = to_regclass('public.restaurant_gmv_current_month')
+          and 'security_invoker=true' = any(reloptions)
+          and not has_table_privilege('anon', oid, 'SELECT')
+          and not has_table_privilege('authenticated', oid, 'SELECT')
+          and has_table_privilege('service_role', oid, 'SELECT')
+     ),
+     'se puede aplicar por separado; el código actual no consulta esta vista')
 )
 select n as migracion,
        case when ok is null then '—' when ok then 'sí' else 'NO' end as aplicada,
