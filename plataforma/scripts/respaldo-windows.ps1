@@ -23,20 +23,29 @@ $env:RCLONE_CONFIG_LEOGIN_CIFRADO_TYPE = 'crypt'
 $env:RCLONE_CONFIG_LEOGIN_CIFRADO_REMOTE = $config.destino
 $env:RCLONE_CONFIG_LEOGIN_CIFRADO_PASSWORD = $credencial.GetNetworkCredential().Password
 
+function Invoke-RespaldoRegistrado([string]$Accion, [string]$Identificador) {
+    $ErrorActionPreference = 'Continue'
+    $salida = & $config.node $scriptRespaldo $Accion $Identificador 2>&1
+    $resultado = $LASTEXITCODE
+    $ErrorActionPreference = 'Stop'
+    $lineas = @($salida | ForEach-Object { [string]$_ })
+    if ($lineas.Count) { Add-Content -LiteralPath $registro -Encoding UTF8 -Value $lineas }
+    return @{ Salida = $lineas; Codigo = $resultado }
+}
+
 Push-Location (Join-Path $PSScriptRoot '..')
 try {
     if ($Registrar) {
+        [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
         $registro = Join-Path $directorio 'ejecuciones.log'
-        Add-Content -LiteralPath $registro -Value "[$((Get-Date).ToString('o'))] Inicio de $Modo."
+        Add-Content -LiteralPath $registro -Encoding UTF8 -Value "[$((Get-Date).ToString('o'))] Inicio de $Modo."
         $scriptRespaldo = Join-Path $PSScriptRoot 'respaldo-cifrado.mjs'
-        $salida = & $config.node $scriptRespaldo $Modo $Copia 2>> $registro
-        $resultado = $LASTEXITCODE
-        if ($salida) { Add-Content -LiteralPath $registro -Value $salida }
-        if ($resultado -eq 0 -and $Modo -eq 'produccion' -and ($salida -join ' ') -match 'produccion (\S+) completado') {
-            & $config.node $scriptRespaldo verificar ("produccion/" + $Matches[1]) *>> $registro
-            $resultado = $LASTEXITCODE
+        $ejecucion = Invoke-RespaldoRegistrado $Modo $Copia
+        if ($ejecucion.Codigo -eq 0 -and $Modo -eq 'produccion' -and ($ejecucion.Salida -join ' ') -match 'produccion (\S+) completado') {
+            $ejecucion = Invoke-RespaldoRegistrado verificar ("produccion/" + $Matches[1])
         }
-        exit $resultado
+        Add-Content -LiteralPath $registro -Encoding UTF8 -Value "[$((Get-Date).ToString('o'))] Estado final de $Modo = $($ejecucion.Codigo)."
+        exit $ejecucion.Codigo
     } else {
         & $config.node (Join-Path $PSScriptRoot 'respaldo-cifrado.mjs') $Modo $Copia
     }
