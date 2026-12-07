@@ -1,6 +1,6 @@
 # Plan · Atrae clientes: que el comensal pida por Leogin
 
-**Fecha:** 2026-12-07 · **Estado:** propuesta, esperando aprobación de la maqueta
+**Fecha:** 2026-12-07 · **Estado:** maqueta aprobada por el dueño (2026-12-07); falta implementar desde la fase 1
 **Maqueta:** [`docs/diseno/MAQUETA_ATRAE_CLIENTES_2026-12-07.html`](../diseno/MAQUETA_ATRAE_CLIENTES_2026-12-07.html)
 
 ## 1 · El problema
@@ -29,8 +29,8 @@ Y de paso nos hace publicidad: cada pieza lleva un «hecho con leogin» discreto
 |---|---|---|
 | D1 | Va en **todos los planes**, también En línea y Básico. Nos sirve a nosotros tanto como al restaurante | **Decidido por el dueño (2026-12-07)** |
 | D2 | Cada pieza lleva la marca **«hecho con leogin»** (logo chico) en el pie. No compite con la marca del restaurante: va pequeña, en un tono de su misma paleta | **Decidido por el dueño (2026-12-07).** Propuesta: que no se pueda quitar |
-| D3 | La sección **«Código QR» pasa a llamarse «Atrae clientes»**. No se crea otra sección: el QR es una de sus herramientas. La dirección `/admin/qr` se conserva | Propuesta |
-| D4 | Tres usos: **Redes · Imprimir · Mensaje**. «Solo el código» pasa a ser la tercera opción de Imprimir, porque es para la imprenta. Se cambia la pantalla aprobada el 2026-11-17 | Propuesta |
+| D3 | La sección **«Código QR» pasa a llamarse «Atrae clientes»**. No se crea otra sección: el QR es una de sus herramientas. La dirección `/admin/qr` se conserva | **Aprobado con la maqueta (2026-12-07)** |
+| D4 | Tres usos: **Redes · Imprimir · Mensaje**. «Solo el código» pasa a ser la tercera opción de Imprimir, porque es para la imprenta. Se cambia la pantalla aprobada el 2026-11-17 | **Aprobado con la maqueta (2026-12-07)** |
 | D5 | Solo se promete lo que está encendido (misma regla que `frasesDelCartel`). Sin Lealtad no hay piezas de puntos; sin pedidos en línea, la pieza invita a ver la carta | Regla, no se discute |
 | D6 | «Invita a un amigo» (referidos) **se deja para después**: es una mecánica nueva con su propio riesgo de abuso | Propuesta |
 
