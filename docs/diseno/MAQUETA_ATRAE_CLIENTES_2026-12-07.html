@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maqueta · Atrae clientes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Bricolage+Grotesque:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F2F1EE;--bg2:#E9E7E3;--card:#FFFFFF;--ink:#17161A;--ink2:rgba(23,22,26,.72);--ink3:rgba(23,22,26,.56);--line:rgba(23,22,26,.12);--line2:rgba(23,22,26,.2);--coral:#C2542F;--on:#fff;--ok:#1E7A46;--okbg:#E4F3E9;--info:#1F5FA8;--infobg:#E3EEFB;--page:#DEDCD7;--sh:0 1px 2px rgba(0,0,0,.06)}
+[data-theme=dark]{--bg:#0C0B0A;--bg2:#141311;--card:#1A1917;--ink:#F5F3EF;--ink2:rgba(245,243,239,.74);--ink3:rgba(245,243,239,.56);--line:rgba(245,243,239,.12);--line2:rgba(245,243,239,.22);--coral:#D9683F;--on:#fff;--ok:#6FD49A;--okbg:#12301F;--info:#8DBBF2;--infobg:#10243D;--page:#000;--sh:none}
+*{box-sizing:border-box;margin:0}
+body{font-family:Geist,system-ui,sans-serif;background:var(--page);color:var(--ink);padding:24px 16px 80px;-webkit-font-smoothing:antialiased}
+h1{font-size:28px;font-weight:800;letter-spacing:-.03em}
+h2{font-size:22px;font-weight:700;letter-spacing:-.02em;margin:48px 0 6px}
+.lead{max-width:760px;color:var(--ink2);font-size:15px;line-height:1.5;margin-top:8px}
+.top{display:flex;align-items:flex-start;gap:16px;justify-content:space-between;max-width:1280px;margin:0 auto}
+.wrap{max-width:1280px;margin:0 auto}
+.tog{border:1px solid var(--line2);background:var(--card);color:var(--ink);font:inherit;font-size:14px;font-weight:600;height:44px;padding:0 16px;border-radius:12px;cursor:pointer;flex-shrink:0}
+.pair{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start;margin-top:16px}
+.col{display:flex;flex-direction:column;gap:10px}
+.tag{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3)}
+.tag b{color:var(--coral)}
+.note{font-size:13px;color:var(--ink2);max-width:375px;line-height:1.45}
+.notes{max-width:340px;font-size:14px;line-height:1.5;color:var(--ink2);padding-top:28px}
+.notes li{margin:0 0 10px 18px}
+.notes strong{color:var(--ink)}
+.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+/* teléfono del panel */
+.ph{width:375px;height:760px;background:var(--bg);border-radius:28px;border:1px solid var(--line2);overflow:hidden;position:relative;display:flex;flex-direction:column;font-size:14px}
+.bar{height:54px;flex-shrink:0;display:flex;align-items:center;gap:6px;padding:0 12px 0 16px;border-bottom:1px solid var(--line);background:var(--bg)}
+.bar b{flex:1;font-size:18px;font-weight:800;letter-spacing:-.03em}
+.ib{width:42px;height:42px;border-radius:12px;background:var(--card);box-shadow:var(--sh);border:1px solid var(--line);display:grid;place-items:center;color:var(--ink);flex-shrink:0}
+.body{flex:1;overflow:hidden;padding:12px;display:flex;flex-direction:column;gap:10px}
+.nav{height:62px;flex-shrink:0;border-top:1px solid var(--line);background:var(--card);display:flex;align-items:center;justify-content:space-around;font-size:11px;color:var(--ink3)}
+.nav span{display:grid;justify-items:center;gap:3px}
+.nav .on{color:var(--coral);font-weight:600}
+.nav .plus{width:52px;height:52px;border-radius:50%;background:var(--coral);color:var(--on);display:grid;place-items:center;margin-top:-26px;box-shadow:0 6px 16px rgba(194,84,47,.35)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--sh)}
+.seg{display:flex;padding:3px;background:var(--bg2);border-radius:12px;flex-shrink:0}
+.seg span{flex:1;text-align:center;padding:9px 6px;border-radius:9px;font-size:14px;font-weight:500;color:var(--ink2)}
+.seg .on{background:var(--card);color:var(--ink);font-weight:600;box-shadow:var(--sh)}
+.btn{height:48px;padding:0 16px;border-radius:12px;border:1px solid var(--line2);background:var(--card);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:14px;font-weight:600;white-space:nowrap}
+.btn.p{background:var(--coral);border-color:var(--coral);color:var(--on)}
+.btn.w{width:100%}
+.btn.g{background:transparent;border-color:transparent;color:var(--ink2)}
+.row{display:flex;align-items:center;gap:8px}
+.mut{color:var(--ink3)}.s12{font-size:12px}.s13{font-size:13px}
+.field{height:48px;border-radius:12px;border:1px solid var(--line2);background:var(--card);display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:14px}
+.lbl{font-size:13px;font-weight:600;color:var(--ink2);margin-bottom:4px}
+.opt{display:flex;gap:12px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
+.opt:last-child{border-bottom:0}
+.opt b{display:block;font-size:14px}.opt small{display:block;font-size:12px;color:var(--ink3);margin-top:2px}
+.rad{width:20px;height:20px;border-radius:50%;border:2px solid var(--line2);flex-shrink:0}
+.rad.on{border:6px solid var(--coral)}
+.stat{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--okbg);color:var(--ok);font-size:13px;font-weight:600}
+.fase{white-space:nowrap;font-size:11px;font-weight:700;color:var(--info);background:var(--infobg);border-radius:6px;padding:2px 6px;margin-left:auto}
+/* piezas (son imágenes: colores fijos del restaurante) */
+.pz{width:270px;aspect-ratio:9/16;border-radius:14px;overflow:hidden;position:relative;display:flex;flex-direction:column;font-family:Geist,system-ui,sans-serif;flex-shrink:0}
+.pz.sm{width:180px;font-size:.667em}
+.pz .hd{display:flex;align-items:center;gap:8px;padding:16px 16px 0}
+.logo-r{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-family:'Bricolage Grotesque';font-weight:800;font-size:13px;flex-shrink:0}
+.pz .rn{font-size:13px;font-weight:700;letter-spacing:-.01em}
+.pz .ft{margin-top:auto;padding:10px 14px 12px}
+.pz .cta{border-radius:999px;padding:9px 10px;font-size:13px;font-weight:700;text-align:center}
+.pz .dir{text-align:center;font-size:12px;font-weight:600;margin-top:7px}
+.hecho{display:flex;align-items:center;justify-content:center;gap:4px;font-size:9.5px;margin-top:8px;opacity:.7}
+.lm{width:9px;height:11px;border-radius:2px;background:currentColor;position:relative;display:inline-block}
+.lm:after{content:"";position:absolute;left:2.5px;top:2px;width:2px;height:5px;border-left:1.5px solid var(--lmh,#fff);border-bottom:1.5px solid var(--lmh,#fff)}
+.hecho b{font-family:'Bricolage Grotesque';font-weight:800;letter-spacing:-.02em;font-size:11px}
+.sm .pz-in{transform-origin:top left}
+.pzgrid{display:flex;gap:20px;flex-wrap:wrap;margin-top:16px}
+.pzcap{font-size:13px;color:var(--ink2);max-width:270px;line-height:1.45}
+.pzcap b{color:var(--ink)}
+/* impresos */
+.paper{background:#fff;color:#17161A;border-radius:4px;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.qr{display:block;background:#fff}
+.ticket{width:250px;background:#fff;color:#111;font-family:'Courier New',monospace;font-size:12px;line-height:1.35;padding:16px 14px 22px;border-radius:2px;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.ticket .c{text-align:center}.ticket .r{display:flex;justify-content:space-between}
+.ticket hr{border:0;border-top:1px dashed #111;margin:8px 0}
+/* chat */
+.wa{width:375px;height:640px;border-radius:28px;overflow:hidden;border:1px solid var(--line2);display:flex;flex-direction:column;background:#EFE7DD;font-size:14px;color:#111B21}
+.wa .wh{background:#008069;color:#fff;height:58px;display:flex;align-items:center;gap:10px;padding:0 14px;flex-shrink:0}
+.wa .msgs{flex:1;padding:14px 12px;display:flex;flex-direction:column;gap:8px}
+.bub{max-width:82%;padding:7px 10px 6px;border-radius:10px;line-height:1.4;box-shadow:0 1px .5px rgba(11,20,26,.13);font-size:14px}
+.bub.in{background:#fff;align-self:flex-start;border-top-left-radius:2px}
+.bub.out{background:#D9FDD3;align-self:flex-end;border-top-right-radius:2px}
+.bub small{display:block;text-align:right;font-size:11px;color:#667781;margin-top:2px}
+.bub a{color:#027EB5}
+.reply{background:rgba(0,0,0,.05);border-left:4px solid #06CF9C;border-radius:6px;padding:6px 8px;margin-bottom:5px;display:flex;gap:8px;align-items:center;font-size:12px;color:#667781}
+.desk{width:1180px;max-width:100%;border:1px solid var(--line2);border-radius:16px;overflow:hidden;background:var(--bg);display:flex;min-height:700px}
+.side{width:232px;border-right:1px solid var(--line);background:var(--card);padding:16px 12px;display:flex;flex-direction:column;gap:2px;font-size:14px;color:var(--ink2);flex-shrink:0}
+.side span{padding:9px 12px;border-radius:10px;display:flex;gap:10px;align-items:center}
+.side .on{background:var(--bg2);color:var(--ink);font-weight:600}
+.scroll{overflow-x:auto;padding-bottom:6px}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div>
+    <h1>Atrae clientes</h1>
+    <p class="lead">Leogin como equipo de marketing del restaurante: piezas listas con sus datos reales para que sus clientes pidan por la carta en línea y junten puntos. En todos los planes, con un «hecho con leogin» discreto en cada pieza. Plan: <code>docs/planes/PLAN_ATRAE_CLIENTES_2026-12-07.md</code>. Datos de ejemplo: Rincón 502.</p>
+  </div>
+  <button class="tog" onclick="var h=document.documentElement;h.dataset.theme=h.dataset.theme==='dark'?'light':'dark'">Claro / oscuro</button>
+</div>
+
+<div class="wrap">
+
+<!-- ══════════════ 1 · ANTES Y PROPUESTA ══════════════ -->
+<h2>1 · Antes y propuesta, en el teléfono</h2>
+<p class="lead">Hoy la sección se llama Código QR y solo arma el código con «Mira la carta». La propuesta conserva todo lo que ya funciona y abre directo en la pieza de hoy: compartirla a tu estado son 3 toques.</p>
+<div class="pair">
+
+  <div class="col">
+    <span class="tag">Antes · Código QR</span>
+    <div class="ph">
+      <div class="bar"><b>Código QR</b><span class="ib"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg></span></div>
+      <div class="body">
+        <div class="card row" style="padding:12px 14px;border-radius:14px">
+          <span style="flex:1;min-width:0"><b style="display:block;font-size:14px">Abre tu carta general</b><code class="s12 mut">distleogin.com/m/rincon502</code></span>
+          <span class="btn" style="height:40px">Copiar</span>
+        </div>
+        <div class="seg"><span class="on">Redes</span><span>Imprimir</span><span>Solo el código</span></div>
+        <div style="display:grid;place-items:center;padding:6px 0">
+          <div class="paper" style="width:236px;aspect-ratio:4/5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#FBF7F3">
+            <div class="logo-r" style="background:#7A2E16;color:#fff">R</div>
+            <b style="font-size:16px">Rincón 502</b>
+            <canvas class="qr" data-qr="1" width="120" height="120"></canvas>
+            <span style="font-size:13px;font-weight:600;color:#7A2E16">Mira la carta y pide</span>
+            <span style="font-size:11px;color:#666">rincon502.distleogin.com</span>
+          </div>
+        </div>
+        <p class="s12 mut">Imagen de 1080 × 1350 px para Instagram, Facebook o WhatsApp.</p>
+        <div><div class="lbl">Texto de la tarjeta</div><div class="field">Mira la carta y pide <svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></div></div>
+        <span class="btn p w">Descargar la tarjeta</span>
+      </div>
+      <div class="nav"><span>Hoy</span><span>Servicio</span><span class="plus">+</span><span>Carta</span><span class="on">Más</span></div>
+    </div>
+    <p class="note">Un QR en un estado de WhatsApp no sirve: nadie escanea su propia pantalla. Y la tarjeta no sabe si el restaurante tiene puntos.</p>
+  </div>
+
+  <div class="col">
+    <span class="tag"><b>Propuesta</b> · Redes</span>
+    <div class="ph">
+      <div class="bar"><b>Atrae clientes</b><span class="ib"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg></span></div>
+      <div class="body">
+        <div class="seg"><span class="on">Redes</span><span>Imprimir</span><span>Mensaje</span></div>
+        <div class="row" style="justify-content:space-between"><span class="s13" style="font-weight:600">Para tu estado de hoy</span><span class="btn g" style="height:36px;padding:0 6px;font-size:13px"><svg class="i" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>Otra idea</span></div>
+        <div style="display:grid;place-items:center">
+          <div class="pz sm" data-pieza="premio"></div>
+        </div>
+        <div class="seg" style="width:240px;align-self:center"><span class="on">Estado</span><span>Publicación</span></div>
+        <span class="btn p w"><svg class="i" viewBox="0 0 24 24"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13"/></svg>Compartir</span>
+        <span class="btn w">Descargar</span>
+      </div>
+      <div class="nav"><span>Hoy</span><span>Servicio</span><span class="plus">+</span><span>Carta</span><span class="on">Más</span></div>
+    </div>
+    <p class="note">«Compartir» abre la hoja del teléfono: WhatsApp › Mi estado. Toques: Compartir → WhatsApp → Mi estado.</p>
+  </div>
+
+  <ul class="notes">
+    <li><strong>Un solo lugar.</strong> No hay sección nueva: Código QR se vuelve Atrae clientes y el QR es una de sus herramientas (D3).</li>
+    <li><strong>Lo de hoy, primero.</strong> Leogin elige la pieza del día; «Otra idea» rota entre las que valen para este restaurante.</li>
+    <li><strong>Solo promete lo encendido.</strong> Sin Lealtad no salen piezas de puntos (D5).</li>
+    <li><strong>Un primario.</strong> Compartir es la acción; Descargar queda para la PC o para guardarla.</li>
+    <li><strong>La dirección de siempre.</strong> <code>/admin/qr</code> se conserva; solo cambia el nombre.</li>
+  </ul>
+</div>
+
+<!-- ══════════════ 2 · IMPRIMIR Y MENSAJE ══════════════ -->
+<h2>2 · Imprimir y Mensaje</h2>
+<p class="lead">Imprimir junta el cartel de siempre (con frase de puntos), las tarjetitas para la bolsa y el código solo. Mensaje es el texto que el dueño guarda una vez como respuesta rápida.</p>
+<div class="pair">
+  <div class="col">
+    <span class="tag"><b>Propuesta</b> · Imprimir</span>
+    <div class="ph">
+      <div class="bar"><b>Atrae clientes</b><span class="ib"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg></span></div>
+      <div class="body">
+        <div class="seg"><span>Redes</span><span class="on">Imprimir</span><span>Mensaje</span></div>
+        <div class="card" style="padding:0">
+          <div class="opt"><span class="rad"></span><span><b>Cartel para mesa y mostrador</b><small>2 por hoja carta</small></span></div>
+          <div class="opt"><span class="rad on"></span><span><b>Tarjetitas para la bolsa</b><small>8 por hoja · para pedidos por teléfono o por app</small></span></div>
+          <div class="opt"><span class="rad"></span><span><b>Solo el código</b><small>Para tu imprenta</small></span></div>
+        </div>
+        <div style="display:grid;place-items:center">
+          <div class="paper" style="width:200px;aspect-ratio:8.5/11;padding:8px;display:grid;grid-template-columns:1fr 1fr;gap:4px" data-hoja="mini"></div>
+        </div>
+        <span class="btn p w">Descargar las tarjetitas (PDF)</span>
+      </div>
+      <div class="nav"><span>Hoy</span><span>Servicio</span><span class="plus">+</span><span>Carta</span><span class="on">Más</span></div>
+    </div>
+    <p class="note">Las tarjetitas van en la bolsa de cada pedido que no entró por la carta: la próxima vez piden directo.</p>
+  </div>
+
+  <div class="col">
+    <span class="tag"><b>Propuesta</b> · Mensaje</span>
+    <div class="ph">
+      <div class="bar"><b>Atrae clientes</b><span class="ib"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg></span></div>
+      <div class="body">
+        <div class="seg"><span>Redes</span><span>Imprimir</span><span class="on">Mensaje</span></div>
+        <p class="s13" style="color:var(--ink2);line-height:1.45">Para cuando te escriben «¿me manda el menú?». Guárdalo una vez y respóndelo con dos toques.</p>
+        <div class="card" style="padding:14px;font-size:14px;line-height:1.5">
+          ¡Hola! Aquí está nuestra carta con fotos y precios: <b style="color:var(--coral)">rincon502.distleogin.com</b><br><br>
+          Si pides desde ahí juntas puntos: con 100 te llevas una horchata gratis 🎁 Y en tu primer pedido te regalamos 50.
+        </div>
+        <span class="btn p w"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/></svg>Copiar mensaje</span>
+        <div class="card" style="padding:12px 14px">
+          <b class="s13" style="display:block;margin-bottom:6px">Guárdalo como respuesta rápida</b>
+          <ol class="s13" style="color:var(--ink2);line-height:1.55;padding-left:18px">
+            <li>WhatsApp Business › Herramientas › Respuestas rápidas › +</li>
+            <li>Pega el mensaje y ponle el atajo <b>/menu</b></li>
+          </ol>
+        </div>
+        <div class="stat"><svg class="i" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/></svg>12 pedidos llegaron por tu mensaje este mes<span class="fase">fase 4</span></div>
+      </div>
+      <div class="nav"><span>Hoy</span><span>Servicio</span><span class="plus">+</span><span>Carta</span><span class="on">Más</span></div>
+    </div>
+    <p class="note">El texto sale con sus datos reales. Sin Lealtad se queda en la carta y «pide sin llamar». No lleva «hecho con leogin»: es la voz del restaurante.</p>
+  </div>
+
+  <ul class="notes">
+    <li><strong>Las opciones se ven sin abrir nada.</strong> Tres renglones con radio; la vista previa es el archivo.</li>
+    <li><strong>«Solo el código» se muda</strong> a Imprimir: es para la imprenta (D4, cambia la maqueta del 2026-11-17).</li>
+    <li><strong>La medición se ve cuando hay algo que contar.</strong> Con cero pedidos no se muestra (nada de resúmenes en cero).</li>
+  </ul>
+</div>
+
+<!-- ══════════════ 3 · ESCRITORIO ══════════════ -->
+<h2>3 · En la PC (1280 px)</h2>
+<p class="lead">La misma pantalla en dos columnas: la pieza a la izquierda, a tamaño cómodo, y las ideas a la derecha para elegir sin «Otra idea».</p>
+<div class="scroll" style="margin-top:16px">
+<div class="desk">
+  <div class="side">
+    <span><svg class="i" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9H3z"/></svg>Hoy</span>
+    <span><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/></svg>Servicio</span>
+    <span><svg class="i" viewBox="0 0 24 24"><path d="M5 4h14v16H5zM9 8h6M9 12h6"/></svg>Carta</span>
+    <span><svg class="i" viewBox="0 0 24 24"><path d="M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></svg>Lealtad</span>
+    <span class="on"><svg class="i" viewBox="0 0 24 24"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13"/></svg>Atrae clientes</span>
+    <span><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Ajustes</span>
+  </div>
+  <div style="flex:1;padding:24px 32px;display:flex;flex-direction:column;gap:18px;min-width:0">
+    <div class="row" style="justify-content:space-between"><b style="font-size:24px;font-weight:800;letter-spacing:-.03em">Atrae clientes</b><div class="seg" style="width:340px"><span class="on">Redes</span><span>Imprimir</span><span>Mensaje</span></div></div>
+    <div style="display:flex;gap:32px;align-items:flex-start">
+      <div class="pz" data-pieza="premio"></div>
+      <div style="flex:1;max-width:460px;display:flex;flex-direction:column;gap:14px">
+        <div class="row" style="justify-content:space-between"><b style="font-size:15px">Ideas para hoy</b><div class="seg" style="width:220px"><span class="on">Estado</span><span>Publicación</span></div></div>
+        <div class="card" style="padding:0">
+          <div class="opt"><span class="rad on"></span><span><b>Tu premio</b><small>Horchata gratis con 100 puntos</small></span></div>
+          <div class="opt"><span class="rad"></span><span><b>Platillo estrella</b><small>Pepián de pollo · el más pedido esta semana</small></span></div>
+          <div class="opt"><span class="rad"></span><span><b>Bienvenida</b><small>50 puntos de regalo en el primer pedido</small></span></div>
+          <div class="opt"><span class="rad"></span><span><b>Pide sin llamar</b><small>Para cualquier día</small></span></div>
+        </div>
+        <div><div class="lbl">Texto para acompañarla</div>
+          <div class="card" style="padding:12px 14px;font-size:14px;line-height:1.5">Junta puntos y llévate tu horchata 🥤 Pide aquí: rincon502.distleogin.com</div></div>
+        <div class="row"><span class="btn p" style="flex:1"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Descargar la imagen</span><span class="btn" style="flex:1"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/></svg>Copiar el texto</span></div>
+        <p class="s13 mut" style="line-height:1.45">Imagen de 1080 × 1920 px para tu estado de WhatsApp, o para historias de Instagram y Facebook. Desde el teléfono puedes compartirla directo.</p>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ══════════════ 4 · LAS PIEZAS ══════════════ -->
+<h2>4 · Las cuatro piezas del estado (1080 × 1920)</h2>
+<p class="lead">Colores, logo, platillo, premio y puntos salen del restaurante. Todas terminan igual: responde «MENÚ», la dirección escrita y el «hecho con leogin» pequeño, en un tono de su misma paleta.</p>
+<div class="pzgrid">
+  <div class="col"><div class="pz" data-pieza="premio"></div><p class="pzcap"><b>Tu premio.</b> Solo si hay premios activos. La barra enseña cómo se ve la tarjeta de puntos.</p></div>
+  <div class="col"><div class="pz" data-pieza="platillo"></div><p class="pzcap"><b>Platillo estrella.</b> El más pedido de la semana, con foto. «+4 puntos» solo con Lealtad.</p></div>
+  <div class="col"><div class="pz" data-pieza="bienvenida"></div><p class="pzcap"><b>Bienvenida.</b> Usa los puntos de bienvenida que el dueño ya fija en Lealtad. Avisa que se entra con Google.</p></div>
+  <div class="col"><div class="pz" data-pieza="sinllamar"></div><p class="pzcap"><b>Pide sin llamar.</b> La del restaurante sin puntos: vale con solo tener pedidos en línea.</p></div>
+</div>
+
+<!-- ══════════════ 5 · IMPRESOS ══════════════ -->
+<h2>5 · Lo impreso que trabaja solo</h2>
+<p class="lead">El cartel de siempre con frase de puntos, la hoja de tarjetitas y el pie del ticket. Aquí el QR sí sirve: está en papel.</p>
+<div class="pair">
+  <div class="col">
+    <span class="tag">Cartel con frase de puntos (A6)</span>
+    <div class="paper" style="width:240px;aspect-ratio:105/148;display:flex;flex-direction:column;align-items:center;padding:18px 16px;gap:8px;text-align:center">
+      <div class="logo-r" style="background:#7A2E16;color:#fff;width:40px;height:40px;font-size:17px">R</div>
+      <b style="font-size:16px">Rincón 502</b>
+      <b style="font-size:19px;color:#7A2E16;line-height:1.15;margin-top:4px">Pide aquí y junta puntos</b>
+      <span style="font-size:12px;color:#555">Con 100, tu horchata es gratis</span>
+      <canvas class="qr" data-qr="2" width="118" height="118" style="margin-top:4px"></canvas>
+      <span style="font-size:11px;color:#555">rincon502.distleogin.com</span>
+      <span class="hecho" style="color:#7A2E16;margin-top:auto"><i class="lm"></i>hecho con <b>leogin</b></span>
+    </div>
+    <p class="note" style="max-width:240px">La frase nueva aparece en el selector solo si Lealtad tiene premios activos.</p>
+  </div>
+  <div class="col">
+    <span class="tag">Tarjetitas para la bolsa · 8 por hoja carta</span>
+    <div class="paper" style="width:400px;aspect-ratio:8.5/11;padding:14px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(4,1fr);gap:0" data-hoja="grande"></div>
+    <p class="note" style="max-width:400px">Líneas de corte punteadas. Para engrapar a la bolsa de pedidos por teléfono, mostrador o apps con comisión. La ayuda avisa que algunas apps lo prohíben en su contrato.</p>
+  </div>
+  <div class="col">
+    <span class="tag">Pie del ticket de caja</span>
+    <div class="ticket">
+      <div class="c"><b>RINCON 502</b><br>6a Av. 5-20 Zona 1</div><hr>
+      <div class="r"><span>2 Pepian de pollo</span><span>96.00</span></div>
+      <div class="r"><span>2 Horchata</span><span>30.00</span></div>
+      <div class="r"><span>1 Arroz extra</span><span>12.00</span></div>
+      <hr><div class="r"><b>TOTAL</b><b>Q138.00</b></div><div>Efectivo</div><hr>
+      <div class="c">Gracias por su preferencia</div><hr>
+      <div class="c" style="font-weight:700">Pidiendo en linea, esta compra<br>te habria dado 13 puntos</div>
+      <div class="c" style="margin:8px 0"><canvas class="qr" data-qr="3" width="84" height="84" style="display:inline-block"></canvas></div>
+      <div class="c">rincon502.distleogin.com<br>Con 100 puntos: horchata gratis</div>
+    </div>
+    <p class="note" style="max-width:250px">Cliente con puntos: «Sumaste 13 puntos · llevas 94. Te faltan 6 para tu horchata». Sin conexión, sin cifra. Se apaga desde Impresión.</p>
+  </div>
+</div>
+
+<!-- ══════════════ 6 · LO QUE VE EL COMENSAL ══════════════ -->
+<h2>6 · Lo que vive el comensal</h2>
+<p class="lead">Ve el estado, responde «MENÚ» y el restaurante le contesta con la respuesta rápida guardada. Un toque del cliente, dos del restaurante.</p>
+<div class="pair">
+  <div class="wa">
+    <div class="wh"><span class="logo-r" style="background:#fff;color:#7A2E16;width:36px;height:36px">R</span><span><b style="display:block;font-size:16px">Rincón 502</b><span style="font-size:12px;opacity:.85">Cuenta de empresa</span></span></div>
+    <div class="msgs">
+      <div class="bub out"><div class="reply"><div class="pz" data-pieza="premio" style="width:34px;border-radius:4px;font-size:.1em"></div><span><b style="color:#06CF9C;display:block">Estado de Rincón 502</b>Tu premio te espera</span></div>MENÚ<small>12:41</small></div>
+      <div class="bub in">¡Hola! Aquí está nuestra carta con fotos y precios: <a>rincon502.distleogin.com</a><br><br>Si pides desde ahí juntas puntos: con 100 te llevas una horchata gratis 🎁 Y en tu primer pedido te regalamos 50.<small>12:42</small></div>
+      <div class="bub in" style="padding:0;overflow:hidden;width:250px"><div style="background:#F3EDE7;padding:10px;display:flex;gap:10px;align-items:center"><div class="logo-r" style="background:#7A2E16;color:#fff;width:40px;height:40px">R</div><span style="font-size:13px"><b style="display:block">Rincón 502 · Carta</b><span style="color:#667781">Pide en línea y junta puntos</span></span></div><div style="padding:6px 10px;font-size:12px;color:#667781">rincon502.distleogin.com</div></div>
+    </div>
+    <div style="height:56px;background:#F0F2F5;display:flex;align-items:center;padding:0 10px;gap:8px;flex-shrink:0"><span style="flex:1;height:40px;border-radius:20px;background:#fff;display:flex;align-items:center;padding:0 14px;color:#8696A0">Mensaje</span></div>
+  </div>
+  <ul class="notes">
+    <li><strong>Responder a un estado abre el chat</strong> con la pieza citada: el restaurante sabe de dónde viene.</li>
+    <li><strong>El enlace se previsualiza</strong> con el logo y la frase de la carta (ya existe).</li>
+    <li><strong>Fase 4:</strong> el enlace del mensaje lleva <code>?o=mensaje</code> y el pedido lo recuerda, así el dueño ve qué le funcionó.</li>
+  </ul>
+</div>
+
+</div>
+
+<script>
+/* QR de muestra: patrón determinista con los tres cuadros de posición. */
+function rnd(seed){let s=seed*9301+49297;return()=>{s=(s*9301+49297)%233280;return s/233280}}
+function qr(c,seed,dark){const n=25,x=c.getContext('2d'),u=c.width/(n+2),r=rnd(seed);x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.fillStyle=dark||'#17161A';
+ const finder=(i,j)=>i<7&&j<7||i>=n-7&&j<7||i<7&&j>=n-7;
+ for(let i=0;i<n;i++)for(let j=0;j<n;j++){if(finder(i,j))continue;if(r()>.52)x.fillRect((i+1)*u,(j+1)*u,u+.3,u+.3)}
+ [[0,0],[n-7,0],[0,n-7]].forEach(([a,b])=>{x.fillRect((a+1)*u,(b+1)*u,7*u,7*u);x.fillStyle='#fff';x.fillRect((a+2)*u,(b+2)*u,5*u,5*u);x.fillStyle=dark||'#17161A';x.fillRect((a+3)*u,(b+3)*u,3*u,3*u)})}
+
+/* Piezas del estado: colores fijos del restaurante (son imágenes). */
+const P={
+premio:{bg:'#7A2E16',ink:'#FFF4EC',soft:'#F5C4B3',cta:'#FFF4EC',ctaInk:'#7A2E16',body:`
+ <div style="padding:30px 18px 0">
+  <div style="font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#F5C4B3">Tu premio te espera</div>
+  <div style="font-family:'Bricolage Grotesque';font-weight:800;font-size:32px;line-height:1.02;letter-spacing:-.02em;margin-top:10px">Horchata gratis con 100 puntos</div>
+  <div style="font-size:14px;margin-top:12px;color:#F5C4B3;line-height:1.4">Cada Q10 que pides en nuestra carta en línea te da 1 punto.</div>
+  <div style="background:#FFF4EC;color:#4A1B0C;border-radius:14px;padding:12px;margin-top:18px">
+   <div style="font-size:12px;font-weight:600">Así se ve tu tarjeta</div>
+   <div style="height:10px;background:#F5C4B3;border-radius:10px;margin:8px 0"><div style="width:70%;height:10px;background:#C2542F;border-radius:10px"></div></div>
+   <div style="font-size:12px">70 de 100 · te faltan 30</div>
+  </div></div>`},
+platillo:{bg:'#1F1A17',ink:'#F5F3EF',soft:'#B4B2A9',cta:'#C2542F',ctaInk:'#fff',body:`
+ <div style="margin:14px 14px 0;border-radius:14px;height:40%;background:radial-gradient(circle at 50% 55%,#C98A3A 0 34%,#8E4A1E 35% 44%,#E9E2D6 45% 62%,#3A302A 63%);"></div>
+ <div style="padding:14px 18px 0">
+  <div style="font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#E8A58A">El más pedido de la semana</div>
+  <div style="font-family:'Bricolage Grotesque';font-weight:800;font-size:28px;line-height:1.05;margin-top:6px">Pepián de pollo</div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px"><span style="font-size:22px;font-weight:700;font-variant-numeric:tabular-nums">Q48.00</span><span style="font-size:12px;font-weight:700;background:#C2542F;color:#fff;border-radius:999px;padding:4px 10px">+4 puntos</span></div>
+  <div style="font-size:13px;color:#B4B2A9;margin-top:8px">Pídelo sin llamar: a domicilio o para llevar.</div>
+ </div>`},
+bienvenida:{bg:'#FAEEDA',ink:'#412402',soft:'#633806',cta:'#7A2E16',ctaInk:'#fff',body:`
+ <div style="padding:22px 18px 0;text-align:center">
+  <div style="width:52px;height:52px;border-radius:50%;background:#C2542F;color:#fff;margin:0 auto;display:grid;place-items:center"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg></div>
+  <div style="font-family:'Bricolage Grotesque';font-weight:800;font-size:26px;line-height:1.04;margin-top:12px">50 puntos de regalo en tu primer pedido</div>
+  <div style="font-size:14px;margin-top:10px;line-height:1.4;color:#633806">Entra con tu cuenta de Google al pedir y empiezas con ventaja.</div>
+  <div style="font-size:13px;margin-top:12px;line-height:1.6;text-align:left;background:#fff;border-radius:12px;padding:10px 14px"><b>1</b> · Abre la carta<br><b>2</b> · Entra con Google<br><b>3</b> · Pide y suma</div>
+ </div>`},
+sinllamar:{bg:'#0F3B33',ink:'#F1F7F4',soft:'#9FE1CB',cta:'#F1F7F4',ctaInk:'#0F3B33',body:`
+ <div style="padding:34px 18px 0">
+  <div style="font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#9FE1CB">Rincón 502 en línea</div>
+  <div style="font-family:'Bricolage Grotesque';font-weight:800;font-size:34px;line-height:1.02;margin-top:10px">Sin esperar a que contesten</div>
+  <div style="margin-top:18px;display:flex;flex-direction:column;gap:10px;font-size:15px">
+   <div style="display:flex;gap:10px;align-items:center"><span style="width:28px;height:28px;border-radius:50%;background:#9FE1CB;color:#0F3B33;display:grid;place-items:center;font-weight:700">1</span>Mira las fotos y los precios</div>
+   <div style="display:flex;gap:10px;align-items:center"><span style="width:28px;height:28px;border-radius:50%;background:#9FE1CB;color:#0F3B33;display:grid;place-items:center;font-weight:700">2</span>Elige a tu gusto</div>
+   <div style="display:flex;gap:10px;align-items:center"><span style="width:28px;height:28px;border-radius:50%;background:#9FE1CB;color:#0F3B33;display:grid;place-items:center;font-weight:700">3</span>Sigue tu pedido en vivo</div>
+  </div></div>`}
+};
+document.querySelectorAll('[data-pieza]').forEach(el=>{
+ const p=P[el.dataset.pieza];el.style.background=p.bg;el.style.color=p.ink;
+ el.innerHTML=`<div class="hd"><span class="logo-r" style="background:${p.cta};color:${p.ctaInk}">R</span><span class="rn">Rincón 502</span></div>${p.body}
+ <div class="ft"><div class="cta" style="background:${p.cta};color:${p.ctaInk}">Responde «MENÚ» y te mandamos el enlace</div>
+ <div class="dir" style="color:${p.soft}">rincon502.distleogin.com</div>
+ <div class="hecho" style="color:${p.soft};--lmh:${p.bg}"><i class="lm"></i>hecho con <b>leogin</b></div></div>`;
+ if(el.classList.contains('sm')){el.style.fontSize='';const w=el.offsetWidth;const inner=document.createElement('div');inner.style.cssText='width:270px;height:480px;display:flex;flex-direction:column;transform:scale('+(w/270)+');transform-origin:top left';inner.innerHTML=el.innerHTML;el.innerHTML='';el.appendChild(inner)}
+ if(el.style.width==='34px'){const inner=document.createElement('div');inner.style.cssText='width:270px;height:480px;display:flex;flex-direction:column;transform:scale('+(34/270)+');transform-origin:top left';inner.innerHTML=el.innerHTML;el.innerHTML='';el.appendChild(inner);el.style.height='60px'}
+});
+
+/* Tarjetitas de la bolsa. */
+function tarjeta(big){const f=big?1:.5;return `<div style="border:1px dashed #bbb;padding:${10*f}px;display:flex;gap:${8*f}px;align-items:center;margin:-.5px">
+ <div style="flex:1;min-width:0"><div style="font-size:${10*f}px;font-weight:700;color:#7A2E16">Rincón 502</div>
+ <div style="font-family:'Bricolage Grotesque';font-weight:800;font-size:${14*f}px;line-height:1.05;margin-top:${3*f}px">Tu próximo pedido, directo con nosotros</div>
+ <div style="font-size:${9*f}px;color:#555;margin-top:${4*f}px;line-height:1.3">Sin llamar y ganas puntos: con 100, horchata gratis</div>
+ <div style="font-size:${8*f}px;color:#555;margin-top:${4*f}px">rincon502.distleogin.com</div>
+ ${big?'<div class="hecho" style="color:#7A2E16;justify-content:flex-start;margin-top:4px;font-size:8px"><i class="lm"></i>hecho con <b style="font-size:9px">leogin</b></div>':''}</div>
+ <canvas class="qr" data-qr="${big?4:5}" width="${Math.round(64*f)}" height="${Math.round(64*f)}"></canvas></div>`}
+document.querySelectorAll('[data-hoja]').forEach(h=>{const big=h.dataset.hoja==='grande';h.innerHTML=Array(8).fill(0).map(()=>tarjeta(big)).join('')});
+document.querySelectorAll('canvas.qr').forEach((c,k)=>qr(c,Number(c.dataset.qr||1)+k));
+</script>
+</body>
+</html>
