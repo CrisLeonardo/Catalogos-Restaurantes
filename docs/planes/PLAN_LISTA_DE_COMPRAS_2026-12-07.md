@@ -6,7 +6,9 @@ Idea del dueño: algo parecido a la planificación de la Thermomix. Ahí se elig
 >
 > **Lo hecho en la fase 1.** Pantalla `Menú › Compras` (teléfono y PC), con el módulo «Recetas e ingredientes» (Premium y Pro) como puerta y el permiso `proveedores`. Lista por proveedor con «≈ total», marcar lo comprado, ajustar cantidad y precio, agregar algo a mano, contar con −/+ por presentación, «Tener siempre», «Se compra en», compartir por WhatsApp y «Guardar lo comprado», que crea una compra RECIBIDA por proveedor y sube la existencia. Lo marcado sin señal se guarda en el teléfono y se envía al volver la conexión. Comprobado en local a 390 px y 1280 px, en claro y oscuro.
 >
-> **Pendiente.** El puesto «Encargado» todavía no trae la tarea «Proveedores y compras» por defecto (§4): el dueño se la puede marcar. Fase 2 (planear platos por día) y fase 3 (descuento por receta) siguen como están en §5.
+> El puesto «Encargado» ya trae la tarea «Proveedores y compras» (§4, decisión del dueño 2026-12-07). Vale para quien reciba el puesto desde ahora; a los encargados ya guardados su ficha se la enseña como excepción («sin Proveedores») y el dueño la marca con un toque.
+>
+> **Pendiente.** Fase 2 (planear platos por día) y fase 3 (descuento por receta) siguen como están en §5.
 
 ## 1. Quién la usa y a qué entra
 

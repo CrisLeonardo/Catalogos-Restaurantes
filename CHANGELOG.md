@@ -9,6 +9,7 @@ Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop 
 - **`Menú › Compras`.** Para Premium y Pro (con «Recetas e ingredientes»). Arma la lista con lo que falta para llegar a «Tener siempre» de cada insumo y platillo con existencia, redondeado a como se compra (caja, bolsa, paquete), agrupada por proveedor y con el gasto aproximado.
 - **En el mercado.** Se marca lo comprado con un toque, se corrige la cantidad o el precio, se agrega algo a mano y se comparte por WhatsApp. Sin señal, lo marcado queda en el teléfono y se envía al volver.
 - **Contar y guardar.** «Contar» fija la existencia (queda en el kárdex como conteo) y rearma la lista. «Guardar lo comprado» crea una compra recibida por proveedor, sube la existencia y recalcula el costo promedio. «Proveedores» pasa al «⋯» de Compras.
+- **Encargado.** El puesto trae ahora la tarea «Proveedores y compras», así que el encargado también lleva la lista. A los encargados ya guardados el dueño se la marca en su ficha.
 
 ## Sin publicar · Video «Todo Leogin» en la portada
 - **Portada: se veía la imagen vieja.** Quien ya había visitado la web seguía viendo la imagen de portada del video anterior hasta el reproducir, porque el navegador guarda 31 días las imágenes optimizadas y la dirección no había cambiado. Los archivos pasan de `public/un-lugar/` a `public/todo-leogin/` para que todos descarguen los nuevos. Sin migraciones.
