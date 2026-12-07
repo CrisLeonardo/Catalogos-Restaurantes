@@ -151,8 +151,10 @@
 .pr-hero-copy .pr-lead { margin-top: 2px; }
 .pr-hero-ctas { display: flex; flex-wrap: wrap; gap: 12px; }
 
-@keyframes pr-palabra { from { opacity: 0; transform: translateY(0.45em); filter: blur(6px); } to { opacity: 1; transform: none; filter: blur(0); } }
-@keyframes pr-sube { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+/* Sin opacidad: el texto nunca está medio transparente (un lector de contraste que
+   mide al cargar lo vería con poco contraste). Sube y se enfoca. */
+@keyframes pr-palabra { from { transform: translateY(0.45em); filter: blur(6px); } to { transform: none; filter: blur(0); } }
+@keyframes pr-sube { from { transform: translateY(18px); } to { transform: none; } }
 .pr-h1-l > span { animation: pr-palabra 780ms var(--pr-ease) both; animation-delay: calc(120ms + var(--i, 0) * 95ms); }
 .pr-hero-copy .pr-lead { animation: pr-sube 800ms var(--pr-ease) 620ms both; }
 .pr-hero-ctas { animation: pr-sube 800ms var(--pr-ease) 760ms both; }
@@ -167,10 +169,8 @@
   position: absolute; z-index: -1; right: -2%; top: 50%; width: min(600px, 96%); aspect-ratio: 1; border-radius: 50%;
   background: var(--pr-coral); translate: 0 -50%;
   box-shadow: inset 0 0 0 16px rgba(255, 255, 255, 0.07), inset 0 0 0 17px rgba(255, 255, 255, 0.09);
-  animation: pr-plato 1100ms var(--pr-ease) 200ms both;
 }
 .pr-plato::after { content: ''; position: absolute; inset: 15%; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.16); }
-@keyframes pr-plato { from { transform: scale(0.55); opacity: 0; } to { transform: none; opacity: 1; } }
 
 /* El celular del cliente */
 .pr-tel {
@@ -178,7 +178,7 @@
   box-shadow: 0 40px 70px -28px rgba(23, 22, 26, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.08) inset;
   animation: pr-tel 900ms var(--pr-ease) 420ms both;
 }
-@keyframes pr-tel { from { opacity: 0; transform: translateY(36px); } to { opacity: 1; transform: none; } }
+@keyframes pr-tel { from { transform: translateY(36px); } to { transform: none; } }
 .pr-tel-pantalla { display: flex; flex-direction: column; height: 508px; border-radius: 33px; background: var(--pr-ticket); overflow: hidden; }
 .pr-tel-cabeza { display: flex; align-items: center; gap: 10px; padding: 18px 16px 12px; }
 .pr-tel-marca { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px; background: var(--pr-ink); color: var(--pr-paper); font: 800 17px/1 var(--pr-disp); }
@@ -586,7 +586,7 @@
 .pr-ac li { display: flex; gap: 12px; align-items: flex-start; font-size: clamp(15px, 1.3vw, 16.5px); line-height: 1.45; }
 .pr-ac li svg { flex: 0 0 auto; margin-top: 1px; }
 .pr-ac-antes { border: 1.5px dashed rgba(23, 22, 26, 0.3); color: var(--pr-mute); }
-.pr-ac-antes .pr-ac-cab { color: rgba(23, 22, 26, 0.55); }
+.pr-ac-antes .pr-ac-cab { color: rgba(23, 22, 26, 0.76); }
 .pr-ac-antes li svg { color: rgba(23, 22, 26, 0.45); }
 .pr-ac-con { background: var(--pr-ticket); color: var(--pr-ink); box-shadow: 0 22px 40px -22px rgba(23, 22, 26, 0.35), 0 0 0 1px rgba(23, 22, 26, 0.06); }
 .pr-ac-con::before { content: ''; position: absolute; left: 24px; right: 24px; top: 0; height: 4px; border-radius: 0 0 4px 4px; background: var(--pr-coral); }
@@ -657,7 +657,7 @@
 .pr-d-inv span i { display: block; height: 100%; border-radius: 5px; background: var(--pr-ok); }
 .pr-d-inv .bajo { margin-top: 8px; }
 .pr-d-inv .bajo i { background: var(--pr-warn); }
-.pr-d-inv em { position: absolute; right: 0; top: -17px; font: 700 10px/1 var(--pr-mono); font-style: normal; color: var(--pr-warn); }
+.pr-d-inv em { position: absolute; right: 0; top: -17px; font: 700 10px/1 var(--pr-mono); font-style: normal; color: #86480a; }
 .pr-d-barras { align-items: flex-end; gap: 7px; width: 74%; height: 76px; margin: 0 auto; }
 .pr-d-barras i { flex: 1; border-radius: 4px 4px 0 0; background: rgba(23, 22, 26, 0.2); }
 .pr-d-barras i.hoy { background: var(--pr-coral); }

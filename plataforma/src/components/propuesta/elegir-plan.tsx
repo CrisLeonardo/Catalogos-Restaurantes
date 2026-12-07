@@ -93,7 +93,7 @@ export function ElegirPlan({ planes, trialDays, contacto }: {
                 {p.code === elegido && <em>para ti</em>}
               </span>
               <span className="pr-cuenta-puntos" aria-hidden />
-              <span className="pr-cuenta-precio">{p.precio}{!p.gratis && <small> /mes</small>}</span>
+              <span className="pr-cuenta-precio"><span>{p.precio}</span>{!p.gratis && <small> /mes</small>}</span>
               <span className="pr-cuenta-resumen">{p.resumen}</span>
             </Link>
           </li>
