@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maqueta · Lista de compras</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F2F1EE;--bg2:#E9E7E3;--card:#FFFFFF;--ink:#17161A;--ink2:rgba(23,22,26,.72);--ink3:rgba(23,22,26,.56);--line:rgba(23,22,26,.12);--line2:rgba(23,22,26,.2);--coral:#C2542F;--on:#fff;--ok:#1E7A46;--okbg:#E4F3E9;--warn:#8A5A00;--warnbg:#FBEFD2;--danger:#B3261E;--dangerbg:#FBE4E2;--info:#1F5FA8;--infobg:#E3EDF9;--page:#DEDCD7;--sh:0 1px 2px rgba(0,0,0,.06);--scrim:rgba(23,22,26,.36)}
+[data-theme=dark]{--bg:#0C0B0A;--bg2:#141311;--card:#1A1917;--ink:#F5F3EF;--ink2:rgba(245,243,239,.74);--ink3:rgba(245,243,239,.56);--line:rgba(245,243,239,.12);--line2:rgba(245,243,239,.22);--coral:#D9683F;--on:#fff;--ok:#6FD49A;--okbg:#12301F;--warn:#F0C568;--warnbg:#33270B;--danger:#F2867E;--dangerbg:#3A1513;--info:#8DB8EE;--infobg:#132539;--page:#000;--sh:none;--scrim:rgba(0,0,0,.6)}
+*{box-sizing:border-box;margin:0}
+body{font-family:Geist,system-ui,sans-serif;background:var(--page);color:var(--ink);padding:24px 16px 80px;-webkit-font-smoothing:antialiased}
+h1{font-size:28px;font-weight:800;letter-spacing:-.03em}
+h2{font-size:22px;font-weight:700;letter-spacing:-.02em;margin:48px 0 6px}
+.lead{max-width:820px;color:var(--ink2);font-size:15px;line-height:1.5;margin-top:8px}
+.lead+.lead{margin-top:10px}
+.top{display:flex;align-items:flex-start;gap:16px;justify-content:space-between;max-width:1280px;margin:0 auto}
+.wrap{max-width:1280px;margin:0 auto}
+.tog{border:1px solid var(--line2);background:var(--card);color:var(--ink);font:inherit;font-size:14px;font-weight:600;height:44px;padding:0 16px;border-radius:12px;cursor:pointer;flex-shrink:0}
+.pair{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start;margin-top:16px}
+.col{display:flex;flex-direction:column;gap:10px}
+.tag{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3)}
+.tag b{color:var(--coral)}
+.cap{font-size:13px;font-weight:600;color:var(--coral);max-width:375px;line-height:1.45}.cap.old{color:var(--ink2);font-weight:500}
+.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.i.s{width:16px;height:16px}
+.num{font-variant-numeric:tabular-nums}
+/* teléfono */
+.ph{width:375px;height:720px;background:var(--bg);border-radius:28px;border:1px solid var(--line2);overflow:hidden;position:relative;display:flex;flex-direction:column;font-size:14px}
+.bar{height:54px;flex-shrink:0;display:flex;align-items:center;gap:6px;padding:0 12px 0 16px;border-bottom:1px solid var(--line);background:var(--bg)}
+.bar b{flex:1;font-size:18px;font-weight:800;letter-spacing:-.03em}
+.ib{width:40px;height:40px;border-radius:12px;background:var(--card);box-shadow:var(--sh);border:1px solid var(--line);display:grid;place-items:center;color:var(--ink);flex-shrink:0}
+.sub{display:flex;gap:2px;margin:6px 12px;padding:3px;background:var(--bg2);border-radius:12px;flex-shrink:0;overflow:hidden}
+.sub span{padding:7px 10px;border-radius:9px;font-size:13px;font-weight:500;color:var(--ink2);white-space:nowrap}
+.sub.end{justify-content:flex-end}
+.sub .on{background:var(--card);color:var(--ink);font-weight:600;box-shadow:var(--sh)}
+.body{flex:1;overflow:hidden;padding:6px 12px 12px;display:flex;flex-direction:column;gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--sh)}
+.nav{flex-shrink:0;border-top:1px solid var(--line);display:flex;padding:6px 4px 10px;background:var(--card);color:var(--ink3)}
+.nav span{flex:1;white-space:nowrap;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px}
+.nav .on{color:var(--coral);font-weight:600}
+.nav .fab{color:var(--ink2)}
+.nav .fab i{width:44px;height:44px;margin-top:-22px;border-radius:50%;background:var(--coral);color:var(--on);display:grid;place-items:center}
+.b{height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line2);background:var(--card);font-size:13px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px;color:var(--ink);white-space:nowrap;flex-shrink:0}
+.b.p{background:var(--coral);color:var(--on);border-color:transparent}
+.b.t{height:44px;padding:0 14px;font-size:14px;border-radius:12px}
+.b.sq{width:44px;height:44px;padding:0;border-radius:12px}
+.pill{height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line2);background:var(--card);font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;color:var(--ink)}
+.pill em{font-style:normal;font-weight:500;color:var(--ink3);font-variant-numeric:tabular-nums}
+.pill.w{background:var(--warnbg);color:var(--warn);border-color:transparent}.pill.w em{color:var(--warn)}
+.small{font-size:12px;color:var(--ink3);line-height:1.4}
+/* antes */
+.olbl{font-size:12px;font-weight:600;color:var(--ink3);margin-bottom:4px}
+.ofld{height:40px;border-radius:10px;border:1px solid var(--line2);background:var(--bg);display:flex;align-items:center;padding:0 10px;font-size:13px;color:var(--ink3);overflow:hidden;white-space:nowrap}
+.ofld.v{color:var(--ink)}
+.oline{display:flex;flex-direction:column;gap:6px;padding:8px 9px;border-radius:12px;background:var(--bg2)}
+.ogrid{display:grid;grid-template-columns:1fr 52px 56px 64px 32px;gap:5px}
+.ogrid .ofld{padding:0 6px;font-size:12px}
+.ox{width:32px;height:40px;border-radius:8px;border:1px solid var(--dangerbg);color:var(--danger);display:grid;place-items:center}
+/* propuesta: cabecera y lista */
+.head{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.head .tt{flex:1;min-width:0}
+.head .tt b{display:block;font-size:20px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.head .tt span{font-size:13px;color:var(--ink3)}
+.grp{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink3);padding:4px 4px 0}
+.grp em{font-style:normal;letter-spacing:0;font-variant-numeric:tabular-nums}
+.ls{overflow:hidden}
+.row{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:8px;padding:6px 14px 6px 6px;min-height:60px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row .nm{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .mt{font-size:13px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.row .mt .w{color:var(--warn);font-weight:600}
+.row .rt{text-align:right;font-variant-numeric:tabular-nums}
+.row .rt b{display:block;font-size:16px;font-weight:700}
+.row .rt span{font-size:13px;color:var(--ink3)}
+.ck{width:44px;height:44px;display:grid;place-items:center}
+.ck i{width:24px;height:24px;border-radius:50%;border:2px solid var(--line2);display:grid;place-items:center;color:var(--on)}
+.ck.on i{background:var(--ok);border-color:var(--ok)}
+[data-theme=dark] .ck.on i{color:#0C0B0A}
+.row.done .nm{color:var(--ink3);text-decoration:line-through;text-decoration-thickness:1px}
+.row.done .rt b{color:var(--ink2)}
+.fold{display:flex;align-items:center;gap:10px;padding:0 14px;min-height:52px;font-size:14px;font-weight:600}
+.fold span{flex:1}.fold em{font-style:normal;color:var(--ink2);font-variant-numeric:tabular-nums}
+.foot{position:absolute;left:0;right:0;bottom:66px;z-index:3;padding:10px 12px;background:var(--bg);border-top:1px solid var(--line)}
+.big{height:56px;border-radius:14px;background:var(--coral);color:var(--on);font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;font-variant-numeric:tabular-nums}
+.note{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--warn);background:var(--warnbg);border-radius:12px;padding:8px 12px}
+.note span{flex:1}.note b{font-weight:700;text-decoration:underline;text-underline-offset:2px}
+/* contar */
+.crow{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;padding:8px 8px 8px 14px;min-height:64px;border-top:1px solid var(--line)}
+.crow:first-child{border-top:0}
+.crow .nm{font-size:15px;font-weight:600}
+.crow .mt{font-size:13px;color:var(--ink3)}
+.step{display:flex;align-items:center;gap:4px}
+.step .sb{width:44px;height:44px;border-radius:12px;border:1px solid var(--line2);background:var(--card);display:grid;place-items:center}
+.step .v{width:64px;height:44px;border-radius:12px;border:1px solid var(--line2);background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
+.step .v.ch{border:2px solid var(--coral)}
+/* hoja */
+.scrim{position:absolute;inset:0;background:var(--scrim);z-index:4}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:5;background:var(--card);border-radius:22px 22px 0 0;padding:8px 14px 16px;display:flex;flex-direction:column;gap:12px;box-shadow:0 -8px 30px rgba(0,0,0,.18)}
+.grab{width:36px;height:4px;border-radius:4px;background:var(--line2);margin:0 auto}
+.sh-h{display:flex;align-items:flex-start;gap:10px}.sh-h div{flex:1}.sh-h b{font-size:18px;font-weight:700;display:block}.sh-h span{font-size:13px;color:var(--ink3)}
+.x{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;color:var(--ink2);background:var(--bg2)}
+.why{border-radius:14px;background:var(--bg2);padding:10px 12px;font-size:14px;display:flex;flex-direction:column;gap:4px}
+.why div{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums;color:var(--ink2)}
+.why div.t{border-top:1px solid var(--line2);padding-top:6px;margin-top:2px;color:var(--ink);font-weight:700}
+.why div.add{color:var(--info)}
+.lbl{font-size:12px;font-weight:600;color:var(--ink3);margin-bottom:4px}
+.inp{height:48px;border-radius:12px;border:1px solid var(--line2);background:var(--bg);display:flex;align-items:center;padding:0 12px;font-size:17px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opt{border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.opt div{display:flex;align-items:center;gap:12px;min-height:48px;padding:0 14px;border-top:1px solid var(--line);font-size:14px}
+.opt div:first-child{border-top:0}
+.opt div span{flex:1}.opt div em{font-style:normal;color:var(--ink3);font-size:13px}
+/* whatsapp */
+.wa{background:#E7DED3;flex:1;padding:14px 12px;display:flex;flex-direction:column;align-items:flex-end}
+[data-theme=dark] .wa{background:#0B141A}
+.bub{background:#D9FDD3;color:#111B21;border-radius:12px 4px 12px 12px;padding:8px 10px;font-size:13px;line-height:1.45;max-width:300px;white-space:pre-line;box-shadow:0 1px 1px rgba(0,0,0,.1)}
+[data-theme=dark] .bub{background:#005C4B;color:#E9EDEF}
+/* fase 2 */
+.days{display:flex;gap:6px;overflow:hidden;flex-shrink:0}
+.day{width:52px;flex-shrink:0;height:58px;border-radius:14px;border:1px solid var(--line2);background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;color:var(--ink3);gap:2px}
+.day b{font-size:17px;color:var(--ink);font-variant-numeric:tabular-nums}
+.day.on{background:var(--ink);border-color:transparent;color:var(--bg)}.day.on b{color:var(--bg)}
+.day i{width:6px;height:6px;border-radius:50%;background:var(--coral)}
+.prow{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:8px 14px;min-height:58px;border-top:1px solid var(--line)}
+.prow:first-child{border-top:0}
+.prow .k{font-size:12px;font-weight:700;color:var(--ink3);width:56px}
+.prow .nm{font-size:15px;font-weight:600}.prow .mt{font-size:13px;color:var(--ink3)}
+.badge{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:600;background:var(--bg2);color:var(--ink2)}
+.badge.info{background:var(--infobg);color:var(--info)}
+.addrow{display:flex;align-items:center;gap:10px;padding:0 14px;min-height:52px;border-top:1px solid var(--line);color:var(--coral);font-weight:600}
+/* escritorio */
+.desk{width:100%;max-width:1180px;height:720px;background:var(--bg);border:1px solid var(--line2);border-radius:16px;overflow:hidden;display:flex;font-size:14px;margin-top:14px}
+.side{width:210px;flex-shrink:0;border-right:1px solid var(--line);padding:16px 12px;display:flex;flex-direction:column;gap:2px;color:var(--ink2)}
+.side b{color:var(--ink);font-size:15px;margin-bottom:10px;padding:0 10px}
+.side span{padding:9px 10px;border-radius:10px}
+.side .on{background:var(--card);color:var(--ink);font-weight:600;box-shadow:var(--sh)}
+.dmain{flex:1;min-width:0;display:flex;flex-direction:column}
+.dbar{height:60px;display:flex;align-items:center;gap:16px;padding:0 24px;border-bottom:1px solid var(--line);flex-shrink:0}
+.dbar b{font-size:22px;font-weight:800;letter-spacing:-.03em}
+.dbar .sub{margin:0}
+.dgrid{flex:1;min-height:0;display:grid;grid-template-columns:1fr 300px;gap:20px;padding:16px 24px;overflow:hidden}
+.dlist{display:flex;flex-direction:column;gap:8px;min-width:0;overflow:auto}
+.dlist>*{flex-shrink:0}
+.thead,.trow{display:grid;grid-template-columns:44px 1fr 64px 64px 96px 84px;align-items:center;gap:8px}
+.thead{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink3);padding:0 14px 0 6px}
+.thead span:nth-child(n+3),.trow span:nth-child(n+3){text-align:right;font-variant-numeric:tabular-nums}
+.trow{padding:2px 14px 2px 6px;min-height:50px;border-top:1px solid var(--line)}
+.trow:first-child{border-top:0}
+.trow .nm{font-weight:600}
+.trow .q{font-weight:700}
+.trow .ck{width:44px;height:44px}
+.trow.done .nm{color:var(--ink3);text-decoration:line-through}
+.dside{display:flex;flex-direction:column;gap:12px}
+.dside .card{padding:14px}
+.sum{display:flex;flex-direction:column;gap:6px;font-size:14px}
+.sum div{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums;color:var(--ink2)}
+.sum div.t{border-top:1px solid var(--line);padding-top:8px;margin-top:4px;color:var(--ink);font-weight:800;font-size:18px}
+.dside .big{height:48px;font-size:15px}
+.dside .b{height:44px;width:100%;font-size:14px}
+@media(max-width:820px){.desk{display:none}.nodesk{display:block!important}}
+.nodesk{display:none;font-size:13px;color:var(--ink3);margin-top:10px}
+table.t{border-collapse:collapse;width:100%;max-width:980px;margin-top:14px;background:var(--card);border-radius:16px;overflow:hidden;font-size:14px}
+.t th,.t td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.4}
+.t th{font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink3)}
+.t td.mejor{color:var(--ok);font-weight:600}.t td.peor{color:var(--warn);font-weight:600}
+ol.dec{max-width:820px;margin-top:12px;padding-left:22px;font-size:15px;line-height:1.5;color:var(--ink2)}
+ol.dec li{margin-bottom:10px}ol.dec b{color:var(--ink)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></symbol>
+<symbol id="bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></symbol>
+<symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol>
+<symbol id="chevr" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+<symbol id="chevd" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+<symbol id="hoy" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="list" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12"/></symbol>
+<symbol id="bag" viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8a3 3 0 0 1 6 0"/></symbol>
+<symbol id="share" viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6h14v-6"/></symbol>
+<symbol id="count" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/></symbol>
+<symbol id="cloud" viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 9.5 4.3 4.3 0 0 0 7 18z"/><path d="M4 4l16 16"/></symbol>
+<symbol id="cal" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></symbol>
+</defs></svg>
+
+<div class="top">
+  <div>
+    <div class="tag">Maqueta para aprobar · 2026-12-07 · plan <a href="../planes/PLAN_LISTA_DE_COMPRAS_2026-12-07.md" style="color:inherit">PLAN_LISTA_DE_COMPRAS</a></div>
+    <h1>Compras: la lista se arma sola</h1>
+    <p class="lead">El dueño o el encargado entra por una sola pregunta: <strong>¿qué tengo que comprar?</strong> Después, quien va al mercado entra para <strong>ir marcando lo comprado</strong>, con una mano y mala señal. Al volver, se <strong>guarda lo comprado</strong>: sube la existencia y queda el gasto. Hoy no hay nada que sugiera qué falta. Hay que abrir Menú › Proveedores y escribir una orden por proveedor, renglón por renglón, con cinco campos cada uno.</p>
+    <p class="lead">La propuesta no pide planear plato por plato. Cada insumo dice cuánto hay que <b>tener siempre</b>; se cuenta lo que hay y la lista sale sola, agrupada por proveedor, con el total. El plan por días, como en la Thermomix, llega en la fase 2 para lo que sí tiene fecha (§5). Datos de muestra de Rincón 502. <b>Nada de esto está construido.</b> El «antes» está reconstruido desde <code>proveedores-panel.tsx</code>; no se midió en pantalla porque el servidor local no estaba encendido.</p>
+  </div>
+  <button class="tog" onclick="const h=document.documentElement;h.dataset.theme=h.dataset.theme==='dark'?'light':'dark'">Claro / oscuro</button>
+</div>
+
+<div class="wrap">
+
+<h2>1 · Lo que se abre antes de ir a comprar</h2>
+<div class="pair">
+  <div class="col">
+    <div class="tag">Antes · Menú › Proveedores › Nueva orden</div>
+    <div class="ph">
+      <div class="bar"><b>Menú</b><span class="ib"><svg class="i"><use href="#bell"/></svg></span><span class="ib"><svg class="i"><use href="#more"/></svg></span></div>
+      <div class="sub end"><span>Categorías</span><span>Encargos</span><span>Ingredientes</span><span>Inventario</span><span class="on">Proveedores</span></div>
+      <div class="body">
+        <div class="card" style="padding:14px;display:flex;flex-direction:column;gap:12px">
+          <b style="font-size:14px">Nueva orden de compra</b>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <div><div class="olbl">Proveedor</div><div class="ofld v">Carnes Don Beto</div></div>
+            <div><div class="olbl">Notas</div><div class="ofld">Entrega, referencia…</div></div>
+          </div>
+          <div class="olbl" style="margin:0">Renglones</div>
+          <div class="oline"><div class="ofld v">🧂 Carne molida de res (lb)</div><div class="ogrid"><div class="ofld v">Carne molida…</div><div class="ofld">Cant.</div><div class="ofld v">lb</div><div class="ofld">Costo Q</div><span class="ox"><svg class="i s"><use href="#x"/></svg></span></div></div>
+          <div class="oline"><div class="ofld">Qué compras…</div><div class="ogrid"><div class="ofld">Descripción</div><div class="ofld">Cant.</div><div class="ofld">Unidad</div><div class="ofld">Costo Q</div><span class="ox"><svg class="i s"><use href="#x"/></svg></span></div></div>
+          <span class="b" style="align-self:flex-start">+ Renglón</span>
+          <p style="font-size:11px;color:var(--ink3);line-height:1.4">Vincular un renglón a un platillo o insumo real hace que, al marcar la orden como recibida, se sume su stock y se recalcule su costo promedio ponderado (Kardex)…</p>
+        </div>
+      </div>
+      <div class="nav"><span><svg class="i"><use href="#hoy"/></svg>Hoy</span><span><svg class="i"><use href="#list"/></svg>Pedidos</span><span class="fab"><i><svg class="i"><use href="#plus"/></svg></i>Tomar pedido</span><span class="on"><svg class="i"><use href="#bag"/></svg>Menú</span><span><svg class="i"><use href="#more"/></svg>Más</span></div>
+    </div>
+    <p class="cap old">Hay que saber de memoria qué falta y cuánto. Cada renglón son cinco campos y cada proveedor es otra orden. Para 12 insumos de 4 proveedores son 4 órdenes y unos 60 campos. Y nadie dice cuánto se va a gastar hasta escribirlo todo.</p>
+  </div>
+
+  <div class="col">
+    <div class="tag"><b>Propuesta · Menú › Compras</b></div>
+    <div class="ph">
+      <div class="bar"><b>Menú</b><span class="ib"><svg class="i"><use href="#bell"/></svg></span><span class="ib"><svg class="i"><use href="#more"/></svg></span></div>
+      <div class="sub end"><span>Categorías</span><span>Encargos</span><span>Ingredientes</span><span>Inventario</span><span class="on">Compras</span></div>
+      <div class="body">
+        <div class="head">
+          <div class="tt"><b>≈ Q2,365</b><span>12 por comprar · contado 9:40</span></div>
+          <span class="b t"><svg class="i s"><use href="#count"/></svg>Contar</span>
+          <span class="b sq" aria-label="Compartir lista"><svg class="i"><use href="#share"/></svg></span>
+        </div>
+        <div class="grp">Carnes Don Beto <em>Q720</em></div>
+        <div class="card ls">
+          <div class="row"><span class="ck"><i></i></span><div style="min-width:0"><div class="nm">Carne molida de res</div><div class="mt">hay 12 de 30 lb</div></div><div class="rt"><b>18 lb</b><span>Q576</span></div></div>
+          <div class="row"><span class="ck"><i></i></span><div style="min-width:0"><div class="nm">Pechuga de pollo</div><div class="mt">hay 14 de 20 lb</div></div><div class="rt"><b>6 lb</b><span>Q144</span></div></div>
+        </div>
+        <div class="grp">Mercado La Terminal <em>Q620</em></div>
+        <div class="card ls">
+          <div class="row"><span class="ck"><i></i></span><div style="min-width:0"><div class="nm">Papa</div><div class="mt">hay 38 de 100 lb</div></div><div class="rt"><b>1 quintal</b><span>Q300</span></div></div>
+          <div class="row"><span class="ck"><i></i></span><div style="min-width:0"><div class="nm">Tomate</div><div class="mt">hay 6 de 25 lb</div></div><div class="rt"><b>1 caja</b><span>Q150</span></div></div>
+          <div class="row"><span class="ck"><i></i></span><div style="min-width:0"><div class="nm">Aguacate</div><div class="mt">hay 15 de 40</div></div><div class="rt"><b>25</b><span>Q100</span></div></div>
+        </div>
+      </div>
+      <div class="nav"><span><svg class="i"><use href="#hoy"/></svg>Hoy</span><span><svg class="i"><use href="#list"/></svg>Pedidos</span><span class="fab"><i><svg class="i"><use href="#plus"/></svg></i>Tomar pedido</span><span class="on"><svg class="i"><use href="#bag"/></svg>Menú</span><span><svg class="i"><use href="#more"/></svg>Más</span></div>
+    </div>
+    <p class="cap">Lo primero es el total y cuántas cosas hay que comprar. Una sola fila de mandos: Contar y compartir. La lista va por proveedor, con su subtotal, y la primera fila empieza a unos 215 px. Cada fila dice cuánto hay, cuánto se debe tener, qué comprar (redondeado a caja o quintal) y el precio. «Compras» toma el lugar de «Proveedores», que pasa al «⋯» de esta pantalla junto con el historial de órdenes.</p>
+  </div>
+</div>
+
+<h2>2 · Contar y el porqué de cada número</h2>
+<div class="pair">
+  <div class="col">
+    <div class="tag"><b>Contar (en la bodega)</b></div>
+    <div class="ph">
+      <div class="bar"><span class="ib" aria-label="Cerrar"><svg class="i"><use href="#x"/></svg></span><b style="padding-left:6px">Contar</b></div>
+      <div class="body">
+        <p class="small" style="font-size:13px;padding:0 4px">Escribe cuánto hay. Lo que no toques se queda igual.</p>
+        <div class="grp">Carnes Don Beto</div>
+        <div class="card ls">
+          <div class="crow"><div><div class="nm">Carne molida de res</div><div class="mt">lb · tenías 15</div></div><div class="step"><span class="sb"><svg class="i"><use href="#minus"/></svg></span><span class="v ch">12</span><span class="sb"><svg class="i"><use href="#plus"/></svg></span></div></div>
+          <div class="crow"><div><div class="nm">Pechuga de pollo</div><div class="mt">lb</div></div><div class="step"><span class="sb"><svg class="i"><use href="#minus"/></svg></span><span class="v">14</span><span class="sb"><svg class="i"><use href="#plus"/></svg></span></div></div>
+        </div>
+        <div class="grp">Mercado La Terminal</div>
+        <div class="card ls">
+          <div class="crow"><div><div class="nm">Papa</div><div class="mt">lb · tenías 52</div></div><div class="step"><span class="sb"><svg class="i"><use href="#minus"/></svg></span><span class="v ch">38</span><span class="sb"><svg class="i"><use href="#plus"/></svg></span></div></div>
+          <div class="crow"><div><div class="nm">Tomate</div><div class="mt">lb</div></div><div class="step"><span class="sb"><svg class="i"><use href="#minus"/></svg></span><span class="v">6</span><span class="sb"><svg class="i"><use href="#plus"/></svg></span></div></div>
+          <div class="crow"><div><div class="nm">Aguacate</div><div class="mt">unidades</div></div><div class="step"><span class="sb"><svg class="i"><use href="#minus"/></svg></span><span class="v">15</span><span class="sb"><svg class="i"><use href="#plus"/></svg></span></div></div>
+        </div>
+      </div>
+      <div style="padding:10px 12px 16px;border-top:1px solid var(--line);background:var(--bg)"><div class="big">Guardar conteo · 2 cambios</div></div>
+    </div>
+    <p class="cap">Es la misma lista y en el mismo orden, sin precios. Cada número se toca y se escribe, o se ajusta con −/+. Los cambiados se marcan en coral y dicen cuánto había. Se guarda como «Conteo físico» en el historial, igual que en Inventario. Se cuenta una vez por vuelta, por eso Contar va a la vista y no en «⋯».</p>
+  </div>
+
+  <div class="col">
+    <div class="tag"><b>Al tocar una fila</b></div>
+    <div class="ph">
+      <div class="bar"><b>Menú</b><span class="ib"><svg class="i"><use href="#bell"/></svg></span><span class="ib"><svg class="i"><use href="#more"/></svg></span></div>
+      <div class="body"></div>
+      <div class="scrim"></div>
+      <div class="sheet">
+        <div class="grab"></div>
+        <div class="sh-h"><div><b>Tomate</b><span>Mercado La Terminal · caja de 20 lb</span></div><span class="x" aria-label="Cerrar"><svg class="i"><use href="#x"/></svg></span></div>
+        <div class="why">
+          <div><span>Tener siempre</span><span>25 lb</span></div>
+          <div><span>Hay (contado hoy 9:40)</span><span>− 6 lb</span></div>
+          <div><span>Falta</span><span>19 lb</span></div>
+          <div class="t"><span>Comprar</span><span>1 caja · 20 lb</span></div>
+        </div>
+        <div class="two">
+          <div><div class="lbl">Cajas</div><div class="inp" style="justify-content:space-between"><span style="color:var(--ink3)">−</span>1<span style="color:var(--ink3)">+</span></div></div>
+          <div><div class="lbl">Precio por caja</div><div class="inp" style="justify-content:flex-end">Q150.00</div></div>
+        </div>
+        <p class="small">Precio de la última compra (30 nov). Si te cobran otro, cámbialo aquí.</p>
+        <div class="opt">
+          <div><span>Proveedor</span><em>Mercado La Terminal</em><svg class="i s"><use href="#chevr"/></svg></div>
+          <div><span>Tener siempre</span><em>25 lb</em><svg class="i s"><use href="#chevr"/></svg></div>
+          <div style="color:var(--ink2)"><span>Quitar de esta lista</span></div>
+        </div>
+        <div class="big"><svg class="i"><use href="#check"/></svg>Comprado · Q150.00</div>
+      </div>
+    </div>
+    <p class="cap">La hoja explica de dónde sale el número, para confiar en la lista. Lo que cambia en el mercado (cantidad y precio) va arriba. Lo que se ajusta de vez en cuando (proveedor y «Tener siempre») va abajo, en filas. Tocar solo el círculo de la fila marca «comprado» al precio estimado, sin abrir nada.</p>
+  </div>
+</div>
+
+<h2>3 · En el mercado y al volver</h2>
+<div class="pair">
+  <div class="col">
+    <div class="tag"><b>Marcando lo comprado</b></div>
+    <div class="ph">
+      <div class="bar"><b>Menú</b><span class="ib"><svg class="i"><use href="#bell"/></svg></span><span class="ib"><svg class="i"><use href="#more"/></svg></span></div>
+      <div class="sub end"><span>Categorías</span><span>Encargos</span><span>Ingredientes</span><span>Inventario</span><span class="on">Compras</span></div>
+      <div class="body">
+        <div class="head">
+          <div class="tt"><b>≈ Q2,115</b><span>10 por comprar · 2 comprados</span></div>
+          <span class="b t"><svg class="i s"><use href="#count"/></svg>Contar</span>
+          <span class="b sq" aria-label="Compartir lista"><svg class="i"><use href="#share"/></svg></span>
+        </div>
+        <div class="note" style="color:var(--ink2);background:var(--bg2)"><svg class="i s"><use href="#cloud"/></svg><span>Sin señal. Lo que marques se guarda en este teléfono.</span></div>
+        <div class="grp">Mercado La Terminal <em>Q370 por comprar</em></div>
+        <div class="card ls">
+          <div class="row"><span class="ck"><i></i></span><div style="min-width:0"><div class="nm">Papa</div><div class="mt">hay 38 de 100 lb</div></div><div class="rt"><b>1 quintal</b><span>Q300</span></div></div>
+          <div class="row"><span class="ck"><i></i></span><div style="min-width:0"><div class="nm">Lechuga</div><div class="mt">hay 4 de 12</div></div><div class="rt"><b>8</b><span>Q40</span></div></div>
+          <div class="row"><span class="ck"><i></i></span><div style="min-width:0"><div class="nm">Cebolla</div><div class="mt">hay 9 de 15 lb</div></div><div class="rt"><b>6 lb</b><span>Q30</span></div></div>
+        </div>
+        <div class="card ls">
+          <div class="fold"><span class="ck on" style="width:auto;height:auto"><i><svg class="i s"><use href="#check"/></svg></i></span><span>Comprado · 2</span><em>Q260</em><svg class="i s"><use href="#chevd"/></svg></div>
+        </div>
+      </div>
+      <div class="foot"><div class="big">Guardar lo comprado · Q260</div></div>
+      <div class="nav"><span><svg class="i"><use href="#hoy"/></svg>Hoy</span><span><svg class="i"><use href="#list"/></svg>Pedidos</span><span class="fab"><i><svg class="i"><use href="#plus"/></svg></i>Tomar pedido</span><span class="on"><svg class="i"><use href="#bag"/></svg>Menú</span><span><svg class="i"><use href="#more"/></svg>Más</span></div>
+    </div>
+    <p class="cap">Lo marcado baja a «Comprado», plegado con su gasto real (el tomate costó Q160 y no Q150), y la lista se acorta mientras se compra. La línea de «Sin señal» solo sale cuando no hay conexión. El pie fijo aparece cuando hay algo marcado, porque es la acción del momento. Al guardar se crea una compra ya recibida por proveedor y sube la existencia. Lo que no se compró vuelve a salir en la próxima lista.</p>
+  </div>
+
+  <div class="col">
+    <div class="tag"><b>Compartir con quien va a comprar</b></div>
+    <div class="ph">
+      <div class="bar" style="background:#075E54;color:#fff;border:0"><b style="color:#fff;font-size:16px">Juan · compras</b></div>
+      <div class="wa">
+        <div class="bub"><b>Compras · Rincón 502 · sáb 12 dic</b>
+≈ Q2,365
+
+<b>Carnes Don Beto</b> (Q720)
+• Carne molida de res: 18 lb
+• Pechuga de pollo: 6 lb
+
+<b>Mercado La Terminal</b> (Q620)
+• Papa: 1 quintal
+• Tomate: 1 caja (20 lb)
+• Aguacate: 25
+• Lechuga: 8
+• Cebolla: 6 lb
+
+<b>Panadería San Martín</b> (Q126)
+• Pan de hamburguesa: 7 paquetes de 8
+
+<b>Distribuidora Pradera</b> (Q899)
+• Aceite: 3 garrafas de 5 L
+• Lata de gaseosa: 3 fardos de 24
+• Queso cheddar: 7 lb
+• Crema: 2 L
+
+Marca lo comprado aquí: distleogin.com/c/rincon-502</div>
+      </div>
+    </div>
+    <p class="cap">El botón de compartir arma este texto y abre la hoja de compartir del teléfono (WhatsApp, SMS o copiar). Si quien compra tiene usuario en Leogin, el enlace abre la misma lista para marcar. Si no, le sirve como lista en papel. El enlace no da acceso sin sesión ni permiso.</p>
+  </div>
+</div>
+
+<h2>4 · En PC</h2>
+<div class="desk">
+  <div class="side"><b>Rincón 502</b><span>Hoy</span><span>Pedidos</span><span class="on">Menú</span><span>Caja</span><span>Clientes</span><span>Ajustes</span></div>
+  <div class="dmain">
+    <div class="dbar"><b>Menú</b><div class="sub"><span>Platillos</span><span>Categorías</span><span>Encargos</span><span>Ingredientes</span><span>Inventario</span><span class="on">Compras</span></div><span style="flex:1"></span><span class="ib"><svg class="i"><use href="#more"/></svg></span></div>
+    <div class="dgrid">
+      <div class="dlist">
+        <div class="thead"><span></span><span>Insumo</span><span>Hay</span><span>Tener</span><span>Comprar</span><span>≈</span></div>
+        <div class="grp">Carnes Don Beto <em>Q720</em></div>
+        <div class="card ls">
+          <div class="trow"><span class="ck"><i></i></span><span class="nm">Carne molida de res</span><span>12 lb</span><span>30 lb</span><span class="q">18 lb</span><span>Q576.00</span></div>
+          <div class="trow"><span class="ck"><i></i></span><span class="nm">Pechuga de pollo</span><span>14 lb</span><span>20 lb</span><span class="q">6 lb</span><span>Q144.00</span></div>
+        </div>
+        <div class="grp">Mercado La Terminal <em>Q620</em></div>
+        <div class="card ls">
+          <div class="trow"><span class="ck"><i></i></span><span class="nm">Papa</span><span>38 lb</span><span>100 lb</span><span class="q">1 quintal</span><span>Q300.00</span></div>
+          <div class="trow"><span class="ck"><i></i></span><span class="nm">Tomate</span><span>6 lb</span><span>25 lb</span><span class="q">1 caja</span><span>Q150.00</span></div>
+          <div class="trow"><span class="ck"><i></i></span><span class="nm">Aguacate</span><span>15</span><span>40</span><span class="q">25</span><span>Q100.00</span></div>
+          <div class="trow"><span class="ck"><i></i></span><span class="nm">Lechuga</span><span>4</span><span>12</span><span class="q">8</span><span>Q40.00</span></div>
+        </div>
+        <div class="grp">Distribuidora Pradera <em>Q899 · 1 sin precio</em></div>
+        <div class="card ls">
+          <div class="trow"><span class="ck"><i></i></span><span class="nm">Bolsas kraft para llevar</span><span>—</span><span>—</span><span class="q">2 paquetes</span><span style="color:var(--warn);font-weight:600">sin precio</span></div>
+          <div class="trow"><span class="ck"><i></i></span><span class="nm">Aceite</span><span>7 L</span><span>20 L</span><span class="q">3 garrafas</span><span>Q285.00</span></div>
+          <div class="trow"><span class="ck"><i></i></span><span class="nm">Lata de gaseosa</span><span>40</span><span>96</span><span class="q">3 fardos</span><span>Q288.00</span></div>
+          <div class="trow"><span class="ck"><i></i></span><span class="nm">Queso cheddar</span><span>3 lb</span><span>10 lb</span><span class="q">7 lb</span><span>Q266.00</span></div>
+          <div class="trow"><span class="ck"><i></i></span><span class="nm">Crema</span><span>4 L</span><span>6 L</span><span class="q">2 L</span><span>Q60.00</span></div>
+        </div>
+      </div>
+      <div class="dside">
+        <div class="card sum">
+          <div><span>Carnes Don Beto</span><span>Q720.00</span></div>
+          <div><span>Mercado La Terminal</span><span>Q620.00</span></div>
+          <div><span>Panadería San Martín</span><span>Q126.00</span></div>
+          <div><span>Distribuidora Pradera</span><span>Q899.00</span></div>
+          <div class="t"><span>≈ Total</span><span>Q2,365.00</span></div>
+          <p class="small">13 por comprar · 1 sin precio · contado hoy 9:40</p>
+        </div>
+        <span class="b"><svg class="i s"><use href="#count"/></svg>Contar</span>
+        <span class="b"><svg class="i s"><use href="#share"/></svg>Enviar por WhatsApp</span>
+        <span class="b" style="justify-content:flex-start;border:0;background:transparent;color:var(--coral)"><svg class="i s"><use href="#plus"/></svg>Agregar algo a mano</span>
+        <p class="small" style="padding:0 4px">«Guardar lo comprado» aparece aquí al marcar el primero.</p>
+      </div>
+    </div>
+  </div>
+</div>
+<p class="nodesk">La vista de PC se ve a partir de 820 px de ancho.</p>
+<p class="cap" style="max-width:820px;margin-top:10px">En PC se planea: la lista lleva columnas para comparar de un vistazo y a la derecha el resumen por proveedor con sus acciones. La fila de lo que no es insumo (bolsas) se agregó a mano; como no tiene precio, el total lo dice en vez de sumarla en cero.</p>
+
+<h2>5 · Fase 2, para opinar: lo que viene (el plan por días)</h2>
+<p class="lead">Aquí entra la idea de la Thermomix. No se planean los platos sueltos de la carta: el restaurante los cocina según le pidan. Se planea <b>lo que tiene fecha</b>: plato del día, un evento, un banquete. Los encargos y los pedidos programados ya entran solos. Con la receta, cada plan se convierte en insumos y se suma a la lista.</p>
+<div class="pair">
+  <div class="col">
+    <div class="tag"><b>«⋯ › Lo que viene»</b></div>
+    <div class="ph">
+      <div class="bar"><span class="ib" aria-label="Atrás"><svg class="i"><use href="#chevr" transform="rotate(180 12 12)"/></svg></span><b style="padding-left:6px">Lo que viene</b></div>
+      <div class="body">
+        <div class="days">
+          <span class="day">mar<b>8</b></span><span class="day">mié<b>9</b></span><span class="day">jue<b>10</b></span><span class="day">vie<b>11</b><i></i></span><span class="day on">sáb<b>12</b><i></i></span><span class="day">dom<b>13</b></span>
+        </div>
+        <div class="grp">Sábado 12</div>
+        <div class="card ls">
+          <div class="prow"><span class="k">Plan</span><div><div class="nm">Pepián de pollo</div><div class="mt">plato del día · 30 porciones</div></div><span></span></div>
+          <div class="prow"><span class="k">Encargo</span><div><div class="nm">50 tamales colorados</div><div class="mt">Familia Morales · 10:00</div></div><span></span></div>
+          <div class="prow"><span class="k">Pedido</span><div><div class="nm">Programado · 12 hamburguesas</div><div class="mt">Oficina Zona 10 · 13:00</div></div><span></span></div>
+          <div class="addrow"><svg class="i"><use href="#plus"/></svg>Planear un plato</div>
+        </div>
+        <div class="grp">Viernes 11</div>
+        <div class="card ls">
+          <div class="prow"><span class="k">Plan</span><div><div class="nm">Evento · Boda Pérez</div><div class="mt">menú de 3 tiempos · 80 personas</div></div><span class="badge" style="background:var(--warnbg);color:var(--warn)">1 sin receta</span></div>
+        </div>
+      </div>
+    </div>
+    <p class="cap">Los días con algo planeado llevan un punto. Encargos y pedidos programados aparecen solos: no se escriben dos veces. Solo se marca lo que falta: si un plato no tiene receta, lo dice, porque la lista se quedaría corta. En Compras, arriba, aparece «Para: hasta el sáb 12» para elegir hasta cuándo comprar.</p>
+  </div>
+
+  <div class="col">
+    <div class="tag"><b>El porqué con lo que viene</b></div>
+    <div class="ph">
+      <div class="bar"><b>Menú</b><span class="ib"><svg class="i"><use href="#bell"/></svg></span><span class="ib"><svg class="i"><use href="#more"/></svg></span></div>
+      <div class="body"></div>
+      <div class="scrim"></div>
+      <div class="sheet">
+        <div class="grab"></div>
+        <div class="sh-h"><div><b>Pechuga de pollo</b><span>Carnes Don Beto · para hasta el sáb 12</span></div><span class="x" aria-label="Cerrar"><svg class="i"><use href="#x"/></svg></span></div>
+        <div class="why">
+          <div><span>Tener siempre</span><span>20 lb</span></div>
+          <div><span>Hay (contado hoy 9:40)</span><span>− 14 lb</span></div>
+          <div class="add"><span>Pepián de pollo · sáb · 30 porciones</span><span>+ 15 lb</span></div>
+          <div class="add"><span>Boda Pérez · vie · 80 personas</span><span>+ 24 lb</span></div>
+          <div class="t"><span>Comprar</span><span>45 lb</span></div>
+        </div>
+        <div class="two">
+          <div><div class="lbl">Libras</div><div class="inp" style="justify-content:space-between"><span style="color:var(--ink3)">−</span>45<span style="color:var(--ink3)">+</span></div></div>
+          <div><div class="lbl">Precio por lb</div><div class="inp" style="justify-content:flex-end">Q24.00</div></div>
+        </div>
+        <div class="big"><svg class="i"><use href="#check"/></svg>Comprado · Q1,080.00</div>
+      </div>
+    </div>
+    <p class="cap">Cada plan suma una línea en azul con su día y sus porciones, así se ve por qué esta semana hay que comprar más. Si se borra el plan, la línea desaparece y la lista baja sola.</p>
+  </div>
+</div>
+
+<h2>6 · Medidas</h2>
+<table class="t">
+  <tr><th>Medida (teléfono 390 px)</th><th>Hoy (orden de compra)</th><th>Propuesta</th></tr>
+  <tr><td>¿Sabe qué falta?</td><td class="peor">No: hay que saberlo de memoria</td><td class="mejor">Sí: tener siempre − hay</td></tr>
+  <tr><td>Campos para 12 insumos de 4 proveedores</td><td class="peor">4 órdenes · ~60 campos</td><td class="mejor">0 (contar: solo los que cambian)</td></tr>
+  <tr><td>Total estimado</td><td class="peor">Solo al terminar de escribir cada orden</td><td class="mejor">Arriba, antes de todo</td></tr>
+  <tr><td>Marcar comprado en el mercado</td><td class="peor">No existe</td><td class="mejor">1 toque por fila, también sin señal</td></tr>
+  <tr><td>Sumar a existencias</td><td>Abrir cada orden › Recibida</td><td class="mejor">1 toque: Guardar lo comprado</td></tr>
+  <tr><td>Dónde empieza la lista</td><td>—</td><td class="mejor">~215 px (primer tercio)</td></tr>
+  <tr><td>Filas de mandos sobre la lista</td><td>—</td><td class="mejor">1 (Contar · compartir)</td></tr>
+</table>
+
+<h2>7 · Estados</h2>
+<table class="t">
+  <tr><th>Situación</th><th>Qué se ve</th></tr>
+  <tr><td>Ningún insumo con «Tener siempre»</td><td>«Elige cuánto quieres tener siempre de cada insumo y la lista se arma sola» · botón <b>Empezar</b>, que abre los insumos en modo conteo con su campo «Tener siempre».</td></tr>
+  <tr><td>Todo está completo</td><td>«Tienes todo lo que necesitas» con la hora del último conteo. Sin total en cero.</td></tr>
+  <tr><td>Insumos sin «Tener siempre»</td><td>Píldora al final de la lista: «5 sin “Tener siempre”». No es una tarjeta encima.</td></tr>
+  <tr><td>Conteo viejo (más de 3 días)</td><td>Una línea arriba: «Contaste hace 5 días: la lista puede no coincidir · <b>Contar</b>». Si es reciente, no se dice nada.</td></tr>
+  <tr><td>Sin señal</td><td>Las marcas se guardan en el teléfono. «Guardar lo comprado» espera la conexión y lo dice.</td></tr>
+  <tr><td>Sin permiso</td><td>«Las compras las maneja el dueño o quien tenga el trabajo de Encargado.»</td></tr>
+  <tr><td>Error de lectura</td><td>La última lista válida, con su hora. Nunca un total de Q0.</td></tr>
+</table>
+
+<h2>8 · Decisiones del dueño</h2>
+<ol class="dec">
+  <li><b>Lugar y nombre:</b> «Compras» en Menú, en lugar de «Proveedores», que pasa a su «⋯» con el historial de órdenes. <i>Recomendado.</i> La otra opción es una pestaña más.</li>
+  <li><b>Fase 1 con conteo:</b> la venta todavía no descuenta insumos, así que se cuenta antes de comprar. Que la existencia se cuide sola llega en la fase 3. <i>Recomendado.</i></li>
+  <li><b>Planes:</b> Premium y Pro, que ya tienen Ingredientes. <i>Recomendado.</i> La otra opción es solo Pro, que tiene Proveedores.</li>
+  <li><b>Guardar lo comprado = compra ya recibida</b>, sin Borrador ni Enviada. Las órdenes con entrega siguen en «⋯ › Órdenes». <i>Recomendado.</i></li>
+  <li><b>«Se compra en» (caja, quintal, paquete) desde la fase 1</b>, para que la lista no diga «13.4 lb de tomate». <i>Recomendado.</i></li>
+  <li><b>Fase 2 con «Planear un plato» por día</b> (plato del día, eventos), además de encargos y pedidos programados. <i>Recomendado.</i></li>
+</ol>
+
+</div>
+</body>
+</html>
