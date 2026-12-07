@@ -111,6 +111,24 @@ create index if not exists lista_compra_renglones_lista_idx
   on public.lista_compra_renglones(lista_id, orden);
 alter table public.lista_compra_renglones enable row level security;
 
+-- Sin políticas de acceso: solo el servidor (service_role) las toca. La
+-- restrictiva del segundo factor es obligatoria en toda tabla con RLS
+-- (migración 137 / audit-rls-candados).
+revoke all on public.listas_compra, public.lista_compra_renglones from anon, authenticated;
+grant select, insert, update, delete on public.listas_compra, public.lista_compra_renglones to service_role;
+
+drop policy if exists super_admin_segundo_factor on public.listas_compra;
+create policy super_admin_segundo_factor on public.listas_compra
+  as restrictive for all to authenticated
+  using ((select public.leogin_sesion_con_segundo_factor()))
+  with check ((select public.leogin_sesion_con_segundo_factor()));
+
+drop policy if exists super_admin_segundo_factor on public.lista_compra_renglones;
+create policy super_admin_segundo_factor on public.lista_compra_renglones
+  as restrictive for all to authenticated
+  using ((select public.leogin_sesion_con_segundo_factor()))
+  with check ((select public.leogin_sesion_con_segundo_factor()));
+
 -- ── 3. Candados ───────────────────────────────────────────────────────
 -- El proveedor habitual tiene que ser del mismo restaurante.
 create or replace function public.leogin_candado_proveedor_mismo_restaurante()
