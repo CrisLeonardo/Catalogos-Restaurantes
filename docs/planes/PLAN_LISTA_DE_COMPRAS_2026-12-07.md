@@ -2,7 +2,11 @@
 
 Idea del dueño: algo parecido a la planificación de la Thermomix. Ahí se eligen los platos de cada día y sale **la lista de lo que hay que comprar**. Para un restaurante: saber qué comprar, ir marcando lo comprado y lo que falta, y cuánto se va a gastar más o menos.
 
-> **Estado:** propuesta. Falta que el dueño apruebe la [maqueta](../diseno/MAQUETA_LISTA_DE_COMPRAS_2026-12-07.html) y las decisiones de §6. No hay nada construido.
+> **Estado:** fase 1 construida (2026-12-07, rama `feat/lista-compras`, **migración 214**). El dueño aprobó la [maqueta](../diseno/MAQUETA_LISTA_DE_COMPRAS_2026-12-07.html) y las seis decisiones de §6 tal como se recomendaron. Fases 2 y 3 pendientes.
+>
+> **Lo hecho en la fase 1.** Pantalla `Menú › Compras` (teléfono y PC), con el módulo «Recetas e ingredientes» (Premium y Pro) como puerta y el permiso `proveedores`. Lista por proveedor con «≈ total», marcar lo comprado, ajustar cantidad y precio, agregar algo a mano, contar con −/+ por presentación, «Tener siempre», «Se compra en», compartir por WhatsApp y «Guardar lo comprado», que crea una compra RECIBIDA por proveedor y sube la existencia. Lo marcado sin señal se guarda en el teléfono y se envía al volver la conexión. Comprobado en local a 390 px y 1280 px, en claro y oscuro.
+>
+> **Pendiente.** El puesto «Encargado» todavía no trae la tarea «Proveedores y compras» por defecto (§4): el dueño se la puede marcar. Fase 2 (planear platos por día) y fase 3 (descuento por receta) siguen como están en §5.
 
 ## 1. Quién la usa y a qué entra
 

@@ -418,6 +418,7 @@ export default function AdminShell({
     '/admin/lealtad':          'loyalty',
     '/admin/facturacion':      'fel',
     '/admin/proveedores':      'proveedores',
+    '/admin/compras':          'proveedores',
     '/admin/encuestas':        'encuestas',
     '/admin/reservaciones':    'reservaciones',
     '/admin/cupones':          'cupones',

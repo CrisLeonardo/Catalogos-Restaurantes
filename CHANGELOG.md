@@ -4,6 +4,12 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
+## Sin publicar · Lista de compras (fase 1)
+**Migración 214** (`214_lista_de_compras.sql`). Aplícala **antes** de desplegar: sin ella la pantalla dice «Compras todavía no está lista» y no rompe nada más. Plan: [PLAN_LISTA_DE_COMPRAS_2026-12-07](docs/planes/PLAN_LISTA_DE_COMPRAS_2026-12-07.md).
+- **`Menú › Compras`.** Para Premium y Pro (con «Recetas e ingredientes»). Arma la lista con lo que falta para llegar a «Tener siempre» de cada insumo y platillo con existencia, redondeado a como se compra (caja, bolsa, paquete), agrupada por proveedor y con el gasto aproximado.
+- **En el mercado.** Se marca lo comprado con un toque, se corrige la cantidad o el precio, se agrega algo a mano y se comparte por WhatsApp. Sin señal, lo marcado queda en el teléfono y se envía al volver.
+- **Contar y guardar.** «Contar» fija la existencia (queda en el kárdex como conteo) y rearma la lista. «Guardar lo comprado» crea una compra recibida por proveedor, sube la existencia y recalcula el costo promedio. «Proveedores» pasa al «⋯» de Compras.
+
 ## Sin publicar · Video «Todo Leogin» en la portada
 - **Portada: se veía la imagen vieja.** Quien ya había visitado la web seguía viendo la imagen de portada del video anterior hasta el reproducir, porque el navegador guarda 31 días las imágenes optimizadas y la dirección no había cambiado. Los archivos pasan de `public/un-lugar/` a `public/todo-leogin/` para que todos descarguen los nuevos. Sin migraciones.
 - **Portada.** El video de presentación de 50 s se reemplaza por «Todo Leogin» (3 min 43 s): qué es Leogin y todo lo que abarca, con pantallas reales de la demo Rincón 502. Horizontal en pantallas anchas y vertical nativo (9:16) en el teléfono; con la voz del dueño (clonada en ElevenLabs) y música generadas con ElevenLabs (licencia por confirmar antes de fusionar). Sin migraciones. Guion y cómo se genera: [GUION_VIDEO_TODO_LEOGIN_2026-12-05](docs/negocio/GUION_VIDEO_TODO_LEOGIN_2026-12-05.md).
