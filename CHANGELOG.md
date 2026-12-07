@@ -4,6 +4,15 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
+## Sin publicar · Video «Todo Leogin» en la portada
+- **Portada: se veía la imagen vieja.** Quien ya había visitado la web seguía viendo la imagen de portada del video anterior hasta el reproducir, porque el navegador guarda 31 días las imágenes optimizadas y la dirección no había cambiado. Los archivos pasan de `public/un-lugar/` a `public/todo-leogin/` para que todos descarguen los nuevos. Sin migraciones.
+- **Portada.** El video de presentación de 50 s se reemplaza por «Todo Leogin» (3 min 43 s): qué es Leogin y todo lo que abarca, con pantallas reales de la demo Rincón 502. Horizontal en pantallas anchas y vertical nativo (9:16) en el teléfono; con la voz del dueño (clonada en ElevenLabs) y música generadas con ElevenLabs (licencia por confirmar antes de fusionar). Sin migraciones. Guion y cómo se genera: [GUION_VIDEO_TODO_LEOGIN_2026-12-05](docs/negocio/GUION_VIDEO_TODO_LEOGIN_2026-12-05.md).
+
+## Sin publicar · Asistente Leo
+- **Web y panel.** Leo responde preguntas frecuentes, reconoce variantes de escritura y orienta hacia las guías y la atención de Leogin. Las respuestas comerciales usan las tarifas configuradas.
+- **Privacidad.** Las consultas nuevas de Ayuda no se guardan ni se incorporan al borrador de contacto. Los registros anteriores siguen sujetos a su tratamiento existente.
+- **Diagnóstico de pedidos.** Se inicia a petición, consulta el restaurante de la sesión y limita la frecuencia. No requiere migraciones nuevas.
+
 ## v0.47.0 · 2026-12-03 · Encargos y galería de trabajos realizados
 **Migraciones 211 y 212**. Aplica ambas en orden antes del despliegue. La 211 crea las tablas con RLS y candado de segundo factor. La 212 hace cumplir el cupo diario incluso con confirmaciones simultáneas. Maqueta aprobada: [MAQUETA_ENCARGOS_Y_GALERIA_2026-12-02](docs/diseno/MAQUETA_ENCARGOS_Y_GALERIA_2026-12-02.html).
 - **Galería visible en la carta.** Los locales con encargos muestran arriba el selector «Para hoy | Por encargo» (o entran directo a la galería si marcan «Solo trabajamos bajo encargo»). Cada pieza admite ocasión, porciones y precio flexible (`Q265`, `Desde Q340` o `Cotizar`). Disponible como vitrina pública desde Básico (`Q0`).

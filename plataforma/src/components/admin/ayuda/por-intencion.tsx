@@ -11,13 +11,11 @@
    El índice está en `lib/ayuda/intenciones.ts`.
    ============================================================ */
 
-import { useEffect, useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState, useTransition } from 'react';
 import Link from '@/components/admin/panel-link';
 import { Icon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { diagnosticoDePedidos } from '@/lib/actions/ayuda';
-import { reanudarPedidos } from '@/lib/actions/restaurant';
 import { INTENCIONES, type IdIntencion, type Intencion } from '@/lib/ayuda/intenciones';
 import type { PuntoDiagnostico } from '@/lib/ayuda/diagnostico';
 import s from './ayuda.module.css';
@@ -32,10 +30,10 @@ export function CasosComunes({ onElegir }: { onElegir: (titulo: string) => void 
   );
 }
 
-export function Respuestas({ intenciones, abribles, restaurantId, onGuia, onElegir }: {
+export function Respuestas({ intenciones, abribles, puedeDiagnosticar, onGuia, onElegir }: {
   intenciones: Intencion[];
   abribles: ReadonlySet<IdIntencion>;
-  restaurantId: string | null;
+  puedeDiagnosticar: boolean;
   /** Abre y lleva a la guía del centro de ayuda. */
   onGuia: (id: string) => void;
   onElegir: (titulo: string) => void;
@@ -45,7 +43,7 @@ export function Respuestas({ intenciones, abribles, restaurantId, onGuia, onEleg
   return (
     <div className={s.respuestas}>
       {primera.diagnostico
-        ? <Diagnostico titulo={primera.titulo} restaurantId={restaurantId} />
+        ? <Diagnostico puedeDiagnosticar={puedeDiagnosticar} />
         : <Respuesta it={primera} abrible={abribles.has(primera.id)} onGuia={onGuia} />}
       {otras.length > 0 && (
         <div className={s.tambien}>
@@ -78,39 +76,30 @@ function Respuesta({ it, abrible, onGuia }: { it: Intencion; abrible: boolean; o
   );
 }
 
-function Diagnostico({ titulo, restaurantId }: { titulo: string; restaurantId: string | null }) {
-  const router = useRouter();
+function Diagnostico({ puedeDiagnosticar }: { puedeDiagnosticar: boolean }) {
   const [puntos, setPuntos] = useState<PuntoDiagnostico[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pendiente, start] = useTransition();
 
   function revisar() {
     start(async () => {
-      const r = await diagnosticoDePedidos();
-      if ('error' in r) { setError(r.error); return; }
-      setError(null);
-      setPuntos(r.puntos);
-    });
-  }
-  useEffect(() => { revisar(); }, []);
-
-  function reanudar() {
-    if (!restaurantId) return;
-    start(async () => {
-      const r = await reanudarPedidos(restaurantId);
-      if (r && 'error' in r && r.error) { setError(r.error); return; }
-      router.refresh();
-      const d = await diagnosticoDePedidos();
-      if (!('error' in d)) setPuntos(d.puntos);
+      try {
+        const r = await diagnosticoDePedidos();
+        if ('error' in r) { setError(r.error); return; }
+        setError(null);
+        setPuntos(r.puntos);
+      } catch {
+        setError('No pude revisar los pedidos. Revisa la conexión e inténtalo de nuevo.');
+      }
     });
   }
 
   const todoBien = puntos?.every((p) => p.ok);
   return (
-    <section className={s.respuesta} aria-label={titulo} aria-busy={pendiente}>
-      <h2>Revisamos tu restaurante</h2>
+    <section className={s.respuesta} aria-label="No me entran pedidos" aria-busy={pendiente}>
+      <h2>No me entran pedidos</h2>
       {error && <p className={s.error} role="alert">{error}</p>}
-      {!puntos && !error && <p>Revisando…</p>}
+      {!puntos && <p>Puedo revisar si tus pedidos están pausados, si el horario indica que estás abierto y si la PC del local responde.</p>}
       {puntos && (
         <ul className={s.puntos} role="list">
           {puntos.map((p) => (
@@ -122,9 +111,6 @@ function Diagnostico({ titulo, restaurantId }: { titulo: string; restaurantId: s
                 <b>{p.titulo}</b>
                 {p.detalle && <small>{p.detalle}</small>}
               </span>
-              {p.accion?.tipo === 'reanudar' && (
-                <Button type="button" size="md" disabled={pendiente} onClick={reanudar}>Reanudar</Button>
-              )}
               {p.accion?.tipo === 'ir' && (
                 <Button render={<Link href={p.accion.ruta} />} variant="outline" size="md">{p.accion.label}</Button>
               )}
@@ -135,11 +121,12 @@ function Diagnostico({ titulo, restaurantId }: { titulo: string; restaurantId: s
       {todoBien && (
         <p>Todo está en orden de nuestro lado. Si un cliente dice que no puede pedir, pídele una captura y escríbenos abajo.</p>
       )}
-      {puntos && (
+      {puedeDiagnosticar && (
         <Button type="button" variant="outline" size="touch" className="w-full" disabled={pendiente} onClick={revisar}>
-          {pendiente ? 'Revisando…' : 'Revisar de nuevo'}
+          {pendiente ? 'Revisando…' : puntos ? 'Revisar de nuevo' : 'Revisar pedidos'}
         </Button>
       )}
+      {!puedeDiagnosticar && <p>Para revisar los pedidos, entra al panel de un restaurante.</p>}
     </section>
   );
 }

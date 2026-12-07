@@ -14,7 +14,7 @@
 export type IdIntencion =
   | 'no-entran-pedidos' | 'impresora' | 'cerrar-por-hoy' | 'cambiar-precio' | 'no-puedo-entrar'
   | 'horario' | 'qr' | 'dar-acceso' | 'agotar' | 'cerrar-caja' | 'agregar-platillos'
-  | 'zona-entrega' | 'cambiar-plan' | 'diseno' | 'cocina';
+  | 'zona-entrega' | 'cambiar-plan' | 'diseno' | 'cocina' | 'encargos' | 'galeria';
 
 export interface Intencion {
   id: IdIntencion;
@@ -139,7 +139,7 @@ export const INTENCIONES: Intencion[] = [
     respuesta: 'Elige uno de los diseños recomendados para tu carta, tu logo y tus colores.',
     ruta: '/admin/personalizacion', accion: 'Ir a Personalizar', seccion: 'personalizar', guia: 'personalizar',
     sinPermiso: 'El diseño lo cambia el dueño o quien maneja Personalizar.',
-    sinonimos: ['logo', 'colores', 'diseno', 'plantilla', 'como se ve', 'portada', 'fotos de la carta'],
+    sinonimos: ['logo', 'colores', 'diseno', 'plantilla', 'como se ve', 'portada', 'fotos de la carta', 'diseno de mi carta'],
   },
   {
     id: 'cocina', titulo: 'Pantalla de cocina',
@@ -147,6 +147,20 @@ export const INTENCIONES: Intencion[] = [
     ruta: '/admin/cocina', accion: 'Ir a Cocina', seccion: 'cocina',
     sinPermiso: 'La pantalla de cocina la abre quien tiene permiso de Cocina.',
     sinonimos: ['cocina', 'kds', 'tablet de cocina', 'comandas en pantalla', 'chef'],
+  },
+  {
+    id: 'encargos', titulo: 'Atender un pedido por encargo',
+    respuesta: 'En Menú → Encargos puedes ver las solicitudes, indicar el precio final y las condiciones de anticipo, y compartir el enlace para que el cliente confirme. Las solicitudes están disponibles en los planes con pedidos.',
+    ruta: '/admin/encargos', accion: 'Ir a Encargos', seccion: 'catalogo',
+    sinPermiso: 'Pídele a quien tiene acceso a Menú que revise la solicitud en Encargos.',
+    sinonimos: ['encargos', 'pedido por encargo', 'cotizar un pastel', 'precio de encargo', 'anticipo de encargo', 'cupo de encargos', 'confirmar un encargo', 'ver solicitudes de encargos'],
+  },
+  {
+    id: 'galeria', titulo: 'Publicar un trabajo en la galería',
+    respuesta: 'Abre Menú → Encargos y agrega el trabajo a la galería. Puedes mostrar un precio fijo, un precio desde cierto monto u ofrecer cotización. También puedes publicar como muestra un encargo que ya entregaste.',
+    ruta: '/admin/encargos', accion: 'Ir a Encargos', seccion: 'catalogo',
+    sinPermiso: 'La galería la publica quien tiene acceso a Menú.',
+    sinonimos: ['galeria', 'publicar un pastel de muestra', 'fotos de trabajos realizados', 'subir foto a galeria', 'publicar un trabajo', 'galeria de encargos'],
   },
 ];
 
@@ -194,9 +208,8 @@ export function abrible(it: Intencion, puede: (seccion: string) => boolean): boo
 
 /* ── Soporte con contexto ─────────────────────────────────── */
 
-/** El primer mensaje a soporte: entiende el caso sin preguntar. Nada privado. */
-export function mensajeASoporte(c: { restaurante: string; plan: string | null; busqueda: string; version: string }): string {
+/** El borrador de soporte no incorpora lo que se escribió en el buscador. */
+export function mensajeASoporte(c: { restaurante: string; plan: string | null; version: string }): string {
   const plan = c.plan ? ` (plan ${c.plan})` : '';
-  const lo = c.busqueda.trim() ? `Busqué «${c.busqueda.trim()}» en Ayuda y no lo resolví.` : 'Necesito ayuda con mi panel.';
-  return `Hola, soy de ${c.restaurante}${plan}. ${lo} Versión ${c.version}.`;
+  return `Hola, soy de ${c.restaurante}${plan}. Necesito ayuda con mi panel. Versión ${c.version}.`;
 }

@@ -1,7 +1,7 @@
 # Guion del video de presentación de Leogin (50 s)
 
 **Fecha:** 2 de diciembre de 2026  
-**Estado:** Aprobado e integrado en la portada (`plataforma/public/un-lugar/`)  
+**Estado:** Aprobado el 2 de diciembre; **reemplazado en la portada el 5 de diciembre** por [«Todo Leogin»](GUION_VIDEO_TODO_LEOGIN_2026-12-05.md) (`plataforma/public/un-lugar/`, ya renombrada a `todo-leogin/`)  
 **Código fuente:** [`promo-video/src/presentacion/`](../../promo-video/src/presentacion/) y [`promo-video/scripts/presentacion/`](../../promo-video/scripts/presentacion/)  
 **Voz oficial de marca:** `es-MX-DaliaNeural` (`rate="+10%"`, `pitch="+7Hz"`, `boundary="WordBoundary"`), definida en [`promo-video/src/presentacion/voz-marca.json`](../../promo-video/src/presentacion/voz-marca.json).
 

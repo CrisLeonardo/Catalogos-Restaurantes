@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="es-GT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maqueta · Leo, asistente de Leogin</title>
+<style>
+:root{font-family:system-ui,sans-serif;color-scheme:light dark}
+*{box-sizing:border-box}body{margin:0;background:#f2f1ee;color:#17161a}
+main{max-width:1320px;margin:auto;padding:32px 24px 56px}h1{font-size:32px;margin:0}h2{font-size:22px;margin:0 0 14px}h3{font-size:18px;margin:0}p{line-height:1.5}
+section{margin-top:32px}.controles{display:flex;align-items:center;gap:8px;margin-top:16px}.comparacion{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.pantalla{--fondo:#f2f1ee;--tarjeta:#fff;--tinta:#17161a;--texto:#56535a;--borde:#d4d0cc;--acento:#a74222;--marca:#c2542f;color-scheme:light;min-width:0;background:var(--fondo);color:var(--tinta);border:1px solid var(--borde);border-radius:18px;overflow:hidden}
+[data-tema="oscuro"] .panel{--fondo:#0c0b0a;--tarjeta:#1a1917;--tinta:#f5f3ef;--texto:#beb8b0;--borde:#6c635d;--acento:#ff9e7c;color-scheme:dark}
+.etiqueta{padding:8px 16px;border-bottom:1px solid var(--borde);font-size:13px;color:var(--texto)}
+.barra{padding:15px 16px;background:var(--tarjeta);border-bottom:1px solid var(--borde);font-weight:650}
+.contenido{padding:16px;display:grid;gap:16px}.web .contenido{background:var(--tarjeta)}.pantalla p{margin:0}
+.lista{display:grid}.lista>span,.lista>summary{display:block;padding:14px 0;border-bottom:1px solid var(--borde)}
+.identidad{display:flex;align-items:center;gap:10px}.identidad svg{flex:none}.identidad span{display:block;color:var(--texto);font-size:13px;margin-top:2px}
+form{display:flex;gap:8px}input,button{font:inherit}button,input{border-radius:12px;border:1px solid var(--borde,#9b918a);background:var(--tarjeta,#fff);color:var(--tinta,#17161a);min-height:44px;padding:0 12px}
+input{min-width:0;width:100%}button{cursor:pointer;font-weight:600}button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--acento,#a74222);outline-offset:2px}
+.principal{border-color:transparent;background:var(--acento);color:var(--tarjeta);flex:none}.nota{font-size:13px;color:var(--texto)}
+.temas{display:flex;flex-wrap:wrap;gap:8px}.temas button{font-size:14px}.respuesta{display:grid;gap:8px;background:var(--tarjeta);border:1px solid var(--borde);border-radius:18px;padding:16px}.respuesta a,.ayuda{color:var(--acento);text-underline-offset:3px;font-weight:650}
+.chat{display:grid;gap:10px;border:1px solid var(--borde);border-radius:18px;padding:12px}.chat summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.chat summary::after{content:'⌄';font-size:20px}.chat[open] summary::after{content:'⌃'}.chat-cuerpo{display:grid;gap:10px}.salida{min-height:48px}
+[data-ancho="movil"] .pantalla{width:min(100%,390px);margin-inline:auto}
+@media(max-width:760px){main{padding:24px 12px 40px}.comparacion{grid-template-columns:minmax(0,1fr)}h1{font-size:24px}}
+</style>
+</head>
+<body>
+<main>
+<h1>Leo, asistente de Leogin</h1>
+<p>Maqueta del piloto. En el panel, el personal sigue entrando por Ayuda. En la web, Leo se abre desde Preguntas frecuentes.</p>
+<div class="controles"><button type="button" id="tema" aria-pressed="false">Panel oscuro</button><button type="button" id="ancho" aria-pressed="false">Vista de 390 px</button></div>
+<section aria-labelledby="panel">
+<h2 id="panel">Panel · Ayuda</h2>
+<div class="comparacion">
+<article class="pantalla panel"><div class="etiqueta">Antes</div><div class="barra">Centro de ayuda</div><div class="contenido">
+<h3>¿Qué necesitas hacer?</h3><input type="search" placeholder="Qué pasa o qué quieres hacer" aria-label="Buscar en Ayuda">
+<div class="temas"><button type="button">No me entran pedidos</button><button type="button">Configurar la impresora</button><button type="button">Cerrar por hoy</button></div><div class="lista"><span>Primeros pasos</span><span>Pedidos en línea</span></div>
+</div></article>
+<article class="pantalla panel"><div class="etiqueta">Propuesta · cuenta con acceso al menú</div><div class="barra">Centro de ayuda</div><div class="contenido">
+<div class="identidad"><svg viewBox="0 0 100 100" overflow="visible" aria-hidden="true" width="40" height="40"><defs><linearGradient id="leo-panel-g" x1="20" y1="6" x2="92" y2="88" gradientUnits="userSpaceOnUse"><stop stop-color="#E8534A"></stop><stop offset="1" stop-color="#F5A030"></stop></linearGradient><clipPath id="leo-panel-c"><path d="M34 6h6a14 14 0 0 1 14 14v38a6 6 0 0 0 6 6h27a5 5 0 0 1 5 5v14a5 5 0 0 1-5 5H32a12 12 0 0 1-12-12V20A14 14 0 0 1 34 6Z"></path></clipPath></defs><ellipse cx="56" cy="90.8" rx="36" ry="2.8" fill="#000" opacity=".28"></ellipse><g class="leo-cuerpo"><ellipse cx="30" cy="87.2" rx="5.2" ry="3" fill="#B9402F"></ellipse><ellipse cx="44" cy="87.2" rx="5.2" ry="3" fill="#B9402F"></ellipse><path d="M34 6h6a14 14 0 0 1 14 14v38a6 6 0 0 0 6 6h27a5 5 0 0 1 5 5v14a5 5 0 0 1-5 5H32a12 12 0 0 1-12-12V20A14 14 0 0 1 34 6Z" fill="#EE6B3F"></path><g clip-path="url(#leo-panel-c)"><ellipse cx="27" cy="17" rx="7" ry="11" fill="#fff" opacity=".2"></ellipse><rect x="14" y="81" width="86" height="12" fill="#8F2A22" opacity=".22"></rect><rect x="48" y="4" width="7" height="56" fill="#8F2A22" opacity=".12"></rect></g><path d="M37 56L27.6 51Q26.2 50.3 26.2 51.9V60.1Q26.2 61.7 27.6 61ZM37 56L46.4 51Q47.8 50.3 47.8 51.9V60.1Q47.8 61.7 46.4 61Z" fill="#1C1C1E"></path><rect x="34.8" y="52.6" width="4.4" height="6.8" rx="1.6" fill="#3A3A40"></rect><g class="leo-ojos"><ellipse cx="28.4" cy="27" rx="7" ry="9" fill="#fff"></ellipse><ellipse cx="45.6" cy="27" rx="7" ry="9" fill="#fff"></ellipse><g transform="translate(1.4 -1.2)"><circle cx="29.6" cy="28.4" r="4.3" fill="#1C1C1E"></circle><circle cx="46.8" cy="28.4" r="4.3" fill="#1C1C1E"></circle><circle cx="31" cy="26.2" r="1.6" fill="#fff"></circle><circle cx="48.2" cy="26.2" r="1.6" fill="#fff"></circle></g></g><g stroke="#1C1C1E" stroke-width="3.4" fill="none" stroke-linecap="round"><path d="M22 15.5q5.6-3.2 11.4-.6"></path><path d="M40.4 11.5q5.8-4.6 11.8 1.2"></path></g><path d="M29 39q8.6 7.2 17-1.4" stroke="#1C1C1E" stroke-width="3" fill="none" stroke-linecap="round"></path></g></svg><div><h3>Pregúntale a Leo</h3><span>Asistente automático</span></div></div>
+<form id="panel-form"><input type="search" aria-label="Pregúntale a Leo" maxlength="120" value="¿Cómo cambio un precio?"><button class="principal">Preguntar</button></form>
+<p class="nota">Evita compartir contraseñas, PIN o datos de pago.</p>
+<div class="respuesta"><h3>Cambiar un precio</h3><p>Abre el platillo en Menú, cambia el precio y guarda.</p><a href="#panel">Ir al Menú</a></div>
+<a class="ayuda" href="#detalle">Contactar a soporte</a>
+</div></article>
+</div>
+<p>La respuesta comienza a unos 225 px del borde superior de Ayuda, debajo de la etiqueta de comparación. Escribe y toca «Preguntar», o toca un caso frecuente para verlo. Un segundo toque abre el destino cuando tu usuario tiene permiso.</p>
+</section>
+<section aria-labelledby="web">
+<h2 id="web">Web pública · Preguntas frecuentes</h2>
+<div class="comparacion">
+<article class="pantalla web"><div class="etiqueta">Antes</div><div class="contenido"><h3>Preguntas frecuentes</h3><div class="lista"><span>¿Cobran comisión por cada pedido?</span><span>¿Mis clientes tienen que descargar una app?</span><span>¿Y si se va el internet en el restaurante?</span></div></div></article>
+<article class="pantalla web"><div class="etiqueta">Propuesta · asistente abierto</div><div class="contenido"><h3>Preguntas frecuentes</h3>
+<details class="chat" open><summary><span class="identidad"><svg viewBox="0 0 100 100" overflow="visible" aria-hidden="true" width="36" height="36"><defs><linearGradient id="leo-web-g" x1="20" y1="6" x2="92" y2="88" gradientUnits="userSpaceOnUse"><stop stop-color="#E8534A"></stop><stop offset="1" stop-color="#F5A030"></stop></linearGradient><clipPath id="leo-web-c"><path d="M34 6h6a14 14 0 0 1 14 14v38a6 6 0 0 0 6 6h27a5 5 0 0 1 5 5v14a5 5 0 0 1-5 5H32a12 12 0 0 1-12-12V20A14 14 0 0 1 34 6Z"></path></clipPath></defs><ellipse cx="56" cy="90.8" rx="36" ry="2.8" fill="#000" opacity=".28"></ellipse><g class="leo-cuerpo"><ellipse cx="30" cy="87.2" rx="5.2" ry="3" fill="#B9402F"></ellipse><ellipse cx="44" cy="87.2" rx="5.2" ry="3" fill="#B9402F"></ellipse><path d="M34 6h6a14 14 0 0 1 14 14v38a6 6 0 0 0 6 6h27a5 5 0 0 1 5 5v14a5 5 0 0 1-5 5H32a12 12 0 0 1-12-12V20A14 14 0 0 1 34 6Z" fill="#EE6B3F"></path><g clip-path="url(#leo-web-c)"><ellipse cx="27" cy="17" rx="7" ry="11" fill="#fff" opacity=".2"></ellipse><rect x="14" y="81" width="86" height="12" fill="#8F2A22" opacity=".22"></rect><rect x="48" y="4" width="7" height="56" fill="#8F2A22" opacity=".12"></rect></g><path d="M37 56L27.6 51Q26.2 50.3 26.2 51.9V60.1Q26.2 61.7 27.6 61ZM37 56L46.4 51Q47.8 50.3 47.8 51.9V60.1Q47.8 61.7 46.4 61Z" fill="#1C1C1E"></path><rect x="34.8" y="52.6" width="4.4" height="6.8" rx="1.6" fill="#3A3A40"></rect><g class="leo-ojos"><ellipse cx="28.4" cy="27" rx="7" ry="9" fill="#fff"></ellipse><ellipse cx="45.6" cy="27" rx="7" ry="9" fill="#fff"></ellipse><g><circle cx="29.6" cy="28.4" r="4.3" fill="#1C1C1E"></circle><circle cx="46.8" cy="28.4" r="4.3" fill="#1C1C1E"></circle><circle cx="31" cy="26.2" r="1.6" fill="#fff"></circle><circle cx="48.2" cy="26.2" r="1.6" fill="#fff"></circle></g></g><g stroke="#1C1C1E" stroke-width="3.4" fill="none" stroke-linecap="round"><path d="M22 15.5q5.6-3.2 11.4-.6"></path><path d="M40.4 11.5q5.8-4.6 11.8 1.2"></path></g><path d="M29 39q8.6 7.2 17-1.4" stroke="#1C1C1E" stroke-width="3" fill="none" stroke-linecap="round"></path></g></svg> Pregúntale a Leo</span></summary><div class="chat-cuerpo">
+<form id="web-form"><input id="consulta" type="search" aria-label="Pregunta sobre Leogin" maxlength="120" placeholder="Ej. ¿Cuánto cuesta?"><button class="principal">Preguntar</button></form>
+<p class="nota">Asistente automático. Evita compartir datos personales.</p>
+<div class="temas"><button type="button" data-tema-pregunta="planes">Ver planes</button><button type="button" data-tema-pregunta="demo">Probar la demo</button></div>
+<div id="respuesta-web" class="respuesta salida" role="status"><p>Puedes empezar con el plan Básico gratuito. Tus opciones para recibir pedidos están en Planes.</p><a href="#detalle">Ver planes</a></div>
+<a class="ayuda" href="#detalle">Hablar con Leogin</a>
+</div></details>
+<div class="lista"><span>¿Cobran comisión por cada pedido?</span><span>¿Mis clientes tienen que descargar una app?</span></div>
+</div></article>
+</div>
+<p>Leo queda cerrado al abrir la web. Desde Preguntas frecuentes, un toque abre el asistente y otro elige una pregunta. La web pública conserva su tema claro.</p>
+</section>
+<p id="detalle">Vista de diseño con respuestas de muestra. En el piloto, los botones llevan a guías, planes, demo y soporte existentes. Las preguntas se resuelven en el navegador.</p>
+</main>
+<script>
+for(const [id,prop,value] of [['tema','tema','oscuro'],['ancho','ancho','movil']]){
+  const button=document.getElementById(id);
+  button.addEventListener('click',()=>{const activo=document.body.dataset[prop]===value;document.body.dataset[prop]=activo?'':value;button.setAttribute('aria-pressed',String(!activo))});
+}
+document.getElementById('panel-form').addEventListener('submit',event=>event.preventDefault());
+const salida=document.getElementById('respuesta-web');
+function responder(tema){
+  const respuestas={planes:['Puedes empezar con el plan Básico gratuito. Tus opciones para recibir pedidos están en Planes.','Ver planes'],demo:['Prueba el menú, un pedido de muestra y el recorrido de cocina con nuestro restaurante de ejemplo.','Abrir la demo'],otro:['No encontré una respuesta para esa pregunta. Puedes revisar las preguntas frecuentes o hablar con Leogin.','Contactar con Leogin']};
+  const [texto,accion]=respuestas[tema];
+  const parrafo=document.createElement('p');parrafo.textContent=texto;
+  const enlace=document.createElement('a');enlace.href='#detalle';enlace.textContent=accion;
+  salida.replaceChildren(parrafo,enlace);
+}
+for(const boton of document.querySelectorAll('[data-tema-pregunta]'))boton.addEventListener('click',()=>responder(boton.dataset.temaPregunta));
+document.getElementById('web-form').addEventListener('submit',event=>{
+  event.preventDefault();const q=document.getElementById('consulta').value.trim().toLowerCase();
+  if(q)responder(/demo|prueba/.test(q)?'demo':/precio|cuesta|plan/.test(q)?'planes':'otro');
+});
+</script>
+</body>
+</html>
