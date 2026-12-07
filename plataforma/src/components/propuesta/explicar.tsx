@@ -16,7 +16,7 @@ const K = (i: number) => ({ '--k': i }) as CSSProperties;
 
 const ANTES = [
   'El mesero anota en papel y le grita el pedido a la cocina.',
-  'Se pierden comandas y se olvidan platos.',
+  'Se pierden comandas y se olvidan platillos.',
   'Al cerrar, cuentas billetes y adivinas cuánto vendiste.',
 ];
 const CON = [
