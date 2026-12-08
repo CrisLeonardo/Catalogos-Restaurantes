@@ -11,6 +11,7 @@ import { formatPrice, shadowCss, tipAppliesToType } from '@/lib/theme/resolve';
 import { costoPorDistancia } from '@/lib/envio-por-distancia';
 import { avisoDePrecios } from '@/lib/precios-carrito';
 import { createOrder, type CreateOrderResult } from '@/lib/actions/orders';
+import { useAvisoCanje } from '@/components/menu/use-aviso-canje';
 import { getMyCheckoutProfile } from '@/lib/actions/loyalty';
 import { addLocalOrder, getLocalProfile, saveLocalProfile } from '@/lib/customer-local';
 import { getQueuedOrders, pedidoParaRetomar, removeQueuedOrder, saveQueuedOrder, type MotivoNoGuardado } from '@/lib/order-queue';
@@ -102,6 +103,7 @@ export default function CheckoutForm({
   const config  = useThemeConfig();
   const content = useThemeContent();
   const checkoutTitleT = useText('heading', 'checkoutTitle');
+  const avisoCanje = useAvisoCanje(restaurantId);
   const { items, total, clearCart, pointsToRedeem, actualizarPrecios } = useCart();
   /* Si el servidor dice que cambió un precio (OP-02): el carrito toma los
      vigentes y el aviso nombra qué cambió, en la moneda de la carta. Las
@@ -381,16 +383,18 @@ export default function CheckoutForm({
 
   const finalTotal   = Math.max(0, total + deliveryFee - discount + tipAmount);
 
-  // cashAmount: validación después de finalTotal porque depende del total final
-  const cashAmountNum = parseFloat(cashAmount.replace(',', '.')) || 0;
-  const needsCashAmount = type === 'DELIVERY' && paymentMethod === 'CASH';
-  const cashAmountErr = needsCashAmount && cashAmount.trim()
-    ? cashAmountNum < finalTotal ? `El monto mínimo es ${formatPrice(finalTotal, config)}` : ''
+  // cashAmount: opcional para efectivo a domicilio; si se llena, debe cubrir el total final
+  const cashAmountTrim = cashAmount.trim();
+  const cashAmountNum = cashAmountTrim ? Number(cashAmountTrim.replace(',', '.')) : NaN;
+  const cashAmountValidoNum = Number.isFinite(cashAmountNum) && cashAmountNum > 0;
+  const pagoEnEfectivo = type === 'DELIVERY' && paymentMethod === 'CASH';
+  const cashAmountErr = pagoEnEfectivo && cashAmountTrim
+    ? !Number.isFinite(cashAmountNum) || cashAmountNum < finalTotal ? `El monto mínimo es ${formatPrice(finalTotal, config)}` : ''
     : '';
-  const cashAmountValid = !needsCashAmount || (cashAmount.trim() !== '' && cashAmountNum >= finalTotal);
+  const cashAmountValid = !cashAmountErr;
 
   const valid = !errs.cuando && !errs.name && !errs.phone && !errs.address && !errs.zone && !errs.geo && !errs.table
-    && !outOfZone && !geoOutOfRange && cashAmountValid;
+    && !outOfZone && !geoOutOfRange && cashAmountValid && !avisoCanje;
 
   // Si cambia el carrito o el tipo de pedido, el cupón se revalida (se limpia).
   useEffect(() => {
@@ -721,7 +725,7 @@ export default function CheckoutForm({
       deliveryFee: feeSnapshot,
       ...(appliedCoupon ? { couponCode: appliedCoupon.code } : {}),
       paymentMethod: type === 'DINE_IN' ? 'CASH' : paymentMethod,
-      ...(needsCashAmount && cashAmountNum > 0 ? { cashAmount: cashAmountNum } : {}),
+      ...(pagoEnEfectivo && cashAmountValidoNum ? { cashAmount: cashAmountNum } : {}),
       tipAccepted: showTip,
       clientId: clientIdRef.current,
       ...(pasePrueba ? { prueba: pasePrueba } : {}),
@@ -733,7 +737,7 @@ export default function CheckoutForm({
       itemsSnapshot, feeSnapshot, tipSnapshot, totalSnapshot,
       discountSnapshot: discount,
       paymentSnapshot: type === 'DINE_IN' ? 'CASH' : paymentMethod,
-      cashAmountSnapshot: needsCashAmount ? cashAmountNum : 0,
+      cashAmountSnapshot: pagoEnEfectivo && cashAmountValidoNum ? cashAmountNum : 0,
       orderTypeSnapshot: type,
     };
 
@@ -1158,10 +1162,13 @@ export default function CheckoutForm({
               )}
             </div>
 
-            {/* Efectivo con cambio — solo DELIVERY + CASH */}
-            {type === 'DELIVERY' && paymentMethod === 'CASH' && (
+            {/* Efectivo con cambio — solo DELIVERY + CASH (opcional) */}
+            {pagoEnEfectivo && (
               <div style={{ marginTop: 12 }}>
-                <label htmlFor="pago-efectivo" className="t-kicker" style={{ fontSize: 'var(--m-fs-xs)', textShadow: labelShadow }}>{content.checkout.cashAmountLabel}</label>
+                <label htmlFor="pago-efectivo" className="t-kicker" style={{ fontSize: 'var(--m-fs-xs)', textShadow: labelShadow }}>
+                  {content.checkout.cashAmountLabel}{' '}
+                  <span style={{ color: 'var(--u-text-4)', fontWeight: 400 }}>(opcional)</span>
+                </label>
                 <p style={{ fontSize: 'var(--m-fs-xs)', color: 'var(--u-text-4)', margin: '3px 0 8px', lineHeight: 1.5 }}>
                   {content.checkout.cashAmountSub}
                 </p>
@@ -1169,10 +1176,10 @@ export default function CheckoutForm({
                     qué escribir el monto; los billetes de siempre, a un toque. */}
                 <div role="group" aria-label="Monto rápido" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
                   {billetesRapidos(finalTotal).map((v) => {
-                    const on = cashAmountNum === v && cashAmount.trim() !== '';
+                    const on = cashAmountNum === v && cashAmountTrim !== '';
                     return (
                       <button key={v} type="button" className="press" aria-pressed={on}
-                        onClick={() => setCashAmount(String(v))}
+                        onClick={() => setCashAmount(on ? '' : String(v))}
                         style={{
                           minHeight: 40, padding: '0 14px', borderRadius: 'var(--m-r-pill)', cursor: 'pointer',
                           border: `1.5px solid ${on ? activeBg : 'var(--u-hair-2)'}`,
@@ -1192,12 +1199,12 @@ export default function CheckoutForm({
                   onChange={(e) => setCashAmount(e.target.value)}
                   min={finalTotal}
                   step="any"
-                  aria-invalid={tried && !cashAmountValid ? true : undefined}
+                  aria-invalid={cashAmountErr ? true : undefined}
                   placeholder={`Otro monto (mínimo ${formatPrice(finalTotal, config)})`}
                   style={{
                     width: '100%',
                     background: 'var(--surface-2)',
-                    border: `1px solid ${tried && !cashAmountValid ? 'var(--c-danger, #ff6b6b)' : 'var(--u-hair)'}`,
+                    border: `1px solid ${cashAmountErr ? 'var(--c-danger, #ff6b6b)' : 'var(--u-hair)'}`,
                     borderRadius: 'var(--radius-lg)',
                     padding: '12px 14px',
                     minHeight: 'var(--m-tap)',
@@ -1207,15 +1214,10 @@ export default function CheckoutForm({
                     outline: 'none',
                   }}
                 />
-                {tried && !cashAmountValid && (
-                  <p style={{ fontSize: 'var(--m-fs-xs)', color: 'var(--c-danger, #ff6b6b)', marginTop: 6 }}>
-                    {cashAmount.trim() ? `El monto mínimo es ${formatPrice(finalTotal, config)}` : 'Ingresa el monto con el que pagarás'}
-                  </p>
-                )}
-                {cashAmountErr && !tried && (
+                {cashAmountErr && (
                   <p style={{ fontSize: 'var(--m-fs-xs)', color: 'var(--c-danger, #ff6b6b)', marginTop: 6 }}>{cashAmountErr}</p>
                 )}
-                {cashAmount.trim() !== '' && cashAmountNum >= finalTotal && (
+                {cashAmountTrim !== '' && Number.isFinite(cashAmountNum) && cashAmountNum >= finalTotal && (
                   <p style={{ fontSize: 'var(--m-fs-sm)', color: 'var(--c-ok)', marginTop: 7, display: 'flex', alignItems: 'center', gap: 5 }}>
                     <Icon name="check" size={13} strokeWidth={3} />
                     Cambio que recibirás: <strong>{formatPrice(cashAmountNum - finalTotal, config)}</strong>
@@ -1257,7 +1259,13 @@ export default function CheckoutForm({
           </div>
         )}
 
-        <PrimaryButton size="lg" full iconRight="arrowRight" disabled={isPending} style={{ opacity: isPending ? 0.7 : 1, marginTop: 4 }}>
+        {avisoCanje && (
+          <p role="status" style={{ margin: 0, fontSize: 'var(--m-fs-sm)', color: 'var(--c-danger, #ff6b6b)', lineHeight: 1.45 }}>
+            {avisoCanje}
+          </p>
+        )}
+
+        <PrimaryButton size="lg" full iconRight="arrowRight" disabled={isPending || !!avisoCanje} style={{ opacity: isPending || avisoCanje ? 0.6 : 1, marginTop: 4 }}>
           {isPending ? 'Enviando…'
             : horaProgramada && programados ? `Programar para ${cuandoLargo(horaProgramada, new Date(), programados.timezone)}`
             : content.checkout.confirm}
