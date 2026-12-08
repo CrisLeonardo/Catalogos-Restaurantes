@@ -60,8 +60,5 @@
   },
   "engines": {
     "node": ">=22.0.0"
-  },
-  "overrides": {
-    "unzipper": "^0.12.5"
   }
 }
