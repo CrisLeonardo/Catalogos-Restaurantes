@@ -22,6 +22,12 @@ create table if not exists public.lealtad_pedidos_menu (
 );
 alter table public.lealtad_pedidos_menu enable row level security;
 revoke all on public.lealtad_pedidos_menu from public, anon, authenticated;
+grant select, insert, update, delete on public.lealtad_pedidos_menu to service_role;
+drop policy if exists super_admin_segundo_factor on public.lealtad_pedidos_menu;
+create policy super_admin_segundo_factor on public.lealtad_pedidos_menu
+  as restrictive for all to authenticated
+  using ((select public.leogin_sesion_con_segundo_factor()))
+  with check ((select public.leogin_sesion_con_segundo_factor()));
 create unique index if not exists lealtad_primera_entrega_idx
   on public.lealtad_pedidos_menu(restaurant_id, auth_user_id) where primera_entrega;
 
