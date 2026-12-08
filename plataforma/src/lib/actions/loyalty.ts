@@ -10,6 +10,7 @@ import { authorizeModuleAction } from '@/lib/module-auth';
 import { isModuleActive, type ModulesMap, type ModuleSettings } from '@/lib/modules';
 import { rateLimit, clientIp } from '@/lib/rate-limit';
 import { faltaLaColumna } from '@/lib/db/migracion-ausente';
+import { fotoParaGuardar } from '@/lib/lealtad-premios';
 import {
   getDinerLoyalty, resolveDinerAuthUserId, loyaltyTag, puntosDelPedido,
   type DinerLoyalty,
@@ -117,12 +118,23 @@ export async function saveReward(restaurantId: string, patch: RewardPatch): Prom
   const title = (patch.title || '').trim();
   if (!title) return { error: 'Ponle un nombre a la recompensa.' };
 
+  const db = createServiceClient();
+  /* El platillo tiene que ser de este restaurante. Si la foto elegida es la
+     suya, no se copia: el premio sigue a la foto de la carta cuando cambia. */
+  const productId = patch.product_id || null;
+  let fotoDelPlatillo: string | null = null;
+  if (productId) {
+    const { data: prod } = await db.from('products').select('image_url').eq('id', productId).eq('restaurant_id', restaurantId).maybeSingle();
+    if (!prod) return { error: 'Ese platillo ya no está en tu carta. Elige otro.' };
+    fotoDelPlatillo = (prod.image_url as string | null) ?? null;
+  }
+
   const row = {
     restaurant_id: restaurantId,
-    product_id: patch.product_id || null,
+    product_id: productId,
     title: title.slice(0, 120),
     description: (patch.description || '').trim().slice(0, 400) || null,
-    image_url: (patch.image_url || '').trim() || null,
+    image_url: fotoParaGuardar(patch.image_url, fotoDelPlatillo),
     points_cost: cost,
     active: patch.active !== false,
     stock: patch.stock == null || patch.stock === undefined || Number.isNaN(Number(patch.stock)) ? null : Math.max(0, Math.floor(Number(patch.stock))),
@@ -130,7 +142,6 @@ export async function saveReward(restaurantId: string, patch: RewardPatch): Prom
     sort_order: Math.floor(Number(patch.sort_order) || 0),
   };
 
-  const db = createServiceClient();
   const { error } = patch.id
     ? await db.from('loyalty_rewards').update(row).eq('id', patch.id).eq('restaurant_id', restaurantId)
     : await db.from('loyalty_rewards').insert(row);

@@ -1,6 +1,6 @@
 # Plan · Atrae clientes que dé ganas de usar, y premios con foto
 
-**Fecha:** 2026-12-08 · **Estado:** 🚧 maqueta aprobada por el dueño (2026-12-08); fase 1 en curso.
+**Fecha:** 2026-12-08 · **Estado:** 🚧 maqueta aprobada por el dueño (2026-12-08); fases 1 y 2 hechas (rama `feat/premios-con-foto`), siguen las de Atrae clientes.
 **Maqueta:** [`docs/diseno/MAQUETA_ATRAE_Y_PUNTOS_2026-12-08.html`](../diseno/MAQUETA_ATRAE_Y_PUNTOS_2026-12-08.html)
 **Antecedente:** [`PLAN_ATRAE_CLIENTES_2026-12-07.md`](../archivo/planes-cerrados/PLAN_ATRAE_CLIENTES_2026-12-07.md) (fusionado en `main`, 3d4425af, v0.49.0).
 
@@ -61,7 +61,7 @@ El plan anterior descartó a propósito el editor («tipo Canva satura»). El du
 2. **Foto viva:** si el premio es un platillo y no tiene foto propia, usa la del platillo en cada lectura (`image_url` vacío). La carta del comensal ya hace ese respaldo. «Otra foto» la reemplaza solo para el premio. Arregla P3.
 3. **Puntos sugeridos** según el precio y la regla del restaurante, con «Usar», y la frase «tu cliente gasta Qx».
 4. **Así lo verá tu cliente:** una vista previa pequeña dentro de la hoja.
-5. **Lista con miniatura**, el gasto que equivale y cuántos canjes lleva cada premio. Se ordena manteniendo presionado (en la PC, arrastrando).
+5. **Lista con miniatura**, el gasto que equivale y cuántos canjes lleva cada premio. *(Ordenarlos a mano se quitó al construir: la carta los ordena por puntos, del más barato al más caro, así que el orden manual no se vería.)*
 6. **Resumen arriba:** canjes este mes, clientes con puntos y cuántos ya pueden canjear. Sin cifras en cero.
 7. **Sin premios:** se proponen 3 platillos baratos y muy pedidos, con puntos sugeridos, y se crean con «Crear los tres». También está «Prefiero armarlo yo».
 
@@ -92,8 +92,8 @@ I1 e I2 son las que más rinden por lo que cuestan, y no necesitan migración. S
 
 | Fase | Qué | Archivos principales |
 |---|---|---|
-| 1 | Premios: los dos caminos, foto propia, foto viva, puntos sugeridos, vista previa, lista con miniaturas y canjes, orden | `loyalty-panel.tsx`, `lib/actions/loyalty.ts`, `lib/db/loyalty.ts` |
-| 2 | Premios: resumen arriba y «Empieza con estos tres» | ídem |
+| 1 ✅ | Premios: los dos caminos, foto propia, foto viva, puntos sugeridos, vista previa, lista con miniaturas y canjes. Reglas en `lib/lealtad-premios.ts`. De paso: el resumen contaba solo `REDEEM` (descuento a mano) y nunca `REDEEM_REWARD` (premios de la carta), y `saveReward` no comprobaba que el platillo fuera del restaurante | `loyalty-panel.tsx`, `lib/actions/loyalty.ts`, `lib/db/loyalty.ts` |
+| 2 ✅ | Premios: resumen arriba (canjes en 30 días sin anulados, clientes con puntos, ya pueden canjear) y «Empieza con estos tres» | ídem |
 | 3 | Atrae: catálogo de piezas (una por platillo, premio y aviso) y la galería con filtros, en el teléfono y la PC | `lib/atrae-clientes.ts`, `lib/db/atrae.ts`, `qr-display.tsx` |
 | 4 | Atrae: tres estilos de dibujo, colores, publicación 4:5 de cualquier pieza | `lib/documents/estado-art.ts` |
 | 5 | Atrae: editor sencillo, guardado en el aparato, foto del teléfono; Hoy toca abre la galería | `qr-display.tsx`, `hoy/hoy-toca.tsx` |
