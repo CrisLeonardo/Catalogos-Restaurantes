@@ -30,6 +30,17 @@ const EXCEPCIONES = {
       'así que el camino vulnerable no se ejecuta.',
     revisar: '2027-01-10',
   },
+  'GHSA-2756-j7rr-9464': {
+    paquete: 'unzipper',
+    motivo:
+      'Llega por exceljs 4.4.0 (que fija unzipper 0.10.x). El fallo es un Zip Slip al EXTRAER ' +
+      'un zip a disco (`Extract`); exceljs solo lee los .xlsx en memoria (`xlsx.load` usa JSZip y ' +
+      'el lector por flujos usa `Parse`), y el código solo usa `xlsx.load` y `writeBuffer` ' +
+      '(src/lib/importar-carta-xlsx.ts, src/lib/documents/excel.ts), así que el camino vulnerable ' +
+      'no se ejecuta. Forzar unzipper 0.12.5 con `overrides` rompe `next build` (pide ' +
+      '@aws-sdk/client-s3), por eso no se hizo. Revisar si exceljs publica una versión con unzipper corregido.',
+    revisar: '2027-01-10',
+  },
 };
 
 const NIVELES_QUE_FALLAN = new Set(['high', 'critical']);
