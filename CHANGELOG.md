@@ -4,6 +4,13 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
+## Sin publicar · Atrae clientes elegible y editable · premios con foto
+Sin migraciones. Plan: [PLAN_ATRAE_Y_PUNTOS_2026-12-08](docs/planes/PLAN_ATRAE_Y_PUNTOS_2026-12-08.md). Maqueta aprobada: [MAQUETA_ATRAE_Y_PUNTOS_2026-12-08](docs/diseno/MAQUETA_ATRAE_Y_PUNTOS_2026-12-08.html).
+- **Premios con foto.** Un premio es «un platillo de tu carta» (con su foto, que se mantiene al día) u «otra cosa» con foto propia. Puntos sugeridos según el precio, vista de cómo lo verá el cliente, lista con miniaturas y canjes de los últimos 30 días, y «Empieza con estos tres» cuando no hay ninguno.
+- **Corregido en Lealtad.** El resumen contaba solo los descuentos a mano y no los premios canjeados desde la carta; al guardar un premio no se comprobaba que el platillo fuera del restaurante.
+- **Atrae clientes › Redes es una galería.** Una pieza por cada platillo (cualquiera, no solo el más pedido), una por premio y los avisos (bienvenida, «Pide sin llamar», «Hoy abrimos…»), con filtros y la sugerida de hoy marcada. Se quita «Otra idea»: el dueño elige.
+- **Editar sin complicarse.** Frase, título, estilo (foto completa, color liso o foto en tarjeta), cinco colores, foto de la carta o del teléfono (no se sube) y si se ven precio y puntos. Cualquier pieza sale en estado (9:16) o publicación (4:5). Lo editado se guarda en el aparato. «Hoy toca» sale como se editó y «Más ideas» abre la galería.
+
 ## Sin publicar · Atrae clientes: que el comensal pida por Leogin
 **Migración 215** (`supabase/migrations/215_origen_del_pedido.sql`): se aplica **antes** del despliegue. Si el código llega primero, el pedido sale igual y solo se pierde la cifra de qué pieza lo trajo. En todos los planes. Plan: [PLAN_ATRAE_CLIENTES_2026-12-07](docs/archivo/planes-cerrados/PLAN_ATRAE_CLIENTES_2026-12-07.md). Maquetas aprobadas: [MAQUETA_ATRAE_CLIENTES_2026-12-07](docs/diseno/MAQUETA_ATRAE_CLIENTES_2026-12-07.html) y [fase 5](docs/diseno/MAQUETA_ATRAE_CLIENTES_FASE5_2026-12-07.html).
 - **Piezas listas con los datos del restaurante.** Atrae clientes (antes «QR») arma la imagen para el estado de WhatsApp con su premio, su platillo estrella, su bienvenida o «pide sin llamar», el cartel para la mesa y el mensaje para sus contactos. Cada pieza lleva un «hecho con leogin» discreto; el mensaje de WhatsApp no.

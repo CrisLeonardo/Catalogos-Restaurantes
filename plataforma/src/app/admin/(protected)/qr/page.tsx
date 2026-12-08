@@ -18,7 +18,8 @@ export const metadata = { title: 'Atrae clientes – Panel admin' };
    restaurante tiene encendido: Lealtad con un premio, pedidos en línea y
    un platillo con foto. Una lectura que falla deja la pieza fuera, nunca
    inventa un dato. */
-export default async function QRPage() {
+export default async function QRPage({ searchParams }: { searchParams: Promise<{ pieza?: string | string[] }> }) {
+  const { pieza } = await searchParams;
   const ctx = await getAdminContext();
   const slug = (await headers()).get('x-tenant-slug') ?? ctx?.restaurant?.slug ?? null;
   const data = slug ? await getRestaurantBySlug(slug) : null;
@@ -41,7 +42,7 @@ export default async function QRPage() {
   const enLinea = pidenEnLinea(encendido);
 
   const [atrae, trajo] = await Promise.all([
-    leerDatosAtrae({ id: restaurant.id, name: restaurant.name, slug: restaurant.slug }, config, enLinea),
+    leerDatosAtrae(restaurant, config, enLinea),
     modules.orders === true ? leerLoQueTrajo(restaurant.id, restaurant.timezone) : Promise.resolve([]),
   ]);
   const enlaceCorto = subdomainUrl(restaurant.slug);
@@ -59,6 +60,7 @@ export default async function QRPage() {
       atrae={atrae}
       trajo={trajo}
       diasTrajo={DIAS_TRAJO}
+      piezaInicial={typeof pieza === 'string' && pieza.length <= 80 ? pieza : null}
       /* ALTA-04: el enlace a los QR por mesa llevaba a una pantalla
          bloqueada en Básico, En línea y Estándar. Solo se ofrece si el
          salón está disponible (mismo candado que Ajustes › Salón). */

@@ -3,20 +3,29 @@
    ------------------------------------------------------------
    Reglas puras, sin navegador, para las piezas del estado de WhatsApp y
    el mensaje de respuesta rápida:
-     · piezasValidas ...... las que este restaurante puede publicar sin
-                            prometer lo que tiene apagado (D5);
-     · piezaDelDia ........ la que se sugiere hoy; «Otra idea» rota;
+     · catalogoDePiezas ... todas las que este restaurante puede publicar
+                            (una por platillo, una por premio y los avisos)
+                            sin prometer lo que tiene apagado (D5);
+     · piezaSugerida ...... la que Leogin sugiere hoy; el dueño elige;
      · textosDePieza ...... lo que se escribe en la imagen;
+     · aplicarEdicion ..... lo que el dueño cambió (texto, estilo, color);
      · textoParaAcompanar . el texto que se copia con la imagen;
      · mensajeWhatsApp .... la respuesta a «¿me manda el menú?»;
      · textosDeBolsa ...... la tarjetita para la bolsa (fase 2);
      · conOrigen .......... el enlace con la pieza que lo trajo (fase 4).
    El dibujo está en `lib/documents/estado-art.ts` y, el de la
    tarjetita, en `lib/documents/qr-art.ts`.
-   Plan: docs/archivo/planes-cerrados/PLAN_ATRAE_CLIENTES_2026-12-07.md
+   Planes: docs/archivo/planes-cerrados/PLAN_ATRAE_CLIENTES_2026-12-07.md
+   y docs/planes/PLAN_ATRAE_Y_PUNTOS_2026-12-08.md (galería y editor)
    ============================================================ */
 
-export type IdPieza = 'premio' | 'platillo' | 'bienvenida' | 'sin-llamar';
+import type { DayKey, HourExceptions, WeeklyHours } from '@/lib/hours';
+
+/** De qué habla una pieza. */
+export type TipoPieza = 'premio' | 'platillo' | 'bienvenida' | 'sin-llamar' | 'horario';
+
+/** Los filtros de la galería. */
+export type GrupoPieza = 'platillos' | 'premios' | 'avisos';
 
 /* ── De dónde llegó el pedido (fase 4, migración 215) ───────────── */
 
@@ -62,22 +71,21 @@ export function conOrigen(enlace: string, o: Origen): string {
   return `${base}${sep}o=${o}${hash ? `#${hash}` : ''}`;
 }
 
-export const PIEZAS: readonly IdPieza[] = ['premio', 'platillo', 'bienvenida', 'sin-llamar'];
+/* ── Las piezas (plan 2026-12-08: galería en lugar de azar) ─────── */
 
-export const NOMBRE_PIEZA: Record<IdPieza, string> = {
-  premio: 'Tu premio',
-  platillo: 'Platillo estrella',
+export const NOMBRE_TIPO: Record<TipoPieza, string> = {
+  premio: 'Premio',
+  platillo: 'Platillo',
   bienvenida: 'Bienvenida',
   'sin-llamar': 'Pide sin llamar',
+  horario: 'Horario de hoy',
 };
 
-/** Cómo la nombra la tarjeta de Hoy: «Hoy toca: tu premio» (fase 5). */
-export const TOCA_PIEZA: Record<IdPieza, string> = {
-  premio: 'tu premio',
-  platillo: 'tu platillo estrella',
-  bienvenida: 'la bienvenida',
-  'sin-llamar': 'pide sin llamar',
-};
+export const GRUPOS: readonly { id: GrupoPieza; nombre: string }[] = [
+  { id: 'platillos', nombre: 'Platillos' },
+  { id: 'premios', nombre: 'Premios' },
+  { id: 'avisos', nombre: 'Avisos' },
+];
 
 export interface LealtadAtrae {
   /** `earn_rate` puntos por cada `earn_amount` quetzales. */
@@ -94,6 +102,7 @@ export interface LealtadAtrae {
 }
 
 export interface PlatilloAtrae {
+  id: string;
   nombre: string;
   /** El precio ya escrito con el formato del restaurante («Q48.00»). */
   precioTexto: string;
@@ -101,8 +110,18 @@ export interface PlatilloAtrae {
   foto: string | null;
   /** Puntos que da (los propios del platillo o la regla general); null sin Lealtad. */
   puntos: number | null;
-  /** Es el más pedido de la semana (si no, uno de la carta con foto). */
+  /** Es el más pedido de la semana. */
   masPedido: boolean;
+  /** Entró a la carta en los últimos 14 días. */
+  nuevo: boolean;
+}
+
+export interface PremioAtrae {
+  id: string;
+  titulo: string;
+  puntos: number;
+  /** La propia del premio o la del platillo. */
+  foto: string | null;
 }
 
 export interface DatosAtrae {
@@ -117,7 +136,12 @@ export interface DatosAtrae {
   domicilio: boolean;
   /** null = Lealtad apagada o sin nada que canjear. */
   lealtad: LealtadAtrae | null;
-  platillo: PlatilloAtrae | null;
+  /** Todos los platillos activos: los de foto primero, los más pedidos delante. */
+  platillos: PlatilloAtrae[];
+  /** Los premios activos con existencias (vacío sin Lealtad o con el catálogo apagado). */
+  premios: PremioAtrae[];
+  /** El horario semanal, para «Hoy abrimos…»; null sin horario. */
+  horario: { semana: WeeklyHours | null; excepciones: HourExceptions | null; zona: string } | null;
 }
 
 /** Hay puntos que prometer: Lealtad encendida, pedidos en línea y un premio que canjear. */
@@ -125,38 +149,84 @@ function hayPuntos(d: DatosAtrae): d is DatosAtrae & { lealtad: LealtadAtrae & {
   return d.enLinea && !!d.lealtad && !!d.lealtad.premio && d.lealtad.premio.puntos > 0;
 }
 
-/**
- * Las piezas que este restaurante puede publicar. «Pide sin llamar» vale
- * siempre (sin pedidos en línea invita a ver la carta), así que nunca
- * queda vacía.
- */
-export function piezasValidas(d: DatosAtrae): IdPieza[] {
-  const out: IdPieza[] = [];
-  if (hayPuntos(d)) out.push('premio');
-  if (d.platillo) out.push('platillo');
-  if (hayPuntos(d) && (d.lealtad.bienvenida > 0 || d.lealtad.primerDoble)) out.push('bienvenida');
-  out.push('sin-llamar');
-  return out;
+export interface Pieza {
+  /** Única y estable: «platillo:<id>», «premio:<id>», «bienvenida»… Con ella se guardan los cambios. */
+  clave: string;
+  tipo: TipoPieza;
+  grupo: GrupoPieza;
+  /** Cómo se nombra en la galería. */
+  nombre: string;
+  foto: string | null;
+  /** El platillo o el premio del que habla. */
+  ref?: string;
+  /** Horario: «De 11 a. m. a 9 p. m.». */
+  texto?: string;
 }
 
-/* Lunes el premio, a media semana el platillo, el fin de semana la
+/** «11:00» → «11 a. m.», «21:30» → «9:30 p. m.» */
+export function hora12(hhmm: string): string {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm.trim());
+  if (!m) return hhmm;
+  const h = Number(m[1]) % 24, min = m[2];
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${h12}${min === '00' ? '' : `:${min}`} ${h < 12 ? 'a. m.' : 'p. m.'}`;
+}
+
+/** El horario de la fecha dada («De 11 a. m. a 9 p. m.»); null si cierra o no hay horario. */
+export function horarioDelDia(h: DatosAtrae['horario'], fecha: Date): string | null {
+  if (!h) return null;
+  const clave = `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, '0')}-${String(fecha.getDate()).padStart(2, '0')}`;
+  const tramos = h.excepciones?.[clave] ?? h.semana?.[String(fecha.getDay()) as DayKey];
+  if (!tramos?.length) return null;
+  return tramos.map(([a, c]) => `de ${hora12(a)} a ${hora12(c)}`).join(' y ').replace(/^d/, 'D');
+}
+
+/**
+ * Todas las piezas que este restaurante puede publicar, sin prometer lo que
+ * tiene apagado (D5): una por platillo, una por premio y los avisos. Los
+ * platillos con foto van primero; los que no tienen, al final.
+ */
+export function catalogoDePiezas(d: DatosAtrae, fecha: Date): Pieza[] {
+  const conFoto = d.platillos.filter((p) => p.foto);
+  const sinFoto = d.platillos.filter((p) => !p.foto);
+  const platillo = (p: PlatilloAtrae): Pieza => ({ clave: `platillo:${p.id}`, tipo: 'platillo', grupo: 'platillos', nombre: p.nombre, foto: p.foto, ref: p.id });
+  const premios: Pieza[] = hayPuntos(d)
+    ? d.premios.filter((p) => p.puntos > 0).map((p) => ({ clave: `premio:${p.id}`, tipo: 'premio', grupo: 'premios', nombre: premioGratis(p.titulo), foto: p.foto, ref: p.id }))
+    : [];
+  const avisos: Pieza[] = [];
+  if (hayPuntos(d) && (d.lealtad.bienvenida > 0 || d.lealtad.primerDoble)) {
+    avisos.push({ clave: 'bienvenida', tipo: 'bienvenida', grupo: 'avisos', nombre: d.lealtad.bienvenida > 0 ? `${puntosTexto(d.lealtad.bienvenida)} de regalo` : 'Primer pedido doble', foto: null });
+  }
+  const horario = horarioDelDia(d.horario, fecha);
+  if (horario) avisos.push({ clave: 'horario', tipo: 'horario', grupo: 'avisos', nombre: `Hoy abrimos ${horario.charAt(0).toLowerCase()}${horario.slice(1)}`, foto: null, texto: horario });
+  avisos.push({ clave: 'sin-llamar', tipo: 'sin-llamar', grupo: 'avisos', nombre: d.enLinea ? 'Pide sin llamar' : 'Mira nuestra carta', foto: null });
+  return [...conFoto.map(platillo), ...premios, ...avisos, ...sinFoto.map(platillo)];
+}
+
+/* Lunes el premio, a media semana un platillo, el fin de semana la
    bienvenida (gente nueva que pide por primera vez). */
-const POR_DIA: Record<number, IdPieza> = {
+const POR_DIA: Record<number, TipoPieza> = {
   0: 'bienvenida', 1: 'premio', 2: 'sin-llamar', 3: 'platillo', 4: 'platillo', 5: 'premio', 6: 'bienvenida',
 };
 
-/** La pieza que se sugiere hoy; si la del día no vale, una de las que sí, rotando con el día. */
-export function piezaDelDia(validas: readonly IdPieza[], fecha: Date): IdPieza {
-  const dia = fecha.getDay();
-  const ideal = POR_DIA[dia];
-  if (validas.includes(ideal)) return ideal;
-  return validas[dia % validas.length] ?? 'sin-llamar';
+/** Día del año: hace que el platillo o el premio sugerido cambie cada día. */
+function diaDelAnio(f: Date): number {
+  return Math.floor((Date.UTC(f.getFullYear(), f.getMonth(), f.getDate()) - Date.UTC(f.getFullYear(), 0, 0)) / 86_400_000);
 }
 
-/** La siguiente idea para «Otra idea»: da la vuelta. */
-export function otraPieza(validas: readonly IdPieza[], actual: IdPieza): IdPieza {
-  const i = validas.indexOf(actual);
-  return validas[(i + 1) % validas.length] ?? actual;
+/**
+ * La que Leogin sugiere hoy (la etiqueta «Hoy» de la galería y la tarjeta
+ * de Hoy). Del tipo que toca ese día, rotando entre los de ese tipo; los
+ * platillos sin foto no se sugieren. El dueño siempre puede elegir otra.
+ */
+export function piezaSugerida(piezas: readonly Pieza[], fecha: Date): Pieza | null {
+  if (!piezas.length) return null;
+  const n = diaDelAnio(fecha);
+  const vale = (p: Pieza) => p.tipo !== 'platillo' || !!p.foto;
+  const delDia = piezas.filter((p) => p.tipo === POR_DIA[fecha.getDay()] && vale(p));
+  if (delDia.length) return delDia[n % delDia.length];
+  const candidatas = piezas.filter(vale);
+  return (candidatas.length ? candidatas : piezas)[n % (candidatas.length || piezas.length)];
 }
 
 const puntosTexto = (n: number) => `${n} ${n === 1 ? 'punto' : 'puntos'}`;
@@ -195,9 +265,10 @@ export interface TextosPieza {
 /** Siempre igual, al pie: en un estado el QR no se puede escanear. */
 export const LLAMADA = 'Responde «MENÚ» y te mandamos el enlace';
 
-export function textosDePieza(id: IdPieza, d: DatosAtrae): TextosPieza {
-  if (id === 'premio' && hayPuntos(d)) {
-    const { premio, puntosPorMonto, montoTexto } = d.lealtad;
+export function textosDePieza(p: Pieza, d: DatosAtrae): TextosPieza {
+  if (p.tipo === 'premio' && hayPuntos(d)) {
+    const premio = d.premios.find((x) => x.id === p.ref) ?? { titulo: d.lealtad.premio.titulo, puntos: d.lealtad.premio.puntos };
+    const { puntosPorMonto, montoTexto } = d.lealtad;
     return {
       antetitulo: 'Tu premio te espera',
       titulo: `${premioGratis(premio.titulo)} con ${puntosTexto(premio.puntos)}`,
@@ -205,17 +276,17 @@ export function textosDePieza(id: IdPieza, d: DatosAtrae): TextosPieza {
       tarjeta: { lleva: Math.round(premio.puntos * 0.7), meta: premio.puntos },
     };
   }
-  if (id === 'platillo' && d.platillo) {
-    const p = d.platillo;
+  const plato = p.tipo === 'platillo' ? d.platillos.find((x) => x.id === p.ref) : undefined;
+  if (plato) {
     return {
-      antetitulo: p.masPedido ? 'El más pedido de la semana' : 'De nuestra carta',
-      titulo: p.nombre,
+      antetitulo: plato.nuevo ? 'Nuevo en la carta' : plato.masPedido ? 'El más pedido de la semana' : 'De nuestra cocina',
+      titulo: plato.nombre,
       cuerpo: d.enLinea ? `Pídelo sin llamar: ${modosDeEntrega(d)}.` : 'Míralo con foto en nuestra carta.',
-      precio: p.precioTexto,
-      insignia: hayPuntos(d) && p.puntos && p.puntos > 0 ? `+${puntosTexto(p.puntos)}` : undefined,
+      precio: plato.precioTexto,
+      insignia: hayPuntos(d) && plato.puntos && plato.puntos > 0 ? `+${puntosTexto(plato.puntos)}` : undefined,
     };
   }
-  if (id === 'bienvenida' && hayPuntos(d)) {
+  if (p.tipo === 'bienvenida' && hayPuntos(d)) {
     const { bienvenida } = d.lealtad;
     return {
       antetitulo: 'Si es tu primera vez',
@@ -224,6 +295,13 @@ export function textosDePieza(id: IdPieza, d: DatosAtrae): TextosPieza {
         : 'Tu primer pedido suma el doble de puntos',
       cuerpo: 'Entra con tu cuenta de Google al pedir y empiezas con ventaja.',
       pasos: ['Abre la carta', 'Entra con Google', 'Pide y suma'],
+    };
+  }
+  if (p.tipo === 'horario' && p.texto) {
+    return {
+      antetitulo: 'Hoy abrimos',
+      titulo: p.texto,
+      cuerpo: d.enLinea ? `Pide ${modosDeEntrega(d)} desde tu teléfono, sin esperar a que contesten.` : 'Mira la carta con fotos y precios antes de venir.',
     };
   }
   if (d.enLinea) {
@@ -243,25 +321,104 @@ export function textosDePieza(id: IdPieza, d: DatosAtrae): TextosPieza {
 }
 
 /** El texto que se copia o se comparte junto con la imagen. */
-export function textoParaAcompanar(id: IdPieza, datos: DatosAtrae): string {
+export function textoParaAcompanar(p: Pieza, datos: DatosAtrae): string {
   const d = { ...datos, enlace: conOrigen(datos.enlace, 'estado') };
-  if (id === 'premio' && hayPuntos(d)) {
-    return `Junta puntos y llévate ${enFrase(premioGratis(d.lealtad.premio.titulo))} 🎁 Pide aquí: ${d.enlace}`;
+  if (p.tipo === 'premio' && hayPuntos(d)) {
+    const premio = d.premios.find((x) => x.id === p.ref);
+    return `Junta puntos y llévate ${enFrase(premioGratis(premio?.titulo ?? d.lealtad.premio.titulo))} 🎁 Pide aquí: ${d.enlace}`;
   }
-  if (id === 'platillo' && d.platillo) {
+  const plato = p.tipo === 'platillo' ? d.platillos.find((x) => x.id === p.ref) : undefined;
+  if (plato) {
     return d.enLinea
-      ? `${d.platillo.nombre} a ${d.platillo.precioTexto}. Pídelo sin llamar: ${d.enlace}`
-      : `${d.platillo.nombre} a ${d.platillo.precioTexto}. Míralo en nuestra carta: ${d.enlace}`;
+      ? `${plato.nombre} a ${plato.precioTexto}. Pídelo sin llamar: ${d.enlace}`
+      : `${plato.nombre} a ${plato.precioTexto}. Míralo en nuestra carta: ${d.enlace}`;
   }
-  if (id === 'bienvenida' && hayPuntos(d)) {
+  if (p.tipo === 'bienvenida' && hayPuntos(d)) {
     return d.lealtad.bienvenida > 0
       ? `Tu primer pedido con nosotros trae ${puntosTexto(d.lealtad.bienvenida)} de regalo 🎁 Pide aquí: ${d.enlace}`
       : `Tu primer pedido con nosotros suma el doble de puntos 🎁 Pide aquí: ${d.enlace}`;
+  }
+  if (p.tipo === 'horario' && p.texto) {
+    return d.enLinea ? `Hoy abrimos ${enFrase(p.texto)}. Pide aquí: ${d.enlace}` : `Hoy abrimos ${enFrase(p.texto)}. Mira la carta: ${d.enlace}`;
   }
   return d.enLinea
     ? `Pide sin llamar y sin esperar: ${d.enlace}`
     : `Mira nuestra carta con fotos y precios: ${d.enlace}`;
 }
+
+/* ── Lo que el dueño cambia de una pieza (D1: se guarda en el aparato) ── */
+
+/** Foto que llena la imagen, color liso o foto en una tarjeta. */
+export type Estilo = 'foto' | 'color' | 'tarjeta';
+
+export const NOMBRE_ESTILO: Record<Estilo, string> = { foto: 'Foto completa', color: 'Color liso', tarjeta: 'Foto en tarjeta' };
+
+/** Los colores que se ofrecen además del de la marca: oscuros, para que el texto claro se lea. */
+export const COLORES_EXTRA = ['#1F6F5C', '#2F3A8F', '#8E2C48', '#17161A'] as const;
+
+export interface Edicion {
+  antetitulo?: string;
+  titulo?: string;
+  estilo?: Estilo;
+  /** 0 = el de la marca; 1–4 = `COLORES_EXTRA`. */
+  color?: number;
+  verPrecio?: boolean;
+  verPuntos?: boolean;
+  /** Otra foto de la carta (id del platillo). */
+  fotoDe?: string;
+}
+
+/** El estilo con que sale una pieza que nadie ha tocado. */
+export function estiloInicial(p: Pieza, hayFoto: boolean): Estilo {
+  if (!hayFoto) return 'color';
+  return p.tipo === 'platillo' ? 'foto' : 'tarjeta';
+}
+
+/** Los estilos que caben: sin foto, solo color. */
+export function estilosPosibles(hayFoto: boolean): Estilo[] {
+  return hayFoto ? ['foto', 'color', 'tarjeta'] : ['color'];
+}
+
+export function colorDe(e: Edicion | undefined, marca: string): string {
+  const i = e?.color ?? 0;
+  return i > 0 && i <= COLORES_EXTRA.length ? COLORES_EXTRA[i - 1] : marca;
+}
+
+/** Los textos con lo que el dueño cambió. Un campo vacío vuelve al original. */
+export function aplicarEdicion(t: TextosPieza, e: Edicion | undefined): TextosPieza {
+  if (!e) return t;
+  const out: TextosPieza = { ...t };
+  if (e.antetitulo?.trim()) out.antetitulo = e.antetitulo.trim();
+  if (e.titulo?.trim()) out.titulo = e.titulo.trim();
+  if (e.verPrecio === false) out.precio = undefined;
+  if (e.verPuntos === false) { out.insignia = undefined; out.tarjeta = undefined; }
+  return out;
+}
+
+const MAX_TEXTO = 90;
+
+/** Lo guardado en el aparato, limpio: lo que no se entiende se descarta. */
+export function leerEdiciones(raw: unknown): Record<string, Edicion> {
+  if (!raw || typeof raw !== 'object') return {};
+  const out: Record<string, Edicion> = {};
+  for (const [clave, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (!v || typeof v !== 'object' || clave.length > 80) continue;
+    const x = v as Record<string, unknown>;
+    const e: Edicion = {};
+    if (typeof x.antetitulo === 'string') e.antetitulo = x.antetitulo.slice(0, MAX_TEXTO);
+    if (typeof x.titulo === 'string') e.titulo = x.titulo.slice(0, MAX_TEXTO);
+    if (x.estilo === 'foto' || x.estilo === 'color' || x.estilo === 'tarjeta') e.estilo = x.estilo;
+    if (typeof x.color === 'number' && Number.isInteger(x.color) && x.color >= 0 && x.color <= COLORES_EXTRA.length) e.color = x.color;
+    if (typeof x.verPrecio === 'boolean') e.verPrecio = x.verPrecio;
+    if (typeof x.verPuntos === 'boolean') e.verPuntos = x.verPuntos;
+    if (typeof x.fotoDe === 'string' && x.fotoDe.length <= 64) e.fotoDe = x.fotoDe;
+    if (Object.keys(e).length) out[clave] = e;
+  }
+  return out;
+}
+
+/** Dónde se guardan los cambios de las piezas en este aparato. */
+export const claveEdiciones = (restaurantId: string) => `leogin:atrae-ediciones:${restaurantId}`;
 
 /**
  * La respuesta rápida para «¿me manda el menú?». Sin firma de Leogin: es la

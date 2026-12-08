@@ -180,7 +180,7 @@ export default async function AdminHomePage({ searchParams }: {
      nadie la ha compartido. No el primer día ni sin permiso de Atrae. */
   const atrae = restaurant && resolved && etapa !== 'nuevo' && allow('qr') && await tocaHoyAtrae(restaurant.id, timezone)
     ? await leerDatosAtrae(
-        { id: restaurant.id, name: restaurant.name, slug: restaurant.slug },
+        restaurant,
         resolved.config,
         pidenEnLinea({ pedidos: ordersEnabled, orderTypes: resolved.config.orderTypes ?? [] }),
       ).catch(() => null)

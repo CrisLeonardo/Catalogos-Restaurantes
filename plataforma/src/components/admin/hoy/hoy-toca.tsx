@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import PanelLink from '@/components/admin/panel-link';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/icons';
@@ -8,14 +9,19 @@ import { useToastManager } from '@/components/ui/toast';
 import { marcarAtraeListo } from '@/lib/actions/atrae-clientes';
 import { nombreDeArchivo } from '@/lib/qr-material';
 import {
-  otraPieza,
-  piezaDelDia,
-  piezasValidas,
+  aplicarEdicion,
+  catalogoDePiezas,
+  claveEdiciones,
+  colorDe,
+  estiloInicial,
+  estilosPosibles,
+  leerEdiciones,
+  piezaSugerida,
   textoParaAcompanar,
   textosDePieza,
-  TOCA_PIEZA,
   type DatosAtrae,
-  type IdPieza,
+  type Edicion,
+  type Pieza,
 } from '@/lib/atrae-clientes';
 
 /* «Hoy toca» (Atrae clientes, fase 5; maqueta aprobada el 2026-12-07).
@@ -24,6 +30,8 @@ import {
    con la imagen y su texto: de Hoy al estado son tres toques. En la PC,
    que no sube estados, «Descargar». Compartir, descargar o «Hoy no» la
    quitan hasta mañana en todos los aparatos (`marcarAtraeListo`).
+   Sale como el dueño la dejó editada en este aparato; «Más ideas» abre la
+   galería de Atrae clientes con esta pieza elegida (plan 2026-12-08).
 
    Hoy la pone en dos lugares: en el teléfono después del dinero, en la PC
    arriba de la columna derecha. Solo se arma la del lugar que se ve (la
@@ -67,9 +75,10 @@ function Tarjeta({
   hasLogo: boolean;
 }) {
   const toast = useToastManager();
-  const validas = useMemo(() => piezasValidas(atrae), [atrae]);
   // La pieza del día depende de la fecha del aparato, como en Atrae clientes.
-  const [pieza, setPieza] = useState<IdPieza | null>(null);
+  const [hoy, setHoy] = useState<Date | null>(null);
+  const pieza = useMemo<Pieza | null>(() => (hoy ? piezaSugerida(catalogoDePiezas(atrae, hoy), hoy) : null), [atrae, hoy]);
+  const [edicion, setEdicion] = useState<Edicion | undefined>(undefined);
   const [previa, setPrevia] = useState<string | null>(null);
   const [puedeCompartir, setPuedeCompartir] = useState(false);
   const [ocupado, setOcupado] = useState(false);
@@ -78,11 +87,14 @@ function Tarjeta({
 
   const lienzo = useRef<HTMLCanvasElement | null>(null);
   const logo = useRef<Promise<HTMLImageElement | null> | null>(null);
-  const foto = useRef<Promise<HTMLImageElement | null> | null>(null);
 
+  useEffect(() => { setHoy(new Date()); }, []);
+
+  // Lo que el dueño editó de esta pieza en Atrae clientes (en este aparato).
   useEffect(() => {
-    if (validas.length) setPieza(piezaDelDia(validas, new Date()));
-  }, [validas]);
+    if (!pieza) return;
+    try { setEdicion(leerEdiciones(JSON.parse(localStorage.getItem(claveEdiciones(restaurantId)) ?? '{}'))[pieza.clave]); } catch { /* sin almacenamiento */ }
+  }, [pieza, restaurantId]);
 
   // Si se fue en el otro lugar (al cambiar el ancho), aquí tampoco vuelve.
   useEffect(() => {
@@ -109,14 +121,16 @@ function Tarjeta({
       try {
         const [art, est] = await Promise.all([import('@/lib/documents/qr-art'), import('@/lib/documents/estado-art')]);
         if (!logo.current) logo.current = hasLogo ? art.cargarLogo(restaurantId) : Promise.resolve(null);
-        if (pieza === 'platillo' && !foto.current) foto.current = est.cargarFoto(atrae.platillo?.foto ?? null);
-        const canvas = await est.dibujarEstado(pieza, textosDePieza(pieza, atrae), {
+        const src = edicion?.fotoDe ? atrae.platillos.find((x) => x.id === edicion.fotoDe)?.foto ?? pieza.foto : pieza.foto;
+        const [imgLogo, imgFoto] = await Promise.all([logo.current, est.cargarFoto(src)]);
+        const estilo = edicion?.estilo && estilosPosibles(!!imgFoto).includes(edicion.estilo) ? edicion.estilo : estiloInicial(pieza, !!imgFoto);
+        const canvas = await est.dibujarPieza(pieza.tipo, aplicarEdicion(textosDePieza(pieza, atrae), edicion), {
           restaurantName: atrae.restaurantName,
           direccion: atrae.direccion,
-          accent,
-          logo: await logo.current,
-          foto: pieza === 'platillo' && foto.current ? await foto.current : null,
-        });
+          accent: colorDe(edicion, accent),
+          logo: imgLogo,
+          foto: imgFoto,
+        }, { estilo, formato: 'estado' });
         const href = await art.vistaPrevia(canvas);
         if (!vivo) { URL.revokeObjectURL(href); return; }
         url = href;
@@ -127,11 +141,11 @@ function Tarjeta({
       }
     })();
     return () => { vivo = false; if (url) URL.revokeObjectURL(url); };
-  }, [accent, atrae, hasLogo, pieza, restaurantId]);
+  }, [accent, atrae, edicion, hasLogo, pieza, restaurantId]);
 
   if (oculta || !pieza) return null;
 
-  const archivo = `estado-${pieza}-${nombreDeArchivo(atrae.restaurantName)}.png`;
+  const archivo = `estado-${nombreDeArchivo(pieza.nombre)}-${nombreDeArchivo(atrae.restaurantName)}.png`;
 
   function listo() {
     setOculta(true);
@@ -186,7 +200,7 @@ function Tarjeta({
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <h2 id="hoy-toca-titulo" className="m-0 pr-9 text-[15px] font-semibold text-adm-text">
-          Hoy toca: {TOCA_PIEZA[pieza]}
+          Hoy toca: {pieza.nombre}
         </h2>
         <p className="m-0 text-[13px] leading-snug text-adm-text-2">
           {puedeCompartir
@@ -198,11 +212,12 @@ function Tarjeta({
           <Button type="button" size="touch" className={puedeCompartir ? 'flex-1' : undefined} disabled={!listaLaImagen} onClick={puedeCompartir ? compartir : descargar}>
             {ocupado ? 'Preparando…' : puedeCompartir ? 'Compartir' : 'Descargar'}
           </Button>
-          {validas.length > 1 && (
-            <Button type="button" variant="secondary" size="touch" disabled={ocupado} onClick={() => setPieza(otraPieza(validas, pieza))}>
-              Otra idea
-            </Button>
-          )}
+          <PanelLink
+            href={`/admin/qr?pieza=${encodeURIComponent(pieza.clave)}`}
+            className="press inline-flex min-h-12 items-center rounded-adm-lg px-3 text-[14px] font-medium adm-accent-ink hover:bg-adm-card-hover"
+          >
+            Más ideas
+          </PanelLink>
         </div>
       </div>
       <button

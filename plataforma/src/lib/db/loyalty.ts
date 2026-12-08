@@ -2,6 +2,7 @@ import { unstable_cache } from 'next/cache';
 import { createServiceClient } from '@/lib/supabase/service';
 import { isModuleActive, type ModulesMap, type ModuleSettings } from '@/lib/modules';
 import type { LoyaltyReward } from '@/types';
+import { canjesPorPremio, DIAS_CANJES, type MovimientoCanje } from '@/lib/lealtad-premios';
 
 /** ¿Está activo el módulo de lealtad para este restaurante? (entitlement + on) */
 export async function loyaltyActive(restaurantId: string): Promise<boolean> {
@@ -84,29 +85,37 @@ export async function getLoyaltyAccounts(restaurantId: string, limit = 100): Pro
 
 export interface LoyaltySummary {
   members: number;
+  /** Clientes con saldo mayor que cero. */
+  conPuntos: number;
   puntosVigentes: number;
-  canjeadosMes: number;
+  /** Saldos de todas las cuentas (para «ya pueden canjear» contra el premio más barato). */
+  saldos: number[];
+  /** Premios canjeados en los últimos `DIAS_CANJES` días, sin los de pedidos anulados. */
+  canjes: number;
+  /** Los mismos, por premio. */
+  canjesPorPremio: Record<string, number>;
 }
 
 export async function getLoyaltySummary(restaurantId: string): Promise<LoyaltySummary> {
   const db = createServiceClient();
+  const desde = new Date(Date.now() - DIAS_CANJES * 86_400_000).toISOString();
+  /* Antes se contaba solo `REDEEM` (el descuento a mano) y nunca los premios
+     canjeados desde la carta, que se guardan como `REDEEM_REWARD`. */
   const [{ data: accounts }, { data: txns }] = await Promise.all([
     db.from('loyalty_accounts').select('points_balance').eq('restaurant_id', restaurantId),
-    db.from('loyalty_transactions').select('points, tipo, created_at').eq('restaurant_id', restaurantId).eq('tipo', 'REDEEM'),
+    db.from('loyalty_transactions').select('reward_id, order_id, tipo')
+      .eq('restaurant_id', restaurantId).in('tipo', ['REDEEM_REWARD', 'REFUND']).gte('created_at', desde).limit(5000),
   ]);
 
-  const monthStart = new Date();
-  monthStart.setDate(1);
-  monthStart.setHours(0, 0, 0, 0);
-
-  const canjeadosMes = (txns ?? [])
-    .filter((t) => new Date(t.created_at as string) >= monthStart)
-    .reduce((a, t) => a + Math.abs(Number(t.points)), 0);
-
+  const saldos = (accounts ?? []).map((r) => Number(r.points_balance) || 0);
+  const porPremio = canjesPorPremio((txns ?? []) as MovimientoCanje[]);
   return {
-    members: (accounts ?? []).length,
-    puntosVigentes: (accounts ?? []).reduce((a, r) => a + Number(r.points_balance), 0),
-    canjeadosMes,
+    members: saldos.length,
+    conPuntos: saldos.filter((n) => n > 0).length,
+    puntosVigentes: saldos.reduce((a, n) => a + n, 0),
+    saldos,
+    canjes: [...porPremio.values()].reduce((a, n) => a + n, 0),
+    canjesPorPremio: Object.fromEntries(porPremio),
   };
 }
 
@@ -130,6 +139,9 @@ export interface RewardRow extends LoyaltyReward {
   /** Nombre del producto enlazado (si aplica) — para el panel admin. */
   product_name?: string | null;
   product_available?: boolean | null;
+  /** Foto y precio del platillo enlazado: la miniatura y los puntos sugeridos. */
+  product_image_url?: string | null;
+  product_price?: number | null;
 }
 
 /** Catálogo completo (admin): todas las recompensas, activas o no. */
@@ -137,19 +149,21 @@ export async function getRewards(restaurantId: string): Promise<RewardRow[]> {
   const db = createServiceClient();
   const { data } = await db
     .from('loyalty_rewards')
-    .select('*, product:products(name, is_available, is_active)')
+    .select('*, product:products(name, is_available, is_active, image_url, price)')
     .eq('restaurant_id', restaurantId)
     .order('sort_order')
     .order('created_at');
 
   return ((data ?? []) as Record<string, unknown>[]).map((row) => {
     const { product, ...r } = row as Record<string, unknown> & {
-      product?: { name: string; is_available: boolean; is_active: boolean } | null;
+      product?: { name: string; is_available: boolean; is_active: boolean; image_url: string | null; price: number | null } | null;
     };
     return {
       ...(r as unknown as LoyaltyReward),
       product_name: product?.name ?? null,
       product_available: product ? product.is_available && product.is_active : null,
+      product_image_url: product?.image_url ?? null,
+      product_price: product?.price != null ? Number(product.price) : null,
     } as RewardRow;
   });
 }

@@ -8,18 +8,27 @@ import {
   tocaRecordar,
   ORIGENES,
   mensajeWhatsApp,
-  otraPieza,
   partir,
   pieDeRecibo,
   pieReciboEncendido,
-  piezaDelDia,
-  piezasValidas,
   premioGratis,
+  aplicarEdicion,
+  catalogoDePiezas,
+  colorDe,
+  COLORES_EXTRA,
+  estiloInicial,
+  estilosPosibles,
+  hora12,
+  horarioDelDia,
+  leerEdiciones,
+  piezaSugerida,
   puntosDelPlatillo,
   textoParaAcompanar,
   textosDeBolsa,
   textosDePieza,
   type DatosAtrae,
+  type Pieza,
+  type PlatilloAtrae,
 } from './atrae-clientes';
 
 const BASE: DatosAtrae = {
@@ -37,62 +46,145 @@ const BASE: DatosAtrae = {
     bienvenida: 50,
     primerDoble: true,
   },
-  platillo: { nombre: 'Pepián de pollo', precioTexto: 'Q48.00', foto: null, puntos: 4, masPedido: true },
+  platillos: [
+    plato('pepian', 'Pepián de pollo', { foto: '/f/pepian.jpg', masPedido: true }),
+    plato('hilachas', 'Hilachas', { foto: '/f/hilachas.jpg' }),
+    plato('tamal', 'Tamal colorado'),
+  ],
+  premios: [
+    { id: 'p1', titulo: 'Horchata', puntos: 100, foto: '/f/horchata.jpg' },
+    { id: 'p2', titulo: 'Postre gratis', puntos: 250, foto: null },
+  ],
+  horario: {
+    semana: { '1': [['11:00', '21:00']], '6': [['08:00', '13:30'], ['17:00', '22:00']] },
+    excepciones: { '2026-12-24': [['10:00', '15:00']] },
+    zona: 'America/Guatemala',
+  },
+};
+
+function plato(id: string, nombre: string, x: Partial<PlatilloAtrae> = {}): PlatilloAtrae {
+  return { id, nombre, precioTexto: 'Q48.00', foto: null, puntos: 4, masPedido: false, nuevo: false, ...x };
+}
+
+const lunes = new Date(2026, 11, 7);
+const martes = new Date(2026, 11, 8);
+const sabado = new Date(2026, 11, 12);
+const claves = (d: DatosAtrae, f = martes) => catalogoDePiezas(d, f).map((p) => p.clave);
+const pieza = (d: DatosAtrae, clave: string, f = lunes): Pieza => {
+  const p = catalogoDePiezas(d, f).find((x) => x.clave === clave);
+  if (!p) throw new Error(`no hay ${clave}`);
+  return p;
 };
 
 const SIN_LEALTAD: DatosAtrae = { ...BASE, lealtad: null };
 
-describe('qué piezas valen (D5: solo lo encendido)', () => {
-  it('con todo encendido salen las cuatro', () => {
-    expect(piezasValidas(BASE)).toEqual(['premio', 'platillo', 'bienvenida', 'sin-llamar']);
+describe('la galería (D5: solo lo encendido)', () => {
+  it('una por platillo con foto, una por premio, los avisos y al final los platillos sin foto', () => {
+    expect(claves(BASE)).toEqual([
+      'platillo:pepian', 'platillo:hilachas', 'premio:p1', 'premio:p2', 'bienvenida', 'sin-llamar', 'platillo:tamal',
+    ]);
   });
 
-  it('sin Lealtad no hay piezas de puntos', () => {
-    expect(piezasValidas(SIN_LEALTAD)).toEqual(['platillo', 'sin-llamar']);
+  it('el horario sale el día que abre', () => {
+    expect(claves(BASE, lunes)).toContain('horario');
+    expect(claves(BASE, martes)).not.toContain('horario');
   });
 
-  it('sin premio que canjear tampoco: sería una promesa vacía', () => {
-    expect(piezasValidas({ ...BASE, lealtad: { ...BASE.lealtad!, premio: null } })).toEqual(['platillo', 'sin-llamar']);
-  });
-
-  it('sin pedidos en línea no se prometen puntos', () => {
-    expect(piezasValidas({ ...BASE, enLinea: false })).toEqual(['platillo', 'sin-llamar']);
+  it('sin Lealtad, sin premio o sin pedidos en línea no hay piezas de puntos', () => {
+    const sinPuntos = (d: DatosAtrae) => claves(d).filter((c) => c.startsWith('premio') || c === 'bienvenida');
+    expect(sinPuntos(SIN_LEALTAD)).toEqual([]);
+    expect(sinPuntos({ ...BASE, lealtad: { ...BASE.lealtad!, premio: null } })).toEqual([]);
+    expect(sinPuntos({ ...BASE, enLinea: false })).toEqual([]);
   });
 
   it('bienvenida solo con regalo o con primer pedido doble', () => {
     const sinNada = { ...BASE, lealtad: { ...BASE.lealtad!, bienvenida: 0, primerDoble: false } };
-    expect(piezasValidas(sinNada)).not.toContain('bienvenida');
+    expect(claves(sinNada)).not.toContain('bienvenida');
   });
 
   it('nunca queda vacía', () => {
-    expect(piezasValidas({ ...SIN_LEALTAD, platillo: null, enLinea: false })).toEqual(['sin-llamar']);
+    expect(claves({ ...SIN_LEALTAD, platillos: [], premios: [], horario: null, enLinea: false })).toEqual(['sin-llamar']);
+  });
+
+  it('las claves no se repiten', () => {
+    const c = claves(BASE, lunes);
+    expect(new Set(c).size).toBe(c.length);
   });
 });
 
-describe('la pieza del día', () => {
-  const lunes = new Date(2026, 11, 7);
-  const sabado = new Date(2026, 11, 12);
-
-  it('lunes el premio y el fin de semana la bienvenida', () => {
-    expect(piezaDelDia(piezasValidas(BASE), lunes)).toBe('premio');
-    expect(piezaDelDia(piezasValidas(BASE), sabado)).toBe('bienvenida');
+describe('la sugerida de hoy', () => {
+  it('lunes un premio y el fin de semana la bienvenida', () => {
+    expect(piezaSugerida(catalogoDePiezas(BASE, lunes), lunes)?.tipo).toBe('premio');
+    expect(piezaSugerida(catalogoDePiezas(BASE, sabado), sabado)?.tipo).toBe('bienvenida');
   });
 
-  it('si la del día no vale, toma una que sí', () => {
-    const validas = piezasValidas(SIN_LEALTAD);
-    expect(validas).toContain(piezaDelDia(validas, lunes));
+  it('si la del día no vale, toma otra; nunca un platillo sin foto', () => {
+    const d = { ...SIN_LEALTAD, horario: null, platillos: [plato('tamal', 'Tamal colorado')] };
+    for (let i = 0; i < 7; i++) {
+      const f = new Date(2026, 11, 7 + i);
+      expect(piezaSugerida(catalogoDePiezas(d, f), f)?.clave).toBe('sin-llamar');
+    }
   });
 
-  it('«Otra idea» da la vuelta', () => {
-    const validas = piezasValidas(SIN_LEALTAD);
-    expect(otraPieza(validas, 'platillo')).toBe('sin-llamar');
-    expect(otraPieza(validas, 'sin-llamar')).toBe('platillo');
+  it('rota entre los platillos de un día a otro', () => {
+    const miercoles = new Date(2026, 11, 9), siguiente = new Date(2026, 11, 16);
+    const a = piezaSugerida(catalogoDePiezas(BASE, miercoles), miercoles)?.clave;
+    const b = piezaSugerida(catalogoDePiezas(BASE, siguiente), siguiente)?.clave;
+    expect([a, b].sort()).toEqual(['platillo:hilachas', 'platillo:pepian']);
+  });
+});
+
+describe('el horario', () => {
+  it('en hora de aquí', () => {
+    expect(hora12('11:00')).toBe('11 a. m.');
+    expect(hora12('21:30')).toBe('9:30 p. m.');
+    expect(hora12('00:00')).toBe('12 a. m.');
+  });
+
+  it('con dos tramos y con excepción', () => {
+    expect(horarioDelDia(BASE.horario, sabado)).toBe('De 8 a. m. a 1:30 p. m. y de 5 p. m. a 10 p. m.');
+    expect(horarioDelDia(BASE.horario, new Date(2026, 11, 24))).toBe('De 10 a. m. a 3 p. m.');
+    expect(horarioDelDia(null, lunes)).toBeNull();
+  });
+});
+
+describe('editar una pieza', () => {
+  const t = textosDePieza(pieza(BASE, 'platillo:pepian'), BASE);
+
+  it('un campo vacío vuelve al original; precio y puntos se pueden quitar', () => {
+    const e = aplicarEdicion(t, { antetitulo: '  ', titulo: 'Pepián de la abuela', verPrecio: false, verPuntos: false });
+    expect(e.antetitulo).toBe(t.antetitulo);
+    expect(e.titulo).toBe('Pepián de la abuela');
+    expect(e.precio).toBeUndefined();
+    expect(e.insignia).toBeUndefined();
+    expect(aplicarEdicion(t, undefined)).toBe(t);
+  });
+
+  it('sin foto solo cabe el color liso', () => {
+    expect(estilosPosibles(false)).toEqual(['color']);
+    expect(estiloInicial(pieza(BASE, 'platillo:pepian'), true)).toBe('foto');
+    expect(estiloInicial(pieza(BASE, 'premio:p1'), true)).toBe('tarjeta');
+    expect(estiloInicial(pieza(BASE, 'premio:p1'), false)).toBe('color');
+  });
+
+  it('el color 0 es el de la marca', () => {
+    expect(colorDe(undefined, '#C2542F')).toBe('#C2542F');
+    expect(colorDe({ color: 1 }, '#C2542F')).toBe(COLORES_EXTRA[0]);
+    expect(colorDe({ color: 99 }, '#C2542F')).toBe('#C2542F');
+  });
+
+  it('lo guardado en el aparato se limpia', () => {
+    expect(leerEdiciones('basura')).toEqual({});
+    expect(leerEdiciones({
+      'platillo:pepian': { titulo: 'x'.repeat(200), estilo: 'neón', color: 2, verPrecio: 'sí', fotoDe: 'hilachas' },
+      vacia: { nada: 1 },
+    })).toEqual({ 'platillo:pepian': { titulo: 'x'.repeat(90), color: 2, fotoDe: 'hilachas' } });
   });
 });
 
 describe('lo que dice cada pieza', () => {
   it('el premio usa el premio y la regla reales', () => {
-    const t = textosDePieza('premio', BASE);
+    const t = textosDePieza(pieza(BASE, 'premio:p1'), BASE);
     expect(t.titulo).toBe('Horchata gratis con 100 puntos');
     expect(t.cuerpo).toBe('Cada Q10 que pides en nuestra carta en línea te da 1 punto.');
     expect(t.tarjeta).toEqual({ lleva: 70, meta: 100 });
@@ -103,20 +195,20 @@ describe('lo que dice cada pieza', () => {
   });
 
   it('el platillo dice los modos encendidos y los puntos solo con Lealtad', () => {
-    expect(textosDePieza('platillo', { ...BASE, domicilio: false }).cuerpo).toBe('Pídelo sin llamar: para llevar.');
-    expect(textosDePieza('platillo', BASE).insignia).toBe('+4 puntos');
-    expect(textosDePieza('platillo', SIN_LEALTAD).insignia).toBeUndefined();
-    expect(textosDePieza('platillo', { ...BASE, enLinea: false }).cuerpo).toBe('Míralo con foto en nuestra carta.');
+    expect(textosDePieza(pieza(BASE, 'platillo:pepian'), { ...BASE, domicilio: false }).cuerpo).toBe('Pídelo sin llamar: para llevar.');
+    expect(textosDePieza(pieza(BASE, 'platillo:pepian'), BASE).insignia).toBe('+4 puntos');
+    expect(textosDePieza(pieza(SIN_LEALTAD, 'platillo:pepian'), SIN_LEALTAD).insignia).toBeUndefined();
+    expect(textosDePieza(pieza(BASE, 'platillo:pepian'), { ...BASE, enLinea: false }).cuerpo).toBe('Míralo con foto en nuestra carta.');
   });
 
   it('la bienvenida sin regalo habla del primer pedido doble', () => {
     const doble = { ...BASE, lealtad: { ...BASE.lealtad!, bienvenida: 0 } };
-    expect(textosDePieza('bienvenida', BASE).titulo).toBe('50 puntos de regalo en tu primer pedido');
-    expect(textosDePieza('bienvenida', doble).titulo).toBe('Tu primer pedido suma el doble de puntos');
+    expect(textosDePieza(pieza(BASE, 'bienvenida'), BASE).titulo).toBe('50 puntos de regalo en tu primer pedido');
+    expect(textosDePieza(pieza(doble, 'bienvenida'), doble).titulo).toBe('Tu primer pedido suma el doble de puntos');
   });
 
   it('sin pedidos en línea, «Pide sin llamar» invita a ver la carta', () => {
-    expect(textosDePieza('sin-llamar', { ...BASE, enLinea: false }).titulo).toBe('Nuestra carta, con fotos y precios');
+    expect(textosDePieza(pieza(BASE, 'sin-llamar'), { ...BASE, enLinea: false }).titulo).toBe('Nuestra carta, con fotos y precios');
   });
 });
 
@@ -134,7 +226,7 @@ describe('textos para copiar', () => {
   });
 
   it('cada texto lleva el enlace con su origen', () => {
-    for (const id of piezasValidas(BASE)) expect(textoParaAcompanar(id, BASE)).toContain(`${BASE.enlace}?o=estado`);
+    for (const p of catalogoDePiezas(BASE, lunes)) expect(textoParaAcompanar(p, BASE)).toContain(`${BASE.enlace}?o=estado`);
   });
 
   it('las marcas con mayúsculas se respetan dentro de la frase', () => {
