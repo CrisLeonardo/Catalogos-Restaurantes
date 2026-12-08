@@ -21,6 +21,9 @@ import {
   hora12,
   horarioDelDia,
   leerEdiciones,
+  listaDePlatillos,
+  paraBuscar,
+  tiposDePublicacion,
   piezaSugerida,
   puntosDelPlatillo,
   textoParaAcompanar,
@@ -362,5 +365,36 @@ describe('el recordatorio de Hoy', () => {
     expect(tocaRecordar(null, '2026-12-07')).toBe(true);
     expect(tocaRecordar('2026-12-06', '2026-12-07')).toBe(true);
     expect(tocaRecordar('2026-12-07', '2026-12-07')).toBe(false);
+  });
+});
+
+describe('Redes en dos pasos (maqueta 2026-12-08 §3)', () => {
+  const LUNES = new Date(2026, 11, 7, 10);
+  it('un mosaico por tipo, en orden, con su cuenta', () => {
+    const piezas = catalogoDePiezas(BASE, LUNES);
+    const tipos = tiposDePublicacion(piezas, piezaSugerida(piezas, LUNES));
+    expect(tipos.map((t) => t.tipo)).toEqual(['platillo', 'premio', 'bienvenida', 'sin-llamar', 'horario']);
+    expect(tipos[0].detalle).toBe('3 en tu carta');
+    expect(tipos[1].detalle).toBe('2 premios');
+  });
+  it('la muestra es la sugerida cuando es de ese tipo', () => {
+    const piezas = catalogoDePiezas(BASE, LUNES);
+    const sug = piezas.find((p) => p.clave === 'premio:p2')!;
+    expect(tiposDePublicacion(piezas, sug).find((t) => t.tipo === 'premio')?.muestra.clave).toBe('premio:p2');
+  });
+  it('sugerido, los más pedidos y el resto, sin repetir', () => {
+    const platillos = [
+      plato('a', 'A', { lugar: 1 }), plato('b', 'B', { lugar: 0 }), plato('c', 'C'), plato('d', 'D', { lugar: 2 }),
+    ];
+    const l = listaDePlatillos(platillos, 'b');
+    expect(l.sugerido?.id).toBe('b');
+    expect(l.masPedidos.map((p) => p.id)).toEqual(['a', 'd']);
+    expect(l.resto.map((p) => p.id)).toEqual(['c']);
+  });
+  it('busca sin acentos ni mayúsculas', () => {
+    expect(paraBuscar('  Piña ')).toBe('pina');
+    const l = listaDePlatillos([plato('x', 'Licuado de piña'), plato('y', 'Pepián')], 'y', 'PINA');
+    expect(l.sugerido).toBeNull();
+    expect(l.resto.map((p) => p.id)).toEqual(['x']);
   });
 });

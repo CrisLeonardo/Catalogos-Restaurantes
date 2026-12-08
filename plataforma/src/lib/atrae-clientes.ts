@@ -112,6 +112,8 @@ export interface PlatilloAtrae {
   puntos: number | null;
   /** Es el más pedido de la semana. */
   masPedido: boolean;
+  /** Su lugar entre los más pedidos de la semana (0 = el primero); null si no está. */
+  lugar?: number | null;
   /** Entró a la carta en los últimos 14 días. */
   nuevo: boolean;
 }
@@ -568,4 +570,73 @@ export function listoElDe(moduleSettings: unknown): string | null {
 /** ¿Hoy toca recordarle? Sí, salvo que ya quedó listo este mismo día. */
 export function tocaRecordar(listoEl: string | null, hoy: string): boolean {
   return listoEl !== hoy;
+}
+
+/* ── Redes en dos pasos: primero qué publicar, luego cuál (maqueta
+   docs/diseno/MAQUETA_QUE_PIDAN_POR_LEOGIN_2026-12-08.html §3) ── */
+
+export interface TipoDePublicacion {
+  tipo: TipoPieza;
+  nombre: string;
+  /** «37 en tu carta», «Para gente nueva»… */
+  detalle: string;
+  /** La que se enseña de muestra en el mosaico. */
+  muestra: Pieza;
+  /** Todas las de ese tipo: con más de una, se elige cuál. */
+  piezas: Pieza[];
+}
+
+const DETALLE_TIPO: Record<TipoPieza, (n: number) => string> = {
+  platillo: (n) => `${n} en tu carta`,
+  premio: (n) => (n === 1 ? 'Con puntos' : `${n} premios`),
+  bienvenida: () => 'Para gente nueva',
+  'sin-llamar': () => 'Cualquier día',
+  horario: () => 'Solo hoy',
+};
+
+const ORDEN_TIPOS: readonly TipoPieza[] = ['platillo', 'premio', 'bienvenida', 'sin-llamar', 'horario'];
+
+/**
+ * Los mosaicos del paso 1, cada uno con su muestra: la sugerida si es de ese
+ * tipo y, si no, la de hoy dentro del tipo (la misma que sale en «Sugerido hoy»).
+ */
+export function tiposDePublicacion(piezas: readonly Pieza[], sugerida: Pieza | null, fecha?: Date): TipoDePublicacion[] {
+  const out: TipoDePublicacion[] = [];
+  for (const tipo of ORDEN_TIPOS) {
+    const delTipo = piezas.filter((p) => p.tipo === tipo);
+    if (!delTipo.length) continue;
+    const muestra = sugerida?.tipo === tipo
+      ? sugerida
+      : (fecha ? piezaSugerida(delTipo, fecha) : null) ?? delTipo.find((p) => p.foto) ?? delTipo[0];
+    out.push({ tipo, nombre: NOMBRE_TIPO[tipo], detalle: DETALLE_TIPO[tipo](delTipo.length), muestra, piezas: delTipo });
+  }
+  return out;
+}
+
+/** Minúsculas y sin acentos, para buscar «pina» y hallar «Piña». */
+export function paraBuscar(t: string): string {
+  return t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+}
+
+export interface ListaDePlatillos {
+  sugerido: PlatilloAtrae | null;
+  masPedidos: PlatilloAtrae[];
+  resto: PlatilloAtrae[];
+}
+
+/**
+ * El paso 2 («¿Cuál platillo?»): el sugerido de hoy, hasta cinco de los más
+ * pedidos de la semana y el resto de la carta, sin repetir. Con búsqueda,
+ * todo va en `resto` y filtrado.
+ */
+export function listaDePlatillos(platillos: readonly PlatilloAtrae[], sugeridoId: string | null, busqueda = ''): ListaDePlatillos {
+  const q = paraBuscar(busqueda);
+  if (q) return { sugerido: null, masPedidos: [], resto: platillos.filter((p) => paraBuscar(p.nombre).includes(q)) };
+  const sugerido = platillos.find((p) => p.id === sugeridoId) ?? null;
+  const masPedidos = platillos
+    .filter((p) => p.lugar !== null && p.lugar !== undefined && p.id !== sugerido?.id)
+    .sort((a, b) => (a.lugar ?? 0) - (b.lugar ?? 0))
+    .slice(0, 5);
+  const fuera = new Set([sugerido?.id, ...masPedidos.map((p) => p.id)]);
+  return { sugerido, masPedidos, resto: platillos.filter((p) => !fuera.has(p.id)) };
 }

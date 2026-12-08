@@ -90,6 +90,7 @@ export async function saveLealtadExtras(restaurantId: string, patch: LealtadExtr
   if (!data || data.length === 0) return { error: 'Primero guarda la configuración del programa.' };
 
   revalidatePath('/admin/lealtad');
+  updateTag(loyaltyTag(restaurantId)); // el «doble» que anuncia la tarjeta de regalo de la carta
   return { ok: true };
 }
 
@@ -441,6 +442,24 @@ export async function setPuntosEnCarta(restaurantId: string, encendido: boolean)
   if (error) return { error: 'No se pudo guardar. Revisa la conexión e inténtalo de nuevo.' };
   revalidatePath('/admin/lealtad');
   // module_settings decide qué ve el menú público: sin esto el caché de 60 s lo serviría igual.
+  updateTag(`restaurant:${restaurantId}`);
+  updateTag(loyaltyTag(restaurantId));
+  return { ok: true };
+}
+
+/** Tarjeta «X puntos de regalo» arriba de la carta (encendida por omisión). */
+export async function setRegaloEnCarta(restaurantId: string, encendido: boolean): Promise<LoyaltyActionResult> {
+  const auth = await authorizeModuleAction(restaurantId, 'loyalty');
+  if ('error' in auth) return auth;
+  const db = createServiceClient();
+  const { data: rest, error: errLeer } = await db.from('restaurants').select('module_settings').eq('id', restaurantId).single();
+  if (errLeer || !rest) return { error: 'No se pudo guardar. Revisa la conexión e inténtalo de nuevo.' };
+  const actual = (rest.module_settings ?? {}) as Record<string, Record<string, unknown> | undefined>;
+  if ((actual.loyalty?.regaloEnCarta !== false) === encendido) return { ok: true };
+  const siguiente = { ...actual, loyalty: { ...(actual.loyalty ?? {}), regaloEnCarta: encendido } };
+  const { error } = await db.from('restaurants').update({ module_settings: siguiente }).eq('id', restaurantId);
+  if (error) return { error: 'No se pudo guardar. Revisa la conexión e inténtalo de nuevo.' };
+  revalidatePath('/admin/lealtad');
   updateTag(`restaurant:${restaurantId}`);
   updateTag(loyaltyTag(restaurantId));
   return { ok: true };

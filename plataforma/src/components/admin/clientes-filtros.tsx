@@ -18,7 +18,9 @@ import { Button } from '@/components/ui/button';
    historial con una entrada por letra. Cambiar la búsqueda o el
    orden vuelve a la página 1 y cierra el cliente abierto.
    ============================================================ */
-export default function ClientesFiltros({ q, sort, inactive = false, total, exportSlot }: { q: string; sort: CustomerSort; inactive?: boolean; total?: number; exportSlot?: React.ReactNode }) {
+export default function ClientesFiltros({ q, sort, inactive = false, total, exportSlot, extranamos = null }: { q: string; sort: CustomerSort; inactive?: boolean; total?: number; exportSlot?: React.ReactNode;
+  /** «Te extrañamos» (maqueta 2026-12-08, I2): cuántos y si está abierto; null sin Lealtad o sin nadie. */
+  extranamos?: { n: number; on: boolean } | null }) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -28,7 +30,7 @@ export default function ClientesFiltros({ q, sort, inactive = false, total, expo
   /** El orden se cambia de vez en cuando: se abre desde el botón de filtros. */
   const [orden, setOrden] = useState(sort !== 'recientes');
 
-  function go(next: { q?: string; orden?: CustomerSort; inactivos?: boolean }) {
+  function go(next: { q?: string; orden?: CustomerSort; inactivos?: boolean; extranamos?: boolean }) {
     const sp = new URLSearchParams(params.toString());
     sp.delete('page');
     sp.delete('c');
@@ -38,6 +40,7 @@ export default function ClientesFiltros({ q, sort, inactive = false, total, expo
     if (nq.trim()) sp.set('q', nq.trim()); else sp.delete('q');
     if (no !== 'recientes') sp.set('orden', no); else sp.delete('orden');
     if (ni) sp.set('inactivos', '30'); else sp.delete('inactivos');
+    if (next.extranamos) sp.set('extranamos', '1'); else sp.delete('extranamos');
     const s = sp.toString();
     startTransition(() => router.replace(s ? `${pathname}?${s}` : pathname, { scroll: false }));
   }
@@ -97,12 +100,17 @@ export default function ClientesFiltros({ q, sort, inactive = false, total, expo
       {/* La cifra y el filtro son la misma píldora. Los que dejaron de venir:
           a quién escribirle (CLI-06). */}
       <div className="u-noscroll" style={{ display: 'flex', gap: 8, overflowX: 'auto' }}>
-        <button type="button" style={pill(!inactive)} aria-pressed={!inactive} onClick={() => go({ inactivos: false })}>
+        <button type="button" style={pill(!inactive && !extranamos?.on)} aria-pressed={!inactive && !extranamos?.on} onClick={() => go({ inactivos: false })}>
           Todos{total != null && <span style={{ opacity: 0.7, fontVariantNumeric: 'tabular-nums' }}>{total}</span>}
         </button>
-        <button type="button" style={pill(inactive, true)} aria-pressed={inactive} onClick={() => go({ inactivos: !inactive })}>
+        <button type="button" style={pill(inactive && !extranamos?.on, true)} aria-pressed={inactive && !extranamos?.on} onClick={() => go({ inactivos: !inactive || !!extranamos?.on })}>
           Sin venir +30 días
         </button>
+        {extranamos && (
+          <button type="button" style={pill(extranamos.on)} aria-pressed={extranamos.on} onClick={() => go({ inactivos: false, extranamos: !extranamos.on })}>
+            Te extrañamos<span style={{ opacity: 0.7, fontVariantNumeric: 'tabular-nums' }}>{extranamos.n}</span>
+          </button>
+        )}
       </div>
     </div>
   );

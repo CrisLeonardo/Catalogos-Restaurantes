@@ -33,6 +33,8 @@ import type { MenuReward } from '@/components/menu/rewards-section';
 import MasPedidos from '@/components/menu/mas-pedidos';
 import PedidoLateral from '@/components/menu/pedido-lateral';
 import Estados from '@/components/menu/estados';
+import RegaloEnCarta from '@/components/menu/regalo-carta';
+import type { RegaloCarta } from '@/lib/regalo-carta';
 import type { EstadoDelDia } from '@/lib/db/estados';
 import EncargosGaleria, { EncargosModoSelector } from '@/components/menu/encargos-carta';
 import type { DatosEncargosCarta } from '@/lib/encargos/fechas';
@@ -94,6 +96,8 @@ interface Props {
   deliveryRadiusKm?: number | null;
   /** Enlace de reseñas de Google (208). */
   googleReviewUrl?: string | null;
+  /** Tarjeta «X puntos de regalo» para quien no ha entrado (null = no sale). */
+  regaloCarta?: RegaloCarta | null;
 }
 
 /** «Acompáñalo con…» para lo que ya se lleva (CAT-13, lib/menu-pairings.ts). */
@@ -123,6 +127,7 @@ export default function MenuClient({
   initialMesa, mesaInvalida = null, loyaltyOn = false, rewardsCatalog = null,
   googleAuthEnabled = false, whatsappNumber = null,
   restaurantLat = null, restaurantLng = null, deliveryRadiusKm = null, googleReviewUrl = null,
+  regaloCarta = null,
 }: Props) {
   const { items, addItem, qtyOfProduct, total: cartTotal } = useCart();
   const [selected, setSelected] = useState<ProdItem | null>(null);
@@ -418,6 +423,11 @@ export default function MenuClient({
             return true;
           }}
         />
+      )}
+
+      {/* El regalo de lealtad antes de pedir (maqueta 2026-12-08 §1). */}
+      {regaloCarta && googleAuthEnabled && loyaltyOn && ordersEnabled && restaurantId && !demo && !kiosk && !vitrina && (
+        <RegaloEnCarta restaurantId={restaurantId} regalo={regaloCarta} onPuntos={openRewards} />
       )}
 
       {/* «Lo de siempre» (CV-33): un toque y vuelve el pedido de la última vez,

@@ -21,7 +21,7 @@ const loadDinerClient = () => import('@/lib/supabase/client').then((m) => m.crea
  * en la vuelta; sin esto el comensal vuelve al menú y tiene que volver a
  * tocar la pestaña para ver que ya quedó identificado.
  */
-export default function GoogleSignInButton({ label = 'Continuar con Google', full = false, returnTab }: { label?: string; full?: boolean; returnTab?: 'cuenta' | 'fidelidad' }) {
+export default function GoogleSignInButton({ label = 'Continuar con Google', full = false, returnTab, compacto = false }: { label?: string; full?: boolean; returnTab?: 'cuenta' | 'fidelidad'; /** Pastilla chica (tarjeta de regalo de la carta). */ compacto?: boolean }) {
   const [loading, setLoading] = useState(false);
 
   async function go() {
@@ -63,15 +63,17 @@ export default function GoogleSignInButton({ label = 'Continuar con Google', ful
       className="press"
       style={{
         width: full ? '100%' : undefined,
-        display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 10,
-        padding: '12px 18px', borderRadius: 'var(--radius-full)',
-        background: '#fff', color: '#1f2937', fontWeight: 600, fontSize: 'var(--m-fs-md)',
+        display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: compacto ? 6 : 10,
+        padding: compacto ? '0 12px' : '12px 18px', minHeight: compacto ? 40 : undefined, flexShrink: 0,
+        borderRadius: 'var(--radius-full)',
+        background: '#fff', color: '#1f2937', fontWeight: compacto ? 700 : 600, fontSize: compacto ? 'var(--m-fs-sm)' : 'var(--m-fs-md)',
+        whiteSpace: 'nowrap',
         border: '1px solid rgba(0,0,0,0.12)', cursor: loading ? 'wait' : 'pointer',
         opacity: loading ? 0.75 : 1, boxShadow: '0 1px 3px rgba(0,0,0,0.12)',
       }}
     >
       <GoogleG />
-      {loading ? 'Conectando…' : label}
+      {loading ? (compacto ? '…' : 'Conectando…') : label}
     </button>
   );
 }

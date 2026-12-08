@@ -1,3 +1,4 @@
+import { DIAS_TE_EXTRANAMOS, type Extranado } from '@/lib/te-extranamos';
 import { unstable_cache } from 'next/cache';
 import { createServiceClient } from '@/lib/supabase/service';
 import { isModuleActive, type ModulesMap, type ModuleSettings } from '@/lib/modules';
@@ -268,11 +269,12 @@ export const loyaltyTag = (restaurantId: string) => `loyalty:${restaurantId}`;
 export function getPublicLoyaltyCached(restaurantId: string) {
   return unstable_cache(
     async () => {
-      const [settings, rewards] = await Promise.all([
+      const [settings, rewards, extra] = await Promise.all([
         getLoyaltySettings(restaurantId),
         getPublicRewards(restaurantId),
+        leerAjustesExtraLealtad(restaurantId),
       ]);
-      return { settings, rewards };
+      return { settings, rewards, primerPedidoDoble: extra.primerPedidoDoble };
     },
     ['public-loyalty', restaurantId],
     { revalidate: 60, tags: [loyaltyTag(restaurantId), `menu:${restaurantId}`] },
@@ -511,4 +513,33 @@ export async function puntosDelPedido(restaurantId: string, orderId: string): Pr
     }
   }
   return { puntos: doble ? puntos * 2 : puntos, doble, customerId };
+}
+
+/**
+ * «Te extrañamos» (maqueta 2026-12-08, I2): clientes con puntos, con
+ * teléfono y sin pedir desde hace 30 días o más, de más a menos puntos.
+ * Ante un error, lista vacía: es una ayuda, no un dato de caja.
+ */
+export async function getTeExtranamos(restaurantId: string, ahora = Date.now()): Promise<Extranado[]> {
+  try {
+    const { data, error } = await createServiceClient()
+      .from('loyalty_accounts')
+      .select('customer_id, points_balance, customer:customers(name, phone, last_order_at)')
+      .eq('restaurant_id', restaurantId)
+      .gt('points_balance', 0)
+      .order('points_balance', { ascending: false })
+      .limit(1000);
+    if (error || !data) return [];
+    const corte = ahora - DIAS_TE_EXTRANAMOS * 86_400_000;
+    const out: Extranado[] = [];
+    for (const row of data as unknown as { customer_id: string; points_balance: number; customer: { name: string | null; phone: string | null; last_order_at: string | null } | null }[]) {
+      const c = row.customer;
+      if (!c?.phone || !c.last_order_at || new Date(c.last_order_at).getTime() > corte) continue;
+      out.push({ customerId: row.customer_id, nombre: c.name?.trim() || 'Cliente', telefono: c.phone, puntos: Number(row.points_balance), ultimoPedido: c.last_order_at });
+      if (out.length >= 100) break;
+    }
+    return out;
+  } catch {
+    return [];
+  }
 }
