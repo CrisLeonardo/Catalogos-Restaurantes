@@ -13,6 +13,12 @@ describe('frases del cartel (R33.5)', () => {
     expect(frasesDelCartel({ pedidos: true, orderTypes: ['delivery'] })[2].texto).toBe('Pide a domicilio');
   });
 
+  it('con premios, la de puntos va primero; sin pedidos en línea no se promete', () => {
+    expect(frasesDelCartel({ pedidos: true, orderTypes: ['pickup'], puntos: true })[0].texto).toBe('Pide aquí y junta puntos');
+    expect(frasesDelCartel({ pedidos: false, orderTypes: ['pickup'], puntos: true }).map((f) => f.id)).toEqual(['carta']);
+    expect(frasesDelCartel({ pedidos: true, orderTypes: ['pickup'], puntos: false }).map((f) => f.id)).not.toContain('puntos');
+  });
+
   it('una frase que ya no vale cae a la primera', () => {
     expect(fraseValida({ pedidos: false, orderTypes: [] }, 'carta-y-pide').id).toBe('carta');
     expect(fraseValida({ pedidos: true, orderTypes: ['pickup'] }, 'para-llevar').id).toBe('para-llevar');

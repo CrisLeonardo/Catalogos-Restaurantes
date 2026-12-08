@@ -1,0 +1,143 @@
+import { describe, expect, it } from 'vitest';
+import {
+  enFrase,
+  mensajeWhatsApp,
+  otraPieza,
+  piezaDelDia,
+  piezasValidas,
+  premioGratis,
+  puntosDelPlatillo,
+  textoParaAcompanar,
+  textosDePieza,
+  type DatosAtrae,
+} from './atrae-clientes';
+
+const BASE: DatosAtrae = {
+  restaurantName: 'Rincón 502',
+  direccion: 'rincon502.distleogin.com',
+  enlace: 'https://rincon502.distleogin.com',
+  enLinea: true,
+  llevar: true,
+  domicilio: true,
+  lealtad: {
+    puntosPorMonto: 1,
+    monto: 10,
+    montoTexto: 'Q10',
+    premio: { titulo: 'Horchata', puntos: 100 },
+    bienvenida: 50,
+    primerDoble: true,
+  },
+  platillo: { nombre: 'Pepián de pollo', precioTexto: 'Q48.00', foto: null, puntos: 4, masPedido: true },
+};
+
+const SIN_LEALTAD: DatosAtrae = { ...BASE, lealtad: null };
+
+describe('qué piezas valen (D5: solo lo encendido)', () => {
+  it('con todo encendido salen las cuatro', () => {
+    expect(piezasValidas(BASE)).toEqual(['premio', 'platillo', 'bienvenida', 'sin-llamar']);
+  });
+
+  it('sin Lealtad no hay piezas de puntos', () => {
+    expect(piezasValidas(SIN_LEALTAD)).toEqual(['platillo', 'sin-llamar']);
+  });
+
+  it('sin premio que canjear tampoco: sería una promesa vacía', () => {
+    expect(piezasValidas({ ...BASE, lealtad: { ...BASE.lealtad!, premio: null } })).toEqual(['platillo', 'sin-llamar']);
+  });
+
+  it('sin pedidos en línea no se prometen puntos', () => {
+    expect(piezasValidas({ ...BASE, enLinea: false })).toEqual(['platillo', 'sin-llamar']);
+  });
+
+  it('bienvenida solo con regalo o con primer pedido doble', () => {
+    const sinNada = { ...BASE, lealtad: { ...BASE.lealtad!, bienvenida: 0, primerDoble: false } };
+    expect(piezasValidas(sinNada)).not.toContain('bienvenida');
+  });
+
+  it('nunca queda vacía', () => {
+    expect(piezasValidas({ ...SIN_LEALTAD, platillo: null, enLinea: false })).toEqual(['sin-llamar']);
+  });
+});
+
+describe('la pieza del día', () => {
+  const lunes = new Date(2026, 11, 7);
+  const sabado = new Date(2026, 11, 12);
+
+  it('lunes el premio y el fin de semana la bienvenida', () => {
+    expect(piezaDelDia(piezasValidas(BASE), lunes)).toBe('premio');
+    expect(piezaDelDia(piezasValidas(BASE), sabado)).toBe('bienvenida');
+  });
+
+  it('si la del día no vale, toma una que sí', () => {
+    const validas = piezasValidas(SIN_LEALTAD);
+    expect(validas).toContain(piezaDelDia(validas, lunes));
+  });
+
+  it('«Otra idea» da la vuelta', () => {
+    const validas = piezasValidas(SIN_LEALTAD);
+    expect(otraPieza(validas, 'platillo')).toBe('sin-llamar');
+    expect(otraPieza(validas, 'sin-llamar')).toBe('platillo');
+  });
+});
+
+describe('lo que dice cada pieza', () => {
+  it('el premio usa el premio y la regla reales', () => {
+    const t = textosDePieza('premio', BASE);
+    expect(t.titulo).toBe('Horchata gratis con 100 puntos');
+    expect(t.cuerpo).toBe('Cada Q10 que pides en nuestra carta en línea te da 1 punto.');
+    expect(t.tarjeta).toEqual({ lleva: 70, meta: 100 });
+  });
+
+  it('no repite «gratis»', () => {
+    expect(premioGratis('Postre gratis')).toBe('Postre gratis');
+  });
+
+  it('el platillo dice los modos encendidos y los puntos solo con Lealtad', () => {
+    expect(textosDePieza('platillo', { ...BASE, domicilio: false }).cuerpo).toBe('Pídelo sin llamar: para llevar.');
+    expect(textosDePieza('platillo', BASE).insignia).toBe('+4 puntos');
+    expect(textosDePieza('platillo', SIN_LEALTAD).insignia).toBeUndefined();
+    expect(textosDePieza('platillo', { ...BASE, enLinea: false }).cuerpo).toBe('Míralo con foto en nuestra carta.');
+  });
+
+  it('la bienvenida sin regalo habla del primer pedido doble', () => {
+    const doble = { ...BASE, lealtad: { ...BASE.lealtad!, bienvenida: 0 } };
+    expect(textosDePieza('bienvenida', BASE).titulo).toBe('50 puntos de regalo en tu primer pedido');
+    expect(textosDePieza('bienvenida', doble).titulo).toBe('Tu primer pedido suma el doble de puntos');
+  });
+
+  it('sin pedidos en línea, «Pide sin llamar» invita a ver la carta', () => {
+    expect(textosDePieza('sin-llamar', { ...BASE, enLinea: false }).titulo).toBe('Nuestra carta, con fotos y precios');
+  });
+});
+
+describe('textos para copiar', () => {
+  it('el mensaje promete puntos solo si los hay', () => {
+    expect(mensajeWhatsApp(BASE)).toContain('con 100 puntos te llevas horchata gratis');
+    expect(mensajeWhatsApp(BASE)).toContain('te regalamos 50 puntos');
+    expect(mensajeWhatsApp(SIN_LEALTAD)).not.toContain('puntos');
+    expect(mensajeWhatsApp({ ...SIN_LEALTAD, enLinea: false })).toBe('¡Hola! Aquí está nuestra carta con fotos y precios: https://rincon502.distleogin.com');
+  });
+
+  it('el mensaje no lleva firma de Leogin', () => {
+    expect(mensajeWhatsApp(BASE).toLowerCase()).not.toContain('leogin ');
+    expect(mensajeWhatsApp(BASE)).not.toContain('hecho con');
+  });
+
+  it('cada texto lleva el enlace', () => {
+    for (const id of piezasValidas(BASE)) expect(textoParaAcompanar(id, BASE)).toContain(BASE.enlace);
+  });
+
+  it('las marcas con mayúsculas se respetan dentro de la frase', () => {
+    expect(enFrase('Horchata gratis')).toBe('horchata gratis');
+    expect(enFrase('Coca-Cola gratis')).toBe('Coca-Cola gratis');
+  });
+});
+
+describe('puntos de un platillo (misma regla que al acreditar)', () => {
+  it('los propios mandan; si no, la regla general redondeada hacia abajo', () => {
+    expect(puntosDelPlatillo(48, null, 1, 10)).toBe(4);
+    expect(puntosDelPlatillo(48, 7, 1, 10)).toBe(7);
+    expect(puntosDelPlatillo(9, null, 1, 10)).toBe(0);
+    expect(puntosDelPlatillo(48, null, 1, 0)).toBe(0);
+  });
+});

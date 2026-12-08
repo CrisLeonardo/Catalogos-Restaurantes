@@ -1,6 +1,6 @@
 # Plan · Atrae clientes: que el comensal pida por Leogin
 
-**Fecha:** 2026-12-07 · **Estado:** maqueta aprobada por el dueño (2026-12-07); falta implementar desde la fase 1
+**Fecha:** 2026-12-07 · **Estado:** maqueta aprobada por el dueño (2026-12-07). **Fase 1 hecha** en `feat/atrae-clientes-fase-1` (sin fusionar); siguen las fases 2 a 5
 **Maqueta:** [`docs/diseno/MAQUETA_ATRAE_CLIENTES_2026-12-07.html`](../diseno/MAQUETA_ATRAE_CLIENTES_2026-12-07.html)
 
 ## 1 · El problema
@@ -83,8 +83,8 @@ Los puntos se calculan con la regla real (`earn_rate` por cada `earn_amount`). L
 
 | Fase | Qué | Migración |
 |---|---|---|
-| **1** | **Atrae clientes con Redes y Mensaje:** renombrar la sección; las cuatro piezas del estado del día (`qr-art.ts` ya dibuja en canvas); «Otra idea», compartir y descargar; frase de puntos en la publicación; marca «hecho con leogin» en todas las piezas; mensaje para copiar con su guía | No |
-| **2** | **Imprimir:** frase de puntos en el cartel; hoja de tarjetitas para la bolsa (PDF); «Solo el código» pasa dentro de Imprimir | No |
+| **1** ✅ | **Atrae clientes con Redes y Mensaje:** renombrar la sección; las cuatro piezas del estado del día; «Otra idea», compartir y descargar; frase de puntos en la publicación **y en el cartel**; marca «hecho con leogin» en el estado, la publicación y el cartel; mensaje para copiar con su guía; **«Solo el código» dentro de Imprimir (D4)**, porque las tres pestañas llegaron juntas. Reglas en `lib/atrae-clientes.ts`, dibujo en `lib/documents/estado-art.ts` y `marca-art.ts` | No |
+| **2** | **Imprimir:** hoja de tarjetitas para la bolsa (PDF). La frase de puntos del cartel y «Solo el código» ya entraron en la fase 1 | No |
 | **3** | **Ticket:** pie con puntos y mini-QR en el comprobante de caja (`lib/escpos.ts` y el agente); interruptor en Impresión para quien no lo quiera | No |
 | **4** | **Medir:** cada pieza lleva su origen en el enlace (`?o=estado`, `?o=bolsa`, `?o=ticket`, `?o=mensaje`); el pedido lo guarda y el dueño ve «Tus estados te trajeron 12 pedidos este mes» en Atrae clientes y en Métricas. Sin datos personales en la dirección | Sí: el origen del pedido. El número se asigna al implementar: hoy el último en `main` es 212 y hay ramas abiertas con números posteriores (la lista de compras usa 214) |
 | **5** | **Recordatorio:** una tarjeta en Hoy («Hoy toca: tu premio», con la pieza lista) los días que el dueño no ha compartido nada. Sin notificaciones push | No |

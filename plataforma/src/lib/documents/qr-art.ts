@@ -15,10 +15,13 @@
    aguanta ~30 % tapado) y el logo ocupa menos del 6 % del área.
    El fondo es claro y el acento del restaurante solo un detalle: la
    decisión de poner blanco sobre el acento sigue pendiente (D-4).
+   La tarjeta y el cartel firman «hecho con leogin» abajo, pequeño (plan
+   Atrae clientes, D2); el código solo no, porque va a la imprenta.
    ============================================================ */
 
 import { createDoc } from '@/lib/documents/pdf';
 import { CARTEL, mmAPx } from '@/lib/qr-material';
+import { dibujarHecho } from '@/lib/documents/marca-art';
 
 type Ecc = 'M' | 'H';
 
@@ -169,6 +172,7 @@ export async function dibujarTarjeta(m: Material): Promise<HTMLCanvasElement> {
   ctx.fillStyle = GRIS;
   fitText(ctx, m.direccion, W - 160, 38, 500);
   ctx.fillText(m.direccion, W / 2, cy + card + 230);
+  dibujarHecho(ctx, W / 2, H - 40, 26, '#a1a1aa', FUENTE);
   return canvas;
 }
 
@@ -213,6 +217,7 @@ export async function dibujarHojaCartel(m: Material): Promise<HTMLCanvasElement>
     ctx.fillStyle = GRIS;
     fitText(ctx, m.direccion, cw - mmAPx(12), mmAPx(3.4), 500);
     ctx.fillText(m.direccion, x + cw / 2, y0 + mmAPx(121));
+    dibujarHecho(ctx, x + cw / 2, y0 + mmAPx(139), mmAPx(2.4), '#a1a1aa', FUENTE);
   }
 
   // Línea de corte: el contorno de los dos carteles y la división.
