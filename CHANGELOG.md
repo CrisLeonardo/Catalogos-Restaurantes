@@ -4,6 +4,12 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
+## Sin publicar · Portada nueva «La comanda viva»
+- **Portada.** La web pública (dominio raíz) se rediseña: el hero trae un pedido de verdad que se hace, se cocina y se cobra sin salir de la primera pantalla; una escena fija cuenta la noche entera con comandas; el precio se lee como un recibo. Mismo titular, marca y paleta de Leogin. Con teclado, lector de pantalla y «reducir movimiento» funciona sin trucos de animación; axe sin violaciones de 320 a 1440 px.
+- **Para quien no es técnico.** Nuevas secciones «Qué es Leogin» (hoy sin sistema contra con Leogin, y cómo funciona en cuatro pasos), «Qué incluye» (nueve tarjetas con dibujo y plan) y «Empezar toma unos minutos» (tres pasos), todo con palabras de todos los días.
+- **Sin cobro de implementación.** La web ya no anuncia un cobro por la configuración asistida: dice siempre «Te ayudamos a configurarlo sin costo», y el valor de fábrica de Estándar y Premium pasa de Q300 a Q0. El campo interno de la ficha del restaurante no cambia.
+- **Técnico.** El proxy reescribe `/` del dominio raíz a `/portada`, así su CSS no viaja con la carta de los restaurantes (que comparte `/`). `landing.tsx` queda como respaldo. Dependencias nuevas: `gsap` y `lenis` (se cargan solo en pantallas anchas con puntero fino). Sin migraciones.
+
 ## Sin publicar · Video «Todo Leogin» en la portada
 - **Portada: se veía la imagen vieja.** Quien ya había visitado la web seguía viendo la imagen de portada del video anterior hasta el reproducir, porque el navegador guarda 31 días las imágenes optimizadas y la dirección no había cambiado. Los archivos pasan de `public/un-lugar/` a `public/todo-leogin/` para que todos descarguen los nuevos. Sin migraciones.
 - **Portada.** El video de presentación de 50 s se reemplaza por «Todo Leogin» (3 min 43 s): qué es Leogin y todo lo que abarca, con pantallas reales de la demo Rincón 502. Horizontal en pantallas anchas y vertical nativo (9:16) en el teléfono; con la voz del dueño (clonada en ElevenLabs) y música generadas con ElevenLabs (licencia por confirmar antes de fusionar). Sin migraciones. Guion y cómo se genera: [GUION_VIDEO_TODO_LEOGIN_2026-12-05](docs/negocio/GUION_VIDEO_TODO_LEOGIN_2026-12-05.md).

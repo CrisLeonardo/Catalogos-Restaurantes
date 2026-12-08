@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
-import LeoginLanding from '@/components/landing';
 import { BranchSelector, MenuShell, DemoOperativa, CartaNoCargo } from '@/components/islas-de-la-raiz';
 import { getRestaurantBySlugCached } from '@/lib/db/restaurants';
 import { getGroupBranches } from '@/lib/db/org-public';
@@ -27,7 +26,8 @@ import { resolverPlatillo, valorPlatillo } from '@/lib/menu/enlace-platillo';
 import { platilloEstrella } from '@/lib/menu/estrella';
 import { enlaceDeAlta, leerIntencion, type IntencionAlta } from '@/lib/alta';
 import { PLANS, hasPlanFeature, planPriceLabel } from '@/lib/plans';
-import { imagenesWeb } from '@/lib/og-web';
+import { metadataPortada } from '@/lib/seo/portada-metadata';
+import LeoginLanding from '@/components/landing';
 
 /* ── Metadata dinámica por restaurante ─────────────────────── */
 /** `?platillo=` (CV-30): el código o el nombre legible (`doble-bacon`, F4-8);
@@ -43,33 +43,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const slug = (await headers()).get('x-tenant-slug');
 
-  if (!slug) {
-    const root = process.env.NEXT_PUBLIC_ROOT_DOMAIN?.split(',')[0]?.trim();
-    const base = root && !root.includes('localhost') ? `https://${root}` : undefined;
-    const title = 'Leogin — Tu restaurante, bajo control';
-    const description =
-      'Menú digital con QR, pedidos, cocina, caja e inventario en tu celular, aunque no estés. Gratis para empezar y sin comisión sobre lo que vendes.';
-    return {
-      title,
-      description,
-      keywords: [
-        'menú digital', 'menú QR', 'restaurantes', 'pedidos en línea',
-        'carta digital', 'Guatemala', 'sistema para restaurantes',
-        'pantalla de cocina', 'KDS', 'programa de lealtad',
-      ],
-      ...(base ? { metadataBase: new URL(base), alternates: { canonical: '/' } } : {}),
-      openGraph: {
-        title,
-        description,
-        siteName: 'Leogin',
-        locale: 'es_GT',
-        type: 'website',
-        ...(base ? { url: base } : {}),
-        images: imagenesWeb('portada', 'Leogin: tu restaurante, bajo control').og,
-      },
-      twitter: { ...imagenesWeb('portada', 'Leogin: tu restaurante, bajo control').twitter, title, description },
-    };
-  }
+  if (!slug) return metadataPortada();
 
   if (slug === DEMO_SLUG) {
     /* La demo es un restaurante de mentira: en un buscador competiría con la
@@ -194,6 +168,8 @@ export default async function Home({
     const host = (await headers()).get('host');
     if (isAdminSubdomain(host)) redirect('/admin');
     if (isGroupSubdomain(host)) redirect('/mi-cuenta');
+    /* Respaldo: el proxy reescribe `/` del dominio raíz a /portada (la portada
+       nueva, con su CSS aparte). Aquí solo se llega sin pasar por el proxy. */
     return <LeoginLanding />;
   }
 
