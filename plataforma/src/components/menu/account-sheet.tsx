@@ -212,7 +212,10 @@ export default function AccountSheet({
   const loggedIn = !!account?.loggedIn;
   const identified = !!account?.identified;
   const balance = loyaltyOn && account?.loyalty?.identified ? account.loyalty.balance : null;
-  const geoActive = restaurantLat != null && restaurantLng != null && deliveryRadiusKm != null;
+  /* El mapa sale con la ubicación del restaurante, tenga o no límite de
+     distancia: sirve para guardar el pin en la puerta. El radio solo pinta
+     el área naranja. */
+  const geoActive = restaurantLat != null && restaurantLng != null;
 
   return (
     <div
