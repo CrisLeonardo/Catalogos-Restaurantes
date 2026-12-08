@@ -5,6 +5,8 @@ import { getRestaurantBySlug } from '@/lib/db/restaurants';
 import { getSalesReport, type DayRevenue } from '@/lib/db/reports';
 import { getVisitStats, type DayVisits } from '@/lib/actions/metrics';
 import { countVisitsInRange } from '@/lib/db/visits';
+import { pedidosPorOrigen } from '@/lib/db/origenes';
+import { NOMBRE_ORIGEN } from '@/lib/atrae-clientes';
 import { formatPrice, type ResolvedTheme } from '@/lib/theme/resolve';
 import { Card } from '@/components/ui/card';
 import { List, ListRow, ListText } from '@/components/ui/list';
@@ -87,12 +89,13 @@ export default async function AdminNegocioPage({
   const hoy = diaDeNegocio(new Date(), timezone, await corteDelRestaurante(restaurantId));
   const { from, to, prevFrom, prevTo } = rangoDePeriodo(hoy, dias);
 
-  const [actual, anterior, visitas, visitasAntes, visits] = await Promise.all([
+  const [actual, anterior, visitas, visitasAntes, visits, trajo] = await Promise.all([
     ordersEnabled ? getSalesReport(restaurantId, from, to, timezone) : Promise.resolve(null),
     ordersEnabled ? getSalesReport(restaurantId, prevFrom, prevTo, timezone) : Promise.resolve(null),
     countVisitsInRange(restaurantId, from, to, timezone),
     countVisitsInRange(restaurantId, prevFrom, prevTo, timezone),
     getVisitStats(restaurantId, timezone),
+    ordersEnabled ? pedidosPorOrigen(restaurantId, from, to, timezone) : Promise.resolve([]),
   ]);
 
   const money = (n: number) => (resolved ? formatPrice(n, resolved.config) : fmtMoney(n));
@@ -231,6 +234,23 @@ export default async function AdminNegocioPage({
                   {p.qty} {p.qty === 1 ? 'unidad' : 'unidades'}
                 </span>
                 <span className="t-mono w-28 shrink-0 text-right text-[14px] text-adm-text">{money(p.revenue)}</span>
+              </ListRow>
+            ))}
+          </List>
+        </Section>
+      )}
+
+      {/* 3b · Lo que trajo Atrae clientes (fase 4): solo si trajo algo. */}
+      {trajo.length > 0 && (
+        <Section title={`Lo que trajo Atrae clientes · últimos ${dias} días`} action={{ href: '/admin/qr', label: 'Ver piezas' }}>
+          <List>
+            {trajo.map((t) => (
+              <ListRow key={t.origen}>
+                <ListText title={NOMBRE_ORIGEN[t.origen]} />
+                <span className="t-mono shrink-0 text-[14px] text-adm-text-3">
+                  {t.pedidos} {t.pedidos === 1 ? 'pedido' : 'pedidos'}
+                </span>
+                <span className="t-mono w-28 shrink-0 text-right text-[14px] text-adm-text">{money(t.ventas)}</span>
               </ListRow>
             ))}
           </List>

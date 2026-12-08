@@ -9,13 +9,58 @@
      · textosDePieza ...... lo que se escribe en la imagen;
      · textoParaAcompanar . el texto que se copia con la imagen;
      · mensajeWhatsApp .... la respuesta a «¿me manda el menú?»;
-     · textosDeBolsa ...... la tarjetita para la bolsa (fase 2).
+     · textosDeBolsa ...... la tarjetita para la bolsa (fase 2);
+     · conOrigen .......... el enlace con la pieza que lo trajo (fase 4).
    El dibujo está en `lib/documents/estado-art.ts` y, el de la
    tarjetita, en `lib/documents/qr-art.ts`.
    Plan: docs/planes/PLAN_ATRAE_CLIENTES_2026-12-07.md
    ============================================================ */
 
 export type IdPieza = 'premio' | 'platillo' | 'bienvenida' | 'sin-llamar';
+
+/* ── De dónde llegó el pedido (fase 4, migración 215) ───────────── */
+
+/** La pieza que trajo al cliente; va en el enlace como `?o=`. */
+export type Origen = 'estado' | 'bolsa' | 'ticket' | 'mensaje';
+
+export const ORIGENES: readonly Origen[] = ['estado', 'bolsa', 'ticket', 'mensaje'];
+
+export function esOrigen(x: unknown): x is Origen {
+  return typeof x === 'string' && (ORIGENES as readonly string[]).includes(x);
+}
+
+/** El renglón de Métricas. `estado` cubre todo Redes: estados y publicaciones. */
+export const NOMBRE_ORIGEN: Record<Origen, string> = {
+  estado: 'Estados y publicaciones',
+  bolsa: 'Tarjetitas de la bolsa',
+  ticket: 'Recibo de caja',
+  mensaje: 'Mensaje de WhatsApp',
+};
+
+const POR_ORIGEN: Record<Origen, string> = {
+  estado: 'tus estados y publicaciones',
+  bolsa: 'las tarjetitas de la bolsa',
+  ticket: 'el recibo de caja',
+  mensaje: 'tu mensaje',
+};
+
+/** «12 pedidos llegaron por tu mensaje en los últimos 30 días»; null en cero (nada de resúmenes en cero). */
+export function fraseDeOrigen(o: Origen, pedidos: number, dias: number): string | null {
+  if (!(pedidos > 0)) return null;
+  const cuantos = pedidos === 1 ? '1 pedido llegó' : `${pedidos} pedidos llegaron`;
+  return `${cuantos} por ${POR_ORIGEN[o]} en los últimos ${dias} días`;
+}
+
+/**
+ * El enlace con su origen: `https://x.distleogin.com?o=estado`. Solo lleva
+ * el nombre de la pieza, nada del cliente. Lo que se lee impreso (la
+ * dirección) sigue limpio; esto va en lo que se toca o se escanea.
+ */
+export function conOrigen(enlace: string, o: Origen): string {
+  const [base, hash = ''] = enlace.split('#');
+  const sep = base.includes('?') ? '&' : '?';
+  return `${base}${sep}o=${o}${hash ? `#${hash}` : ''}`;
+}
 
 export const PIEZAS: readonly IdPieza[] = ['premio', 'platillo', 'bienvenida', 'sin-llamar'];
 
@@ -190,7 +235,8 @@ export function textosDePieza(id: IdPieza, d: DatosAtrae): TextosPieza {
 }
 
 /** El texto que se copia o se comparte junto con la imagen. */
-export function textoParaAcompanar(id: IdPieza, d: DatosAtrae): string {
+export function textoParaAcompanar(id: IdPieza, datos: DatosAtrae): string {
+  const d = { ...datos, enlace: conOrigen(datos.enlace, 'estado') };
   if (id === 'premio' && hayPuntos(d)) {
     return `Junta puntos y llévate ${enFrase(premioGratis(d.lealtad.premio.titulo))} 🎁 Pide aquí: ${d.enlace}`;
   }
@@ -213,7 +259,8 @@ export function textoParaAcompanar(id: IdPieza, d: DatosAtrae): string {
  * La respuesta rápida para «¿me manda el menú?». Sin firma de Leogin: es la
  * voz del restaurante, y la dirección ya dice distleogin.com.
  */
-export function mensajeWhatsApp(d: DatosAtrae): string {
+export function mensajeWhatsApp(datos: DatosAtrae): string {
+  const d = { ...datos, enlace: conOrigen(datos.enlace, 'mensaje') };
   const inicio = `¡Hola! Aquí está nuestra carta con fotos y precios: ${d.enlace}`;
   if (hayPuntos(d)) {
     const { premio, bienvenida } = d.lealtad;
@@ -320,7 +367,7 @@ export function pieDeRecibo(d: DatosPieRecibo): PieRecibo {
     : d.delPersonal
       ? `Pidiendo en línea, esta compra te habría dado ${puntosTexto(p)}`
       : `Con tu cuenta de Google, este pedido te habría dado ${puntosTexto(p)}`;
-  return { titulo: partir(titulo), qr: d.enlace, detalle: [...partir(d.direccion), ...partir(meta)] };
+  return { titulo: partir(titulo), qr: conOrigen(d.enlace, 'ticket'), detalle: [...partir(d.direccion), ...partir(meta)] };
 }
 
 /**

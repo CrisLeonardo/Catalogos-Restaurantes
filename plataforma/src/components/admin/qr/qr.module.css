@@ -118,3 +118,7 @@
 .guia > b { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 600; color: var(--u-text); }
 .guia ol { margin: 0; padding-left: 18px; }
 .guia li + li { margin-top: 4px; }
+
+/* Lo que trajo cada pieza (fase 4): solo cuando hay algo que contar. */
+.trajo { display: flex; align-items: center; gap: 10px; margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--c-ok-bg); color: var(--c-ok); font-size: 13px; font-weight: 600; line-height: 1.4; }
+.trajo svg { width: 18px; height: 18px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

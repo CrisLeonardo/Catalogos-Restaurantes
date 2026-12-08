@@ -6,6 +6,10 @@ import { direccionLegible, frasesDelCartel, pidenEnLinea } from '@/lib/qr-materi
 import { getLoyaltySettings, leerAjustesExtraLealtad, loyaltyActive, premioMasFacil } from '@/lib/db/loyalty';
 import { getMasPedidosSemanaCached } from '@/lib/db/menu';
 import { createServiceClient } from '@/lib/supabase/service';
+import { pedidosPorOrigen } from '@/lib/db/origenes';
+import { diaDeNegocio } from '@/lib/caja/dia';
+import { corteDelRestaurante } from '@/lib/db/dia-negocio';
+import { rangoDePeriodo } from '@/lib/periodo';
 import { formatPriceCarta } from '@/lib/theme/resolve';
 import { puntosDelPlatillo, type DatosAtrae, type LealtadAtrae, type PlatilloAtrae } from '@/lib/atrae-clientes';
 import QRDisplay from '@/components/admin/qr-display';
@@ -41,9 +45,10 @@ export default async function QRPage() {
   const encendido = { pedidos: modules.orders === true, orderTypes };
   const enLinea = pidenEnLinea(encendido);
 
-  const [lealtad, platilloBase] = await Promise.all([
+  const [lealtad, platilloBase, trajo] = await Promise.all([
     leerLealtad(restaurant.id, config),
     leerPlatillo(restaurant.id, config),
+    modules.orders === true ? leerLoQueTrajo(restaurant.id, restaurant.timezone) : Promise.resolve([]),
   ]);
   const platillo: PlatilloAtrae | null = platilloBase
     ? { ...platilloBase.datos, puntos: lealtad ? puntosDelPlatillo(platilloBase.precio, platilloBase.propios, lealtad.puntosPorMonto, lealtad.monto) : null }
@@ -72,6 +77,8 @@ export default async function QRPage() {
       enlaceCorto={enlaceCorto}
       frases={frases}
       atrae={atrae}
+      trajo={trajo}
+      diasTrajo={DIAS_TRAJO}
       /* ALTA-04: el enlace a los QR por mesa llevaba a una pantalla
          bloqueada en Básico, En línea y Estándar. Solo se ofrece si el
          salón está disponible (mismo candado que Ajustes › Salón). */
@@ -80,6 +87,20 @@ export default async function QRPage() {
         || orderTypes.includes('dine_in')}
     />
   );
+}
+
+const DIAS_TRAJO = 30;
+
+/** Los pedidos que trajo cada pieza en los últimos 30 días (fase 4); vacío si falla. */
+async function leerLoQueTrajo(restaurantId: string, timezone: string | null) {
+  try {
+    const tz = timezone || 'America/Guatemala';
+    const hoy = diaDeNegocio(new Date(), tz, await corteDelRestaurante(restaurantId));
+    const { from, to } = rangoDePeriodo(hoy, DIAS_TRAJO);
+    return (await pedidosPorOrigen(restaurantId, from, to, tz)).map(({ origen, pedidos }) => ({ origen, pedidos }));
+  } catch {
+    return [];
+  }
 }
 
 /** Lealtad encendida con su regla, el premio más fácil y la bienvenida; null si está apagada. */

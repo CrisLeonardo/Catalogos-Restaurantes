@@ -22,6 +22,8 @@ import { Button } from '@/components/ui/button';
 import { useToastManager } from '@/components/ui/toast';
 import { direccionLegible, esDireccionDePrueba, nombreDeArchivo, type Frase, type IdFrase, type Seccion, type Uso } from '@/lib/qr-material';
 import {
+  conOrigen,
+  fraseDeOrigen,
   mensajeWhatsApp,
   NOMBRE_PIEZA,
   otraPieza,
@@ -32,6 +34,7 @@ import {
   textosDePieza,
   type DatosAtrae,
   type IdPieza,
+  type Origen,
 } from '@/lib/atrae-clientes';
 import s from './qr/qr.module.css';
 
@@ -52,7 +55,14 @@ interface Props {
   atrae: DatosAtrae;
   /** El plan incluye el salón: se ofrecen los QR de cada mesa. */
   conQrPorMesa: boolean;
+  /** Los pedidos que trajo cada pieza (fase 4); solo las que trajeron alguno. */
+  trajo?: { origen: Origen; pedidos: number }[];
+  /** De cuántos días es la cuenta de `trajo`. */
+  diasTrajo?: number;
 }
+
+/** Qué piezas cuenta cada pestaña. */
+const ORIGENES_DE: Record<Seccion, Origen[]> = { redes: ['estado'], imprimir: ['bolsa', 'ticket'], mensaje: ['mensaje'] };
 
 const SECCIONES: { id: Seccion; label: string }[] = [
   { id: 'redes', label: 'Redes' },
@@ -75,7 +85,7 @@ const DETALLE_PIEZA: Record<IdPieza, (d: DatosAtrae) => string> = {
   'sin-llamar': (d) => d.enLinea ? 'Para cualquier día' : 'Invita a ver tu carta',
 };
 
-export default function QRDisplay({ restaurantName, restaurantId, accent, hasLogo, urlEstable, enlaceCorto, frases, atrae, conQrPorMesa }: Props) {
+export default function QRDisplay({ restaurantName, restaurantId, accent, hasLogo, urlEstable, enlaceCorto, frases, atrae, conQrPorMesa, trajo = [], diasTrajo = 30 }: Props) {
   const toast = useToastManager();
   const validas = useMemo(() => piezasValidas(atrae), [atrae]);
 
@@ -138,9 +148,11 @@ export default function QRDisplay({ restaurantName, restaurantId, accent, hasLog
       });
     }
     const m = { url: urlEstable, direccion, restaurantName, accent, frase: texto, logo: await logo.current };
-    if (u === 'publicacion') return art.dibujarTarjeta(m);
+    // Lo que sale del local lleva su origen en el QR (fase 4); el cartel
+    // de la mesa y el código suelto no, porque ahí el cliente ya está.
+    if (u === 'publicacion') return art.dibujarTarjeta({ ...m, url: conOrigen(urlEstable, 'estado') });
     if (u === 'cartel') return art.dibujarHojaCartel(m);
-    if (u === 'bolsa') return art.dibujarHojaBolsa({ ...m, ...textosDeBolsa(atrae) });
+    if (u === 'bolsa') return art.dibujarHojaBolsa({ ...m, url: conOrigen(urlEstable, 'bolsa'), ...textosDeBolsa(atrae) });
     return art.dibujarCodigo(m);
   }, [accent, atrae, direccion, hasLogo, restaurantId, restaurantName, urlEstable]);
 
@@ -242,7 +254,12 @@ export default function QRDisplay({ restaurantName, restaurantId, accent, hasLog
   }
 
   const listo = !!previa && !armando && !bajando;
-  const textoCompartir = uso === 'estado' ? acompana : `${frase.texto}: ${atrae.enlace}`;
+  const textoCompartir = uso === 'estado' ? acompana : `${frase.texto}: ${conOrigen(atrae.enlace, 'estado')}`;
+  // La prueba de que funcionó, al pie de cada pestaña; en cero no se dice.
+  const cifras = trajo
+    .filter((t) => ORIGENES_DE[seccion].includes(t.origen))
+    .map((t) => ({ origen: t.origen, texto: fraseDeOrigen(t.origen, t.pedidos, diasTrajo) }))
+    .filter((t): t is { origen: Origen; texto: string } => !!t.texto);
 
   return (
     <div className={s.qr} data-seccion={seccion}>
@@ -409,6 +426,13 @@ export default function QRDisplay({ restaurantName, restaurantId, accent, hasLog
           </div>
         </>
       )}
+
+      {cifras.map((c) => (
+        <p key={c.origen} className={s.trajo}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6" /></svg>
+          {c.texto}
+        </p>
+      ))}
     </div>
   );
 }

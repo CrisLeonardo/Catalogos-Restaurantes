@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  conOrigen,
   enFrase,
+  esOrigen,
+  fraseDeOrigen,
+  ORIGENES,
   mensajeWhatsApp,
   otraPieza,
   partir,
@@ -119,7 +123,7 @@ describe('textos para copiar', () => {
     expect(mensajeWhatsApp(BASE)).toContain('con 100 puntos te llevas horchata gratis');
     expect(mensajeWhatsApp(BASE)).toContain('te regalamos 50 puntos');
     expect(mensajeWhatsApp(SIN_LEALTAD)).not.toContain('puntos');
-    expect(mensajeWhatsApp({ ...SIN_LEALTAD, enLinea: false })).toBe('¡Hola! Aquí está nuestra carta con fotos y precios: https://rincon502.distleogin.com');
+    expect(mensajeWhatsApp({ ...SIN_LEALTAD, enLinea: false })).toBe('¡Hola! Aquí está nuestra carta con fotos y precios: https://rincon502.distleogin.com?o=mensaje');
   });
 
   it('el mensaje no lleva firma de Leogin', () => {
@@ -127,8 +131,8 @@ describe('textos para copiar', () => {
     expect(mensajeWhatsApp(BASE)).not.toContain('hecho con');
   });
 
-  it('cada texto lleva el enlace', () => {
-    for (const id of piezasValidas(BASE)) expect(textoParaAcompanar(id, BASE)).toContain(BASE.enlace);
+  it('cada texto lleva el enlace con su origen', () => {
+    for (const id of piezasValidas(BASE)) expect(textoParaAcompanar(id, BASE)).toContain(`${BASE.enlace}?o=estado`);
   });
 
   it('las marcas con mayúsculas se respetan dentro de la frase', () => {
@@ -185,7 +189,7 @@ describe('el pie del recibo', () => {
   it('venta del personal sin cuenta: lo que habría ganado pidiendo en línea, con QR', () => {
     const p = pieDeRecibo(PIE);
     expect(p.titulo).toEqual(['Pidiendo en línea, esta compra', 'te habría dado 13 puntos']);
-    expect(p.qr).toBe('https://rincon502.distleogin.com');
+    expect(p.qr).toBe('https://rincon502.distleogin.com?o=ticket');
     expect(p.detalle).toEqual(['rincon502.distleogin.com', 'Con 100 puntos: horchata gratis']);
   });
 
@@ -232,5 +236,23 @@ describe('el pie del recibo', () => {
     expect(pieReciboEncendido(null)).toBe(true);
     expect(pieReciboEncendido({ loyalty: { enabled: true } })).toBe(true);
     expect(pieReciboEncendido({ loyalty: { enabled: true, pieRecibo: false } })).toBe(false);
+  });
+});
+
+describe('el origen del pedido', () => {
+  it('añade ?o= o &o= sin tocar lo demás', () => {
+    expect(conOrigen('https://x.distleogin.com', 'estado')).toBe('https://x.distleogin.com?o=estado');
+    expect(conOrigen('https://x.distleogin.com/m/x?mesa=3', 'bolsa')).toBe('https://x.distleogin.com/m/x?mesa=3&o=bolsa');
+    expect(conOrigen('https://x.distleogin.com#carta', 'ticket')).toBe('https://x.distleogin.com?o=ticket#carta');
+  });
+  it('solo acepta las cuatro piezas', () => {
+    for (const o of ORIGENES) expect(esOrigen(o)).toBe(true);
+    expect(esOrigen('inventado')).toBe(false);
+    expect(esOrigen(undefined)).toBe(false);
+  });
+  it('la cifra se dice solo cuando hay algo que contar', () => {
+    expect(fraseDeOrigen('mensaje', 12, 30)).toBe('12 pedidos llegaron por tu mensaje en los últimos 30 días');
+    expect(fraseDeOrigen('estado', 1, 30)).toBe('1 pedido llegó por tus estados y publicaciones en los últimos 30 días');
+    expect(fraseDeOrigen('bolsa', 0, 30)).toBeNull();
   });
 });

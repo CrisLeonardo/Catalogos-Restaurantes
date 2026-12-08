@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { setScannedTable, isStandaloneLaunch } from '@/lib/table-session';
 import { capturarPasePrueba, leerPasePrueba } from '@/lib/pedido-prueba-cliente';
+import { capturarOrigen } from '@/lib/origen-cliente';
 import { mesaExiste } from '@/lib/mesa-valida';
 import { CartProvider } from '@/lib/cart-context';
 import { ThemeProvider } from '@/lib/theme/context';
@@ -96,6 +97,7 @@ export default function MenuShell({ config, content, categories, products, resta
   const [enPrueba, setEnPrueba] = useState(false);
   useEffect(() => {
     capturarPasePrueba(restaurantId);
+    capturarOrigen(restaurantId);
     setEnPrueba(!!leerPasePrueba(restaurantId));
   }, [restaurantId]);
   /* Una pausa con hora de fin termina sola: la carta se recarga a esa hora
