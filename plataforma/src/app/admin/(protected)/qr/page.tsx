@@ -3,7 +3,7 @@ import { getAdminContext } from '@/lib/db/admin';
 import { getRestaurantBySlug } from '@/lib/db/restaurants';
 import { stableMenuSlugUrl, subdomainUrl } from '@/lib/tenant';
 import { direccionLegible, frasesDelCartel, pidenEnLinea } from '@/lib/qr-material';
-import { getLoyaltySettings, getPublicRewards, leerAjustesExtraLealtad, loyaltyActive } from '@/lib/db/loyalty';
+import { getLoyaltySettings, leerAjustesExtraLealtad, loyaltyActive, premioMasFacil } from '@/lib/db/loyalty';
 import { getMasPedidosSemanaCached } from '@/lib/db/menu';
 import { createServiceClient } from '@/lib/supabase/service';
 import { formatPriceCarta } from '@/lib/theme/resolve';
@@ -86,20 +86,17 @@ export default async function QRPage() {
 async function leerLealtad(restaurantId: string, config: ThemeConfig): Promise<LealtadAtrae | null> {
   try {
     if (!(await loyaltyActive(restaurantId))) return null;
-    const [ajustes, premios, extra] = await Promise.all([
+    const [ajustes, premio, extra] = await Promise.all([
       getLoyaltySettings(restaurantId),
-      getPublicRewards(restaurantId),
+      premioMasFacil(restaurantId),
       leerAjustesExtraLealtad(restaurantId),
     ]);
-    const premio = ajustes.rewards_enabled === false
-      ? undefined
-      : premios.find((p) => p.points_cost > 0 && (p.stock === null || p.stock > 0));
     const monto = Number(ajustes.earn_amount) || 10;
     return {
       puntosPorMonto: Number(ajustes.earn_rate) || 0,
       monto,
       montoTexto: formatPriceCarta(monto, config),
-      premio: premio ? { titulo: premio.title, puntos: premio.points_cost } : null,
+      premio,
       bienvenida: Math.max(0, Math.floor(Number(ajustes.signup_bonus) || 0)),
       primerDoble: extra.primerPedidoDoble,
     };

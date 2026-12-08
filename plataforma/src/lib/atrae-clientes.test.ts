@@ -3,6 +3,9 @@ import {
   enFrase,
   mensajeWhatsApp,
   otraPieza,
+  partir,
+  pieDeRecibo,
+  pieReciboEncendido,
   piezaDelDia,
   piezasValidas,
   premioGratis,
@@ -165,5 +168,69 @@ describe('la tarjetita de la bolsa', () => {
     const t = textosDeBolsa({ ...BASE, enLinea: false });
     expect(t.titulo).toBe('Nuestra carta, siempre a mano');
     expect(`${t.titulo} ${t.cuerpo}`).not.toMatch(/pide|punto/i);
+  });
+});
+
+describe('el pie del recibo', () => {
+  const PIE = {
+    puntos: 13,
+    cuenta: null,
+    delPersonal: true,
+    premio: { titulo: 'Horchata', puntos: 100 },
+    enlace: 'https://rincon502.distleogin.com',
+    direccion: 'rincon502.distleogin.com',
+  };
+  const todo = (p: ReturnType<typeof pieDeRecibo>) => [...p.titulo, ...p.detalle].join(' ');
+
+  it('venta del personal sin cuenta: lo que habría ganado pidiendo en línea, con QR', () => {
+    const p = pieDeRecibo(PIE);
+    expect(p.titulo).toEqual(['Pidiendo en línea, esta compra', 'te habría dado 13 puntos']);
+    expect(p.qr).toBe('https://rincon502.distleogin.com');
+    expect(p.detalle).toEqual(['rincon502.distleogin.com', 'Con 100 puntos: horchata gratis']);
+  });
+
+  it('pedido en línea sin cuenta: no dice «pidiendo en línea», pide entrar con Google', () => {
+    const p = pieDeRecibo({ ...PIE, delPersonal: false });
+    expect(todo(p)).toMatch(/^Con tu cuenta de Google, este pedido te habría dado 13 puntos/);
+  });
+
+  it('sin cifra (sin conexión o compra chica) queda la invitación sola', () => {
+    expect(pieDeRecibo({ ...PIE, puntos: null }).titulo).toEqual(['Pide en línea y junta puntos']);
+    expect(pieDeRecibo({ ...PIE, puntos: 0 }).titulo).toEqual(['Pide en línea y junta puntos']);
+  });
+
+  it('cliente con cuenta: suma, lleva y cuánto le falta, sin QR', () => {
+    const p = pieDeRecibo({ ...PIE, cuenta: { saldo: 81, yaSumado: false } });
+    expect(p.titulo).toEqual(['Sumas 13 puntos · llevas 94']);
+    expect(p.detalle[0]).toBe('Te faltan 6 para tu horchata');
+    expect(p.qr).toBeNull();
+  });
+
+  it('si los puntos ya se acreditaron no los cuenta dos veces', () => {
+    const p = pieDeRecibo({ ...PIE, cuenta: { saldo: 94, yaSumado: true } });
+    expect(p.titulo).toEqual(['Sumas 13 puntos · llevas 94']);
+  });
+
+  it('cuando le alcanza, se lo dice', () => {
+    const p = pieDeRecibo({ ...PIE, cuenta: { saldo: 95, yaSumado: false } });
+    expect(p.detalle[0]).toBe('Ya te alcanza para tu horchata');
+  });
+
+  it('ningún renglón pasa de 32 columnas, ni con un premio de nombre largo', () => {
+    const largo = { ...PIE, premio: { titulo: 'Combo familiar de pepián con tortillas y refresco', puntos: 1250 } };
+    for (const d of [largo, { ...largo, delPersonal: false }, { ...largo, cuenta: { saldo: 3, yaSumado: false } }]) {
+      const p = pieDeRecibo(d);
+      for (const l of [...p.titulo, ...p.detalle]) expect(l.length).toBeLessThanOrEqual(32);
+    }
+  });
+
+  it('partir no corta palabras', () => {
+    expect(partir('uno dos tres', 7)).toEqual(['uno dos', 'tres']);
+  });
+
+  it('el interruptor llega encendido y solo lo apaga un «false» explícito', () => {
+    expect(pieReciboEncendido(null)).toBe(true);
+    expect(pieReciboEncendido({ loyalty: { enabled: true } })).toBe(true);
+    expect(pieReciboEncendido({ loyalty: { enabled: true, pieRecibo: false } })).toBe(false);
   });
 });

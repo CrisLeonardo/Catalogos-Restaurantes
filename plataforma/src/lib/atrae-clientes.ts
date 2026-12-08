@@ -248,6 +248,91 @@ export function textosDeBolsa(d: DatosAtrae): TextosBolsa {
   return { titulo: 'Nuestra carta, siempre a mano', cuerpo: 'Escanea y mira las fotos y los precios.' };
 }
 
+/* ── Pie del recibo de caja (fase 3) ─────────────────────────────── */
+
+/** Columnas del pie: caben en una impresora de 58 mm (32) sin partirse feo. */
+export const COLUMNAS_PIE = 32;
+
+/** Parte un texto en renglones de `cols` como máximo, sin cortar palabras. */
+export function partir(texto: string, cols = COLUMNAS_PIE): string[] {
+  const out: string[] = [];
+  let actual = '';
+  for (const p of texto.split(/\s+/).filter(Boolean)) {
+    const prueba = actual ? `${actual} ${p}` : p;
+    if (prueba.length <= cols || !actual) actual = prueba;
+    else { out.push(actual); actual = p; }
+  }
+  if (actual) out.push(actual);
+  return out;
+}
+
+export interface DatosPieRecibo {
+  /** Puntos que da este pedido con la regla real; null si no se pudieron leer. */
+  puntos: number | null;
+  /** El cliente del pedido tiene cuenta de Google enlazada (suma puntos). */
+  cuenta: { saldo: number; yaSumado: boolean } | null;
+  /** Lo tomó el personal (mesero, mostrador, teléfono); si no, lo pidió el cliente desde la carta. */
+  delPersonal: boolean;
+  premio: { titulo: string; puntos: number };
+  /** Lo que codifica el QR y lo que se lee. */
+  enlace: string;
+  direccion: string;
+}
+
+export interface PieRecibo {
+  /** Renglones en negrita, arriba. */
+  titulo: string[];
+  /** El QR (solo en la invitación: quien ya tiene cuenta ya sabe dónde pedir). */
+  qr: string | null;
+  /** Renglones de abajo: la dirección y el premio. */
+  detalle: string[];
+}
+
+/**
+ * El pie del recibo según quién compró (plan Atrae clientes §4.4):
+ *   · cliente con cuenta → cuánto suma, cuánto lleva y cuánto le falta;
+ *   · venta del personal sin cuenta → lo que habría ganado pidiendo en línea;
+ *   · pedido en línea sin cuenta → lo que habría ganado entrando con Google.
+ * Sin cifra (puntos desconocidos o cero) queda la invitación sola. Quien
+ * llama decide si hay pie: Lealtad encendida, pedidos en línea, un premio
+ * y el interruptor de Impresión.
+ */
+export function pieDeRecibo(d: DatosPieRecibo): PieRecibo {
+  const p = d.puntos !== null && d.puntos > 0 ? d.puntos : null;
+  const premio = enFrase(d.premio.titulo.trim());
+  const meta = `Con ${puntosTexto(d.premio.puntos)}: ${enFrase(premioGratis(d.premio.titulo))}`;
+
+  if (d.cuenta) {
+    const lleva = d.cuenta.saldo + (p && !d.cuenta.yaSumado ? p : 0);
+    const falta = d.premio.puntos - lleva;
+    return {
+      titulo: partir(p ? `Sumas ${puntosTexto(p)} · llevas ${lleva}` : `Llevas ${puntosTexto(lleva)}`),
+      qr: null,
+      detalle: [
+        ...partir(falta > 0 ? `Te faltan ${falta} para tu ${premio}` : `Ya te alcanza para tu ${premio}`),
+        ...partir(d.direccion),
+      ],
+    };
+  }
+
+  const titulo = !p
+    ? 'Pide en línea y junta puntos'
+    : d.delPersonal
+      ? `Pidiendo en línea, esta compra te habría dado ${puntosTexto(p)}`
+      : `Con tu cuenta de Google, este pedido te habría dado ${puntosTexto(p)}`;
+  return { titulo: partir(titulo), qr: d.enlace, detalle: [...partir(d.direccion), ...partir(meta)] };
+}
+
+/**
+ * ¿Sale el pie en el recibo? Encendido salvo que el dueño lo apague en
+ * Impresión (`module_settings.loyalty.pieRecibo = false`): así no hace
+ * falta migración y lo nuevo llega encendido a quien ya tiene Lealtad.
+ */
+export function pieReciboEncendido(moduleSettings: unknown): boolean {
+  const lealtad = (moduleSettings as { loyalty?: { pieRecibo?: unknown } } | null)?.loyalty;
+  return lealtad?.pieRecibo !== false;
+}
+
 /** Puntos que da un platillo: los suyos o la regla general (misma regla que `puntosDelPedido`). */
 export function puntosDelPlatillo(precio: number, propios: number | null | undefined, puntosPorMonto: number, monto: number): number {
   if (propios !== null && propios !== undefined) return Math.max(0, Math.floor(Number(propios)));

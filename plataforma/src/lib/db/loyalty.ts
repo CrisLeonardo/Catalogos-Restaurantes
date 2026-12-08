@@ -218,6 +218,19 @@ export async function getPublicRewards(restaurantId: string): Promise<PublicRewa
     .filter((r) => r.stock === null || r.stock > 0);
 }
 
+/**
+ * El premio más fácil de alcanzar (el de menos puntos, activo y con
+ * existencias), o null si no hay ninguno o el catálogo está apagado. Es lo
+ * que prometen Atrae clientes y el pie del recibo: sin premio, prometer
+ * puntos sería una promesa vacía.
+ */
+export async function premioMasFacil(restaurantId: string): Promise<{ titulo: string; puntos: number } | null> {
+  const [ajustes, premios] = await Promise.all([getLoyaltySettings(restaurantId), getPublicRewards(restaurantId)]);
+  if (ajustes.rewards_enabled === false) return null;
+  const p = premios.find((r) => r.points_cost > 0 && (r.stock === null || r.stock > 0));
+  return p ? { titulo: p.title, puntos: p.points_cost } : null;
+}
+
 /** Etiqueta de caché de lo que el MENÚ muestra de la lealtad (ajustes y
     catálogo de canje). Se expira con updateTag() en las acciones que los
     editan (actions/loyalty.ts). */

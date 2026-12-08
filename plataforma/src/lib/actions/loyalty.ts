@@ -490,3 +490,22 @@ export async function awardLoyaltyForOrder(restaurantId: string, orderId: string
     /* best-effort: la lealtad no debe romper el flujo de pedidos */
   }
 }
+
+/**
+ * Enciende o apaga el pie de Atrae clientes en el recibo de caja (plan
+ * 2026-12-07, fase 3). Se guarda en `module_settings.loyalty.pieRecibo`,
+ * junto al on/off de Lealtad, sin tocar lo demás: no necesita migración.
+ */
+export async function setPieRecibo(restaurantId: string, encendido: boolean): Promise<LoyaltyActionResult> {
+  const auth = await authorizeModuleAction(restaurantId, 'loyalty');
+  if ('error' in auth) return auth;
+  const db = createServiceClient();
+  const { data: rest, error: errLeer } = await db.from('restaurants').select('module_settings').eq('id', restaurantId).single();
+  if (errLeer || !rest) return { error: 'No se pudo guardar. Revisa la conexión e inténtalo de nuevo.' };
+  const actual = (rest.module_settings ?? {}) as Record<string, Record<string, unknown> | undefined>;
+  const siguiente = { ...actual, loyalty: { ...(actual.loyalty ?? {}), pieRecibo: encendido } };
+  const { error } = await db.from('restaurants').update({ module_settings: siguiente }).eq('id', restaurantId);
+  if (error) return { error: 'No se pudo guardar. Revisa la conexión e inténtalo de nuevo.' };
+  revalidatePath('/admin/mi-pc');
+  return { ok: true };
+}

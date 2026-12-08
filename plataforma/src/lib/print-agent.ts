@@ -16,6 +16,7 @@ import { resolveTheme, type ThemeRow } from '@/lib/theme/resolve';
 import type { OrderWithItems } from '@/lib/db/orders';
 import { getPrintStations, getStationMap, type PrintStation } from '@/lib/db/print-stations';
 import { repartirPorEstacion, etiquetaDeParte, estacionesConPapel } from '@/lib/print-routing';
+import { leerPieDeRecibo } from '@/lib/db/pie-recibo';
 
 export type PrintJobRole = 'kitchen' | 'receipt';
 
@@ -457,6 +458,9 @@ export async function enqueueReceiptForOrder(
       pagosMesa.set(method, (pagosMesa.get(method) ?? 0) + Math.round(Number(amount) * 100));
     }
   }
+  // Pie de Atrae clientes: lo que habría ganado pidiendo en línea, o cuánto
+  // suma si ya tiene cuenta. Si no aplica o falla, el recibo sale igual.
+  const pie = await leerPieDeRecibo(restaurantId, order, cfg.orderTypes ?? []);
   const bytes = buildReceiptEscPos(
     order,
     currency,
@@ -464,6 +468,7 @@ export async function enqueueReceiptForOrder(
     { ...format, locale: cfg.locale || format.locale },
     fel,
     Array.from(pagosMesa, ([method, centavos]) => ({ method, amount: centavos / 100 })),
+    pie,
   );
   const res = await enqueuePrintJob({
     restaurantId,
