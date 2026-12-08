@@ -13,7 +13,7 @@
      · conOrigen .......... el enlace con la pieza que lo trajo (fase 4).
    El dibujo está en `lib/documents/estado-art.ts` y, el de la
    tarjetita, en `lib/documents/qr-art.ts`.
-   Plan: docs/planes/PLAN_ATRAE_CLIENTES_2026-12-07.md
+   Plan: docs/archivo/planes-cerrados/PLAN_ATRAE_CLIENTES_2026-12-07.md
    ============================================================ */
 
 export type IdPieza = 'premio' | 'platillo' | 'bienvenida' | 'sin-llamar';

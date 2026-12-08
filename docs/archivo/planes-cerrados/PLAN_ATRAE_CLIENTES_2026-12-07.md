@@ -1,7 +1,7 @@
 # Plan · Atrae clientes: que el comensal pida por Leogin
 
-**Fecha:** 2026-12-07 · **Estado:** maqueta aprobada por el dueño (2026-12-07). **Fase 1 hecha** en `feat/atrae-clientes-fase-1` , **fase 2** en `feat/atrae-clientes-fase-2` y **fase 3** en `feat/atrae-clientes-fase-3` , **fase 4** en `feat/atrae-clientes-fase-4` y **fase 5** en `feat/atrae-clientes-fase-5`: **las cinco fases hechas**, sin fusionar
-**Maqueta:** [`docs/diseno/MAQUETA_ATRAE_CLIENTES_2026-12-07.html`](../diseno/MAQUETA_ATRAE_CLIENTES_2026-12-07.html)
+**Fecha:** 2026-12-07 · **Estado:** ✅ **CERRADO** (2026-12-07). Maqueta aprobada por el dueño; las cinco fases fusionadas en `main` con los PR #243, #245, #246, #248, #249 y #250 (cierre en el PR #250). La migración 215 va en producción antes del código. Lo que falta probar en aparatos reales pasó a [`CHECKLIST_CORRECCIONES.md`](../../registros/CHECKLIST_CORRECCIONES.md).
+**Maqueta:** [`docs/diseno/MAQUETA_ATRAE_CLIENTES_2026-12-07.html`](../../diseno/MAQUETA_ATRAE_CLIENTES_2026-12-07.html)
 
 ## 1 · El problema
 
@@ -74,7 +74,7 @@ La maqueta trae también una guía de dos pasos para guardarlo como respuesta r�
 
 Al pie del comprobante, y solo si Lealtad está encendida *(idea rescatada, mejora la nuestra)*:
 
-- **Venta sin cliente con puntos** (mostrador, teléfono): «Pidiendo en línea, esta compra te habría dado 24 puntos» + mini-QR + la dirección. Usa la aversión a la pérdida de la [estrategia de atracción](../negocio/ESTRATEGIA_ATRACCION_2026-10-25.md) sin que el cajero tenga que explicar nada.
+- **Venta sin cliente con puntos** (mostrador, teléfono): «Pidiendo en línea, esta compra te habría dado 24 puntos» + mini-QR + la dirección. Usa la aversión a la pérdida de la [estrategia de atracción](../../negocio/ESTRATEGIA_ATRACCION_2026-10-25.md) sin que el cajero tenga que explicar nada.
 - **Cliente con puntos**: «Sumaste 24 puntos · llevas 94. Te faltan 6 para tu horchata».
 
 Los puntos se calculan con la regla real (`earn_rate` por cada `earn_amount`). La impresora ya imprime QR nativo (`GS ( k`, `lib/escpos.ts`). Sin conexión, el hub no conoce los puntos: el pie se queda en la invitación sin cifra.
