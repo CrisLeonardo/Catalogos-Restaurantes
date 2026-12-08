@@ -380,4 +380,5 @@ export async function cargarFoto(src: string | null): Promise<HTMLImageElement |
 }
 
 /** Familia de letra para otras piezas (la tarjeta y el cartel firman con la misma). */
-export { familia as familiaDeLetra };
+// La tarjetita de la bolsa (qr-art) escribe con las mismas reglas.
+export { familia as familiaDeLetra, bloque, pintar, legible };

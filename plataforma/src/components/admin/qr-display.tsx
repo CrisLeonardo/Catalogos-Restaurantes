@@ -7,7 +7,8 @@
      · Redes ..... la pieza del día para el estado de WhatsApp (9:16) o la
                    publicación 4:5 con el QR. En el teléfono, «Otra idea»
                    rota; en la PC se eligen de una lista.
-     · Imprimir .. el cartel de dos por hoja o el código solo.
+     · Imprimir .. el cartel de dos por hoja, las tarjetitas para la bolsa
+                   (ocho por hoja) o el código solo.
      · Mensaje ... la respuesta rápida para «¿me manda el menú?».
    La vista previa es el archivo: el mismo canvas que se descarga o se
    comparte. Lo impreso apunta a la dirección estable `/m/<slug>`.
@@ -27,6 +28,7 @@ import {
   piezaDelDia,
   piezasValidas,
   textoParaAcompanar,
+  textosDeBolsa,
   textosDePieza,
   type DatosAtrae,
   type IdPieza,
@@ -62,6 +64,7 @@ const ALT: Record<Uso, string> = {
   estado: 'Vista previa de la imagen para tu estado',
   publicacion: 'Vista previa de la publicación con tu código QR',
   cartel: 'Vista previa de la hoja con dos carteles',
+  bolsa: 'Vista previa de la hoja con ocho tarjetitas para la bolsa',
   codigo: 'Vista previa del código QR',
 };
 
@@ -78,7 +81,7 @@ export default function QRDisplay({ restaurantName, restaurantId, accent, hasLog
 
   const [seccion, setSeccion] = useState<Seccion>('redes');
   const [formato, setFormato] = useState<'estado' | 'publicacion'>('estado');
-  const [impreso, setImpreso] = useState<'cartel' | 'codigo'>('cartel');
+  const [impreso, setImpreso] = useState<'cartel' | 'bolsa' | 'codigo'>('cartel');
   // La pieza del día depende de la fecha del aparato: se elige ya en el
   // navegador para no chocar con la hora del servidor.
   const [pieza, setPieza] = useState<IdPieza | null>(null);
@@ -137,6 +140,7 @@ export default function QRDisplay({ restaurantName, restaurantId, accent, hasLog
     const m = { url: urlEstable, direccion, restaurantName, accent, frase: texto, logo: await logo.current };
     if (u === 'publicacion') return art.dibujarTarjeta(m);
     if (u === 'cartel') return art.dibujarHojaCartel(m);
+    if (u === 'bolsa') return art.dibujarHojaBolsa({ ...m, ...textosDeBolsa(atrae) });
     return art.dibujarCodigo(m);
   }, [accent, atrae, direccion, hasLogo, restaurantId, restaurantName, urlEstable]);
 
@@ -175,6 +179,7 @@ export default function QRDisplay({ restaurantName, restaurantId, accent, hasLog
     if (u === 'estado') return `estado-${pieza ?? 'pieza'}-${base}.png`;
     if (u === 'publicacion') return `publicacion-${base}.png`;
     if (u === 'cartel') return `cartel-qr-${base}.pdf`;
+    if (u === 'bolsa') return `tarjetitas-bolsa-${base}.pdf`;
     return `qr-${base}.png`;
   }
 
@@ -192,13 +197,13 @@ export default function QRDisplay({ restaurantName, restaurantId, accent, hasLog
     const nombre = nombreDelArchivo(uso);
     try {
       const art = await import('@/lib/documents/qr-art');
-      if (uso === 'cartel') await art.descargarHojaPdf(canvas, nombre);
+      if (uso === 'cartel' || uso === 'bolsa') await art.descargarHojaPdf(canvas, nombre);
       else await art.descargarPng(canvas, nombre);
       toast.add({ title: 'Archivo listo', description: nombre, type: 'success' });
       recordarDescarga();
     } catch {
-      setError(uso === 'cartel'
-        ? 'No se pudo armar el cartel. Revisa tu conexión y vuelve a intentarlo.'
+      setError(uso === 'cartel' || uso === 'bolsa'
+        ? `No se pudo armar ${uso === 'cartel' ? 'el cartel' : 'la hoja de tarjetitas'}. Revisa tu conexión y vuelve a intentarlo.`
         : 'No se pudo guardar la imagen. Vuelve a intentarlo.');
     } finally {
       setBajando(false);
@@ -347,6 +352,10 @@ export default function QRDisplay({ restaurantName, restaurantId, accent, hasLog
               <span><b>Cartel para mesa y mostrador</b><small>2 por hoja carta</small></span>
             </label>
             <label>
+              <input type="radio" name="impreso" value="bolsa" checked={impreso === 'bolsa'} onChange={() => setImpreso('bolsa')} />
+              <span><b>Tarjetitas para la bolsa</b><small>8 por hoja · para pedidos por teléfono o por app</small></span>
+            </label>
+            <label>
               <input type="radio" name="impreso" value="codigo" checked={impreso === 'codigo'} onChange={() => setImpreso('codigo')} />
               <span><b>Solo el código</b><small>Para tu imprenta o un diseño propio</small></span>
             </label>
@@ -364,13 +373,15 @@ export default function QRDisplay({ restaurantName, restaurantId, accent, hasLog
           <p className={s.ayuda}>
             {impreso === 'cartel'
               ? <>Hoja carta · 2 carteles de 10.5 × 14.8 cm para recortar. Imprime en <b>«Tamaño real»</b> o al 100 %, no en «Ajustar a la página»: así el código mide 7 cm y se lee hasta a 70 cm.</>
+              : impreso === 'bolsa'
+              ? <>Hoja carta · 8 tarjetitas de 9.5 × 6 cm. Engrapa una a cada pedido que no entró por tu carta: la próxima vez piden directo. Imprime en <b>«Tamaño real»</b> o al 100 %. Algunas apps de reparto no permiten meter publicidad propia en sus pedidos: revisa tu contrato.</>
               : `Imagen de 1200 × 1200 px${hasLogo ? ' con tu logo' : ''}, igual que aquí. Deja un margen blanco alrededor.`}
           </p>
 
           {error && <p className={s.aviso} data-tono="error" role="alert">{error}</p>}
 
           <Button type="button" size="touch" className="w-full" disabled={!listo} onClick={descargar}>
-            {bajando ? 'Preparando el archivo…' : impreso === 'cartel' ? 'Descargar el cartel (PDF)' : 'Descargar el código'}
+            {bajando ? 'Preparando el archivo…' : impreso === 'cartel' ? 'Descargar el cartel (PDF)' : impreso === 'bolsa' ? 'Descargar las tarjetitas (PDF)' : 'Descargar el código'}
           </Button>
 
           {conQrPorMesa && (

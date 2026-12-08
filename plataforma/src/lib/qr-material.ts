@@ -6,14 +6,15 @@
                           el restaurante tiene encendido (con premios, la
                           de puntos va primero).
      · esDireccionDePrueba  el QR apunta a una computadora (local).
-     · CARTEL ........... medidas de la hoja carta con dos carteles.
+     · CARTEL ........... medidas de la hoja carta con dos carteles;
+     · BOLSA ............ medidas de la hoja con ocho tarjetitas.
    El dibujo está en `lib/documents/qr-art.ts`.
    ============================================================ */
 
 /** Las tres pestañas de Atrae clientes (plan 2026-12-07, D4). */
 export type Seccion = 'redes' | 'imprimir' | 'mensaje';
-/** Lo que se dibuja: el estado 9:16, la publicación 4:5, el cartel o el código solo. */
-export type Uso = 'estado' | 'publicacion' | 'cartel' | 'codigo';
+/** Lo que se dibuja: el estado 9:16, la publicación 4:5, el cartel, las tarjetitas de la bolsa o el código solo. */
+export type Uso = 'estado' | 'publicacion' | 'cartel' | 'bolsa' | 'codigo';
 export type IdFrase = 'puntos' | 'carta-y-pide' | 'carta' | 'para-llevar';
 
 export interface Frase { id: IdFrase; texto: string }
@@ -81,6 +82,19 @@ export const CARTEL = {
   codigoMm: 70,
   lecturaCm: 70,
   ppp: 200,
+} as const;
+
+/**
+ * Hoja carta con ocho tarjetitas de 95 × 60 mm (2 × 4) para engrapar a la
+ * bolsa de los pedidos que no entraron por la carta. El código mide 30 mm:
+ * se lee a unos 30 cm, la distancia de quien tiene la bolsa en la mano.
+ */
+export const BOLSA = {
+  tarjetaMm: { w: 95, h: 60 },
+  columnas: 2,
+  filas: 4,
+  codigoMm: 30,
+  lecturaCm: 30,
 } as const;
 
 export const mmAPx = (mm: number, ppp: number = CARTEL.ppp) => Math.round((mm / 25.4) * ppp);

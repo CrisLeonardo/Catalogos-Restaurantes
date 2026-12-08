@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CARTEL, direccionLegible, esDireccionDePrueba, frasesDelCartel, fraseValida, mmAPx, nombreDeArchivo } from './qr-material';
+import { BOLSA, CARTEL, direccionLegible, esDireccionDePrueba, frasesDelCartel, fraseValida, mmAPx, nombreDeArchivo } from './qr-material';
 
 describe('frases del cartel (R33.5)', () => {
   it('sin pedidos en línea solo invita a ver la carta', () => {
@@ -40,6 +40,18 @@ describe('destino y medidas', () => {
     expect(CARTEL.cartelMm.w * 2).toBeLessThan(CARTEL.hojaMm.w);
     expect(CARTEL.cartelMm.h).toBeLessThan(CARTEL.hojaMm.h);
     expect(mmAPx(25.4)).toBe(200);
+  });
+
+  it('ocho tarjetitas caben en la hoja carta con margen para imprimir y su leyenda', () => {
+    const { tarjetaMm: t, columnas, filas } = BOLSA;
+    expect(columnas * filas).toBe(8);
+    expect(CARTEL.hojaMm.w - t.w * columnas).toBeGreaterThanOrEqual(20);
+    expect(CARTEL.hojaMm.h - t.h * filas).toBeGreaterThanOrEqual(30);
+  });
+
+  it('el código de la tarjetita se lee a 30 cm (regla de 10 a 1) y cabe con su texto', () => {
+    expect(BOLSA.codigoMm * 10).toBeGreaterThanOrEqual(BOLSA.lecturaCm * 10);
+    expect(BOLSA.tarjetaMm.w - BOLSA.codigoMm).toBeGreaterThanOrEqual(60);
   });
 
   it('el nombre del archivo va sin acentos', () => {

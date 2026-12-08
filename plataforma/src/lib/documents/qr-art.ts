@@ -5,6 +5,7 @@
    · `qrPng` .............. el QR como PNG (lo usan también los QR de mesa);
    · `dibujarTarjeta` ..... tarjeta 1080×1350 para redes;
    · `dibujarHojaCartel` .. hoja carta con dos carteles de 105×148 mm;
+   · `dibujarHojaBolsa` ... hoja carta con ocho tarjetitas para la bolsa;
    · `dibujarCodigo` ...... el código solo, 1200 px, con el logo.
    Ficha 2.10: cada uno devuelve el canvas. La pantalla enseña ESE canvas
    y la descarga lo guarda tal cual (el PDF lleva la misma imagen), así
@@ -15,13 +16,15 @@
    aguanta ~30 % tapado) y el logo ocupa menos del 6 % del área.
    El fondo es claro y el acento del restaurante solo un detalle: la
    decisión de poner blanco sobre el acento sigue pendiente (D-4).
-   La tarjeta y el cartel firman «hecho con leogin» abajo, pequeño (plan
-   Atrae clientes, D2); el código solo no, porque va a la imprenta.
+   La tarjeta, el cartel y las tarjetitas firman «hecho con leogin» abajo,
+   pequeño (plan Atrae clientes, D2); el código solo no, porque va a la
+   imprenta.
    ============================================================ */
 
 import { createDoc } from '@/lib/documents/pdf';
-import { CARTEL, mmAPx } from '@/lib/qr-material';
+import { BOLSA, CARTEL, mmAPx } from '@/lib/qr-material';
 import { dibujarHecho } from '@/lib/documents/marca-art';
+import { bloque, familiaDeLetra, legible, pintar } from '@/lib/documents/estado-art';
 
 type Ecc = 'M' | 'H';
 
@@ -235,6 +238,73 @@ export async function dibujarHojaCartel(m: Material): Promise<HTMLCanvasElement>
   ctx.textAlign = 'center';
   ctx.font = `500 ${mmAPx(3.2)}px ${FUENTE}`;
   ctx.fillText('Corta por la línea punteada. Imprime en «Tamaño real» o al 100 %.', W / 2, y0 + ch + mmAPx(10));
+  return canvas;
+}
+
+export interface MaterialBolsa extends Omit<Material, 'frase'> {
+  titulo: string;
+  cuerpo: string;
+}
+
+/**
+ * Hoja carta con ocho tarjetitas de 95 × 60 mm (2 × 4) y sus líneas de
+ * corte: el texto a la izquierda y el código de 30 mm a la derecha.
+ * Los textos los decide `textosDeBolsa` (lib/atrae-clientes).
+ */
+export async function dibujarHojaBolsa(m: MaterialBolsa): Promise<HTMLCanvasElement> {
+  const W = mmAPx(CARTEL.hojaMm.w), H = mmAPx(CARTEL.hojaMm.h);
+  const [canvas, ctx] = lienzo(W, H);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, W, H);
+
+  const { columnas, filas } = BOLSA;
+  const tw = mmAPx(BOLSA.tarjetaMm.w), th = mmAPx(BOLSA.tarjetaMm.h);
+  const x0 = Math.round((W - tw * columnas) / 2), y0 = mmAPx(12);
+  const q = mmAPx(BOLSA.codigoMm);
+  const pad = mmAPx(6), hueco = mmAPx(5);
+  const ancho = tw - pad * 2 - q - hueco;
+  const [qr, fam] = await Promise.all([qrWithLogo(m.url, m.logo, q), familiaDeLetra()]);
+
+  // Las ocho dicen lo mismo: el texto se acomoda una vez.
+  const nombre = bloque(ctx, m.restaurantName, ancho, mmAPx(3.6), mmAPx(2.6), 1, 700, fam, 1.2);
+  const titulo = bloque(ctx, m.titulo, ancho, mmAPx(5.2), mmAPx(3.6), 3, 800, fam, 1.08);
+  const cuerpo = bloque(ctx, m.cuerpo, ancho, mmAPx(3.1), mmAPx(2.4), 3, 500, fam, 1.3);
+  const dir = bloque(ctx, m.direccion, ancho, mmAPx(2.8), mmAPx(1.8), 1, 600, fam, 1.2);
+  const g = mmAPx(2);
+  const alto = nombre.alto + g + titulo.alto + g * 1.2 + cuerpo.alto + g + dir.alto;
+  const firma = mmAPx(4);
+  const disponible = th - pad - firma - mmAPx(2);
+  const color = legible(m.accent, '#ffffff');
+
+  for (let f = 0; f < filas; f++) {
+    for (let c = 0; c < columnas; c++) {
+      const x = x0 + c * tw, y = y0 + f * th;
+      let yy = y + pad + Math.max(0, (disponible - pad - alto) / 2);
+      yy = pintar(ctx, nombre, x + pad, yy, color) + g;
+      yy = pintar(ctx, titulo, x + pad, yy, TINTA) + g * 1.2;
+      yy = pintar(ctx, cuerpo, x + pad, yy, GRIS) + g;
+      pintar(ctx, dir, x + pad, yy, TINTA);
+      ctx.drawImage(qr, x + tw - pad - q, y + (th - firma - q) / 2, q, q);
+      dibujarHecho(ctx, x + tw / 2, y + th - mmAPx(3.2), mmAPx(2), '#a1a1aa', fam);
+    }
+  }
+
+  // Líneas de corte: el contorno y la cuadrícula.
+  ctx.strokeStyle = '#a1a1aa';
+  ctx.lineWidth = 3;
+  ctx.setLineDash([14, 12]);
+  ctx.strokeRect(x0, y0, tw * columnas, th * filas);
+  ctx.beginPath();
+  for (let c = 1; c < columnas; c++) { ctx.moveTo(x0 + c * tw, y0); ctx.lineTo(x0 + c * tw, y0 + th * filas); }
+  for (let f = 1; f < filas; f++) { ctx.moveTo(x0, y0 + f * th); ctx.lineTo(x0 + tw * columnas, y0 + f * th); }
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.fillStyle = '#71717a';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  ctx.font = `500 ${mmAPx(3.2)}px ${FUENTE}`;
+  ctx.fillText('Corta por la línea punteada y engrapa una a cada bolsa. Imprime en «Tamaño real» o al 100 %.', W / 2, y0 + th * filas + mmAPx(10));
   return canvas;
 }
 

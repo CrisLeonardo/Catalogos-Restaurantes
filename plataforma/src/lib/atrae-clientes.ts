@@ -8,8 +8,10 @@
      · piezaDelDia ........ la que se sugiere hoy; «Otra idea» rota;
      · textosDePieza ...... lo que se escribe en la imagen;
      · textoParaAcompanar . el texto que se copia con la imagen;
-     · mensajeWhatsApp .... la respuesta a «¿me manda el menú?».
-   El dibujo está en `lib/documents/estado-art.ts`.
+     · mensajeWhatsApp .... la respuesta a «¿me manda el menú?»;
+     · textosDeBolsa ...... la tarjetita para la bolsa (fase 2).
+   El dibujo está en `lib/documents/estado-art.ts` y, el de la
+   tarjetita, en `lib/documents/qr-art.ts`.
    Plan: docs/planes/PLAN_ATRAE_CLIENTES_2026-12-07.md
    ============================================================ */
 
@@ -220,6 +222,30 @@ export function mensajeWhatsApp(d: DatosAtrae): string {
   }
   if (d.enLinea) return `${inicio}\n\nPuedes pedir desde ahí ${modosDeEntrega(d)}, sin esperar a que te contestemos.`;
   return inicio;
+}
+
+export interface TextosBolsa { titulo: string; cuerpo: string }
+
+/**
+ * La tarjetita que va en la bolsa de los pedidos que no entraron por la
+ * carta (teléfono, mostrador, una app con comisión). Aquí el QR sí sirve:
+ * está en papel. Sin pedidos en línea solo invita a ver la carta.
+ */
+export function textosDeBolsa(d: DatosAtrae): TextosBolsa {
+  if (hayPuntos(d)) {
+    const { premio } = d.lealtad;
+    return {
+      titulo: 'Tu próximo pedido, directo con nosotros',
+      cuerpo: `Sin llamar y ganas puntos: con ${puntosTexto(premio.puntos)}, ${enFrase(premioGratis(premio.titulo))}.`,
+    };
+  }
+  if (d.enLinea) {
+    return {
+      titulo: 'Tu próximo pedido, directo con nosotros',
+      cuerpo: `Sin llamar: pide ${modosDeEntrega(d)} desde tu teléfono.`,
+    };
+  }
+  return { titulo: 'Nuestra carta, siempre a mano', cuerpo: 'Escanea y mira las fotos y los precios.' };
 }
 
 /** Puntos que da un platillo: los suyos o la regla general (misma regla que `puntosDelPedido`). */

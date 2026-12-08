@@ -8,6 +8,7 @@ import {
   premioGratis,
   puntosDelPlatillo,
   textoParaAcompanar,
+  textosDeBolsa,
   textosDePieza,
   type DatosAtrae,
 } from './atrae-clientes';
@@ -139,5 +140,30 @@ describe('puntos de un platillo (misma regla que al acreditar)', () => {
     expect(puntosDelPlatillo(48, 7, 1, 10)).toBe(7);
     expect(puntosDelPlatillo(9, null, 1, 10)).toBe(0);
     expect(puntosDelPlatillo(48, null, 1, 0)).toBe(0);
+  });
+});
+
+describe('la tarjetita de la bolsa', () => {
+  it('con premio promete los puntos reales', () => {
+    expect(textosDeBolsa(BASE)).toEqual({
+      titulo: 'Tu próximo pedido, directo con nosotros',
+      cuerpo: 'Sin llamar y ganas puntos: con 100 puntos, horchata gratis.',
+    });
+  });
+
+  it('sin premio no habla de puntos', () => {
+    const t = textosDeBolsa(SIN_LEALTAD);
+    expect(t.cuerpo).toBe('Sin llamar: pide a domicilio o para llevar desde tu teléfono.');
+    expect(t.cuerpo).not.toMatch(/punto/);
+  });
+
+  it('solo para llevar lo dice así', () => {
+    expect(textosDeBolsa({ ...SIN_LEALTAD, domicilio: false }).cuerpo).toBe('Sin llamar: pide para llevar desde tu teléfono.');
+  });
+
+  it('sin pedidos en línea no invita a pedir ni promete puntos', () => {
+    const t = textosDeBolsa({ ...BASE, enLinea: false });
+    expect(t.titulo).toBe('Nuestra carta, siempre a mano');
+    expect(`${t.titulo} ${t.cuerpo}`).not.toMatch(/pide|punto/i);
   });
 });
