@@ -28,6 +28,7 @@ import { useThemeConfig, useThemeContent, useText } from '@/lib/theme/context';
 import { roleSize } from '@/lib/theme/resolve';
 import { LAYOUT_MIN_COL, isVitrina, type CardStyle, type LayoutWidth } from '@/lib/theme/defaults';
 import { PrecioCartel } from '@/components/menu/vitrina-bar';
+import { PuntosPastilla } from '@/components/menu/puntos-pastilla';
 import { useEdicion } from '@/lib/vitrina/use-edicion';
 import { edicionPermitePedir, fechaCorta } from '@/lib/vitrina/edicion';
 import { useCart } from '@/lib/cart-context';
@@ -44,7 +45,7 @@ import { antojosDisponibles, coincideAntojo, type AntojoId } from '@/lib/menu/an
 import { marcarOrigen } from '@/lib/menu/origen-ficha';
 
 type CatItem = Pick<Category, 'id' | 'name' | 'icon' | 'name_en'> & { availability?: WeeklyHours | null };
-type ProdItem = Pick<Product, 'id' | 'category_id' | 'name' | 'name_en' | 'description' | 'description_en' | 'price' | 'image_url' | 'icon' | 'tags' | 'dietary_tags' | 'options'> & {
+type ProdItem = Pick<Product, 'id' | 'category_id' | 'name' | 'name_en' | 'description' | 'description_en' | 'price' | 'image_url' | 'icon' | 'tags' | 'dietary_tags' | 'options' | 'loyalty_points'> & {
   is_available?: boolean | null;
   unavailable_at?: string | null;
   vuelve_at?: string | null;
@@ -1631,6 +1632,7 @@ function ProductTile({ p, icon, qty, ordersEnabled, forceUnavailable = false, on
         <div className="m-foot">
           <span style={{ display: 'flex', flexDirection: 'column' }}>
             <Price amount={displayPrice(p)} desde={precioVariable(p)} size={14} muted={unavail} />
+            <PuntosPastilla precio={displayPrice(p)} propios={p.loyalty_points} apagado={unavail} />
             {unavail && avisoResto(aviso) && <small className="m-vuelve">{avisoResto(aviso)}</small>}
           </span>
           {ordersEnabled && !unavail && <AddControl p={p} qty={qty} onAdd={onAdd} />}
@@ -1676,6 +1678,7 @@ function MosaicTile({ p, icon, qty, ordersEnabled, forceUnavailable = false, onA
         <div className="m-foot">
           <span style={{ display: 'flex', flexDirection: 'column' }}>
             <Price amount={displayPrice(p)} desde={precioVariable(p)} size={14} muted={unavail} />
+            <PuntosPastilla precio={displayPrice(p)} propios={p.loyalty_points} apagado={unavail} />
             {unavail && avisoResto(aviso) && <small className="m-vuelve">{avisoResto(aviso)}</small>}
           </span>
           {ordersEnabled && !unavail && <AddControl p={p} qty={qty} onAdd={onAdd} />}
@@ -1750,6 +1753,7 @@ function FeaturedTile({ p, icon, qty, ordersEnabled, forceUnavailable = false, w
         <div className="m-foot">
           <span style={{ display: 'flex', flexDirection: 'column' }}>
             <Price amount={displayPrice(p)} desde={precioVariable(p)} size={wideFeat ? 19 : 16} muted={unavail} />
+            <PuntosPastilla precio={displayPrice(p)} propios={p.loyalty_points} apagado={unavail} />
             {unavail && avisoResto(aviso) && <small className="m-vuelve">{avisoResto(aviso)}</small>}
           </span>
           {ordersEnabled && !unavail && <AddControl p={p} qty={qty} onAdd={onAdd} />}
@@ -1804,6 +1808,7 @@ function PiezaTile({ p, icon, qty, ordersEnabled, forceUnavailable = false, onAd
         {config.showTags && !unavail && p.tags?.[0] && (
           <span className="m-pieza-flag ct-tag">{p.tags[0]}</span>
         )}
+        <PuntosPastilla precio={displayPrice(p)} propios={p.loyalty_points} sobreFoto apagado={unavail || soldOut || forceUnavailable} />
         {soldOut && (
           <span className="m-pieza-stamp" aria-hidden><span>{content.product.soldOut}</span></span>
         )}
@@ -1888,6 +1893,7 @@ function ProductRow({ p, icon, qty, ordersEnabled, forceUnavailable = false, onA
         {description && <div className="line-clamp-2 ct-product-desc m-desc">{description}</div>}
         <DietaryBadges keys={p.dietary_tags} size={12} />
         <Price amount={displayPrice(p)} desde={precioVariable(p)} size={14} muted={unavail} />
+        <PuntosPastilla precio={displayPrice(p)} propios={p.loyalty_points} apagado={unavail} />
       </div>
       {ordersEnabled && !unavail && <AddControl p={p} qty={qty} onAdd={onAdd} />}
     </MenuSurface>
@@ -1929,6 +1935,7 @@ function TextRow({ p, qty, ordersEnabled, forceUnavailable = false, onAdd, onOpe
           <span aria-hidden style={{ flex: 1, minWidth: 12, alignSelf: 'flex-end', marginBottom: 5, borderBottom: '1px dotted var(--u-hair-2)' }} />
           {/* 16 y no 14 (§4.3; fase 4, F4-15): en la carta sin fotos el precio
               es lo que se compara de un vistazo. */}
+          <PuntosPastilla precio={displayPrice(p)} propios={p.loyalty_points} apagado={unavail} />
           <Price amount={displayPrice(p)} desde={precioVariable(p)} size={16} muted={unavail} />
         </div>
         {description && (

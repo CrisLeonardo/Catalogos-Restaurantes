@@ -1797,6 +1797,45 @@ html[data-canvas="movil"] .m-grid[data-cols="3"] {
 }
 .m-left-badge[data-inline="1"] { position: static; }
 
+/* «+5 pts»: lo que suma un platillo (components/menu/puntos-pastilla.tsx). */
+.m-pts {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+  padding: 3px 8px;
+  border-radius: var(--m-r-pill);
+  font-size: calc(var(--m-fs-xs) * var(--t-tag-size, 1));
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--u-text);
+  background: color-mix(in srgb, var(--brand-accent) 14%, var(--brand-bg));
+}
+.m-pts svg { color: var(--brand-accent); flex: none; }
+/* Sobre la foto de una pieza de Vitrina: abajo a la izquierda, sólida. */
+.m-pts[data-sobre-foto] {
+  position: absolute;
+  left: var(--m-sp-3);
+  bottom: var(--m-sp-3);
+  padding: 5px 10px;
+  background: var(--brand-bg);
+  font-family: var(--ui-font-mono);
+  letter-spacing: 0.06em;
+}
+.m-pts-frase {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--m-r-md);
+  font-size: var(--m-fs-md);
+  color: var(--u-text);
+  background: color-mix(in srgb, var(--brand-accent) 10%, var(--brand-bg));
+}
+.m-pts-frase svg { color: var(--brand-accent); flex: none; }
+
 /* ── Portada Vitrina ───────────────────────────────────────────
    Sobre la foto siempre hay un velo oscuro, así que aquí el texto es blanco
    fijo (no los tokens del tema, que en una paleta clara serían tinta negra
@@ -1969,6 +2008,10 @@ html[data-canvas="movil"] .m-grid[data-cols="3"] {
   justify-content: center;
   padding: 0 16px;
   pointer-events: none;
+}
+/* Con la barra de abajo (Vitrina), la píldora de la bolsa se sube sobre ella. */
+.m-vbag-wrap[data-con-barra] {
+  bottom: calc(var(--m-nav-h) + 4px + env(safe-area-inset-bottom, 0px));
 }
 .m-vbag {
   pointer-events: auto;

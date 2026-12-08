@@ -53,7 +53,7 @@ const MyOrders = dynamic(() => import('@/components/my-orders'));
 const PedidoDemo = dynamic(() => import('@/components/pidelo/pedido-demo').then((m) => m.PedidoDemo));
 
 type CatItem = Pick<Category, 'id' | 'name' | 'icon' | 'name_en'> & { availability?: WeeklyHours | null };
-type ProdItem = Pick<Product, 'id' | 'category_id' | 'name' | 'name_en' | 'description' | 'description_en' | 'price' | 'image_url' | 'icon' | 'tags' | 'dietary_tags' | 'options'> & {
+type ProdItem = Pick<Product, 'id' | 'category_id' | 'name' | 'name_en' | 'description' | 'description_en' | 'price' | 'image_url' | 'icon' | 'tags' | 'dietary_tags' | 'options' | 'loyalty_points'> & {
   is_available?: boolean | null;
   unavailable_at?: string | null;
   vuelve_at?: string | null;
@@ -249,6 +249,13 @@ export default function MenuClient({
   }, [restaurantId, products]);
   const destacadosVentas = useMemo(() => elegirMasPedidos(masPedidos, products), [masPedidos, products]);
   const barraVisible = ordersEnabled && !demo && !vitrina && !selected && !cartOpen && !kiosk;
+  /* Vitrina: la misma barra de abajo que la carta común (Menú, Pedidos, Puntos,
+     Cuenta); antes esas secciones estaban detrás de los «⋯» de arriba y nadie
+     las encontraba. El carrito NO se mueve: «Bolsa · N» arriba y la píldora
+     oscura, que solo sube para no taparse con la barra. Sin pedidos ni puntos
+     no hay nada que navegar y no hay barra. */
+  const vitrinaConBarra = vitrina && !demo && !kiosk && (ordersEnabled || (loyaltyOn && !!restaurantId));
+  const barraVitrinaVisible = vitrinaConBarra && !selected && !cartOpen;
   const enCarrito = useMemo(() => items.map((i) => i.productId), [items]);
   const sheetPairings = useMemo(
     () => (pairingsOn && selected ? acompanantesPara([selected.id, ...enCarrito], products, categories, timezone) : []),
@@ -527,6 +534,7 @@ export default function MenuClient({
           ordersEnabled={ordersEnabled}
           loyaltyOn={loyaltyOn && !!restaurantId}
           kiosk={kiosk}
+          conBarra={vitrinaConBarra}
           onCart={() => { closeOverlays(); setCartOpen(true); }}
           onPedidos={openPedidos}
           onPuntos={openRewards}
@@ -534,7 +542,7 @@ export default function MenuClient({
         />
       )}
       {ordersEnabled && (vitrina
-        ? !selected && !cartOpen && <VitrinaBag onOpen={() => setCartOpen(true)} />
+        ? !selected && !cartOpen && <VitrinaBag onOpen={() => setCartOpen(true)} conBarra={vitrinaConBarra} />
         // Con la barra de abajo a la vista, el pedido vive DENTRO de ella
         // (CV-14); el botón suelto queda para la demo y el kiosko.
         : !selected && !cartOpen && (demo || kiosk) && <CartBar onOpen={() => setCartOpen(true)} navigationVisible={false} />)}
@@ -561,7 +569,7 @@ export default function MenuClient({
 
       {/* Sin barra de abajo (carta sin pedidos en línea), el mesero sigue
           flotando; con barra, es una sección de ella (CV-14). */}
-      {llamadaMeseroEnabled && restaurantId && tableScanned && !selected && !cartOpen && !kiosk && !barraVisible && (
+      {llamadaMeseroEnabled && restaurantId && tableScanned && !selected && !cartOpen && !kiosk && !barraVisible && !barraVitrinaVisible && (
         <WaiterCallButton restaurantId={restaurantId} />
       )}
 
@@ -574,6 +582,22 @@ export default function MenuClient({
       {/* En PC, con la barra fuera, el mesero vuelve a su botón propio. */}
       {barraVisible && llamadaMeseroEnabled && restaurantId && tableScanned && !selected && !cartOpen && (
         <div className="m-mesero-pc"><WaiterCallButton restaurantId={restaurantId} /></div>
+      )}
+
+      {barraVitrinaVisible && (
+        <BottomNav
+          pedido={null}
+          mesero={llamadaMeseroEnabled && restaurantId && tableScanned
+            ? <WaiterCallButton restaurantId={restaurantId} enBarra />
+            : null}
+          active={activeTab}
+          ordersEnabled={ordersEnabled}
+          loyaltyOn={loyaltyOn}
+          onSelectMenu={closeOverlays}
+          onSelectPedidos={openPedidos}
+          onSelectFidelidad={openRewards}
+          onSelectCuenta={openAccount}
+        />
       )}
 
       {barraVisible && (

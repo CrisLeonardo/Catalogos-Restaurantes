@@ -22,6 +22,9 @@ export interface LoyaltySettings {
   signup_bonus: number;
   /** Mostrar el catálogo de recompensas (canje por productos) en el menú. */
   rewards_enabled: boolean;
+  /** Hay una fila guardada: el programa está configurado. Sin ella los pedidos
+      no suman puntos (puntosDelPedido), así que la carta tampoco los promete. */
+  configurada?: boolean;
   updated_at: string;
 }
 
@@ -49,7 +52,7 @@ export interface LoyaltyTransaction {
 export async function getLoyaltySettings(restaurantId: string): Promise<LoyaltySettings> {
   const db = createServiceClient();
   const { data } = await db.from('loyalty_settings').select('*').eq('restaurant_id', restaurantId).maybeSingle();
-  if (data) return { rewards_enabled: true, ...data } as LoyaltySettings;
+  if (data) return { rewards_enabled: true, ...data, configurada: true } as LoyaltySettings;
   return {
     restaurant_id: restaurantId,
     earn_rate: 1,

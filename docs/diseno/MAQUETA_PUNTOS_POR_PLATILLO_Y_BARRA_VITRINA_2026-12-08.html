@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maqueta · Puntos por platillo y barra de la Vitrina · 2026-12-08</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{
+  --bg:#F2F1EC; --bg2:#E6E4DC; --ink:#111110; --muted:#5d5b55; --accent:#C8102E; --on-accent:#fff; --line:rgba(17,17,16,.14);
+  --f-display:'Anton','Arial Narrow',Impact,sans-serif; --f-body:'Manrope',system-ui,sans-serif; --f-mono:'JetBrains Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:#dcdad2;font-family:var(--f-body);color:var(--ink);-webkit-font-smoothing:antialiased}
+.pagina{max-width:1180px;margin:0 auto;padding:28px 20px 80px}
+h1{font-size:26px;margin:0 0 4px;letter-spacing:-.02em}
+.sub{margin:0 0 28px;color:var(--muted);font-size:15px;max-width:70ch;line-height:1.5}
+h2{font-size:20px;margin:44px 0 4px;letter-spacing:-.01em}
+.nota{font-size:14px;color:var(--muted);margin:0 0 18px;max-width:75ch;line-height:1.5}
+.fila{display:flex;gap:26px;flex-wrap:wrap;align-items:flex-start}
+.col{display:flex;flex-direction:column;gap:8px}
+.etq{font:700 12px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.etq b{color:var(--accent)}
+/* teléfono */
+.tel{width:300px;height:620px;border-radius:30px;border:8px solid #1c1c1b;background:var(--bg);position:relative;overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.25)}
+.tel .scroll{position:absolute;inset:0;overflow:hidden}
+/* barra superior vitrina */
+.top{position:absolute;top:0;left:0;right:0;height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:color-mix(in srgb,var(--bg) 92%,transparent);z-index:5}
+.brand{font-family:var(--f-display);font-size:23px;line-height:1;letter-spacing:.02em;text-transform:uppercase}
+.brand small{display:block;font:400 8px var(--f-mono);letter-spacing:.12em;color:var(--muted);margin-top:3px}
+.acc{display:flex;gap:6px;align-items:center}
+.pto{width:32px;height:32px;display:grid;place-items:center;font-size:17px}
+.bolsa{font:600 11px var(--f-mono);border:1.5px solid var(--ink);border-radius:99px;padding:6px 10px}
+/* pieza */
+.pieza{padding:60px 14px 0}
+.foto{aspect-ratio:4/5;border-radius:4px;background:linear-gradient(160deg,#d9a066,#8d4b25 60%,#4a2412);position:relative}
+.foto.b{background:linear-gradient(160deg,#e7c48a,#b3703a 60%,#5b3017)}
+.pieza h3{font:400 40px/.92 var(--f-display);text-transform:uppercase;margin:12px 0 0}
+.compra{display:flex;align-items:center;justify-content:space-between;margin-top:10px;gap:8px}
+.precio{font:400 30px/1 var(--f-display)}
+.precio small{font:400 10px var(--f-mono);vertical-align:top;margin-right:2px}
+.agregar{flex:1;max-width:150px;height:42px;border-radius:99px;background:var(--ink);color:var(--bg);font:800 11px var(--f-body);letter-spacing:.06em;text-transform:uppercase;display:grid;place-items:center}
+/* pastilla de puntos */
+.pts{display:inline-flex;align-items:center;gap:5px;font:600 11px var(--f-mono);letter-spacing:.04em;color:var(--ink);background:color-mix(in srgb,var(--accent) 12%,transparent);border-radius:99px;padding:4px 9px;white-space:nowrap}
+.pts i{font-style:normal;color:var(--accent)}
+.pts.sobre{position:absolute;left:10px;bottom:10px;background:var(--bg)}
+/* bolsa píldora */
+.pill{position:absolute;left:14px;right:14px;border-radius:99px;background:var(--ink);color:var(--bg);display:flex;justify-content:space-between;align-items:center;padding:6px 6px 6px 16px;font:400 11px var(--f-mono)}
+.pill b{display:block;font-size:13px}
+.pill span.cta{height:36px;padding:0 14px;border-radius:99px;background:var(--accent);color:var(--on-accent);font:800 11px var(--f-body);letter-spacing:.04em;text-transform:uppercase;display:grid;place-items:center}
+/* barra inferior */
+.nav{position:absolute;left:0;right:0;bottom:0;height:62px;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:space-around;align-items:center;padding-bottom:4px;z-index:6}
+.nav div{display:flex;flex-direction:column;align-items:center;gap:2px;font:700 10px var(--f-body);color:var(--muted);min-width:56px}
+.nav div .ic{font-size:18px;line-height:1}
+.nav div.on{color:var(--ink)}
+.nav div.on::after{content:"";width:18px;height:2px;border-radius:2px;background:var(--accent);margin-top:1px}
+/* tarjeta de carta común */
+.tarj{display:flex;gap:10px;padding:10px;border:1px solid var(--line);border-radius:12px;background:#fff;margin:0 12px 10px}
+.tarj .im{width:72px;height:72px;border-radius:8px;background:linear-gradient(160deg,#e7c48a,#b3703a);flex:none}
+.tarj .tx{flex:1;min-width:0}
+.tarj h4{margin:0;font:700 14px var(--f-body)}
+.tarj p{margin:2px 0 6px;font-size:12px;color:var(--muted)}
+.tarj .fila2{display:flex;align-items:center;gap:8px}
+.tarj .p{font:700 14px var(--f-mono)}
+/* hoja de producto */
+.hoja{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:18px 18px 0 0;padding:16px 16px 18px;box-shadow:0 -10px 30px rgba(0,0,0,.2)}
+.hoja h4{margin:0;font:800 17px var(--f-body)}
+.hoja .linea{display:flex;align-items:center;gap:8px;margin:10px 0;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--accent) 10%,transparent);font:600 13px var(--f-body)}
+.hoja .linea i{font-style:normal;color:var(--accent)}
+.hoja .btn{height:46px;border-radius:99px;background:var(--ink);color:#fff;display:grid;place-items:center;font:800 12px var(--f-body);letter-spacing:.05em;text-transform:uppercase}
+/* panel de lealtad */
+.panel{width:430px;max-width:100%;border:1px solid #cfcdc4;border-radius:14px;background:#fbfaf7;padding:16px}
+.panel h4{margin:0 0 4px;font:800 16px var(--f-body)}
+.panel p{margin:0;color:var(--muted);font-size:13px;line-height:1.45}
+.fila-int{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 0;border-top:1px solid #e3e0d6;margin-top:12px}
+.fila-int b{font-size:14px}
+.fila-int p{margin-top:2px}
+.sw{width:46px;height:28px;border-radius:99px;background:#c8102e;position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;background:#fff}
+.ej{margin-top:6px;padding:10px 12px;border-radius:10px;background:#f1efe7;font-size:13px}
+.regla{margin-top:36px;padding:14px 16px;border-left:4px solid var(--accent);background:#fbfaf7;border-radius:0 10px 10px 0;font-size:14px;line-height:1.55;max-width:85ch}
+.regla ul{margin:6px 0 0;padding-left:20px}
+@media (max-width:700px){.tel{width:100%;max-width:300px}}
+</style>
+</head>
+<body>
+<div class="pagina">
+  <h1>Puntos por platillo y barra de navegación en la Vitrina</h1>
+  <p class="sub">Dos propuestas pequeñas, para aprobar antes de construirlas. Todo se ve en teléfono (375 px) y en PC. Las fotos son de relleno.</p>
+
+  <!-- ====================== 1. PUNTOS ====================== -->
+  <h2>1 · «Con este platillo sumas N puntos»</h2>
+  <p class="nota">Hoy el comensal solo ve los puntos al pagar o en «Mis puntos». Con esto ve, <b>antes de decidir</b>, cuánto gana cada platillo. El número sale de la regla que el dueño ya fijó en Lealtad (por defecto 1 punto por cada Q10) y se calcula con el precio del platillo; no hay nada nuevo que configurar para que sea correcto.</p>
+
+  <div class="fila">
+    <div class="col">
+      <div class="etq">Carta común · tarjeta</div>
+      <div class="tel" style="background:#f6f4ee">
+        <div class="scroll" style="padding-top:18px">
+          <div style="padding:6px 14px 10px;font:800 18px var(--f-body)">Platillos</div>
+          <div class="tarj"><div class="im"></div><div class="tx"><h4>Pepián de pollo</h4><p>Recado rojo, arroz y tortillas</p><div class="fila2"><span class="p">Q55</span><span class="pts"><i>★</i> +5 pts</span></div></div></div>
+          <div class="tarj"><div class="im" style="background:linear-gradient(160deg,#cfa05f,#6b3a1d)"></div><div class="tx"><h4>Jocón con arroz</h4><p>Salsa verde de tomatillo</p><div class="fila2"><span class="p">Q48</span><span class="pts"><i>★</i> +4 pts</span></div></div></div>
+          <div class="tarj"><div class="im" style="background:linear-gradient(160deg,#e6d0a0,#9a7a3a)"></div><div class="tx"><h4>Atol de elote</h4><p>Vaso grande</p><div class="fila2"><span class="p">Q8</span></div></div></div>
+          <div class="tarj"><div class="im" style="background:linear-gradient(160deg,#d8b07a,#8a4a28)"></div><div class="tx"><h4>Tostadas (3)</h4><p>Guacamol, frijol o salsa</p><div class="fila2"><span class="p">Q30</span><span class="pts"><i>★</i> +3 pts</span></div></div></div>
+        </div>
+      </div>
+      <div style="font-size:12.5px;color:var(--muted);max-width:300px">Junto al precio, en pequeño. Si el platillo no llega a 1 punto (el atol de Q8), no se dice nada: nunca «+0 pts».</div>
+    </div>
+
+    <div class="col">
+      <div class="etq">Vitrina · pieza</div>
+      <div class="tel">
+        <div class="top"><div class="brand">Azúcar Negra<small>Antigua · Guatemala</small></div><div class="acc"><span class="bolsa">Bolsa · 0</span></div></div>
+        <div class="pieza">
+          <div class="foto"><span class="pts sobre"><i>★</i> +5 PUNTOS</span></div>
+          <h3>Pepián de pollo</h3>
+          <div class="compra"><div class="precio"><small>Q</small>55</div><div class="agregar">Agregar</div></div>
+        </div>
+      </div>
+      <div style="font-size:12.5px;color:var(--muted);max-width:300px">En la foto, abajo a la izquierda, con la misma letra de molde de la Vitrina.</div>
+    </div>
+
+    <div class="col">
+      <div class="etq">Al abrir el platillo</div>
+      <div class="tel" style="background:#8f8f8a">
+        <div class="hoja" style="top:210px">
+          <div style="height:4px;width:40px;background:#ddd;border-radius:4px;margin:-6px auto 10px"></div>
+          <h4>Pepián de pollo</h4>
+          <div style="font:700 15px var(--f-mono);margin-top:2px">Q55</div>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--muted)">Recado rojo, arroz y tortillas. Se sirve caliente.</p>
+          <div class="linea"><i>★</i><span>Con este platillo sumas <b>5 puntos</b></span></div>
+          <div class="btn">Agregar · Q55</div>
+        </div>
+      </div>
+      <div style="font-size:12.5px;color:var(--muted);max-width:300px">La frase completa, para quien quiera saber qué significa «+5 pts». Si tiene variantes, cambia con la que se elija.</div>
+    </div>
+  </div>
+
+  <div class="fila" style="margin-top:30px">
+    <div class="col">
+      <div class="etq">Panel · Lealtad · el interruptor</div>
+      <div class="panel">
+        <h4>Puntos</h4>
+        <p>Cada Q10 que gasta un cliente le da 1 punto.</p>
+        <div class="fila-int">
+          <div><b>Mostrar en la carta cuántos puntos da cada platillo</b><p>Aparece junto al precio y al abrir el platillo. Solo los que dan al menos 1 punto.</p></div>
+          <span class="sw" aria-label="Encendido"></span>
+        </div>
+        <div class="ej">Así se vería: <span class="pts"><i>★</i> +5 pts</span> en un platillo de Q55.</div>
+      </div>
+    </div>
+    <div class="regla">
+      <b>Reglas que propongo</b>
+      <ul>
+        <li><b>Encendido por defecto</b> en los restaurantes que ya tienen Lealtad activa (los puntos son un argumento de venta). Se apaga con un toque en Lealtad.</li>
+        <li><b>Solo se ve si Lealtad está activa.</b> Sin puntos, la carta queda como hoy.</li>
+        <li>El número es el que el pedido realmente suma (se redondea hacia abajo por platillo, como al cobrar). Si hay «el primer pedido vale doble», la frase de la hoja lo dice: <i>«…5 puntos (10 en tu primer pedido)»</i>.</li>
+        <li><b>Sin migración:</b> el interruptor se guarda junto a los ajustes del módulo.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ====================== 2. BARRA VITRINA ====================== -->
+  <h2>2 · Barra de navegación abajo, en la Vitrina</h2>
+  <p class="nota">Hoy, en la Vitrina, <b>Pedidos, Puntos y Cuenta están escondidos</b> detrás de los tres puntos de arriba. Quien entra por primera vez no sabe que existen. Propongo la misma barra de abajo que ya tiene la carta común: <b>Menú · Pedidos · Puntos · Cuenta</b>. <b>El carrito no se mueve</b>: «Bolsa · N» sigue arriba y la píldora oscura «Ver pedido →» sigue apareciendo cuando hay algo apartado; solo se sube para no taparse con la barra.</p>
+
+  <div class="fila">
+    <div class="col">
+      <div class="etq"><b>Antes</b> · sin nada apartado</div>
+      <div class="tel">
+        <div class="top"><div class="brand">Azúcar Negra<small>Antigua · Guatemala</small></div><div class="acc"><span class="pto">⋯</span><span class="bolsa">Bolsa · 0</span></div></div>
+        <div class="pieza"><div class="foto b"></div><h3>Tarta de cacao</h3><div class="compra"><div class="precio"><small>Q</small>38</div><div class="agregar">Agregar</div></div></div>
+      </div>
+      <div style="font-size:12.5px;color:var(--muted);max-width:300px">«⋯» esconde Pedidos, Puntos y Cuenta.</div>
+    </div>
+
+    <div class="col">
+      <div class="etq"><b>Propuesta</b> · sin nada apartado</div>
+      <div class="tel">
+        <div class="top"><div class="brand">Azúcar Negra<small>Antigua · Guatemala</small></div><div class="acc"><span class="bolsa">Bolsa · 0</span></div></div>
+        <div class="pieza"><div class="foto b" style="aspect-ratio:4/4.6"></div><h3>Tarta de cacao</h3><div class="compra"><div class="precio"><small>Q</small>38</div><div class="agregar">Agregar</div></div></div>
+        <div class="nav">
+          <div class="on"><span class="ic">⌂</span>Menú</div>
+          <div><span class="ic">▤</span>Pedidos</div>
+          <div><span class="ic">★</span>Puntos</div>
+          <div><span class="ic">☺</span>Cuenta</div>
+        </div>
+      </div>
+      <div style="font-size:12.5px;color:var(--muted);max-width:300px">Las cuatro secciones a la vista, con su nombre. «⋯» desaparece; solo vuelve si el restaurante tiene un segundo idioma (ahí queda únicamente el cambio de idioma).</div>
+    </div>
+
+    <div class="col">
+      <div class="etq"><b>Propuesta</b> · con algo en la bolsa</div>
+      <div class="tel">
+        <div class="top"><div class="brand">Azúcar Negra<small>Antigua · Guatemala</small></div><div class="acc"><span class="bolsa">Bolsa · 2</span></div></div>
+        <div class="pieza"><div class="foto b" style="aspect-ratio:4/4.6"></div><h3>Tarta de cacao</h3><div class="compra"><div class="precio"><small>Q</small>38</div><div class="stepperx" style="flex:1;max-width:150px;height:42px;border:2px solid var(--ink);border-radius:99px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;font:700 15px var(--f-mono)"><span>−</span><span>2</span><span>+</span></div></div></div>
+        <div class="pill" style="bottom:72px"><div><b>2 platillos</b>Q76</div><span class="cta">Ver pedido →</span></div>
+        <div class="nav">
+          <div class="on"><span class="ic">⌂</span>Menú</div>
+          <div><span class="ic">▤</span>Pedidos</div>
+          <div><span class="ic">★</span>Puntos</div>
+          <div><span class="ic">☺</span>Cuenta</div>
+        </div>
+      </div>
+      <div style="font-size:12.5px;color:var(--muted);max-width:300px">La píldora oscura es la misma de hoy, un poco más arriba. Un solo toque para ver el pedido, igual que ahora.</div>
+    </div>
+  </div>
+
+  <div class="regla">
+    <b>Reglas que propongo</b>
+    <ul>
+      <li>Es la <b>misma barra</b> de la carta común (mismas secciones, mismo orden, mismas reglas: «Pedidos» solo si el restaurante recibe pedidos, «Puntos» solo con Lealtad activa), con los colores de la Vitrina.</li>
+      <li>La barra solo ocupa 62 px; la foto de la pieza se acorta un poco para que el «Agregar» siga entrando sin bajar.</li>
+      <li><b>En PC</b> la Vitrina es una columna centrada y no tiene riel lateral. La barra se queda <b>del ancho de esa columna, centrada</b> (como la píldora oscura), no de lado a lado de la pantalla.</li>
+      <li>Sin pedidos en línea (Básico) la barra lleva solo lo que existe: Menú, Puntos (si hay Lealtad) y Cuenta. En kiosko no aparece, como hoy.</li>
+      <li>Con la carta en «Lanzamiento» (cuenta regresiva) y con el aviso «Tu pedido va en camino», lo comprobaré en pantalla para que la barra no los tape.</li>
+    </ul>
+  </div>
+</div>
+</body>
+</html>

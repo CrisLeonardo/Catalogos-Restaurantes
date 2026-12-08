@@ -520,3 +520,26 @@ export async function setPieRecibo(restaurantId: string, encendido: boolean): Pr
   revalidatePath('/admin/mi-pc');
   return { ok: true };
 }
+
+/**
+ * «Mostrar en la carta cuántos puntos da cada platillo». Se guarda en
+ * `module_settings.loyalty.puntosEnCarta` (como el pie del recibo, sin
+ * migración). Encendido por omisión: solo se escribe lo que el dueño cambia.
+ */
+export async function setPuntosEnCarta(restaurantId: string, encendido: boolean): Promise<LoyaltyActionResult> {
+  const auth = await authorizeModuleAction(restaurantId, 'loyalty');
+  if ('error' in auth) return auth;
+  const db = createServiceClient();
+  const { data: rest, error: errLeer } = await db.from('restaurants').select('module_settings').eq('id', restaurantId).single();
+  if (errLeer || !rest) return { error: 'No se pudo guardar. Revisa la conexión e inténtalo de nuevo.' };
+  const actual = (rest.module_settings ?? {}) as Record<string, Record<string, unknown> | undefined>;
+  if ((actual.loyalty?.puntosEnCarta !== false) === encendido) return { ok: true };
+  const siguiente = { ...actual, loyalty: { ...(actual.loyalty ?? {}), puntosEnCarta: encendido } };
+  const { error } = await db.from('restaurants').update({ module_settings: siguiente }).eq('id', restaurantId);
+  if (error) return { error: 'No se pudo guardar. Revisa la conexión e inténtalo de nuevo.' };
+  revalidatePath('/admin/lealtad');
+  // module_settings decide qué ve el menú público: sin esto el caché de 60 s lo serviría igual.
+  updateTag(`restaurant:${restaurantId}`);
+  updateTag(loyaltyTag(restaurantId));
+  return { ok: true };
+}
