@@ -1,6 +1,6 @@
 # Plan · Atrae clientes que dé ganas de usar, y premios con foto
 
-**Fecha:** 2026-12-08 · **Estado:** 🚧 maqueta aprobada por el dueño (2026-12-08); fases 1 y 2 hechas (rama `feat/premios-con-foto`), siguen las de Atrae clientes.
+**Fecha:** 2026-12-08 · **Estado:** 🚧 maqueta aprobada por el dueño (2026-12-08); fases 1 y 2 hechas (rama `feat/premios-con-foto`), fases 3 a 5 hechas (rama `feat/atrae-galeria`). Quedan las ideas I1–I4 (§3.3), cada una con maqueta propia.
 **Maqueta:** [`docs/diseno/MAQUETA_ATRAE_Y_PUNTOS_2026-12-08.html`](../diseno/MAQUETA_ATRAE_Y_PUNTOS_2026-12-08.html)
 **Antecedente:** [`PLAN_ATRAE_CLIENTES_2026-12-07.md`](../archivo/planes-cerrados/PLAN_ATRAE_CLIENTES_2026-12-07.md) (fusionado en `main`, 3d4425af, v0.49.0).
 
@@ -94,9 +94,9 @@ I1 e I2 son las que más rinden por lo que cuestan, y no necesitan migración. S
 |---|---|---|
 | 1 ✅ | Premios: los dos caminos, foto propia, foto viva, puntos sugeridos, vista previa, lista con miniaturas y canjes. Reglas en `lib/lealtad-premios.ts`. De paso: el resumen contaba solo `REDEEM` (descuento a mano) y nunca `REDEEM_REWARD` (premios de la carta), y `saveReward` no comprobaba que el platillo fuera del restaurante | `loyalty-panel.tsx`, `lib/actions/loyalty.ts`, `lib/db/loyalty.ts` |
 | 2 ✅ | Premios: resumen arriba (canjes en 30 días sin anulados, clientes con puntos, ya pueden canjear) y «Empieza con estos tres» | ídem |
-| 3 | Atrae: catálogo de piezas (una por platillo, premio y aviso) y la galería con filtros, en el teléfono y la PC | `lib/atrae-clientes.ts`, `lib/db/atrae.ts`, `qr-display.tsx` |
-| 4 | Atrae: tres estilos de dibujo, colores, publicación 4:5 de cualquier pieza | `lib/documents/estado-art.ts` |
-| 5 | Atrae: editor sencillo, guardado en el aparato, foto del teléfono; Hoy toca abre la galería | `qr-display.tsx`, `hoy/hoy-toca.tsx` |
+| 3 ✅ | Atrae: catálogo de piezas (una por platillo, premio y aviso, más «Hoy abrimos…» el día que abre) y la galería con filtros, en el teléfono y la PC. Sin «Otra idea»: Leogin marca la de hoy y el dueño elige | `lib/atrae-clientes.ts`, `lib/db/atrae.ts`, `qr/atrae-redes.tsx` |
+| 4 ✅ | Atrae: tres estilos de dibujo, colores, publicación 4:5 de cualquier pieza (la tarjeta del QR sale de Redes) | `lib/documents/estado-art.ts` |
+| 5 ✅ | Atrae: editor sencillo, guardado en el aparato, foto del teléfono (no se sube); «Hoy toca» sale como se editó y «Más ideas» abre la galería con esa pieza | `qr/atrae-redes.tsx`, `hoy/hoy-toca.tsx`, `qr/page.tsx` |
 
 Primero van los premios, porque las piezas de premio de Atrae clientes dependen de que tengan foto.
 

@@ -4,9 +4,9 @@
    ATRAE CLIENTES (antes Código QR; ficha 2.10 y plan 2026-12-07)
    ------------------------------------------------------------
    Tres pestañas, como la maqueta aprobada el 2026-12-07:
-     · Redes ..... la pieza del día para el estado de WhatsApp (9:16) o la
-                   publicación 4:5 con el QR. En el teléfono, «Otra idea»
-                   rota; en la PC se eligen de una lista.
+     · Redes ..... la galería de piezas (una por platillo, premio o aviso),
+                   cada una editable, en estado 9:16 o publicación 4:5
+                   (plan 2026-12-08; vive en `qr/atrae-redes.tsx`).
      · Imprimir .. el cartel de dos por hoja, las tarjetitas para la bolsa
                    (ocho por hoja) o el código solo.
      · Mensaje ... la respuesta rápida para «¿me manda el menú?».
@@ -21,22 +21,16 @@ import Link from '@/components/admin/panel-link';
 import { Button } from '@/components/ui/button';
 import { useToastManager } from '@/components/ui/toast';
 import { marcarAtraeListo } from '@/lib/actions/atrae-clientes';
-import { direccionLegible, esDireccionDePrueba, nombreDeArchivo, type Frase, type IdFrase, type Seccion, type Uso } from '@/lib/qr-material';
+import { direccionLegible, esDireccionDePrueba, nombreDeArchivo, type Frase, type IdFrase, type Seccion } from '@/lib/qr-material';
 import {
   conOrigen,
   fraseDeOrigen,
   mensajeWhatsApp,
-  NOMBRE_PIEZA,
-  otraPieza,
-  piezaDelDia,
-  piezasValidas,
-  textoParaAcompanar,
   textosDeBolsa,
-  textosDePieza,
   type DatosAtrae,
-  type IdPieza,
   type Origen,
 } from '@/lib/atrae-clientes';
+import { AtraeRedes } from './qr/atrae-redes';
 import s from './qr/qr.module.css';
 
 interface Props {
@@ -60,7 +54,11 @@ interface Props {
   trajo?: { origen: Origen; pedidos: number }[];
   /** De cuántos días es la cuenta de `trajo`. */
   diasTrajo?: number;
+  /** La pieza que llega abierta (desde «Más ideas» de Hoy). */
+  piezaInicial?: string | null;
 }
+
+type Impreso = 'cartel' | 'bolsa' | 'codigo';
 
 /** Qué piezas cuenta cada pestaña. */
 const ORIGENES_DE: Record<Seccion, Origen[]> = { redes: ['estado'], imprimir: ['bolsa', 'ticket'], mensaje: ['mensaje'] };
@@ -71,87 +69,44 @@ const SECCIONES: { id: Seccion; label: string }[] = [
   { id: 'mensaje', label: 'Mensaje' },
 ];
 
-const ALT: Record<Uso, string> = {
-  estado: 'Vista previa de la imagen para tu estado',
-  publicacion: 'Vista previa de la publicación con tu código QR',
+const ALT: Record<Impreso, string> = {
   cartel: 'Vista previa de la hoja con dos carteles',
   bolsa: 'Vista previa de la hoja con ocho tarjetitas para la bolsa',
   codigo: 'Vista previa del código QR',
 };
 
-const DETALLE_PIEZA: Record<IdPieza, (d: DatosAtrae) => string> = {
-  premio: (d) => d.lealtad?.premio ? `${d.lealtad.premio.titulo} con ${d.lealtad.premio.puntos} puntos` : '',
-  platillo: (d) => d.platillo ? `${d.platillo.nombre}${d.platillo.masPedido ? ' · el más pedido esta semana' : ''}` : '',
-  bienvenida: (d) => d.lealtad && d.lealtad.bienvenida > 0 ? `${d.lealtad.bienvenida} puntos de regalo en el primer pedido` : 'El primer pedido suma el doble',
-  'sin-llamar': (d) => d.enLinea ? 'Para cualquier día' : 'Invita a ver tu carta',
-};
-
-export default function QRDisplay({ restaurantName, restaurantId, accent, hasLogo, urlEstable, enlaceCorto, frases, atrae, conQrPorMesa, trajo = [], diasTrajo = 30 }: Props) {
+export default function QRDisplay({ restaurantName, restaurantId, accent, hasLogo, urlEstable, enlaceCorto, frases, atrae, conQrPorMesa, trajo = [], diasTrajo = 30, piezaInicial }: Props) {
   const toast = useToastManager();
-  const validas = useMemo(() => piezasValidas(atrae), [atrae]);
 
   const [seccion, setSeccion] = useState<Seccion>('redes');
-  const [formato, setFormato] = useState<'estado' | 'publicacion'>('estado');
-  const [impreso, setImpreso] = useState<'cartel' | 'bolsa' | 'codigo'>('cartel');
-  // La pieza del día depende de la fecha del aparato: se elige ya en el
-  // navegador para no chocar con la hora del servidor.
-  const [pieza, setPieza] = useState<IdPieza | null>(null);
+  const [impreso, setImpreso] = useState<Impreso>('cartel');
   const [fraseId, setFraseId] = useState<IdFrase>(frases[0].id);
   // La vista previa guarda su formato: la de otro formato no se estira
   // en el marco nuevo mientras se arma la que toca.
-  const [hecha, setPrevia] = useState<{ href: string; uso: Uso } | null>(null);
+  const [hecha, setPrevia] = useState<{ href: string; uso: Impreso } | null>(null);
   const [armando, setArmando] = useState(false);
   const [bajando, setBajando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copiado, setCopiado] = useState<'texto' | 'mensaje' | null>(null);
   const [errorCopia, setErrorCopia] = useState(false);
-  const [puedeCompartir, setPuedeCompartir] = useState(false);
 
   const lienzo = useRef<HTMLCanvasElement | null>(null);
   const logo = useRef<Promise<HTMLImageElement | null> | null>(null);
-  const foto = useRef<Promise<HTMLImageElement | null> | null>(null);
   const turno = useRef(0);
 
   const frase = frases.find((f) => f.id === fraseId) ?? frases[0];
   const direccion = direccionLegible(enlaceCorto);
   const prueba = esDireccionDePrueba(urlEstable);
-  const uso: Uso | null = seccion === 'redes' ? formato : seccion === 'imprimir' ? impreso : null;
+  const uso: Impreso | null = seccion === 'imprimir' ? impreso : null;
   const previa = hecha && hecha.uso === uso ? hecha.href : null;
   const mensaje = useMemo(() => mensajeWhatsApp(atrae), [atrae]);
-  const acompana = pieza ? textoParaAcompanar(pieza, atrae) : '';
 
-  useEffect(() => {
-    setPieza(piezaDelDia(validas, new Date()));
-  }, [validas]);
-
-  useEffect(() => {
-    try {
-      const f = new File([new Blob()], 'pieza.png', { type: 'image/png' });
-      setPuedeCompartir(typeof navigator.share === 'function' && !!navigator.canShare?.({ files: [f] }));
-    } catch {
-      setPuedeCompartir(false);
-    }
-  }, []);
-
-  const armar = useCallback(async (u: Uso, id: IdPieza | null, texto: string) => {
+  const armar = useCallback(async (u: Impreso, texto: string) => {
     const art = await import('@/lib/documents/qr-art');
     if (!logo.current) logo.current = hasLogo ? art.cargarLogo(restaurantId) : Promise.resolve(null);
-    if (u === 'estado') {
-      if (!id) return null;
-      const est = await import('@/lib/documents/estado-art');
-      if (!foto.current) foto.current = est.cargarFoto(atrae.platillo?.foto ?? null);
-      return est.dibujarEstado(id, textosDePieza(id, atrae), {
-        restaurantName,
-        direccion: atrae.direccion,
-        accent,
-        logo: await logo.current,
-        foto: id === 'platillo' ? await foto.current : null,
-      });
-    }
     const m = { url: urlEstable, direccion, restaurantName, accent, frase: texto, logo: await logo.current };
-    // Lo que sale del local lleva su origen en el QR (fase 4); el cartel
-    // de la mesa y el código suelto no, porque ahí el cliente ya está.
-    if (u === 'publicacion') return art.dibujarTarjeta({ ...m, url: conOrigen(urlEstable, 'estado') });
+    // La bolsa lleva su origen en el QR (fase 4); el cartel de la mesa y
+    // el código suelto no, porque ahí el cliente ya está.
     if (u === 'cartel') return art.dibujarHojaCartel(m);
     if (u === 'bolsa') return art.dibujarHojaBolsa({ ...m, url: conOrigen(urlEstable, 'bolsa'), ...textosDeBolsa(atrae) });
     return art.dibujarCodigo(m);
@@ -167,8 +122,7 @@ export default function QRDisplay({ restaurantName, restaurantId, accent, hasLog
     setError(null);
     (async () => {
       try {
-        const canvas = await armar(uso, pieza, frase.texto);
-        if (!canvas) return;
+        const canvas = await armar(uso, frase.texto);
         const art = await import('@/lib/documents/qr-art');
         const href = await art.vistaPrevia(canvas);
         if (yo !== turno.current) { URL.revokeObjectURL(href); return; }
@@ -185,12 +139,10 @@ export default function QRDisplay({ restaurantName, restaurantId, accent, hasLog
       }
     })();
     return () => { if (url) URL.revokeObjectURL(url); };
-  }, [armar, uso, pieza, frase.texto]);
+  }, [armar, uso, frase.texto]);
 
-  function nombreDelArchivo(u: Uso): string {
+  function nombreDelArchivo(u: Impreso): string {
     const base = nombreDeArchivo(restaurantName);
-    if (u === 'estado') return `estado-${pieza ?? 'pieza'}-${base}.png`;
-    if (u === 'publicacion') return `publicacion-${base}.png`;
     if (u === 'cartel') return `cartel-qr-${base}.pdf`;
     if (u === 'bolsa') return `tarjetitas-bolsa-${base}.pdf`;
     return `qr-${base}.png`;
@@ -225,26 +177,6 @@ export default function QRDisplay({ restaurantName, restaurantId, accent, hasLog
     }
   }
 
-  async function compartir() {
-    const canvas = lienzo.current;
-    if (!canvas || !uso) return;
-    setBajando(true);
-    setError(null);
-    try {
-      const blob = await new Promise<Blob>((ok, mal) => canvas.toBlob((b) => (b ? ok(b) : mal(new Error('blob'))), 'image/png'));
-      const archivo = new File([blob], nombreDelArchivo(uso), { type: 'image/png' });
-      await navigator.share({ files: [archivo], text: textoCompartir });
-      recordarDescarga();
-    } catch (e) {
-      // Cerrar la hoja de compartir no es un error.
-      if (!(e instanceof DOMException && e.name === 'AbortError')) {
-        setError('No se pudo compartir. Descárgala y súbela desde WhatsApp.');
-      }
-    } finally {
-      setBajando(false);
-    }
-  }
-
   async function copiar(texto: string, que: 'texto' | 'mensaje') {
     try {
       await navigator.clipboard.writeText(texto);
@@ -257,7 +189,6 @@ export default function QRDisplay({ restaurantName, restaurantId, accent, hasLog
   }
 
   const listo = !!previa && !armando && !bajando;
-  const textoCompartir = uso === 'estado' ? acompana : `${frase.texto}: ${conOrigen(atrae.enlace, 'estado')}`;
   // La prueba de que funcionó, al pie de cada pestaña; en cero no se dice.
   const cifras = trajo
     .filter((t) => ORIGENES_DE[seccion].includes(t.origen))
@@ -278,18 +209,6 @@ export default function QRDisplay({ restaurantName, restaurantId, accent, hasLog
         ))}
       </div>
 
-      {seccion === 'redes' && formato === 'estado' && (
-        <div className={s.fila}>
-          <span>Para tu estado de hoy</span>
-          {validas.length > 1 && (
-            <button type="button" className={s.otra} onClick={() => pieza && setPieza(otraPieza(validas, pieza))}>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" /></svg>
-              Otra idea
-            </button>
-          )}
-        </div>
-      )}
-
       {uso && (
         <div className={s.previa} data-uso={uso} aria-busy={armando} data-tour-step="qr-enlace">
           {previa
@@ -300,67 +219,15 @@ export default function QRDisplay({ restaurantName, restaurantId, accent, hasLog
       )}
 
       {seccion === 'redes' && (
-        <>
-          <div className={`${s.seg} ${s.segChico}`} role="radiogroup" aria-label="Formato">
-            <button type="button" role="radio" aria-checked={formato === 'estado'} onClick={() => setFormato('estado')}>Estado</button>
-            <button type="button" role="radio" aria-checked={formato === 'publicacion'} onClick={() => setFormato('publicacion')}>Publicación</button>
-          </div>
-
-          {formato === 'estado' && validas.length > 1 && (
-            <fieldset className={`${s.opciones} ${s.soloPc}`}>
-              <legend>Ideas para hoy</legend>
-              {validas.map((id) => (
-                <label key={id}>
-                  <input type="radio" name="pieza" value={id} checked={pieza === id} onChange={() => setPieza(id)} />
-                  <span><b>{NOMBRE_PIEZA[id]}</b><small>{DETALLE_PIEZA[id](atrae)}</small></span>
-                </label>
-              ))}
-            </fieldset>
-          )}
-
-          {formato === 'publicacion' && frases.length > 1 && (
-            <div className={s.campo}>
-              <label htmlFor="qr-frase">Texto de la publicación</label>
-              <select id="qr-frase" className="adm-field adm-field-lg" value={frase.id} onChange={(e) => setFraseId(e.target.value as IdFrase)}>
-                {frases.map((f) => <option key={f.id} value={f.id}>{f.texto}</option>)}
-              </select>
-            </div>
-          )}
-
-          {!puedeCompartir && textoCompartir && (
-            <div className={s.campo}>
-              <span className={s.etiqueta}>Texto para acompañarla</span>
-              <p className={s.texto}>{textoCompartir}</p>
-            </div>
-          )}
-
-          {error && <p className={s.aviso} data-tono="error" role="alert">{error}</p>}
-          {errorCopia && <p className={s.aviso} data-tono="error" role="alert">No se pudo copiar. Mantén presionado el texto y elige «Copiar».</p>}
-
-          {puedeCompartir ? (
-            <div className={s.acciones}>
-              <Button type="button" size="touch" className="w-full" disabled={!listo} onClick={compartir} data-tour-step="qr-descargar">
-                {bajando ? 'Preparando…' : 'Compartir'}
-              </Button>
-              <Button type="button" variant="secondary" size="touch" className="w-full" disabled={!listo} onClick={descargar}>Descargar</Button>
-            </div>
-          ) : (
-            <div className={s.acciones} data-lado>
-              <Button type="button" size="touch" className="w-full" disabled={!listo} onClick={descargar} data-tour-step="qr-descargar">
-                {bajando ? 'Preparando el archivo…' : 'Descargar la imagen'}
-              </Button>
-              <Button type="button" variant="secondary" size="touch" className="w-full" onClick={() => copiar(textoCompartir, 'texto')}>
-                {copiado === 'texto' ? 'Copiado' : 'Copiar el texto'}
-              </Button>
-            </div>
-          )}
-
-          <p className={s.ayuda}>
-            {formato === 'estado'
-              ? <>Imagen de 1080 × 1920 px para tu estado de WhatsApp o tus historias. {puedeCompartir ? 'Compartir abre WhatsApp: elige «Mi estado».' : 'Desde el teléfono puedes compartirla directo.'}</>
-              : 'Imagen de 1080 × 1350 px con tu código QR, para Instagram o Facebook.'}
-          </p>
-        </>
+        <AtraeRedes
+          restaurantId={restaurantId}
+          restaurantName={restaurantName}
+          accent={accent}
+          hasLogo={hasLogo}
+          atrae={atrae}
+          piezaInicial={piezaInicial}
+          onListo={recordarDescarga}
+        />
       )}
 
       {seccion === 'imprimir' && (
