@@ -1,6 +1,6 @@
 # Plan · Atrae clientes que dé ganas de usar, y premios con foto
 
-**Fecha:** 2026-12-08 · **Estado:** 📝 propuesta, esperando que el dueño apruebe la maqueta.
+**Fecha:** 2026-12-08 · **Estado:** 🚧 maqueta aprobada por el dueño (2026-12-08); fase 1 en curso.
 **Maqueta:** [`docs/diseno/MAQUETA_ATRAE_Y_PUNTOS_2026-12-08.html`](../diseno/MAQUETA_ATRAE_Y_PUNTOS_2026-12-08.html)
 **Antecedente:** [`PLAN_ATRAE_CLIENTES_2026-12-07.md`](../archivo/planes-cerrados/PLAN_ATRAE_CLIENTES_2026-12-07.md) (fusionado en `main`, 3d4425af, v0.49.0).
 
@@ -47,7 +47,7 @@ El plan anterior descartó a propósito el editor («tipo Canva satura»). El du
 
 1. **Galería en lugar de azar.** Todas las piezas a la vista en cuadrícula (3 columnas en el teléfono y 5 en la PC), con filtros **Todas · Platillos · Premios · Avisos** y su cuenta. La sugerencia de Leogin se queda como etiqueta «Hoy» en una de ellas, pero el dueño elige.
 2. **Muchas más piezas, con sus datos reales:**
-   - una por **cada platillo activo con foto** (los más pedidos de la semana primero);
+   - una por **cada platillo activo**, el que el dueño quiera dar a conocer y no solo el más pedido (aclaración del dueño, 2026-12-08). Los que tienen foto van primero, ordenados por los más pedidos de la semana; los que no tienen foto salen con el estilo «Color liso», y se les puede poner una desde el editor;
    - una por **cada premio activo**;
    - avisos: «Pide sin llamar», «Bienvenida» (si hay puntos de regalo), **«Hoy abrimos de … a …»** (del horario de atención; si no hay horario, no sale) y **«Nuevo en la carta»** (platillos creados en los últimos 14 días).
    - Se mantiene la regla de no prometer lo que está apagado.
@@ -64,6 +64,19 @@ El plan anterior descartó a propósito el editor («tipo Canva satura»). El du
 5. **Lista con miniatura**, el gasto que equivale y cuántos canjes lleva cada premio. Se ordena manteniendo presionado (en la PC, arrastrando).
 6. **Resumen arriba:** canjes este mes, clientes con puntos y cuántos ya pueden canjear. Sin cifras en cero.
 7. **Sin premios:** se proponen 3 platillos baratos y muy pedidos, con puntos sugeridos, y se crean con «Crear los tres». También está «Prefiero armarlo yo».
+
+### 3.3 Otras formas de que los clientes pidan por Leogin (pedido del dueño, 2026-12-08)
+
+Lo que ya existe (estados, cartel, tarjetitas, recibo y mensaje) depende de que el cliente vea algo. Estas ideas llegan a él en el momento justo, y casi todas usan los puntos, que son el gancho:
+
+| # | Idea | Cuándo llega | Por qué funciona |
+|---|---|---|---|
+| I1 | **«Mandarle la carta por WhatsApp»** en un pedido por teléfono o de mostrador que tiene número: un botón abre WhatsApp con el mensaje y el enlace (`?o=mensaje`), y con los puntos que se habría ganado | Justo al terminar la llamada | Convierte al cliente que más cuesta atender (el del teléfono) sin que el cajero explique nada |
+| I2 | **«Te extrañamos»**: en Clientes, la lista de quienes no piden desde hace 30 días o más, cada uno con un mensaje listo que trae **su saldo real** («Tienes 80 puntos: te faltan 20 para tu horchata»). Se envía uno por uno desde WhatsApp | Cuando el dueño tiene un rato | Los puntos que el cliente ya tiene son la mejor razón para volver, y nadie se los recuerda |
+| I3 | **«Pon tu enlace donde te buscan»**: una guía de tres casillas para el botón «Pedir» de Google Maps (perfil de empresa), la biografía de Instagram y el botón de Facebook | Una vez | Ahí busca la gente que todavía no conoce el restaurante; cada enlace lleva su origen para medir |
+| I4 | **«Invita a un amigo»** (referidos, el D6 del plan anterior): los dos ganan puntos cuando el amigo hace su primer pedido | Siempre | Es lo que más crece, pero tiene riesgo de abuso; va con límite por cliente |
+
+I1 e I2 son las que más rinden por lo que cuestan, y no necesitan migración. Se proponen como fases 6 y 7, cuando el dueño apruebe sus maquetas.
 
 ## 4 · Decisiones para el dueño
 
