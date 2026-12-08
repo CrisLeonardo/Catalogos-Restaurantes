@@ -15,6 +15,10 @@ import { haceTiempo } from '@/lib/dates';
 import EstadoDelLocal, { type PiezaDelLocal } from '@/components/admin/mi-pc/estado-del-local';
 import { leerSaludDelLocal } from '@/lib/db/estado-pc';
 import { estadoDeImpresora, estadoDePc, veredictoDePc, type DiagnosticoImpresora } from '@/lib/estado-pc';
+import PieReciboAjuste from '@/components/admin/mi-pc/pie-recibo';
+import { isModuleActive, type ModuleSettings, type ModulesMap } from '@/lib/modules';
+import { premioMasFacil } from '@/lib/db/loyalty';
+import { enFrase, pieReciboEncendido, premioGratis } from '@/lib/atrae-clientes';
 
 export const metadata = { title: 'Mi PC del local – Panel admin' };
 
@@ -77,8 +81,11 @@ export default async function AdminMiPcPage() {
   const db = createServiceClient();
   const [salud, { data: r }] = await Promise.all([
     leerSaludDelLocal(restaurantId),
-    db.from('restaurants').select('timezone').eq('id', restaurantId).maybeSingle(),
+    db.from('restaurants').select('timezone, modules, module_settings').eq('id', restaurantId).maybeSingle(),
   ]);
+  /* Pie del recibo (Atrae clientes, fase 3): solo con Lealtad encendida. */
+  const conLealtad = !!r && isModuleActive(r.modules as ModulesMap, r.module_settings as ModuleSettings, 'loyalty');
+  const premio = conLealtad ? await premioMasFacil(restaurantId).catch(() => null) : null;
   const zona = (r?.timezone as string | null) || 'America/Guatemala';
   // Frescura evaluada al momento del request a propósito (server component):
   // es texto informativo del panel, no estado persistente.
@@ -185,6 +192,14 @@ export default async function AdminMiPcPage() {
           <PrintAgentSettings />
         </Card>
       </Section>
+
+      {conLealtad && (
+        <PieReciboAjuste
+          restaurantId={restaurantId}
+          encendido={pieReciboEncendido(r?.module_settings)}
+          ejemplo={premio ? `Con ${premio.puntos} puntos: ${enFrase(premioGratis(premio.titulo))}` : null}
+        />
+      )}
 
       {/* ── Más de una impresora (M-07) ───────────────────────
           Plegada porque un local con una sola impresora no tiene nada que

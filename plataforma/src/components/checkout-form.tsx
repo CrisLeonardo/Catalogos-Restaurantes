@@ -32,6 +32,7 @@ import { PayOption, FormSection, CheckoutQueued } from '@/components/checkout/fo
 import EmptyCart from '@/components/checkout/empty-cart';
 import type { Sugerencia } from '@/components/menu/pairings';
 import { leerPasePrueba, olvidarPasePrueba } from '@/lib/pedido-prueba-cliente';
+import { leerOrigen, olvidarOrigen } from '@/lib/origen-cliente';
 import { CuandoPedido, type ProgramadosCheckout } from '@/components/checkout/cuando-pedido';
 import { cuandoLargo } from '@/lib/programados';
 
@@ -468,6 +469,8 @@ export default function CheckoutForm({
     pendingSnapshotRef.current = null;
     // Un pase de prueba sirve para un solo pedido.
     olvidarPasePrueba(restaurantId);
+    // El origen cuenta un pedido: el siguiente ya llega por su cuenta.
+    olvidarOrigen(restaurantId);
 
     // El pedido ya salió: cierra la sesión de mesa del comensal para que no
     // siga "detectándose" en ella si vuelve a abrir el mismo enlace después.
@@ -692,6 +695,7 @@ export default function CheckoutForm({
 
     if (!clientIdRef.current) clientIdRef.current = crypto.randomUUID();
     const pasePrueba = leerPasePrueba(restaurantId);
+    const origen = leerOrigen(restaurantId);
 
     const payload = {
       restaurantId,
@@ -721,6 +725,7 @@ export default function CheckoutForm({
       tipAccepted: showTip,
       clientId: clientIdRef.current,
       ...(pasePrueba ? { prueba: pasePrueba } : {}),
+      ...(origen ? { origen } : {}),
       ...(horaProgramada ? { programadoPara: horaProgramada } : {}),
     };
     pendingPayloadRef.current = payload;

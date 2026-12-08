@@ -4,6 +4,14 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
+## Sin publicar · Atrae clientes: que el comensal pida por Leogin
+**Migración 215** (`supabase/migrations/215_origen_del_pedido.sql`): se aplica **antes** del despliegue. Si el código llega primero, el pedido sale igual y solo se pierde la cifra de qué pieza lo trajo. En todos los planes. Plan: [PLAN_ATRAE_CLIENTES_2026-12-07](docs/archivo/planes-cerrados/PLAN_ATRAE_CLIENTES_2026-12-07.md). Maquetas aprobadas: [MAQUETA_ATRAE_CLIENTES_2026-12-07](docs/diseno/MAQUETA_ATRAE_CLIENTES_2026-12-07.html) y [fase 5](docs/diseno/MAQUETA_ATRAE_CLIENTES_FASE5_2026-12-07.html).
+- **Piezas listas con los datos del restaurante.** Atrae clientes (antes «QR») arma la imagen para el estado de WhatsApp con su premio, su platillo estrella, su bienvenida o «pide sin llamar», el cartel para la mesa y el mensaje para sus contactos. Cada pieza lleva un «hecho con leogin» discreto; el mensaje de WhatsApp no.
+- **Tarjetitas para la bolsa.** Ocho por hoja carta, con QR y dirección, para pasar a la carta propia a quien pidió por teléfono, en el mostrador o por una app con comisión.
+- **Pie del recibo.** El recibo de caja que imprime la PC principal invita a pedir en línea y dice los puntos: «esta compra te habría dado X puntos» o «Sumas X · llevas Y». Se apaga en Mi PC.
+- **Cuánto trae cada pieza.** Los enlaces llevan `?o=estado`, `bolsa`, `ticket` o `mensaje` (sin datos personales); el pedido guarda de dónde vino. El dueño lo ve al pie de cada pestaña («12 pedidos llegaron por tu mensaje en los últimos 30 días») y en Métricas.
+- **«Hoy toca» en Hoy.** Los días en que nadie compartió nada, Hoy sugiere la pieza del día con «Compartir» (en el teléfono) o «Descargar» (en la PC) y «Otra idea». Desaparece hasta mañana al compartir, descargar o tocar «Hoy no». Sin notificaciones.
+
 ## Sin publicar · Portada nueva «La comanda viva»
 - **Portada.** La web pública (dominio raíz) se rediseña: el hero trae un pedido de verdad que se hace, se cocina y se cobra sin salir de la primera pantalla; una escena fija cuenta la noche entera con comandas; el precio se lee como un recibo. Mismo titular, marca y paleta de Leogin. Con teclado, lector de pantalla y «reducir movimiento» funciona sin trucos de animación; axe sin violaciones de 320 a 1440 px.
 - **Para quien no es técnico.** Nuevas secciones «Qué es Leogin» (hoy sin sistema contra con Leogin, y cómo funciona en cuatro pasos), «Qué incluye» (nueve tarjetas con dibujo y plan) y «Empezar toma unos minutos» (tres pasos), todo con palabras de todos los días.

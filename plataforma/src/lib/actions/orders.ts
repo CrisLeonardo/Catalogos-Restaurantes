@@ -802,6 +802,15 @@ export async function createOrder(
     if (marca) console.error('[pedido de prueba] no se pudo marcar', order.id, marca.message);
   }
 
+  /* La pieza de «Atrae clientes» que lo trajo (migración 215), igual que la
+     marca de prueba: desde el servidor, porque el candado no deja que el
+     navegador la escriba. Un pedido de prueba no cuenta. Si no se puede
+     guardar —sin la 215— el pedido sigue: solo se pierde la cifra. */
+  if (parsed.data.origen && !esPrueba) {
+    const { error: sinOrigen } = await db.from('orders').update({ origen: parsed.data.origen }).eq('id', order.id).eq('restaurant_id', restaurantId);
+    if (sinOrigen) console.error('[atrae clientes] no se pudo guardar el origen', order.id, sinOrigen.message);
+  }
+
   /* La hora del programado va justo después de crearlo, como la marca de
      prueba: `leogin_crear_pedido` no la recibe y cambiarle la firma crea
      una sobrecarga (aviso de la migración 031). El pedido nace en NEW, así

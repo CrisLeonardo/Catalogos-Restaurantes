@@ -4,6 +4,7 @@
 import type { OrderWithItems } from '@/lib/db/orders';
 import { labelOf, countsAsCash } from '@/lib/payment-method';
 import { shortOrderNumber } from '@/lib/order-number';
+import type { PieRecibo } from '@/lib/atrae-clientes';
 
 // ── Fecha y hora del ticket ──────────────────────────────────────────────────
 /* Estos builders corren en DOS sitios con relojes distintos:
@@ -362,6 +363,7 @@ export function buildReceiptEscPos(
   format: TicketFormat = DEFAULT_TICKET_FORMAT,
   fel?: FelTicket | null,
   pagosMesa?: { method: string; amount: number }[],
+  pie?: PieRecibo | null,
 ): Uint8Array {
   const b = new EscPosBuilder();
   const fm = (n: number) => fmtMoney(n, currency);
@@ -426,10 +428,27 @@ export function buildReceiptEscPos(
 
   b.align('center')
    .sep('-')
-   .line('Gracias por su preferencia')
-   .cut();
+   .line('Gracias por su preferencia');
 
+  if (pie) pieEscPos(b, pie);
+
+  b.cut();
   return b.build();
+}
+
+/**
+ * Pie de Atrae clientes (plan 2026-12-07, §4.4): lo que el cliente habría
+ * ganado pidiendo en línea, o cuánto suma y le falta si ya tiene cuenta.
+ * El QR va con la dirección en texto, como en el bloque fiscal: una
+ * impresora que no entiende el comando todavía deja la dirección.
+ */
+function pieEscPos(b: EscPosBuilder, pie: PieRecibo): void {
+  b.sep('-').align('center').bold(true);
+  for (const l of pie.titulo) b.line(l);
+  b.bold(false);
+  if (pie.qr) b.lf(1).qr(pie.qr, 5).lf(1);
+  for (const l of pie.detalle) b.line(l);
+  b.align('left');
 }
 
 // ── Cuenta de mesa / dividir cuenta ──────────────────────────────────────────

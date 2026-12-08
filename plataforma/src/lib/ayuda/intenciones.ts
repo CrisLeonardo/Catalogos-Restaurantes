@@ -86,11 +86,11 @@ export const INTENCIONES: Intencion[] = [
     sinonimos: ['horario', 'hora de abrir', 'hora de cerrar', 'abrir', 'feriado', 'dias que abro', 'navidad'],
   },
   {
-    id: 'qr', titulo: 'Imprimir mis QR',
-    respuesta: 'Descarga el QR de tu carta o los de cada mesa, listos para imprimir.',
-    ruta: '/admin/qr', accion: 'Ir a Código QR', seccion: 'qr', guia: 'qr',
-    sinPermiso: 'Los QR los descarga el dueño o el encargado.',
-    sinonimos: ['qr', 'codigo qr', 'imprimir qr', 'qr de mesa', 'enlace del menu', 'link del menu'],
+    id: 'qr', titulo: 'Atraer clientes y mis QR',
+    respuesta: 'Imágenes listas para tu estado de WhatsApp, el QR de tu carta para imprimir, tarjetitas para la bolsa de tus pedidos y el mensaje para responder «¿me manda el menú?».',
+    ruta: '/admin/qr', accion: 'Ir a Atrae clientes', seccion: 'qr', guia: 'qr',
+    sinPermiso: 'Las imágenes y los QR los descarga el dueño o el encargado.',
+    sinonimos: ['qr', 'codigo qr', 'imprimir qr', 'qr de mesa', 'enlace del menu', 'link del menu', 'estado de whatsapp', 'publicidad', 'promocionar', 'atraer clientes', 'mas clientes', 'publicar', 'tarjetitas', 'tarjeta para la bolsa', 'volante'],
   },
   {
     id: 'dar-acceso', titulo: 'Dar acceso a alguien',
