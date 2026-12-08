@@ -4,6 +4,14 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
+## Sin publicar · Que pidan por Leogin: el regalo antes de pedir, Atrae en dos pasos y «Te extrañamos»
+Sin migraciones. Maqueta aprobada: [MAQUETA_QUE_PIDAN_POR_LEOGIN_2026-12-08](docs/diseno/MAQUETA_QUE_PIDAN_POR_LEOGIN_2026-12-08.html) (§1, §2, §3 e I2).
+- **El regalo, arriba de la carta.** Con Lealtad configurada, pedidos en línea y entrada con Google, quien no ha entrado ve «20 puntos de regalo · Entra y tu primer pedido suma el doble» (según lo que el restaurante tenga) con el botón de Google ahí mismo. La «×» la quita 7 días en ese teléfono. Quien ya entró ve solo su saldo, que abre los premios.
+- **Al pagar, cuántos puntos da este pedido.** Encima de «Confirmar pedido»: sin cuenta, «Con tu cuenta, este pedido suma 4 puntos · si es tu primer pedido aquí: el doble y 20 de regalo (28 en total)» y el botón de Google (vuelve al pago con su carrito); con cuenta, una línea. Misma regla que acredita el servidor.
+- **Se apaga en Lealtad › Reglas** («Invitar a entrar desde la carta y al pagar»), encendido por defecto; va en `module_settings.loyalty.regaloEnCarta`. Cambiar el doble del primer pedido ya refresca la carta.
+- **Atrae clientes › Redes en dos pasos.** Primero «¿Qué quieres publicar?» (Platillo, Premio, Bienvenida, Pide sin llamar, Horario de hoy, cada uno con su muestra y «Hoy» en el que conviene); al tocar Platillo, «¿Cuál platillo?» con buscador, el sugerido de hoy, los más pedidos y toda la carta. La pieza abierta muestra el elegido con «Cambiar». En PC, dos columnas.
+- **Clientes › Te extrañamos.** Quienes tienen puntos, teléfono y más de 30 días sin pedir, de más a menos puntos. Cada uno con WhatsApp y un mensaje con su saldo real y lo que le falta para el premio más cercano. Uno por uno, nada sale solo; al escribirle sale de la lista 30 días en ese aparato.
+
 ## Sin publicar · Puntos por platillo en la carta y barra de navegación en la Vitrina
 Sin migraciones. Maqueta aprobada: [MAQUETA_PUNTOS_POR_PLATILLO_Y_BARRA_VITRINA_2026-12-08](docs/diseno/MAQUETA_PUNTOS_POR_PLATILLO_Y_BARRA_VITRINA_2026-12-08.html).
 - **Cuántos puntos da cada platillo.** Con Lealtad activa y configurada, cada platillo dice «+5 pts» junto al precio (sobre la foto, en la Vitrina) y al abrirlo, «Con este platillo sumas 5 puntos». Es la misma regla con la que se acredita el pedido: los puntos propios del platillo si los tiene, si no los de la regla general, hacia abajo; si no llega a 1 punto no se dice nada. Va encendido por defecto y se apaga en Lealtad › Reglas («Mostrar en la carta cuántos puntos da cada platillo»); se guarda en `module_settings.loyalty.puntosEnCarta`.
