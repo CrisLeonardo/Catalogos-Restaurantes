@@ -143,7 +143,7 @@ export const PLANS: Record<PlanCode, PlanFeatures & { code: PlanCode; name: stri
     tagline: 'Administra las ventas, caja y cocina de tu establecimiento',
     priceMonthly: 149,
     priceLabel: 'Q149 / mes',
-    setupFee: 300,
+    setupFee: 0,
     products: 'unlimited',
     users: 3,
     hasOrders: true,
@@ -167,7 +167,7 @@ export const PLANS: Record<PlanCode, PlanFeatures & { code: PlanCode; name: stri
     highlight: true,
     priceMonthly: 299,
     priceLabel: 'Q299 / mes',
-    setupFee: 300,
+    setupFee: 0,
     products: 'unlimited',
     users: 'unlimited',
     hasOrders: true,
@@ -545,11 +545,10 @@ export function primerPlanConImpresion(): string {
   return PLANS[PUBLIC_PLANS.find((c) => PLANS[c].hasPrinting) ?? 'PREMIUM'].name;
 }
 
-/** «Te ayudamos a configurarlo sin costo», o desde cuánto cuesta si cobra. */
-export function configAsistidaCopy(pricing: PlanPricing): string {
-  const cobros = PUBLIC_PLANS.map((c) => pricing.setupFees?.[c] ?? PLANS[c].setupFee).filter((f) => f > 0);
-  if (cobros.length === 0) return 'Te ayudamos a configurarlo sin costo';
-  return `Te ayudamos a configurarlo: desde ${formatPlanAmount(Math.min(...cobros))}, una sola vez`;
+/** La configuración asistida no se cobra (decisión del dueño, 2026-12-07): la web
+    nunca anuncia un cobro de implementación, aunque el Super tenga una referencia. */
+export function configAsistidaCopy(_pricing?: PlanPricing): string {
+  return 'Te ayudamos a configurarlo sin costo';
 }
 
 export type PlanBillingSnapshot = {
