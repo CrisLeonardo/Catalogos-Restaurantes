@@ -268,11 +268,12 @@ export const loyaltyTag = (restaurantId: string) => `loyalty:${restaurantId}`;
 export function getPublicLoyaltyCached(restaurantId: string) {
   return unstable_cache(
     async () => {
-      const [settings, rewards] = await Promise.all([
+      const [settings, rewards, extra] = await Promise.all([
         getLoyaltySettings(restaurantId),
         getPublicRewards(restaurantId),
+        leerAjustesExtraLealtad(restaurantId),
       ]);
-      return { settings, rewards };
+      return { settings, rewards, primerPedidoDoble: extra.primerPedidoDoble };
     },
     ['public-loyalty', restaurantId],
     { revalidate: 60, tags: [loyaltyTag(restaurantId), `menu:${restaurantId}`] },
@@ -512,3 +513,4 @@ export async function puntosDelPedido(restaurantId: string, orderId: string): Pr
   }
   return { puntos: doble ? puntos * 2 : puntos, doble, customerId };
 }
+

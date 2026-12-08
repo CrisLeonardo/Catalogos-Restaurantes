@@ -36,6 +36,7 @@ import { leerPasePrueba, olvidarPasePrueba } from '@/lib/pedido-prueba-cliente';
 import { leerOrigen, olvidarOrigen } from '@/lib/origen-cliente';
 import { CuandoPedido, type ProgramadosCheckout } from '@/components/checkout/cuando-pedido';
 import { cuandoLargo } from '@/lib/programados';
+import PuntosAlPagarLinea, { type PuntosAlPagar } from '@/components/checkout/puntos-al-pagar';
 
 const DeliveryMap = dynamic(() => import('./delivery-map'), {
   ssr: false,
@@ -75,6 +76,8 @@ interface Props {
   sugeridos?: Sugerencia[];
   /** Pedidos programados (209): solo si el local los acepta. */
   programados?: ProgramadosCheckout | null;
+  /** «Este pedido te da X puntos» encima del botón (null = no sale). */
+  puntosAlPagar?: PuntosAlPagar | null;
 }
 
 type Step = 'form' | 'success' | 'queued';
@@ -99,6 +102,7 @@ export default function CheckoutForm({
   hubToken = null,
   sugeridos = [],
   programados = null,
+  puntosAlPagar = null,
 }: Props) {
   const config  = useThemeConfig();
   const content = useThemeContent();
@@ -1263,6 +1267,10 @@ export default function CheckoutForm({
           <p role="status" style={{ margin: 0, fontSize: 'var(--m-fs-sm)', color: 'var(--c-danger, #ff6b6b)', lineHeight: 1.45 }}>
             {avisoCanje}
           </p>
+        )}
+
+        {puntosAlPagar && !kiosk && (
+          <PuntosAlPagarLinea restaurantId={restaurantId} datos={puntosAlPagar} items={items} />
         )}
 
         <PrimaryButton size="lg" full iconRight="arrowRight" disabled={isPending || !!avisoCanje} style={{ opacity: isPending || avisoCanje ? 0.6 : 1, marginTop: 4 }}>
