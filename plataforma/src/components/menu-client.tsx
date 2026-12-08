@@ -11,6 +11,7 @@ import { CartBar, CartPanel } from '@/components/menu/cart';
 import { DEMO_SLUG } from '@/lib/tenant';
 import ActiveOrderChip from '@/components/active-order-chip';
 import WaiterCallButton from '@/components/menu/waiter-call-button';
+import { useAvisoCanje } from '@/components/menu/use-aviso-canje';
 import RewardsSection from '@/components/menu/rewards-section';
 import BottomNav, { type NavTab } from '@/components/menu/bottom-nav';
 import { VitrinaBag, VitrinaTopBar } from '@/components/menu/vitrina-bar';
@@ -132,6 +133,7 @@ export default function MenuClient({
   const [cartOpen, setCartOpen] = useState(false);
   const [rewardsOpen, setRewardsOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
+  const avisoCanje = useAvisoCanje(accountOpen || rewardsOpen ? undefined : restaurantId, cartOpen ? 'carrito' : 'carta');
   const [pedidosOpen, setPedidosOpen] = useState(false);
   const [tableScanned, setTableScanned] = useState(false);
   /** La mesa en la que está el comensal, para decírsela (1.12, M01). */
@@ -351,13 +353,12 @@ export default function MenuClient({
 
   return (
     <>
-      {loyaltyOn && restaurantId && (
+      {rewardsOpen && loyaltyOn && restaurantId && (
         <RewardsSection
           restaurantId={restaurantId}
           rewards={rewardsCatalog ?? []}
           googleAuthEnabled={googleAuthEnabled}
           ordersEnabled={ordersEnabled}
-          open={rewardsOpen}
           onClose={() => setRewardsOpen(false)}
         />
       )}
@@ -548,6 +549,7 @@ export default function MenuClient({
         : !selected && !cartOpen && (demo || kiosk) && <CartBar onOpen={() => setCartOpen(true)} navigationVisible={false} />)}
       {ordersEnabled && cartOpen && (
         <CartPanel
+          avisoCanje={avisoCanje}
           sugerencias={cartPairings}
           onClose={() => setCartOpen(false)}
           onEditar={(item) => {
@@ -577,7 +579,7 @@ export default function MenuClient({
           o carrito abierto, y en KIOSKO (cuenta/fidelidad/pedidos son datos
           personales que no deben quedar a la vista en un aparato compartido). */}
       {/* En PC, el pedido siempre a la vista a la derecha de la carta (CV-19). */}
-      {barraVisible && <PedidoLateral onVer={() => { closeOverlays(); setCartOpen(true); }} />}
+      {barraVisible && <PedidoLateral avisoCanje={avisoCanje} onVer={() => { closeOverlays(); setCartOpen(true); }} />}
 
       {/* En PC, con la barra fuera, el mesero vuelve a su botón propio. */}
       {barraVisible && llamadaMeseroEnabled && restaurantId && tableScanned && !selected && !cartOpen && (

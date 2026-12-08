@@ -4,8 +4,9 @@ import { useCallback, useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { Icon } from '@/components/icons-carta';
 import { getLocalProfile, saveLocalProfile, type LocalCustomerProfile } from '@/lib/customer-local';
-import { getMyAccount, linkMyAccountByPhone } from '@/lib/actions/loyalty';
+import { getMyAccount } from '@/lib/actions/loyalty';
 import GoogleSignInButton from '@/components/menu/google-signin';
+import RecuperarPedidos from './recuperar-pedidos';
 import GoogleG from '@/components/auth/google-g';
 import LeoginCuentaLink from '@/components/menu/leogin-cuenta-link';
 import OverlayBackground from '@/components/menu/overlay-background';
@@ -90,15 +91,6 @@ export default function AccountSheet({
   // inicio de sesión "no se detectó".
   const [accountLoading, setAccountLoading] = useState(true);
   const [signingOut, setSigningOut] = useState(false);
-  const [linkPhone, setLinkPhone] = useState('');
-  const [linkTotal, setLinkTotal] = useState('');
-  const [linkBusy, setLinkBusy] = useState(false);
-  const [linkMsg, setLinkMsg] = useState<string | null>(null);
-  // null = todavía no contestó; el formulario de teléfono+total (que exige
-  // escribir datos) solo aparece si dice que sí. Antes se mostraba siempre,
-  // aunque fuera la primera vez que esa persona pedía — quien nunca había
-  // pedido veía un formulario que no le servía de nada.
-  const [wantsLink, setWantsLink] = useState<boolean | null>(null);
 
   const loadAccount = useCallback(async () => {
     const local = getLocalProfile(restaurantId);
@@ -119,15 +111,16 @@ export default function AccountSheet({
       return;
     }
     if (local) {
-      setName(local.name);
+      setName(local.name || acc?.name || '');
       setPhone(local.phone);
       setAddress(local.address ?? '');
       if (local.lat != null && local.lng != null) {
         setLat(local.lat);
         setLng(local.lng);
       }
-      setLinkPhone(local.phone);
+      return;
     }
+    if (acc?.name) setName(acc.name);
   }, [restaurantId]);
 
   useEffect(() => {
@@ -138,23 +131,6 @@ export default function AccountSheet({
     })();
     return () => { cancelled = true; };
   }, [loadAccount]);
-
-  async function handleLink() {
-    const cleanPhone = linkPhone.replace(/\D/g, '');
-    if (cleanPhone.length < 8) { setLinkMsg('Ingresa tu número de 8 dígitos.'); return; }
-    const total = Number(linkTotal.replace(',', '.'));
-    if (!linkTotal.trim() || !Number.isFinite(total) || total < 0) { setLinkMsg('Ingresa el total (Q) de tu pedido más reciente.'); return; }
-    setLinkBusy(true);
-    setLinkMsg(null);
-    const res = await linkMyAccountByPhone(restaurantId, cleanPhone, total);
-    if (res.error) {
-      setLinkMsg(res.error);
-    } else {
-      setLinkMsg('¡Listo! Tu cuenta quedó enlazada.');
-      await loadAccount();
-    }
-    setLinkBusy(false);
-  }
 
   useEffect(() => {
     const prev = document.body.style.overflow;
@@ -211,7 +187,7 @@ export default function AccountSheet({
 
   const loggedIn = !!account?.loggedIn;
   const identified = !!account?.identified;
-  const balance = loyaltyOn && account?.loyalty?.identified ? account.loyalty.balance : null;
+  const balance = loyaltyOn && account?.loyalty?.loggedIn ? account.loyalty.balance : null;
   const geoActive = restaurantLat != null && restaurantLng != null && deliveryRadiusKm != null;
 
   return (
@@ -219,7 +195,7 @@ export default function AccountSheet({
       role="dialog"
       aria-modal="true"
       aria-label="Mi cuenta"
-      style={{ position: 'fixed', inset: 0, zIndex: 70, background: 'var(--brand-bg)', overflowY: 'auto' }}
+      style={{ position: 'fixed', inset: 0, zIndex: 70, background: 'var(--brand-bg)', overflowY: 'auto', overflowX: 'hidden' }}
     >
       <OverlayBackground />
 
@@ -227,7 +203,7 @@ export default function AccountSheet({
         className="anim-fade-up themed-type"
         style={{
           position: 'relative', zIndex: 1,
-          width: '100%', maxWidth: 460, margin: '0 auto',
+          width: '100%', maxWidth: 460, boxSizing: 'border-box', margin: '0 auto',
           padding: `calc(16px + env(safe-area-inset-top, 0px)) 16px calc(88px + env(safe-area-inset-bottom, 0px))`,
           display: 'flex', flexDirection: 'column', gap: 14,
         }}
@@ -270,30 +246,9 @@ export default function AccountSheet({
                   <div style={{ width: '35%', height: 10, borderRadius: 'var(--m-r-xs)', background: 'var(--surface-2)' }} />
                 </div>
               </div>
-            ) : loggedIn && identified ? (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                {account?.avatarUrl && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={account.avatarUrl} alt="" style={{ width: 38, height: 38, borderRadius: 'var(--m-r-pill)', flexShrink: 0 }} />
-                )}
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontWeight: 700, fontSize: 'var(--m-fs-md)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {account?.name ?? account?.email}
-                  </div>
-                  <div className="t-mute" style={{ fontSize: 'var(--m-fs-xs)' }}>Cuenta de Google</div>
-                </div>
-                <button
-                  onClick={handleSignOut}
-                  disabled={signingOut}
-                  className="press"
-                  style={{ flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 5, background: 'none', border: '1px solid var(--u-hair)', borderRadius: 'var(--m-r-pill)', padding: '6px 12px', color: 'var(--u-text-3)', fontSize: 'var(--m-fs-xs)', fontWeight: 600, cursor: 'pointer' }}
-                >
-                  <Icon name="logOut" size={13} /> Salir
-                </button>
-              </div>
-            ) : loggedIn && !identified ? (
+            ) : loggedIn ? (
               <>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                   {account?.avatarUrl && (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={account.avatarUrl} alt="" style={{ width: 38, height: 38, borderRadius: 'var(--m-r-pill)', flexShrink: 0 }} />
@@ -304,75 +259,16 @@ export default function AccountSheet({
                     </div>
                     <div className="t-mute" style={{ fontSize: 'var(--m-fs-xs)' }}>Cuenta de Google</div>
                   </div>
+                  <button
+                    onClick={handleSignOut}
+                    disabled={signingOut}
+                    className="press"
+                    style={{ flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 5, background: 'none', border: '1px solid var(--u-hair)', borderRadius: 'var(--m-r-pill)', padding: '6px 12px', color: 'var(--u-text-3)', fontSize: 'var(--m-fs-xs)', fontWeight: 600, cursor: 'pointer' }}
+                  >
+                    <Icon name="logOut" size={13} /> Salir
+                  </button>
                 </div>
-                {wantsLink === null ? (
-                  <div>
-                    <p className="t-mute" style={{ fontSize: 'var(--m-fs-sm)', marginBottom: 12, lineHeight: 1.5 }}>
-                      ¿Ya habías pedido antes en este restaurante?
-                    </p>
-                    <div style={{ display: 'flex', gap: 8 }}>
-                      <button
-                        onClick={() => setWantsLink(true)}
-                        className="press"
-                        style={{ flex: 1, padding: '10px 16px', borderRadius: 'var(--m-r-md)', border: '1px solid var(--u-hair)', background: 'var(--surface-2)', color: 'var(--u-text)', fontWeight: 600, fontSize: 'var(--m-fs-sm)', cursor: 'pointer' }}
-                      >
-                        Sí, ya había pedido
-                      </button>
-                      <button
-                        onClick={() => setWantsLink(false)}
-                        className="press"
-                        style={{ flex: 1, padding: '10px 16px', borderRadius: 'var(--m-r-md)', border: '1px solid var(--u-hair)', background: 'none', color: 'var(--u-text-3)', fontWeight: 600, fontSize: 'var(--m-fs-sm)', cursor: 'pointer' }}
-                      >
-                        No, es mi primera vez
-                      </button>
-                    </div>
-                  </div>
-                ) : wantsLink === false ? (
-                  <p className="t-mute" style={{ fontSize: 'var(--m-fs-sm)', lineHeight: 1.5 }}>
-                    Perfecto — cuando hagas tu primer pedido con esta cuenta, tus datos quedan guardados solos para la próxima vez.
-                  </p>
-                ) : (
-                  <>
-                    <p className="t-mute" style={{ fontSize: 'var(--m-fs-sm)', marginBottom: 10, lineHeight: 1.5 }}>
-                      Ingresa el número con el que pediste y el total de tu pedido más reciente (para confirmar que el número es tuyo) y enlazamos tu historial y tus datos a esta cuenta.
-                    </p>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                      <input
-                        inputMode="numeric"
-                        value={linkPhone}
-                        onChange={(e) => setLinkPhone(e.target.value)}
-                        placeholder="Tu número (8 dígitos)"
-                        style={inputStyle}
-                      />
-                      <input
-                        inputMode="decimal"
-                        value={linkTotal}
-                        onChange={(e) => setLinkTotal(e.target.value)}
-                        placeholder="Total de tu pedido más reciente (Q)"
-                        style={inputStyle}
-                      />
-                      <button
-                        onClick={handleLink}
-                        disabled={linkBusy}
-                        className="press btn-accent"
-                        style={{ padding: '11px 18px', borderRadius: 'var(--m-r-md)', fontWeight: 600, fontSize: 'var(--m-fs-md)', border: 'none', cursor: 'pointer' }}
-                      >
-                        {linkBusy ? '…' : 'Enlazar'}
-                      </button>
-                    </div>
-                    {linkMsg && (
-                      <p style={{ fontSize: 'var(--m-fs-sm)', marginTop: 8, color: linkMsg.startsWith('¡') ? 'var(--c-ok, #4ade80)' : 'var(--c-danger, #f87171)' }}>{linkMsg}</p>
-                    )}
-                  </>
-                )}
-                <button
-                  onClick={handleSignOut}
-                  disabled={signingOut}
-                  className="press"
-                  style={{ marginTop: 10, background: 'none', border: 'none', color: 'var(--u-text-3)', fontSize: 'var(--m-fs-xs)', cursor: 'pointer', textDecoration: 'underline', padding: 0 }}
-                >
-                  Cerrar sesión
-                </button>
+                {!identified && <RecuperarPedidos restaurantId={restaurantId} onLinked={loadAccount} />}
               </>
             ) : (
               <>

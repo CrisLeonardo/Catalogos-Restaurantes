@@ -17,7 +17,7 @@ import { useCart } from '@/lib/cart-context';
 import { useThemeConfig, useThemeContent } from '@/lib/theme/context';
 import { formatPrice } from '@/lib/theme/resolve';
 
-export default function PedidoLateral({ onVer }: { onVer: () => void }) {
+export default function PedidoLateral({ avisoCanje = null, onVer }: { avisoCanje?: string | null; onVer: () => void }) {
   const { items, total, count } = useCart();
   const config = useThemeConfig();
   const content = useThemeContent();
@@ -51,10 +51,16 @@ export default function PedidoLateral({ onVer }: { onVer: () => void }) {
           </div>
           {/* El panel ya enseña el pedido: su botón lleva directo al pago, no
               repite el «Ver carrito» de la barra. Cambiar algo: la barra. */}
-          <Link href={checkoutHref} className={`press ${config.ctaStyle === 'accent' ? 'btn-accent' : 'btn-white'}`}
-            style={{ minHeight: 48, borderRadius: 'var(--m-r-lg)', fontWeight: 700, fontSize: 'var(--m-fs-md)', display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}>
-            {content.cart.checkout}
-          </Link>
+          {avisoCanje ? (
+            <p role="status" style={{ margin: 0, fontSize: 'var(--m-fs-xs)', color: 'var(--c-danger)', lineHeight: 1.45 }}>
+              {avisoCanje}
+            </p>
+          ) : (
+            <Link href={checkoutHref} className={`press ${config.ctaStyle === 'accent' ? 'btn-accent' : 'btn-white'}`}
+              style={{ minHeight: 48, borderRadius: 'var(--m-r-lg)', fontWeight: 700, fontSize: 'var(--m-fs-md)', display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}>
+              {content.cart.checkout}
+            </Link>
+          )}
           <button type="button" onClick={onVer} className="press"
             style={{ minHeight: 40, border: 'none', background: 'none', color: 'var(--u-text-3)', fontSize: 'var(--m-fs-sm)', textDecoration: 'underline', cursor: 'pointer' }}>
             Cambiar algo
