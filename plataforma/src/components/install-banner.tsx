@@ -4,8 +4,14 @@
    INSTALL BANNER — sugiere instalar la PWA al cliente final.
    • Android/Chrome: intercepta beforeinstallprompt y muestra
      el botón nativo de instalación.
-   • iOS/Safari: muestra instrucciones paso a paso (Apple no
-     permite banners automáticos de instalación).
+   • PC (Chrome/Edge): igual que Android; el navegador avisa con el
+     mismo evento.
+   • iOS (Safari, Chrome, Edge…): muestra instrucciones paso a paso
+     (Apple no permite banners automáticos de instalación).
+   • Android sin evento (navegador de WhatsApp/Instagram, Firefox,
+     Samsung…, o Chrome que aún no lo avisa): tras unos segundos muestra
+     los pasos a mano. Antes no salía NADA y el dueño que acababa de crear
+     su carta no tenía cómo instalarla (2026-12-08).
    Se omite si la app ya está instalada (standalone) o si el
    usuario ya descartó el banner (localStorage, 30 días).
    ============================================================ */
@@ -15,7 +21,7 @@ import { Glass } from '@/components/glass';
 import { Icon } from '@/components/icons-carta';
 
 /* ── Tipos ──────────────────────────────────────────────── */
-type Platform = 'ios' | 'android';
+type Platform = 'ios' | 'native' | 'manual';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;
@@ -23,17 +29,16 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 /* ── Helpers de detección ───────────────────────────────── */
-function getInstalledPlatform(): Platform | null {
+/** Cualquier navegador de iPhone/iPad puede «Agregar a inicio» desde Compartir
+ *  (iOS 16.4+; antes solo Safari). El iPad moderno se presenta como Mac. */
+function isIOS(): boolean {
   const ua = navigator.userAgent;
-  const isIOS = /iPad|iPhone|iPod/.test(ua) && !(window as unknown as Record<string, unknown>).MSStream;
-  if (isIOS) {
-    // Sólo Safari puede instalar PWA en iOS; Chrome/Edge/FF en iOS no pueden.
-    const isSafari =
-      /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
-    return isSafari ? 'ios' : null;
-  }
-  const isAndroid = /Android/.test(ua);
-  return isAndroid ? 'android' : null;
+  if (/iPad|iPhone|iPod/.test(ua) && !(window as unknown as Record<string, unknown>).MSStream) return true;
+  return navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+}
+
+function isAndroid(): boolean {
+  return /Android/.test(navigator.userAgent);
 }
 
 function isInStandaloneMode(): boolean {
@@ -88,9 +93,9 @@ function AddSquareIcon() {
   );
 }
 
-/* ── Sub-componente: instrucciones iOS ──────────────────── */
-function IOSBanner({ brandName, onDismiss }: { brandName: string; onDismiss: () => void }) {
-  const steps = [
+/* ── Sub-componente: pasos a mano (iOS y Android sin evento) ── */
+function PasosBanner({ brandName, kind, onDismiss }: { brandName: string; kind: 'ios' | 'manual'; onDismiss: () => void }) {
+  const stepsIos = [
     {
       icon: <ShareIcon />,
       label: (
@@ -100,7 +105,7 @@ function IOSBanner({ brandName, onDismiss }: { brandName: string; onDismiss: () 
           <span style={{ display: 'inline-flex', verticalAlign: 'middle', opacity: 0.7 }}>
             <ShareIcon />
           </span>{' '}
-          en la barra de Safari
+          de tu navegador
         </>
       ),
     },
@@ -125,6 +130,39 @@ function IOSBanner({ brandName, onDismiss }: { brandName: string; onDismiss: () 
       ),
     },
   ];
+  const stepsManual = [
+    {
+      icon: null,
+      label: (
+        <>
+          Abre el menú de tu navegador{' '}
+          <strong style={{ color: 'var(--u-text)' }}>(⋮ o ⋯)</strong>
+        </>
+      ),
+    },
+    {
+      icon: null,
+      label: (
+        <>
+          Toca{' '}
+          <strong style={{ color: 'var(--u-text)' }}>
+            &ldquo;Agregar a pantalla de inicio&rdquo;
+          </strong>{' '}
+          o <strong style={{ color: 'var(--u-text)' }}>&ldquo;Instalar app&rdquo;</strong>
+        </>
+      ),
+    },
+    {
+      icon: null,
+      label: (
+        <>
+          Confirma tocando{' '}
+          <strong style={{ color: 'var(--u-text)' }}>&ldquo;Agregar&rdquo;</strong>
+        </>
+      ),
+    },
+  ];
+  const steps = kind === 'ios' ? stepsIos : stepsManual;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -276,27 +314,39 @@ export default function InstallBanner({ brandName }: Props) {
     if (isInStandaloneMode()) return;
     if (wasDismissed()) return;
 
-    const plat = getInstalledPlatform();
-    if (!plat) return;
-
-    if (plat === 'android') {
-      const handler = (e: Event) => {
-        e.preventDefault();
-        deferredPrompt.current = e as BeforeInstallPromptEvent;
-        setPlatform('android');
-        setVisible(true);
-      };
-      window.addEventListener('beforeinstallprompt', handler);
-      return () => window.removeEventListener('beforeinstallprompt', handler);
-    }
-
-    if (plat === 'ios') {
+    /* iPhone/iPad: Apple no avisa; se enseñan los pasos a los 4 s. */
+    if (isIOS()) {
       const timer = setTimeout(() => {
         setPlatform('ios');
         setVisible(true);
       }, 4000);
       return () => clearTimeout(timer);
     }
+
+    /* Android y PC: el navegador avisa con `beforeinstallprompt`. */
+    let llego = false;
+    const handler = (e: Event) => {
+      e.preventDefault();
+      llego = true;
+      deferredPrompt.current = e as BeforeInstallPromptEvent;
+      setPlatform('native');
+      setVisible(true);
+    };
+    window.addEventListener('beforeinstallprompt', handler);
+
+    /* Android que no avisa (navegador de WhatsApp o Instagram, Firefox,
+       Samsung, o Chrome que aún no lo decide): a los 8 s, los pasos a mano. */
+    const timer = isAndroid()
+      ? setTimeout(() => {
+          if (llego) return;
+          setPlatform('manual');
+          setVisible(true);
+        }, 8000)
+      : undefined;
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handler);
+      if (timer) clearTimeout(timer);
+    };
   }, []);
 
   function dismiss() {
@@ -330,10 +380,10 @@ export default function InstallBanner({ brandName }: Props) {
       }}
     >
       <Glass style={{ padding: '18px 16px', borderRadius: 'var(--radius-xl)', maxWidth: 460, margin: '0 auto' }}>
-        {platform === 'ios' ? (
-          <IOSBanner brandName={brandName} onDismiss={dismiss} />
-        ) : (
+        {platform === 'native' ? (
           <AndroidBanner brandName={brandName} onInstall={install} onDismiss={dismiss} />
+        ) : (
+          <PasosBanner brandName={brandName} kind={platform} onDismiss={dismiss} />
         )}
       </Glass>
     </div>
