@@ -115,6 +115,7 @@ async function leerPlatillos(restaurantId: string, config: ThemeConfig, lealtad:
         foto: p.image_url,
         puntos: lealtad ? puntosDelPlatillo(Number(p.price), p.loyalty_points, lealtad.puntosPorMonto, lealtad.monto) : null,
         masPedido: lugar.get(p.id) === 0,
+        lugar: lugar.get(p.id) ?? null,
         nuevo: !!p.created_at && new Date(p.created_at).getTime() >= desde,
       }));
   } catch {
