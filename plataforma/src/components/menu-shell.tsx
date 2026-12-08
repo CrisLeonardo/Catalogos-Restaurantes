@@ -20,6 +20,8 @@ import type { MenuReward } from '@/components/menu/rewards-section';
 import { isVitrina, type ThemeConfig, type ThemeContent } from '@/lib/theme/defaults';
 import { VITRINA_TOP_H } from '@/components/menu/vitrina-bar';
 import VitrinaArchivo from '@/components/menu/vitrina-archivo';
+import { PuntosCartaProvider } from '@/components/menu/puntos-pastilla';
+import type { ReglaPuntos } from '@/lib/puntos-platillo';
 import { enlaceAvisame } from '@/lib/vitrina/edicion';
 import type { EdicionArchivada } from '@/lib/db/vitrina';
 import type { WeeklyHours } from '@/lib/hours';
@@ -29,7 +31,7 @@ import type { EstadoDelDia } from '@/lib/db/estados';
 import type { DatosEncargosCarta } from '@/lib/encargos/fechas';
 
 type CatItem = Pick<Category, 'id' | 'name' | 'icon' | 'name_en'> & { availability?: WeeklyHours | null };
-type ProdItem = Pick<Product, 'id' | 'category_id' | 'name' | 'name_en' | 'description' | 'description_en' | 'price' | 'image_url' | 'icon' | 'tags' | 'dietary_tags' | 'options'>;
+type ProdItem = Pick<Product, 'id' | 'category_id' | 'name' | 'name_en' | 'description' | 'description_en' | 'price' | 'image_url' | 'icon' | 'tags' | 'dietary_tags' | 'options' | 'loyalty_points'>;
 
 interface Props {
   config: ThemeConfig;
@@ -84,11 +86,14 @@ interface Props {
       sin contar visitas y sin ofrecer instalarlo. Vive en el dominio de
       Leogin, y su service worker se quedaría controlando la web comercial. */
   muestra?: boolean;
+  /** La regla con la que la carta dice «+5 pts» en cada platillo. null = no lo dice
+      (Lealtad apagada, sin configurar, o el dueño lo apagó). */
+  puntosCarta?: ReglaPuntos | null;
   /** Pedidos en línea en pausa (auditoría 26-nov, hallazgo 4): la carta queda de consulta. */
   pausa?: { mensaje: string; regreso: string | null; hasta: string | null } | null;
 }
 
-export default function MenuShell({ config, content, categories, products, restaurantId, ordersEnabled, isOpen = true, reopenHint = null, cierraEn = null, timezone = 'America/Guatemala', initialMesa, initialPlato = null, masPedidos = [], estados = [], encargos = null, encargosOrdersEnabled = false, initialVistaEncargos = false, initialTrabajoId = null, llamadaMeseroEnabled = false, loyaltyOn = false, rewardsCatalog = null, googleAuthEnabled = false, whatsappNumber = null, restaurantLat = null, restaurantLng = null, deliveryRadiusKm = null, aceptaProgramados = false, googleReviewUrl = null, menuLanguages = [], archivo = [], muestra = false, pausa = null }: Props) {
+export default function MenuShell({ config, content, categories, products, restaurantId, ordersEnabled, isOpen = true, reopenHint = null, cierraEn = null, timezone = 'America/Guatemala', initialMesa, initialPlato = null, masPedidos = [], estados = [], encargos = null, encargosOrdersEnabled = false, initialVistaEncargos = false, initialTrabajoId = null, llamadaMeseroEnabled = false, loyaltyOn = false, rewardsCatalog = null, googleAuthEnabled = false, whatsappNumber = null, restaurantLat = null, restaurantLng = null, deliveryRadiusKm = null, aceptaProgramados = false, googleReviewUrl = null, menuLanguages = [], archivo = [], muestra = false, pausa = null, puntosCarta = null }: Props) {
   /* Una mesa que no existe en el local no se guarda: la carta lo dice y no
      deja pedir a esa mesa (auditoría 1.12, M01). */
   /* Pedido de prueba del dueño (ficha 2.2): guarda el pase de la URL. */
@@ -166,6 +171,7 @@ export default function MenuShell({ config, content, categories, products, resta
     <ThemeProvider config={cfg} content={content}>
       <LocaleProvider restaurantId={restaurantId} extraLanguages={menuLanguages}>
       <CartProvider restaurantId={restaurantId}>
+      <PuntosCartaProvider regla={puntosCarta}>
         {!muestra && <OfflineSupport />}
         {!muestra && <VisitTracker restaurantId={restaurantId} />}
         {/* El lienzo ya no es una columna de 460 px para todos: el menú se
@@ -179,7 +185,8 @@ export default function MenuShell({ config, content, categories, products, resta
             // Vitrina: la barra de arriba es fija, así que el contenido arranca
             // debajo de ella; y abajo ya no hay barra de navegación que reservar.
             paddingTop: vitrina ? `calc(${VITRINA_TOP_H}px + env(safe-area-inset-top, 0px))` : undefined,
-            paddingBottom: `calc(${vitrina ? '24px' : pedidos ? 'var(--m-nav-h)' : '64px'} + env(safe-area-inset-bottom, 0px))`,
+            // Vitrina con barra de abajo (pedidos o puntos): deja sitio para ella.
+            paddingBottom: `calc(${vitrina ? (ordersEnabled || loyaltyOn ? 'var(--m-nav-h) + 24px' : '24px') : pedidos ? 'var(--m-nav-h)' : '64px'} + env(safe-area-inset-bottom, 0px))`,
           }}
         >
           <Cinta />
@@ -261,6 +268,7 @@ export default function MenuShell({ config, content, categories, products, resta
           )}
         </main>
         {!muestra && <InstallBanner brandName={cfg.brandName} />}
+      </PuntosCartaProvider>
       </CartProvider>
       </LocaleProvider>
     </ThemeProvider>

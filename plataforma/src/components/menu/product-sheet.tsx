@@ -21,6 +21,7 @@ import { HojaOperativa } from '@/components/ui/hoja-operativa';
 import { Icon } from '@/components/icons-carta';
 import { BrandPattern, seedFromString } from '@/components/brand-pattern';
 import { Tag, QtyStepper, PrimaryButton, Price } from '@/components/menu/ui';
+import { FrasePuntos } from '@/components/menu/puntos-pastilla';
 import { useCart } from '@/lib/cart-context';
 import { useThemeConfig, useThemeContent, useText } from '@/lib/theme/context';
 import { formatPrice } from '@/lib/theme/resolve';
@@ -39,7 +40,7 @@ import {
   cabeOtra, grupoEsObligatorio, grupoPendiente, reglaDeGrupo, seleccionDeLinea, seleccionInicial, textoPendiente, variantesDeLinea,
 } from '@/lib/menu/opciones';
 
-type ProdItem = Pick<Product, 'id' | 'category_id' | 'name' | 'name_en' | 'description' | 'description_en' | 'price' | 'image_url' | 'icon' | 'tags' | 'dietary_tags' | 'options'> & AvailabilityFields;
+type ProdItem = Pick<Product, 'id' | 'category_id' | 'name' | 'name_en' | 'description' | 'description_en' | 'price' | 'image_url' | 'icon' | 'tags' | 'dietary_tags' | 'options' | 'loyalty_points'> & AvailabilityFields;
 
 /** Variante inicial de cada componente con variantes: la primera. El precio
     SIEMPRE usó la primera como fallback — sin esto, la píldora no se veía
@@ -293,6 +294,7 @@ export default function ProductSheet({
           {ordersEnabled ? <Price amount={unitPrice} size={22} /> : <span />}
           <CompartirPlato clave={enlace ?? product.id} nombre={name} es={es} />
         </div>
+        {!isUnavailable(product) && <FrasePuntos precio={unitPrice} propios={product.loyalty_points} es={es} />}
         {product.dietary_tags && product.dietary_tags.length > 0 && (
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             {product.dietary_tags.map((k) => {

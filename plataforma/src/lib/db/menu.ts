@@ -29,7 +29,7 @@ export const STOCK_LEFT_CAP = 50;
 // navegador del comensal (visibles en el payload de red). is_active lo filtra
 // la política RLS `products_select_available`, no hace falta pedirlo.
 export const PUBLIC_PRODUCT_COLUMNS =
-  'id, category_id, name, name_en, description, description_en, price, image_url, icon, tags, dietary_tags, options, is_available, unavailable_at, vuelve_at, sort_order';
+  'id, category_id, name, name_en, description, description_en, price, image_url, icon, tags, dietary_tags, options, loyalty_points, is_available, unavailable_at, vuelve_at, sort_order';
 
 /**
  * Lo que se le PIDE a la base para el menú público: lo de arriba más el

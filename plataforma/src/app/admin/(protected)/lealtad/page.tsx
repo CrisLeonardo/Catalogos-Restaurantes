@@ -4,6 +4,8 @@ import { getLoyaltySettings, getLoyaltyAccounts, getLoyaltySummary, getCustomers
 import { getMasPedidosSemanaCached } from '@/lib/db/menu';
 import LoyaltyPanel from '@/components/admin/loyalty-panel';
 import { panelLink } from '@/lib/panel-links-server';
+import { createServiceClient } from '@/lib/supabase/service';
+import { puntosEnCartaEncendido } from '@/lib/puntos-platillo';
 
 export const metadata = { title: 'Lealtad – Panel admin' };
 
@@ -23,6 +25,7 @@ export default async function LealtadPage() {
     // Para los premios sugeridos cuando todavía no hay ninguno.
     getMasPedidosSemanaCached(mc.restaurantId).catch(() => []),
   ]);
+  const { data: rest } = await createServiceClient().from('restaurants').select('module_settings').eq('id', mc.restaurantId).maybeSingle();
 
   return (
     <div className="anim-fade-up">
@@ -36,6 +39,7 @@ export default async function LealtadPage() {
         rewards={rewards}
         products={products}
         extras={extras}
+        puntosEnCarta={puntosEnCartaEncendido(rest?.module_settings)}
         masPedidos={masPedidos.map((m) => m.id)}
       />
     </div>

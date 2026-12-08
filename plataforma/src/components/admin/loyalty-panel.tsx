@@ -18,7 +18,7 @@ import { HojaOperativa } from '@/components/ui/hoja-operativa';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { useToastManager } from '@/components/ui/toast';
 import {
-  saveLoyaltySettings, adjustPoints, saveReward, deleteReward, toggleReward, saveLealtadExtras, movimientosDePuntos,
+  saveLoyaltySettings, adjustPoints, saveReward, deleteReward, toggleReward, saveLealtadExtras, setPuntosEnCarta, movimientosDePuntos,
   type RewardPatch, type MovimientoPuntos,
 } from '@/lib/actions/loyalty';
 import type { AjustesExtraLealtad, LoyaltySettings, LoyaltyAccount, LoyaltySummary, RewardRow } from '@/lib/db/loyalty';
@@ -41,6 +41,8 @@ interface Props {
   rewards: RewardRow[];
   products: RewardProduct[];
   extras: AjustesExtraLealtad;
+  /** «Mostrar en la carta cuántos puntos da cada platillo». */
+  puntosEnCarta: boolean;
   /** Ids de los más pedidos de la semana, para los premios sugeridos. */
   masPedidos?: string[];
 }
@@ -57,7 +59,7 @@ function gastoPara(puntos: number, tasa: number, monto: number): number | null {
   return Math.ceil((puntos * monto) / tasa);
 }
 
-export default function LoyaltyPanel({ restaurantId, settings, accounts, customers, summary, hasSettings, rewards, products, extras, masPedidos = [] }: Props) {
+export default function LoyaltyPanel({ restaurantId, settings, accounts, customers, summary, hasSettings, rewards, products, extras, puntosEnCarta, masPedidos = [] }: Props) {
   const { add: toast } = useToastManager();
   const { confirm, dialog } = useConfirm();
   const [vista, setVista] = useState<Vista>('miembros');
@@ -100,7 +102,7 @@ export default function LoyaltyPanel({ restaurantId, settings, accounts, custome
           <Button type="button" size="touch" className="self-start" onClick={() => setVerReglas(true)}>Revisar y activar</Button>
         </section>
         {verReglas && (
-          <HojaReglas restaurantId={restaurantId} settings={settings} extras={extras} nuevo
+          <HojaReglas restaurantId={restaurantId} settings={settings} extras={extras} puntosEnCarta={puntosEnCarta} nuevo
             onClose={() => setVerReglas(false)} onHecho={(t) => { setVerReglas(false); hecho(t); }} />
         )}
       </div>
@@ -186,7 +188,7 @@ export default function LoyaltyPanel({ restaurantId, settings, accounts, custome
       )}
 
       {verReglas && (
-        <HojaReglas restaurantId={restaurantId} settings={settings} extras={extras}
+        <HojaReglas restaurantId={restaurantId} settings={settings} extras={extras} puntosEnCarta={puntosEnCarta}
           onClose={() => setVerReglas(false)} onHecho={(t) => { setVerReglas(false); hecho(t); }} />
       )}
       {ajuste && (
@@ -203,14 +205,15 @@ export default function LoyaltyPanel({ restaurantId, settings, accounts, custome
 }
 
 /* ── Reglas del programa: tasas, premios en la carta, doble y sorpresa ── */
-function HojaReglas({ restaurantId, settings, extras, nuevo, onClose, onHecho }: {
-  restaurantId: string; settings: LoyaltySettings; extras: AjustesExtraLealtad; nuevo?: boolean;
+function HojaReglas({ restaurantId, settings, extras, puntosEnCarta, nuevo, onClose, onHecho }: {
+  restaurantId: string; settings: LoyaltySettings; extras: AjustesExtraLealtad; puntosEnCarta: boolean; nuevo?: boolean;
   onClose: () => void; onHecho: (t: string) => void;
 }) {
   const [tasa, setTasa] = useState(String(settings.earn_rate));
   const [monto, setMonto] = useState(String(settings.earn_amount));
   const [bienvenida, setBienvenida] = useState(String(settings.signup_bonus));
   const [enCarta, setEnCarta] = useState(settings.rewards_enabled);
+  const [puntosPlatillo, setPuntosPlatillo] = useState(puntosEnCarta);
   const [doble, setDoble] = useState(extras.primerPedidoDoble);
   const [sorpresa, setSorpresa] = useState(!!extras.sorpresaTexto);
   const [sorpresaTexto, setSorpresaTexto] = useState(extras.sorpresaTexto ?? '');
@@ -236,6 +239,8 @@ function HojaReglas({ restaurantId, settings, extras, nuevo, onClose, onHecho }:
         sorpresa_cada: sorpresa ? parseInt(sorpresaCada, 10) || null : null,
       });
       if (r2.error) { setError(`Las tasas se guardaron, pero el resto no: ${r2.error}`); return; }
+      const r3 = await setPuntosEnCarta(restaurantId, puntosPlatillo);
+      if (r3.error) { setError(`Las tasas se guardaron, pero el resto no: ${r3.error}`); return; }
       onHecho(nuevo ? 'Programa de puntos activo' : 'Reglas guardadas');
     });
   }
@@ -271,6 +276,10 @@ function HojaReglas({ restaurantId, settings, extras, nuevo, onClose, onHecho }:
         <label className={s.interruptor}>
           <Switch checked={enCarta} onCheckedChange={setEnCarta} />
           <span><b>Mostrar los premios en la carta.</b> Tus clientes ven qué pueden canjear con sus puntos.</span>
+        </label>
+        <label className={s.interruptor}>
+          <Switch checked={puntosPlatillo} onCheckedChange={setPuntosPlatillo} />
+          <span><b>Mostrar en la carta cuántos puntos da cada platillo.</b> Sale junto al precio («+5 pts») y al abrir el platillo. Solo en los que dan al menos 1 punto.</span>
         </label>
         <label className={s.interruptor}>
           <Switch checked={doble} onCheckedChange={setDoble} />

@@ -21,6 +21,7 @@ import { getEffectivePlanPricing } from '@/lib/db/billing';
 import { currencyCodeFor, jsonLdScript, restaurantJsonLd } from '@/lib/seo/restaurant-jsonld';
 import { DEMO_CATEGORIES, DEMO_PRODUCTS, DEMO_THEME } from '@/lib/demo-menu';
 import { getPublicLoyaltyCached, type PublicReward } from '@/lib/db/loyalty';
+import { puntosEnCartaEncendido, type ReglaPuntos } from '@/lib/puntos-platillo';
 import { isGoogleAuthEnabled } from '@/lib/auth-config';
 import { resolverPlatillo, valorPlatillo } from '@/lib/menu/enlace-platillo';
 import { platilloEstrella } from '@/lib/menu/estrella';
@@ -291,9 +292,15 @@ export default async function Home({
   // Lealtad v2: pestaña "Fidelidad" en la barra de navegación + panel de canje.
   const loyaltyOn = isModuleActive(mod, modSettings, 'loyalty');
   let rewardsCatalog: PublicReward[] | null = null;
+  let puntosCarta: ReglaPuntos | null = null;
   if (loyaltyOn) {
     const { settings, rewards } = await getPublicLoyaltyCached(data.restaurant.id);
     if (settings.rewards_enabled) rewardsCatalog = rewards;
+    // «+5 pts» en cada platillo: solo con el programa configurado (sin su fila
+    // los pedidos no suman) y mientras el dueño no lo apague en Lealtad.
+    if (settings.configurada && puntosEnCartaEncendido(modSettings)) {
+      puntosCarta = { rate: Number(settings.earn_rate) || 0, amount: Number(settings.earn_amount) || 10 };
+    }
   }
 
   // WhatsApp de contacto para el panel "Mi cuenta".
@@ -352,6 +359,7 @@ export default async function Home({
       llamadaMeseroEnabled={isModuleActive(mod, modSettings, 'llamada_mesero')}
       loyaltyOn={loyaltyOn}
       rewardsCatalog={rewardsCatalog}
+      puntosCarta={puntosCarta}
       googleAuthEnabled={isGoogleAuthEnabled()}
       whatsappNumber={whatsappNumber}
       restaurantLat={data.restaurant.location_lat}
