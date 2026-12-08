@@ -30,7 +30,6 @@ import {
   buildBillLines, computeSplit, UNASSIGNED_ID,
   type BillAssignment, type SplitMode,
 } from '@/lib/bill-split';
-import { awardLoyaltyForOrder, maybeAwardSignupBonus } from '@/lib/actions/loyalty';
 import { pasePruebaValido } from '@/lib/pedido-prueba';
 import { notifyOrderStatus } from '@/lib/whatsapp/notify';
 import { getCustomerIdByAuthUser, resolveDinerAuthUserId } from '@/lib/db/loyalty';
@@ -671,7 +670,7 @@ export async function createOrder(
   // restaurante). Si la migración 010 no corrió aún, el pedido sigue sin
   // romperse: customer_id queda en null.
   const phoneKey = customer.phone.replace(/\D/g, '');
-  let customerId: string | null = null;
+  let customerId: string | null = esPrueba ? null : loyaltyCustomerId;
   if (phoneKey.length >= 7 && !esPrueba) {
     const { data: cid } = await db.rpc('upsert_customer', {
       p_restaurant_id: restaurantId,
@@ -685,13 +684,6 @@ export async function createOrder(
       p_lng:           customer.type === 'DELIVERY' ? (customer.deliveryLng ?? null) : null,
     });
     customerId = (cid as string | null) ?? null;
-
-    // Puntos de bienvenida (una sola vez) si este pedido se hizo con sesión de
-    // Google — `upsert_customer` ya enlazó `auth_user_id` a este cliente arriba.
-    // Best-effort: no debe retrasar ni romper la creación del pedido.
-    if (authUserId && customerId) {
-      maybeAwardSignupBonus(restaurantId, customerId).catch(() => {});
-    }
   }
 
   const address =
@@ -740,17 +732,27 @@ export async function createOrder(
   };
   const conCupon = applied && discount > 0 ? applied.coupon : null;
 
-  let { data: placed, error: orderError } = await db.rpc('leogin_crear_pedido', {
+  const argsConCanjes = {
     ...pedidoArgs,
     p_coupon_id:          conCupon?.id ?? null,
     p_discount:           conCupon ? discount : 0,
     p_reward_customer_id: rewardRedeemIds.length > 0 ? loyaltyCustomerId : null,
     p_reward_ids:         rewardRedeemIds,
+  };
+  let { data: placed, error: orderError } = await db.rpc('leogin_crear_pedido_menu', {
+    ...argsConCanjes,
+    p_auth_user_id: esPrueba ? null : authUserId,
   });
+  if (faltaLaFuncion(orderError)) {
+    ({ data: placed, error: orderError } = await db.rpc('leogin_crear_pedido', argsConCanjes));
+  }
 
   /* Sin la migración 157 se sigue por el camino anterior (pasos separados)
      para no romper el checkout entre el despliegue y la migración. */
   const sinOperacionUnica = faltaLaFuncion(orderError);
+  if (sinOperacionUnica && rewardRedeemIds.length > 0) {
+    return { error: 'El canje de puntos no está disponible en este momento. Quita la recompensa para continuar.' };
+  }
   if (sinOperacionUnica) {
     ({ data: placed, error: orderError } = await db.rpc('place_order', pedidoArgs));
   }
@@ -780,16 +782,6 @@ export async function createOrder(
         db.from('orders').update({ discount, coupon_id: conCupon.id, coupon_code: conCupon.code }).eq('id', order.id),
         db.rpc('increment_coupon_usage', { p_id: conCupon.id }),
       ]);
-    }
-    if (rewardRedeemIds.length > 0 && loyaltyCustomerId) {
-      for (const rid of rewardRedeemIds) {
-        await db.rpc('leogin_loyalty_redeem_reward', {
-          p_restaurant_id: restaurantId,
-          p_customer_id:   loyaltyCustomerId,
-          p_reward_id:     rid,
-          p_order_id:      order.id,
-        });
-      }
     }
   }
 
@@ -1542,18 +1534,6 @@ async function efectosEstadoPedido(restaurantId: string, orderId: string, status
       await enqueueKitchenForOrder(restaurantId, orderId);
     } catch {
       /* impresión es best-effort */
-    }
-  }
-
-  // Acumula puntos de lealtad al entregar (best-effort; no-op si el módulo está
-  // inactivo o el pedido no tiene cliente). No debe romper el cambio de estado.
-  // SERVED cuenta aquí porque freeTable() (cierre manual de mesa DINE_IN) bypasea
-  // esta función y nunca llega a otorgar puntos vía DELIVERED.
-  if (status === 'DELIVERED' || status === 'SERVED') {
-    try {
-      await awardLoyaltyForOrder(restaurantId, orderId);
-    } catch {
-      /* best-effort */
     }
   }
 
@@ -2713,6 +2693,8 @@ export interface PublicOrder {
   deliveryFee: number;
   discount: number;
   loyaltyPoints: number;
+  /** Puntos reales acreditados al entregar/servir este pedido (compra + bienvenida). */
+  puntosGanados?: { compra: number; bienvenida: number };
   loyaltyDiscount: number;
   total: number;
   createdAt: string;
@@ -2814,6 +2796,14 @@ export async function getPublicOrder(
     .from('orders').select('programado_para, programado_aceptado_at').eq('id', data.id).maybeSingle();
   const programacion = prog as { programado_para?: string | null; programado_aceptado_at?: string | null } | null;
 
+  // Solo los abonos reales de este pedido. El saldo total de la cuenta sigue siendo privado.
+  const { data: abonos } = data.status === 'DELIVERED' || data.status === 'SERVED'
+    ? await db.from('loyalty_transactions').select('tipo, points')
+        .eq('restaurant_id', restaurantId).eq('order_id', data.id).in('tipo', ['EARN', 'SIGNUP'])
+    : { data: null };
+  const compraPts = (abonos ?? []).filter((m) => m.tipo === 'EARN').reduce((n, m) => n + Number(m.points), 0);
+  const bienvenidaPts = (abonos ?? []).filter((m) => m.tipo === 'SIGNUP').reduce((n, m) => n + Number(m.points), 0);
+
   return {
     programadoPara: programacion?.programado_para ?? null,
     programadoAceptado: !!programacion?.programado_aceptado_at,
@@ -2825,6 +2815,7 @@ export async function getPublicOrder(
     subtotal: Number(data.subtotal),
     deliveryFee: Number(data.delivery_fee),
     discount: Number(data.discount ?? 0),
+    puntosGanados: compraPts > 0 || bienvenidaPts > 0 ? { compra: compraPts, bienvenida: bienvenidaPts } : undefined,
     loyaltyPoints: Number(data.loyalty_points_redeemed ?? 0),
     loyaltyDiscount: Number(data.loyalty_discount ?? 0),
     total: Number(data.total),

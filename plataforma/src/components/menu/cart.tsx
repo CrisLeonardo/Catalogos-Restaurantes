@@ -55,7 +55,8 @@ export function CartBar({ onOpen, cartIconHidden, navigationVisible = true }: {
    sólida del tema (antes era vidrio con desenfoque y un `div role="dialog"`
    sin manejo de foco). Cada platillo con opciones se puede «Cambiar» sin
    borrarlo ni rearmarlo; sus opciones dicen lo que suman. */
-export function CartPanel({ onClose, sugerencias = [], onPedirDemo, onEditar, mesaCompartida = null }: {
+export function CartPanel({ avisoCanje = null, onClose, sugerencias = [], onPedirDemo, onEditar, mesaCompartida = null }: {
+  avisoCanje?: string | null;
   onClose: () => void;
   /** El pedido de la mesa (migración 190): restaurante y mesa, o null. */
   mesaCompartida?: { restaurantId: string; mesa: number } | null;
@@ -107,9 +108,14 @@ export function CartPanel({ onClose, sugerencias = [], onPedirDemo, onEditar, me
         <span style={{ fontWeight: 700, fontSize: 'var(--m-fs-lg)', color: 'var(--u-text)' }}>{content.cart.total}</span>
         <Price amount={total} size={22} />
       </div>
+      {avisoCanje && (
+        <p role="status" style={{ margin: 0, fontSize: 'var(--m-fs-xs)', color: 'var(--c-danger)', lineHeight: 1.45 }}>
+          {avisoCanje}
+        </p>
+      )}
       {onPedirDemo
         ? <PrimaryButton onClick={onPedirDemo} size="lg" full iconRight="arrowRight">Enviar mi pedido de prueba</PrimaryButton>
-        : <PrimaryButton href={checkoutHref} onClick={onClose} size="lg" full iconRight="arrowRight">{content.cart.checkout}</PrimaryButton>}
+        : <PrimaryButton href={checkoutHref} disabled={!!avisoCanje} onClick={onClose} size="lg" full iconRight="arrowRight">{content.cart.checkout}</PrimaryButton>}
     </div>
   );
 

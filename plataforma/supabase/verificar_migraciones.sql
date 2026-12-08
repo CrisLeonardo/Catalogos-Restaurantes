@@ -416,6 +416,10 @@ huellas(n, que, ok, cuando) as (values
      exists (select 1 from information_schema.columns where table_schema = 'public'
              and table_name = 'orders' and column_name = 'origen')
      and exists (select 1 from pg_proc where proname = 'leogin_candado_pedido' and prosrc ilike '%origen%'),
+     'antes del despliegue'),
+  ('216', 'puntos de compra y bienvenida al entregar el pedido',
+     exists (select 1 from pg_trigger where tgrelid = to_regclass('public.orders')
+             and tgname = 'leogin_acreditar_entrega' and tgenabled = 'O'),
      'antes del despliegue')
 )
 select n as migracion,
