@@ -155,7 +155,6 @@ export default async function AdminAjustesPage() {
       ? [{ href: '/admin/ajustes/entrega', icon: 'mapPin', label: 'Zona de entrega', desc: 'Dónde estás y hasta dónde repartes a domicilio', key: 'ajustes', ...(deliveryEnabled ? { value: entrega.texto, tone: entrega.tono } : {}) } as Row]
       : []),
     { href: '/admin/personalizacion', icon: 'sparkle', label: 'Personalizar el sitio', desc: 'Colores, tipografía y plantilla de tu menú', key: 'personalizar' },
-    { href: '/admin/qr', icon: 'image', label: 'Atrae clientes', desc: 'Imágenes para tu estado, tu código QR y el mensaje para WhatsApp', key: 'qr' },
   ];
 
   const servicio: Row[] = [

@@ -335,14 +335,14 @@ export const TUTORIAL_SECTIONS: TutorialSectionDef[] = [
         title: 'Una imagen para tu estado',
         description:
           'En Redes, Leogin arma cada día una imagen con tus datos: tu premio, tu platillo más pedido o tus puntos de bienvenida. Compártela en tu estado de WhatsApp; quien la vea te responde «MENÚ».',
-        route: 'Ajustes → Atrae clientes → Redes',
+        route: 'Clientes → Atrae clientes → Redes',
       },
       {
         id: 'descargar',
         title: 'Tu QR para imprimir',
         description:
           'En Imprimir descarga el cartel (dos por hoja carta) o solo el código para tu imprenta. Imprímelo en «Tamaño real» para que el código mida 7 cm.',
-        route: 'Ajustes → Atrae clientes → Imprimir',
+        route: 'Clientes → Atrae clientes → Imprimir',
         tip: 'En Mensaje está el texto para guardar como respuesta rápida en WhatsApp Business: respondes «¿me manda el menú?» con dos toques.',
       },
       {
