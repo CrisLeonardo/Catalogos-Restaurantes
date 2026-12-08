@@ -47,13 +47,15 @@ interface Props {
   rewards: MenuReward[];
   googleAuthEnabled: boolean;
   ordersEnabled: boolean;
+  /** Espacio extra abajo cuando la píldora de bolsa de la Vitrina está visible sobre la barra. */
+  extraBottom?: boolean;
   onClose: () => void;
 }
 
 const fmtPts = (n: number) => n.toLocaleString('es-GT');
 const pickIcon = (icon: string | null | undefined): string => (icon && ICON_PATHS[icon.trim()] ? icon.trim() : 'utensils');
 
-export default function RewardsSection({ restaurantId, rewards, googleAuthEnabled, ordersEnabled, onClose }: Props) {
+export default function RewardsSection({ restaurantId, rewards, googleAuthEnabled, ordersEnabled, extraBottom = false, onClose }: Props) {
   const { items, addItem, removeItem, pointsToRedeem } = useCart();
   const [loyalty, setLoyalty] = useState<DinerLoyalty | null>(null);
   const [accountName, setAccountName] = useState<string | null>(null);
@@ -110,6 +112,7 @@ export default function RewardsSection({ restaurantId, rewards, googleAuthEnable
       disponible={disponible}
       googleAuthEnabled={googleAuthEnabled}
       ordersEnabled={ordersEnabled}
+      extraBottom={extraBottom}
       rewardLineIds={rewardLineIds}
       onToggle={toggle}
       onRefresh={refresh}
@@ -223,7 +226,7 @@ function RewardRow({ r, balance, loggedIn, loading, inCart, ordersEnabled, onTog
 }
 
 function RewardsMenu({
-  onClose, rewards, loyalty, accountName, loyaltyLoading, balance, disponible, googleAuthEnabled, ordersEnabled,
+  onClose, rewards, loyalty, accountName, loyaltyLoading, balance, disponible, googleAuthEnabled, ordersEnabled, extraBottom,
   rewardLineIds, onToggle, onRefresh, restaurantId,
 }: {
   onClose: () => void;
@@ -235,6 +238,7 @@ function RewardsMenu({
   disponible: number | null;
   googleAuthEnabled: boolean;
   ordersEnabled: boolean;
+  extraBottom: boolean;
   rewardLineIds: Set<string | undefined>;
   onToggle: (r: MenuReward) => void;
   onRefresh: () => void;
@@ -266,7 +270,7 @@ function RewardsMenu({
   return (
     <div style={{ position: 'fixed', inset: 0, zIndex: 70, background: 'var(--brand-bg)', overflowY: 'auto', overflowX: 'hidden' }} role="dialog" aria-modal="true" aria-label="Recompensas">
       <OverlayBackground />
-      <main className="themed-type" style={{ position: 'relative', zIndex: 1, width: '100%', maxWidth: 460, boxSizing: 'border-box', overflowWrap: 'anywhere', margin: '0 auto', padding: 'calc(16px + env(safe-area-inset-top, 0px)) 16px calc(88px + env(safe-area-inset-bottom, 0px))' }}>
+      <main className="themed-type" style={{ position: 'relative', zIndex: 1, width: '100%', maxWidth: 460, boxSizing: 'border-box', overflowWrap: 'anywhere', margin: '0 auto', padding: `calc(16px + env(safe-area-inset-top, 0px)) 16px calc(${extraBottom ? 156 : 88}px + env(safe-area-inset-bottom, 0px))` }}>
         {/* Header */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
           <button onClick={onClose} className="press m-tap" style={{ borderRadius: 'var(--m-r-sm)', border: '1px solid var(--u-hair)', background: 'var(--surface-2)', color: 'var(--u-text)', cursor: 'pointer', flexShrink: 0 }} aria-label="Volver al menú">

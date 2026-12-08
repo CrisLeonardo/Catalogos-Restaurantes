@@ -133,7 +133,7 @@ export default function MenuClient({
   const [cartOpen, setCartOpen] = useState(false);
   const [rewardsOpen, setRewardsOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
-  const avisoCanje = useAvisoCanje(accountOpen || rewardsOpen ? undefined : restaurantId, cartOpen ? 'carrito' : 'carta');
+  const avisoCanje = useAvisoCanje(accountOpen ? undefined : restaurantId, cartOpen ? 'carrito' : rewardsOpen ? 'puntos' : 'carta');
   const [pedidosOpen, setPedidosOpen] = useState(false);
   const [tableScanned, setTableScanned] = useState(false);
   /** La mesa en la que está el comensal, para decírsela (1.12, M01). */
@@ -359,6 +359,7 @@ export default function MenuClient({
           rewards={rewardsCatalog ?? []}
           googleAuthEnabled={googleAuthEnabled}
           ordersEnabled={ordersEnabled}
+          extraBottom={vitrina && ordersEnabled && count > 0}
           onClose={() => setRewardsOpen(false)}
         />
       )}
@@ -543,10 +544,10 @@ export default function MenuClient({
         />
       )}
       {ordersEnabled && (vitrina
-        ? !selected && !cartOpen && <VitrinaBag onOpen={() => setCartOpen(true)} conBarra={vitrinaConBarra} />
+        ? !selected && !cartOpen && !accountOpen && <VitrinaBag onOpen={() => { closeOverlays(); setCartOpen(true); }} conBarra={vitrinaConBarra} />
         // Con la barra de abajo a la vista, el pedido vive DENTRO de ella
         // (CV-14); el botón suelto queda para la demo y el kiosko.
-        : !selected && !cartOpen && (demo || kiosk) && <CartBar onOpen={() => setCartOpen(true)} navigationVisible={false} />)}
+        : !selected && !cartOpen && !accountOpen && (demo || kiosk) && <CartBar onOpen={() => { closeOverlays(); setCartOpen(true); }} navigationVisible={false} />)}
       {ordersEnabled && cartOpen && (
         <CartPanel
           avisoCanje={avisoCanje}
@@ -578,8 +579,9 @@ export default function MenuClient({
       {/* Barra de navegación inferior — se oculta cuando hay un sheet de producto
           o carrito abierto, y en KIOSKO (cuenta/fidelidad/pedidos son datos
           personales que no deben quedar a la vista en un aparato compartido). */}
-      {/* En PC, el pedido siempre a la vista a la derecha de la carta (CV-19). */}
-      {barraVisible && <PedidoLateral avisoCanje={avisoCanje} onVer={() => { closeOverlays(); setCartOpen(true); }} />}
+      {/* En PC, el pedido siempre a la vista a la derecha de la carta (CV-19),
+          también en Pedidos y Puntos; solo se oculta dentro de Mi cuenta. */}
+      {barraVisible && !accountOpen && <PedidoLateral avisoCanje={avisoCanje} onVer={() => { closeOverlays(); setCartOpen(true); }} />}
 
       {/* En PC, con la barra fuera, el mesero vuelve a su botón propio. */}
       {barraVisible && llamadaMeseroEnabled && restaurantId && tableScanned && !selected && !cartOpen && (
@@ -605,7 +607,7 @@ export default function MenuClient({
       {barraVisible && (
         <div className="m-barra-telefono">
         <BottomNav
-          pedido={count > 0 ? {
+          pedido={count > 0 && !accountOpen ? {
             count,
             importe: formatPrice(cartTotal, config),
             label: content.cart.barCta,
@@ -652,7 +654,7 @@ export default function MenuClient({
           style={{ position: 'fixed', inset: 0, zIndex: 70, background: 'var(--brand-bg)', overflowY: 'auto' }}
         >
           <OverlayBackground />
-          <div style={{ position: 'relative', zIndex: 1 }}>
+          <div style={{ position: 'relative', zIndex: 1, paddingBottom: vitrina && ordersEnabled && count > 0 ? 68 : 0 }}>
             <MyOrders restaurantId={restaurantId} onBack={closeOverlays} />
           </div>
         </div>
