@@ -30,6 +30,7 @@ import { Atender } from '@/components/admin/hoy/atender';
 import { DineroHoy, type Celda } from '@/components/admin/hoy/dinero-hoy';
 import { ServicioHoy } from '@/components/admin/hoy/servicio-hoy';
 import { PrimerPedido } from '@/components/admin/hoy/primer-pedido';
+import { EnlaceCarta } from '@/components/admin/hoy/enlace-carta';
 import { HoyToca } from '@/components/admin/hoy/hoy-toca';
 import { leerDatosAtrae, tocaHoyAtrae } from '@/lib/db/atrae';
 import { pidenEnLinea } from '@/lib/qr-material';
@@ -643,6 +644,7 @@ export default async function AdminHomePage({ searchParams }: {
       {etapa === 'nuevo' && restaurantId ? (
         <>
           <Atender lista={atender} href={href} />
+          {slug && <EnlaceCarta url={menuUrl} nombre={brandName} />}
           <PrimerPedido
             restaurantId={restaurantId}
             pasos={pasos}

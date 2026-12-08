@@ -9,6 +9,12 @@ Sin migraciones. Maqueta aprobada: [MAQUETA_PUNTOS_POR_PLATILLO_Y_BARRA_VITRINA_
 - **Cuántos puntos da cada platillo.** Con Lealtad activa y configurada, cada platillo dice «+5 pts» junto al precio (sobre la foto, en la Vitrina) y al abrirlo, «Con este platillo sumas 5 puntos». Es la misma regla con la que se acredita el pedido: los puntos propios del platillo si los tiene, si no los de la regla general, hacia abajo; si no llega a 1 punto no se dice nada. Va encendido por defecto y se apaga en Lealtad › Reglas («Mostrar en la carta cuántos puntos da cada platillo»); se guarda en `module_settings.loyalty.puntosEnCarta`.
 - **Vitrina con barra de abajo.** Menú, Pedidos, Puntos y Cuenta, la misma barra de la carta común; antes estaban detrás de los «⋯» de arriba y nadie las encontraba. El carrito no se mueve: «Bolsa · N» sigue arriba y la píldora «Ver carrito →» sube sobre la barra. El «⋯» queda solo con el idioma. Sin pedidos ni puntos no hay barra; en kiosko tampoco.
 
+## Sin publicar · Accesos del primer día: enlace de la carta, Atrae clientes e instalar
+Sin migraciones.
+- **Enlace de la carta en Hoy.** Quien acaba de crear su restaurante ve, en su primera pantalla, el enlace de su menú digital con «Copiar enlace» y «WhatsApp». Antes solo se podía copiar entrando a Atrae clientes.
+- **Atrae clientes sale de Ajustes.** Pasa a ser pestaña de Clientes (y aparece en «Más» del teléfono bajo Clientes). Misma pantalla, mismo permiso; las guías y el tutorial dicen la ruta nueva.
+- **Instalar la carta, siempre con una salida.** El aviso solo salía en Android con Chrome y en Safari de iPhone. Ahora también en PC (Chrome/Edge), en cualquier navegador de iPhone/iPad y, en Android donde el navegador no avisa (el de WhatsApp o Instagram, Firefox, Samsung), a los 8 s muestra los pasos a mano.
+
 ## Sin publicar · Atrae clientes elegible y editable · premios con foto
 Sin migraciones. Plan: [PLAN_ATRAE_Y_PUNTOS_2026-12-08](docs/planes/PLAN_ATRAE_Y_PUNTOS_2026-12-08.md). Maqueta aprobada: [MAQUETA_ATRAE_Y_PUNTOS_2026-12-08](docs/diseno/MAQUETA_ATRAE_Y_PUNTOS_2026-12-08.html).
 - **Premios con foto.** Un premio es «un platillo de tu carta» (con su foto, que se mantiene al día) u «otra cosa» con foto propia. Puntos sugeridos según el precio, vista de cómo lo verá el cliente, lista con miniaturas y canjes de los últimos 30 días, y «Empieza con estos tres» cuando no hay ninguno.
