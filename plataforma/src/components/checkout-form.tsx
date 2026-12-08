@@ -331,12 +331,16 @@ export default function CheckoutForm({
   const zonesActive = deliveryZones.length > 0;
   const outOfZone   = type === 'DELIVERY' && zonesActive && zone === NO_ZONE;
 
-  const geoActive = type === 'DELIVERY'
+  /* El mapa sale siempre que el restaurante tenga su ubicación: sirve para
+     poner el pin en la puerta aunque entregue a cualquier distancia. El
+     límite (radio) solo decide si se exige el pin y si se puede llegar. */
+  const mapaActivo = type === 'DELIVERY'
     && restaurantLat !== undefined && restaurantLat !== null
-    && restaurantLng !== undefined && restaurantLng !== null
-    && deliveryRadiusKm !== undefined && deliveryRadiusKm !== null;
+    && restaurantLng !== undefined && restaurantLng !== null;
+  const geoActive = mapaActivo && deliveryRadiusKm !== undefined && deliveryRadiusKm !== null;
+  const pinPuesto = deliveryLat !== undefined && deliveryLng !== undefined;
 
-  const geoDistanceKm = geoActive && deliveryLat !== undefined && deliveryLng !== undefined
+  const geoDistanceKm = mapaActivo && deliveryLat !== undefined && deliveryLng !== undefined
     ? haversineKm(restaurantLat!, restaurantLng!, deliveryLat, deliveryLng)
     : null;
   const geoOutOfRange = geoActive && (
@@ -361,7 +365,7 @@ export default function CheckoutForm({
     phone: !pideContacto
       ? (phone.trim() ? problemaDeTelefono(phone) ?? '' : '')
       : (!phone.trim() ? content.checkout.errPhone : problemaDeTelefono(phone) ?? ''),
-    address: type === 'DELIVERY' && !geoActive && !address.trim() ? content.checkout.errAddress : '',
+    address: type === 'DELIVERY' && !geoActive && !(mapaActivo && pinPuesto) && !address.trim() ? content.checkout.errAddress : '',
     zone:    type === 'DELIVERY' && zonesActive && !zone ? 'Elige tu zona' : '',
     geo:     geoActive && (deliveryLat === undefined || deliveryLng === undefined)
               ? 'Coloca tu ubicación en el mapa' : '',
@@ -1055,14 +1059,15 @@ export default function CheckoutForm({
         )}
 
         {/* ── DELIVERY: mapa interactivo ── */}
-        {type === 'DELIVERY' && !outOfZone && geoActive && (
+        {type === 'DELIVERY' && !outOfZone && mapaActivo && (
           <div>
             <label className="t-kicker" style={{ fontSize: 'var(--m-fs-xs)', textShadow: labelShadow }}>
               Tu ubicación de entrega
             </label>
             <p style={{ fontSize: 'var(--m-fs-xs)', color: 'var(--u-text-4)', margin: '4px 0 8px', lineHeight: 1.5 }}>
-              Arrastra el pin azul hasta tu puerta exacta. Si cae fuera del área
-              naranja, el restaurante no puede llegar ahí.
+              {geoActive
+                ? 'Arrastra el pin azul hasta tu puerta exacta. Si cae fuera del área naranja, el restaurante no puede llegar ahí.'
+                : 'Arrastra el pin azul hasta tu puerta exacta para que el repartidor llegue directo.'}
             </p>
             {profileChecked ? (
               <DeliveryMap
@@ -1085,7 +1090,7 @@ export default function CheckoutForm({
                 Cargando mapa…
               </div>
             )}
-            {geoDistanceKm === null && !(tried && errs.geo) && (
+            {geoActive && geoDistanceKm === null && !(tried && errs.geo) && (
               <p role="status" style={{ marginTop: 8, fontSize: 'var(--m-fs-sm)', color: 'var(--u-text-3)' }}>
                 Falta confirmar tu ubicación: mueve el pin o toca el mapa en tu puerta.
               </p>
@@ -1105,7 +1110,9 @@ export default function CheckoutForm({
                   ? `Fuera del rango — estás a ${geoDistanceKm.toFixed(1)} km (máx. ${deliveryRadiusKm} km)`
                   : feeTramo !== null
                     ? `Envío a ${geoDistanceKm.toFixed(1)} km · ${formatPrice(feeTramo, config)}`
-                    : `Dentro del rango — a ${geoDistanceKm.toFixed(1)} km del restaurante`
+                    : geoActive
+                      ? `Dentro del rango — a ${geoDistanceKm.toFixed(1)} km del restaurante`
+                      : `A ${geoDistanceKm.toFixed(1)} km del restaurante`
                 }
               </div>
             )}
@@ -1118,13 +1125,13 @@ export default function CheckoutForm({
         {/* ── DELIVERY: campo de dirección en texto ── */}
         {type === 'DELIVERY' && !outOfZone && (
           <Field
-            label={geoActive ? 'Referencias o indicaciones (opcional)' : content.checkout.address}
+            label={(geoActive || (mapaActivo && pinPuesto)) ? 'Referencias o indicaciones (opcional)' : content.checkout.address}
             icon="mapPin"
             value={address}
             onChange={setAddress}
-            autoComplete={geoActive ? undefined : 'street-address'}
-            hint={geoActive ? 'Algo que ayude al repartidor a encontrarte.' : undefined}
-            placeholder={geoActive ? 'Ej. Portón azul, frente al parque…' : content.checkout.addressPh}
+            autoComplete={(geoActive || (mapaActivo && pinPuesto)) ? undefined : 'street-address'}
+            hint={(geoActive || (mapaActivo && pinPuesto)) ? 'Algo que ayude al repartidor a encontrarte.' : undefined}
+            placeholder={(geoActive || (mapaActivo && pinPuesto)) ? 'Ej. Portón azul, frente al parque…' : content.checkout.addressPh}
             error={tried && errs.address}
           />
         )}
