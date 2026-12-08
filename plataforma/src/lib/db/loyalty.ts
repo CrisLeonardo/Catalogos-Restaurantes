@@ -3,6 +3,7 @@ import { createServiceClient } from '@/lib/supabase/service';
 import { isModuleActive, type ModulesMap, type ModuleSettings } from '@/lib/modules';
 import type { LoyaltyReward } from '@/types';
 import { canjesPorPremio, DIAS_CANJES, type MovimientoCanje } from '@/lib/lealtad-premios';
+import { faltaLaFuncion } from '@/lib/db/migracion-ausente';
 
 /** ¿Está activo el módulo de lealtad para este restaurante? (entitlement + on) */
 export async function loyaltyActive(restaurantId: string): Promise<boolean> {
@@ -290,11 +291,13 @@ export interface DinerLoyalty {
   lifetimePoints: number;
   redeemValue: number;
   minRedeem: number;
+  /** Puntos de bienvenida al entregar el primer pedido con cuenta. */
+  signupBonus: number;
 }
 
 const NO_DINER: DinerLoyalty = {
   active: false, loggedIn: false, identified: false,
-  name: null, balance: 0, lifetimePoints: 0, redeemValue: 0, minRedeem: 0,
+  name: null, balance: 0, lifetimePoints: 0, redeemValue: 0, minRedeem: 0, signupBonus: 0,
 };
 
 /**
@@ -341,17 +344,18 @@ export async function getDinerLoyalty(restaurantId: string, authUserId: string |
 
   const { data: settings } = await db
     .from('loyalty_settings')
-    .select('redeem_value, min_redeem')
+    .select('redeem_value, min_redeem, signup_bonus')
     .eq('restaurant_id', restaurantId)
     .maybeSingle();
 
   const redeemValue = Number(settings?.redeem_value) || 0;
   const minRedeem = Number(settings?.min_redeem) || 0;
+  const signupBonus = Math.max(0, Math.floor(Number(settings?.signup_bonus) || 0));
   const loggedIn = !!authUserId;
 
   const customerId = await getCustomerIdByAuthUser(restaurantId, authUserId);
   if (!customerId) {
-    return { ...NO_DINER, active: true, loggedIn, redeemValue, minRedeem };
+    return { ...NO_DINER, active: true, loggedIn, redeemValue, minRedeem, signupBonus };
   }
 
   const [{ data: customer }, { data: acct }] = await Promise.all([
@@ -368,6 +372,7 @@ export async function getDinerLoyalty(restaurantId: string, authUserId: string |
     lifetimePoints: Number(acct?.lifetime_points) || 0,
     redeemValue,
     minRedeem,
+    signupBonus,
   };
 }
 
@@ -414,7 +419,7 @@ export interface PuntosDelPedido {
 
 /**
  * Los puntos que da un pedido al entregarse. Una sola regla para acreditar
- * (awardLoyaltyForOrder) y para avisarle al comensal cuánto va a sumar
+ * (migración 216) y para avisarle al comensal cuánto va a sumar
  * (la pantalla de «pedido enviado»):
  *
  * - Por línea: si el producto define sus propios puntos, esos × cantidad;
@@ -429,40 +434,47 @@ export interface PuntosDelPedido {
 export async function puntosDelPedido(restaurantId: string, orderId: string): Promise<PuntosDelPedido> {
   const NADA: PuntosDelPedido = { puntos: 0, doble: false, customerId: null };
   const db = createServiceClient();
-  const [{ data: settings }, { data: order }] = await Promise.all([
-    db.from('loyalty_settings').select('earn_rate, earn_amount').eq('restaurant_id', restaurantId).maybeSingle(),
+  const [rpcRes, { data: order }] = await Promise.all([
+    db.rpc('leogin_puntos_compra', { p_restaurant_id: restaurantId, p_order_id: orderId }),
     db.from('orders').select('id, customer_id, waiter_id, customer_phone').eq('id', orderId).eq('restaurant_id', restaurantId).maybeSingle(),
   ]);
-  if (!settings || !order) return NADA;
+  if (!order) return NADA;
   const customerId = (order.customer_id as string | null) ?? null;
 
-  const { data: items } = await db
-    .from('order_items')
-    .select('product_id, quantity, subtotal, is_reward')
-    .eq('order_id', orderId);
-  const productIds = [...new Set((items ?? [])
-    .filter((i) => i.product_id && !i.is_reward)
-    .map((i) => i.product_id as string))];
-  const { data: prods } = productIds.length
-    ? await db.from('products').select('id, loyalty_points').in('id', productIds)
-    : { data: [] as { id: string; loyalty_points: number | null }[] };
-  const porProducto = new Map<string, number | null>(
-    (prods ?? []).map((p) => [p.id as string, p.loyalty_points as number | null]),
-  );
-
-  const earnRate = Number(settings.earn_rate) || 0;
-  const earnAmount = Number(settings.earn_amount) || 10;
   let puntos = 0;
-  for (const it of items ?? []) {
-    if (it.is_reward) continue;
-    const propios = it.product_id ? porProducto.get(it.product_id as string) : undefined;
-    if (propios !== null && propios !== undefined) {
-      puntos += Math.max(0, Math.floor(Number(propios))) * Number(it.quantity);
-    } else {
-      puntos += Math.floor(Number(it.subtotal) * earnRate / earnAmount);
+  if (!rpcRes.error && rpcRes.data != null) {
+    puntos = Math.floor(Number(rpcRes.data) || 0);
+  } else if (faltaLaFuncion(rpcRes.error)) {
+    const { data: settings } = await db.from('loyalty_settings').select('earn_rate, earn_amount').eq('restaurant_id', restaurantId).maybeSingle();
+    if (!settings) return NADA;
+    const { data: items } = await db
+      .from('order_items')
+      .select('product_id, quantity, subtotal, is_reward')
+      .eq('order_id', orderId);
+    const productIds = [...new Set((items ?? [])
+      .filter((i) => i.product_id && !i.is_reward)
+      .map((i) => i.product_id as string))];
+    const { data: prods } = productIds.length
+      ? await db.from('products').select('id, loyalty_points').in('id', productIds)
+      : { data: [] as { id: string; loyalty_points: number | null }[] };
+    const porProducto = new Map<string, number | null>(
+      (prods ?? []).map((p) => [p.id as string, p.loyalty_points as number | null]),
+    );
+    const earnRate = Number(settings.earn_rate) || 0;
+    const earnAmount = Number(settings.earn_amount) || 10;
+    for (const it of items ?? []) {
+      if (it.is_reward) continue;
+      const propios = it.product_id ? porProducto.get(it.product_id as string) : undefined;
+      if (propios !== null && propios !== undefined) {
+        puntos += Math.max(0, Math.floor(Number(propios))) * Number(it.quantity);
+      } else {
+        puntos += Math.floor(Number(it.subtotal) * earnRate / earnAmount);
+      }
     }
+    puntos = Math.floor(puntos);
+  } else {
+    return { ...NADA, customerId };
   }
-  puntos = Math.floor(puntos);
   if (puntos <= 0) return { ...NADA, customerId };
 
   let doble = false;

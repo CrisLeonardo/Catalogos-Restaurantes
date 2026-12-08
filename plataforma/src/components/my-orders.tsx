@@ -154,7 +154,11 @@ export default function MyOrders({ restaurantId, onBack }: { restaurantId: strin
           <p style={{ fontSize: 13.5, color: 'var(--u-text-3)', marginBottom: 18 }}>
             Cuando hagas un pedido, aquí lo encontrarás con su seguimiento en vivo.
           </p>
-          <PrimaryButton href={tp('/')}>{content.cart.emptyCta}</PrimaryButton>
+          {onBack ? (
+            <PrimaryButton onClick={onBack}>{content.cart.emptyCta}</PrimaryButton>
+          ) : (
+            <PrimaryButton href={tp('/')}>{content.cart.emptyCta}</PrimaryButton>
+          )}
         </Glass>
       )}
 

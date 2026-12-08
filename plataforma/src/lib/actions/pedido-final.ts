@@ -31,8 +31,10 @@ const SORTEO_MAX_MS = 2 * 60 * 60 * 1000;
 
 export interface FinalDelPedido {
   lealtad: null | {
-    /** Lo que suma este pedido al entregarse, ya con el doble si aplica. */
+    /** Lo que suma este pedido al entregarse por compra, ya con el doble si aplica. */
     puntos: number;
+    /** Bono de bienvenida por primer pedido entregado (0 si no aplica). */
+    bienvenida: number;
     doble: boolean;
     /** ¿El pedido quedó enlazado a una cuenta? Si no, son puntos que se pierden. */
     conCuenta: boolean;
@@ -55,7 +57,7 @@ export async function getFinalDelPedido(restaurantId: string, trackToken: string
     const db = createServiceClient();
     const { data: order } = await db
       .from('orders')
-      .select('id, customer_id, created_at, status')
+      .select('id, customer_id, waiter_id, customer_phone, created_at, status')
       .eq('restaurant_id', restaurantId)
       .eq('public_token', trackToken)
       .maybeSingle();
@@ -63,7 +65,10 @@ export async function getFinalDelPedido(restaurantId: string, trackToken: string
     if (!(await loyaltyActive(restaurantId))) return NADA;
 
     const [lealtad, sorpresa] = await Promise.all([
-      calcularLealtad(restaurantId, order.id as string),
+      calcularLealtad(restaurantId, order.id as string, {
+        waiterId: (order.waiter_id as string | null) ?? null,
+        customerPhone: (order.customer_phone as string | null) ?? null,
+      }),
       sortearSorpresa(restaurantId, order.id as string, order.created_at as string),
     ]);
     return { lealtad, sorpresa };
@@ -72,16 +77,24 @@ export async function getFinalDelPedido(restaurantId: string, trackToken: string
   }
 }
 
-async function calcularLealtad(restaurantId: string, orderId: string): Promise<FinalDelPedido['lealtad']> {
-  const { puntos, doble, customerId } = await puntosDelPedido(restaurantId, orderId);
-  if (puntos <= 0) return null;
+async function calcularLealtad(
+  restaurantId: string,
+  orderId: string,
+  orderMeta: { waiterId: string | null; customerPhone: string | null },
+): Promise<FinalDelPedido['lealtad']> {
   const db = createServiceClient();
+  const [{ puntos, doble, customerId }, { data: ajustes }] = await Promise.all([
+    puntosDelPedido(restaurantId, orderId),
+    db.from('loyalty_settings').select('rewards_enabled, signup_bonus').eq('restaurant_id', restaurantId).maybeSingle(),
+  ]);
+  const signupBonus = Math.max(0, Math.floor(Number(ajustes?.signup_bonus) || 0));
 
   let conCuenta = false;
   let esSuya = false;
+  let dueno: string | null = null;
   if (customerId) {
     const { data: cliente } = await db.from('customers').select('auth_user_id').eq('id', customerId).maybeSingle();
-    const dueno = (cliente?.auth_user_id as string | null) ?? null;
+    dueno = (cliente?.auth_user_id as string | null) ?? null;
     conCuenta = !!dueno;
     if (dueno) {
       const supabase = await createDinerClient();
@@ -89,30 +102,67 @@ async function calcularLealtad(restaurantId: string, orderId: string): Promise<F
       esSuya = (await resolveDinerAuthUserId(user?.id ?? null)) === dueno;
     }
   }
+
+  let bienvenida = 0;
+  if (signupBonus > 0 && !orderMeta.waiterId) {
+    if (conCuenta && customerId && dueno) {
+      const [{ count: prevTx }, prevEntregaRes] = await Promise.all([
+        db
+          .from('loyalty_transactions')
+          .select('id', { count: 'exact', head: true })
+          .eq('restaurant_id', restaurantId)
+          .eq('customer_id', customerId)
+          .in('tipo', ['SIGNUP', 'EARN'])
+          .or(`order_id.is.null,order_id.neq.${orderId}`),
+        db
+          .from('lealtad_pedidos_menu')
+          .select('order_id', { count: 'exact', head: true })
+          .eq('restaurant_id', restaurantId)
+          .eq('auth_user_id', dueno)
+          .eq('primera_entrega', true)
+          .neq('order_id', orderId),
+      ]);
+      const yaTuvoPrimeraEntrega = !prevEntregaRes.error && (prevEntregaRes.count ?? 0) > 0;
+      if ((prevTx ?? 0) === 0 && !yaTuvoPrimeraEntrega) {
+        bienvenida = signupBonus;
+      }
+    } else if (!conCuenta) {
+      const tel = (orderMeta.customerPhone ?? '').replace(/\D/g, '');
+      if (tel) {
+        const { count } = await db
+          .from('orders')
+          .select('id', { count: 'exact', head: true })
+          .eq('restaurant_id', restaurantId)
+          .eq('customer_phone', orderMeta.customerPhone as string)
+          .neq('id', orderId)
+          .neq('status', 'CANCEL');
+        if ((count ?? 0) === 0) bienvenida = signupBonus;
+      }
+    }
+  }
+
+  if (puntos <= 0 && bienvenida <= 0) return null;
+
   if (!esSuya) {
     /* «Con tu cuenta, este pedido te daba X puntos» solo si hay algo que
        canjear: sin premios activos es una promesa vacía (CHK-11). */
-    const [{ data: ajustesSin }, premiosSin] = await Promise.all([
-      db.from('loyalty_settings').select('rewards_enabled').eq('restaurant_id', restaurantId).maybeSingle(),
-      getPublicRewards(restaurantId),
-    ]);
-    const hayPremios = ajustesSin?.rewards_enabled !== false && premiosSin.some((p) => p.points_cost > 0);
+    const premiosSin = await getPublicRewards(restaurantId);
+    const hayPremios = ajustes?.rewards_enabled !== false && premiosSin.some((p) => p.points_cost > 0);
     if (!hayPremios) return null;
-    return { puntos, doble, conCuenta, saldo: null, alcanza: null, siguiente: null };
+    return { puntos, bienvenida, doble, conCuenta, saldo: null, alcanza: null, siguiente: null };
   }
 
-  const [{ data: cuenta }, { data: ajustes }, premios] = await Promise.all([
+  const [{ data: cuenta }, premios] = await Promise.all([
     db.from('loyalty_accounts').select('points_balance').eq('restaurant_id', restaurantId).eq('customer_id', customerId).maybeSingle(),
-    db.from('loyalty_settings').select('rewards_enabled').eq('restaurant_id', restaurantId).maybeSingle(),
     getPublicRewards(restaurantId),
   ]);
   const saldo = Number(cuenta?.points_balance) || 0;
-  const despues = saldo + puntos;
+  const despues = saldo + puntos + bienvenida;
   const catalogo = ajustes?.rewards_enabled === false ? [] : premios.filter((p) => p.points_cost > 0);
   const alcanza = [...catalogo].reverse().find((p) => p.points_cost > saldo && p.points_cost <= despues) ?? null;
   const siguiente = catalogo.find((p) => p.points_cost > despues) ?? null;
   return {
-    puntos, doble, conCuenta, saldo,
+    puntos, bienvenida, doble, conCuenta, saldo,
     alcanza: alcanza?.title ?? null,
     siguiente: siguiente ? { titulo: siguiente.title, costo: siguiente.points_cost, faltan: siguiente.points_cost - despues } : null,
   };

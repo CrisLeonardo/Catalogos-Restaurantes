@@ -266,7 +266,7 @@ function HojaReglas({ restaurantId, settings, extras, puntosEnCarta, nuevo, onCl
             <input className="adm-field tabular-nums" inputMode="decimal" value={monto} onChange={(e) => setMonto(e.target.value.replace(/[^\d.]/g, ''))} />
           </label>
         </div>
-        <label className={s.campo}><span>Puntos de bienvenida <small>· al pedir por primera vez con su cuenta</small></span>
+        <label className={s.campo}><span>Puntos de bienvenida <small>· al entregar el primer pedido con su cuenta</small></span>
           <input className="adm-field tabular-nums" inputMode="numeric" value={bienvenida} onChange={(e) => setBienvenida(e.target.value.replace(/\D/g, ''))} />
         </label>
         <p className={s.hojaResumen}>
