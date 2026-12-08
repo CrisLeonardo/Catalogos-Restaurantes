@@ -71,6 +71,14 @@ export const NOMBRE_PIEZA: Record<IdPieza, string> = {
   'sin-llamar': 'Pide sin llamar',
 };
 
+/** Cómo la nombra la tarjeta de Hoy: «Hoy toca: tu premio» (fase 5). */
+export const TOCA_PIEZA: Record<IdPieza, string> = {
+  premio: 'tu premio',
+  platillo: 'tu platillo estrella',
+  bienvenida: 'la bienvenida',
+  'sin-llamar': 'pide sin llamar',
+};
+
 export interface LealtadAtrae {
   /** `earn_rate` puntos por cada `earn_amount` quetzales. */
   puntosPorMonto: number;
@@ -385,4 +393,22 @@ export function puntosDelPlatillo(precio: number, propios: number | null | undef
   if (propios !== null && propios !== undefined) return Math.max(0, Math.floor(Number(propios)));
   if (!(monto > 0)) return 0;
   return Math.max(0, Math.floor((precio * puntosPorMonto) / monto));
+}
+
+/* ── Recordatorio en Hoy (fase 5) ───────────────────────────────── */
+
+/**
+ * El último día de negocio (`AAAA-MM-DD`) en que el restaurante compartió
+ * o descargó una pieza, o dijo «Hoy no». Vive en
+ * `module_settings.atrae.listoEl`: es del restaurante, no del aparato, y
+ * no hace falta migración.
+ */
+export function listoElDe(moduleSettings: unknown): string | null {
+  const v = (moduleSettings as { atrae?: { listoEl?: unknown } } | null)?.atrae?.listoEl;
+  return typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null;
+}
+
+/** ¿Hoy toca recordarle? Sí, salvo que ya quedó listo este mismo día. */
+export function tocaRecordar(listoEl: string | null, hoy: string): boolean {
+  return listoEl !== hoy;
 }

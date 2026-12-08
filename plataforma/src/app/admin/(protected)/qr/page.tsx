@@ -2,19 +2,14 @@ import { headers } from 'next/headers';
 import { getAdminContext } from '@/lib/db/admin';
 import { getRestaurantBySlug } from '@/lib/db/restaurants';
 import { stableMenuSlugUrl, subdomainUrl } from '@/lib/tenant';
-import { direccionLegible, frasesDelCartel, pidenEnLinea } from '@/lib/qr-material';
-import { getLoyaltySettings, leerAjustesExtraLealtad, loyaltyActive, premioMasFacil } from '@/lib/db/loyalty';
-import { getMasPedidosSemanaCached } from '@/lib/db/menu';
-import { createServiceClient } from '@/lib/supabase/service';
+import { frasesDelCartel, pidenEnLinea } from '@/lib/qr-material';
+import { leerDatosAtrae } from '@/lib/db/atrae';
 import { pedidosPorOrigen } from '@/lib/db/origenes';
 import { diaDeNegocio } from '@/lib/caja/dia';
 import { corteDelRestaurante } from '@/lib/db/dia-negocio';
 import { rangoDePeriodo } from '@/lib/periodo';
-import { formatPriceCarta } from '@/lib/theme/resolve';
-import { puntosDelPlatillo, type DatosAtrae, type LealtadAtrae, type PlatilloAtrae } from '@/lib/atrae-clientes';
 import QRDisplay from '@/components/admin/qr-display';
 import { PLANS, type PlanCode } from '@/lib/plans';
-import type { ThemeConfig } from '@/lib/theme/defaults';
 
 export const metadata = { title: 'Atrae clientes – Panel admin' };
 
@@ -45,27 +40,12 @@ export default async function QRPage() {
   const encendido = { pedidos: modules.orders === true, orderTypes };
   const enLinea = pidenEnLinea(encendido);
 
-  const [lealtad, platilloBase, trajo] = await Promise.all([
-    leerLealtad(restaurant.id, config),
-    leerPlatillo(restaurant.id, config),
+  const [atrae, trajo] = await Promise.all([
+    leerDatosAtrae({ id: restaurant.id, name: restaurant.name, slug: restaurant.slug }, config, enLinea),
     modules.orders === true ? leerLoQueTrajo(restaurant.id, restaurant.timezone) : Promise.resolve([]),
   ]);
-  const platillo: PlatilloAtrae | null = platilloBase
-    ? { ...platilloBase.datos, puntos: lealtad ? puntosDelPlatillo(platilloBase.precio, platilloBase.propios, lealtad.puntosPorMonto, lealtad.monto) : null }
-    : null;
-
   const enlaceCorto = subdomainUrl(restaurant.slug);
-  const atrae: DatosAtrae = {
-    restaurantName: restaurant.name,
-    direccion: direccionLegible(enlaceCorto),
-    enlace: enlaceCorto.replace(/\/$/, ''),
-    enLinea,
-    llevar: orderTypes.includes('pickup'),
-    domicilio: orderTypes.includes('delivery'),
-    lealtad,
-    platillo,
-  };
-  const frases = frasesDelCartel({ ...encendido, puntos: !!lealtad?.premio });
+  const frases = frasesDelCartel({ ...encendido, puntos: !!atrae.lealtad?.premio });
 
   return (
     <QRDisplay
@@ -100,58 +80,5 @@ async function leerLoQueTrajo(restaurantId: string, timezone: string | null) {
     return (await pedidosPorOrigen(restaurantId, from, to, tz)).map(({ origen, pedidos }) => ({ origen, pedidos }));
   } catch {
     return [];
-  }
-}
-
-/** Lealtad encendida con su regla, el premio más fácil y la bienvenida; null si está apagada. */
-async function leerLealtad(restaurantId: string, config: ThemeConfig): Promise<LealtadAtrae | null> {
-  try {
-    if (!(await loyaltyActive(restaurantId))) return null;
-    const [ajustes, premio, extra] = await Promise.all([
-      getLoyaltySettings(restaurantId),
-      premioMasFacil(restaurantId),
-      leerAjustesExtraLealtad(restaurantId),
-    ]);
-    const monto = Number(ajustes.earn_amount) || 10;
-    return {
-      puntosPorMonto: Number(ajustes.earn_rate) || 0,
-      monto,
-      montoTexto: formatPriceCarta(monto, config),
-      premio,
-      bienvenida: Math.max(0, Math.floor(Number(ajustes.signup_bonus) || 0)),
-      primerDoble: extra.primerPedidoDoble,
-    };
-  } catch {
-    return null;
-  }
-}
-
-/** El más pedido de la semana con foto; si no hay, el primero de la carta con foto. */
-async function leerPlatillo(restaurantId: string, config: ThemeConfig): Promise<{ datos: Omit<PlatilloAtrae, 'puntos'>; precio: number; propios: number | null } | null> {
-  try {
-    const [masPedidos, { data, error }] = await Promise.all([
-      getMasPedidosSemanaCached(restaurantId),
-      createServiceClient()
-        .from('products')
-        .select('id, name, price, image_url, loyalty_points')
-        .eq('restaurant_id', restaurantId)
-        .eq('is_active', true)
-        .eq('is_available', true)
-        .not('image_url', 'is', null)
-        .order('sort_order')
-        .limit(300),
-    ]);
-    if (error || !data?.length) return null;
-    const conFoto = data as { id: string; name: string; price: number; image_url: string; loyalty_points: number | null }[];
-    const porId = new Map(conFoto.map((p) => [p.id, p]));
-    const top = masPedidos.map((m) => porId.get(m.id)).find(Boolean);
-    const p = top ?? conFoto[0];
-    return {
-      datos: { nombre: p.name, precioTexto: formatPriceCarta(Number(p.price), config), foto: p.image_url, masPedido: !!top },
-      precio: Number(p.price),
-      propios: p.loyalty_points,
-    };
-  } catch {
-    return null;
   }
 }

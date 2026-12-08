@@ -4,10 +4,11 @@ import { useCallback, useState } from 'react';
 import { Icon } from '@/components/icons';
 import { dibujarPlato, type MarcaRestaurante, type PlatoParaCompartir } from '@/lib/compartir/plato';
 import CompartirDialogo from './compartir-dialogo';
+import { marcarAtraeListo } from '@/lib/actions/atrae-clientes';
 
 /* «Comparte tu plato del día» (PLAN_MOMENTOS_PICO P7): el botón junto al
    plato estrella de Hoy. La imagen se dibuja al abrir, no antes. */
-export default function CompartirPlato({ marca, plato }: { marca: MarcaRestaurante; plato: PlatoParaCompartir }) {
+export default function CompartirPlato({ marca, plato, restaurantId }: { marca: MarcaRestaurante; plato: PlatoParaCompartir; restaurantId?: string }) {
   const [abierto, setAbierto] = useState(false);
   const generar = useCallback(() => dibujarPlato(marca, plato), [marca, plato]);
   const cerrar = useCallback(() => setAbierto(false), []);
@@ -30,6 +31,8 @@ export default function CompartirPlato({ marca, plato }: { marca: MarcaRestauran
           texto={`Hoy en ${marca.nombre}: ${plato.nombre}. Pídelo en ${marca.menu}${plato.id ? `/?platillo=${plato.id}` : ''}`}
           generar={generar}
           onClose={cerrar}
+          // Compartir el platillo también cuenta para «Hoy toca» (fase 5).
+          onListo={restaurantId ? () => void marcarAtraeListo(restaurantId).catch(() => undefined) : undefined}
         />
       )}
     </>

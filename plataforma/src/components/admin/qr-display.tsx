@@ -20,6 +20,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from '@/components/admin/panel-link';
 import { Button } from '@/components/ui/button';
 import { useToastManager } from '@/components/ui/toast';
+import { marcarAtraeListo } from '@/lib/actions/atrae-clientes';
 import { direccionLegible, esDireccionDePrueba, nombreDeArchivo, type Frase, type IdFrase, type Seccion, type Uso } from '@/lib/qr-material';
 import {
   conOrigen,
@@ -199,6 +200,8 @@ export default function QRDisplay({ restaurantName, restaurantId, accent, hasLog
     /* ALTA-04: la guía de Hoy distingue «ya lo descargaste» de «ya lo vio
        la gente». La descarga se recuerda en este aparato. */
     try { localStorage.setItem(`leogin:qr-descargado:${restaurantId}`, new Date().toISOString()); } catch { /* sin almacenamiento */ }
+    // Y por hoy ya no hace falta la tarjeta «Hoy toca» de Hoy (fase 5).
+    void marcarAtraeListo(restaurantId).catch(() => undefined);
   }
 
   async function descargar() {
@@ -230,7 +233,7 @@ export default function QRDisplay({ restaurantName, restaurantId, accent, hasLog
     try {
       const blob = await new Promise<Blob>((ok, mal) => canvas.toBlob((b) => (b ? ok(b) : mal(new Error('blob'))), 'image/png'));
       const archivo = new File([blob], nombreDelArchivo(uso), { type: 'image/png' });
-      await navigator.share({ files: [archivo], text: uso === 'estado' ? acompana : `${frase.texto}: ${atrae.enlace}` });
+      await navigator.share({ files: [archivo], text: textoCompartir });
       recordarDescarga();
     } catch (e) {
       // Cerrar la hoja de compartir no es un error.

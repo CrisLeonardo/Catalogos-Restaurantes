@@ -4,6 +4,8 @@ import {
   enFrase,
   esOrigen,
   fraseDeOrigen,
+  listoElDe,
+  tocaRecordar,
   ORIGENES,
   mensajeWhatsApp,
   otraPieza,
@@ -254,5 +256,19 @@ describe('el origen del pedido', () => {
     expect(fraseDeOrigen('mensaje', 12, 30)).toBe('12 pedidos llegaron por tu mensaje en los últimos 30 días');
     expect(fraseDeOrigen('estado', 1, 30)).toBe('1 pedido llegó por tus estados y publicaciones en los últimos 30 días');
     expect(fraseDeOrigen('bolsa', 0, 30)).toBeNull();
+  });
+});
+
+describe('el recordatorio de Hoy', () => {
+  it('lee el día guardado y descarta lo que no es una fecha', () => {
+    expect(listoElDe({ atrae: { listoEl: '2026-12-07' } })).toBe('2026-12-07');
+    expect(listoElDe({ atrae: { listoEl: 'ayer' } })).toBeNull();
+    expect(listoElDe({ loyalty: { pieRecibo: true } })).toBeNull();
+    expect(listoElDe(null)).toBeNull();
+  });
+  it('toca salvo que hoy ya quedó listo', () => {
+    expect(tocaRecordar(null, '2026-12-07')).toBe(true);
+    expect(tocaRecordar('2026-12-06', '2026-12-07')).toBe(true);
+    expect(tocaRecordar('2026-12-07', '2026-12-07')).toBe(false);
   });
 });
