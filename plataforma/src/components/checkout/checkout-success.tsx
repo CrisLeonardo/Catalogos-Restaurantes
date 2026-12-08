@@ -186,12 +186,18 @@ export default function CheckoutSuccess({
 /* ── Los puntos de este pedido (M2) ───────────────────────── */
 
 function PuntosDelPedido({ l, cuentaHref }: { l: NonNullable<FinalDelPedido['lealtad']>; cuentaHref: string }) {
+  const suma = l.puntos + l.bienvenida;
+  const pts = (n: number) => (n === 1 ? 'punto' : 'puntos');
   if (!l.conCuenta) {
     // Aversión a la pérdida (§2.1), dicho sin regañar: es para la próxima.
+    const detalleSinCuenta = [
+      l.puntos > 0 && `${l.puntos} ${pts(l.puntos)}${l.doble ? ' (doble por ser el primero)' : ''}`,
+      l.bienvenida > 0 && `${l.bienvenida} ${pts(l.bienvenida)} de bienvenida por tu primer pedido`,
+    ].filter(Boolean).join(' + ');
     return (
       <div className="m-surface" style={{ borderRadius: 'var(--m-r-lg)', padding: 'var(--m-sp-4)', width: '100%', textAlign: 'left', display: 'flex', flexDirection: 'column', gap: 6 }}>
         <div style={{ fontSize: 'var(--m-fs-md)', fontWeight: 700, color: 'var(--u-text)' }}>
-          Con tu cuenta, este pedido te daba {l.puntos} puntos{l.doble ? ' (doble por ser el primero)' : ''}.
+          Con tu cuenta, este pedido te daba {detalleSinCuenta}.
         </div>
         <p style={{ fontSize: 'var(--m-fs-sm)', color: 'var(--u-text-3)', margin: 0, lineHeight: 1.45 }}>
           Entra con tu cuenta Leogin antes de tu próximo pedido y empieza a juntar para tus premios.
@@ -202,17 +208,30 @@ function PuntosDelPedido({ l, cuentaHref }: { l: NonNullable<FinalDelPedido['lea
       </div>
     );
   }
-  const total = l.saldo !== null ? l.saldo + l.puntos : null;
+  const total = l.saldo !== null ? l.saldo + suma : null;
   const meta = l.siguiente;
   const avance = meta && total !== null ? Math.min(1, total / meta.costo) : null;
+  const titulo = l.puntos > 0 && l.bienvenida > 0
+    ? `Sumas ${suma} ${pts(suma)} al recibir tu pedido`
+    : l.bienvenida > 0
+      ? `Sumas ${l.bienvenida} ${pts(l.bienvenida)} de bienvenida por tu primer pedido`
+      : `Sumas ${l.puntos} ${pts(l.puntos)}${l.doble ? ', doble por tu primer pedido' : ''}`;
+  const desglose = l.puntos > 0 && l.bienvenida > 0
+    ? `${l.puntos} ${pts(l.puntos)} por tu compra${l.doble ? ' (doble)' : ''} + ${l.bienvenida} de bienvenida por tu primer pedido.`
+    : null;
   return (
     <div className="m-surface" style={{ borderRadius: 'var(--m-r-lg)', padding: 'var(--m-sp-4)', width: '100%', textAlign: 'left', display: 'flex', gap: 14, alignItems: 'center' }}>
       {/* «El sello» (firma 4): el punto se estampa como un sello de goma. */}
-      <span className="pedido-sello" aria-hidden>+{l.puntos}</span>
+      <span className="pedido-sello" aria-hidden>+{suma}</span>
       <div style={{ minWidth: 0, flex: 1, display: 'flex', flexDirection: 'column', gap: 6 }}>
         <div style={{ fontSize: 'var(--m-fs-md)', fontWeight: 700, color: 'var(--u-text)' }}>
-          Sumas {l.puntos} puntos{l.doble ? ', doble por tu primer pedido' : ''}
+          {titulo}
         </div>
+        {desglose && (
+          <div style={{ fontSize: 'var(--m-fs-sm)', color: 'var(--u-text-2)', lineHeight: 1.4 }}>
+            {desglose}
+          </div>
+        )}
         <div style={{ fontSize: 'var(--m-fs-xs)', color: 'var(--u-text-3)' }}>
           Se acreditan cuando te lo entreguen{total !== null ? ` · quedarás con ${total}` : ''}.
         </div>

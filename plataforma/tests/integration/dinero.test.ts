@@ -33,7 +33,6 @@ vi.mock('@/lib/print-agent', () => ({
   enqueueKitchenForOrder: vi.fn(), enqueueReceiptForOrder: vi.fn(), enqueueSplitBillTicket: vi.fn(),
 }));
 vi.mock('@/lib/actions/fel', () => ({ emitirFacturaAutomatica: vi.fn() }));
-vi.mock('@/lib/actions/loyalty', () => ({ awardLoyaltyForOrder: vi.fn(), maybeAwardSignupBonus: vi.fn() }));
 vi.mock('@/lib/whatsapp/notify', () => ({ notifyOrderStatus: vi.fn() }));
 
 import {
