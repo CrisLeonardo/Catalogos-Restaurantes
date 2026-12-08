@@ -442,6 +442,20 @@ describe('el panel por ruta (origen único)', () => {
     expect(tenantQueVeElRender(res)).toBe(null);
   });
 
+  it('la portada comercial: `/` del dominio raíz se sirve desde /portada, sin restaurante', async () => {
+    const res = await proxy(new NextRequest('https://distleogin.com/', { headers: { host: 'distleogin.com' } }));
+
+    expect(rewriteA(res)).toBe('/portada');
+    expect(tenantQueVeElRender(res)).toBe(null);
+  });
+
+  it('el `/` de un restaurante (su carta) NO se reescribe', async () => {
+    const res = await proxy(new NextRequest('https://rincon502.distleogin.com/', { headers: { host: 'rincon502.distleogin.com' } }));
+
+    expect(rewriteA(res)).toBe(null);
+    expect(tenantQueVeElRender(res)).toBe('rincon502');
+  });
+
   it('Mi cuenta NO se toca: es de la persona, no de un restaurante', async () => {
     const res = await proxy(raiz('/mi-cuenta'));
 
