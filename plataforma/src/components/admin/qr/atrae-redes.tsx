@@ -87,7 +87,7 @@ export function AtraeRedes({ restaurantId, restaurantName, accent, hasLogo, atra
   const [grupo, setGrupo] = useState<GrupoPieza | 'todas'>('todas');
   const [cuantas, setCuantas] = useState(TANDA);
   const [abierta, setAbierta] = useState<string | null>(piezaInicial ?? null);
-  const [formato, setFormato] = useState<Formato>('estado');
+  const [formato, setFormato] = useState<Formato>('publicacion');
   const [editando, setEditando] = useState(false);
   const [ediciones, setEdiciones] = useState<Record<string, Edicion>>({});
   const [fotosTel, setFotosTel] = useState<Record<string, string>>({});
@@ -357,8 +357,8 @@ function PiezaAbierta({
       )}
       {imagen}
       <div className={s.seg} role="radiogroup" aria-label="Formato">
-        <button type="button" role="radio" aria-checked={formato === 'estado'} onClick={() => setFormato('estado')}>Estado</button>
         <button type="button" role="radio" aria-checked={formato === 'publicacion'} onClick={() => setFormato('publicacion')}>Publicación</button>
+        <button type="button" role="radio" aria-checked={formato === 'estado'} onClick={() => setFormato('estado')}>Estado</button>
       </div>
 
       {error && <p className={s.aviso} role="alert">{error}</p>}
