@@ -17,6 +17,7 @@ import { Turno } from '@/components/propuesta/turno';
 import { ElegirPlan, type PlanFila } from '@/components/propuesta/elegir-plan';
 import { Motor } from '@/components/propuesta/motor';
 import { QueEs, Incluye, Empezar } from '@/components/propuesta/explicar';
+import { VideoPresentacion } from '@/components/propuesta/video-presentacion';
 import { structuredData } from '@/lib/seo/landing-jsonld';
 import './propuesta.css';
 
@@ -116,7 +117,10 @@ export default async function Portada() {
         </div>
         </section>
 
-        {/* ── 2 · Qué es Leogin, en palabras de todos los días ── */}
+        {/* ── 2 · Video de presentación («Todo Leogin», 3:43) ── */}
+        <VideoPresentacion />
+
+        {/* ── 3 · Qué es Leogin, en palabras de todos los días ── */}
         <QueEs />
 
         {/* ── 3 · Elige el que se parece al tuyo ─────────────── */}

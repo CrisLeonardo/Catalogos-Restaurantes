@@ -10,6 +10,7 @@ import { conEvento, EVENTOS } from '@/lib/analytics';
    hoja a pantalla completa. */
 
 const ENLACES: { href: string; texto: string }[] = [
+  { href: '#video', texto: 'Video' },
   { href: '#que-es', texto: 'Cómo funciona' },
   { href: '#incluye', texto: 'Qué incluye' },
   { href: '#planes', texto: 'Planes' },
@@ -56,7 +57,7 @@ export function Cabecera({ demoUrl, contacto }: { demoUrl: string; contacto: str
             <Link href="/login" className="pr-enlace pr-cab-acceder">Acceder</Link>
             <Link href="/registro" {...conEvento('pr-btn pr-btn-sm pr-btn-coral', EVENTOS.clicCrear, 'cabecera')}>
               <span className="pr-t-largo">Crear mi restaurante</span>
-              <span className="pr-t-corto">Crear restaurante</span>
+              <span className="pr-t-corto">Crear cuenta</span>
             </Link>
             <button
               type="button"

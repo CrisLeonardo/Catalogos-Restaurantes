@@ -3197,28 +3197,32 @@ html[data-platform] .asphalt::after { display: none; }
 }
 /* En el teléfono la etiqueta va en dos renglones y deja ver casi dos planes. */
 @media (max-width: 699px) { .lp-comparativa thead th:first-child { width: 128px; } }
-/* En el teléfono la cabecera es logo + CTA + menú. "Acceder" sale de la
-   barra pero NO desaparece —ese fue el error de una versión anterior, que
-   dejó a cualquier celular sin botón de login a la vista—: vive como última
-   fila del menú, separada del resto. Sacarlo de la barra es lo que devuelve
-   el sitio al wordmark y al CTA con su texto completo. */
+/* En el teléfono la cabecera enseña logo + Acceder + Crear cuenta + menú,
+   para entrar al panel sin tener que abrir el menú desplegable. WhatsApp
+   sigue dentro del menú en pantallas angostas. */
 .lp-cta-short { display: none; }
 @media (min-width: 861px) and (max-width: 1000px) {
   .lp-cta-full { display: none; }
   .lp-cta-short { display: inline; }
 }
 @media (max-width: 860px) {
-  .lp-nav-secondary { display: none; }
+  .lp-nav-secondary { display: inline-flex; margin-left: 0 !important; }
+  .lp-wa { display: none; }
 }
 @media (max-width: 560px) {
-  .lp-header-inner { gap: 6px; }
-  .lp-nav { gap: 6px; }
-  .lp-nav .lp-btn-sm { padding: 10px 14px; font-size: 13px; }
+  .lp-header-inner { gap: 6px; padding-inline: 12px; }
+  .lp-nav { gap: 4px; }
+  .lp-nav .lp-btn-sm { padding: 0 11px; min-height: 40px; font-size: 13px; margin-left: 0 !important; }
   .lp-cta-full { display: none; }
   .lp-cta-short { display: inline; }
 }
-@media (max-width: 340px) {
-  .lp-header-inner .t-display { display: none; } /* wordmark: queda el ícono */
+@media (max-width: 375px) {
+  .lp-header-inner { gap: 4px; padding-inline: 10px; }
+  .lp-header-inner > a[aria-label] svg:last-child { display: none; } /* wordmark: queda el ícono */
+  .lp-nav { gap: 4px; }
+  .lp-nav .lp-btn-sm { padding: 0 9px; font-size: 12.5px; }
+  .lp-menu { margin-left: 2px; }
+  .lp-menu-btn { width: 40px; height: 40px; }
 }
 
 /* ── Rejillas ────────────────────────────────────────────── */
