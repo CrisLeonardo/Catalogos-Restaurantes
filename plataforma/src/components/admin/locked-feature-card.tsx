@@ -32,15 +32,6 @@ const ALL_UPGRADE_FEATURES: UpgradeFeature[] = [
     excludeFor: ['EN_LINEA'],
   },
   {
-    icon: 'whatsapp',
-    name: 'Aviso por WhatsApp',
-    hook: 'Nunca pierdas un pedido nuevo',
-    impact: 'Cada nuevo pedido llega a tu WhatsApp al instante. Los restaurantes que responden rápido completan más pedidos y reciben mejores reseñas.',
-    currentLabel: 'Solo visible en el panel',
-    premiumLabel: 'Alerta inmediata en WhatsApp',
-    excludeFor: ['ESTANDAR', 'EN_LINEA'],
-  },
-  {
     icon: 'thumbsUp',
     name: 'Programa de lealtad',
     hook: 'Clientes que regresan solos',
@@ -104,7 +95,7 @@ export default function LockedFeatureSection({ restaurantName, planActual = 'BAS
   const fromPlanLabel = isEstandar ? 'de Estándar' : isEnLinea ? 'En línea' : 'de Básico';
 
   const keys: Record<string, string> = {
-    'Panel de mesero y mapa de mesas': 'waiter', 'Aviso por WhatsApp': 'whatsapp',
+    'Panel de mesero y mapa de mesas': 'waiter',
     'Programa de lealtad': 'loyalty', 'Cupones y descuentos': 'cupones',
     'Reservaciones': 'reservaciones', 'Estadísticas avanzadas': 'analytics',
   };

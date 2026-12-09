@@ -67,7 +67,7 @@ export default async function Portada() {
     },
     {
       n: '03', etiqueta: 'En línea', titulo: 'Vendo por redes',
-      lineas: ['Piden desde WhatsApp o Instagram', 'Para llevar o a domicilio', 'Tu enlace propio, sin comisión'],
+      lineas: ['Compartes tu menú en redes y WhatsApp', 'Piden para llevar o a domicilio', 'Tu enlace propio, sin comisión'],
       plan: 'EN_LINEA', href: '/vende-en-linea', destino: 'Ver cómo vendes en línea',
     },
   ];

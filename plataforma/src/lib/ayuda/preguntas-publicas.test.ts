@@ -30,6 +30,7 @@ describe('preguntas públicas de Leo', () => {
     ['Necesito vender pasteles por encargo', 'encargos'],
     ['¿Ustedes ponen el motorista?', 'reparto'],
     ['¿Me sirve si vendo por wasap?', 'redes'],
+    ['¿Leogin recibe pedidos por WhatsApp?', 'whatsapp'],
     ['¿Puedo cobrar tarjeta por internet?', 'pago-comensal'],
     ['¿Cómo descargo Leogin Escritorio?', 'escritorio'],
     ['¿Puedo emitir FEL?', 'facturacion'],

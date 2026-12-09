@@ -178,7 +178,7 @@ export function Incluye() {
     },
     {
       titulo: 'Domicilio y para llevar', plan: PLANS.EN_LINEA.name,
-      texto: 'Tu enlace propio para WhatsApp e Instagram. Tu cliente ve en qué va su pedido.',
+      texto: 'Tu enlace de menú para redes y WhatsApp. Tu cliente pide ahí y ve el avance.',
       dibujo: (
         <div className="pr-d pr-d-ruta">
           <span className="pr-d-punto" /><span className="pr-d-linea" /><span className="pr-d-pin"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M12 2a7 7 0 00-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 00-7-7zm0 9.5A2.5 2.5 0 1112 6a2.5 2.5 0 010 5.5z" /></svg></span>
@@ -260,7 +260,7 @@ export function Empezar({ asistida, trialDays }: { asistida: string; trialDays: 
   const pasos = [
     { n: '1', t: 'Crea tu cuenta', d: 'Con tu correo o tu cuenta de Google. Son dos minutos.' },
     { n: '2', t: 'Sube tu carta', d: 'Agrega tus platillos con foto y precio, desde el celular.' },
-    { n: '3', t: 'Imprime tu QR', d: 'Lo pones en las mesas o lo compartes por WhatsApp. Listo, ya reciben pedidos.' },
+    { n: '3', t: 'Imprime tu QR', d: 'Lo pones en las mesas o compartes el link por WhatsApp. Listo, ya reciben pedidos.' },
   ];
   return (
     <section className="pr-sec pr-empezar" aria-labelledby="empezar-titulo">

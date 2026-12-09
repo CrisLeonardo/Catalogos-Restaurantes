@@ -490,7 +490,9 @@ export const PLAN_CAPABILITIES: PlanCapability[] = [
   { key: 'catalogue', label: 'Menú digital con código QR', always: true },
   { key: 'orders', label: 'Pedidos en línea', feature: 'hasOrders', flag: 'orders' },
   { key: 'sales-summary', label: 'Resumen de ventas', feature: 'hasOrders' },
-  { key: 'whatsapp', label: 'Avisos por WhatsApp', feature: 'hasWhatsapp', flag: 'whatsapp_notify' },
+  // Avisos automáticos por WhatsApp Cloud API siguen ocultos para dueños
+  // (`WHATSAPP_PARA_DUENOS = false`) y Leogin no toma pedidos dentro del chat;
+  // por eso no se anuncia como función en /planes ni en Suscripción.
   { key: 'realtime', label: 'Alertas en tiempo real', feature: 'hasRealtime', flag: 'orders' },
   // Cocina está en el menú de todo plan con pedidos (auditoría 26-nov, hallazgo 9).
   { key: 'kitchen', label: 'Pantalla de cocina', feature: 'hasOrders' },

@@ -103,7 +103,7 @@ const PASOS = [
 const SI = [
   { icon: 'grid',      t: 'Tu menú en un link', d: 'Fotos, precios, variantes y combos. Cambias un precio y se ve al momento.' },
   { icon: 'truck',     t: 'Para recoger y a domicilio', d: 'Con mapa, zonas de envío y su tarifa. El cliente no tiene que explicarte cómo llegar.' },
-  { icon: 'bellRing',  t: 'Te suena cada pedido', d: 'En tu celular y en la computadora. Y si tu cliente quiere, te lo manda por WhatsApp ya escrito.' },
+  { icon: 'bellRing',  t: 'Te suena cada pedido', d: 'En tu celular y en la computadora. Si quieres, tu cliente también te envía el resumen por WhatsApp.' },
   { icon: 'clock',     t: 'Tu horario manda', d: 'Fuera de horario tu menú avisa cuándo vuelves a abrir. Nadie pide a las 3 a. m. si no quieres.' },
   { icon: 'mapPin',    t: 'Tu cliente sigue su pedido', d: 'Recibido, preparando, en camino: lo ve solo, en vivo.' },
 ];
@@ -120,7 +120,7 @@ function faqs(trialDays: number, enLinea: string, basico: string, estandar: stri
     },
     {
       q: '¿Dejo de usar WhatsApp?',
-      a: 'No hace falta. Al terminar su pedido tu cliente puede mandártelo por WhatsApp ya escrito, con todo, y tu número sigue en tu menú para cualquier duda. Lo que cambia es que ya no armas cada pedido a mano.',
+      a: 'No hace falta. Compartes el link de tu menú por WhatsApp y cada pedido llega ordenado a tu panel (Leogin no contesta tu chat ni toma pedidos dentro de WhatsApp). Si activas la opción, al terminar el cliente también puede mandarte el resumen ya escrito por WhatsApp.',
     },
     {
       q: '¿Mis clientes tienen que descargar algo?',

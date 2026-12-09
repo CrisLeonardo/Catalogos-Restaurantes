@@ -344,7 +344,7 @@
 .pr-inbox { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .pr-inbox li { display: grid; grid-template-columns: 82px minmax(0, 1fr) auto auto; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 18px; background: #fff; border: 1px solid var(--pr-line); }
 .pr-via { justify-self: start; padding: 5px 9px; border-radius: 7px; background: var(--pr-ink); color: var(--pr-paper); font: 700 10.5px/1 var(--pr-mono); letter-spacing: 0.08em; text-transform: uppercase; }
-.pr-via-wa { background: #1f7a4a; }
+.pr-via-web { background: #075985; }
 .pr-inbox-t b { display: block; font-size: 15.5px; }
 .pr-inbox-t small { display: block; margin-top: 4px; font-size: 13px; color: var(--pr-mute); line-height: 1.35; }
 .pr-inbox-q { font: 700 16px/1 var(--pr-mono); letter-spacing: -0.03em; }

@@ -19,7 +19,7 @@ const ESCENA_FIJA = '(min-width: 900px) and (min-height: 620px) and (prefers-red
 const CAPITULOS = [
   {
     t: 'El pedido entra solo.',
-    p: 'Del QR de la mesa, del celular del mesero o de tu enlace de WhatsApp: todo cae en el mismo lugar, ya con mesa, platillos y total.',
+    p: 'Del QR de la mesa, del celular del mesero o del enlace de tu menú: todo cae en el mismo lugar, ya con mesa, platillos y total.',
   },
   {
     t: 'La cocina lo ve en su pantalla.',
@@ -184,7 +184,7 @@ export function Turno() {
                 <span className="pr-chipm" data-f="nuevo">NUEVO</span>
               </li>
               <li data-fila>
-                <span className="pr-via pr-via-wa">WhatsApp</span>
+                <span className="pr-via pr-via-web">En línea</span>
                 <span className="pr-inbox-t"><b>Para llevar</b><small>1× Doble Bacon</small></span>
                 <span className="pr-inbox-q">Q68</span>
                 <span className="pr-chipm" data-f="nuevo">NUEVO</span>
