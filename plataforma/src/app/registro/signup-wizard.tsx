@@ -202,7 +202,8 @@ export default function SignupWizard({
             <span aria-hidden className="alta-plan-punto" />
             <span>
               Plan elegido: <strong>{PLAN_NOMBRE_ALTA[intencion.plan]} · {precioIntencion}</strong>.
-              {' '}Lo confirmas antes de crear tu restaurante.
+              {' '}Lo confirmas antes de crear tu restaurante.{' '}
+              <Link href="/planes" className={a.enlaceChico}>Cambiar plan</Link>
             </span>
           </p>
         )}
