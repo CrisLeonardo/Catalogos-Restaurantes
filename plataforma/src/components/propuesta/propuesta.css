@@ -767,7 +767,7 @@
   background: linear-gradient(180deg, rgba(16, 15, 18, 0.36) 0%, rgba(16, 15, 18, 0.14) 44%, rgba(16, 15, 18, 0.62) 100%);
 }
 .pr-vid-sello {
-  position: absolute; bottom: 18px; left: 18px; z-index: 2;
+  position: absolute; bottom: 18px; left: 18px; z-index: 2; pointer-events: none;
   display: inline-flex; align-items: center; gap: 8px;
   padding: 7px 12px; border-radius: 999px;
   background: var(--pr-ink); border: 1px solid rgba(245, 240, 230, 0.18);

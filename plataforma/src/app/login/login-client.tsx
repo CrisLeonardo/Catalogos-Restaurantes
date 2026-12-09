@@ -237,7 +237,7 @@ export default function LoginClient({
 
         <button type="submit" disabled={isPending || entrando} className={a.submit}>
           {(isPending || entrando) && <span className={a.spinner} aria-hidden />}
-          {isPending || entrando ? 'Entrando…' : 'Iniciar sesión'}
+          {isPending || entrando ? 'Entrando…' : 'Entrar'}
         </button>
 
         {!slug && (
