@@ -90,6 +90,9 @@ describe('contrato de planes compartido por las superficies', () => {
   it('no anuncia los módulos exclusivos del plan pausado en la comparativa pública', () => {
     expect(publicPlanCapabilities().some((item) => item.key === 'fel' || item.key === 'proveedores')).toBe(false);
   });
+  it('no anuncia avisos ni pedidos automáticos por WhatsApp en la comparativa pública', () => {
+    expect(publicPlanCapabilities().some((item) => item.key === 'whatsapp')).toBe(false);
+  });
   it('Básico sí incluye su menú QR aunque no incluya pedidos', () => {
     const c = planPresentation({ plan: 'BASICO', pricing });
     expect(c.capabilities.find((item) => item.key === 'catalogue')?.included).toBe(true);

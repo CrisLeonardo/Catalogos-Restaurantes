@@ -70,7 +70,7 @@ export default async function LeoginLanding() {
   const casos: { icono: string; titulo: string; texto: string; plan: PlanAlta; href: string; destino: string }[] = [
     { icono: 'utensils', titulo: 'Tengo mesas y meseros', texto: 'El mesero pide en el celular, cocina lo ve en su pantalla y la caja cobra por mesa.', plan: 'PREMIUM', href: `${demoUrl}/?caso=mesas`, destino: 'Probar la demo de mesas →' },
     { icono: 'coffee', titulo: 'Cafetería o mostrador', texto: 'Piden en el mostrador o para llevar, sin mesero. Cobras y la comanda llega sola a cocina.', plan: 'ESTANDAR', href: `${demoUrl}/?caso=mostrador`, destino: 'Probar la demo de mostrador →' },
-    { icono: 'whatsapp', titulo: 'Vendo por redes', texto: 'Tus clientes piden desde WhatsApp o Instagram, para llevar o a domicilio.', plan: 'ESTANDAR', href: '/vende-en-linea', destino: 'Ver cómo vendes en línea →' },
+    { icono: 'whatsapp', titulo: 'Vendo por redes', texto: 'Compartes el enlace de tu menú en WhatsApp o Instagram y tus clientes piden para llevar o a domicilio.', plan: 'ESTANDAR', href: '/vende-en-linea', destino: 'Ver cómo vendes en línea →' },
   ];
 
   return (

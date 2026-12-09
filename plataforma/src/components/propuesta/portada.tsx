@@ -62,7 +62,7 @@ export default async function Portada() {
     },
     {
       n: '02', etiqueta: 'Mostrador y redes', titulo: 'Mostrador, llevar o redes',
-      lineas: ['Piden en mostrador, WhatsApp o Instagram', 'Para llevar, a domicilio o en el local', 'Cobras y la comanda llega sola a cocina'],
+      lineas: ['Piden en mostrador o desde tu link en redes', 'Para llevar, a domicilio o en el local', 'Cobras y la comanda llega sola a cocina'],
       plan: 'ESTANDAR', href: `${demoUrl}/?caso=mostrador`, destino: 'Probar la demo de mostrador',
     },
     {
