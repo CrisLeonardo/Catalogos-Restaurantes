@@ -84,18 +84,19 @@ export default function GoogleStaffButton({
         className="press"
         style={{
           width: '100%',
+          minHeight: 48,
           display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 10,
-          padding: '13px 18px', borderRadius: 'var(--radius-full)',
+          padding: '12px 18px', borderRadius: 12,
           background: '#fff', color: '#1f2937', fontWeight: 600, fontSize: 15,
-          border: '1px solid rgba(0,0,0,0.12)', cursor: loading ? 'wait' : 'pointer',
-          opacity: loading ? 0.75 : 1, boxShadow: '0 1px 3px rgba(0,0,0,0.12)',
+          border: '1px solid rgba(0,0,0,0.14)', cursor: loading ? 'wait' : 'pointer',
+          opacity: loading ? 0.75 : 1, boxShadow: '0 1px 2px rgba(0,0,0,0.08)',
         }}
       >
         <GoogleG />
         {loading ? 'Conectando…' : label}
       </button>
       {error && (
-        <p style={{ fontSize: 12, color: '#f87171', textAlign: 'center', margin: 0 }}>{error}</p>
+        <p style={{ fontSize: 12, color: 'var(--c-danger)', textAlign: 'center', margin: 0 }}>{error}</p>
       )}
     </div>
   );
