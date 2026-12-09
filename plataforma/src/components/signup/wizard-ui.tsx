@@ -72,7 +72,7 @@ export function Stepper({ steps, step }: { steps: string[]; step: number }) {
         <div key={label} style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 6 }}>
           <div style={{
             height: 4, borderRadius: 99,
-            background: i <= step ? 'var(--brand-accent)' : 'rgba(255,255,255,0.12)',
+            background: i <= step ? 'var(--brand-accent)' : 'var(--adm-border-2, rgba(128,128,128,0.22))',
             transition: 'background 200ms',
           }} />
           <span style={{ fontSize: 11, fontWeight: 600, color: i === step ? 'var(--u-text-2)' : 'var(--u-text-4)' }}>
