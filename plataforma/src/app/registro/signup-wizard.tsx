@@ -12,7 +12,7 @@ import { enlaceDeAlta, type IntencionAlta } from '@/lib/alta';
 import a from '@/components/auth/auth.module.css';
 
 const PLAN_NOMBRE_ALTA: Record<IntencionAlta['plan'], string> = {
-  BASICO: 'Básico', EN_LINEA: 'En línea', ESTANDAR: 'Estándar', PREMIUM: 'Premium',
+  BASICO: 'Básico', ESTANDAR: 'Estándar', PREMIUM: 'Premium',
 };
 
 const empty: SignupState = null;

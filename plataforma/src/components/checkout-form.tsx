@@ -9,6 +9,7 @@ import { useCart } from '@/lib/cart-context';
 import { useThemeConfig, useThemeContent, useText } from '@/lib/theme/context';
 import { formatPrice, shadowCss, tipAppliesToType } from '@/lib/theme/resolve';
 import { costoPorDistancia } from '@/lib/envio-por-distancia';
+import { validarReglasDomicilio, mensajeProblemaDomicilio } from '@/lib/reglas-domicilio';
 import { avisoDePrecios } from '@/lib/precios-carrito';
 import { createOrder, type CreateOrderResult } from '@/lib/actions/orders';
 import { useAvisoCanje } from '@/components/menu/use-aviso-canje';
@@ -401,8 +402,20 @@ export default function CheckoutForm({
     : '';
   const cashAmountValid = !cashAmountErr;
 
+  const subtotalPagado = items.filter((i) => !i.rewardId).reduce((s, i) => s + i.price * i.quantity, 0);
+  const tieneCanjes = items.some((i) => Boolean(i.rewardId));
+  const problemaDomicilio = validarReglasDomicilio({
+    orderType: type,
+    subtotalPagado,
+    tieneCanjes,
+    minimoDomicilio: config.deliveryMinOrder,
+  });
+  const mensajeDomicilio = problemaDomicilio
+    ? mensajeProblemaDomicilio(problemaDomicilio, (n) => formatPrice(n, config))
+    : null;
+
   const valid = !errs.cuando && !errs.name && !errs.phone && !errs.address && !errs.zone && !errs.geo && !errs.table
-    && !outOfZone && !geoOutOfRange && cashAmountValid && !avisoCanje;
+    && !outOfZone && !geoOutOfRange && cashAmountValid && !avisoCanje && !problemaDomicilio;
 
   // Si cambia el carrito o el tipo de pedido, el cupón se revalida (se limpia).
   useEffect(() => {
@@ -870,6 +883,96 @@ export default function CheckoutForm({
           </div>
         )}
 
+        {/* Aviso de reglas de domicilio (canje solo con puntos o mínimo de pedido) */}
+        {problemaDomicilio && mensajeDomicilio && (
+          <div
+            role="status"
+            data-campo-error
+            style={{
+              padding: '13px 15px',
+              borderRadius: 'var(--radius-lg)',
+              background: 'var(--c-warn-bg)',
+              border: '1px solid var(--c-warn-line)',
+              color: 'var(--u-text)',
+              fontSize: 'var(--m-fs-sm)',
+              lineHeight: 1.5,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 10,
+            }}
+          >
+            <div style={{ display: 'flex', gap: 9, alignItems: 'flex-start' }}>
+              <Icon
+                name={problemaDomicilio.motivo === 'solo_canje' ? 'gift' : 'truck'}
+                size={16}
+                style={{ color: 'var(--c-warn)', flexShrink: 0, marginTop: 2 }}
+              />
+              <span>{mensajeDomicilio}</span>
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              <Link
+                href={tp('/')}
+                className="press"
+                style={{
+                  minHeight: 40,
+                  padding: '0 14px',
+                  borderRadius: 'var(--m-r-pill)',
+                  background: 'var(--u-text)',
+                  color: 'var(--brand-bg)',
+                  fontWeight: 600,
+                  fontSize: 'var(--m-fs-sm)',
+                  textDecoration: 'none',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                }}
+              >
+                <Icon name="plus" size={14} /> Agregar platillos
+              </Link>
+              {typeOptions.some((o) => o.id === 'PICKUP') && (
+                <button
+                  type="button"
+                  onClick={() => setType('PICKUP')}
+                  className="press"
+                  style={{
+                    minHeight: 40,
+                    padding: '0 14px',
+                    borderRadius: 'var(--m-r-pill)',
+                    border: '1px solid var(--u-hair-2)',
+                    background: 'var(--surface-1)',
+                    color: 'var(--u-text)',
+                    fontWeight: 600,
+                    fontSize: 'var(--m-fs-sm)',
+                    cursor: 'pointer',
+                  }}
+                >
+                  Cambiar a {content.checkout.pickup}
+                </button>
+              )}
+              {problemaDomicilio.motivo === 'solo_canje' && typeOptions.some((o) => o.id === 'DINE_IN') && (
+                <button
+                  type="button"
+                  onClick={() => setType('DINE_IN')}
+                  className="press"
+                  style={{
+                    minHeight: 40,
+                    padding: '0 14px',
+                    borderRadius: 'var(--m-r-pill)',
+                    border: '1px solid var(--u-hair-2)',
+                    background: 'var(--surface-1)',
+                    color: 'var(--u-text)',
+                    fontWeight: 600,
+                    fontSize: 'var(--m-fs-sm)',
+                    cursor: 'pointer',
+                  }}
+                >
+                  Cambiar a {content.checkout.dineIn}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
         {conProgramados && programados && (
           <CuandoPedido
             cfg={programados}
@@ -1276,11 +1379,17 @@ export default function CheckoutForm({
           </p>
         )}
 
+        {mensajeDomicilio && !avisoCanje && (
+          <p role="status" style={{ margin: 0, fontSize: 'var(--m-fs-sm)', color: 'var(--c-warn)', lineHeight: 1.45 }}>
+            {mensajeDomicilio}
+          </p>
+        )}
+
         {puntosAlPagar && !kiosk && (
           <PuntosAlPagarLinea restaurantId={restaurantId} datos={puntosAlPagar} items={items} />
         )}
 
-        <PrimaryButton size="lg" full iconRight="arrowRight" disabled={isPending || !!avisoCanje} style={{ opacity: isPending || avisoCanje ? 0.6 : 1, marginTop: 4 }}>
+        <PrimaryButton size="lg" full iconRight="arrowRight" disabled={isPending || !!avisoCanje || !!problemaDomicilio} style={{ opacity: isPending || avisoCanje || problemaDomicilio ? 0.6 : 1, marginTop: 4 }}>
           {isPending ? 'Enviando…'
             : horaProgramada && programados ? `Programar para ${cuandoLargo(horaProgramada, new Date(), programados.timezone)}`
             : content.checkout.confirm}

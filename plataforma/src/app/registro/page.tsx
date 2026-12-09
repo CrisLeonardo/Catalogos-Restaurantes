@@ -39,8 +39,8 @@ const perks = (trialDays: number, plan: PlanCode | null): AuthHighlight[] => {
   return [
     { icon: 'bag', text: 'Menú web por QR, rápido y a tu marca' },
     plan === 'BASICO'
-      ? { icon: 'list', text: 'Carta para consultar; los pedidos en línea llegan con En línea' }
-      : { icon: 'list', text: conPedidos ? 'Pedidos en línea con alerta en tiempo real' : 'Pedidos en línea con alerta, desde el plan En línea' },
+      ? { icon: 'list', text: 'Carta para consultar; los pedidos en línea llegan desde Estándar' }
+      : { icon: 'list', text: conPedidos ? 'Pedidos en línea con alerta en tiempo real' : 'Pedidos en línea con alerta, desde el plan Estándar' },
     { icon: 'sparkle', text: completa ? 'Personalización completa: colores, logo, estilo y diseño' : 'Tu logo y tu color, con estilos listos para elegir' },
     { icon: 'wallet', text: plan === 'BASICO' || trialDays <= 0
       ? 'Menú digital gratis para siempre · sin contrato · cancela cuando quieras'

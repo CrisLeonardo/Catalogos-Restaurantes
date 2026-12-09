@@ -9,10 +9,7 @@ import { LandingIntro } from '@/components/landing-intro';
 import { CtaEnLinea } from '@/components/en-linea/cta-en-linea';
 import { SiteHeader, SiteFooter, SectionHead, contactHref, CONTACT_ICON } from '@/components/site-chrome';
 import { getEffectivePlanPricing } from '@/lib/db/billing';
-import { planPriceLabel, PLANS, reglaDelTopeEnLinea } from '@/lib/plans';
-
-/** Pedidos al mes que incluye En línea (tope blando, ver lib/tope-pedidos.ts). */
-const TOPE = PLANS.EN_LINEA.monthlyOrderCap ?? 300;
+import { planPriceLabel } from '@/lib/plans';
 import { subdomainUrl, rootDomainForUrls, marketingUrl, DEMO_SLUG } from '@/lib/tenant';
 
 /* ============================================================
@@ -112,7 +109,7 @@ const SI = [
    para tu restaurante» le suena a algo que no va a saber usar. */
 const NO = ['Mesas y meseros', 'Pantalla de cocina', 'Impresoras de comandas', 'Caja por turnos', 'Inventario con recetas'];
 
-function faqs(trialDays: number, enLinea: string, basico: string, estandar: string) {
+function faqs(trialDays: number, estandar: string, basico: string) {
   return [
     {
       q: '¿Necesito tener un local?',
@@ -136,7 +133,7 @@ function faqs(trialDays: number, enLinea: string, basico: string, estandar: stri
     },
     {
       q: '¿Cuánto cuesta?',
-      a: `El plan En línea cuesta ${enLinea}, sin costo de alta${trialDays > 0 ? `, y empiezas con ${trialDays} días gratis, sin tarjeta` : ', sin contrato'}. ${reglaDelTopeEnLinea(estandar)} Estándar suma más personas, reportes y corte de caja. Si por ahora solo quieres tu catálogo en un link, sin pedidos en línea, el Básico es ${basico.toLowerCase()} para siempre.`,
+      a: `El plan Estándar cuesta ${estandar}, sin costo de alta${trialDays > 0 ? `, y empiezas con ${trialDays} días gratis, sin tarjeta` : ', sin contrato'}. No tiene tope de pedidos ni comisión por venta e incluye pedidos para llevar y a domicilio, cocina, caja y reportes. Si por ahora solo quieres tu catálogo en un link, sin pedidos en línea, el Básico es ${basico.toLowerCase()} para siempre.`,
     },
   ];
 }
@@ -144,13 +141,12 @@ function faqs(trialDays: number, enLinea: string, basico: string, estandar: stri
 export default async function VendeEnLinea() {
   const pricing = await getEffectivePlanPricing();
   const demoUrl = subdomainUrl(DEMO_SLUG);
-  const enLineaLabel = planPriceLabel(pricing, 'EN_LINEA');
+  const estandarLabel = planPriceLabel(pricing, 'ESTANDAR');
   const basicoLabel = planPriceLabel(pricing, 'BASICO');
-  const enLineaMes = pricing.prices.EN_LINEA;
-  // «Menos de Q4 al día»: el precio partido en días se compara con un
-  // refresco, no con una mensualidad (contabilidad mental).
-  const alDia = Math.ceil(enLineaMes / 30);
-  const preguntas = faqs(pricing.trialDays, enLineaLabel, basicoLabel, planPriceLabel(pricing, 'ESTANDAR'));
+  const estandarMes = pricing.prices.ESTANDAR;
+  // Precio partido en días para poner la mensualidad en perspectiva cotidiana.
+  const alDia = Math.ceil(estandarMes / 30);
+  const preguntas = faqs(pricing.trialDays, estandarLabel, basicoLabel);
 
   const root = rootDomainForUrls();
   const base = `${root.includes('localhost') || root.startsWith('127.') ? 'http' : 'https'}://${root}`;
@@ -201,10 +197,8 @@ export default async function VendeEnLinea() {
                   aparecía hasta y≈5800 en el teléfono, después de invitar a
                   empezar (WEB-UX-03). */}
               <p className="lp-body" style={{ fontSize: 13.5, marginTop: 14, color: 'var(--u-text-4)' }}>
-                <strong style={{ color: 'var(--u-text-2)', fontWeight: 650 }}>{enLineaLabel}</strong>
-                {pricing.trialDays > 0 ? ` · ${pricing.trialDays} días gratis · sin tarjeta · ` : ' · sin alta · sin contrato · '}sin comisión por pedido
-                {/* PLAN-02: el umbral y lo que cuesta después, junto al precio. */}
-                {` · hasta ${TOPE} pedidos al mes; si los pasas, nada se corta y decides tú si pasas a Estándar (${planPriceLabel(pricing, 'ESTANDAR')})`}
+                <strong style={{ color: 'var(--u-text-2)', fontWeight: 650 }}>Plan Estándar · {estandarLabel}</strong>
+                {pricing.trialDays > 0 ? ` · ${pricing.trialDays} días gratis · sin tarjeta · ` : ' · sin alta · sin contrato · '}sin tope de pedidos ni comisión por venta
               </p>
             </div>
           </div>
@@ -328,7 +322,7 @@ export default async function VendeEnLinea() {
               <p className="lp-body" style={{ marginTop: 16, fontSize: 14 }}>
                 El diseño Vitrina y su modo lanzamiento (cuenta regresiva y archivo de ediciones) vienen en todos
                 los planes: se encienden en Personalizar › Vitrina. El «Quedan 4 de 30» es el cupo de cada platillo
-                y necesita recibir pedidos, desde En línea ({enLineaLabel}).
+                y necesita recibir pedidos, desde Estándar ({estandarLabel}).
               </p>
             </div>
             <div className="lp-split-media" style={{ display: 'flex', justifyContent: 'center' }}>
@@ -344,8 +338,8 @@ export default async function VendeEnLinea() {
               <div className="lp-eyebrow">Precio fijo, sin comisión</div>
               <div className="el-precio-cifra t-mono">Menos de Q{alDia}<small> al día</small></div>
               <p className="lp-body" style={{ marginTop: 10, maxWidth: 460 }}>
-                El plan En línea cuesta {enLineaLabel}, sin costo de alta, con hasta {TOPE} pedidos al
-                mes. Lo que vendes es tuyo: no cobramos un porcentaje de tus pedidos.
+                El plan Estándar cuesta {estandarLabel}, sin costo de alta y sin tope de pedidos. Lo que
+                vendes es tuyo: no cobramos un porcentaje de tus pedidos.
               </p>
             </div>
             <div className="el-precio-acciones">

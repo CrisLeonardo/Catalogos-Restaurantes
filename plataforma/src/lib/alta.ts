@@ -14,29 +14,26 @@
    (auditoría de lanzamiento 2026-11-23, LZ-11; maqueta
    docs/diseno/MAQUETA_ALTA_CON_PLAN_2026-11-23.html). */
 export type ComoTePiden = 'carta' | 'llevar' | 'mostrador' | 'mesas';
-export type PlanAlta = 'BASICO' | 'EN_LINEA' | 'ESTANDAR' | 'PREMIUM';
+export type PlanAlta = 'BASICO' | 'ESTANDAR' | 'PREMIUM';
 export type ModoPedido = 'dine_in' | 'pickup' | 'delivery';
 
 const COMOS: ComoTePiden[] = ['carta', 'llevar', 'mostrador', 'mesas'];
-const PLANES_ALTA: PlanAlta[] = ['BASICO', 'EN_LINEA', 'ESTANDAR', 'PREMIUM'];
+const PLANES_ALTA: PlanAlta[] = ['BASICO', 'ESTANDAR', 'PREMIUM'];
 
-/** Solo ven la carta → Básico; para llevar y a domicilio → En línea;
-    en mostrador → Estándar; mesas con meseros → Premium. */
+/** Solo ven la carta → Básico; para llevar, a domicilio o en mostrador →
+    Estándar; mesas con meseros → Premium. */
 export function planSugerido(como: ComoTePiden): PlanAlta {
   if (como === 'carta') return 'BASICO';
-  if (como === 'llevar') return 'EN_LINEA';
-  if (como === 'mostrador') return 'ESTANDAR';
+  if (como === 'llevar' || como === 'mostrador') return 'ESTANDAR';
   return 'PREMIUM';
 }
 
 /** Los casos de la web pública son los mismos del alta. */
 export type CasoDeLaWeb = ComoTePiden;
 
-/** El plan para un caso de la web. Para llevar con más de 300 pedidos al
-    mes pasa a Estándar: En línea los deja pasar (límite blando), pero
-    Estándar no tiene tope y trae reportes. */
-export function planParaTuCaso(caso: CasoDeLaWeb, masDe300 = false): PlanAlta {
-  if (caso === 'llevar' && masDe300) return 'ESTANDAR';
+/** El plan para un caso de la web (misma regla que el alta). */
+export function planParaTuCaso(caso: CasoDeLaWeb, _masDe300 = false): PlanAlta {
+  void _masDe300;
   return planSugerido(caso);
 }
 
@@ -54,7 +51,10 @@ export function leerIntencion(plan: unknown, caso: unknown): IntencionAlta | nul
   const p = typeof plan === 'string' && (PLANES_ALTA as string[]).includes(plan) ? plan as PlanAlta : null;
   if (c && p) return { plan: p, caso: c };
   if (c) return { plan: planSugerido(c), caso: c };
-  if (p) return { plan: p, caso: COMOS.find((x) => planSugerido(x) === p) ?? 'carta' };
+  if (p) {
+    const casoPorDefecto: ComoTePiden = p === 'BASICO' ? 'carta' : p === 'ESTANDAR' ? 'mostrador' : 'mesas';
+    return { plan: p, caso: casoPorDefecto };
+  }
   return null;
 }
 

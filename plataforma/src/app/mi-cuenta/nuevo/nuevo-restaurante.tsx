@@ -56,7 +56,7 @@ const ESTILOS: Record<ComoTePiden, string[]> = {
 };
 
 const PLAN_NOMBRE: Record<PlanAlta, string> = {
-  BASICO: 'Básico', EN_LINEA: 'En línea', ESTANDAR: 'Estándar', PREMIUM: 'Premium',
+  BASICO: 'Básico', ESTANDAR: 'Estándar', PREMIUM: 'Premium',
 };
 
 const MODO_NOMBRE: Record<ModoPedido, string> = {
@@ -69,11 +69,7 @@ const MODO_NOMBRE: Record<ModoPedido, string> = {
    precio (dueño, 2026-11-20). Los números salen de PLANS. */
 function detallePlan(plan: PlanAlta, como: ComoTePiden): string {
   if (plan === 'BASICO') return `Solo la carta con QR, sin pedidos en línea · hasta ${PLANS.BASICO.maxProducts} platillos`;
-  if (plan === 'EN_LINEA') {
-    return `Para empezar: para llevar y a domicilio, ${PLANS.EN_LINEA.users} usuario, hasta ${PLANS.EN_LINEA.maxProducts} platillos y unos ${PLANS.EN_LINEA.monthlyOrderCap} pedidos al mes`;
-  }
   if (plan === 'ESTANDAR') {
-
     const modos = modosEstandar(como).map((m) => (m === 'dine_in' ? 'comer en local por mostrador' : MODO_NOMBRE[m])).join(' y ');
     return `Empiezas con ${modos} y puedes activar los tres modos en Funciones. Sin tope de pedidos ni platillos, ${PLANS.ESTANDAR.users} usuarios, corte de caja y reportes`;
   }
@@ -184,7 +180,7 @@ export default function NuevoRestaurante({
   /* La demo enseña lo que se paga: si la respuesta no corresponde al plan
      elegido («Solo ven la carta» con Estándar), manda el caso del plan. */
   const casoDemo: ComoTePiden = planSugerido(comoEfectivo) === plan ? comoEfectivo
-    : plan === 'PREMIUM' ? 'mesas' : plan === 'EN_LINEA' ? 'llevar' : comoEfectivo === 'llevar' ? 'llevar' : 'mostrador';
+    : plan === 'PREMIUM' ? 'mesas' : comoEfectivo === 'llevar' ? 'llevar' : 'mostrador';
   const demoHref = `${/localhost|^127\./.test(rootDomain) ? 'http' : 'https'}://demo.${rootDomain}/?caso=${casoDemo}&plan=${plan}`;
 
   /* Lo que ya se puede pintar en la carta: filas completas y válidas. */
@@ -459,7 +455,7 @@ export default function NuevoRestaurante({
             </div>
             {cambiando === 'plan' && (
               <div className="alta-elegir">
-                {(['BASICO', 'EN_LINEA', 'ESTANDAR', 'PREMIUM'] as PlanAlta[]).map((p) => (
+                {(['BASICO', 'ESTANDAR', 'PREMIUM'] as PlanAlta[]).map((p) => (
                   <label key={p} className="alta-opcion" data-activa={plan === p || undefined}>
                     <input type="radio" name="plan_alta" checked={plan === p} onChange={() => setPlanElegido(p)} />
                     <span style={{ minWidth: 0 }}>

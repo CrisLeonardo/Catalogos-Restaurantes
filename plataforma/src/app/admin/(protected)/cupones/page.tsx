@@ -22,7 +22,7 @@ export default async function CuponesPage() {
     <div className="anim-fade-up">
       {!acceso.acceptsOrders && (
         <div className="glass-quiet" style={{ borderRadius: 'var(--radius-lg)', padding: '12px 16px', fontSize: 12, color: 'var(--u-text-3)', lineHeight: 1.5, marginBottom: 14 }}>
-          Los cupones se aplican en los pedidos en línea. Enciende la función <strong>Pedidos</strong> (desde En línea) para que tus clientes los usen al pagar.
+          Los cupones se aplican en los pedidos en línea. Enciende la función <strong>Pedidos</strong> (desde Estándar) para que tus clientes los usen al pagar.
         </div>
       )}
       <CuponesPanel

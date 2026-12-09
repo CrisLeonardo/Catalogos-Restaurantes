@@ -102,8 +102,7 @@ describe('isUpgrade / nextPlan', () => {
   });
 
   it('nextPlan avanza dentro de los planes públicos', () => {
-    expect(nextPlan('BASICO')).toBe('EN_LINEA');
-    expect(nextPlan('EN_LINEA')).toBe('ESTANDAR');
+    expect(nextPlan('BASICO')).toBe('ESTANDAR');
     expect(nextPlan('ESTANDAR')).toBe('PREMIUM');
   });
 
@@ -111,7 +110,8 @@ describe('isUpgrade / nextPlan', () => {
     expect(nextPlan('PREMIUM')).toBeNull();
   });
 
-  it('nextPlan no recomienda PRO (pausado, fuera de PUBLIC_PLANS)', () => {
+  it('nextPlan no recomienda planes pausados (fuera de PUBLIC_PLANS)', () => {
+    expect(nextPlan('EN_LINEA')).toBeNull();
     expect(nextPlan('PRO')).toBeNull();
   });
 });
