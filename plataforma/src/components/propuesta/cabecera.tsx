@@ -17,9 +17,18 @@ const ENLACES: { href: string; texto: string; esRuta?: boolean }[] = [
   { href: '/descargas', texto: 'Escritorio', esRuta: true },
 ];
 
-export function Cabecera({ demoUrl, contacto }: { demoUrl: string; contacto: string }) {
+export function Cabecera({
+  demoUrl,
+  contacto,
+  rutaActual = 'inicio',
+}: {
+  demoUrl: string;
+  contacto: string;
+  rutaActual?: 'inicio' | 'planes';
+}) {
   const [abajo, setAbajo] = useState(false);
   const [abierto, setAbierto] = useState(false);
+  const hrefAncla = (ancla: string) => (rutaActual === 'inicio' ? ancla : `/${ancla}`);
 
   useEffect(() => {
     const f = () => setAbajo(window.scrollY > 12);
@@ -50,8 +59,17 @@ export function Cabecera({ demoUrl, contacto }: { demoUrl: string; contacto: str
           <nav aria-label="Navegación principal" className="pr-cab-nav">
             {ENLACES.map((e) => (
               e.esRuta
-                ? <Link key={e.href} href={e.href} className="pr-enlace">{e.texto}</Link>
-                : <a key={e.href} href={e.href} className="pr-enlace">{e.texto}</a>
+                ? (
+                  <Link
+                    key={e.href}
+                    href={e.href}
+                    className="pr-enlace"
+                    aria-current={rutaActual === 'planes' && e.href === '/planes' ? 'page' : undefined}
+                  >
+                    {e.texto}
+                  </Link>
+                )
+                : <a key={e.href} href={hrefAncla(e.href)} className="pr-enlace">{e.texto}</a>
             ))}
           </nav>
 
@@ -79,16 +97,22 @@ export function Cabecera({ demoUrl, contacto }: { demoUrl: string; contacto: str
         <nav aria-label="Menú">
           {ENLACES.map((e, i) => (
             e.esRuta ? (
-              <Link key={e.href} href={e.href} onClick={() => setAbierto(false)} style={{ '--i': i } as React.CSSProperties}>
+              <Link
+                key={e.href}
+                href={e.href}
+                onClick={() => setAbierto(false)}
+                aria-current={rutaActual === 'planes' && e.href === '/planes' ? 'page' : undefined}
+                style={{ '--i': i } as React.CSSProperties}
+              >
                 {e.texto}
               </Link>
             ) : (
-              <a key={e.href} href={e.href} onClick={() => setAbierto(false)} style={{ '--i': i } as React.CSSProperties}>
+              <a key={e.href} href={hrefAncla(e.href)} onClick={() => setAbierto(false)} style={{ '--i': i } as React.CSSProperties}>
                 {e.texto}
               </a>
             )
           ))}
-          <a href="#preguntas" onClick={() => setAbierto(false)} style={{ '--i': ENLACES.length } as React.CSSProperties}>Preguntas</a>
+          <a href={hrefAncla('#preguntas')} onClick={() => setAbierto(false)} style={{ '--i': ENLACES.length } as React.CSSProperties}>Preguntas</a>
           <a href={demoUrl} style={{ '--i': ENLACES.length + 1 } as React.CSSProperties}>Probar la demo</a>
           <Link href="/login" onClick={() => setAbierto(false)} style={{ '--i': ENLACES.length + 2 } as React.CSSProperties}>Acceder</Link>
         </nav>

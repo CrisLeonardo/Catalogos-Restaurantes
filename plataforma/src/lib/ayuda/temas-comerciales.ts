@@ -130,7 +130,7 @@ export function temasComercialesAdicionales(pricing: PlanPricing, demoUrl: strin
       return `${p.name}: ${p.productsLabel.toLowerCase()}`;
     }).join('. ') + '.',
     ['cuantos productos', 'cuantos platillos', 'limite de productos', 'limite de platillos', 'catalogo de 150', 'cuantos platos puedo subir']),
-    tema('grupo-precio', '¿Cuánto cuesta un grupo de sucursales?', `Cada sucursal paga su plan. El panel consolidado del grupo cuesta Q${pricing.groupPanelFee} al mes.`,
+    tema('grupo-precio', '¿Cuánto cuesta un grupo de sucursales?', 'Cada sucursal paga solo su plan. El panel consolidado para ver todas tus sucursales juntas está incluido sin cobro extra.',
       ['precio de multisucursal', 'cuanto cuesta multisucursal', 'pago por sucursal', 'mensualidad por sucursal', 'panel consolidado cuesta', 'precio de franquicias']),
     tema('entregas', '¿Puedo gestionar entregas y pedidos para llevar?', 'Desde Estándar puedes recibir pedidos para llevar o a domicilio. Tú defines cómo entregas, a qué zonas llegas y cómo cobras. Leogin organiza el pedido.',
       ['pedidos para llevar', 'pedidos a domicilio', 'zonas de entrega', 'control de envios', 'configurar delivery', 'cobrar envio', 'organizar domicilios', 'vender desde mi casa'], VENTAS),
