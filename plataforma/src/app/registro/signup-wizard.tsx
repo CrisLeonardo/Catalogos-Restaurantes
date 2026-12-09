@@ -12,7 +12,7 @@ import { enlaceDeAlta, type IntencionAlta } from '@/lib/alta';
 import a from '@/components/auth/auth.module.css';
 
 const PLAN_NOMBRE_ALTA: Record<IntencionAlta['plan'], string> = {
-  BASICO: 'Básico', EN_LINEA: 'En línea', ESTANDAR: 'Estándar', PREMIUM: 'Premium',
+  BASICO: 'Básico', ESTANDAR: 'Estándar', PREMIUM: 'Premium',
 };
 
 const empty: SignupState = null;
@@ -202,7 +202,8 @@ export default function SignupWizard({
             <span aria-hidden className="alta-plan-punto" />
             <span>
               Plan elegido: <strong>{PLAN_NOMBRE_ALTA[intencion.plan]} · {precioIntencion}</strong>.
-              {' '}Lo confirmas antes de crear tu restaurante.
+              {' '}Lo confirmas antes de crear tu restaurante.{' '}
+              <Link href="/planes" className={a.enlaceChico}>Cambiar plan</Link>
             </span>
           </p>
         )}

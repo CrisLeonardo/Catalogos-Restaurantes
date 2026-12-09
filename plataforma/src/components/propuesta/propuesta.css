@@ -105,17 +105,16 @@
 .pr-saltar:focus-visible { transform: none; }
 .pr-cab { position: fixed; inset: 0 0 auto 0; z-index: 50; height: 68px; border-bottom: 1px solid transparent; transition: background-color 240ms, border-color 240ms; }
 .pr-cab[data-abajo] { background: var(--pr-paper); border-bottom-color: var(--pr-line); }
-.pr-cab-in { height: 100%; max-width: 1240px; margin-inline: auto; padding-inline: clamp(20px, 4vw, 40px); display: flex; align-items: center; gap: 28px; }
+.pr-cab-in { height: 100%; width: 100%; max-width: 1240px; margin-inline: auto; padding-inline: clamp(20px, 4vw, 40px); display: flex; align-items: center; justify-content: space-between; gap: 20px; }
 .pr-cab-logo { display: flex; align-items: center; min-height: 44px; flex: 0 0 auto; text-decoration: none; color: var(--pr-ink); --u-text: var(--pr-ink); }
-.pr-cab-nav { display: flex; gap: 6px; margin-inline: auto; }
+.pr-cab-nav { display: flex; align-items: center; gap: 4px; margin-inline: auto; }
 .pr-enlace {
-  position: relative; padding: 10px 14px; font-size: 14.5px; font-weight: 600; color: rgba(23, 22, 26, 0.74); text-decoration: none;
-  transition: color 160ms;
+  position: relative; padding: 10px 12px; font-size: 14.5px; font-weight: 600; color: rgba(23, 22, 26, 0.74); text-decoration: none;
+  white-space: nowrap; transition: color 160ms;
 }
-.pr-enlace::after { content: ''; position: absolute; left: 14px; right: 14px; bottom: 6px; height: 2px; background: var(--pr-coral); transform: scaleX(0); transform-origin: 0 50%; transition: transform 320ms var(--pr-ease); }
+.pr-enlace::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: 6px; height: 2px; background: var(--pr-coral); transform: scaleX(0); transform-origin: 0 50%; transition: transform 320ms var(--pr-ease); }
 @media (hover: hover) { .pr-enlace:hover { color: var(--pr-ink); } .pr-enlace:hover::after { transform: scaleX(1); } }
-.pr-cab-acc { display: flex; align-items: center; gap: 8px; margin-left: auto; }
-.pr-cab-nav + .pr-cab-acc { margin-left: 0; }
+.pr-cab-acc { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
 .pr-t-corto { display: none; }
 .pr-menu-btn { display: none; width: 44px; height: 44px; border: 0; background: transparent; position: relative; cursor: pointer; border-radius: 12px; }
 .pr-menu-btn span { position: absolute; left: 12px; right: 12px; height: 2px; background: var(--pr-ink); border-radius: 2px; transition: transform 360ms var(--pr-ease), top 360ms var(--pr-ease); }
@@ -133,9 +132,9 @@
 .pr-hoja nav { display: flex; flex-direction: column; }
 .pr-hoja nav a {
   font-family: var(--pr-disp); font-weight: 800; font-size: 30px; letter-spacing: -0.03em; text-decoration: none; padding: 16px 0; border-bottom: 1px solid var(--pr-line);
-  opacity: 0; transform: translateY(14px); transition: opacity 360ms, transform 520ms var(--pr-ease);
+  opacity: 0; transform: translateY(10px); transition: opacity 220ms, transform 280ms var(--pr-ease);
 }
-.pr-hoja[data-abierto] nav a { opacity: 1; transform: none; transition-delay: calc(80ms + var(--i, 0) * 50ms); }
+.pr-hoja[data-abierto] nav a { opacity: 1; transform: none; transition-delay: calc(30ms + var(--i, 0) * 30ms); }
 
 /* Progreso de lectura (donde el navegador lo sabe hacer sin JS). */
 .pr-avance { position: fixed; inset: 0 0 auto 0; height: 3px; background: var(--pr-coral); z-index: 60; transform: scaleX(0); transform-origin: 0 50%; }
@@ -492,15 +491,17 @@
   .pr-hero-copy { max-width: 640px; }
   .pr-stage { max-width: 640px; margin-inline: auto; width: 100%; }
 }
-@media (max-width: 899px) {
+@media (max-width: 1023px) {
   .pr-cab-nav { display: none; }
   .pr-cab-acceder {
     display: inline-flex; align-items: center; min-height: 42px; padding: 0 11px;
     border-radius: 12px; font-size: 14px; font-weight: 700; color: var(--pr-ink);
   }
   .pr-cab-acceder::after { display: none; }
-  .pr-menu-btn { display: block; }
-  .pr-cab-acc { margin-left: auto; gap: 4px; }
+  .pr-menu-btn { display: block; flex: 0 0 auto; margin-right: -10px; }
+  .pr-cab-acc { margin-left: auto; gap: 8px; }
+}
+@media (max-width: 899px) {
   .pr-turno-in, .pr-recibo-grid, .pr-plan, .pr-faq-grid { grid-template-columns: 1fr; }
   .pr-faq-lado { position: static; }
   .pr-colgadas { grid-template-columns: 1fr; max-width: 440px; margin-inline: auto; gap: 44px; }
@@ -520,9 +521,10 @@
   .pr-kc { grid-column: 1 !important; grid-row: auto !important; }
 }
 @media (max-width: 640px) {
-  .pr-cab-in { padding-inline: 14px; gap: 10px; }
-  .pr-cab-acceder { padding: 0 9px; font-size: 13.5px; }
-  .pr-cab-acc .pr-btn-sm { padding: 0 13px; font-size: 13.5px; }
+  .pr-cab-in { padding-inline: 20px; gap: 8px; }
+  .pr-cab-acc { gap: 6px; }
+  .pr-cab-acceder { padding: 0 9px; font-size: 13.5px; min-height: 40px; }
+  .pr-cab-acc .pr-btn-sm { padding: 0 13px; font-size: 13.5px; min-height: 40px; border-radius: 11px; }
   .pr-stage { grid-template-columns: 1fr; justify-items: center; gap: 0; padding-top: 6px; }
   .pr-cocina { margin-top: -6px; }
   .pr-plato { right: 50%; translate: 50% -52%; width: min(560px, 150%); }
@@ -548,16 +550,20 @@
   .pr-cocina { gap: 10px; }
 }
 
-@media (max-width: 390px) {
-  .pr-cab-in { padding-inline: 12px; gap: 6px; }
-  .pr-cab-logo svg:last-child { max-width: 64px; }
+@media (max-width: 375px) {
+  .pr-cab-in { padding-inline: 16px; gap: 6px; }
+  .pr-cab-acc { gap: 4px; }
   .pr-cab-acceder { padding: 0 7px; font-size: 13px; }
   .pr-cab-acc .pr-btn-sm { padding: 0 11px; font-size: 13px; }
-  .pr-menu-btn { width: 40px; }
+  .pr-menu-btn { width: 40px; height: 40px; margin-right: -8px; }
   .pr-menu-btn span { left: 9px; right: 9px; }
+  .pr-menu-btn span:first-child { top: 15px; }
+  .pr-menu-btn span:last-child { top: 23px; }
+  .pr-menu-btn[aria-expanded='true'] span:first-child { top: 19px; }
+  .pr-menu-btn[aria-expanded='true'] span:last-child { top: 19px; }
 }
-@media (max-width: 350px) {
-  .pr-cab-logo svg:last-child { display: none; }
+@media (max-width: 360px) {
+  .pr-cab-logo .leogin-wordmark { display: none; }
 }
 
 /* Movimiento reducido: todo queda a la vista y quieto. */

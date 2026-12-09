@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { Icon } from '@/components/icons';
 import { conEvento, EVENTOS } from '@/lib/analytics';
 import { SiteHeader, SiteFooter, SectionHead, contactHref, CONTACT_ICON, CONTACT_VIA } from '@/components/site-chrome';
-import { PLANS, PUBLIC_PLANS, INCLUDED_MODULES, planPriceLabel, planPriceQ, PLAN_ACCENT_INK, publicPlanCapabilities, planPresentation, planGrowthCopy, planComparisonCopy, reglaDelTopeEnLinea } from '@/lib/plans';
+import { PLANS, PUBLIC_PLANS, INCLUDED_MODULES, planPriceLabel, planPriceQ, PLAN_ACCENT_INK, publicPlanCapabilities, planPresentation, planGrowthCopy, planComparisonCopy } from '@/lib/plans';
 import type { PlanPricing } from '@/lib/plans';
 import { ACTIVATABLE_MODULES } from '@/lib/modules';
 import { getEffectivePlanPricing } from '@/lib/db/billing';
@@ -51,7 +51,7 @@ function buildFaqs(pricing: PlanPricing) {
     },
     {
       q: '¿Qué incluye cada plan?',
-      a: 'Cada plan ya trae definido lo suyo — no hay funciones sueltas que comprar aparte. Si vendes solo para llevar y a domicilio y vas empezando, En línea te alcanza; si además atiendes en mostrador y necesitas cocina, caja y reportes, Estándar. Si atiendes en mesas con meseros o necesitas reservaciones, lealtad y encuestas, elige Premium.',
+      a: 'Cada plan ya trae definido lo suyo — no hay funciones sueltas que comprar aparte. Si solo quieres tu carta digital con QR, Básico es gratis para siempre. Si recibes pedidos para llevar, a domicilio o en mostrador y necesitas cocina, caja y reportes, elige Estándar. Si atiendes en mesas con meseros o necesitas reservaciones, lealtad y encuestas, elige Premium.',
     },
     {
       q: '¿Cuál es la diferencia entre los planes?',
@@ -64,7 +64,7 @@ function buildFaqs(pricing: PlanPricing) {
     {
       q: '¿Hay periodo de prueba?',
       a: pricing.trialDays > 0
-        ? `El plan Básico es gratis para siempre, sin necesidad de probarlo. En línea, Estándar y Premium tienen ${pricing.trialDays} días de prueba gratis, sin tarjeta — tu carta vuelve a Básico al vencer. Para seguir en tu plan, confirma expresamente la mensualidad antes de esa fecha.`
+        ? `El plan Básico es gratis para siempre, sin necesidad de probarlo. Estándar y Premium tienen ${pricing.trialDays} días de prueba gratis, sin tarjeta — tu carta vuelve a Básico al vencer. Para seguir en tu plan, confirma expresamente la mensualidad antes de esa fecha.`
         : 'El plan Básico es gratis para siempre: con él ya tienes tu menú digital con QR y puedes conocer Leogin sin pagar. Los planes con pedidos se cobran desde que los activas, sin contrato: puedes cancelar cuando quieras.',
     },
     /* Cómo se paga (auditoría 28-nov, PLAN-03). TODO(leonardo): si se elige
@@ -159,7 +159,7 @@ export default async function PlanesPage() {
         <div className="lp-card-quiet" style={{ padding: '18px 22px' }}>
           <p style={{ fontSize: 13.5, color: 'var(--u-text-3)', lineHeight: 1.6, margin: 0 }}>
             <strong style={{ color: 'var(--u-text-2)' }}>Sin cobro por ventas:</strong>{' '}
-            ningún plan cobra comisión ni un porcentaje de lo que facturas. {reglaDelTopeEnLinea(planPriceLabel(pricing, 'ESTANDAR'))}
+            ningún plan cobra comisión ni un porcentaje de lo que facturas. Estándar y Premium no tienen tope de pedidos: pagas el mismo precio fijo tanto en temporada baja como en tu mejor mes.
           </p>
         </div>
       </section>
@@ -173,10 +173,10 @@ export default async function PlanesPage() {
           <div style={{ height: 14 }} />
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: 14 }}>
           {/* Solo lo exclusivo (auditoría 28-nov, PLAN-02): los cupones ya vienen
-              desde En línea; lo de Premium son sus reglas avanzadas. */}
+              desde Estándar; lo de Premium son sus reglas avanzadas. */}
           {[
             ...ACTIVATABLE_MODULES.filter((m) => INCLUDED_MODULES.PREMIUM.includes(m.key)
-              && !INCLUDED_MODULES.EN_LINEA.includes(m.key) && !INCLUDED_MODULES.ESTANDAR.includes(m.key)),
+              && !INCLUDED_MODULES.ESTANDAR.includes(m.key)),
             ...(PLANS.PREMIUM.hasAdvancedCoupons && !PLANS.ESTANDAR.hasAdvancedCoupons
               ? [{ key: 'cupones-avanzados', icon: 'percent', label: 'Reglas avanzadas de cupón', description: 'Compra mínima, límite de usos y fecha de inicio para tus cupones.' }]
               : []),
@@ -206,7 +206,7 @@ export default async function PlanesPage() {
         {/* En el teléfono la tabla (620 px) se desliza dentro de su tarjeta:
             la columna de la función se queda fija para no perder qué fila se
             lee, y la caja se puede recorrer con las flechas (WEB-UX-04). */}
-        <div className="lp-card lp-comparativa" style={{ overflowX: 'auto' }} tabIndex={0} role="region" aria-label="Comparativa de los cuatro planes">
+        <div className="lp-card lp-comparativa" style={{ overflowX: 'auto' }} tabIndex={0} role="region" aria-label="Comparativa de los tres planes">
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13.5, minWidth: 620 }}>
             <thead>
               <tr style={{ borderBottom: '1px solid var(--u-hair)' }}>
@@ -278,9 +278,9 @@ export default async function PlanesPage() {
           Con tu cuenta ya ves cada restaurante por separado y entras a su panel sin pagar nada extra. El panel
           de grupo agrega las ventas de todas tus sucursales en un solo reporte por{' '}
           {fmtQ(pricing.groupPanelFee)}/mes, una sola vez por grupo, sin importar cuántas sucursales tengas.
-          Por ejemplo, una sucursal en Estándar ({fmtQ(pricing.prices.ESTANDAR)}) y otra en En línea
-          ({fmtQ(pricing.prices.EN_LINEA)}) con panel de grupo pagan{' '}
-          {fmtQ(pricing.prices.ESTANDAR + pricing.prices.EN_LINEA + pricing.groupPanelFee)} al mes.
+          Por ejemplo, una sucursal en Estándar ({fmtQ(pricing.prices.ESTANDAR)}) y otra en Premium
+          ({fmtQ(pricing.prices.PREMIUM)}) con panel de grupo pagan{' '}
+          {fmtQ(pricing.prices.ESTANDAR + pricing.prices.PREMIUM + pricing.groupPanelFee)} al mes.
           Para grupos grandes, escríbenos: armamos un plan a medida.
         </p>
         <a

@@ -12,7 +12,8 @@ import { createOrderSchema, waiterOrderSchema, mensajeDeValidacion, type CreateO
 import { rateLimit, clientIp } from '@/lib/rate-limit';
 import { cubosDelPedido } from '@/lib/limite-pedidos';
 import { sendPushToRestaurant } from '@/lib/push';
-import { resolveTheme, computeTip, type ThemeRow } from '@/lib/theme/resolve';
+import { resolveTheme, computeTip, formatPrice, type ThemeRow } from '@/lib/theme/resolve';
+import { validarReglasDomicilio, mensajeProblemaDomicilio } from '@/lib/reglas-domicilio';
 import { mesaExiste } from '@/lib/mesa-valida';
 import { costoPorDistancia } from '@/lib/envio-por-distancia';
 import type { ThemeConfig } from '@/lib/theme/defaults';
@@ -657,6 +658,18 @@ export async function createOrder(
       ? ((coverage as { distance_km: number | null } | null)?.distance_km ?? null)
       : null,
   );
+
+  // Reglas de domicilio: no se envían canjes de puntos solos (sin consumo pagado)
+  // y, si el local configuró un mínimo opcional, el subtotal pagado debe alcanzarlo.
+  const problemaDomicilio = validarReglasDomicilio({
+    orderType: customer.type,
+    subtotalPagado: subtotal,
+    tieneCanjes: rewardRedeemIds.length > 0,
+    minimoDomicilio: themeConfig.deliveryMinOrder,
+  });
+  if (problemaDomicilio) {
+    return { error: mensajeProblemaDomicilio(problemaDomicilio, (n) => formatPrice(n, themeConfig)) };
+  }
 
   /* El checkout solo manda el código de un cupón que ya validó y cuyo
      descuento le mostró al comensal. Si aquí ya no aplica (se agotó o venció

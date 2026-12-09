@@ -56,11 +56,11 @@ describe('Leo guía a quien llega sin una pregunta específica', () => {
 describe('Leo conserva solo el tema y el plan públicos durante la conversación', () => {
   it.each([
     ['Solo quiero el QR', 'caso-carta', 'plan-basico'],
-    ['Vendo por WhatsApp', 'caso-llevar', 'plan-en_linea'],
-    ['No tengo mesas, solo a domicilio', 'caso-llevar', 'plan-en_linea'],
+    ['Vendo por WhatsApp', 'caso-llevar', 'plan-estandar'],
+    ['No tengo mesas, solo a domicilio', 'caso-llevar', 'plan-estandar'],
     ['Atiendo en mostrador', 'caso-mostrador', 'plan-estandar'],
     ['Tengo un restaurante con mesas y meseros', 'caso-mesas', 'plan-premium'],
-    ['Que plan me conviene para llevar', 'caso-llevar', 'plan-en_linea'],
+    ['Que plan me conviene para llevar', 'caso-llevar', 'plan-estandar'],
   ])('recomienda por tipo de atención y responde el precio de %s', (q, tipo, plan) => {
     const primero = preguntar('quiero mas info');
     const segundo = preguntar(q, primero.contexto);
@@ -71,15 +71,15 @@ describe('Leo conserva solo el tema y el plan públicos durante la conversación
 
   it('distingue si la impresión está incluida y vuelve a calcular el contexto si cambia la situación', () => {
     const local = preguntar('Atiendo en mostrador');
-    const redes = preguntar('Solo vendo por wasap', local.contexto);
-    expect(ids(redes)).toEqual(['caso-llevar']);
+    const soloCarta = preguntar('Solo quiero el QR', local.contexto);
+    expect(ids(soloCarta)).toEqual(['caso-carta']);
     expect(preguntar('¿Y puedo imprimir comandas?', local.contexto).temas[0].a).toContain('Estándar sí incluye');
-    expect(preguntar('¿Y puedo imprimir comandas?', redes.contexto).temas[0].a).toContain('En línea no incluye');
-    expect(ids(preguntar('¿Cuánto cuesta Leogin?', redes.contexto))).toEqual(['planes']);
+    expect(preguntar('¿Y puedo imprimir comandas?', soloCarta.contexto).temas[0].a).toContain('Básico no incluye');
+    expect(ids(preguntar('¿Cuánto cuesta Leogin?', soloCarta.contexto))).toEqual(['planes']);
   });
 
   it('pide elegir cuando hay más de una forma de atención', () => {
-    const r = preguntar('Tenemos mostrador y mesas', { tema: 'caso-llevar', plan: 'plan-en_linea' });
+    const r = preguntar('Tenemos mostrador y mesas', { tema: 'caso-llevar', plan: 'plan-estandar' });
     expect(ids(r)).toEqual([]);
     expect(r.mensaje).toContain('más de una forma');
     expect(r.sugerencias.map(t => t.id)).toEqual(['caso-mostrador', 'caso-mesas']);

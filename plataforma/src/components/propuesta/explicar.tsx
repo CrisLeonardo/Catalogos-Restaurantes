@@ -145,7 +145,7 @@ export function Incluye() {
       ),
     },
     {
-      titulo: 'Pedidos desde el celular', plan: PLANS.EN_LINEA.name,
+      titulo: 'Pedidos desde el celular', plan: PLANS.ESTANDAR.name,
       texto: 'Tus clientes piden solos, sin esperar al mesero. Tú recibes el pedido ya escrito.',
       dibujo: (
         <div className="pr-d pr-d-cel">
@@ -156,7 +156,7 @@ export function Incluye() {
       ),
     },
     {
-      titulo: 'Pantalla de cocina', plan: PLANS.EN_LINEA.name,
+      titulo: 'Pantalla de cocina', plan: PLANS.ESTANDAR.name,
       texto: 'Cada pedido llega ordenado a la cocina. Cuando está listo, se marca y se avisa.',
       dibujo: (
         <div className="pr-d pr-d-cocina">
@@ -177,7 +177,7 @@ export function Incluye() {
       ),
     },
     {
-      titulo: 'Domicilio y para llevar', plan: PLANS.EN_LINEA.name,
+      titulo: 'Domicilio y para llevar', plan: PLANS.ESTANDAR.name,
       texto: 'Tu enlace de menú para redes y WhatsApp. Tu cliente pide ahí y ve el avance.',
       dibujo: (
         <div className="pr-d pr-d-ruta">
