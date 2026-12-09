@@ -14,6 +14,7 @@ import { subdomainUrl, DEMO_SLUG } from '@/lib/tenant';
 import { Cabecera } from '@/components/propuesta/cabecera';
 import { HeroPedido } from '@/components/propuesta/hero-pedido';
 import { Turno } from '@/components/propuesta/turno';
+import { Fidelidad } from '@/components/propuesta/fidelidad';
 import { ElegirPlan, type PlanFila } from '@/components/propuesta/elegir-plan';
 import { Motor } from '@/components/propuesta/motor';
 import { QueEs, Incluye, Empezar } from '@/components/propuesta/explicar';
@@ -33,16 +34,24 @@ import './propuesta.css';
    JSON-LD y como respaldo): la sirve app/page.tsx en el dominio raíz.
    ============================================================ */
 
+const ESCALON_PLAN: Record<PlanAlta, string> = {
+  BASICO: 'Para publicar tu menú hoy',
+  ESTANDAR: 'Todo Básico + pedidos, cocina y caja',
+  PREMIUM: 'Todo Estándar + mesas y fidelidad',
+};
+
 function planesDeLaWeb(pricing: PlanPricing): PlanFila[] {
   return PUBLIC_PLANS.map((code) => {
     const gratis = pricing.prices[code] === 0;
-    const puntos = planPresentation({ plan: code, pricing }).points.filter((p) => p.positive).map((p) => p.text);
+    const puntos = planPresentation({ plan: code, pricing }).points;
+    const planCode = code as PlanAlta;
     return {
-      code: code as PlanAlta,
+      code: planCode,
       nombre: PLANS[code].name,
       precio: gratis ? 'Gratis' : planPriceQ(pricing, code),
       gratis,
-      resumen: puntos.slice(0, 2).join(' · '),
+      escalon: ESCALON_PLAN[planCode],
+      puntos,
     };
   });
 }
@@ -200,7 +209,10 @@ export default async function Portada() {
         {/* ── 4 · Una noche entera (escena fija en la PC) ─────── */}
         <Turno />
 
-        {/* ── 5 · Qué incluye ────────────────────────────────── */}
+        {/* ── 5 · Fidelidad y recompra (puntos, premios y reseñas) */}
+        <Fidelidad />
+
+        {/* ── 6 · Qué incluye (por áreas, sin saturar) ────────── */}
         <Incluye />
 
         {/* ── 6 · La cuenta más corta ────────────────────────── */}
@@ -264,7 +276,9 @@ export default async function Portada() {
               trialDays={pricing.trialDays}
               contacto={{ href: ctaHref, via: CONTACT_VIA }}
             />
-            <p className="pr-soloqr"><Link href="/planes#comparativa">Ver los tres planes lado a lado</Link></p>
+            <p className="pr-soloqr">
+              <Link href="/planes#comparativa">Comparar los tres planes función por función →</Link>
+            </p>
           </div>
         </section>
 

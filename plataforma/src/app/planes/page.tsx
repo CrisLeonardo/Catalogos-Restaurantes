@@ -1,43 +1,126 @@
 import type { Metadata } from 'next';
-import { imagenesWeb } from '@/lib/og-web';
 import Link from 'next/link';
+import { imagenesWeb } from '@/lib/og-web';
 import { Icon } from '@/components/icons';
+import { Leo } from '@/components/leo';
 import { conEvento, EVENTOS } from '@/lib/analytics';
-import { SiteHeader, SiteFooter, SectionHead, contactHref, CONTACT_ICON, CONTACT_VIA } from '@/components/site-chrome';
-import { PLANS, PUBLIC_PLANS, INCLUDED_MODULES, planPriceLabel, planPriceQ, PLAN_ACCENT_INK, publicPlanCapabilities, planPresentation, planGrowthCopy, planComparisonCopy } from '@/lib/plans';
-import type { PlanPricing } from '@/lib/plans';
+import { SiteFooter, contactHref, CONTACT_ICON, CONTACT_VIA } from '@/components/site-chrome';
+import { Cabecera } from '@/components/propuesta/cabecera';
+import { ElegirPlan, type PlanFila } from '@/components/propuesta/elegir-plan';
+import {
+  PLANS,
+  PUBLIC_PLANS,
+  INCLUDED_MODULES,
+  planPriceLabel,
+  planPriceQ,
+  PLAN_ACCENT_INK,
+  planPresentation,
+  planGrowthCopy,
+  planComparisonCopy,
+  isModuleIncluded,
+} from '@/lib/plans';
+import type { PlanCode, PlanPricing } from '@/lib/plans';
 import { ACTIVATABLE_MODULES } from '@/lib/modules';
 import { getEffectivePlanPricing } from '@/lib/db/billing';
 import { fmtMoney } from '@/lib/money';
-import { marketingUrl } from '@/lib/tenant';
-import { PlanPorPreguntas, type PlanDeLaWeb } from '@/components/landing-planes';
+import { marketingUrl, subdomainUrl, DEMO_SLUG } from '@/lib/tenant';
 import type { PlanAlta } from '@/lib/alta';
-import { AbrirPorAncla } from '@/components/abrir-por-ancla';
+import '@/components/propuesta/propuesta.css';
 
 const TITULO = 'Planes y precios — Leogin';
 const DESCRIPCION = 'Menú digital gratis para siempre, con planes de pedidos en línea a precio fijo — sin cobro por tus ventas.';
 
-/* Canonical y tarjeta propias: sin ellas, compartir /planes por WhatsApp
-   no tenía vista previa (auditoría de lanzamiento 2026-11-23, WEB-06). */
 export const metadata: Metadata = {
   title: TITULO,
   description: DESCRIPCION,
   alternates: { canonical: marketingUrl('/planes') },
   openGraph: {
-    title: TITULO, description: DESCRIPCION, url: marketingUrl('/planes'),
-    siteName: 'Leogin', locale: 'es_GT', type: 'website',
+    title: TITULO,
+    description: DESCRIPCION,
+    url: marketingUrl('/planes'),
+    siteName: 'Leogin',
+    locale: 'es_GT',
+    type: 'website',
     images: imagenesWeb('planes', 'Leogin: precio fijo, nunca un % de tus ventas').og,
   },
-  twitter: { ...imagenesWeb('planes', 'Leogin: precio fijo, nunca un % de tus ventas').twitter, title: TITULO, description: DESCRIPCION },
+  twitter: {
+    ...imagenesWeb('planes', 'Leogin: precio fijo, nunca un % de tus ventas').twitter,
+    title: TITULO,
+    description: DESCRIPCION,
+  },
 };
 
-// Los precios pueden cambiar desde /super/configuracion: la página se
-// regenera sola (ISR) y además savePricingSettings la revalida al guardar.
 export const revalidate = 600;
 
+type FilaComparativa = {
+  key: string;
+  label: string;
+  nota?: string;
+  valor: (code: PlanCode, pricing: PlanPricing) => boolean | number | string;
+};
 
+type GrupoComparativa = {
+  titulo: string;
+  filas: FilaComparativa[];
+};
 
-const FEATURE_ROWS = publicPlanCapabilities();
+const GRUPOS_COMPARATIVA: GrupoComparativa[] = [
+  {
+    titulo: 'Carta, marca y pedidos',
+    filas: [
+      { key: 'orderScope', label: 'Modalidades de pedido', valor: (c, p) => planPresentation({ plan: c, pricing: p }).orderScope },
+      { key: 'productsLabel', label: 'Platillos activos', valor: (c, p) => planPresentation({ plan: c, pricing: p }).productsLabel },
+      { key: 'policy', label: 'Límite de pedidos', valor: (c, p) => planPresentation({ plan: c, pricing: p }).policy },
+      { key: 'catalogue', label: 'Menú digital QR, 8 diseños y Vitrina', nota: 'Tu logo, paleta de colores y modo Vitrina por ediciones.', valor: () => true },
+      { key: 'importar', label: 'Importar carta con foto, PDF o Excel', nota: 'Sube tu menú actual sin escribir cada platillo a mano.', valor: () => true },
+      { key: 'atrae', label: 'Atrae clientes', nota: 'Imágenes listas para estados, cartel QR y tarjetitas para bolsa.', valor: () => true },
+      { key: 'orders', label: 'Pedidos en línea y seguimiento en vivo', nota: 'Zonas de reparto con tarifa y estado en tiempo real.', valor: (c) => PLANS[c].hasOrders },
+      { key: 'encargos', label: 'Encargos con galería y cupo', nota: 'Recibe solicitudes, cotiza y confirma pedidos especiales.', valor: (c) => PLANS[c].hasOrders },
+      { key: 'realtime', label: 'Alertas de pedidos en tiempo real', valor: (c) => PLANS[c].hasRealtime },
+    ],
+  },
+  {
+    titulo: 'Fidelidad y crecimiento',
+    filas: [
+      { key: 'cupones', label: 'Cupones y descuentos', nota: 'Códigos de porcentaje o monto fijo con vigencia.', valor: (c) => isModuleIncluded(c, 'cupones') },
+      { key: 'advanced-coupons', label: 'Reglas avanzadas de cupón', nota: 'Compra mínima, límite de usos y fecha de inicio.', valor: (c) => PLANS[c].hasAdvancedCoupons },
+      { key: 'loyalty', label: 'Lealtad: puntos y catálogo de premios', nota: 'Tus clientes acumulan puntos desde el navegador, sin bajar app.', valor: (c) => isModuleIncluded(c, 'loyalty') },
+      { key: 'te-extranamos', label: '«Te extrañamos» (+30 días sin pedir)', nota: 'Recupera clientes con puntos enviándoles su saldo real.', valor: (c) => isModuleIncluded(c, 'loyalty') },
+      { key: 'encuestas', label: 'Encuestas 1–5★ y reseñas Google', nota: 'Aviso inmediato al dueño si alguien califica con 1 o 2 estrellas.', valor: (c) => isModuleIncluded(c, 'encuestas') },
+    ],
+  },
+  {
+    titulo: 'Salón, cocina e impresión',
+    filas: [
+      { key: 'kitchen', label: 'Pantalla de cocina en vivo', nota: 'Nuevo, en cocina y listo desde celular, tablet o PC.', valor: (c) => PLANS[c].hasOrders },
+      { key: 'escritorio', label: 'Leogin Escritorio y respaldo sin internet', nota: 'App para Windows con modo cocina y operación en red local.', valor: (c) => PLANS[c].hasOrders },
+      { key: 'printing', label: 'Impresión automática (1 impresora)', nota: 'Comandas y recibos con la PC del local.', valor: (c) => PLANS[c].hasPrinting },
+      { key: 'print-stations', label: 'Una impresora por estación', nota: 'Cocina, barra y caja por separado.', valor: (c) => PLANS[c].hasPrintStations },
+      { key: 'waiter', label: 'Panel de mesero y plano de mesas', valor: (c) => PLANS[c].hasWaiterPanel },
+      { key: 'llamada_mesero', label: 'Llamar al mesero desde el QR', valor: (c) => isModuleIncluded(c, 'llamada_mesero') },
+      { key: 'reservaciones', label: 'Reservaciones en línea', valor: (c) => isModuleIncluded(c, 'reservaciones') },
+      { key: 'lista_espera', label: 'Lista de espera digital', valor: (c) => isModuleIncluded(c, 'lista_espera') },
+    ],
+  },
+  {
+    titulo: 'Control, costos y equipo',
+    filas: [
+      { key: 'users', label: 'Usuarios del panel', valor: (c) => PLANS[c].users },
+      { key: 'sales-summary', label: 'Resumen de ventas', valor: (c) => PLANS[c].hasOrders },
+      { key: 'finance', label: 'Reportes financieros y corte de caja', valor: (c) => PLANS[c].hasFinance },
+      { key: 'inventory', label: 'Inventario de platillos', valor: (c) => PLANS[c].hasProductInventory },
+      { key: 'recetas', label: 'Recetas, ingredientes y costo por platillo', valor: (c) => isModuleIncluded(c, 'recetas') },
+      { key: 'analytics', label: 'Analítica avanzada', nota: 'Horas pico, platillos más vendidos y ticket promedio.', valor: (c) => PLANS[c].hasAnalytics },
+      { key: 'staff', label: 'Personal con roles y permisos por trabajo', valor: (c) => PLANS[c].hasAnalytics },
+    ],
+  },
+];
+
+const ESCALON_PLAN: Record<PlanAlta, string> = {
+  BASICO: 'Para publicar tu menú hoy',
+  ESTANDAR: 'Todo Básico + pedidos, cocina y caja',
+  PREMIUM: 'Todo Estándar + mesas y fidelidad',
+};
 
 function buildFaqs(pricing: PlanPricing) {
   return [
@@ -59,7 +142,7 @@ function buildFaqs(pricing: PlanPricing) {
     },
     {
       q: '¿Cómo funciona Multisucursal / Franquicias?',
-      a: 'Cada sucursal paga su propio plan completo según lo que necesita. El grupo paga además ' + `Q${pricing.groupPanelFee}/mes` + ' por el panel consolidado que muestra todas las sucursales juntas.',
+      a: 'Cada sucursal elige y paga solo el plan que necesita. Desde Mi cuenta entras a cada local y ves todas tus sucursales juntas en el panel consolidado sin ningún cobro extra.',
     },
     {
       q: '¿Hay periodo de prueba?',
@@ -67,9 +150,6 @@ function buildFaqs(pricing: PlanPricing) {
         ? `El plan Básico es gratis para siempre, sin necesidad de probarlo. Estándar y Premium tienen ${pricing.trialDays} días de prueba gratis, sin tarjeta — tu carta vuelve a Básico al vencer. Para seguir en tu plan, confirma expresamente la mensualidad antes de esa fecha.`
         : 'El plan Básico es gratis para siempre: con él ya tienes tu menú digital con QR y puedes conocer Leogin sin pagar. Los planes con pedidos se cobran desde que los activas, sin contrato: puedes cancelar cuando quieras.',
     },
-    /* Cómo se paga (auditoría 28-nov, PLAN-03). TODO(leonardo): si se elige
-       un proveedor de cobro con tarjeta, cambiar esta respuesta. El pago
-       anual es una decisión pendiente (§6.4 de la auditoría). */
     {
       q: '¿Cómo pago mi plan?',
       a: 'Cada mes, por transferencia o depósito bancario. En tu panel, en Mi suscripción, ves la cuenta, tu código de pago y subes la foto del comprobante; lo revisamos y queda pagado. No necesitas tarjeta.',
@@ -77,17 +157,18 @@ function buildFaqs(pricing: PlanPricing) {
   ];
 }
 
-/* Una línea por plan para «¿qué plan te conviene?» (la misma que la portada). */
-function planesDeLaWeb(pricing: PlanPricing): PlanDeLaWeb[] {
+function planesDeLaWeb(pricing: PlanPricing): PlanFila[] {
   return PUBLIC_PLANS.map((code) => {
     const gratis = pricing.prices[code] === 0;
-    const puntos = planPresentation({ plan: code, pricing }).points.filter((p) => p.positive).map((p) => p.text);
+    const puntos = planPresentation({ plan: code, pricing }).points;
+    const planCode = code as PlanAlta;
     return {
-      code: code as PlanAlta,
+      code: planCode,
       nombre: PLANS[code].name,
       precio: gratis ? 'Gratis' : planPriceQ(pricing, code),
       gratis,
-      resumen: puntos.slice(0, 2).join(' · '),
+      escalon: ESCALON_PLAN[planCode],
+      puntos,
     };
   });
 }
@@ -96,246 +177,257 @@ function fmtQ(n: number) {
   return fmtMoney(n, 'GTQ', 0);
 }
 
-/**
- * Celda de la comparativa de planes.
- *
- * Los iconos de Icon salen con aria-hidden, así que una celda de sí/no era
- * literalmente una celda VACÍA para un lector de pantalla: la tabla que decide
- * la compra no se podía leer. El texto oculto le da a cada celda su valor real
- * sin cambiar nada de lo que se ve.
- */
 function PlanFeatureRow({ value }: { value: boolean | number | string }) {
   if (typeof value === 'boolean') {
     return (
       <>
-        {/* `display: block` + margen automático: el icono es un bloque y
-            `text-align: center` de la celda no lo centraba, así que las ✓/✗
-            no caían bajo su plan (auditoría 2026-10-02, WEB-04). */}
         {value
-          ? <Icon name="check" size={16} style={{ color: 'var(--c-ok)', display: 'block', margin: '0 auto' }} />
-          : <Icon name="x" size={16} style={{ color: 'var(--u-text-4)', display: 'block', margin: '0 auto' }} />}
+          ? <Icon name="check" size={16} className="pr-cmp-ok" />
+          : <Icon name="x" size={16} className="pr-cmp-no" />}
         <span className="sr-only">{value ? 'Incluido' : 'No incluido'}</span>
       </>
     );
   }
   if (value === 'unlimited') {
-    return (
-      <span style={{ fontSize: 13, color: 'var(--u-text-2)', fontWeight: 600 }}>Ilimitados</span>
-    );
+    return <span className="pr-cmp-val">Ilimitados</span>;
   }
-  return <span style={{ fontSize: 13, color: 'var(--u-text-2)', fontWeight: 600 }}>{String(value)}</span>;
+  return <span className="pr-cmp-val">{String(value)}</span>;
 }
 
 export default async function PlanesPage() {
   const pricing = await getEffectivePlanPricing();
+  const demoUrl = subdomainUrl(DEMO_SLUG);
   const FAQS = buildFaqs(pricing);
+  const ejemploTotal = pricing.prices.ESTANDAR + pricing.prices.PREMIUM;
+
   return (
-    <div style={{ width: '100%', minHeight: '100svh' }}>
-      <SiteHeader />
+    <div className="pr">
+      <Cabecera
+        demoUrl={demoUrl}
+        contacto={contactHref('Hola, tengo dudas sobre qué plan de Leogin me conviene')}
+        rutaActual="planes"
+      />
 
-      {/* Sin <main> la página entera quedaba fuera de una región principal y
-          el salto al contenido no tenía destino (WEB-UX-09). */}
       <main id="contenido" tabIndex={-1}>
-      {/* Hero */}
-      <section className="lp-shell" style={{ textAlign: 'center', padding: 'clamp(48px, 7vw, 88px) 20px clamp(36px, 5vw, 56px)' }}>
-        <div className="lp-eyebrow">Planes y precios</div>
-        <h1 className="lp-h1" style={{ fontSize: 'clamp(32px, 5.2vw, 54px)', marginTop: 16, maxWidth: 760, marginInline: 'auto' }}>
-          Precio fijo. <span style={{ color: 'var(--brand-accent-ink)' }}>Nunca</span> un % de tus ventas
-        </h1>
-        <p className="lp-lead" style={{ margin: '18px auto 0', maxWidth: 600 }}>
-          Eliges plan por cómo trabajas, no por cuánto vendes: sin comisión por pedido y sin cobros sorpresa.
-        </p>
-      </section>
-
-      {/* ¿Qué plan te conviene? (V.3, línea N 2026-11-18): la pregunta marca
-          el plan y los cuatro caben en una tarjeta con el precio en una
-          línea. Antes eran cuatro tarjetas largas que había que leer enteras. */}
-      <section style={{ maxWidth: 1100, margin: '0 auto', padding: '0 18px 24px' }}>
-        <PlanPorPreguntas planes={planesDeLaWeb(pricing)} origen="planes" trialDays={pricing.trialDays} contacto={{ href: contactHref('Hola, tengo dudas sobre qué plan de Leogin me conviene'), via: CONTACT_VIA }} />
-      </section>
-
-      {/* Nota de uso justo */}
-      <section style={{ maxWidth: 760, margin: '0 auto', padding: '0 18px 52px' }}>
-        <div className="lp-card-quiet" style={{ padding: '18px 22px' }}>
-          <p style={{ fontSize: 13.5, color: 'var(--u-text-3)', lineHeight: 1.6, margin: 0 }}>
-            <strong style={{ color: 'var(--u-text-2)' }}>Sin cobro por ventas:</strong>{' '}
-            ningún plan cobra comisión ni un porcentaje de lo que facturas. Estándar y Premium no tienen tope de pedidos: pagas el mismo precio fijo tanto en temporada baja como en tu mejor mes.
-          </p>
-        </div>
-      </section>
-
-      {/* Lo que incluye Premium */}
-      <section style={{ maxWidth: 1100, margin: '0 auto', padding: '0 18px 16px' }}>
-        <details className="lp-incluye">
-          <summary className="lp-btn lp-btn-soft">
-            Lo que solo trae Premium <Icon name="chevronDown" size={16} />
-          </summary>
-          <div style={{ height: 14 }} />
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: 14 }}>
-          {/* Solo lo exclusivo (auditoría 28-nov, PLAN-02): los cupones ya vienen
-              desde Estándar; lo de Premium son sus reglas avanzadas. */}
-          {[
-            ...ACTIVATABLE_MODULES.filter((m) => INCLUDED_MODULES.PREMIUM.includes(m.key)
-              && !INCLUDED_MODULES.ESTANDAR.includes(m.key)),
-            ...(PLANS.PREMIUM.hasAdvancedCoupons && !PLANS.ESTANDAR.hasAdvancedCoupons
-              ? [{ key: 'cupones-avanzados', icon: 'percent', label: 'Reglas avanzadas de cupón', description: 'Compra mínima, límite de usos y fecha de inicio para tus cupones.' }]
-              : []),
-          ].map((m) => (
-            <div key={m.key} className="lp-card lp-card-lift" style={{ borderRadius: 18, padding: '17px 18px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
-                <Icon name={m.icon} size={17} style={{ color: 'var(--brand-accent-ink)' }} />
-                <span style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--u-text)' }}>{m.label}</span>
-              </div>
-              <p style={{ fontSize: 12, color: 'var(--u-text-3)', lineHeight: 1.5, margin: 0 }}>{m.description}</p>
+        {/* ── Hero + selector + las 3 tarjetas de plan ───────── */}
+        <section className="pr-planes-hero">
+          <div className="pr-in">
+            <div className="pr-planes-cab">
+              <p className="pr-etiqueta">Planes y precios</p>
+              <h1 className="pr-h1 pr-planes-h1">
+                Precio fijo. <em>Nunca</em> un % de tus ventas.
+              </h1>
+              <p className="pr-lead">
+                Eliges plan por cómo trabajas, no por cuánto vendes: sin comisión por pedido y sin cobros sorpresa.
+              </p>
             </div>
-          ))}
-        </div>
-        </details>
-      </section>
 
-      {/* Tabla de comparación completa */}
-      <section id="comparativa" style={{ maxWidth: 1100, margin: '0 auto', padding: '0 18px 64px', scrollMarginTop: 84 }}>
-        <AbrirPorAncla id="comparativa" />
-        {/* En la PC llega abierta (PLAN-01); en el teléfono sigue plegada. */}
-        <AbrirPorAncla id="comparativa" desde={1024} />
-        <details className="lp-incluye">
-          <summary className="lp-btn lp-btn-soft">
-            Ver todo lado a lado <Icon name="chevronDown" size={16} />
-          </summary>
-          <div style={{ height: 14 }} />
-        {/* En el teléfono la tabla (620 px) se desliza dentro de su tarjeta:
-            la columna de la función se queda fija para no perder qué fila se
-            lee, y la caja se puede recorrer con las flechas (WEB-UX-04). */}
-        <div className="lp-card lp-comparativa" style={{ overflowX: 'auto' }} tabIndex={0} role="region" aria-label="Comparativa de los tres planes">
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13.5, minWidth: 620 }}>
-            <thead>
-              <tr style={{ borderBottom: '1px solid var(--u-hair)' }}>
-                <th scope="col" style={{ padding: '12px 16px', textAlign: 'left', fontSize: 11, fontWeight: 600, letterSpacing: '0.05em', textTransform: 'uppercase', color: 'var(--u-text-4)' }}>Función</th>
-                {PUBLIC_PLANS.map((code) => {
-                  const p = PLANS[code];
-                  return (
-                    <th key={code} scope="col" style={{ padding: '12px 8px', textAlign: 'center', fontSize: 13, fontWeight: 800, color: 'var(--u-text)', whiteSpace: 'nowrap' }}>
-                      {p.name}
-                      {/* El precio va con el nombre: al bajar por la tabla, los
-                          dos se quedan arriba (PLAN-01). */}
-                      <span style={{ display: 'block', marginTop: 2, fontSize: 12, fontWeight: 700, color: PLAN_ACCENT_INK[code], fontVariantNumeric: 'tabular-nums' }}>
-                        {planPriceLabel(pricing, code)}
-                      </span>
-                    </th>
-                  );
-                })}
-              </tr>
-              <tr style={{ borderBottom: '1px solid var(--u-hair)', background: 'color-mix(in srgb, var(--u-text) 3.5%, transparent)' }}>
-                <th scope="row" style={{ padding: '10px 16px', fontSize: 12, fontWeight: 400, textAlign: 'left', color: 'var(--u-text-4)', background: 'color-mix(in srgb, var(--u-text) 3.5%, var(--lp-card))' }}>Usuarios del panel</th>
-                {PUBLIC_PLANS.map((code) => {
-                  const p = PLANS[code];
-                  return (
-                    <td key={code} style={{ padding: '10px 8px', textAlign: 'center', fontSize: 13, fontWeight: 600, color: 'var(--u-text-2)' }}>
-                      {p.users === 'unlimited'
-                        ? 'Ilimitados'
-                        : String(p.users)}
-                    </td>
-                  );
-                })}
-              </tr>
-            </thead>
-            <tbody>
-              {(['orderScope', 'productsLabel', 'policy'] as const).map((key) => (
-                <tr key={key} style={{ borderBottom: '1px solid var(--u-hair)' }}>
-                  <th scope="row" style={{ padding: '10px 16px', fontSize: 13, fontWeight: 400, textAlign: 'left', color: 'var(--u-text-3)' }}>
-                    {key === 'orderScope' ? 'Modalidades de pedido' : key === 'productsLabel' ? 'Platillos' : 'Límite de pedidos'}
-                  </th>
-                  {PUBLIC_PLANS.map((code) => <td key={code} style={{ padding: '10px 8px', textAlign: 'center', fontSize: 12 }}>{planPresentation({ plan: code, pricing })[key]}</td>)}
-                </tr>
-              ))}
-              {FEATURE_ROWS.map(({ label, key }, i) => (
-                <tr key={key} style={{ borderBottom: i < FEATURE_ROWS.length - 1 ? '1px solid var(--u-hair)' : 'none', background: i % 2 === 0 ? 'color-mix(in srgb, var(--u-text) 2.5%, transparent)' : 'transparent' }}>
-                  <th scope="row" style={{ padding: '10px 16px', fontSize: 13, fontWeight: 400, textAlign: 'left', color: 'var(--u-text-3)', background: i % 2 === 0 ? 'color-mix(in srgb, var(--u-text) 2.5%, var(--lp-card))' : 'var(--lp-card)' }}>{label}</th>
-                  {PUBLIC_PLANS.map((code) => {
-                    const val = planPresentation({ plan: code, pricing }).capabilities.find((item) => item.key === key)!.included;
-                    return (
-                      <td key={code} style={{ padding: '10px 8px', textAlign: 'center' }}>
-                        <PlanFeatureRow value={val as boolean | number | string} />
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        </details>
-      </section>
+            <ElegirPlan
+              planes={planesDeLaWeb(pricing)}
+              trialDays={pricing.trialDays}
+              contacto={{
+                href: contactHref('Hola, tengo dudas sobre qué plan de Leogin me conviene'),
+                via: CONTACT_VIA,
+              }}
+            />
 
-      {/* Franquicias / multisucursal */}
-      <section style={{ maxWidth: 1100, margin: '0 auto', padding: '0 18px 64px' }}>
-        <SectionHead
-          eyebrow="Grupos y franquicias"
-          title="Varias sucursales, un solo panel"
-          lead="Cada sucursal elige el plan que necesita y paga el suyo. El panel de grupo, para verlas todas juntas, se cobra una sola vez por grupo."
-        />
-        <p style={{ fontSize: 12.5, color: 'var(--u-text-4)', marginTop: 14, lineHeight: 1.6 }}>
-          Con tu cuenta ya ves cada restaurante por separado y entras a su panel sin pagar nada extra. El panel
-          de grupo agrega las ventas de todas tus sucursales en un solo reporte por{' '}
-          {fmtQ(pricing.groupPanelFee)}/mes, una sola vez por grupo, sin importar cuántas sucursales tengas.
-          Por ejemplo, una sucursal en Estándar ({fmtQ(pricing.prices.ESTANDAR)}) y otra en Premium
-          ({fmtQ(pricing.prices.PREMIUM)}) con panel de grupo pagan{' '}
-          {fmtQ(pricing.prices.ESTANDAR + pricing.prices.PREMIUM + pricing.groupPanelFee)} al mes.
-          Para grupos grandes, escríbenos: armamos un plan a medida.
-        </p>
-        <a
-          href={contactHref('Hola, quiero información sobre planes para mi grupo de restaurantes / franquicia')}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="lp-btn lp-btn-soft"
-          style={{ marginTop: 18 }}
-        >
-          <Icon name="sparkle" size={14} />
-          Hablar con ventas sobre mi franquicia
-        </a>
-      </section>
-
-      {/* FAQ */}
-      <section style={{ maxWidth: 760, margin: '0 auto', padding: '0 18px 72px' }}>
-        <SectionHead eyebrow="Dudas" title="Preguntas frecuentes" />
-        <div style={{ marginTop: 20 }}>
-          {FAQS.map((faq, i) => (
-            <details key={faq.q} className="lp-faq" open={i === 0}>
-              <summary>
-                {faq.q}
-                <Icon name="chevronDown" size={18} className="lp-faq-mark" />
-              </summary>
-              <p className="lp-body lp-faq-body">{faq.a}</p>
-            </details>
-          ))}
-        </div>
-      </section>
-
-      {/* CTA Final */}
-      <section style={{ maxWidth: 600, margin: '0 auto', padding: '0 18px 80px', textAlign: 'center' }}>
-        <div className="lp-card" style={{ padding: 'clamp(34px, 5vw, 48px) 28px', boxShadow: 'var(--lp-shadow-md)' }}>
-          <h2 className="lp-h2" style={{ fontSize: 'clamp(24px, 3.2vw, 32px)' }}>
-            ¿Listo para modernizar tu restaurante?
-          </h2>
-          <p className="lp-lead" style={{ fontSize: 15.5, margin: '14px auto 26px', maxWidth: 440 }}>
-            {pricing.trialDays > 0
-              ? `Empieza con ${pricing.trialDays} días gratis. Sin tarjeta, sin compromiso, y tu menú queda en vivo el mismo día.`
-              : 'Empieza con tu menú digital gratis. Sin contrato, y tu restaurante queda en vivo el mismo día.'}
-          </p>
-          <div style={{ display: 'flex', justifyContent: 'center', gap: 12, flexWrap: 'wrap' }}>
-            <Link href="/registro" {...conEvento('lp-btn lp-btn-primary', EVENTOS.clicCrear, 'planes abajo')}>
-              Crear mi restaurante gratis
-            </Link>
-            <a
-              href={contactHref('Hola, quiero una demo de Leogin para mi restaurante')}
-              target="_blank" rel="noopener noreferrer"
-              className="lp-btn lp-btn-soft"
-            >
-              <Icon name={CONTACT_ICON} size={16} /> Hablar con ventas
-            </a>
+            <p className="pr-planes-nota">
+              <b>Sin cobro por ventas:</b> ningún plan cobra comisión ni un porcentaje de lo que facturas. Estándar y
+              Premium no tienen tope de pedidos: pagas el mismo precio fijo tanto en temporada baja como en tu mejor mes.
+            </p>
           </div>
-        </div>
-      </section>
+        </section>
+
+        {/* ── Lo que solo trae Premium (tinta oscura + plato coral) */}
+        <section className="pr-sec pr-prem-sec" aria-labelledby="prem-titulo">
+          <div className="pr-prem-plato" aria-hidden />
+          <div className="pr-in">
+            <div className="pr-prem-cab">
+              <p className="pr-etiqueta pr-etiqueta-claro">Fidelidad, salón y control total</p>
+              <h2 id="prem-titulo" className="pr-h2 pr-h2-claro">
+                Lo que solo trae <span className="pr-vid-acento">Premium.</span>
+              </h2>
+              <p className="pr-lead pr-lead-claro">
+                Además de todo Estándar, Premium suma el sistema de puntos para que tus clientes vuelvan solos y
+                herramientas completas para salón, reservas y costos.
+              </p>
+            </div>
+
+            <ul className="pr-prem-grid">
+              {[
+                ...ACTIVATABLE_MODULES
+                  .filter((m) => INCLUDED_MODULES.PREMIUM.includes(m.key) && !INCLUDED_MODULES.ESTANDAR.includes(m.key))
+                  .sort((a, b) => (a.key === 'loyalty' ? -1 : b.key === 'loyalty' ? 1 : 0)),
+                ...(PLANS.PREMIUM.hasAdvancedCoupons && !PLANS.ESTANDAR.hasAdvancedCoupons
+                  ? [{ key: 'cupones-avanzados', icon: 'percent', label: 'Reglas avanzadas de cupón', description: 'Compra mínima, límite de usos y fecha de inicio para tus cupones.' }]
+                  : []),
+              ].map((m) => (
+                <li key={m.key} className={`pr-prem-card${m.key === 'loyalty' ? ' pr-prem-card-top' : ''}`}>
+                  <div className="pr-prem-head">
+                    <div className="pr-prem-tit">
+                      <Icon name={m.icon} size={18} />
+                      <h3>{m.label}</h3>
+                    </div>
+                    {m.key === 'loyalty' && <span className="pr-prem-badge">Popular</span>}
+                  </div>
+                  <p>
+                    {m.key === 'loyalty'
+                      ? 'Tus clientes acumulan puntos con cada pedido sin bajar app, canjean premios de tu catálogo y «Te extrañamos» te ayuda a recuperar a quienes llevan +30 días sin pedir.'
+                      : m.description}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        {/* ── Comparativa completa abierta y agrupada ────────── */}
+        <section id="comparativa" className="pr-sec pr-planes-cmp" aria-labelledby="cmp-titulo">
+          <div className="pr-in">
+            <p className="pr-etiqueta">Lado a lado</p>
+            <h2 id="cmp-titulo" className="pr-h2">
+              Comparativa completa de los tres planes.
+            </h2>
+            <p className="pr-lead pr-quees-lead">
+              Todo ordenado por área para que veas exactamente qué incluye cada plan desde el primer vistazo.
+            </p>
+            <p className="pr-cmp-hint">Desliza la tabla hacia los lados para comparar los tres planes →</p>
+
+            <div className="pr-cmp-wrap" tabIndex={0} role="region" aria-label="Comparativa de los tres planes">
+              <table className="pr-cmp-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Función</th>
+                    {PUBLIC_PLANS.map((code) => {
+                      const p = PLANS[code];
+                      return (
+                        <th key={code} scope="col">
+                          {p.name}
+                          <span className="pr-cmp-precio" style={{ color: PLAN_ACCENT_INK[code] }}>
+                            {planPriceLabel(pricing, code)}
+                          </span>
+                        </th>
+                      );
+                    })}
+                  </tr>
+                </thead>
+                {GRUPOS_COMPARATIVA.map((grupo) => (
+                  <tbody key={grupo.titulo}>
+                    <tr className="pr-cmp-grp">
+                      <td colSpan={PUBLIC_PLANS.length + 1}>{grupo.titulo}</td>
+                    </tr>
+                    {grupo.filas.map((fila) => (
+                      <tr key={fila.key} className="pr-cmp-row">
+                        <th scope="row">
+                          {fila.label}
+                          {fila.nota && <span className="pr-cmp-nota">{fila.nota}</span>}
+                        </th>
+                        {PUBLIC_PLANS.map((code) => (
+                          <td key={code}>
+                            <PlanFeatureRow value={fila.valor(code, pricing)} />
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                ))}
+              </table>
+            </div>
+          </div>
+        </section>
+
+        {/* ── Grupos y franquicias ───────────────────────────── */}
+        <section className="pr-sec pr-grupo-sec" aria-labelledby="grupo-titulo">
+          <div className="pr-in pr-grupo-grid">
+            <div className="pr-grupo-copy">
+              <p className="pr-etiqueta">Grupos y franquicias</p>
+              <h2 id="grupo-titulo" className="pr-h2">
+                Varias sucursales, un solo panel.
+              </h2>
+              <p className="pr-lead">
+                Cada sucursal elige y paga solo el plan que necesita. Con tu cuenta entras a cada local y ves todas
+                tus sucursales juntas en el panel consolidado, sin ningún cobro extra por grupo.
+              </p>
+              <a
+                href={contactHref('Hola, quiero información sobre planes para mi grupo de restaurantes / franquicia')}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="pr-btn pr-btn-linea"
+              >
+                <Icon name="sparkle" size={16} />
+                Hablar con ventas sobre mi franquicia
+              </a>
+            </div>
+
+            <div className="pr-grupo-ticket" aria-label="Ejemplo de cuenta para un grupo de dos sucursales">
+              <p className="pr-grupo-ticket-cab">
+                <span>Ejemplo de grupo</span>
+                <span>2 locales</span>
+              </p>
+              <ul>
+                <li><span>Sucursal 1 · Estándar</span><i aria-hidden /><b>{fmtQ(pricing.prices.ESTANDAR)}</b></li>
+                <li><span>Sucursal 2 · Premium</span><i aria-hidden /><b>{fmtQ(pricing.prices.PREMIUM)}</b></li>
+                <li><span>Panel consolidado de grupo</span><i aria-hidden /><b>Incluido</b></li>
+              </ul>
+              <p className="pr-grupo-ticket-tot">
+                <span>Total mensual</span>
+                <b>{fmtQ(ejemploTotal)}</b>
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* ── Preguntas frecuentes (mismo acordeón .pr-det) ──── */}
+        <section className="pr-sec pr-planes-faq" aria-labelledby="planes-faq-titulo">
+          <div className="pr-in pr-planes-faq-in">
+            <p className="pr-etiqueta">Dudas</p>
+            <h2 id="planes-faq-titulo" className="pr-h2">Preguntas frecuentes.</h2>
+            <div className="pr-planes-faq-lista">
+              {FAQS.map((faq, i) => (
+                <details key={faq.q} className="pr-det" open={i === 0}>
+                  <summary>
+                    <span>{faq.q}</span>
+                    <span className="pr-det-mas" aria-hidden><i /><i /></span>
+                  </summary>
+                  <div className="pr-det-cuerpo"><p>{faq.a}</p></div>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ── Cierre con Leo (exactamente igual que la portada) ─ */}
+        <section className="pr-cierre">
+          <div className="pr-in">
+            <div className="pr-cierre-banda">
+              <div className="pr-cierre-plato" aria-hidden />
+              <div className="pr-cierre-leo" aria-hidden><Leo id="pr-planes-leo-cierre" /></div>
+              <div className="pr-cierre-texto">
+                <h2 className="pr-h2 pr-h2-claro">
+                  ¿Listo para poner tu restaurante bajo control?
+                </h2>
+                <p className="pr-lead pr-lead-claro">
+                  {pricing.trialDays > 0
+                    ? `Empieza con ${pricing.trialDays} días gratis. Sin tarjeta, sin compromiso, y tu menú queda en vivo el mismo día.`
+                    : 'Empieza con tu menú digital gratis para siempre. Sin contrato, y tu restaurante queda en vivo el mismo día.'}
+                </p>
+                <div className="pr-hero-ctas">
+                  <Link href="/registro" {...conEvento('pr-btn pr-btn-coral pr-btn-lg', EVENTOS.clicCrear, 'planes abajo')}>
+                    Crear mi restaurante gratis
+                  </Link>
+                  <a
+                    href={contactHref('Hola, quiero una demo de Leogin para mi restaurante')}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="pr-btn pr-btn-linea-claro pr-btn-lg"
+                  >
+                    <Icon name={CONTACT_ICON} size={18} /> Hablar con ventas
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
       </main>
 
       <SiteFooter />

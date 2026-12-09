@@ -24,11 +24,13 @@ import s from './landing-planes.module.css';
 export type PlanDeLaWeb = {
   code: PlanAlta;
   nombre: string;
-  /** «Gratis» o «Q99». */
+  /** «Gratis» o «Q149». */
   precio: string;
   gratis: boolean;
-  /** Una línea: lo que trae. */
+  /** Una línea: lo que trae (respaldo si no se pasan puntos). */
   resumen: string;
+  /** Lista completa de puntos del plan (evita recortar a 2 líneas). */
+  puntos?: { text: string; positive: boolean }[];
 };
 
 /* El caso con el que llega al alta quien toca un plan sin contestar la
@@ -89,7 +91,18 @@ export function PlanPorPreguntas({ planes, origen, contacto, trialDays = 0 }: {
               </span>
               <span className={s.precio}><span>{p.precio}</span>{!p.gratis && <small> /mes</small>}</span>
               <span className={s.flecha} aria-hidden>›</span>
-              <span className={s.resumen}>{p.resumen}</span>
+              {p.puntos && p.puntos.length > 0 ? (
+                <span className={s.puntos}>
+                  {p.puntos.map((pt) => (
+                    <span key={pt.text} className={pt.positive ? s.punto : `${s.punto} ${s.puntoNo}`}>
+                      <span aria-hidden>{pt.positive ? '✓' : '–'}</span>
+                      <span>{pt.text}</span>
+                    </span>
+                  ))}
+                </span>
+              ) : (
+                <span className={s.resumen}>{p.resumen}</span>
+              )}
             </Link>
           </li>
         ))}

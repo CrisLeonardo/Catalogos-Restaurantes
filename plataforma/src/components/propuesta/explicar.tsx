@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 import Link from 'next/link';
-import { PLANS } from '@/lib/plans';
+import { IncluyeTabs } from './incluye-tabs';
 
 /* Las tres secciones que explican Leogin con palabras de todos los días
    (nada de «KDS», «POS» ni «módulos»), pensadas para quien nunca usó un
@@ -130,102 +130,7 @@ export function QueEs() {
 
 /* ── Qué incluye ───────────────────────────────────────────── */
 
-type Tarjeta = { titulo: string; texto: string; plan: string; dibujo: ReactNode };
-
 export function Incluye() {
-  const tarjetas: Tarjeta[] = [
-    {
-      titulo: 'Carta con QR', plan: 'Gratis',
-      texto: 'Tus platillos con foto y precio. Cambias un precio y cambia para todos al instante.',
-      dibujo: (
-        <div className="pr-d pr-d-qr">
-          <svg viewBox="0 0 40 40" aria-hidden><g fill="currentColor"><rect x="3" y="3" width="11" height="11" rx="2" /><rect x="26" y="3" width="11" height="11" rx="2" /><rect x="3" y="26" width="11" height="11" rx="2" /><rect x="19" y="19" width="6" height="6" /><rect x="29" y="29" width="8" height="8" rx="2" /><rect x="19" y="4" width="4" height="4" /><rect x="5" y="19" width="4" height="4" /></g></svg>
-          <span><i /><i /><i /></span>
-        </div>
-      ),
-    },
-    {
-      titulo: 'Pedidos desde el celular', plan: PLANS.ESTANDAR.name,
-      texto: 'Tus clientes piden solos, sin esperar al mesero. Tú recibes el pedido ya escrito.',
-      dibujo: (
-        <div className="pr-d pr-d-cel">
-          <span className="pr-d-fila"><i />Rincón Clásica<b>Q52</b></span>
-          <span className="pr-d-fila"><i />Papas con Queso<b>Q35</b></span>
-          <span className="pr-d-boton">Pedir · Q87</span>
-        </div>
-      ),
-    },
-    {
-      titulo: 'Pantalla de cocina', plan: PLANS.ESTANDAR.name,
-      texto: 'Cada pedido llega ordenado a la cocina. Cuando está listo, se marca y se avisa.',
-      dibujo: (
-        <div className="pr-d pr-d-cocina">
-          <span><em>NUEVO</em><i /><i /></span>
-          <span><em>COCINA</em><i /></span>
-          <span><em>LISTO</em><i className="ok" /></span>
-        </div>
-      ),
-    },
-    {
-      titulo: 'Caja y cobros', plan: PLANS.ESTANDAR.name,
-      texto: 'Efectivo, tarjeta o transferencia. Al cerrar el turno, la caja te dice si cuadra.',
-      dibujo: (
-        <div className="pr-d pr-d-caja">
-          <b>Q1,240</b>
-          <span><i>Efectivo</i><i>Tarjeta</i><i>Transf.</i></span>
-        </div>
-      ),
-    },
-    {
-      titulo: 'Domicilio y para llevar', plan: PLANS.ESTANDAR.name,
-      texto: 'Tu enlace de menú para redes y WhatsApp. Tu cliente pide ahí y ve el avance.',
-      dibujo: (
-        <div className="pr-d pr-d-ruta">
-          <span className="pr-d-punto" /><span className="pr-d-linea" /><span className="pr-d-pin"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M12 2a7 7 0 00-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 00-7-7zm0 9.5A2.5 2.5 0 1112 6a2.5 2.5 0 010 5.5z" /></svg></span>
-          <em>En camino</em>
-        </div>
-      ),
-    },
-    {
-      titulo: 'Mesas y meseros', plan: PLANS.PREMIUM.name,
-      texto: 'Un plano de tus mesas. El mesero pide desde su celular y la cocina lo ve.',
-      dibujo: (
-        <div className="pr-d pr-d-mesas">
-          <i /><i className="c" /><i /><i className="c" /><i className="v" /><i />
-        </div>
-      ),
-    },
-    {
-      titulo: 'Comandas impresas', plan: PLANS.ESTANDAR.name,
-      texto: 'Si tienes impresora, la comanda sale sola en la cocina y el recibo en la caja.',
-      dibujo: (
-        <div className="pr-d pr-d-impr">
-          <span><i /><i /><i /></span>
-        </div>
-      ),
-    },
-    {
-      titulo: 'Inventario', plan: PLANS.ESTANDAR.name,
-      texto: 'Sabes cuántos platillos te quedan y qué se está acabando, antes de que pase.',
-      dibujo: (
-        <div className="pr-d pr-d-inv">
-          <span><i style={{ width: '82%' }} /></span>
-          <span><i style={{ width: '56%' }} /></span>
-          <span className="bajo"><i style={{ width: '16%' }} /><em>Quedan 3</em></span>
-        </div>
-      ),
-    },
-    {
-      titulo: 'Ventas del día', plan: PLANS.ESTANDAR.name,
-      texto: 'Cuánto vendiste hoy y esta semana, a la vista y sin cuadernos ni calculadora.',
-      dibujo: (
-        <div className="pr-d pr-d-barras">
-          {[30, 44, 38, 58, 50, 72, 92].map((h, i) => <i key={i} style={{ height: `${h}%` }} className={i === 6 ? 'hoy' : ''} />)}
-        </div>
-      ),
-    },
-  ];
-
   return (
     <section id="incluye" className="pr-sec pr-incluye" aria-labelledby="incluye-titulo">
       <div className="pr-in">
@@ -234,20 +139,12 @@ export function Incluye() {
           <span><i>Todo lo que</i></span>{' '}<span><i>hace por ti.</i></span>
         </h2>
         <p className="pr-lead pr-quees-lead">
-          Empiezas con lo que necesitas y sumas el resto cuando crezcas. Cada cosa viene con el plan que se indica.
+          Empiezas con lo que necesitas hoy y sumas el resto cuando crezcas. Elige un área para ver lo que trae cada plan.
         </p>
-        <ul className="pr-bento" data-pr-papeles>
-          {tarjetas.map((t, i) => (
-            <li key={t.titulo} className="pr-b" style={K(i)}>
-              <div className="pr-b-dibujo">{t.dibujo}</div>
-              <h3>{t.titulo}</h3>
-              <p>{t.texto}</p>
-              <span className="pr-b-plan">{t.plan === 'Gratis' ? 'Gratis' : `Plan ${t.plan}`}</span>
-            </li>
-          ))}
-        </ul>
+        <IncluyeTabs />
         <p className="pr-soloqr">
-          ¿No ves algo que necesitas?{' '}<Link href="/planes#comparativa">Mira la lista completa por plan</Link>.
+          ¿Quieres comparar los tres planes función por función?{' '}
+          <Link href="/planes#comparativa">Mira la comparativa completa</Link>.
         </p>
       </div>
     </section>
