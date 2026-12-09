@@ -195,7 +195,6 @@ export function VideoPresentacion() {
                 className="pr-vid-disparador"
                 onClick={() => abrir(0)}
                 aria-haspopup="dialog"
-                aria-label="Reproducir el video de presentación de Leogin (3 minutos y 43 segundos)"
               >
                 <PortadaVideo />
                 <video
@@ -217,17 +216,21 @@ export function VideoPresentacion() {
                   }}
                 />
                 <span className="pr-vid-velo" aria-hidden />
-                <span className="pr-vid-sello" aria-hidden>
-                  <i />
-                  TODO LEOGIN · 3:43
-                </span>
-                <span className="pr-vid-centro" aria-hidden>
-                  <span className="pr-vid-play">
+                <span className="pr-vid-centro">
+                  <span className="pr-vid-play" aria-hidden>
                     <svg viewBox="0 0 24 24" width="26" height="26"><path d="M8 5.5v13l11-6.5z" fill="currentColor" /></svg>
                   </span>
-                  <span className="pr-vid-play-txt">Ver presentación completa</span>
+                  <span className="pr-vid-play-txt">
+                    Ver presentación completa
+                    <span className="sr-only"> de Leogin (3 minutos y 43 segundos)</span>
+                  </span>
                 </span>
               </button>
+
+              <span className="pr-vid-sello" aria-hidden>
+                <i />
+                TODO LEOGIN · 3:43
+              </span>
 
               {pausado !== null && (
                 <button
@@ -367,7 +370,7 @@ function PortadaVideo() {
   return (
     <picture>
       <source media={CUADRADA} srcSet={telefono} sizes="94vw" />
-      <img {...resto} srcSet={ancha} alt={ALT} className="pr-vid-img" loading="eager" decoding="async" />
+      <img {...resto} srcSet={ancha} alt="" className="pr-vid-img" loading="eager" decoding="async" />
     </picture>
   );
 }
