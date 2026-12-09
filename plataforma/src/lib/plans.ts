@@ -455,12 +455,12 @@ export const PLAN_POINTS: Record<PlanCode, { text: string; positive: boolean }[]
     { text: 'Mostrador, para llevar y a domicilio', positive: true },
     { text: 'Comandas y recibos impresos solos', positive: true },
     { text: `Platillos ilimitados · ${PLANS.ESTANDAR.users} usuarios, tú incluido`, positive: true },
-    { text: 'Caja, reportes e inventario de platillos', positive: true },
+    { text: 'Caja, reportes, inventario y cupones', positive: true },
   ],
   PREMIUM: [
     { text: 'Para llevar, comer en local y a domicilio', positive: true },
     { text: 'Panel de mesero y plano de mesas', positive: true },
-    { text: 'Lealtad, encuestas y reservaciones', positive: true },
+    { text: 'Puntos de lealtad, encuestas y reservaciones', positive: true },
     { text: 'Analítica, ingredientes y personal', positive: true },
   ],
   PRO: [

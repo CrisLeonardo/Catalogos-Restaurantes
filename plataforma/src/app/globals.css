@@ -3184,7 +3184,7 @@ html[data-platform] .asphalt::after { display: none; }
 }
 .lp-comparativa:focus-visible { outline: 2px solid var(--brand-accent-ink); outline-offset: 2px; }
 .lp-comparativa thead th:first-child { width: 34%; }
-@media (min-width: 700px) { .lp-comparativa th:first-child { box-shadow: none; } }
+@media (min-width: 700px) { .lp-comparativa th:first-child { box-shadow: none; } .lp-cmp-hint { display: none; } }
 /* En la PC la tabla cabe entera: sin el desplazamiento interno, el nombre
    y el precio de cada plan se quedan arriba, bajo la cabecera del sitio
    (62 px + borde), al bajar por las funciones (auditoría 28-nov, PLAN-01). */

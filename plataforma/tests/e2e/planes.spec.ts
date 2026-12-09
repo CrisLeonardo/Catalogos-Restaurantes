@@ -138,21 +138,12 @@ test.describe('Auditoría 0.2 — cinco superficies del contrato', () => {
           await expect(page.locator('#planes').getByText(formatPlanAmount(contract.publicAmount), { exact: true }).first()).toBeVisible();
         });
         await visit(page, '/planes', async () => {
-          // En pantallas >= 1024 px AbrirPorAncla abre el <details> al hidratar;
-          // con `next start` ya puede llegar abierto, así que forzar `open = true`
-          // evita cerrarlo por accidente con un clic sobre el summary.
-          const detalle = page.locator('#comparativa details');
-          await detalle.waitFor({ state: 'attached' });
-          await detalle.evaluate((el) => { (el as HTMLDetailsElement).open = true; });
           await expect(page.getByRole('table').getByText(contract.publicLabel, { exact: true }).first()).toBeVisible();
         });
         await expect(page.getByRole('table').getByText('Facturación electrónica (FEL)', { exact: true })).toHaveCount(0);
         if (fixture.manual) await expect(page.getByText(contract.monthlyLabel, { exact: true })).toHaveCount(0);
       } else {
         await visit(page, '/planes', async () => {
-          const detalle = page.locator('#comparativa details');
-          await detalle.waitFor({ state: 'attached' });
-          await detalle.evaluate((el) => { (el as HTMLDetailsElement).open = true; });
           await expect(page.getByRole('table').getByText(contract.publicLabel, { exact: true })).toHaveCount(0);
         });
       }
