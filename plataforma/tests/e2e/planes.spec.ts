@@ -5,7 +5,7 @@ import { createServerClient } from '@supabase/ssr';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHmac } from 'node:crypto';
-import { defaultPlanPricing, planPresentation, formatPlanAmount, type PlanCode } from '../../src/lib/plans';
+import { defaultPlanPricing, planPresentation, formatPlanAmount, PUBLIC_PLANS, type PlanCode } from '../../src/lib/plans';
 
 try {
   for (const line of readFileSync(join(__dirname, '../../.env.local'), 'utf8').split('\n')) {
@@ -132,16 +132,24 @@ test.describe('Auditoría 0.2 — cinco superficies del contrato', () => {
     test(`${example.tag}: web, comparación, Hoy, Suscripción y Super coinciden sin alterar el acuerdo`, async ({ page, context, browser }) => {
       const fixture = fixtures.find((item) => item.tag === example.tag)!;
       const contract = planPresentation({ plan: fixture.plan, pricing, billing: { auto_price: !fixture.manual, monthly_fee: fixture.amount, currency: 'GTQ' }, computedFee: pricing.prices[fixture.plan], orderTypes: fixture.modes });
-      await visit(page, '/', async () => {
-        await expect(page.locator('#planes').getByText(formatPlanAmount(contract.publicAmount), { exact: true }).first()).toBeVisible();
-      });
-      await visit(page, '/planes', async () => {
-        // La tabla completa va plegada (línea N, V.3, 2026-11-18): se abre.
-        await page.getByText('Ver todo lado a lado', { exact: true }).click();
-        await expect(page.getByRole('table').getByText(contract.publicLabel, { exact: true }).first()).toBeVisible();
-      });
-      await expect(page.getByRole('table').getByText('Facturación electrónica (FEL)', { exact: true })).toHaveCount(0);
-      if (fixture.manual) await expect(page.getByText(contract.monthlyLabel, { exact: true })).toHaveCount(0);
+      const esPublico = PUBLIC_PLANS.includes(fixture.plan);
+      if (esPublico) {
+        await visit(page, '/', async () => {
+          await expect(page.locator('#planes').getByText(formatPlanAmount(contract.publicAmount), { exact: true }).first()).toBeVisible();
+        });
+        await visit(page, '/planes', async () => {
+          // La tabla completa va plegada (línea N, V.3, 2026-11-18): se abre.
+          await page.getByText('Ver todo lado a lado', { exact: true }).click();
+          await expect(page.getByRole('table').getByText(contract.publicLabel, { exact: true }).first()).toBeVisible();
+        });
+        await expect(page.getByRole('table').getByText('Facturación electrónica (FEL)', { exact: true })).toHaveCount(0);
+        if (fixture.manual) await expect(page.getByText(contract.monthlyLabel, { exact: true })).toHaveCount(0);
+      } else {
+        await visit(page, '/planes', async () => {
+          await page.getByText('Ver todo lado a lado', { exact: true }).click();
+          await expect(page.getByRole('table').getByText(contract.publicLabel, { exact: true })).toHaveCount(0);
+        });
+      }
       await login(context, fixture.email);
       // Hoy ya no repite el plan al pie (nada saturado, 2026-11-10): vive en
       // Suscripción. Aquí basta con que abra y no diga nada que lo contradiga.
