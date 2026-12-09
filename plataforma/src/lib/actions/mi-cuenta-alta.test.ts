@@ -23,7 +23,7 @@ const eliminar = vi.fn();
 const membresia = vi.fn();
 const nuevo = vi.fn();
 
-function alta(plan = 'EN_LINEA') {
+function alta(plan = 'ESTANDAR') {
   const form = new FormData();
   form.set('name', 'Café de prueba');
   form.set('plan_code', plan);
@@ -54,8 +54,9 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe('alta comercial', () => {
-  it('rechaza un plan desconocido antes de crear o facturar el local', async () => {
+  it('rechaza un plan desconocido o pausado antes de crear o facturar el local', async () => {
     expect(await alta('DESCONOCIDO')).toEqual({ error: 'Elige un plan válido para tu restaurante.' });
+    expect(await alta('EN_LINEA')).toEqual({ error: 'Elige un plan válido para tu restaurante.' });
     expect(mocks.from).not.toHaveBeenCalled();
   });
 
@@ -83,7 +84,7 @@ describe('alta comercial', () => {
 
     const form = new FormData();
     form.set('name', 'Café de prueba');
-    form.set('plan_code', 'EN_LINEA');
+    form.set('plan_code', 'ESTANDAR');
     form.set('horario', JSON.stringify({ dias: [], abre: '11:00', cierra: '21:00' }));
     expect(await createAnotherRestaurant(null, form)).toEqual({ error: 'Elige al menos un día que abras.' });
   });

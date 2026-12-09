@@ -68,7 +68,7 @@ export default async function Portada() {
     {
       n: '03', etiqueta: 'En línea', titulo: 'Vendo por redes',
       lineas: ['Piden desde WhatsApp o Instagram', 'Para llevar o a domicilio', 'Tu enlace propio, sin comisión'],
-      plan: 'EN_LINEA', href: '/vende-en-linea', destino: 'Ver cómo vendes en línea',
+      plan: 'ESTANDAR', href: '/vende-en-linea', destino: 'Ver cómo vendes en línea',
     },
   ];
 
@@ -260,7 +260,7 @@ export default async function Portada() {
               trialDays={pricing.trialDays}
               contacto={{ href: ctaHref, via: CONTACT_VIA }}
             />
-            <p className="pr-soloqr"><Link href="/planes#comparativa">Ver los cuatro planes lado a lado</Link></p>
+            <p className="pr-soloqr"><Link href="/planes#comparativa">Ver los tres planes lado a lado</Link></p>
           </div>
         </section>
 

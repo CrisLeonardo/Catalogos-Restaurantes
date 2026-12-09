@@ -34,7 +34,7 @@ export type PlanDeLaWeb = {
 /* El caso con el que llega al alta quien toca un plan sin contestar la
    pregunta: el que ese plan resuelve. */
 const CASO_DEL_PLAN: Record<PlanAlta, CasoDeLaWeb> = {
-  BASICO: 'carta', EN_LINEA: 'llevar', ESTANDAR: 'mostrador', PREMIUM: 'mesas',
+  BASICO: 'carta', ESTANDAR: 'mostrador', PREMIUM: 'mesas',
 };
 
 const CASOS: { valor: CasoDeLaWeb; texto: string }[] = [
@@ -54,8 +54,7 @@ export function PlanPorPreguntas({ planes, origen, contacto, trialDays = 0 }: {
   contacto?: { href: string; via: string };
 }) {
   const [caso, setCaso] = useState<CasoDeLaWeb | null>(null);
-  const [mas300, setMas300] = useState(false);
-  const elegido = caso ? planParaTuCaso(caso, mas300) : null;
+  const elegido = caso ? planParaTuCaso(caso) : null;
   const plan = planes.find((p) => p.code === elegido) ?? null;
 
   return (
@@ -71,16 +70,6 @@ export function PlanPorPreguntas({ planes, origen, contacto, trialDays = 0 }: {
         </div>
       </fieldset>
 
-      {caso === 'llevar' && (
-        <fieldset className={s.pregunta}>
-          <legend>¿Más de 300 pedidos al mes?</legend>
-          <div className={s.opciones}>
-            <button type="button" className={s.opcion} aria-pressed={!mas300} onClick={() => setMas300(false)}>No</button>
-            <button type="button" className={s.opcion} aria-pressed={mas300} onClick={() => setMas300(true)}>Sí</button>
-          </div>
-        </fieldset>
-      )}
-
       {/* Cada renglón es el camino a su plan (auditoría 28-nov, PLAN-01;
           maqueta del 29-nov): antes eran filas que no se tocaban y elegir
           otro plan obligaba a contestar la pregunta o a cambiarlo en el alta.
@@ -92,7 +81,7 @@ export function PlanPorPreguntas({ planes, origen, contacto, trialDays = 0 }: {
               href={enlaceDeAlta({ plan: p.code, caso: caso ?? CASO_DEL_PLAN[p.code] })}
               {...conEvento(s.plan, EVENTOS.clicCrear, `${origen} · renglón ${p.nombre}`)}
               data-elegido={p.code === elegido ? '' : undefined}
-              onClick={p.code === 'EN_LINEA' ? () => guardarPerfil('en-linea') : undefined}
+              onClick={caso === 'llevar' ? () => guardarPerfil('en-linea') : undefined}
             >
               <span className={s.nombre}>
                 {p.nombre}
@@ -112,7 +101,7 @@ export function PlanPorPreguntas({ planes, origen, contacto, trialDays = 0 }: {
       <Link
         href={enlaceDeAlta(caso && elegido ? { plan: elegido, caso } : null)}
         {...conEvento(`lp-btn lp-btn-lg lp-btn-primary ${s.cta}`, EVENTOS.clicCrear, `${origen} · ${plan?.nombre ?? 'sin plan'}`)}
-        onClick={elegido === 'EN_LINEA' ? () => guardarPerfil('en-linea') : undefined}
+        onClick={caso === 'llevar' ? () => guardarPerfil('en-linea') : undefined}
       >
         {plan ? (plan.gratis ? 'Empezar gratis con Básico' : trialDays > 0 ? `Iniciar prueba de ${plan.nombre}` : `Empezar con ${plan.nombre}`) : 'Crear mi restaurante'}
       </Link>
@@ -120,7 +109,7 @@ export function PlanPorPreguntas({ planes, origen, contacto, trialDays = 0 }: {
         <p className={s.mas}>{trialDays} días gratis. Empieza sin tarjeta.</p>
       )}
       {origen === 'portada' && (
-        <Link href="/planes#comparativa" className={s.mas}>Ver los cuatro planes lado a lado →</Link>
+        <Link href="/planes#comparativa" className={s.mas}>Ver los tres planes lado a lado →</Link>
       )}
       {contacto && (
         <a href={contacto.href} target="_blank" rel="noopener noreferrer" className={s.mas}>
