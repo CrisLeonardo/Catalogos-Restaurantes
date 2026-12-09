@@ -1,15 +1,17 @@
 import { defineConfig, devices } from '@playwright/test';
 
 /**
- * Fase 0 de PLAN_CORRECCION_PREVENTA.md: primer test E2E real de este repo.
- * Reutiliza el dev server si ya está corriendo (normal en desarrollo — Next
- * bloquea un segundo proceso en el mismo directorio); en CI arranca uno propio.
+ * Fase 0 de PLAN_CORRECCION_PREVENTA.md: pruebas E2E reales con Playwright.
+ * En local reutiliza `npm run dev` si ya está corriendo; en CI levanta el build
+ * de producción (`npm run start`) que acaba de compilarse con el Supabase local
+ * para evitar la compilación en frío de cada pantalla y ejecuta archivos en
+ * paralelo con 2 workers.
  */
 export default defineConfig({
   testDir: './tests/e2e',
   fullyParallel: false,
   retries: process.env.CI ? 1 : 0,
-  workers: 1,
+  workers: process.env.CI ? 2 : 1,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   timeout: 60_000,
   use: {
@@ -19,7 +21,7 @@ export default defineConfig({
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
   ],
   webServer: {
-    command: 'npm run dev',
+    command: process.env.CI ? 'npm run start' : 'npm run dev',
     url: 'http://localhost:3000',
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
