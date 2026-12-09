@@ -5,7 +5,7 @@ import {
 import type { PreguntaPublica } from './consulta-publica';
 
 const PLANES = { href: '/planes#comparativa', texto: 'Comparar planes' };
-const VENTAS = { href: '/vende-en-linea', texto: 'Ver cómo vender en línea' };
+const VENTAS = { href: '/planes#comparativa', texto: 'Ver planes y precios' };
 
 const formasPlan: Record<Exclude<PlanCode, 'PRO' | 'EN_LINEA'>, string[]> = {
   BASICO: ['plan gratis', 'plan basico', 'cuenta gratis', 'version gratis', 'solo quiero mi carta'],

@@ -1,10 +1,12 @@
 import type { Metadata } from 'next';
 import { LegalShell, LegalSection, LegalP, LegalList } from '@/components/legal-page';
 import { CONTACT_EMAIL } from '@/lib/contacto';
+import { marketingUrl } from '@/lib/tenant';
 
 export const metadata: Metadata = {
   title: 'Términos del servicio — Leogin',
   description: 'Términos y condiciones de uso de la plataforma Leogin para restaurantes.',
+  alternates: { canonical: marketingUrl('/terminos') },
   robots: { index: true, follow: true },
 };
 

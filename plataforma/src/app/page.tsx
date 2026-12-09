@@ -29,7 +29,6 @@ import { platilloEstrella } from '@/lib/menu/estrella';
 import { enlaceDeAlta, leerIntencion, type IntencionAlta } from '@/lib/alta';
 import { PLANS, hasPlanFeature, planPriceLabel } from '@/lib/plans';
 import { metadataPortada } from '@/lib/seo/portada-metadata';
-import LeoginLanding from '@/components/landing';
 
 /* ── Metadata dinámica por restaurante ─────────────────────── */
 /** `?platillo=` (CV-30): el código o el nombre legible (`doble-bacon`, F4-8);
@@ -171,8 +170,9 @@ export default async function Home({
     if (isAdminSubdomain(host)) redirect('/admin');
     if (isGroupSubdomain(host)) redirect('/mi-cuenta');
     /* Respaldo: el proxy reescribe `/` del dominio raíz a /portada (la portada
-       nueva, con su CSS aparte). Aquí solo se llega sin pasar por el proxy. */
-    return <LeoginLanding />;
+       nueva, con su CSS aparte). Si alguna petición interna llega aquí sin
+       pasar por el proxy, se redirige a /portada en vez de mostrar la web antigua. */
+    redirect('/portada');
   }
 
   // Subdominio `demo` → menú de ejemplo.

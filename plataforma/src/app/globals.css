@@ -3216,9 +3216,10 @@ html[data-platform] .asphalt::after { display: none; }
   .lp-cta-full { display: none; }
   .lp-cta-short { display: inline; }
 }
+.leogin-wordmark { display: block; }
 @media (max-width: 375px) {
   .lp-header-inner { gap: 4px; padding-inline: 10px; }
-  .lp-header-inner > a[aria-label] svg:last-child { display: none; } /* wordmark: queda el ícono */
+  .lp-header-inner .leogin-wordmark { display: none; } /* wordmark: queda el ícono */
   .lp-nav { gap: 4px; }
   .lp-nav .lp-btn-sm { padding: 0 9px; font-size: 12.5px; }
   .lp-menu { margin-left: 2px; }
