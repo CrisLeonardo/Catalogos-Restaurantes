@@ -61,14 +61,18 @@ export default async function Portada() {
       plan: 'PREMIUM', href: `${demoUrl}/?caso=mesas`, destino: 'Probar la demo de mesas',
     },
     {
-      n: '02', etiqueta: 'Mostrador', titulo: 'Cafetería o mostrador',
-      lineas: ['Piden en el mostrador o para llevar', 'Cobras y la comanda llega sola a cocina', 'Sin mesero de por medio'],
+      n: '02', etiqueta: 'Mostrador y redes', titulo: 'Mostrador, llevar o redes',
+      lineas: ['Piden en mostrador, WhatsApp o Instagram', 'Para llevar, a domicilio o en el local', 'Cobras y la comanda llega sola a cocina'],
       plan: 'ESTANDAR', href: `${demoUrl}/?caso=mostrador`, destino: 'Probar la demo de mostrador',
     },
     {
-      n: '03', etiqueta: 'En línea', titulo: 'Vendo por redes',
-      lineas: ['Piden desde WhatsApp o Instagram', 'Para llevar o a domicilio', 'Tu enlace propio, sin comisión'],
-      plan: 'ESTANDAR', href: '/vende-en-linea', destino: 'Ver cómo vendes en línea',
+      n: '03', etiqueta: 'Gratis', titulo: 'Solo quiero mi carta',
+      lineas: [
+        'Tu menú digital con fotos y código QR',
+        'Actualizas precios al instante desde el celular',
+        `Hasta ${PLANS.BASICO.maxProducts} platillos activos, gratis para siempre`,
+      ],
+      plan: 'BASICO', href: enlaceDeAlta({ plan: 'BASICO', caso: 'carta' }), destino: 'Crear mi carta gratis',
     },
   ];
 
@@ -157,8 +161,8 @@ export default async function Portada() {
               </ul>
             </div>
             <p className="pr-soloqr">
-              ¿Solo quieres tu carta con QR?{' '}
-              <Link href={enlaceDeAlta({ plan: 'BASICO', caso: 'carta' })}>Básico, gratis</Link>.
+              ¿No sabes cuál te conviene?{' '}
+              <a href="#planes">Te ayudamos a elegir tu plan</a>.
             </p>
           </div>
         </section>
