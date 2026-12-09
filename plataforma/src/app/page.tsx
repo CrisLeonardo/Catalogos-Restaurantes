@@ -23,6 +23,7 @@ import { DEMO_CATEGORIES, DEMO_PRODUCTS, DEMO_THEME } from '@/lib/demo-menu';
 import { getPublicLoyaltyCached, type PublicReward } from '@/lib/db/loyalty';
 import { puntosEnCartaEncendido, type ReglaPuntos } from '@/lib/puntos-platillo';
 import { isGoogleAuthEnabled } from '@/lib/auth-config';
+import { regaloEnCartaEncendido, type RegaloCarta } from '@/lib/regalo-carta';
 import { resolverPlatillo, valorPlatillo } from '@/lib/menu/enlace-platillo';
 import { platilloEstrella } from '@/lib/menu/estrella';
 import { enlaceDeAlta, leerIntencion, type IntencionAlta } from '@/lib/alta';
@@ -293,13 +294,19 @@ export default async function Home({
   const loyaltyOn = isModuleActive(mod, modSettings, 'loyalty');
   let rewardsCatalog: PublicReward[] | null = null;
   let puntosCarta: ReglaPuntos | null = null;
+  let regaloCarta: RegaloCarta | null = null;
   if (loyaltyOn) {
-    const { settings, rewards } = await getPublicLoyaltyCached(data.restaurant.id);
+    const { settings, rewards, primerPedidoDoble } = await getPublicLoyaltyCached(data.restaurant.id);
     if (settings.rewards_enabled) rewardsCatalog = rewards;
     // «+5 pts» en cada platillo: solo con el programa configurado (sin su fila
     // los pedidos no suman) y mientras el dueño no lo apague en Lealtad.
     if (settings.configurada && puntosEnCartaEncendido(modSettings)) {
       puntosCarta = { rate: Number(settings.earn_rate) || 0, amount: Number(settings.earn_amount) || 10 };
+    }
+    /* Tarjeta «20 puntos de regalo» arriba de la carta: los puntos solo se
+       acreditan con cuenta de Google y en pedidos hechos por la carta. */
+    if (settings.configurada && ordersEnabled && isGoogleAuthEnabled() && regaloEnCartaEncendido(modSettings)) {
+      regaloCarta = { bono: Math.max(0, Number(settings.signup_bonus) || 0), doble: primerPedidoDoble };
     }
   }
 
@@ -360,6 +367,7 @@ export default async function Home({
       loyaltyOn={loyaltyOn}
       rewardsCatalog={rewardsCatalog}
       puntosCarta={puntosCarta}
+      regaloCarta={regaloCarta}
       googleAuthEnabled={isGoogleAuthEnabled()}
       whatsappNumber={whatsappNumber}
       restaurantLat={data.restaurant.location_lat}

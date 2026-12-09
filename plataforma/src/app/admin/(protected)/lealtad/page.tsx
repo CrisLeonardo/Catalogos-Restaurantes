@@ -6,6 +6,7 @@ import LoyaltyPanel from '@/components/admin/loyalty-panel';
 import { panelLink } from '@/lib/panel-links-server';
 import { createServiceClient } from '@/lib/supabase/service';
 import { puntosEnCartaEncendido } from '@/lib/puntos-platillo';
+import { regaloEnCartaEncendido } from '@/lib/regalo-carta';
 
 export const metadata = { title: 'Lealtad – Panel admin' };
 
@@ -40,6 +41,7 @@ export default async function LealtadPage() {
         products={products}
         extras={extras}
         puntosEnCarta={puntosEnCartaEncendido(rest?.module_settings)}
+        regaloEnCarta={regaloEnCartaEncendido(rest?.module_settings)}
         masPedidos={masPedidos.map((m) => m.id)}
       />
     </div>

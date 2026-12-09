@@ -22,6 +22,7 @@ import { VITRINA_TOP_H } from '@/components/menu/vitrina-bar';
 import VitrinaArchivo from '@/components/menu/vitrina-archivo';
 import { PuntosCartaProvider } from '@/components/menu/puntos-pastilla';
 import type { ReglaPuntos } from '@/lib/puntos-platillo';
+import type { RegaloCarta } from '@/lib/regalo-carta';
 import { enlaceAvisame } from '@/lib/vitrina/edicion';
 import type { EdicionArchivada } from '@/lib/db/vitrina';
 import type { WeeklyHours } from '@/lib/hours';
@@ -89,11 +90,13 @@ interface Props {
   /** La regla con la que la carta dice «+5 pts» en cada platillo. null = no lo dice
       (Lealtad apagada, sin configurar, o el dueño lo apagó). */
   puntosCarta?: ReglaPuntos | null;
+  /** Tarjeta de bienvenida a los puntos arriba de la carta. */
+  regaloCarta?: RegaloCarta | null;
   /** Pedidos en línea en pausa (auditoría 26-nov, hallazgo 4): la carta queda de consulta. */
   pausa?: { mensaje: string; regreso: string | null; hasta: string | null } | null;
 }
 
-export default function MenuShell({ config, content, categories, products, restaurantId, ordersEnabled, isOpen = true, reopenHint = null, cierraEn = null, timezone = 'America/Guatemala', initialMesa, initialPlato = null, masPedidos = [], estados = [], encargos = null, encargosOrdersEnabled = false, initialVistaEncargos = false, initialTrabajoId = null, llamadaMeseroEnabled = false, loyaltyOn = false, rewardsCatalog = null, googleAuthEnabled = false, whatsappNumber = null, restaurantLat = null, restaurantLng = null, deliveryRadiusKm = null, aceptaProgramados = false, googleReviewUrl = null, menuLanguages = [], archivo = [], muestra = false, pausa = null, puntosCarta = null }: Props) {
+export default function MenuShell({ config, content, categories, products, restaurantId, ordersEnabled, isOpen = true, reopenHint = null, cierraEn = null, timezone = 'America/Guatemala', initialMesa, initialPlato = null, masPedidos = [], estados = [], encargos = null, encargosOrdersEnabled = false, initialVistaEncargos = false, initialTrabajoId = null, llamadaMeseroEnabled = false, loyaltyOn = false, rewardsCatalog = null, googleAuthEnabled = false, whatsappNumber = null, restaurantLat = null, restaurantLng = null, deliveryRadiusKm = null, aceptaProgramados = false, googleReviewUrl = null, menuLanguages = [], archivo = [], muestra = false, pausa = null, puntosCarta = null, regaloCarta = null }: Props) {
   /* Una mesa que no existe en el local no se guarda: la carta lo dice y no
      deja pedir a esa mesa (auditoría 1.12, M01). */
   /* Pedido de prueba del dueño (ficha 2.2): guarda el pase de la URL. */
@@ -250,7 +253,7 @@ export default function MenuShell({ config, content, categories, products, resta
               </div>
             )}
             <MenuClient initialPlato={initialPlato} masPedidos={masPedidos} estados={estados} encargos={encargos} encargosOrdersEnabled={encargosOrdersEnabled} initialVistaEncargos={initialVistaEncargos} initialTrabajoId={initialTrabajoId} categories={categories} products={products} ordersEnabled={pedidos} restaurantId={restaurantId} timezone={timezone} llamadaMeseroEnabled={llamadaMeseroEnabled} initialMesa={mesaInvalida ? undefined : initialMesa}
-          mesaInvalida={mesaInvalida} loyaltyOn={loyaltyOn} rewardsCatalog={rewardsCatalog} googleAuthEnabled={googleAuthEnabled} whatsappNumber={whatsappNumber} restaurantLat={restaurantLat} restaurantLng={restaurantLng} deliveryRadiusKm={deliveryRadiusKm} googleReviewUrl={googleReviewUrl} />
+          mesaInvalida={mesaInvalida} loyaltyOn={loyaltyOn} rewardsCatalog={rewardsCatalog} googleAuthEnabled={googleAuthEnabled} regaloCarta={muestra ? null : regaloCarta} whatsappNumber={whatsappNumber} restaurantLat={restaurantLat} restaurantLng={restaurantLng} deliveryRadiusKm={deliveryRadiusKm} googleReviewUrl={googleReviewUrl} />
           </div>
           {vitrina && cfg.launchMode && (
             <VitrinaArchivo

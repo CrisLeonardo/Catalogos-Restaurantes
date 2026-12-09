@@ -16,7 +16,7 @@
    foto del teléfono no sale de él (D2).
    ============================================================ */
 
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import AssetImage from '@/components/asset-image';
 import { Button } from '@/components/ui/button';
 import { HojaOperativa } from '@/components/ui/hoja-operativa';
@@ -31,17 +31,18 @@ import {
   COLORES_EXTRA,
   estiloInicial,
   estilosPosibles,
-  GRUPOS,
   leerEdiciones,
+  listaDePlatillos,
   NOMBRE_ESTILO,
   piezaSugerida,
   textoParaAcompanar,
   textosDePieza,
+  tiposDePublicacion,
   type DatosAtrae,
   type Edicion,
   type Estilo,
-  type GrupoPieza,
   type Pieza,
+  type PlatilloAtrae,
 } from '@/lib/atrae-clientes';
 import type { Formato } from '@/lib/documents/estado-art';
 import s from './redes.module.css';
@@ -74,6 +75,8 @@ function useEsPc(): boolean | null {
   return es;
 }
 
+type Paso = 'tipos' | 'platillo' | 'premio';
+
 export function AtraeRedes({ restaurantId, restaurantName, accent, hasLogo, atrae, piezaInicial, onListo }: Props) {
   const toast = useToastManager();
   const esPc = useEsPc();
@@ -83,8 +86,12 @@ export function AtraeRedes({ restaurantId, restaurantName, accent, hasLogo, atra
 
   const piezas = useMemo(() => (hoy ? catalogoDePiezas(atrae, hoy) : []), [atrae, hoy]);
   const sugerida = useMemo(() => (hoy ? piezaSugerida(piezas, hoy) : null), [piezas, hoy]);
+  const tipos = useMemo(() => (hoy ? tiposDePublicacion(piezas, sugerida, hoy) : []), [piezas, sugerida, hoy]);
+  // El platillo de hoy para «Sugerido hoy»: el mismo del mosaico.
+  const platilloDeHoy = tipos.find((x) => x.tipo === 'platillo')?.muestra.ref ?? null;
 
-  const [grupo, setGrupo] = useState<GrupoPieza | 'todas'>('todas');
+  const [paso, setPaso] = useState<Paso>('tipos');
+  const [busqueda, setBusqueda] = useState('');
   const [cuantas, setCuantas] = useState(TANDA);
   const [abierta, setAbierta] = useState<string | null>(piezaInicial ?? null);
   const [formato, setFormato] = useState<Formato>('publicacion');
@@ -127,53 +134,139 @@ export function AtraeRedes({ restaurantId, restaurantName, accent, hasLogo, atra
     return p.foto;
   }, [atrae.platillos, ediciones, fotosTel]);
 
-  const visibles = grupo === 'todas' ? piezas : piezas.filter((p) => p.grupo === grupo);
-  const cuenta = (g: GrupoPieza) => piezas.filter((p) => p.grupo === g).length;
+  const abrir = (p: Pieza) => { setAbierta(p.clave); setEditando(false); };
+  const irA = (sig: Paso) => { setPaso(sig); setBusqueda(''); setCuantas(TANDA); };
 
-  if (!hoy || esPc === null) return <div className={s.galeria} aria-busy="true"><span className={s.esqueleto} /><span className={s.esqueleto} /><span className={s.esqueleto} /></div>;
+  if (!hoy || esPc === null) return <div className={s.tipos} aria-busy="true"><span className={s.esqueleto} /><span className={s.esqueleto} /><span className={s.esqueleto} /><span className={s.esqueleto} /></div>;
 
-  const galeria = (
+  const tipoAbierto = pieza ? tipos.find((t) => t.tipo === pieza.tipo) : undefined;
+  const sePuedeCambiar = !!tipoAbierto && tipoAbierto.piezas.length > 1 && (pieza?.tipo === 'platillo' || pieza?.tipo === 'premio');
+
+  /* Paso 1: qué publicar. */
+  const pasoTipos = (
     <div className={s.lado}>
-      <div className={s.filtros} role="radiogroup" aria-label="Qué piezas ver">
-        <button type="button" role="radio" aria-checked={grupo === 'todas'} onClick={() => { setGrupo('todas'); setCuantas(TANDA); }}>
-          Todas <small>{piezas.length}</small>
-        </button>
-        {GRUPOS.filter((g) => cuenta(g.id) > 0).map((g) => (
-          <button key={g.id} type="button" role="radio" aria-checked={grupo === g.id} onClick={() => { setGrupo(g.id); setCuantas(TANDA); }}>
-            {g.nombre} <small>{cuenta(g.id)}</small>
-          </button>
-        ))}
-      </div>
-      <ul className={s.galeria}>
-        {visibles.slice(0, cuantas).map((p) => (
-          <li key={p.clave}>
-            <Miniatura
-              pieza={p}
-              titulo={aplicarEdicion(textosDePieza(p, atrae), ediciones[p.clave]).titulo}
-              foto={fotoDe(p)}
-              estilo={ediciones[p.clave]?.estilo ?? estiloInicial(p, !!fotoDe(p))}
-              color={colorDe(ediciones[p.clave], accent)}
-              hoy={p.clave === sugerida?.clave}
-              elegida={p.clave === clave}
-              onElegir={() => { setAbierta(p.clave); setEditando(false); }}
-            />
-          </li>
-        ))}
+      <h3 className={s.pregunta}>¿Qué quieres publicar?</h3>
+      <ul className={s.tipos}>
+        {tipos.map((t) => {
+          const m = t.muestra;
+          const textos = aplicarEdicion(textosDePieza(m, atrae), ediciones[m.clave]);
+          const foto = fotoDe(m);
+          return (
+            <li key={t.tipo}>
+              <button
+                type="button"
+                className={s.tipo}
+                aria-pressed={pieza?.tipo === t.tipo && esPc}
+                onClick={() => {
+                  if (t.piezas.length > 1 && (t.tipo === 'platillo' || t.tipo === 'premio')) irA(t.tipo);
+                  else abrir(t.piezas[0]);
+                }}
+              >
+                <Muestra
+                  antetitulo={textos.antetitulo}
+                  titulo={textos.titulo}
+                  foto={foto}
+                  estilo={ediciones[m.clave]?.estilo ?? estiloInicial(m, !!foto)}
+                  color={colorDe(ediciones[m.clave], accent)}
+                  hoy={sugerida?.tipo === t.tipo}
+                />
+                <span className={s.tipoNombre}>{t.nombre}<small>{t.detalle}</small></span>
+              </button>
+            </li>
+          );
+        })}
       </ul>
-      {visibles.length > cuantas && (
-        <button type="button" className={s.verMas} onClick={() => setCuantas((n) => n + TANDA)}>
-          Ver {Math.min(TANDA, visibles.length - cuantas)} más
-        </button>
-      )}
-      {!esPc && <p className={s.ayuda}>Toca una para verla grande, editarla y compartirla.</p>}
+      {!esPc && <p className={s.ayuda}>Leogin marca con «Hoy» lo que conviene publicar hoy. Tú eliges.</p>}
     </div>
   );
 
-  if (!esPc && !pieza) return galeria;
+  /* Paso 2: cuál platillo o cuál premio. */
+  const elegir = paso !== 'tipos' && (() => {
+    const t = tipos.find((x) => x.tipo === paso);
+    if (!t) return null;
+    const fila = (p: Pieza, detalle: string) => (
+      <li key={p.clave}>
+        <button type="button" className={s.opcion} aria-pressed={p.clave === clave} onClick={() => abrir(p)}>
+          <span className={s.opcionFoto} data-vacia={!fotoDe(p) || undefined}>
+            {fotoDe(p) ? <AssetImage src={fotoDe(p)!} alt="" fill sizes="48px" style={{ objectFit: 'cover' }} /> : <span aria-hidden>{p.nombre.charAt(0)}</span>}
+          </span>
+          <span className={s.opcionTexto}><b>{p.nombre}</b><small>{detalle}</small></span>
+        </button>
+      </li>
+    );
+    let cuerpo: React.ReactNode;
+    if (paso === 'premio') {
+      cuerpo = (
+        <ul className={s.opciones}>
+          {t.piezas.map((p) => fila(p, `${atrae.premios.find((x) => x.id === p.ref)?.puntos ?? ''} puntos`))}
+        </ul>
+      );
+    } else {
+      const porId = new Map(t.piezas.map((p) => [p.ref, p]));
+      const lista = listaDePlatillos(atrae.platillos, platilloDeHoy, busqueda);
+      const filaPlatillo = (pl: PlatilloAtrae, extra?: string) => {
+        const p = porId.get(pl.id);
+        if (!p) return null;
+        const detalle = [extra ?? pl.precioTexto, pl.nuevo && 'Nuevo', !pl.foto && 'Sin foto'].filter(Boolean).join(' · ');
+        return fila(p, detalle);
+      };
+      cuerpo = (
+        <>
+          <label className={s.buscar}>
+            <span className="sr-only">Busca en tu carta</span>
+            <input
+              type="search"
+              className="adm-field"
+              placeholder="Busca en tu carta"
+              value={busqueda}
+              onChange={(e) => { setBusqueda(e.target.value); setCuantas(TANDA); }}
+            />
+          </label>
+          {lista.sugerido && (
+            <section className={s.bloqueLista} aria-label="Sugerido hoy">
+              <h4>Sugerido hoy</h4>
+              <ul className={s.opciones}>{filaPlatillo(lista.sugerido, lista.sugerido.masPedido ? 'El más pedido' : undefined)}</ul>
+            </section>
+          )}
+          {lista.masPedidos.length > 0 && (
+            <section className={s.bloqueLista} aria-label="Los más pedidos">
+              <h4>Los más pedidos</h4>
+              <ul className={s.opciones}>{lista.masPedidos.map((pl) => filaPlatillo(pl))}</ul>
+            </section>
+          )}
+          <section className={s.bloqueLista} aria-label={busqueda ? 'Resultados' : 'Toda la carta'}>
+            {(!busqueda && (lista.sugerido || lista.masPedidos.length > 0)) && <h4>Toda la carta</h4>}
+            {lista.resto.length > 0
+              ? <ul className={s.opciones}>{lista.resto.slice(0, cuantas).map((pl) => filaPlatillo(pl))}</ul>
+              : <p className={s.ayuda}>{busqueda ? `No hay platillos con «${busqueda.trim()}».` : 'No hay más platillos.'}</p>}
+            {lista.resto.length > cuantas && (
+              <button type="button" className={s.verMas} onClick={() => setCuantas((n) => n + TANDA)}>
+                Ver {Math.min(TANDA, lista.resto.length - cuantas)} más
+              </button>
+            )}
+          </section>
+        </>
+      );
+    }
+    return (
+      <div className={s.lado}>
+        <button type="button" className={s.volver} onClick={() => irA('tipos')}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
+          Qué publicar
+        </button>
+        <h3 className={s.pregunta}>{paso === 'premio' ? '¿Cuál premio?' : '¿Cuál platillo?'}</h3>
+        {cuerpo}
+      </div>
+    );
+  })();
+
+  const izquierda = elegir || pasoTipos;
+
+  if (!esPc && !pieza) return izquierda;
 
   return (
     <div className={s.redes}>
-      {esPc && galeria}
+      {esPc && izquierda}
       {pieza && (
         <PiezaAbierta
           key={pieza.clave}
@@ -203,7 +296,16 @@ export function AtraeRedes({ restaurantId, restaurantName, accent, hasLogo, atra
           editando={editando}
           setEditando={setEditando}
           puedeCompartir={puedeCompartir}
-          onVolver={esPc ? undefined : () => { setAbierta(null); setEditando(false); }}
+          elegido={sePuedeCambiar ? {
+            detalle: pieza.tipo === 'premio'
+              ? `Premio · ${atrae.premios.find((x) => x.id === pieza.ref)?.puntos ?? ''} puntos`
+              : `Platillo · ${atrae.platillos.find((x) => x.id === pieza.ref)?.precioTexto ?? ''}`,
+            onCambiar: () => {
+              if (pieza.tipo === 'platillo' || pieza.tipo === 'premio') irA(pieza.tipo);
+              if (!esPc) { setAbierta(null); setEditando(false); }
+            },
+          } : null}
+          onVolver={esPc || sePuedeCambiar ? undefined : () => { setAbierta(null); setEditando(false); setPaso('tipos'); }}
           onListo={(nombre, compartida) => {
             if (!compartida) toast.add({ title: 'Imagen lista', description: nombre, type: 'success' });
             onListo();
@@ -214,31 +316,32 @@ export function AtraeRedes({ restaurantId, restaurantName, accent, hasLogo, atra
   );
 }
 
-/* ── La miniatura de la galería: HTML, no canvas (pueden ser cientos) ── */
-function Miniatura({ pieza, titulo, foto, estilo, color, hoy, elegida, onElegir }: {
-  pieza: Pieza; titulo: string; foto: string | null; estilo: Estilo; color: string; hoy: boolean; elegida: boolean; onElegir: () => void;
+/* ── La muestra de cada tipo: HTML, no canvas ─────────────────────── */
+function Muestra({ antetitulo, titulo, foto, estilo, color, hoy }: {
+  antetitulo: string; titulo: string; foto: string | null; estilo: Estilo; color: string; hoy: boolean;
 }) {
   const conFoto = !!foto && estilo !== 'color';
   return (
-    <button type="button" className={s.mini} data-foto={conFoto || undefined} aria-pressed={elegida} onClick={onElegir}
-      style={conFoto ? undefined : { background: color }} aria-label={`${pieza.nombre}${hoy ? ', sugerida para hoy' : ''}`}>
-      {conFoto && <AssetImage src={foto!} alt="" fill sizes="160px" style={{ objectFit: 'cover' }} />}
+    <span className={s.muestra} data-foto={conFoto || undefined} style={conFoto ? undefined : { background: color }}>
+      {conFoto && <AssetImage src={foto!} alt="" fill sizes="200px" style={{ objectFit: 'cover' }} />}
       {hoy && <span className={s.hoy}>Hoy</span>}
-      <span className={s.miniTexto}>{titulo}</span>
-    </button>
+      <span className={s.muestraTexto}><small>{antetitulo}</small>{titulo}</span>
+    </span>
   );
 }
 
 /* ── La pieza abierta: vista previa, acciones y editor ─────────────── */
 function PiezaAbierta({
   pieza, atrae, restaurantId, restaurantName, accent, hasLogo, formato, setFormato, edicion, setEdicion, foto, fotoTel, setFotoTel,
-  esPc, editando, setEditando, puedeCompartir, onVolver, onListo,
+  esPc, editando, setEditando, puedeCompartir, elegido, onVolver, onListo,
 }: {
   pieza: Pieza; atrae: DatosAtrae; restaurantId: string; restaurantName: string; accent: string; hasLogo: boolean;
   formato: Formato; setFormato: (f: Formato) => void;
   edicion: Edicion | undefined; setEdicion: (e: Edicion | undefined) => void;
   foto: string | null; fotoTel: string | null; setFotoTel: (url: string | null) => void;
   esPc: boolean; editando: boolean; setEditando: (v: boolean) => void; puedeCompartir: boolean;
+  /** Platillo o premio elegido: su fila con «Cambiar» (maqueta 2026-12-08 §3). */
+  elegido: { detalle: string; onCambiar: () => void } | null;
   onVolver?: () => void; onListo: (nombre: string, compartida: boolean) => void;
 }) {
   const [previa, setPrevia] = useState<string | null>(null);
@@ -352,8 +455,17 @@ function PiezaAbierta({
       {onVolver && (
         <button type="button" className={s.volver} onClick={onVolver}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
-          Todas las ideas
+          Qué publicar
         </button>
+      )}
+      {elegido && (
+        <div className={s.elegido}>
+          <span className={s.opcionFoto} data-vacia={!foto || undefined}>
+            {foto ? <AssetImage src={foto} alt="" fill sizes="48px" style={{ objectFit: 'cover' }} /> : <span aria-hidden>{pieza.nombre.charAt(0)}</span>}
+          </span>
+          <span className={s.opcionTexto}><b>{pieza.nombre}</b><small>{elegido.detalle}</small></span>
+          <button type="button" className={s.enlace} onClick={elegido.onCambiar}>Cambiar</button>
+        </div>
       )}
       {imagen}
       <div className={s.seg} role="radiogroup" aria-label="Formato">
