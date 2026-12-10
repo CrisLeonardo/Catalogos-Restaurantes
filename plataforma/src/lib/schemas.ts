@@ -195,6 +195,11 @@ const createOrderBase = z
      */
     prueba: z.string().max(400).optional(),
     /**
+     * La pieza de «Atrae clientes» que trajo al comensal (migración 215).
+     * Solo el nombre de la pieza, nunca datos de la persona.
+     */
+    origen: z.enum(['estado', 'bolsa', 'ticket', 'mensaje']).optional(),
+    /**
      * Pedido programado (migración 209): la hora ISO a la que lo quieren.
      * El servidor la valida contra las horas que de verdad se ofrecen
      * (lib/programados); sin ella, el pedido es «lo antes posible».

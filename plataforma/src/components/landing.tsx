@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { Icon } from '@/components/icons';
 import { conEvento, EVENTOS } from '@/lib/analytics';
 import { SiteHeader, SiteFooter, SectionHead, contactHref, CONTACT_ICON, CONTACT_VIA } from '@/components/site-chrome';
-import { subdomainUrl, rootDomainForUrls, DEMO_SLUG } from '@/lib/tenant';
+import { subdomainUrl, DEMO_SLUG } from '@/lib/tenant';
 import { PLANS, PUBLIC_PLANS, planPriceQ, planPresentation, configAsistidaCopy, type PlanPricing } from '@/lib/plans';
 import { frecuentesPublicas, preguntasPublicas } from '@/lib/ayuda/preguntas-publicas';
 import { AsistenteLeoPublico } from '@/components/asistente-leo/publico';
@@ -15,6 +15,7 @@ import { Leo } from '@/components/leo';
 import type { PlanDeLaWeb } from '@/components/landing-planes';
 import { enlaceDeAlta, type PlanAlta } from '@/lib/alta';
 import planesCss from '@/components/landing-planes.module.css';
+import { structuredData } from '@/lib/seo/landing-jsonld';
 
 /* ============================================================
    PORTADA DE LEOGIN — siete bloques (línea N + fichas V.1–V.3)
@@ -52,44 +53,6 @@ function planesDeLaWeb(pricing: PlanPricing): PlanDeLaWeb[] {
   });
 }
 
-/* Datos estructurados (JSON-LD): ficha de producto + FAQ para que Google
-   entienda qué es Leogin, muestre precios y despliegue las preguntas
-   frecuentes como rich results en la búsqueda. */
-function structuredData(pricing: PlanPricing) {
-  const root = rootDomainForUrls();
-  const isLocal = root.includes('localhost') || root.startsWith('127.');
-  const url = `${isLocal ? 'http' : 'https'}://${root}`;
-  return [
-    {
-      '@context': 'https://schema.org',
-      '@type': 'SoftwareApplication',
-      name: 'Leogin',
-      url,
-      applicationCategory: 'BusinessApplication',
-      operatingSystem: 'Web',
-      description:
-        'Sistema para restaurantes con menú digital QR, pedidos en línea, pantalla de cocina, panel de mesero, inventario, finanzas y programa de lealtad. Hecho en Guatemala.',
-      inLanguage: 'es',
-      offers: PUBLIC_PLANS.map((code) => ({
-        '@type': 'Offer',
-        name: `Plan ${PLANS[code].name}`,
-        price: pricing.prices[code],
-        priceCurrency: 'GTQ',
-        category: 'subscription',
-      })),
-    },
-    {
-      '@context': 'https://schema.org',
-      '@type': 'FAQPage',
-      mainEntity: frecuentesPublicas(pricing).map((f) => ({
-        '@type': 'Question',
-        name: f.q,
-        acceptedAnswer: { '@type': 'Answer', text: f.a },
-      })),
-    },
-  ];
-}
-
 export default async function LeoginLanding() {
   const [pricing, proof] = await Promise.all([getEffectivePlanPricing(), getLandingProof()]);
   const demoUrl = subdomainUrl(DEMO_SLUG);
@@ -107,7 +70,7 @@ export default async function LeoginLanding() {
   const casos: { icono: string; titulo: string; texto: string; plan: PlanAlta; href: string; destino: string }[] = [
     { icono: 'utensils', titulo: 'Tengo mesas y meseros', texto: 'El mesero pide en el celular, cocina lo ve en su pantalla y la caja cobra por mesa.', plan: 'PREMIUM', href: `${demoUrl}/?caso=mesas`, destino: 'Probar la demo de mesas →' },
     { icono: 'coffee', titulo: 'Cafetería o mostrador', texto: 'Piden en el mostrador o para llevar, sin mesero. Cobras y la comanda llega sola a cocina.', plan: 'ESTANDAR', href: `${demoUrl}/?caso=mostrador`, destino: 'Probar la demo de mostrador →' },
-    { icono: 'whatsapp', titulo: 'Vendo por redes', texto: 'Tus clientes piden desde WhatsApp o Instagram, para llevar o a domicilio.', plan: 'EN_LINEA', href: '/vende-en-linea', destino: 'Ver cómo vendes en línea →' },
+    { icono: 'whatsapp', titulo: 'Vendo por redes', texto: 'Compartes el enlace de tu menú en WhatsApp o Instagram y tus clientes piden para llevar o a domicilio.', plan: 'ESTANDAR', href: '/vende-en-linea', destino: 'Ver cómo vendes en línea →' },
   ];
 
   return (

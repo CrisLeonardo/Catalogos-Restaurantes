@@ -430,7 +430,9 @@ export default function OrderTracker({
       )}
 
       {/* Resumen del pedido */}
-      <div style={{ ...SOLIDA, padding: '16px 18px', marginBottom: 18 }}>
+      <div style={{ ...SOLIDA, overflow: 'hidden', marginBottom: 18 }}>
+        <div className="m-ticket-cut" aria-hidden />
+        <div style={{ padding: '14px 18px 16px' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {order.items.map((item, i) => (
             <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
@@ -474,7 +476,33 @@ export default function OrderTracker({
               <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--u-text)' }}>{content.cart.total}</span>
               <Price amount={order.total} size={20} />
             </div>
+            {order.puntosGanados && (order.puntosGanados.compra > 0 || order.puntosGanados.bienvenida > 0) && (
+              <div
+                role="status"
+                style={{
+                  borderTop: '1px solid var(--u-hair)',
+                  paddingTop: 10,
+                  marginTop: 4,
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  gap: 8,
+                  fontSize: 'var(--m-fs-sm)',
+                  color: 'var(--brand-accent-ink)',
+                  fontWeight: 600,
+                  lineHeight: 1.45,
+                }}
+              >
+                <Icon name="gift" size={16} style={{ flexShrink: 0, marginTop: 2 }} />
+                <span>
+                  Ganaste {[
+                    order.puntosGanados.compra > 0 && `${order.puntosGanados.compra} ${order.puntosGanados.compra === 1 ? 'punto' : 'puntos'} por tu compra`,
+                    order.puntosGanados.bienvenida > 0 && `${order.puntosGanados.bienvenida} ${order.puntosGanados.bienvenida === 1 ? 'punto' : 'puntos'} de bienvenida por tu primer pedido`,
+                  ].filter(Boolean).join(' y ')}.
+                </span>
+              </div>
+            )}
           </div>
+        </div>
         </div>
       </div>
 

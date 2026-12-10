@@ -4,7 +4,7 @@ import { faltaLaFuncion, faltaLaTabla } from '@/lib/db/migracion-ausente';
 import type { ArticuloCompra, RenglonCompra } from '@/lib/compras/lista';
 
 /* ============================================================
-   LEER LA LISTA DE COMPRAS (migración 214)
+   LEER LA LISTA DE COMPRAS (migración 217)
    Abre la lista del restaurante (o crea una nueva con lo que falta)
    y trae lo que la pantalla necesita para contar y configurar.
    ============================================================ */

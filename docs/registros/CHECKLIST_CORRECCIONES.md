@@ -68,6 +68,15 @@ El informe quedó fuera del repo (`Documents/Auditoria-Leogin-2026-11-21/auditor
 - [x] **Acceso en el teléfono (P2).** Hecho en `feat/acceso-y-equipo` (maqueta §2 y §3, aprobada el 2026-11-22). Medido a 390 × 844: el acceso del local pasa de 381 a 215 px, con «Correo o usuario | Con PIN» arriba; `leogin.com` pasa de 404 a 267 px. El error se anuncia, el cursor vuelve al campo y el correo escrito se conserva. El registro no se toca, por decisión del dueño.
 - [ ] **Recuperación probada de punta a punta (P1).** Con Resend, Google y pérdida del segundo factor en aparatos reales; medir el tiempo de atención real antes de prometer un plazo.
 
+## Atrae clientes 2026-12-07 — pruebas en aparatos reales
+
+El plan quedó cerrado en [`PLAN_ATRAE_CLIENTES_2026-12-07.md`](../archivo/planes-cerrados/PLAN_ATRAE_CLIENTES_2026-12-07.md). Todo se comprobó en pantalla a 390 y 1280 px; esto no se puede comprobar en el navegador de la PC.
+
+- [ ] **Compartir a Mi estado desde un teléfono real**, desde Atrae clientes y desde «Hoy toca». Que la dirección escrita se lea en el estado a tamaño real.
+- [ ] **Tarjetitas y cartel impresos al 100 %:** el QR de la tarjetita se lee a 30 cm.
+- [ ] **Pie del recibo** en impresoras térmicas de 58 y 80 mm, con la PC principal.
+- [ ] **El recibo impreso desde el navegador**, sin PC principal, todavía no lleva el pie de puntos.
+
 ## Ya corregidos — verificados en código, sin acción pendiente
 
 - [x] Comanda de cocina se imprimía hasta 3 veces (tabla `print_jobs` evita reencolar).

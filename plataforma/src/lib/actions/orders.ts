@@ -12,7 +12,8 @@ import { createOrderSchema, waiterOrderSchema, mensajeDeValidacion, type CreateO
 import { rateLimit, clientIp } from '@/lib/rate-limit';
 import { cubosDelPedido } from '@/lib/limite-pedidos';
 import { sendPushToRestaurant } from '@/lib/push';
-import { resolveTheme, computeTip, type ThemeRow } from '@/lib/theme/resolve';
+import { resolveTheme, computeTip, formatPrice, type ThemeRow } from '@/lib/theme/resolve';
+import { validarReglasDomicilio, mensajeProblemaDomicilio } from '@/lib/reglas-domicilio';
 import { mesaExiste } from '@/lib/mesa-valida';
 import { costoPorDistancia } from '@/lib/envio-por-distancia';
 import type { ThemeConfig } from '@/lib/theme/defaults';
@@ -30,7 +31,6 @@ import {
   buildBillLines, computeSplit, UNASSIGNED_ID,
   type BillAssignment, type SplitMode,
 } from '@/lib/bill-split';
-import { awardLoyaltyForOrder, maybeAwardSignupBonus } from '@/lib/actions/loyalty';
 import { pasePruebaValido } from '@/lib/pedido-prueba';
 import { notifyOrderStatus } from '@/lib/whatsapp/notify';
 import { getCustomerIdByAuthUser, resolveDinerAuthUserId } from '@/lib/db/loyalty';
@@ -659,6 +659,18 @@ export async function createOrder(
       : null,
   );
 
+  // Reglas de domicilio: no se envían canjes de puntos solos (sin consumo pagado)
+  // y, si el local configuró un mínimo opcional, el subtotal pagado debe alcanzarlo.
+  const problemaDomicilio = validarReglasDomicilio({
+    orderType: customer.type,
+    subtotalPagado: subtotal,
+    tieneCanjes: rewardRedeemIds.length > 0,
+    minimoDomicilio: themeConfig.deliveryMinOrder,
+  });
+  if (problemaDomicilio) {
+    return { error: mensajeProblemaDomicilio(problemaDomicilio, (n) => formatPrice(n, themeConfig)) };
+  }
+
   /* El checkout solo manda el código de un cupón que ya validó y cuyo
      descuento le mostró al comensal. Si aquí ya no aplica (se agotó o venció
      mientras pagaba), antes se creaba el pedido a precio completo sin avisar.
@@ -671,7 +683,7 @@ export async function createOrder(
   // restaurante). Si la migración 010 no corrió aún, el pedido sigue sin
   // romperse: customer_id queda en null.
   const phoneKey = customer.phone.replace(/\D/g, '');
-  let customerId: string | null = null;
+  let customerId: string | null = esPrueba ? null : loyaltyCustomerId;
   if (phoneKey.length >= 7 && !esPrueba) {
     const { data: cid } = await db.rpc('upsert_customer', {
       p_restaurant_id: restaurantId,
@@ -685,13 +697,6 @@ export async function createOrder(
       p_lng:           customer.type === 'DELIVERY' ? (customer.deliveryLng ?? null) : null,
     });
     customerId = (cid as string | null) ?? null;
-
-    // Puntos de bienvenida (una sola vez) si este pedido se hizo con sesión de
-    // Google — `upsert_customer` ya enlazó `auth_user_id` a este cliente arriba.
-    // Best-effort: no debe retrasar ni romper la creación del pedido.
-    if (authUserId && customerId) {
-      maybeAwardSignupBonus(restaurantId, customerId).catch(() => {});
-    }
   }
 
   const address =
@@ -740,17 +745,27 @@ export async function createOrder(
   };
   const conCupon = applied && discount > 0 ? applied.coupon : null;
 
-  let { data: placed, error: orderError } = await db.rpc('leogin_crear_pedido', {
+  const argsConCanjes = {
     ...pedidoArgs,
     p_coupon_id:          conCupon?.id ?? null,
     p_discount:           conCupon ? discount : 0,
     p_reward_customer_id: rewardRedeemIds.length > 0 ? loyaltyCustomerId : null,
     p_reward_ids:         rewardRedeemIds,
+  };
+  let { data: placed, error: orderError } = await db.rpc('leogin_crear_pedido_menu', {
+    ...argsConCanjes,
+    p_auth_user_id: esPrueba ? null : authUserId,
   });
+  if (faltaLaFuncion(orderError)) {
+    ({ data: placed, error: orderError } = await db.rpc('leogin_crear_pedido', argsConCanjes));
+  }
 
   /* Sin la migración 157 se sigue por el camino anterior (pasos separados)
      para no romper el checkout entre el despliegue y la migración. */
   const sinOperacionUnica = faltaLaFuncion(orderError);
+  if (sinOperacionUnica && rewardRedeemIds.length > 0) {
+    return { error: 'El canje de puntos no está disponible en este momento. Quita la recompensa para continuar.' };
+  }
   if (sinOperacionUnica) {
     ({ data: placed, error: orderError } = await db.rpc('place_order', pedidoArgs));
   }
@@ -781,16 +796,6 @@ export async function createOrder(
         db.rpc('increment_coupon_usage', { p_id: conCupon.id }),
       ]);
     }
-    if (rewardRedeemIds.length > 0 && loyaltyCustomerId) {
-      for (const rid of rewardRedeemIds) {
-        await db.rpc('leogin_loyalty_redeem_reward', {
-          p_restaurant_id: restaurantId,
-          p_customer_id:   loyaltyCustomerId,
-          p_reward_id:     rid,
-          p_order_id:      order.id,
-        });
-      }
-    }
   }
 
   if (esPrueba) {
@@ -800,6 +805,15 @@ export async function createOrder(
        registra: nunca se rechaza el pedido por esto. */
     const { error: marca } = await db.from('orders').update({ es_prueba: true }).eq('id', order.id).eq('restaurant_id', restaurantId);
     if (marca) console.error('[pedido de prueba] no se pudo marcar', order.id, marca.message);
+  }
+
+  /* La pieza de «Atrae clientes» que lo trajo (migración 215), igual que la
+     marca de prueba: desde el servidor, porque el candado no deja que el
+     navegador la escriba. Un pedido de prueba no cuenta. Si no se puede
+     guardar —sin la 215— el pedido sigue: solo se pierde la cifra. */
+  if (parsed.data.origen && !esPrueba) {
+    const { error: sinOrigen } = await db.from('orders').update({ origen: parsed.data.origen }).eq('id', order.id).eq('restaurant_id', restaurantId);
+    if (sinOrigen) console.error('[atrae clientes] no se pudo guardar el origen', order.id, sinOrigen.message);
   }
 
   /* La hora del programado va justo después de crearlo, como la marca de
@@ -1533,18 +1547,6 @@ async function efectosEstadoPedido(restaurantId: string, orderId: string, status
       await enqueueKitchenForOrder(restaurantId, orderId);
     } catch {
       /* impresión es best-effort */
-    }
-  }
-
-  // Acumula puntos de lealtad al entregar (best-effort; no-op si el módulo está
-  // inactivo o el pedido no tiene cliente). No debe romper el cambio de estado.
-  // SERVED cuenta aquí porque freeTable() (cierre manual de mesa DINE_IN) bypasea
-  // esta función y nunca llega a otorgar puntos vía DELIVERED.
-  if (status === 'DELIVERED' || status === 'SERVED') {
-    try {
-      await awardLoyaltyForOrder(restaurantId, orderId);
-    } catch {
-      /* best-effort */
     }
   }
 
@@ -2704,6 +2706,8 @@ export interface PublicOrder {
   deliveryFee: number;
   discount: number;
   loyaltyPoints: number;
+  /** Puntos reales acreditados al entregar/servir este pedido (compra + bienvenida). */
+  puntosGanados?: { compra: number; bienvenida: number };
   loyaltyDiscount: number;
   total: number;
   createdAt: string;
@@ -2805,6 +2809,14 @@ export async function getPublicOrder(
     .from('orders').select('programado_para, programado_aceptado_at').eq('id', data.id).maybeSingle();
   const programacion = prog as { programado_para?: string | null; programado_aceptado_at?: string | null } | null;
 
+  // Solo los abonos reales de este pedido. El saldo total de la cuenta sigue siendo privado.
+  const { data: abonos } = data.status === 'DELIVERED' || data.status === 'SERVED'
+    ? await db.from('loyalty_transactions').select('tipo, points')
+        .eq('restaurant_id', restaurantId).eq('order_id', data.id).in('tipo', ['EARN', 'SIGNUP'])
+    : { data: null };
+  const compraPts = (abonos ?? []).filter((m) => m.tipo === 'EARN').reduce((n, m) => n + Number(m.points), 0);
+  const bienvenidaPts = (abonos ?? []).filter((m) => m.tipo === 'SIGNUP').reduce((n, m) => n + Number(m.points), 0);
+
   return {
     programadoPara: programacion?.programado_para ?? null,
     programadoAceptado: !!programacion?.programado_aceptado_at,
@@ -2816,6 +2828,7 @@ export async function getPublicOrder(
     subtotal: Number(data.subtotal),
     deliveryFee: Number(data.delivery_fee),
     discount: Number(data.discount ?? 0),
+    puntosGanados: compraPts > 0 || bienvenidaPts > 0 ? { compra: compraPts, bienvenida: bienvenidaPts } : undefined,
     loyaltyPoints: Number(data.loyalty_points_redeemed ?? 0),
     loyaltyDiscount: Number(data.loyalty_discount ?? 0),
     total: Number(data.total),
@@ -2873,6 +2886,8 @@ export interface MyOrderRef {
   orderNumber: string;
   createdAt: string;
   total: number;
+  itemsSummary?: string;
+  orderType?: 'PICKUP' | 'DELIVERY' | 'DINE_IN';
 }
 
 /**
@@ -2893,17 +2908,31 @@ export async function getMyOrderRefs(restaurantId: string): Promise<MyOrderRef[]
   const db = createServiceClient();
   const { data } = await db
     .from('orders')
-    .select('public_token, order_number, total, created_at')
+    .select('public_token, order_number, total, created_at, order_type, items:order_items(name_snapshot, quantity)')
     .eq('restaurant_id', restaurantId)
     .eq('customer_id', customerId)
     .order('created_at', { ascending: false })
     .limit(25);
 
-  return ((data ?? []) as { public_token: string; order_number: string; total: number; created_at: string }[])
-    .map((o) => ({
+  return ((data ?? []) as Array<{
+    public_token: string;
+    order_number: string;
+    total: number;
+    created_at: string;
+    order_type?: string | null;
+    items?: Array<{ name_snapshot: string; quantity: number }> | null;
+  }>).map((o) => {
+    const itemsList = (o.items ?? []).filter((it) => it.name_snapshot);
+    const shown = itemsList.slice(0, 3).map((it) => `${Number(it.quantity) || 1}× ${it.name_snapshot}`).join(' · ');
+    const extra = itemsList.length > 3 ? ` +${itemsList.length - 3}` : '';
+    const ot = o.order_type === 'PICKUP' || o.order_type === 'DELIVERY' || o.order_type === 'DINE_IN' ? o.order_type : undefined;
+    return {
       token: o.public_token,
       orderNumber: o.order_number,
       createdAt: o.created_at,
       total: Number(o.total),
-    }));
+      ...(shown ? { itemsSummary: `${shown}${extra}` } : {}),
+      ...(ot ? { orderType: ot } : {}),
+    };
+  });
 }

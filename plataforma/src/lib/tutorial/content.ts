@@ -325,25 +325,25 @@ export const TUTORIAL_SECTIONS: TutorialSectionDef[] = [
 
   {
     id: 'qr',
-    title: 'Tu código QR',
-    description: 'El QR y el enlace que llevan a tus clientes a tu menú.',
+    title: 'Atrae clientes',
+    description: 'Imágenes para tu estado, tu código QR y el mensaje que lleva a tus clientes a pedir por tu carta.',
     icon: 'image',
     planLevel: 'all',
     steps: [
       {
         id: 'ver-qr',
-        title: 'Tu QR y tu enlace',
+        title: 'Una imagen para tu estado',
         description:
-          'Aquí está el QR de tu menú y el enlace directo. Copia el enlace y compártelo por WhatsApp, Instagram o donde quieras: funciona igual que el QR.',
-        route: 'Ajustes → Código QR',
+          'En Redes, Leogin arma cada día una imagen con tus datos: tu premio, tu platillo más pedido o tus puntos de bienvenida. Compártela en tu estado de WhatsApp; quien la vea te responde «MENÚ».',
+        route: 'Clientes → Atrae clientes → Redes',
       },
       {
         id: 'descargar',
-        title: 'Descárgalo para imprimir',
+        title: 'Tu QR para imprimir',
         description:
-          'Toca «Descargar QR (.png)» para bajarlo en alta resolución. Imprímelo de al menos 8×8 cm para que se escanee fácil.',
-        route: 'Ajustes → Código QR → Descargar QR (.png)',
-        tip: 'Un texto junto al QR («Escanea para ver el menú y pedir») hace que la gente sepa qué hacer sin que se lo expliques.',
+          'En Imprimir descarga el cartel (dos por hoja carta) o solo el código para tu imprenta. Imprímelo en «Tamaño real» para que el código mida 7 cm.',
+        route: 'Clientes → Atrae clientes → Imprimir',
+        tip: 'En Mensaje está el texto para guardar como respuesta rápida en WhatsApp Business: respondes «¿me manda el menú?» con dos toques.',
       },
       {
         id: 'qr-mesas',

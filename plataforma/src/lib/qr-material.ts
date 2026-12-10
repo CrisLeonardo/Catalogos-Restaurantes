@@ -3,14 +3,19 @@
    ------------------------------------------------------------
    Reglas puras, sin navegador:
      · frasesDelCartel .. lo que el cartel puede prometer según lo que
-                          el restaurante tiene encendido.
+                          el restaurante tiene encendido (con premios, la
+                          de puntos va primero).
      · esDireccionDePrueba  el QR apunta a una computadora (local).
-     · CARTEL ........... medidas de la hoja carta con dos carteles.
+     · CARTEL ........... medidas de la hoja carta con dos carteles;
+     · BOLSA ............ medidas de la hoja con ocho tarjetitas.
    El dibujo está en `lib/documents/qr-art.ts`.
    ============================================================ */
 
-export type Uso = 'redes' | 'imprimir' | 'codigo';
-export type IdFrase = 'carta-y-pide' | 'carta' | 'para-llevar';
+/** Las tres pestañas de Atrae clientes (plan 2026-12-07, D4). */
+export type Seccion = 'redes' | 'imprimir' | 'mensaje';
+/** Lo que se dibuja: el estado 9:16, la publicación 4:5, el cartel, las tarjetitas de la bolsa o el código solo. */
+export type Uso = 'estado' | 'publicacion' | 'cartel' | 'bolsa' | 'codigo';
+export type IdFrase = 'puntos' | 'carta-y-pide' | 'carta' | 'para-llevar';
 
 export interface Frase { id: IdFrase; texto: string }
 
@@ -18,6 +23,8 @@ export interface Frase { id: IdFrase; texto: string }
 export interface Encendido {
   pedidos: boolean;
   orderTypes: readonly string[];
+  /** Lealtad encendida con un premio que canjear (sin eso, prometer puntos es vacío). */
+  puntos?: boolean;
 }
 
 /** Pedidos en línea: el módulo encendido y al menos para llevar o a domicilio. */
@@ -35,6 +42,7 @@ export function frasesDelCartel(e: Encendido): Frase[] {
   const llevar = e.orderTypes.includes('pickup');
   const domicilio = e.orderTypes.includes('delivery');
   return [
+    ...(e.puntos ? [{ id: 'puntos' as const, texto: 'Pide aquí y junta puntos' }] : []),
     { id: 'carta-y-pide', texto: 'Mira la carta y pide' },
     carta,
     { id: 'para-llevar', texto: llevar && domicilio ? 'Pide para llevar o a domicilio' : llevar ? 'Pide para llevar' : 'Pide a domicilio' },
@@ -74,6 +82,19 @@ export const CARTEL = {
   codigoMm: 70,
   lecturaCm: 70,
   ppp: 200,
+} as const;
+
+/**
+ * Hoja carta con ocho tarjetitas de 95 × 60 mm (2 × 4) para engrapar a la
+ * bolsa de los pedidos que no entraron por la carta. El código mide 30 mm:
+ * se lee a unos 30 cm, la distancia de quien tiene la bolsa en la mano.
+ */
+export const BOLSA = {
+  tarjetaMm: { w: 95, h: 60 },
+  columnas: 2,
+  filas: 4,
+  codigoMm: 30,
+  lecturaCm: 30,
 } as const;
 
 export const mmAPx = (mm: number, ppp: number = CARTEL.ppp) => Math.round((mm / 25.4) * ppp);

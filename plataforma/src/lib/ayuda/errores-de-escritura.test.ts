@@ -39,8 +39,8 @@ describe('escritura de usuarios reales en la web', () => {
 
   it('conserva el contexto después de corregir la forma de vender', () => {
     const r = web('solo vnedo por whatsap');
-    expect(resolverConversacionPublica('Y cuatno cuetsa?', temas, r.contexto).temas[0]?.id).toBe('plan-en_linea');
-    expect(resolverConversacionPublica('¿Y puedo imprmir comandas?', temas, r.contexto).temas[0]?.a).toContain('En línea no incluye');
+    expect(resolverConversacionPublica('Y cuatno cuetsa?', temas, r.contexto).temas[0]?.id).toBe('plan-estandar');
+    expect(resolverConversacionPublica('¿Y puedo imprmir comandas?', temas, r.contexto).temas[0]?.a).toContain('Estándar sí incluye');
   });
 
   it.each(['planesilla', 'para llegar', 'qwe rty zxv', '¿Cuánto vendí hoy?', 'quiero info sobre astronomía', 'con internet', 'mipuestoenvenus'])(

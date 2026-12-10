@@ -18,6 +18,10 @@ import { getAgentHubInfo } from '@/lib/print-agent';
 import CheckoutForm from '@/components/checkout-form';
 import CheckoutBlocked from '@/components/checkout-blocked';
 import { orderTypesForPlan, tieneMostrador } from '@/lib/plans';
+import { getPublicLoyaltyCached } from '@/lib/db/loyalty';
+import { isGoogleAuthEnabled } from '@/lib/auth-config';
+import { regaloEnCartaEncendido } from '@/lib/regalo-carta';
+import type { PuntosAlPagar } from '@/components/checkout/puntos-al-pagar';
 
 export const metadata: Metadata = { title: 'Hacer pedido' };
 
@@ -80,6 +84,26 @@ export default async function CheckoutPage() {
     now: ahora.getTime(),
   }).map((p) => ({ id: p.id, name: p.name, name_en: p.name_en, price: p.price, image_url: p.image_url }));
 
+  /* «Este pedido te da 44 puntos» encima del botón (maqueta 2026-12-08 §2):
+     con la misma regla que acredita el servidor y el regalo de bienvenida.
+     Lo apaga el mismo interruptor que la tarjeta de la carta. */
+  let puntosAlPagar: PuntosAlPagar | null = null;
+  if (isModuleActive(mod, modSettings, 'loyalty') && isGoogleAuthEnabled() && regaloEnCartaEncendido(modSettings)) {
+    const { settings, primerPedidoDoble } = await getPublicLoyaltyCached(restaurant.id);
+    if (settings.configurada) {
+      const propios: Record<string, number> = {};
+      for (const p of menu.products) {
+        const n = Number((p as { loyalty_points?: number | null }).loyalty_points);
+        if (Number.isFinite(n) && n > 0) propios[p.id] = n;
+      }
+      puntosAlPagar = {
+        regla: { rate: Number(settings.earn_rate) || 0, amount: Number(settings.earn_amount) || 10 },
+        regalo: { bono: Math.max(0, Number(settings.signup_bonus) || 0), doble: primerPedidoDoble },
+        propios,
+      };
+    }
+  }
+
   /* Pedidos programados (209): si el local los acepta, el checkout ofrece
      «¿Cuándo lo quieres?»; con el local cerrado (no en pausa) se puede
      programar en vez de ver «Cerrado», siempre que haya horas que ofrecer. */
@@ -132,6 +156,7 @@ export default async function CheckoutPage() {
           hubToken={hubToken}
           sugeridos={sugeridos}
           programados={puedeProgramar ? programados : null}
+          puntosAlPagar={puntosAlPagar}
         />
       </CartProvider>
     </ThemeProvider>

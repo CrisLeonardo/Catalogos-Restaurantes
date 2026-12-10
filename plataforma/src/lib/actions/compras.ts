@@ -8,7 +8,7 @@ import { mensajeDeCompra } from '@/lib/compras/estados';
 /* ============================================================
    ACCIONES DE LA LISTA DE COMPRAS (plan 2026-12-07, fase 1)
    Cada una revisa permiso y módulo; las que cambian existencias o
-   arman la lista pasan por las funciones de la migración 214.
+   arman la lista pasan por las funciones de la migración 217.
    ============================================================ */
 
 export type ResultadoCompras = { ok?: boolean; error?: string; id?: string; nombre?: string; cambios?: number; compras?: number; total?: number };

@@ -1,7 +1,7 @@
 /* ============================================================
    LISTA DE COMPRAS — reglas puras (plan 2026-12-07, fase 1)
    ------------------------------------------------------------
-   La base (migración 214) arma la lista: comprar = «tener siempre»
+   La base (migración 217) arma la lista: comprar = «tener siempre»
    − lo que hay, redondeado a la presentación. Aquí vive lo que la
    pantalla necesita para enseñarla: cómo se dice cada cantidad,
    cuánto vale cada renglón, cómo se agrupa por proveedor y el texto

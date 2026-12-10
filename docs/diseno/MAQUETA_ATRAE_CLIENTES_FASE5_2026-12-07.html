@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maqueta · Atrae clientes · fase 5: «Hoy toca» en Hoy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Bricolage+Grotesque:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F2F1EE;--bg2:#E9E7E3;--card:#FFFFFF;--ink:#17161A;--ink2:rgba(23,22,26,.72);--ink3:rgba(23,22,26,.56);--line:rgba(23,22,26,.12);--line2:rgba(23,22,26,.2);--coral:#C2542F;--on:#fff;--ok:#1E7A46;--okbg:#E4F3E9;--danger:#B4321F;--warn:#B76E00;--page:#DEDCD7;--sh:0 1px 2px rgba(0,0,0,.06)}
+[data-theme=dark]{--bg:#0C0B0A;--bg2:#141311;--card:#1A1917;--ink:#F5F3EF;--ink2:rgba(245,243,239,.74);--ink3:rgba(245,243,239,.56);--line:rgba(245,243,239,.12);--line2:rgba(245,243,239,.22);--coral:#D9683F;--on:#fff;--ok:#6FD49A;--okbg:#12301F;--danger:#F08A78;--warn:#F2B24C;--page:#000;--sh:none}
+*{box-sizing:border-box;margin:0}
+body{font-family:Geist,system-ui,sans-serif;background:var(--page);color:var(--ink);padding:24px 16px 80px;-webkit-font-smoothing:antialiased}
+h1{font-size:28px;font-weight:800;letter-spacing:-.03em}
+h2{font-size:22px;font-weight:700;letter-spacing:-.02em;margin:48px 0 6px}
+.lead{max-width:760px;color:var(--ink2);font-size:15px;line-height:1.5;margin-top:8px}
+.top{display:flex;align-items:flex-start;gap:16px;justify-content:space-between;max-width:1280px;margin:0 auto}
+.wrap{max-width:1280px;margin:0 auto}
+.tog{border:1px solid var(--line2);background:var(--card);color:var(--ink);font:inherit;font-size:14px;font-weight:600;height:44px;padding:0 16px;border-radius:12px;cursor:pointer;flex-shrink:0}
+.pair{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start;margin-top:16px}
+.col{display:flex;flex-direction:column;gap:10px}
+.tag{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3)}
+.tag b{color:var(--coral)}
+.note{font-size:13px;color:var(--ink2);max-width:375px;line-height:1.45}
+.notes{max-width:360px;font-size:14px;line-height:1.5;color:var(--ink2);padding-top:28px}
+.notes li{margin:0 0 10px 18px}
+.notes strong{color:var(--ink)}
+.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+/* teléfono del panel */
+.ph{width:375px;height:760px;background:var(--bg);border-radius:28px;border:1px solid var(--line2);overflow:hidden;position:relative;display:flex;flex-direction:column;font-size:14px}
+.bar{height:54px;flex-shrink:0;display:flex;align-items:center;gap:6px;padding:0 12px 0 16px;border-bottom:1px solid var(--line);background:var(--bg)}
+.bar b{flex:1;font-size:18px;font-weight:800;letter-spacing:-.03em}
+.ib{width:42px;height:42px;border-radius:12px;background:var(--card);box-shadow:var(--sh);border:1px solid var(--line);display:grid;place-items:center;color:var(--ink);flex-shrink:0}
+.body{flex:1;overflow:hidden;padding:12px;display:flex;flex-direction:column;gap:14px}
+.nav{height:62px;flex-shrink:0;border-top:1px solid var(--line);background:var(--card);display:flex;align-items:center;justify-content:space-around;font-size:11px;color:var(--ink3)}
+.nav .on{color:var(--coral);font-weight:600}
+.nav .plus{width:52px;height:52px;border-radius:50%;background:var(--coral);color:var(--on);display:grid;place-items:center;margin-top:-26px;font-size:24px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--sh)}
+.btn{height:48px;padding:0 16px;border-radius:12px;border:1px solid var(--line2);background:var(--card);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:14px;font-weight:600;white-space:nowrap}
+.btn.p{background:var(--coral);border-color:var(--coral);color:var(--on)}
+.btn.f{flex:1}
+.mut{color:var(--ink3)}.s12{font-size:12px}.s13{font-size:13px}
+.fecha{display:flex;justify-content:space-between;font-size:13px;color:var(--ink2)}
+.fecha a{color:var(--coral);font-weight:600;text-decoration:none}
+.av{padding:2px 14px}
+.av .r{display:flex;gap:10px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}
+.av .r:last-child{border-bottom:0}
+.dot{width:7px;height:7px;border-radius:50%;margin-top:7px;flex-shrink:0}
+.av b{display:block;font-size:14px;font-weight:600}.av small{display:block;font-size:12px;color:var(--ink3);margin-top:2px}
+.av .a{margin-left:auto;color:var(--coral);font-weight:600;font-size:13px}
+.dn{padding:14px}
+.dn .big{font-size:28px;font-weight:800;letter-spacing:-.02em;margin-top:2px}
+.sec{display:flex;justify-content:space-between;font-size:13px;color:var(--ink2);margin-bottom:-6px}
+.sec a{color:var(--coral);font-weight:600}
+.srv{padding:12px 14px;display:flex;justify-content:space-between;align-items:center}
+/* LA PROPUESTA: tarjeta «Hoy toca» */
+.toca{padding:12px;display:flex;gap:12px;position:relative}
+.toca .mini{width:62px;aspect-ratio:9/16;border-radius:8px;overflow:hidden;flex-shrink:0;background:#7A2E16;color:#fff;display:flex;flex-direction:column;padding:6px 5px;font-size:5px;line-height:1.2}
+.mini .k{font-weight:700;opacity:.8;letter-spacing:.04em}
+.mini .t{font-family:'Bricolage Grotesque';font-weight:800;font-size:9.5px;line-height:1.02;margin-top:4px}
+.mini .c{margin-top:auto;background:#fff;color:#7A2E16;border-radius:99px;text-align:center;padding:2px;font-weight:700}
+.toca .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.toca .tx b{font-size:15px;font-weight:700;padding-right:30px}
+.toca .tx p{font-size:13px;color:var(--ink2);line-height:1.4}
+.toca .acc{display:flex;gap:8px;margin-top:8px}
+.toca .x{position:absolute;top:6px;right:6px;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:var(--ink3)}
+.nuevo{outline:2px dashed var(--coral);outline-offset:4px}
+/* PC */
+.pc{width:1200px;max-width:100%;background:var(--bg);border:1px solid var(--line2);border-radius:14px;overflow:hidden;display:flex;font-size:14px}
+.side{width:200px;flex-shrink:0;border-right:1px solid var(--line);padding:16px 12px;display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--ink2)}
+.side b{color:var(--ink);font-size:14px;margin-bottom:8px}
+.side span{padding:8px 10px;border-radius:10px}
+.side .on{background:var(--card);color:var(--ink);font-weight:600;box-shadow:var(--sh)}
+.main{flex:1;padding:20px 24px;display:flex;flex-direction:column;gap:16px}
+.main h3{font-size:22px;font-weight:800;letter-spacing:-.03em}
+.grid{display:grid;grid-template-columns:1.25fr 1fr;gap:24px;align-items:start}
+.grid > div{display:flex;flex-direction:column;gap:16px}
+.tend{padding:14px;height:150px}
+</style>
+</head>
+<body>
+<div class="top">
+  <div>
+    <h1>Atrae clientes · fase 5: «Hoy toca» en Hoy</h1>
+    <p class="lead">El recordatorio del plan: los días que el dueño no ha compartido nada, Hoy le enseña la pieza del día ya lista. En el teléfono, de Hoy a su estado son <b>3 toques</b>: «Compartir» → WhatsApp → «Mi estado». Sin notificaciones push. Datos de Rincón 502 (premio «Horchata» de 100 puntos).</p>
+  </div>
+  <button class="tog" onclick="var h=document.documentElement;h.dataset.theme=h.dataset.theme==='dark'?'light':'dark'">Claro / oscuro</button>
+</div>
+
+<div class="wrap">
+<h2>Teléfono · 390 px</h2>
+<div class="pair">
+  <div class="col">
+    <span class="tag">Antes · Hoy</span>
+    <div class="ph">
+      <div class="bar"><b>Hoy</b><span class="ib"><svg class="i" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span><span class="ib">⋯</span></div>
+      <div class="body">
+        <div class="fecha"><span>Lunes, 7 de diciembre</span><a>Ver mi menú</a></div>
+        <div class="card av">
+          <div class="r"><span class="dot" style="background:var(--danger)"></span><span><b>Un pedido espera que lo aceptes</b><small>Para llevar · hace 22 min</small></span><span class="a">Aceptar</span></div>
+          <div class="r"><span class="dot" style="background:var(--warn)"></span><span><b>Ya puedes cerrar el PIN a tu local</b><small>Reconocimos 1 aparato de tu local.</small></span><span class="a">Encender</span></div>
+        </div>
+        <div class="card dn"><span class="s13 mut">Cobrado hoy</span><div class="big">Q52.00</div><span class="s12 mut">1 pedido · ticket Q52.00 · <span style="color:var(--coral);font-weight:600">Ver el mes</span></span></div>
+        <div class="sec"><span>Servicio · 1 de 20 mesas</span><a>Ver mesas</a></div>
+        <div class="card srv"><span><b>Para llevar</b><br><small class="mut">Prueba origen · hace 23 min</small></span><b>Q52.00</b></div>
+      </div>
+      <div class="nav"><span class="on">Hoy</span><span>Pedidos</span><span class="plus">+</span><span>Menú</span><span>Más</span></div>
+    </div>
+    <p class="note">Hoy no recuerda compartir. Atrae clientes existe, pero hay que acordarse de ir (Más › Atrae clientes: 3 toques antes de empezar).</p>
+  </div>
+
+  <div class="col">
+    <span class="tag"><b>Propuesta</b> · Hoy</span>
+    <div class="ph">
+      <div class="bar"><b>Hoy</b><span class="ib"><svg class="i" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span><span class="ib">⋯</span></div>
+      <div class="body">
+        <div class="fecha"><span>Lunes, 7 de diciembre</span><a>Ver mi menú</a></div>
+        <div class="card av">
+          <div class="r"><span class="dot" style="background:var(--danger)"></span><span><b>Un pedido espera que lo aceptes</b><small>Para llevar · hace 22 min</small></span><span class="a">Aceptar</span></div>
+          <div class="r"><span class="dot" style="background:var(--warn)"></span><span><b>Ya puedes cerrar el PIN a tu local</b><small>Reconocimos 1 aparato de tu local.</small></span><span class="a">Encender</span></div>
+        </div>
+        <div class="card dn"><span class="s13 mut">Cobrado hoy</span><div class="big">Q52.00</div><span class="s12 mut">1 pedido · ticket Q52.00 · <span style="color:var(--coral);font-weight:600">Ver el mes</span></span></div>
+        <div class="card toca nuevo">
+          <div class="mini"><span class="k">TU PREMIO TE ESPERA</span><span class="t">Horchata gratis con 100 puntos</span><span class="c">Responde MENÚ</span></div>
+          <div class="tx">
+            <b>Hoy toca: tu premio</b>
+            <p>Súbelo a tu estado. Tus clientes lo ven 24 horas.</p>
+            <div class="acc"><span class="btn p f">Compartir</span><span class="btn">Otra idea</span></div>
+          </div>
+          <span class="x" aria-label="Hoy no"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></span>
+        </div>
+        <div class="sec"><span>Servicio · 1 de 20 mesas</span><a>Ver mesas</a></div>
+      </div>
+      <div class="nav"><span class="on">Hoy</span><span>Pedidos</span><span class="plus">+</span><span>Menú</span><span>Más</span></div>
+    </div>
+    <p class="note">La tarjeta va después del dinero: lo urgente (aceptar un pedido, un pago) sigue arriba. «Compartir» abre la hoja del teléfono con la imagen y su texto, igual que en Atrae clientes. La miniatura es la pieza real.</p>
+  </div>
+
+  <ul class="notes">
+    <li><strong>Cuándo sale:</strong> solo si hoy nadie del restaurante compartió ni descargó una pieza (desde Atrae clientes, desde esta tarjeta o el «Compartir» del platillo estrella). Nunca el día que abre su cuenta, ni a quien no tiene permiso de Atrae clientes.</li>
+    <li><strong>Cuándo se va:</strong> al compartir o descargar, o con la <b>✕</b> («Hoy no»). Vuelve mañana. Se guarda en el restaurante, no en el aparato: si lo subió desde el teléfono, la PC tampoco lo recuerda.</li>
+    <li><strong>Qué pieza:</strong> la del día, la misma que abre Atrae clientes (premio, platillo, bienvenida o «pide sin llamar», en rotación). «Otra idea» la cambia ahí mismo.</li>
+    <li><strong>Sin push ni contador.</strong> Si la ignora, no insiste más fuerte: mañana sale igual.</li>
+  </ul>
+</div>
+
+<h2>PC · 1280 px</h2>
+<div class="pair">
+  <div class="col">
+    <span class="tag"><b>Propuesta</b> · Hoy en la PC</span>
+    <div class="pc">
+      <div class="side"><b>Rincón 502</b><span class="on">Hoy</span><span>Pedidos</span><span>Menú</span><span>Clientes</span><span>Negocio</span><span>Ajustes</span></div>
+      <div class="main">
+        <div class="fecha"><h3>Hoy</h3><a>Ver mi menú</a></div>
+        <div class="grid">
+          <div>
+            <div class="card av">
+              <div class="r"><span class="dot" style="background:var(--danger)"></span><span><b>Un pedido espera que lo aceptes</b><small>Para llevar · hace 22 min</small></span><span class="a">Aceptar</span></div>
+            </div>
+            <div class="card dn"><span class="s13 mut">Cobrado hoy</span><div class="big">Q52.00</div></div>
+            <div class="sec"><span>Servicio · 1 de 20 mesas</span><a>Ver mesas</a></div>
+            <div class="card srv"><span><b>Para llevar</b><br><small class="mut">Prueba origen · hace 23 min</small></span><b>Q52.00</b></div>
+          </div>
+          <div>
+            <div class="card toca nuevo">
+              <div class="mini"><span class="k">TU PREMIO TE ESPERA</span><span class="t">Horchata gratis con 100 puntos</span><span class="c">Responde MENÚ</span></div>
+              <div class="tx">
+                <b>Hoy toca: tu premio</b>
+                <p>Descárgala y súbela a tu estado. Desde el teléfono la compartes directo.</p>
+                <div class="acc"><span class="btn p">Descargar</span><span class="btn">Otra idea</span></div>
+              </div>
+              <span class="x" aria-label="Hoy no"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></span>
+            </div>
+            <div class="card tend"><span class="s13 mut">Cómo va el día · últimos 14 días</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="note" style="max-width:760px">En la PC va arriba de la columna derecha, donde hoy salen los hitos («¡100 pedidos!»), sin empujar lo urgente. Como la PC no sube estados, el botón principal es «Descargar».</p>
+  </div>
+</div>
+</div>
+</body>
+</html>

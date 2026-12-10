@@ -658,7 +658,7 @@ export async function saveOrdersAndCurrency(input: {
   > & Partial<Pick<ThemeConfig,
     'floorPlan' | 'kdsYellowMin' | 'kdsRedMin' | 'kdsConfirmFirst' |
     'salonReadyMin' | 'salonUnpaidMin' | 'salonUnacceptedMin' |
-    'autoConfirmEnabled' | 'autoConfirmMinutes' | 'tipOrderTypes' | 'deliveryFee' | 'pedidoDeMesa' | 'pedidoPorWhatsapp' | 'etaRecogerMin' | 'etaDomicilioMin' | 'pasoLimpieza'
+    'autoConfirmEnabled' | 'autoConfirmMinutes' | 'tipOrderTypes' | 'deliveryFee' | 'deliveryMinOrder' | 'pedidoDeMesa' | 'pedidoPorWhatsapp' | 'etaRecogerMin' | 'etaDomicilioMin' | 'pasoLimpieza'
   >>;
 }): Promise<SaveThemeResult> {
   const supabase = await createClient();
@@ -721,6 +721,10 @@ export async function saveOrdersAndCurrency(input: {
   if ('deliveryFee' in input.patch) {
     const fee = Number(input.patch.deliveryFee);
     newConfig.deliveryFee = Number.isFinite(fee) ? Math.max(0, Math.min(10_000, Math.round(fee * 100) / 100)) : 0;
+  }
+  if ('deliveryMinOrder' in input.patch) {
+    const min = Number(input.patch.deliveryMinOrder);
+    newConfig.deliveryMinOrder = Number.isFinite(min) ? Math.max(0, Math.min(10_000, Math.round(min * 100) / 100)) : 0;
   }
 
   /* Ficha 2.8 (R29.3): el candado está aquí y no solo en la pantalla. Un

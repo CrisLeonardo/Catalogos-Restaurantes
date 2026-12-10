@@ -15,10 +15,14 @@ name: CI
 # no son secretos: son la clave de demo fija que el CLI de Supabase genera
 # siempre para un stack local nuevo, igual en cualquier máquina.
 #
-# El paso de Playwright (tests/e2e/pedidos.spec.ts) arranca su PROPIO
-# `npm run dev` (playwright.config.ts, reuseExistingServer sólo fuera de CI) y
-# crea/borra sus propios 2 restaurantes de prueba contra el Supabase de arriba
-# — no depende de datos de demo ni dev servers de otra sesión.
+# El paso de Playwright (tests/e2e/*.spec.ts) arranca su PROPIO `npm run start`
+# sobre el build de producción recién compilado con las credenciales del
+# Supabase local de arriba (playwright.config.ts, en local sigue usando
+# `npm run dev`) y crea/borra sus propios restaurantes de prueba.
+#
+# El pipeline se divide en dos jobs en paralelo (`calidad` y `build-y-e2e`)
+# más un job final `ci` — ese nombre exacto es el chequeo obligatorio de la
+# regla de protección de `main` (`Proteger main de Leogin`).
 
 "on":
   push:
@@ -33,9 +37,70 @@ permissions:
   contents: read
 
 jobs:
-  ci:
+  calidad:
+    name: Calidad (tipos, lint, audit, unitarias)
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: plataforma
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Node 22
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: plataforma/package-lock.json
+
+      - name: Caché de node_modules
+        id: cache-deps
+        uses: actions/cache@v6
+        with:
+          path: plataforma/node_modules
+          key: node-modules-${{ runner.os }}-node22-${{ hashFiles('plataforma/package-lock.json') }}
+
+      - name: npm ci
+        if: steps.cache-deps.outputs.cache-hit != 'true'
+        run: npm ci
+
+      - name: Preparar recursos OCR desde caché
+        if: steps.cache-deps.outputs.cache-hit == 'true'
+        run: node scripts/copiar-ocr.mjs
+
+      - name: Caché incremental de TypeScript y ESLint
+        uses: actions/cache@v6
+        with:
+          path: |
+            plataforma/tsconfig.tsbuildinfo
+            plataforma/.eslintcache
+          key: lint-ts-${{ runner.os }}-${{ hashFiles('plataforma/package-lock.json', 'plataforma/tsconfig.json', 'plataforma/eslint.config.mjs') }}-${{ github.sha }}
+          restore-keys: |
+            lint-ts-${{ runner.os }}-${{ hashFiles('plataforma/package-lock.json', 'plataforma/tsconfig.json', 'plataforma/eslint.config.mjs') }}-
+
+      - name: Tipos (tsc --noEmit)
+        run: npm run typecheck
+
+      - name: Lint (eslint)
+        run: npm run lint -- --cache --cache-strategy content
+
+      # SEG-05 (auditoría 2026-10-09): falla con un aviso alto o crítico en
+      # las dependencias de producción. Es `npm audit --omit=dev
+      # --audit-level=high` con las excepciones sin arreglo escritas, con
+      # motivo y fecha de revisión, en el propio script.
+      - name: npm audit --omit=dev (altas y críticas)
+        run: node scripts/audit-dependencias.mjs
+
+      # SEG-03: las pruebas unitarias no corrían en la CI.
+      - name: Pruebas unitarias (vitest)
+        run: npm test
+
+  build-y-e2e:
+    name: Build, BD y E2E
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
     defaults:
       run:
         working-directory: plataforma
@@ -57,36 +122,20 @@ jobs:
           cache: npm
           cache-dependency-path: plataforma/package-lock.json
 
+      - name: Caché de node_modules
+        id: cache-deps
+        uses: actions/cache@v6
+        with:
+          path: plataforma/node_modules
+          key: node-modules-${{ runner.os }}-node22-${{ hashFiles('plataforma/package-lock.json') }}
+
       - name: npm ci
+        if: steps.cache-deps.outputs.cache-hit != 'true'
         run: npm ci
 
-      - name: Tipos (tsc --noEmit)
-        run: npm run typecheck
-
-      - name: Lint (eslint)
-        run: npm run lint
-
-      # SEG-05 (auditoría 2026-10-09): falla con un aviso alto o crítico en
-      # las dependencias de producción. Es `npm audit --omit=dev
-      # --audit-level=high` con las excepciones sin arreglo escritas, con
-      # motivo y fecha de revisión, en el propio script.
-      - name: npm audit --omit=dev (altas y críticas)
-        run: node scripts/audit-dependencias.mjs
-
-      # SEG-03: las pruebas unitarias no corrían en la CI.
-      - name: Pruebas unitarias (vitest)
-        run: npm test
-
-      # SEG-03: un error de build se descubría cuando Render fallaba al
-      # desplegar. Las variables son de mentira: el build solo necesita que
-      # existan; nada se conecta a ellas al compilar.
-      - name: Build (next build)
-        run: npm run build
-        env:
-          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-build-anon
-          SUPABASE_SERVICE_ROLE_KEY: ci-build-service-role
-          NEXT_PUBLIC_ROOT_DOMAIN: localhost:3000
+      - name: Preparar recursos OCR desde caché
+        if: steps.cache-deps.outputs.cache-hit == 'true'
+        run: node scripts/copiar-ocr.mjs
 
       - name: CLI de Supabase
         uses: supabase/setup-cli@v3
@@ -97,14 +146,18 @@ jobs:
           # (2026-11-02). Subirla a mano, probando antes en local.
           version: 3.0.0
 
-      - name: Levantar Supabase local
-        run: supabase start
-
-      - name: Aplicar todas las migraciones (001…090) desde cero
-        run: supabase db reset --local --yes
+      # En un runner limpio, `supabase start` crea la BD desde cero y aplica
+      # todas las migraciones (001…última) una sola vez; no hace falta repetir
+      # `supabase db reset` encima. Se excluyen contenedores que el CI no usa
+      # (Studio, Mailpit, postgres-meta, etc.), conservando Auth, REST,
+      # Realtime y Storage.
+      - name: Levantar Supabase local y aplicar migraciones desde cero
+        run: supabase start -x studio,mailpit,postgres-meta,imgproxy,edge-runtime,logflare,vector
 
       - name: Exportar credenciales del Supabase local a variables de entorno
-        run: node scripts/ci-supabase-env.mjs
+        run: |
+          node scripts/ci-supabase-env.mjs
+          echo "NEXT_PUBLIC_ROOT_DOMAIN=localhost:3000" >> "$GITHUB_ENV"
 
       - name: Aislamiento multi-tenant (RLS) — test-aislamiento.mjs
         run: node scripts/test-aislamiento.mjs
@@ -127,7 +180,39 @@ jobs:
           docker exec -i supabase_db_plataforma psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < supabase/pruebas/205_prueba_por_dueno.sql
           docker exec -i supabase_db_plataforma psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < supabase/pruebas/206_bajar_mensualidades.sql
 
+      - name: Caché de Next.js (.next/cache)
+        uses: actions/cache@v6
+        with:
+          path: plataforma/.next/cache
+          key: nextjs-${{ runner.os }}-${{ hashFiles('plataforma/package-lock.json') }}-${{ hashFiles('plataforma/src/**', 'plataforma/next.config.ts') }}
+          restore-keys: |
+            nextjs-${{ runner.os }}-${{ hashFiles('plataforma/package-lock.json') }}-
+
+      # SEG-03: valida el build de producción y, al compilarlo con las
+      # variables del Supabase local ya exportadas, permite que Playwright
+      # corra contra `next start` sin recompilar pantallas en frío.
+      - name: Build (next build)
+        run: npm run build
+
+      - name: Detectar versión exacta de Playwright
+        id: pw-ver
+        run: |
+          ver=$(node -e "const lock = require('./package-lock.json'); console.log(lock.packages['node_modules/playwright-core']?.version || lock.packages['node_modules/@playwright/test']?.version)")
+          echo "version=$ver" >> "$GITHUB_OUTPUT"
+
+      - name: Caché de Chromium de Playwright
+        id: cache-pw
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ steps.pw-ver.outputs.version }}
+
+      - name: Instalar dependencias de sistema de Chromium (desde caché)
+        if: steps.cache-pw.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+
       - name: Instalar Chromium de Playwright
+        if: steps.cache-pw.outputs.cache-hit != 'true'
         run: npx playwright install --with-deps chromium
 
       - name: E2E — crear pedido, anular, aislamiento cross-tenant
@@ -140,3 +225,18 @@ jobs:
           name: playwright-report
           path: plataforma/playwright-report/
           retention-days: 7
+
+  # Chequeo obligatorio en la regla de protección de `main` ("context": "ci").
+  ci:
+    name: ci
+    runs-on: ubuntu-latest
+    needs: [calidad, build-y-e2e]
+    if: always()
+    steps:
+      - name: Verificar que todos los jobs pasaron
+        run: |
+          echo "calidad=${{ needs.calidad.result }}"
+          echo "build-y-e2e=${{ needs.build-y-e2e.result }}"
+          if [[ "${{ needs.calidad.result }}" != "success" || "${{ needs.build-y-e2e.result }}" != "success" ]]; then
+            exit 1
+          fi

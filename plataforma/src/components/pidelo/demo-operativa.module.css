@@ -503,6 +503,7 @@
 .boton {
   min-height: 56px;
   width: 100%;
+  padding: 10px 18px;
   border: 0;
   border-radius: 16px;
   background: var(--d-accent);
@@ -510,6 +511,8 @@
   font: inherit;
   font-size: 16px;
   font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
   text-decoration: none;
   display: inline-flex;
   align-items: center;

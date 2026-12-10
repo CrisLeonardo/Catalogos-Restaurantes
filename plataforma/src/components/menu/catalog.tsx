@@ -28,6 +28,7 @@ import { useThemeConfig, useThemeContent, useText } from '@/lib/theme/context';
 import { roleSize } from '@/lib/theme/resolve';
 import { LAYOUT_MIN_COL, isVitrina, type CardStyle, type LayoutWidth } from '@/lib/theme/defaults';
 import { PrecioCartel } from '@/components/menu/vitrina-bar';
+import { PuntosPastilla } from '@/components/menu/puntos-pastilla';
 import { useEdicion } from '@/lib/vitrina/use-edicion';
 import { edicionPermitePedir, fechaCorta } from '@/lib/vitrina/edicion';
 import { useCart } from '@/lib/cart-context';
@@ -44,7 +45,7 @@ import { antojosDisponibles, coincideAntojo, type AntojoId } from '@/lib/menu/an
 import { marcarOrigen } from '@/lib/menu/origen-ficha';
 
 type CatItem = Pick<Category, 'id' | 'name' | 'icon' | 'name_en'> & { availability?: WeeklyHours | null };
-type ProdItem = Pick<Product, 'id' | 'category_id' | 'name' | 'name_en' | 'description' | 'description_en' | 'price' | 'image_url' | 'icon' | 'tags' | 'dietary_tags' | 'options'> & {
+type ProdItem = Pick<Product, 'id' | 'category_id' | 'name' | 'name_en' | 'description' | 'description_en' | 'price' | 'image_url' | 'icon' | 'tags' | 'dietary_tags' | 'options' | 'loyalty_points'> & {
   is_available?: boolean | null;
   unavailable_at?: string | null;
   vuelve_at?: string | null;
@@ -248,10 +249,15 @@ interface CatalogProps {
   /** Pie del riel de PC (fase 4, F4-4): Pedidos, Mis puntos y Cuenta, que en
       PC dejan la barra del teléfono. Lo arma menu-client. */
   pieRiel?: React.ReactNode;
+  /** Categoría elegida antes de salir a otra pestaña: el catálogo se desmonta
+      al cambiar de pestaña y, al volver, el comensal sigue donde estaba. */
+  categoriaInicial?: string | null;
+  onCategoriaChange?: (id: string | null) => void;
 }
 
 export default function Catalog({
   categories, products: productosDeLaCarta, ordersEnabled, timezone = 'America/Guatemala', qtyOf, onAdd, onOpen, pieRiel = null,
+  categoriaInicial = null, onCategoriaChange,
 }: CatalogProps) {
   /* «Favorito» solo en los primeros tres de la carta (UI-08). */
   const products = useMemo(() => limitarFavoritos(productosDeLaCarta), [productosDeLaCarta]);
@@ -260,7 +266,10 @@ export default function Catalog({
   const kickerT = useText('kicker', 'catalogKicker');
   const headingT = useText('poster', 'catalogHeading');
   const { locale, setLocale, available } = useLocale();
-  const [activeCat, setActiveCat] = useState<string | null>(null);
+  const [activeCat, setActiveCat] = useState<string | null>(() =>
+    categoriaInicial && categories.some((c) => c.id === categoriaInicial) ? categoriaInicial : null,
+  );
+  useEffect(() => { onCategoriaChange?.(activeCat); }, [activeCat, onCategoriaChange]);
   // `undefined` = el comensal aún no ha tocado el acordeón (abrimos la primera
   // sección por cortesía); `null` = lo cerró todo a propósito.
   const [openCat, setOpenCat] = useState<string | null | undefined>(undefined);
@@ -739,7 +748,7 @@ export default function Catalog({
           background: 'color-mix(in srgb, var(--brand-bg) 92%, transparent)',
           backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)',
         }}>
-        <div className="u-noscroll menu-canvas" style={{ display: 'flex', gap: 8, overflowX: 'auto', padding: '12px 0 8px' }}>
+        <div className="u-noscroll m-rail-fade menu-canvas" style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingTop: 12, paddingBottom: 8 }}>
           {lupaEnFila && <LupaChip onClick={abrirCampo} />}
           <CategoryChip label={content.catalog.allLabel} icon={config.showCategoryIcons ? 'grid' : undefined} active={activeCat === null} onClick={() => setActiveCat(null)} />
           {categories.map((c) => (
@@ -1516,25 +1525,89 @@ function ProductArt({ p, icon, scale = 1, sizes = PRODUCT_ART_SIZES, behindText 
  * línea pesa demasiado y rompe la mancha tipográfica. El área táctil sigue
  * siendo la misma — lo que baja es el peso visual, no el tamaño del blanco.
  */
-function AddControl({ p, qty, onAdd, quiet = false }: { p: ProdItem; qty: number; onAdd: (p: ProdItem, el: HTMLElement) => void; quiet?: boolean }) {
+function AddControl({ p, qty, onAdd, onOpen, quiet = false }: {
+  p: ProdItem;
+  qty: number;
+  onAdd: (p: ProdItem, el: HTMLElement) => void;
+  onOpen?: (p: ProdItem) => void;
+  quiet?: boolean;
+}) {
   const config = useThemeConfig();
+  const { items, updateQuantity } = useCart();
+  const sinOpciones = !(Array.isArray(p.options) && p.options.some((g) => g.choices?.length > 0));
+  const lineaSimple = sinOpciones ? items.find((i) => i.productId === p.id && !i.rewardId && !i.options?.length && !i.note) : undefined;
+
+  if (qty > 0 && lineaSimple) {
+    return (
+      <div
+        role="group"
+        aria-label={`${p.name}: ${qty} en tu pedido`}
+        onClick={(e) => e.stopPropagation()}
+        style={{
+          display: 'inline-flex', alignItems: 'center', gap: 2, padding: 3, minHeight: 34,
+          maxWidth: '100%',
+          borderRadius: 'var(--m-r-pill)', background: 'var(--u-text)', color: 'var(--brand-bg)',
+          flexShrink: 0,
+        }}
+      >
+        <button
+          type="button"
+          className="press"
+          onClick={(e) => { e.stopPropagation(); updateQuantity(lineaSimple.lineId, lineaSimple.quantity - 1); }}
+          aria-label={`Quitar uno de ${p.name}`}
+          style={{
+            width: 28, height: 28, borderRadius: 999, border: 'none', cursor: 'pointer',
+            background: 'color-mix(in srgb, var(--brand-bg) 16%, transparent)', color: 'inherit',
+            display: 'grid', placeItems: 'center',
+          }}
+        >
+          <Icon name="minus" size={13} strokeWidth={2.6} />
+        </button>
+        <span
+          className="t-mono"
+          role="status"
+          aria-label={`${qty} ${qty === 1 ? 'unidad' : 'unidades'} de ${p.name} en tu pedido`}
+          style={{ minWidth: 18, textAlign: 'center', fontWeight: 700, fontSize: 'var(--m-fs-xs)', color: 'inherit' }}
+        >
+          {qty}
+        </span>
+        <button
+          type="button"
+          className="press"
+          onClick={(e) => { e.stopPropagation(); onAdd(p, e.currentTarget); }}
+          aria-label={`Agregar ${p.name} a tu pedido`}
+          style={{
+            width: 28, height: 28, borderRadius: 999, border: 'none', cursor: 'pointer',
+            background: 'color-mix(in srgb, var(--brand-bg) 16%, transparent)', color: 'inherit',
+            display: 'grid', placeItems: 'center',
+          }}
+        >
+          <Icon name="plus" size={13} strokeWidth={2.6} />
+        </button>
+      </div>
+    );
+  }
   if (qty > 0) {
     return (
-      <span
-        className="t-mono"
-        // role="status" para que al agregar se anuncie "2 en tu pedido" en vez
-        // de cambiar en silencio.
-        role="status"
-        aria-label={`${qty} ${qty === 1 ? 'unidad' : 'unidades'} de ${p.name} en tu pedido`}
-        style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 4, minWidth: 44, minHeight: 44, padding: '5px 12px', borderRadius: 'var(--m-r-pill)', background: 'var(--u-text)', color: 'var(--brand-bg)', fontWeight: 700, fontSize: 'var(--m-fs-sm)' }}
+      <button
+        type="button"
+        className="press t-mono"
+        onClick={(e) => { e.stopPropagation(); if (onOpen) onOpen(p); else onAdd(p, e.currentTarget); }}
+        aria-label={`${qty} ${qty === 1 ? 'unidad' : 'unidades'} de ${p.name} en tu pedido. Agregar otro`}
+        style={{
+          display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 5,
+          minWidth: 44, minHeight: 42, padding: '0 12px', borderRadius: 'var(--m-r-pill)', border: 'none', cursor: 'pointer',
+          background: 'var(--u-text)', color: 'var(--brand-bg)', fontWeight: 700, fontSize: 'var(--m-fs-sm)', flexShrink: 0,
+        }}
       >
         <Icon name="check" size={12} strokeWidth={3} />{qty}
-      </span>
+      </button>
     );
   }
   if (quiet) {
     return (
       <button
+        type="button"
         className="press"
         onClick={(e) => { e.stopPropagation(); onAdd(p, e.currentTarget); }}
         style={{
@@ -1549,6 +1622,7 @@ function AddControl({ p, qty, onAdd, quiet = false }: { p: ProdItem; qty: number
   }
   return (
     <button
+      type="button"
       // Sigue el estilo de CTA elegido por el restaurante (antes btn-white fijo,
       // que se lavaba con paletas claras e ignoraba la opción del editor).
       className={`press ${ctaClass(config.ctaStyle)}`}
@@ -1631,9 +1705,10 @@ function ProductTile({ p, icon, qty, ordersEnabled, forceUnavailable = false, on
         <div className="m-foot">
           <span style={{ display: 'flex', flexDirection: 'column' }}>
             <Price amount={displayPrice(p)} desde={precioVariable(p)} size={14} muted={unavail} />
+            <PuntosPastilla precio={displayPrice(p)} propios={p.loyalty_points} apagado={unavail} />
             {unavail && avisoResto(aviso) && <small className="m-vuelve">{avisoResto(aviso)}</small>}
           </span>
-          {ordersEnabled && !unavail && <AddControl p={p} qty={qty} onAdd={onAdd} />}
+          {ordersEnabled && !unavail && <AddControl p={p} qty={qty} onAdd={onAdd} onOpen={(prod) => onOpen(prod, null)} />}
         </div>
       </div>
     </MenuSurface>
@@ -1676,9 +1751,10 @@ function MosaicTile({ p, icon, qty, ordersEnabled, forceUnavailable = false, onA
         <div className="m-foot">
           <span style={{ display: 'flex', flexDirection: 'column' }}>
             <Price amount={displayPrice(p)} desde={precioVariable(p)} size={14} muted={unavail} />
+            <PuntosPastilla precio={displayPrice(p)} propios={p.loyalty_points} apagado={unavail} />
             {unavail && avisoResto(aviso) && <small className="m-vuelve">{avisoResto(aviso)}</small>}
           </span>
-          {ordersEnabled && !unavail && <AddControl p={p} qty={qty} onAdd={onAdd} />}
+          {ordersEnabled && !unavail && <AddControl p={p} qty={qty} onAdd={onAdd} onOpen={(prod) => onOpen(prod, null)} />}
         </div>
       </div>
     </MenuSurface>
@@ -1750,9 +1826,10 @@ function FeaturedTile({ p, icon, qty, ordersEnabled, forceUnavailable = false, w
         <div className="m-foot">
           <span style={{ display: 'flex', flexDirection: 'column' }}>
             <Price amount={displayPrice(p)} desde={precioVariable(p)} size={wideFeat ? 19 : 16} muted={unavail} />
+            <PuntosPastilla precio={displayPrice(p)} propios={p.loyalty_points} apagado={unavail} />
             {unavail && avisoResto(aviso) && <small className="m-vuelve">{avisoResto(aviso)}</small>}
           </span>
-          {ordersEnabled && !unavail && <AddControl p={p} qty={qty} onAdd={onAdd} />}
+          {ordersEnabled && !unavail && <AddControl p={p} qty={qty} onAdd={onAdd} onOpen={(prod) => onOpen(prod, null)} />}
         </div>
       </div>
     </MenuSurface>
@@ -1804,6 +1881,7 @@ function PiezaTile({ p, icon, qty, ordersEnabled, forceUnavailable = false, onAd
         {config.showTags && !unavail && p.tags?.[0] && (
           <span className="m-pieza-flag ct-tag">{p.tags[0]}</span>
         )}
+        <PuntosPastilla precio={displayPrice(p)} propios={p.loyalty_points} sobreFoto apagado={unavail || soldOut || forceUnavailable} />
         {soldOut && (
           <span className="m-pieza-stamp" aria-hidden><span>{content.product.soldOut}</span></span>
         )}
@@ -1888,8 +1966,9 @@ function ProductRow({ p, icon, qty, ordersEnabled, forceUnavailable = false, onA
         {description && <div className="line-clamp-2 ct-product-desc m-desc">{description}</div>}
         <DietaryBadges keys={p.dietary_tags} size={12} />
         <Price amount={displayPrice(p)} desde={precioVariable(p)} size={14} muted={unavail} />
+        <PuntosPastilla precio={displayPrice(p)} propios={p.loyalty_points} apagado={unavail} />
       </div>
-      {ordersEnabled && !unavail && <AddControl p={p} qty={qty} onAdd={onAdd} />}
+      {ordersEnabled && !unavail && <AddControl p={p} qty={qty} onAdd={onAdd} onOpen={(prod) => onOpen(prod, null)} />}
     </MenuSurface>
   );
 }
@@ -1929,6 +2008,7 @@ function TextRow({ p, qty, ordersEnabled, forceUnavailable = false, onAdd, onOpe
           <span aria-hidden style={{ flex: 1, minWidth: 12, alignSelf: 'flex-end', marginBottom: 5, borderBottom: '1px dotted var(--u-hair-2)' }} />
           {/* 16 y no 14 (§4.3; fase 4, F4-15): en la carta sin fotos el precio
               es lo que se compara de un vistazo. */}
+          <PuntosPastilla precio={displayPrice(p)} propios={p.loyalty_points} apagado={unavail} />
           <Price amount={displayPrice(p)} desde={precioVariable(p)} size={16} muted={unavail} />
         </div>
         {description && (
@@ -1948,7 +2028,7 @@ function TextRow({ p, qty, ordersEnabled, forceUnavailable = false, onAdd, onOpe
       </div>
       {ordersEnabled && !unavail && (
         <div style={{ flexShrink: 0, marginTop: 2 }}>
-          <AddControl p={p} qty={qty} onAdd={onAdd} quiet />
+          <AddControl p={p} qty={qty} onAdd={onAdd} onOpen={(prod) => onOpen(prod, null)} quiet />
         </div>
       )}
     </div>
