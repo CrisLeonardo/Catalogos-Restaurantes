@@ -2008,6 +2008,7 @@ function TextRow({ p, qty, ordersEnabled, forceUnavailable = false, onAdd, onOpe
           <span aria-hidden style={{ flex: 1, minWidth: 12, alignSelf: 'flex-end', marginBottom: 5, borderBottom: '1px dotted var(--u-hair-2)' }} />
           {/* 16 y no 14 (§4.3; fase 4, F4-15): en la carta sin fotos el precio
               es lo que se compara de un vistazo. */}
+          <PuntosPastilla precio={displayPrice(p)} propios={p.loyalty_points} apagado={unavail} />
           <Price amount={displayPrice(p)} desde={precioVariable(p)} size={16} muted={unavail} />
         </div>
         {description && (
@@ -2016,9 +2017,6 @@ function TextRow({ p, qty, ordersEnabled, forceUnavailable = false, onAdd, onOpe
           </div>
         )}
         <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--m-sp-2)', marginTop: 'var(--m-sp-2)', flexWrap: 'wrap' }}>
-          {/* Los puntos van aquí y no en la línea nombre→precio: ahí le quitaban
-              ancho al nombre y lo partían en dos renglones. */}
-          <PuntosPastilla precio={displayPrice(p)} propios={p.loyalty_points} apagado={unavail} />
           <DietaryBadges keys={p.dietary_tags} size={12} />
           {config.showTags && !unavail && p.tags?.[0] && <Tag label={p.tags[0]} small />}
           {unavail && (
