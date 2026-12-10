@@ -179,7 +179,7 @@ export default function LandingContentForm({
                   rows={3}
                   value={r.quote}
                   maxLength={TESTIMONIAL_QUOTE_MAX}
-                  placeholder="Desde que usamos Leogin ya no se nos pierde ningún pedido de WhatsApp."
+                  placeholder="Desde que usamos Leogin ya no se nos pierde ningún pedido."
                   onChange={(e) => patch(r.key, { quote: e.target.value })}
                 />
               </label>

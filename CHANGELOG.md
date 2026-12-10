@@ -4,6 +4,21 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
+## Sin publicar · Lista de compras (fase 1)
+**Migración 217** (`217_lista_de_compras.sql`). Aplícala **antes** de desplegar: sin ella la pantalla dice «Compras todavía no está lista» y no rompe nada más. Plan: [PLAN_LISTA_DE_COMPRAS_2026-12-07](docs/planes/PLAN_LISTA_DE_COMPRAS_2026-12-07.md).
+- **`Menú › Compras`.** Para Premium y Pro (con «Recetas e ingredientes»). Arma la lista con lo que falta para llegar a «Tener siempre» de cada insumo y platillo con existencia, redondeado a como se compra (caja, bolsa, paquete), agrupada por proveedor y con el gasto aproximado.
+- **En el mercado.** Se marca lo comprado con un toque, se corrige la cantidad o el precio, se agrega algo a mano y se comparte por WhatsApp. Sin señal, lo marcado queda en el teléfono y se envía al volver.
+- **Contar y guardar.** «Contar» fija la existencia (queda en el kárdex como conteo) y rearma la lista. «Guardar lo comprado» crea una compra recibida por proveedor, sube la existencia y recalcula el costo promedio. «Proveedores» pasa al «⋯» de Compras.
+- **Encargado.** El puesto trae ahora la tarea «Proveedores y compras», así que el encargado también lleva la lista. A los encargados ya guardados el dueño se la marca en su ficha.
+
+## Sin publicar · Rediseño nativo del menú digital y tema por defecto Leogin
+Sin migraciones.
+- **Navegación nativa y 3 columnas en PC.** Barra inferior fija de 4 pestañas (**Menú**, **Pedidos**, **Puntos**, **Cuenta**) cuyas etiquetas nunca se ocultan; cuando hay artículos en la bolsa, aparece una píldora flotante encima con cantidad, pronóstico de puntos y total. En escritorio, el riel izquierdo y **Tu pedido** (con miniaturas) permanecen visibles al cambiar entre pestañas, sin cortinas de pantalla completa.
+- **Modalidad desde el segundo 1 e información del local.** Nueva cápsula superior para elegir A domicilio, Para llevar o Mesa (con el botón de mesero integrado al costado cuando hay QR) y botón `ⓘ` en la cabecera con horarios, dirección, Google Maps, WhatsApp e idioma. Carril unificado *Para pedir rápido* y stepper inline en tarjetas simples.
+- **Bolsa unificada y Checkout Express en hoja.** Miniaturas, pronóstico de puntos, selector limpio `Mi pedido | Mesa N` en mesa compartida y confirmación de pedido dentro de la misma hoja sin recargar página (`/checkout` sigue como respaldo).
+- **Pedidos (Comanda Viva), Puntos (Tarjeta del Club) y Cuenta limpia.** Seguimiento protagonista en vivo con riel horizontal, avance de platos, corte de ticket y *Pedir de nuevo* en 1 toque; tarjeta de club con barra hacia el próximo premio, reglas (`¿Cómo gano?`), separación de premios canjeables vs próximos e historial de movimientos; perfil personal con filas *tocar para editar* (mapa montado solo en su hoja) sin accesos de billetera Leogin.
+- **Nuevo diseño insignia `Leogin` por defecto.** Nueva paleta `leogin` con la estética de la web pública («La comanda viva»: papel `#f5f0e6`, tarjetas `#fffcf5`, tinta `#17161a`, coral `#c2542f`, grano de papel y tipografía `Unbounded` + `Instrument Serif` + `JetBrains Mono`), aplicada por defecto a restaurantes nuevos y a la demo en vivo.
+
 ## Sin publicar · Que pidan por Leogin: el regalo antes de pedir, Atrae en dos pasos y «Te extrañamos»
 Sin migraciones. Maqueta aprobada: [MAQUETA_QUE_PIDAN_POR_LEOGIN_2026-12-08](docs/diseno/MAQUETA_QUE_PIDAN_POR_LEOGIN_2026-12-08.html) (§1, §2, §3 e I2).
 - **El regalo, arriba de la carta.** Con Lealtad configurada, pedidos en línea y entrada con Google, quien no ha entrado ve «20 puntos de regalo · Entra y tu primer pedido suma el doble» (según lo que el restaurante tenga) con el botón de Google ahí mismo. La «×» la quita 7 días en ese teléfono. Quien ya entró ve solo su saldo, que abre los premios.

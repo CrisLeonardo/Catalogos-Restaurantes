@@ -26,10 +26,11 @@
    PAUSADO (2026-07-12, decisión de Leonardo): el plan PRO y los
    módulos "proveedores" y "fel" existen en el código y siguen
    soportados por billing/DB, pero NO se ofrecen a clientes todavía
-   (proveedores/facturación electrónica aún no están listos). Pro
-   queda fuera de PUBLIC_PLANS y solo es seleccionable desde el panel
-   del super admin, para que Leonardo pueda asignarlo manualmente.
-   Para reactivar: agrega 'PRO' de vuelta a PUBLIC_PLANS.
+   (proveedores/facturación electrónica aún no están listos). EN_LINEA
+   también queda pausado en la oferta pública mientras se define su
+   enfoque. Ambos quedan fuera de PUBLIC_PLANS y solo son seleccionables
+   desde el panel del super admin. Para reactivar: volver a agregarlos
+   a PUBLIC_PLANS.
    ============================================================ */
 
 import { ACTIVATABLE_MODULES, isModuleActive, type ActivatableModuleKey, type ModuleSettings } from './modules';
@@ -209,11 +210,21 @@ export const PLANS: Record<PlanCode, PlanFeatures & { code: PlanCode; name: stri
   },
 };
 
-/** Planes que se ofrecen a clientes (público, armador, upsell). Pro se
- *  arma y factura igual internamente, pero no aparece aquí — ver nota
- *  "PAUSADO" arriba. PLAN_ORDER (abajo) sigue teniendo los 4, para que
- *  el super admin pueda seguir asignando Pro a mano. */
-export const PUBLIC_PLANS: PlanCode[] = ['BASICO', 'EN_LINEA', 'ESTANDAR', 'PREMIUM'];
+/**
+ * Bandera maestra para el plan «En línea» (Q75) y su página `/vende-en-linea`.
+ * Mientras esté en `false`, el plan sigue definido en código/BD para poder
+ * rehabilitarlo en el futuro, pero queda bloqueado en rutas públicas, alta,
+ * cambios de plan, panel y Super Admin.
+ */
+export const PLAN_EN_LINEA_HABILITADO = false;
+
+/** Planes que se ofrecen a clientes (público, armador, upsell). EN_LINEA
+ *  y PRO se arman y facturan igual internamente, pero quedan pausados en
+ *  la oferta pública — ver nota "PAUSADO" arriba. PLAN_ORDER sigue teniendo
+ *  todos los planes para compatibilidad y super admin. */
+export const PUBLIC_PLANS: PlanCode[] = PLAN_EN_LINEA_HABILITADO
+  ? ['BASICO', 'EN_LINEA', 'ESTANDAR', 'PREMIUM']
+  : ['BASICO', 'ESTANDAR', 'PREMIUM'];
 
 export const PLAN_ORDER: PlanCode[] = ['BASICO', 'EN_LINEA', 'ESTANDAR', 'PREMIUM', 'PRO'];
 
@@ -454,12 +465,12 @@ export const PLAN_POINTS: Record<PlanCode, { text: string; positive: boolean }[]
     { text: 'Mostrador, para llevar y a domicilio', positive: true },
     { text: 'Comandas y recibos impresos solos', positive: true },
     { text: `Platillos ilimitados · ${PLANS.ESTANDAR.users} usuarios, tú incluido`, positive: true },
-    { text: 'Caja, reportes e inventario de platillos', positive: true },
+    { text: 'Caja, reportes, inventario y cupones', positive: true },
   ],
   PREMIUM: [
     { text: 'Para llevar, comer en local y a domicilio', positive: true },
     { text: 'Panel de mesero y plano de mesas', positive: true },
-    { text: 'Lealtad, encuestas y reservaciones', positive: true },
+    { text: 'Puntos de lealtad, encuestas y reservaciones', positive: true },
     { text: 'Analítica, ingredientes y personal', positive: true },
   ],
   PRO: [
@@ -490,7 +501,9 @@ export const PLAN_CAPABILITIES: PlanCapability[] = [
   { key: 'catalogue', label: 'Menú digital con código QR', always: true },
   { key: 'orders', label: 'Pedidos en línea', feature: 'hasOrders', flag: 'orders' },
   { key: 'sales-summary', label: 'Resumen de ventas', feature: 'hasOrders' },
-  { key: 'whatsapp', label: 'Avisos por WhatsApp', feature: 'hasWhatsapp', flag: 'whatsapp_notify' },
+  // Avisos automáticos por WhatsApp Cloud API siguen ocultos para dueños
+  // (`WHATSAPP_PARA_DUENOS = false`) y Leogin no toma pedidos dentro del chat;
+  // por eso no se anuncia como función en /planes ni en Suscripción.
   { key: 'realtime', label: 'Alertas en tiempo real', feature: 'hasRealtime', flag: 'orders' },
   // Cocina está en el menú de todo plan con pedidos (auditoría 26-nov, hallazgo 9).
   { key: 'kitchen', label: 'Pantalla de cocina', feature: 'hasOrders' },
@@ -543,6 +556,11 @@ export function impresionCopy(): string {
 /** El plan más barato que imprime solo («Estándar»). */
 export function primerPlanConImpresion(): string {
   return PLANS[PUBLIC_PLANS.find((c) => PLANS[c].hasPrinting) ?? 'PREMIUM'].name;
+}
+
+/** El plan público más económico que permite recibir pedidos («Estándar» mientras En línea esté deshabilitado). */
+export function primerPlanConPedidos(): PlanCode {
+  return PUBLIC_PLANS.find((c) => PLANS[c].hasOrders) ?? 'ESTANDAR';
 }
 
 /** La configuración asistida no se cobra (decisión del dueño, 2026-12-07): la web
@@ -659,10 +677,10 @@ export function capabilityStateLabel(item: ReturnType<typeof planPresentation>['
   return `${origin} · ${item.active ? 'encendido' : 'apagado'}${config ? ` · ${config}` : ''}`;
 }
 
-/** La misma política se utiliza en las tarjetas y en la FAQ; no promete pedidos ilimitados en En línea. */
+/** La misma política se utiliza en las tarjetas y en la FAQ. */
 export function planGrowthCopy(pricing: PlanPricing): string {
-  const online = planPresentation({ plan: 'EN_LINEA', pricing });
-  return `No cobramos un porcentaje de tus ventas. En línea: ${online.policy}. Al superar ese umbral, recibes un aviso. Puedes seguir en En línea al mismo precio y los pedidos siguen entrando. Estándar y Premium no tienen tope de pedidos. Encender o apagar canales no cambia el precio del plan.`;
+  void pricing;
+  return 'No cobramos un porcentaje de tus ventas. Estándar y Premium no tienen tope de pedidos ni comisión por venta: pagas el mismo precio fijo tanto en un mes tranquilo como en tu mejor mes. Encender o apagar canales no cambia el precio del plan.';
 }
 
 export function planComparisonCopy(pricing: PlanPricing): string {

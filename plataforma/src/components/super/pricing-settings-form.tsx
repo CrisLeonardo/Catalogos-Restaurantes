@@ -15,7 +15,7 @@ import { Icon } from '@/components/icons';
 import { savePricingSettings, type BillingState } from '@/lib/actions/billing';
 import type { PricingSettings } from '@/lib/db/billing';
 import { FIELD_LABEL } from '@/components/admin/field-label';
-import { PLAN_COLOR_VAR } from '@/lib/plans';
+import { PLAN_COLOR_VAR, PLAN_EN_LINEA_HABILITADO } from '@/lib/plans';
 
 /* El rótulo de campo del panel (D-8), con sitio para un icono al lado. */
 const labelStyle: React.CSSProperties = { ...FIELD_LABEL, display: 'flex', alignItems: 'center', gap: 6 };
@@ -95,7 +95,11 @@ export default function PricingSettingsForm({ pricing }: { pricing: PricingSetti
       >
         <Grid>
           <Field name="plan_price_BASICO"   label="Básico"   value={pricing.basico}   dot={PLAN_COLORS.BASICO} />
-          <Field name="plan_price_EN_LINEA" label="En línea" value={pricing.enLinea} dot={PLAN_COLORS.EN_LINEA} />
+          {PLAN_EN_LINEA_HABILITADO ? (
+            <Field name="plan_price_EN_LINEA" label="En línea" value={pricing.enLinea} dot={PLAN_COLORS.EN_LINEA} />
+          ) : (
+            <input type="hidden" name="plan_price_EN_LINEA" value={pricing.enLinea} />
+          )}
           <Field name="plan_price_ESTANDAR" label="Estándar" value={pricing.estandar} dot={PLAN_COLORS.ESTANDAR} />
           <Field name="plan_price_PREMIUM"  label="Premium"  value={pricing.premium}  dot={PLAN_COLORS.PREMIUM} />
           <Field name="plan_price_PRO"      label="Pro"      value={pricing.pro}      dot={PLAN_COLORS.PRO} />
@@ -108,7 +112,11 @@ export default function PricingSettingsForm({ pricing }: { pricing: PricingSetti
       >
         <Grid>
           <Field name="setup_fee_BASICO"   label="Básico"   value={pricing.setupFeeBasico}   dot={PLAN_COLORS.BASICO} />
-          <Field name="setup_fee_EN_LINEA" label="En línea" value={pricing.setupFeeEnLinea} dot={PLAN_COLORS.EN_LINEA} />
+          {PLAN_EN_LINEA_HABILITADO ? (
+            <Field name="setup_fee_EN_LINEA" label="En línea" value={pricing.setupFeeEnLinea} dot={PLAN_COLORS.EN_LINEA} />
+          ) : (
+            <input type="hidden" name="setup_fee_EN_LINEA" value={pricing.setupFeeEnLinea} />
+          )}
           <Field name="setup_fee_ESTANDAR" label="Estándar" value={pricing.setupFeeEstandar} dot={PLAN_COLORS.ESTANDAR} />
           <Field name="setup_fee_PREMIUM"  label="Premium"  value={pricing.setupFeePremium}  dot={PLAN_COLORS.PREMIUM} />
           <Field name="setup_fee_PRO"      label="Pro (incluida)" value={pricing.setupFeePro} dot={PLAN_COLORS.PRO} />

@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from 'react';
 import Link from 'next/link';
-import { Icon } from '@/components/icons';
+import { Icon } from '@/components/icons-carta';
 import { PrimaryButton } from '@/components/menu/ui';
 import { useThemeConfig, useThemeContent, useText } from '@/lib/theme/context';
 import { tiempoEstimado } from '@/lib/theme/defaults';
@@ -25,6 +25,7 @@ import { numeroCorto, type CheckoutDone } from './checkout-model';
    menú la marca es la del restaurante. */
 export default function CheckoutSuccess({
   done, kiosk, encuestasActive, restaurantId, customerName, tp, googleReviewUrl = null,
+  enHoja = false, onVerPedido, onVolverMenu,
 }: {
   done: CheckoutDone;
   kiosk: boolean;
@@ -35,6 +36,10 @@ export default function CheckoutSuccess({
   customerName: string;
   /** Enlace con el prefijo estable de la mesa. */
   tp: (path: string) => string;
+  /** Cuando se muestra dentro de la hoja nativa del menú. */
+  enHoja?: boolean;
+  onVerPedido?: () => void;
+  onVolverMenu?: () => void;
 }) {
   const config = useThemeConfig();
   const content = useThemeContent();
@@ -75,8 +80,9 @@ export default function CheckoutSuccess({
       ? content.checkout.pickup
       : content.checkout.delivery;
 
+  const Wrapper = enHoja ? 'div' : 'main';
   return (
-    <main className="anim-fade-up themed-type" style={{ minHeight: '100svh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px 16px' }}>
+    <Wrapper className="anim-fade-up themed-type" style={enHoja ? { display: 'flex', justifyContent: 'center', padding: '12px 4px 8px' } : { minHeight: '100svh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px 16px' }}>
       <div style={{ textAlign: 'center', maxWidth: 360, width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 20 }}>
         {/* «El pedido vuela» y «Listo» (estrategia §5.2, firmas 1 y 5). */}
         <div className="pedido-enviado" aria-hidden>
@@ -130,9 +136,15 @@ export default function CheckoutSuccess({
         )}
         {trackToken && !kiosk && (
           <div style={{ width: '100%' }}>
-            <PrimaryButton href={tp(`/pedido/${trackToken}`)} full iconRight="arrowRight">
-              {content.confirmation.track}
-            </PrimaryButton>
+            {onVerPedido ? (
+              <PrimaryButton onClick={onVerPedido} full iconRight="arrowRight">
+                {content.confirmation.track}
+              </PrimaryButton>
+            ) : (
+              <PrimaryButton href={tp(`/pedido/${trackToken}`)} full iconRight="arrowRight">
+                {content.confirmation.track}
+              </PrimaryButton>
+            )}
             <p className="t-mute" style={{ fontSize: 'var(--m-fs-xs)', margin: '7px 0 0', textAlign: 'center' }}>
               Ahí te avisamos cuando esté listo.
             </p>
@@ -170,16 +182,24 @@ export default function CheckoutSuccess({
           </div>
         ) : (
           <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
-            <Link href={tp('/mis-pedidos')} className="press t-mute" style={{ fontSize: 'var(--m-fs-sm)', fontWeight: 600, textDecoration: 'none', padding: '0 12px', minHeight: 'var(--m-tap)', display: 'inline-flex', alignItems: 'center' }}>
-              Mis pedidos
-            </Link>
-            <Link href={tp('/')} className="press t-mute" style={{ fontSize: 'var(--m-fs-sm)', fontWeight: 600, textDecoration: 'none', padding: '0 12px', minHeight: 'var(--m-tap)', display: 'inline-flex', alignItems: 'center' }}>
-              {content.confirmation.again}
-            </Link>
+            {!onVerPedido && (
+              <Link href={tp('/mis-pedidos')} className="press t-mute" style={{ fontSize: 'var(--m-fs-sm)', fontWeight: 600, textDecoration: 'none', padding: '0 12px', minHeight: 'var(--m-tap)', display: 'inline-flex', alignItems: 'center' }}>
+                Mis pedidos
+              </Link>
+            )}
+            {onVolverMenu ? (
+              <button type="button" onClick={onVolverMenu} className="press t-mute" style={{ fontSize: 'var(--m-fs-sm)', fontWeight: 600, background: 'none', border: 'none', cursor: 'pointer', padding: '0 12px', minHeight: 'var(--m-tap)', display: 'inline-flex', alignItems: 'center' }}>
+                {content.confirmation.again}
+              </button>
+            ) : (
+              <Link href={tp('/')} className="press t-mute" style={{ fontSize: 'var(--m-fs-sm)', fontWeight: 600, textDecoration: 'none', padding: '0 12px', minHeight: 'var(--m-tap)', display: 'inline-flex', alignItems: 'center' }}>
+                {content.confirmation.again}
+              </Link>
+            )}
           </div>
         )}
       </div>
-    </main>
+    </Wrapper>
   );
 }
 
@@ -200,10 +220,10 @@ function PuntosDelPedido({ l, cuentaHref }: { l: NonNullable<FinalDelPedido['lea
           Con tu cuenta, este pedido te daba {detalleSinCuenta}.
         </div>
         <p style={{ fontSize: 'var(--m-fs-sm)', color: 'var(--u-text-3)', margin: 0, lineHeight: 1.45 }}>
-          Entra con tu cuenta Leogin antes de tu próximo pedido y empieza a juntar para tus premios.
+          Entra con tu cuenta de Google antes de tu próximo pedido y empieza a juntar para tus premios.
         </p>
         <Link href={cuentaHref} className="press" style={{ fontSize: 'var(--m-fs-sm)', fontWeight: 700, color: 'var(--brand-accent-ink, var(--brand-accent))', textDecoration: 'none', minHeight: 'var(--m-tap)', display: 'inline-flex', alignItems: 'center' }}>
-          Entrar con mi cuenta →
+          Entrar con Google →
         </Link>
       </div>
     );

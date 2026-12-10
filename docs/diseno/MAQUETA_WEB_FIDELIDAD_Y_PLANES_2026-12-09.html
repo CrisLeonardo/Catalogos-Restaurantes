@@ -1,0 +1,583 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maqueta · Fidelidad y comparativa de planes en la web pública de Leogin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@500;600;700&family=Unbounded:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --page: #e2ddd3;
+    --paper: #f5f0e6;
+    --paper-2: #ece5d6;
+    --ticket: #fffcf5;
+    --card: #ffffff;
+    --ink: #17161a;
+    --ink-2: #26242a;
+    --mute: rgba(23, 22, 26, 0.68);
+    --mute-2: rgba(23, 22, 26, 0.5);
+    --line: rgba(23, 22, 26, 0.13);
+    --line-2: rgba(23, 22, 26, 0.22);
+    --coral: #c2542f;
+    --coral-ink: #a8431f;
+    --coral-tint: #f6ddd0;
+    --ok: #1f6b40;
+    --ok-tint: #d9ecdf;
+    --est: #04624a;
+    --est-tint: #d6f0e6;
+    --warn: #8a5a00;
+    --warn-tint: #f7e4c4;
+    --f-sans: 'Geist', system-ui, sans-serif;
+    --f-disp: 'Unbounded', system-ui, sans-serif;
+    --f-serif: 'Instrument Serif', Georgia, serif;
+    --f-mono: 'JetBrains Mono', ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    font-family: var(--f-sans);
+    background: var(--page);
+    color: var(--ink);
+    padding: 28px 18px 88px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1320px; margin: 0 auto; }
+  .head {
+    display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; justify-content: space-between;
+    padding-bottom: 22px; border-bottom: 1px solid var(--line-2);
+  }
+  .eyebrow {
+    font: 700 11.5px/1 var(--f-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--coral-ink);
+  }
+  h1 {
+    font: 800 clamp(24px, 3vw, 34px)/1.08 var(--f-disp); letter-spacing: -0.03em; margin-top: 8px;
+  }
+  .lead { font-size: 15px; line-height: 1.55; color: var(--mute); max-width: 78ch; margin-top: 8px; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; }
+  .seg-btn {
+    border: 1px solid var(--line-2); background: var(--card); color: var(--ink);
+    font: 600 13px/1 var(--f-sans); padding: 10px 14px; border-radius: 10px; cursor: pointer;
+  }
+  .seg-btn[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+
+  h2.sec-title {
+    font: 800 20px/1.2 var(--f-disp); letter-spacing: -0.025em; margin: 44px 0 6px;
+  }
+  .sec-sub { font-size: 14.5px; color: var(--mute); max-width: 78ch; line-height: 1.5; margin-bottom: 18px; }
+
+  .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 22px; align-items: start; }
+  .pair.mobile-mode { grid-template-columns: 390px 390px; justify-content: start; overflow-x: auto; padding-bottom: 8px; }
+  @media (max-width: 980px) { .pair { grid-template-columns: 1fr; } .pair.mobile-mode { grid-template-columns: 390px; } }
+
+  .panel {
+    background: var(--paper); border: 1px solid var(--line-2); border-radius: 22px; overflow: hidden;
+    box-shadow: 0 18px 40px -28px rgba(23,22,26,0.28);
+  }
+  .panel-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 12px 16px; background: var(--paper-2); border-bottom: 1px solid var(--line);
+    font: 700 11.5px/1 var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--mute);
+  }
+  .panel-bar .badge {
+    padding: 4px 9px; border-radius: 999px; font-size: 11px; letter-spacing: 0.06em;
+  }
+  .badge-old { background: rgba(23,22,26,0.08); color: var(--mute); }
+  .badge-new { background: var(--coral-tint); color: var(--coral-ink); }
+  .panel-body { padding: 22px; }
+  .pair.mobile-mode .panel-body { padding: 16px; }
+
+  /* ── Shared Leogin web pieces ── */
+  .h-disp { font: 800 22px/1.1 var(--f-disp); letter-spacing: -0.03em; }
+  .h-disp em { font-family: var(--f-serif); font-style: italic; font-weight: 400; color: var(--coral-ink); font-size: 1.18em; }
+  .p-lead { font-size: 14px; line-height: 1.5; color: var(--mute); margin-top: 8px; }
+  .mini-note {
+    margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: var(--warn-tint); color: var(--warn);
+    font-size: 12.5px; font-weight: 600; line-height: 1.45;
+  }
+  .mini-note.ok { background: var(--ok-tint); color: var(--ok); }
+
+  /* ── 1. Loyalty Spotlight + Categorized Bento ── */
+  .bento-old { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+  .pair.mobile-mode .bento-old { grid-template-columns: 1fr 1fr; }
+  .bento-card {
+    background: var(--ticket); border: 1px solid var(--line); border-radius: 14px; padding: 12px;
+  }
+  .bento-card b { display: block; font-size: 13px; }
+  .bento-card p { font-size: 11.5px; color: var(--mute); margin-top: 4px; line-height: 1.4; }
+  .bento-card .pl { display: inline-block; margin-top: 8px; font: 700 10px/1 var(--f-mono); text-transform: uppercase; color: var(--mute-2); }
+
+  .loyalty-hero {
+    background: var(--ink); color: var(--paper); border-radius: 20px; padding: 20px;
+    display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: 18px; align-items: center;
+  }
+  .pair.mobile-mode .loyalty-hero { grid-template-columns: 1fr; padding: 16px; }
+  .loyalty-hero .eyebrow { color: #f0a287; }
+  .loyalty-hero h3 { font: 800 21px/1.1 var(--f-disp); letter-spacing: -0.025em; margin-top: 8px; }
+  .loyalty-hero h3 em { font-family: var(--f-serif); font-style: italic; font-weight: 400; color: #f0a287; font-size: 1.2em; }
+  .loyalty-hero p { font-size: 13.5px; line-height: 1.5; color: rgba(245,240,230,0.78); margin-top: 8px; }
+  .loyalty-bullets { list-style: none; padding: 0; margin: 14px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .pair.mobile-mode .loyalty-bullets { grid-template-columns: 1fr; }
+  .loyalty-bullets li {
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 12px; padding: 9px 10px; font-size: 12px; line-height: 1.35;
+  }
+  .loyalty-bullets strong { display: block; color: #fff; font-size: 12.5px; margin-bottom: 2px; }
+  .loyalty-bullets span { color: rgba(245,240,230,0.72); }
+
+  .wallet-card {
+    background: var(--ticket); color: var(--ink); border-radius: 16px; padding: 14px;
+    border: 1px solid rgba(255,255,255,0.16);
+  }
+  .wc-top { display: flex; justify-content: space-between; align-items: center; font: 700 10.5px/1 var(--f-mono); text-transform: uppercase; color: var(--mute); }
+  .wc-top .wc-pill { background: var(--coral-tint); color: var(--coral-ink); padding: 4px 8px; border-radius: 999px; }
+  .wc-pts { margin-top: 10px; display: flex; align-items: baseline; justify-content: space-between; }
+  .wc-pts b { font: 800 28px/1 var(--f-disp); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+  .wc-pts span { font-size: 12px; color: var(--mute); }
+  .wc-bar { height: 8px; border-radius: 999px; background: var(--paper-2); margin: 10px 0 6px; overflow: hidden; }
+  .wc-bar i { display: block; width: 82%; height: 100%; background: var(--coral); border-radius: 999px; }
+  .wc-foot { font-size: 12px; color: var(--mute); display: flex; justify-content: space-between; }
+  .wc-miss {
+    margin-top: 10px; padding: 9px 10px; border-radius: 10px; background: var(--ok-tint); color: var(--ok);
+    font-size: 11.5px; font-weight: 600; line-height: 1.35;
+  }
+
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 18px; }
+  .tab {
+    border: 1px solid var(--line-2); background: var(--card); color: var(--ink);
+    font: 600 12.5px/1 var(--f-sans); padding: 9px 12px; border-radius: 999px; cursor: pointer;
+  }
+  .tab[aria-selected="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .bento-new { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+  .pair.mobile-mode .bento-new { grid-template-columns: 1fr; }
+  .bento-new .bento-card { background: var(--card); }
+  .bento-new .bento-card .pl {
+    padding: 3px 7px; border-radius: 6px; background: var(--paper-2); color: var(--ink-2);
+  }
+  .bento-new .bento-card .pl.prem { background: var(--coral-tint); color: var(--coral-ink); }
+  .bento-new .bento-card .pl.est { background: var(--est-tint); color: var(--est); }
+
+  /* ── 2. Plan cards (Portada #planes & /planes top) ── */
+  .plan-list-old { list-style: none; padding: 0; margin: 14px 0 0; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+  .plan-list-old li { padding: 13px 14px; border-top: 1px solid var(--line); }
+  .plan-list-old li:first-child { border-top: 0; }
+  .plo-top { display: flex; justify-content: space-between; font-weight: 800; font-size: 15px; }
+  .plo-res { font-size: 12.5px; color: var(--mute); margin-top: 4px; }
+
+  .plans-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+  .pair.mobile-mode .plans-grid { grid-template-columns: 1fr; }
+  .pcard {
+    background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .pcard.prem { border: 2px solid var(--coral); background: var(--ticket); }
+  .pcard-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .pcard-name { font: 800 16px/1 var(--f-disp); letter-spacing: -0.02em; }
+  .pcard-tag { font: 700 10px/1 var(--f-mono); text-transform: uppercase; padding: 4px 8px; border-radius: 999px; background: var(--coral-tint); color: var(--coral-ink); }
+  .pcard-price { font: 800 24px/1 var(--f-disp); font-variant-numeric: tabular-nums; }
+  .pcard-price small { font: 600 12px/1 var(--f-sans); color: var(--mute); }
+  .pcard-base { font-size: 12px; font-weight: 700; color: var(--coral-ink); }
+  .pcard-base.est { color: var(--est); }
+  .pcard-ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; color: var(--ink-2); }
+  .pcard-ul li { display: flex; gap: 7px; align-items: flex-start; line-height: 1.35; }
+  .pcard-ul .ck { color: var(--ok); font-weight: 800; flex-shrink: 0; }
+  .pcard-ul .no { color: var(--mute-2); flex-shrink: 0; }
+  .pcard-cta {
+    margin-top: auto; text-align: center; padding: 11px 12px; border-radius: 12px; font: 700 13px/1 var(--f-sans);
+    background: var(--paper-2); color: var(--ink); text-decoration: none;
+  }
+  .pcard.prem .pcard-cta { background: var(--coral); color: #fff; }
+
+  /* ── 3. Comparison table (/planes) ── */
+  .details-closed {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 14px; border-radius: 12px; background: var(--card); border: 1px solid var(--line-2);
+    font-size: 13px; font-weight: 700; margin-top: 10px; color: var(--ink-2);
+  }
+  .cmp-wrap {
+    margin-top: 14px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; overflow-x: auto;
+  }
+  table.cmp { width: 100%; border-collapse: collapse; font-size: 12.5px; min-width: 520px; }
+  table.cmp th, table.cmp td { padding: 9px 10px; border-bottom: 1px solid var(--line); text-align: center; }
+  table.cmp thead th { background: var(--ticket); font-weight: 800; font-size: 12.5px; }
+  table.cmp thead th:first-child, table.cmp tbody th { text-align: left; padding-left: 14px; }
+  table.cmp thead th span { display: block; font: 700 11px/1.2 var(--f-mono); color: var(--mute); margin-top: 2px; }
+  table.cmp thead th.c-prem span { color: var(--coral-ink); }
+  table.cmp thead th.c-est span { color: var(--est); }
+  table.cmp tr.grp-row td {
+    text-align: left; padding: 10px 14px 6px; background: var(--paper);
+    font: 700 11px/1 var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--coral-ink);
+  }
+  table.cmp tbody th { font-weight: 600; color: var(--ink); }
+  table.cmp tbody th small { display: block; font-weight: 400; font-size: 11px; color: var(--mute); margin-top: 2px; }
+  .yes { color: var(--ok); font-weight: 800; font-size: 14px; }
+  .no { color: rgba(23,22,26,0.25); font-weight: 700; }
+  .val { font-weight: 700; color: var(--ink-2); font-size: 11.5px; }
+
+  /* ── Decisions box ── */
+  .decisions {
+    margin-top: 44px; background: var(--card); border: 1px solid var(--line-2); border-radius: 20px; padding: 22px 24px;
+  }
+  .decisions h2 { font: 800 18px/1.2 var(--f-disp); margin-bottom: 10px; }
+  .decisions ol { padding-left: 20px; display: flex; flex-direction: column; gap: 10px; font-size: 14px; line-height: 1.5; color: var(--ink-2); }
+  .decisions b { color: var(--ink); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="head">
+    <div>
+      <div class="eyebrow">Maqueta antes y propuesta · 2026-12-09</div>
+      <h1>Fidelidad, funciones reales y comparativa de los 3 planes</h1>
+      <p class="lead">
+        Propuesta bajo la regla <b>«nada saturado»</b>: darle protagonismo real al sistema de puntos y lealtad,
+        mostrar lo que diferencia a <b>Básico (Gratis)</b>, <b>Estándar (Q149)</b> y <b>Premium (Q299)</b> sin recortar
+        puntos clave ni esconder la comparativa en acordeones cerrados.
+      </p>
+    </div>
+    <div class="controls" role="group" aria-label="Ancho de vista previa">
+      <button type="button" class="seg-btn" id="btnDesk" aria-pressed="true">Escritorio (1280 px)</button>
+      <button type="button" class="seg-btn" id="btnMob" aria-pressed="false">Teléfono (390 px)</button>
+    </div>
+  </header>
+
+  <!-- ═══ 1 · PORTADA: FIDELIDAD Y QUÉ INCLUYE ═══ -->
+  <h2 class="sec-title">1 · Portada: protagonismo a Fidelidad y todas las funciones sin saturar</h2>
+  <p class="sec-sub">
+    Hoy el visitante sale de la portada sin enterarse de que Leogin trae puntos/premios, «Te extrañamos», cupones,
+    encuestas con alerta baja, reservaciones, recetas ni importar carta desde foto/PDF. Con una pieza destacada de
+    fidelidad y 4 pestañas limpias en «Qué incluye», ve todo lo que ofrece Leogin sin alargar la página.
+  </p>
+
+  <div class="pair" data-pair>
+    <!-- ANTES -->
+    <section class="panel">
+      <div class="panel-bar">
+        <span>Portada · Qué incluye</span>
+        <span class="badge badge-old">Antes (hoy)</span>
+      </div>
+      <div class="panel-body">
+        <div class="h-disp">Todo lo que hace por ti.</div>
+        <p class="p-lead">9 tarjetas fijas solo de operación básica.</p>
+        <div class="bento-old">
+          <div class="bento-card"><b>Carta con QR</b><p>Fotos y precios.</p><span class="pl">Gratis</span></div>
+          <div class="bento-card"><b>Pedidos celular</b><p>Piden solos.</p><span class="pl">Estándar</span></div>
+          <div class="bento-card"><b>Pantalla cocina</b><p>Nuevo, cocina, listo.</p><span class="pl">Estándar</span></div>
+          <div class="bento-card"><b>Caja y cobros</b><p>Corte del turno.</p><span class="pl">Estándar</span></div>
+          <div class="bento-card"><b>Domicilio / llevar</b><p>Tu link propio.</p><span class="pl">Estándar</span></div>
+          <div class="bento-card"><b>Mesas y meseros</b><p>Plano de mesas.</p><span class="pl">Premium</span></div>
+          <div class="bento-card"><b>Impresión</b><p>Comandas solas.</p><span class="pl">Estándar</span></div>
+          <div class="bento-card"><b>Inventario</b><p>Existencias.</p><span class="pl">Estándar</span></div>
+          <div class="bento-card"><b>Ventas del día</b><p>Cuánto vendiste.</p><span class="pl">Estándar</span></div>
+        </div>
+        <div class="mini-note">
+          Ausentes en la portada: Puntos y lealtad, «Te extrañamos», Cupones, Encuestas 1–5★, Reservaciones,
+          Lista de espera, Llamar al mesero, Recetas/costos, Importar carta (foto/PDF), Atrae clientes y Modo sin internet.
+        </div>
+      </div>
+    </section>
+
+    <!-- PROPUESTA -->
+    <section class="panel">
+      <div class="panel-bar">
+        <span>Portada · Fidelidad + Qué incluye por pestañas</span>
+        <span class="badge badge-new">Propuesta</span>
+      </div>
+      <div class="panel-body">
+        <!-- Bloque estrella: Fidelidad -->
+        <div class="loyalty-hero">
+          <div>
+            <div class="eyebrow">Fidelidad y recompra · Plan Premium</div>
+            <h3>Tus clientes <em>vuelven solos.</em></h3>
+            <p>
+              Cada pedido suma puntos sin descargar apps. Tus clientes ven cuánto les falta para su próximo premio
+              y tú recuperas a quienes llevan más de 30 días sin pedir.
+            </p>
+            <ul class="loyalty-bullets">
+              <li><strong>Puntos y catálogo de premios</strong><span>Tú defines cuántos puntos da cada compra y qué se canjea.</span></li>
+              <li><strong>«Te extrañamos» (+30 días)</strong><span>Lista de clientes inactivos con mensaje listo y su saldo real.</span></li>
+              <li><strong>Cupones y promociones</strong><span>Descuentos desde Estándar; compra mínima y límite en Premium.</span></li>
+              <li><strong>Encuestas 1–5★ + Google</strong><span>Si dejan 1 o 2 estrellas, te avisa al instante para rescatarlo.</span></li>
+            </ul>
+          </div>
+          <div class="wallet-card" aria-label="Ejemplo de tarjeta de puntos del cliente">
+            <div class="wc-top">
+              <span>Rincón 502 · Mis puntos</span>
+              <span class="wc-pill">Sin app</span>
+            </div>
+            <div class="wc-pts">
+              <b>180 pts</b>
+              <span>Ana López</span>
+            </div>
+            <div class="wc-bar"><i aria-hidden="true"></i></div>
+            <div class="wc-foot">
+              <span>Te faltan 20 pts</span>
+              <b>Papas con Queso gratis</b>
+            </div>
+            <div class="wc-miss">
+              Panel › Te extrañamos: 6 clientes con puntos no piden hace 30 días.
+            </div>
+          </div>
+        </div>
+
+        <!-- Bento con pestañas (4 pilares = todo visible sin saturar) -->
+        <div style="margin-top: 22px;">
+          <div class="h-disp">Todo lo que hace <em>por ti.</em></div>
+          <p class="p-lead">Elige un área para ver lo que incluye cada plan.</p>
+          <div class="tabs" role="tablist" aria-label="Áreas de Leogin">
+            <button type="button" class="tab" role="tab" aria-selected="true" data-tab="op">Carta y pedidos</button>
+            <button type="button" class="tab" role="tab" aria-selected="false" data-tab="fid">Fidelidad y ventas</button>
+            <button type="button" class="tab" role="tab" aria-selected="false" data-tab="sal">Salón y cocina</button>
+            <button type="button" class="tab" role="tab" aria-selected="false" data-tab="ctl">Control y equipo</button>
+          </div>
+          <div class="bento-new" id="bentoGrid"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ═══ 2 · PORTADA #PLANES: LOS 3 PLANES SIN RECORTE ═══ -->
+  <h2 class="sec-title">2 · Portada #planes: los 3 planes completos (sin recortar a 2 puntos)</h2>
+  <p class="sec-sub">
+    Hoy <code>puntos.slice(0, 2)</code> esconde exactamente lo que hace valer Estándar y Premium (caja, inventario,
+    lealtad, encuestas, reservaciones y analítica). En la propuesta los 3 planes caben lado a lado en PC y apilados
+    en móvil con sus 4 puntos reales y una regla clara de qué suma cada escalón.
+  </p>
+
+  <div class="pair" data-pair>
+    <!-- ANTES -->
+    <section class="panel">
+      <div class="panel-bar">
+        <span>Portada #planes</span>
+        <span class="badge badge-old">Antes (hoy)</span>
+      </div>
+      <div class="panel-body">
+        <div class="h-disp">Precio fijo. Nunca un %.</div>
+        <ul class="plan-list-old">
+          <li>
+            <div class="plo-top"><span>Básico</span><span>Gratis</span></div>
+            <div class="plo-res">Menú digital con código QR · Hasta 150 platillos activos · 1 usuario</div>
+          </li>
+          <li>
+            <div class="plo-top"><span>Estándar</span><span>Q149 /mes</span></div>
+            <div class="plo-res">Mostrador, para llevar y a domicilio · Comandas y recibos impresos solos</div>
+          </li>
+          <li>
+            <div class="plo-top"><span>Premium</span><span>Q299 /mes</span></div>
+            <div class="plo-res">Para llevar, comer en local y a domicilio · Panel de mesero y plano de mesas</div>
+          </li>
+        </ul>
+        <div class="mini-note">
+          Problema: al leer Premium aquí nadie sabe por qué cuesta Q150 más que Estándar — no menciona Puntos/Lealtad,
+          Reservaciones, Encuestas, Analítica, Recetas ni Usuarios ilimitados.
+        </div>
+      </div>
+    </section>
+
+    <!-- PROPUESTA -->
+    <section class="panel">
+      <div class="panel-bar">
+        <span>Portada #planes · 3 tarjetas con diferenciación clara</span>
+        <span class="badge badge-new">Propuesta</span>
+      </div>
+      <div class="panel-body">
+        <div class="h-disp">Elige cómo trabajas hoy. <em>Creces sin cambiar.</em></div>
+        <p class="p-lead">0 % de comisión en todos los planes. Cancelas cuando quieras.</p>
+        <div class="plans-grid">
+          <article class="pcard">
+            <div class="pcard-top"><span class="pcard-name">Básico</span></div>
+            <div class="pcard-price">Gratis <small>para siempre</small></div>
+            <div class="pcard-base" style="color:var(--mute);">Para publicar tu menú hoy</div>
+            <ul class="pcard-ul">
+              <li><span class="ck">✓</span><span>Carta digital con QR, 8 diseños y Vitrina</span></li>
+              <li><span class="ck">✓</span><span>Hasta 150 platillos · importa con foto o PDF</span></li>
+              <li><span class="ck">✓</span><span>Atrae clientes (QR e imágenes para estados)</span></li>
+              <li><span class="no">–</span><span>Sin pedidos en línea · 1 usuario</span></li>
+            </ul>
+            <a class="pcard-cta" href="#!">Crear mi carta gratis</a>
+          </article>
+
+          <article class="pcard">
+            <div class="pcard-top"><span class="pcard-name">Estándar</span></div>
+            <div class="pcard-price">Q149 <small>/mes</small></div>
+            <div class="pcard-base est">Todo Básico + pedidos y caja</div>
+            <ul class="pcard-ul">
+              <li><span class="ck">✓</span><span>Mostrador, para llevar, domicilio y encargos</span></li>
+              <li><span class="ck">✓</span><span>Pantalla de cocina + 1 impresora automática</span></li>
+              <li><span class="ck">✓</span><span>Caja, reportes, inventario y cupones</span></li>
+              <li><span class="ck">✓</span><span>Platillos y pedidos ilimitados · 3 usuarios</span></li>
+            </ul>
+            <a class="pcard-cta" href="#!">Probar Estándar</a>
+          </article>
+
+          <article class="pcard prem">
+            <div class="pcard-top">
+              <span class="pcard-name">Premium</span>
+              <span class="pcard-tag">Más completo</span>
+            </div>
+            <div class="pcard-price">Q299 <small>/mes</small></div>
+            <div class="pcard-base">Todo Estándar + mesas y fidelidad</div>
+            <ul class="pcard-ul">
+              <li><span class="ck">✓</span><span><b>Puntos de lealtad</b>, premios y «Te extrañamos»</span></li>
+              <li><span class="ck">✓</span><span>Mesas, meseros, llamar mesero y reservas</span></li>
+              <li><span class="ck">✓</span><span>Encuestas 1–5★, lista de espera y cupones pro</span></li>
+              <li><span class="ck">✓</span><span>Analítica, recetas, impresoras por estación y usuarios ilimitados</span></li>
+            </ul>
+            <a class="pcard-cta" href="#!">Probar Premium</a>
+          </article>
+        </div>
+        <div class="mini-note ok">
+          En 10 segundos queda clarísimo qué ganas al pasar de Básico → Estándar → Premium, y debajo va un enlace
+          destacado a la tabla completa en <b>/planes#comparativa</b>.
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ═══ 3 · /PLANES: COMPARATIVA SIEMPRE ABIERTA Y AGRUPADA ═══ -->
+  <h2 class="sec-title">3 · Página /planes: comparativa abierta y agrupada en 4 bloques</h2>
+  <p class="sec-sub">
+    Hoy en móvil tanto «Lo que solo trae Premium» como «Ver todo lado a lado» arrancan cerrados, y la tabla es una
+    lista plana sin categorías ni explicaciones. La propuesta abre la comparativa desde el primer vistazo y agrupa
+    las funciones por área para leerla en segundos.
+  </p>
+
+  <div class="pair" data-pair>
+    <!-- ANTES -->
+    <section class="panel">
+      <div class="panel-bar">
+        <span>/planes (vista móvil actual)</span>
+        <span class="badge badge-old">Antes (hoy)</span>
+      </div>
+      <div class="panel-body">
+        <div class="h-disp">Planes y precios</div>
+        <p class="p-lead">Selector con solo 2 puntos por plan, seguido de dos acordeones cerrados:</p>
+        <div class="details-closed"><span>Lo que solo trae Premium</span><span>▾ cerrado</span></div>
+        <div class="details-closed"><span>Ver todo lado a lado</span><span>▾ cerrado en móvil</span></div>
+        <div class="mini-note">
+          Quien entra a /planes desde el teléfono tiene que tocar dos desplegables ocultos para descubrir el sistema
+          de puntos, encuestas, reservas, recetas y qué incluye exactamente cada plan.
+        </div>
+      </div>
+    </section>
+
+    <!-- PROPUESTA -->
+    <section class="panel">
+      <div class="panel-bar">
+        <span>/planes#comparativa · Abierta y agrupada</span>
+        <span class="badge badge-new">Propuesta</span>
+      </div>
+      <div class="panel-body">
+        <div class="h-disp">Comparativa completa</div>
+        <p class="p-lead">Todo lado a lado, sin acordeones escondidos y agrupado por cómo usas tu restaurante.</p>
+        <div class="cmp-wrap">
+          <table class="cmp">
+            <thead>
+              <tr>
+                <th>Función</th>
+                <th>Básico<span>Gratis</span></th>
+                <th class="c-est">Estándar<span>Q149 /mes</span></th>
+                <th class="c-prem">Premium<span>Q299 /mes</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="grp-row"><td colspan="4">Carta, marca y pedidos</td></tr>
+              <tr><th>Menú digital QR, 8 diseños y Vitrina<small>Importa tu carta con foto, PDF o Excel</small></th><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td></tr>
+              <tr><th>Platillos activos</th><td class="val">Hasta 150</td><td class="val">Ilimitados</td><td class="val">Ilimitados</td></tr>
+              <tr><th>Atrae clientes<small>Imágenes para estados, cartel QR y tarjetitas</small></th><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td></tr>
+              <tr><th>Pedidos (mostrador, llevar, domicilio y encargos)<small>Sin comisión ni tope de pedidos al mes</small></th><td class="no">—</td><td class="yes">✓</td><td class="yes">✓</td></tr>
+
+              <tr class="grp-row"><td colspan="4">Fidelidad y crecimiento</td></tr>
+              <tr><th>Cupones y descuentos<small>Reglas avanzadas (mínimo y límite) en Premium</small></th><td class="no">—</td><td class="val">Básicos</td><td class="val">Avanzados</td></tr>
+              <tr><th>Lealtad: puntos y catálogo de premios<small>Tus clientes juntan puntos sin descargar app</small></th><td class="no">—</td><td class="no">—</td><td class="yes">✓</td></tr>
+              <tr><th>«Te extrañamos» (+30 días sin pedir)<small>Recupera clientes con puntos en un toque</small></th><td class="no">—</td><td class="no">—</td><td class="yes">✓</td></tr>
+              <tr><th>Encuestas 1–5★ y reseñas Google<small>Alerta inmediata si califican bajo</small></th><td class="no">—</td><td class="no">—</td><td class="yes">✓</td></tr>
+
+              <tr class="grp-row"><td colspan="4">Salón, cocina e impresión</td></tr>
+              <tr><th>Pantalla de cocina + Leogin Escritorio<small>Con respaldo local si se corta internet</small></th><td class="no">—</td><td class="yes">✓</td><td class="yes">✓</td></tr>
+              <tr><th>Impresión automática de comandas y recibos</th><td class="no">—</td><td class="val">1 impresora</td><td class="val">Por estación</td></tr>
+              <tr><th>Panel de mesero, plano de mesas y llamar mesero</th><td class="no">—</td><td class="no">—</td><td class="yes">✓</td></tr>
+              <tr><th>Reservaciones y lista de espera</th><td class="no">—</td><td class="no">—</td><td class="yes">✓</td></tr>
+
+              <tr class="grp-row"><td colspan="4">Control, costos y equipo</td></tr>
+              <tr><th>Caja, reportes e inventario de platillos</th><td class="no">—</td><td class="yes">✓</td><td class="yes">✓</td></tr>
+              <tr><th>Recetas, ingredientes y costo por platillo</th><td class="no">—</td><td class="no">—</td><td class="yes">✓</td></tr>
+              <tr><th>Analítica avanzada (horas pico y más vendidos)</th><td class="no">—</td><td class="no">—</td><td class="yes">✓</td></tr>
+              <tr><th>Usuarios del panel y permisos por rol</th><td class="val">1</td><td class="val">3</td><td class="val">Ilimitados</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ═══ DECISIONES PARA EL DUEÑO ═══ -->
+  <section class="decisions">
+    <h2>Decisiones que te pido confirmar antes de construir</h2>
+    <ol>
+      <li><b>Bloque de Fidelidad en la portada:</b> ¿te gusta darle un bloque protagonista oscuro justo antes de «Qué incluye» (con la tarjeta de puntos de Rincón 502 + «Te extrañamos», Cupones y Encuestas), o prefieres integrarlo solo como una pestaña dentro de «Qué incluye»?</li>
+      <li><b>Pestañas en «Qué incluye»:</b> agrupar las 16 funciones reales en 4 pestañas (<i>Carta y pedidos · Fidelidad y ventas · Salón y cocina · Control y equipo</i>) evita saturar la pantalla y enseña todo lo que tiene Leogin. ¿Te parece bien ese orden?</li>
+      <li><b>Portada `#planes`:</b> mostrar las 3 tarjetas completas (Básico, Estándar, Premium) con sus 4 puntos clave en vez del resumen recortado de 2 líneas, manteniendo arriba el selector rápido «¿Cómo te piden tus clientes?». ¿Lo dejamos así?</li>
+      <li><b>Página `/planes`:</b> abrir la comparativa agrupada por defecto también en móvil (quitando el acordeón cerrado) y añadir enlaces directos a <code>/planes</code> y <code>/descargas</code> en la cabecera de la portada. ¿Aprobado?</li>
+    </ol>
+  </section>
+</div>
+
+<script>
+const AREAS = {
+  op: [
+    { t: 'Carta QR con 8 diseños y Vitrina', d: 'Cambias precios en segundos. Incluye modo Vitrina por temporadas.', p: 'Gratis', cls: '' },
+    { t: 'Importa tu carta con foto o PDF', d: 'Sube una foto, un PDF o un Excel y tu menú queda listo sin escribir todo.', p: 'Gratis', cls: '' },
+    { t: 'Pedidos en mostrador, llevar y domicilio', d: 'Mapa, zonas con tarifa propia y seguimiento en vivo sin comisión.', p: 'Estándar', cls: 'est' },
+    { t: 'Encargos con galería y cotización', d: 'Para pasteles o pedidos especiales: cupo, cotización y seguimiento.', p: 'Estándar', cls: 'est' },
+  ],
+  fid: [
+    { t: 'Lealtad: puntos y premios', d: 'Tus clientes acumulan puntos con cada pedido y canjean recompensas.', p: 'Premium', cls: 'prem' },
+    { t: '«Te extrañamos» (+30 días)', d: 'Detecta clientes con puntos que dejaron de pedir y mándales su saldo.', p: 'Premium', cls: 'prem' },
+    { t: 'Cupones y promociones', d: 'Códigos de descuento desde Estándar; compra mínima y límite en Premium.', p: 'Estándar+', cls: 'est' },
+    { t: 'Encuestas 1–5★ + Atrae clientes', d: 'Alerta al instante si califican bajo, reseñas Google e imágenes listas para estados.', p: 'Premium / Gratis', cls: 'prem' },
+  ],
+  sal: [
+    { t: 'Pantalla de cocina en vivo', d: 'Sin gritos ni papelitos: cada comanda pasa de Nuevo a Cocina y Listo.', p: 'Estándar', cls: 'est' },
+    { t: 'Comandas impresas solas', d: '1 impresora desde Estándar; una por estación (cocina, barra) en Premium.', p: 'Estándar+', cls: 'est' },
+    { t: 'Mesas, meseros y llamar al mesero', d: 'Plano de mesas en vivo; el cliente pide o llama desde el QR de su mesa.', p: 'Premium', cls: 'prem' },
+    { t: 'Reservaciones y lista de espera', d: 'Agenda de reservas y fila digital con aviso cuando se libera una mesa.', p: 'Premium', cls: 'prem' },
+  ],
+  ctl: [
+    { t: 'Caja, cobros y cortes de turno', d: 'Efectivo, tarjeta o transferencia. Sabes si la caja cuadra al cerrar.', p: 'Estándar', cls: 'est' },
+    { t: 'Inventario y recetas con costos', d: 'Existencias por platillo en Estándar; ingredientes y costo real en Premium.', p: 'Estándar+', cls: 'est' },
+    { t: 'Analítica y usuarios ilimitados', d: 'Horas pico, platillos más vendidos y permisos por trabajo para tu equipo.', p: 'Premium', cls: 'prem' },
+    { t: 'Leogin Escritorio y respaldo sin internet', d: 'App para Windows: sigue operando e imprimiendo si se cae internet.', p: 'Incluido', cls: '' },
+  ],
+};
+const grid = document.getElementById('bentoGrid');
+function renderTab(k) {
+  grid.innerHTML = AREAS[k].map(x => `
+    <div class="bento-card">
+      <b>${x.t}</b>
+      <p>${x.d}</p>
+      <span class="pl ${x.cls}">${x.p}</span>
+    </div>
+  `).join('');
+}
+renderTab('op');
+document.querySelectorAll('.tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', String(b === btn)));
+    renderTab(btn.dataset.tab);
+  });
+});
+
+const pairs = document.querySelectorAll('[data-pair]');
+const btnDesk = document.getElementById('btnDesk');
+const btnMob = document.getElementById('btnMob');
+btnDesk.onclick = () => {
+  btnDesk.setAttribute('aria-pressed', 'true'); btnMob.setAttribute('aria-pressed', 'false');
+  pairs.forEach(p => p.classList.remove('mobile-mode'));
+};
+btnMob.onclick = () => {
+  btnDesk.setAttribute('aria-pressed', 'false'); btnMob.setAttribute('aria-pressed', 'true');
+  pairs.forEach(p => p.classList.add('mobile-mode'));
+};
+</script>
+</body>
+</html>
