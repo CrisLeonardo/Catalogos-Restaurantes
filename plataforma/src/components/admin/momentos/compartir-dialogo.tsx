@@ -14,6 +14,7 @@ export default function CompartirDialogo({
   texto,
   generar,
   onClose,
+  onListo,
 }: {
   titulo: string;
   /** Nombre del archivo PNG. */
@@ -22,6 +23,8 @@ export default function CompartirDialogo({
   texto: string;
   generar: () => Promise<Blob>;
   onClose: () => void;
+  /** Ya la compartió o descargó. */
+  onListo?: () => void;
 }) {
   const [blob, setBlob] = useState<Blob | null>(null);
   const [url, setUrl] = useState<string | null>(null);
@@ -59,9 +62,10 @@ export default function CompartirDialogo({
     if (!file) return;
     try {
       await navigator.share({ files: [file], text: texto });
+      onListo?.();
     } catch (e) {
       // Cancelar la hoja de compartir no es un error.
-      if ((e as { name?: string })?.name !== 'AbortError') descargar(file, archivo);
+      if ((e as { name?: string })?.name !== 'AbortError') { descargar(file, archivo); onListo?.(); }
     }
   }
 
@@ -94,7 +98,7 @@ export default function CompartirDialogo({
           <button
             type="button"
             disabled={!file}
-            onClick={() => file && descargar(file, archivo)}
+            onClick={() => { if (file) { descargar(file, archivo); onListo?.(); } }}
             className={`${puedeMandar ? '' : 'btn-accent border-0 '}press inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-adm-md border border-adm-border px-4 text-[14px] font-semibold`}
           >
             <Icon name="download" size={16} /> Descargar

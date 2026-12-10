@@ -7,11 +7,11 @@ import { createServiceClient } from '@/lib/supabase/service';
 // del comensal (Google). La cookie es independiente de la del personal.
 import { createDinerClient } from '@/lib/supabase/server';
 import { authorizeModuleAction } from '@/lib/module-auth';
-import { isModuleActive, type ModulesMap, type ModuleSettings } from '@/lib/modules';
 import { rateLimit, clientIp } from '@/lib/rate-limit';
 import { faltaLaColumna } from '@/lib/db/migracion-ausente';
+import { fotoParaGuardar } from '@/lib/lealtad-premios';
 import {
-  getDinerLoyalty, resolveDinerAuthUserId, loyaltyTag, puntosDelPedido,
+  getCustomerIdByAuthUser, getDinerLoyalty, resolveDinerAuthUserId, loyaltyTag,
   type DinerLoyalty,
 } from '@/lib/db/loyalty';
 
@@ -90,6 +90,7 @@ export async function saveLealtadExtras(restaurantId: string, patch: LealtadExtr
   if (!data || data.length === 0) return { error: 'Primero guarda la configuración del programa.' };
 
   revalidatePath('/admin/lealtad');
+  updateTag(loyaltyTag(restaurantId)); // el «doble» que anuncia la tarjeta de regalo de la carta
   return { ok: true };
 }
 
@@ -117,12 +118,23 @@ export async function saveReward(restaurantId: string, patch: RewardPatch): Prom
   const title = (patch.title || '').trim();
   if (!title) return { error: 'Ponle un nombre a la recompensa.' };
 
+  const db = createServiceClient();
+  /* El platillo tiene que ser de este restaurante. Si la foto elegida es la
+     suya, no se copia: el premio sigue a la foto de la carta cuando cambia. */
+  const productId = patch.product_id || null;
+  let fotoDelPlatillo: string | null = null;
+  if (productId) {
+    const { data: prod } = await db.from('products').select('image_url').eq('id', productId).eq('restaurant_id', restaurantId).maybeSingle();
+    if (!prod) return { error: 'Ese platillo ya no está en tu carta. Elige otro.' };
+    fotoDelPlatillo = (prod.image_url as string | null) ?? null;
+  }
+
   const row = {
     restaurant_id: restaurantId,
-    product_id: patch.product_id || null,
+    product_id: productId,
     title: title.slice(0, 120),
     description: (patch.description || '').trim().slice(0, 400) || null,
-    image_url: (patch.image_url || '').trim() || null,
+    image_url: fotoParaGuardar(patch.image_url, fotoDelPlatillo),
     points_cost: cost,
     active: patch.active !== false,
     stock: patch.stock == null || patch.stock === undefined || Number.isNaN(Number(patch.stock)) ? null : Math.max(0, Math.floor(Number(patch.stock))),
@@ -130,7 +142,6 @@ export async function saveReward(restaurantId: string, patch: RewardPatch): Prom
     sort_order: Math.floor(Number(patch.sort_order) || 0),
   };
 
-  const db = createServiceClient();
   const { error } = patch.id
     ? await db.from('loyalty_rewards').update(row).eq('id', patch.id).eq('restaurant_id', restaurantId)
     : await db.from('loyalty_rewards').insert(row);
@@ -329,46 +340,7 @@ export async function linkMyAccountByPhone(restaurantId: string, phone: string, 
   const { error } = await db.from('customers').update({ auth_user_id: authUserId }).eq('id', c.id as string);
   if (error) return { error: error.message };
 
-  await maybeAwardSignupBonus(restaurantId, c.id as string);
   return { ok: true };
-}
-
-/**
- * Puntos de bienvenida (`loyalty_settings.signup_bonus`) al vincular POR
- * PRIMERA VEZ una cuenta de Google a un cliente de este restaurante — ya sea
- * al enlazar manualmente (arriba) o automáticamente al pedir con sesión
- * iniciada (ver `createOrder`). Idempotente: revisa que no exista ya un
- * movimiento 'SIGNUP' para este cliente antes de aplicarlo. Best-effort.
- */
-export async function maybeAwardSignupBonus(restaurantId: string, customerId: string): Promise<void> {
-  try {
-    const db = createServiceClient();
-    const { data: rest } = await db.from('restaurants').select('modules, module_settings').eq('id', restaurantId).single();
-    if (!rest || !isModuleActive(rest.modules as ModulesMap, rest.module_settings as ModuleSettings, 'loyalty')) return;
-
-    const { data: settings } = await db.from('loyalty_settings').select('signup_bonus').eq('restaurant_id', restaurantId).maybeSingle();
-    const bonus = Math.floor(Number(settings?.signup_bonus) || 0);
-    if (bonus <= 0) return;
-
-    const { count } = await db
-      .from('loyalty_transactions')
-      .select('id', { count: 'exact', head: true })
-      .eq('restaurant_id', restaurantId)
-      .eq('customer_id', customerId)
-      .eq('tipo', 'SIGNUP');
-    if ((count ?? 0) > 0) return;
-
-    await db.rpc('leogin_loyalty_apply', {
-      p_restaurant_id: restaurantId,
-      p_customer_id: customerId,
-      p_order_id: null,
-      p_tipo: 'SIGNUP',
-      p_points: bonus,
-      p_note: 'Puntos de bienvenida',
-    });
-  } catch {
-    /* best-effort */
-  }
 }
 
 /** Ajuste manual de puntos: sumar (EARN/ADJUST) o restar (REDEEM). */
@@ -434,59 +406,87 @@ export async function movimientosDePuntos(
 }
 
 /**
- * Acumula puntos por un pedido entregado. Best-effort: lo llama el flujo de
- * pedidos al pasar a DELIVERED. No-op si el módulo no está activo, no hay
- * cliente, no hay configuración, O el cliente del pedido no tiene una cuenta
- * de Google enlazada (`customers.auth_user_id`) — los pedidos de invitados
- * (sin sesión iniciada) NUNCA acumulan puntos automáticamente; la identidad
- * de lealtad es exclusivamente la cuenta de Google. Nunca lanza (no debe
- * romper el pedido).
+ * Últimos movimientos de puntos DEL PROPIO COMENSAL autenticado (cookie de
+ * comensal + auth_user_id enlazado). Nunca recibe customerId del cliente.
  */
-export async function awardLoyaltyForOrder(restaurantId: string, orderId: string): Promise<void> {
+export async function getMyLoyaltyMovements(restaurantId: string): Promise<MovimientoPuntos[]> {
   try {
+    const supabase = await createDinerClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    const authUserId = await resolveDinerAuthUserId(user?.id ?? null);
+    const customerId = await getCustomerIdByAuthUser(restaurantId, authUserId);
+    if (!customerId) return [];
     const db = createServiceClient();
-    const { data: rest } = await db
-      .from('restaurants')
-      .select('modules, module_settings')
-      .eq('id', restaurantId)
-      .single();
-    if (!rest || !isModuleActive(rest.modules as ModulesMap, rest.module_settings as ModuleSettings, 'loyalty')) return;
-
-    const { data: order } = await db
-      .from('orders')
-      .select('id, customer_id')
-      .eq('id', orderId)
-      .eq('restaurant_id', restaurantId)
-      .single();
-    if (!order || !order.customer_id) return;
-
-    // Invitado (sin cuenta de Google enlazada al momento de entregar) → sin puntos.
-    const { data: customer } = await db.from('customers').select('auth_user_id').eq('id', order.customer_id).maybeSingle();
-    if (!customer?.auth_user_id) return;
-
-    // Evitar doble acumulación por el mismo pedido.
-    const { count } = await db
+    const { data, error } = await db
       .from('loyalty_transactions')
-      .select('id', { count: 'exact', head: true })
-      .eq('order_id', orderId)
-      .eq('tipo', 'EARN');
-    if ((count ?? 0) > 0) return;
-
-    // La regla de cuántos puntos da (y si va doble por ser el primer pedido
-    // desde el celular, migración 147) vive en lib/db/loyalty.ts: la misma
-    // que le avisa al comensal al enviar el pedido.
-    const { puntos: points, doble } = await puntosDelPedido(restaurantId, orderId);
-    if (points <= 0) return;
-
-    await db.rpc('leogin_loyalty_apply', {
-      p_restaurant_id: restaurantId,
-      p_customer_id: order.customer_id,
-      p_order_id: orderId,
-      p_tipo: 'EARN',
-      p_points: points,
-      p_note: doble ? 'Puntos por pedido (doble: primer pedido)' : 'Puntos por pedido',
-    });
+      .select('id, tipo, points, note, order_id, created_at')
+      .eq('restaurant_id', restaurantId)
+      .eq('customer_id', customerId)
+      .order('created_at', { ascending: false })
+      .limit(20);
+    if (error || !data) return [];
+    return data as MovimientoPuntos[];
   } catch {
-    /* best-effort: la lealtad no debe romper el flujo de pedidos */
+    return [];
   }
+}
+
+/**
+ * Enciende o apaga el pie de Atrae clientes en el recibo de caja (plan
+ * 2026-12-07, fase 3). Se guarda en `module_settings.loyalty.pieRecibo`,
+ * junto al on/off de Lealtad, sin tocar lo demás: no necesita migración.
+ */
+export async function setPieRecibo(restaurantId: string, encendido: boolean): Promise<LoyaltyActionResult> {
+  const auth = await authorizeModuleAction(restaurantId, 'loyalty');
+  if ('error' in auth) return auth;
+  const db = createServiceClient();
+  const { data: rest, error: errLeer } = await db.from('restaurants').select('module_settings').eq('id', restaurantId).single();
+  if (errLeer || !rest) return { error: 'No se pudo guardar. Revisa la conexión e inténtalo de nuevo.' };
+  const actual = (rest.module_settings ?? {}) as Record<string, Record<string, unknown> | undefined>;
+  const siguiente = { ...actual, loyalty: { ...(actual.loyalty ?? {}), pieRecibo: encendido } };
+  const { error } = await db.from('restaurants').update({ module_settings: siguiente }).eq('id', restaurantId);
+  if (error) return { error: 'No se pudo guardar. Revisa la conexión e inténtalo de nuevo.' };
+  revalidatePath('/admin/mi-pc');
+  return { ok: true };
+}
+
+/**
+ * «Mostrar en la carta cuántos puntos da cada platillo». Se guarda en
+ * `module_settings.loyalty.puntosEnCarta` (como el pie del recibo, sin
+ * migración). Encendido por omisión: solo se escribe lo que el dueño cambia.
+ */
+export async function setPuntosEnCarta(restaurantId: string, encendido: boolean): Promise<LoyaltyActionResult> {
+  const auth = await authorizeModuleAction(restaurantId, 'loyalty');
+  if ('error' in auth) return auth;
+  const db = createServiceClient();
+  const { data: rest, error: errLeer } = await db.from('restaurants').select('module_settings').eq('id', restaurantId).single();
+  if (errLeer || !rest) return { error: 'No se pudo guardar. Revisa la conexión e inténtalo de nuevo.' };
+  const actual = (rest.module_settings ?? {}) as Record<string, Record<string, unknown> | undefined>;
+  if ((actual.loyalty?.puntosEnCarta !== false) === encendido) return { ok: true };
+  const siguiente = { ...actual, loyalty: { ...(actual.loyalty ?? {}), puntosEnCarta: encendido } };
+  const { error } = await db.from('restaurants').update({ module_settings: siguiente }).eq('id', restaurantId);
+  if (error) return { error: 'No se pudo guardar. Revisa la conexión e inténtalo de nuevo.' };
+  revalidatePath('/admin/lealtad');
+  // module_settings decide qué ve el menú público: sin esto el caché de 60 s lo serviría igual.
+  updateTag(`restaurant:${restaurantId}`);
+  updateTag(loyaltyTag(restaurantId));
+  return { ok: true };
+}
+
+/** Tarjeta «X puntos de regalo» arriba de la carta (encendida por omisión). */
+export async function setRegaloEnCarta(restaurantId: string, encendido: boolean): Promise<LoyaltyActionResult> {
+  const auth = await authorizeModuleAction(restaurantId, 'loyalty');
+  if ('error' in auth) return auth;
+  const db = createServiceClient();
+  const { data: rest, error: errLeer } = await db.from('restaurants').select('module_settings').eq('id', restaurantId).single();
+  if (errLeer || !rest) return { error: 'No se pudo guardar. Revisa la conexión e inténtalo de nuevo.' };
+  const actual = (rest.module_settings ?? {}) as Record<string, Record<string, unknown> | undefined>;
+  if ((actual.loyalty?.regaloEnCarta !== false) === encendido) return { ok: true };
+  const siguiente = { ...actual, loyalty: { ...(actual.loyalty ?? {}), regaloEnCarta: encendido } };
+  const { error } = await db.from('restaurants').update({ module_settings: siguiente }).eq('id', restaurantId);
+  if (error) return { error: 'No se pudo guardar. Revisa la conexión e inténtalo de nuevo.' };
+  revalidatePath('/admin/lealtad');
+  updateTag(`restaurant:${restaurantId}`);
+  updateTag(loyaltyTag(restaurantId));
+  return { ok: true };
 }

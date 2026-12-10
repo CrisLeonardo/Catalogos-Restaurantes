@@ -218,10 +218,11 @@ export async function createAnotherRestaurant(
   const name = ((formData.get('name') as string) ?? '').trim();
   const rawSlug = ((formData.get('slug') as string) ?? '').trim().toLowerCase();
   const planCode = formData.get('plan_code');
-  if (planCode !== 'BASICO' && planCode !== 'EN_LINEA' && planCode !== 'ESTANDAR' && planCode !== 'PREMIUM') {
+  if (planCode !== 'BASICO' && planCode !== 'ESTANDAR' && planCode !== 'PREMIUM') {
     return { error: 'Elige un plan válido para tu restaurante.' };
   }
-  const template = findTemplate(((formData.get('template_id') as string) ?? '').trim());
+  const requestedTemplate = ((formData.get('template_id') as string) ?? '').trim();
+  const template = findTemplate(requestedTemplate) ?? (requestedTemplate ? undefined : findTemplate('leogin'));
   const whatsapp = ((formData.get('whatsapp') as string) ?? '').trim() || null;
 
   // Estándar puede activar las tres modalidades. Conserva las elecciones del alta.
@@ -326,7 +327,6 @@ export async function createAnotherRestaurant(
   // ── Tema ───────────────────────────────────────────────────
   const orderTypes: OrderType[] =
     planCode === 'BASICO' ? ['pickup']
-      : planCode === 'EN_LINEA' ? ['pickup', 'delivery']
       : planCode === 'ESTANDAR' ? estandarOrderTypes
         : ['dine_in', 'delivery', 'pickup'];
   const { error: temaErr } = await db.from('restaurant_themes').insert({

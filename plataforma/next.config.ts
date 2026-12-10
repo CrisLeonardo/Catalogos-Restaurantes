@@ -23,6 +23,12 @@ const FUSIONADAS_EN_MI_PC = ['impresion', 'escritorio', 'sin-internet'];
 const nextConfig: NextConfig = {
   /* Sin «X-Powered-By: Next.js» (auditoría 28-nov, SEC-01). */
   poweredByHeader: false,
+  /* exceljs solo corre en el servidor y se deja fuera del paquete: Node lo
+     carga de node_modules. Desde unzipper 0.12 (forzada en package.json por
+     la alerta Zip Slip GHSA-2756-j7rr-9464) su lector abre archivos de S3
+     con un `require('@aws-sdk/client-s3')` opcional que Turbopack intentaba
+     resolver y rompía el build. Ese camino nunca se usa aquí. */
+  serverExternalPackages: ['exceljs'],
   async redirects() {
     return [
       ...FUSIONADAS_EN_MI_PC.flatMap((ruta) => [

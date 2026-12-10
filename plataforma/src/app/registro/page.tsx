@@ -1,16 +1,13 @@
 import type { Metadata } from 'next';
 import { imagenesWeb } from '@/lib/og-web';
-import Link from 'next/link';
 import { leerIntencion } from '@/lib/alta';
 import { planPriceLabel, PLANS, type PlanCode } from '@/lib/plans';
-import { Glass } from '@/components/glass';
-import { Icon } from '@/components/icons';
-import LeoginLogo from '@/components/leogin-logo';
 import { adminUrl, marketingUrl } from '@/lib/tenant';
 import { getEffectivePlanPricing } from '@/lib/db/billing';
 import { isGoogleAuthEnabled } from '@/lib/auth-config';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
+import { AuthShell, type AuthHighlight } from '@/components/auth/auth-shell';
 import SignupWizard from './signup-wizard';
 
 const TITULO = 'Crea tu cuenta — Leogin';
@@ -36,14 +33,14 @@ export const metadata: Metadata = {
    consulta). Lo que se promete sale del plan que llega en el enlace; sin
    plan, se dice desde cuál aplica cada cosa. La personalización completa
    la tienen todos los planes (decisión del dueño, 2026-11-25). */
-const perks = (trialDays: number, plan: PlanCode | null) => {
+const perks = (trialDays: number, plan: PlanCode | null): AuthHighlight[] => {
   const conPedidos = plan !== null && plan !== 'BASICO';
   const completa = plan === null || PLANS[plan].hasFullTheme;
   return [
     { icon: 'bag', text: 'Menú web por QR, rápido y a tu marca' },
     plan === 'BASICO'
-      ? { icon: 'list', text: 'Carta para consultar; los pedidos en línea llegan con En línea' }
-      : { icon: 'list', text: conPedidos ? 'Pedidos en línea con alerta en tiempo real' : 'Pedidos en línea con alerta, desde el plan En línea' },
+      ? { icon: 'list', text: 'Carta para consultar; los pedidos en línea llegan desde Estándar' }
+      : { icon: 'list', text: conPedidos ? 'Pedidos en línea con alerta en tiempo real' : 'Pedidos en línea con alerta, desde el plan Estándar' },
     { icon: 'sparkle', text: completa ? 'Personalización completa: colores, logo, estilo y diseño' : 'Tu logo y tu color, con estilos listos para elegir' },
     { icon: 'wallet', text: plan === 'BASICO' || trialDays <= 0
       ? 'Menú digital gratis para siempre · sin contrato · cancela cuando quieras'
@@ -51,22 +48,8 @@ const perks = (trialDays: number, plan: PlanCode | null) => {
   ];
 };
 
-/* Esta página ya no se puede pre-renderizar: mira la sesión del visitante para
-   saber si vuelve de Google (y con qué cuenta). Los precios siguen saliendo de
-   /super/configuracion, ahora leídos en cada visita — un registro al día no
-   justifica cachear, y así un cambio de precio se ve al instante. */
 export const dynamic = 'force-dynamic';
 
-/**
- * Cuenta de personal ya autenticada en este navegador, si la hay.
- *
- * Dos casos muy distintos:
- *  · `hasProfile: false` → cuenta de Google recién autenticada que todavía no
- *    tiene perfil en Leogin: es exactamente quien está a mitad del alta con
- *    Google. El asistente salta el paso de la contraseña.
- *  · `hasProfile: true`  → esa cuenta YA existe en Leogin. No necesita otra:
- *    desde Mi cuenta abre todos los restaurantes que quiera.
- */
 async function currentStaffAccount(): Promise<{
   email: string;
   fullName: string | null;
@@ -98,8 +81,6 @@ async function currentStaffAccount(): Promise<{
     let restaurantName: string | null = null;
     let panelUrl: string | null = null;
     if (profile.restaurant_id) {
-      // Cliente de servicio: el menú público solo deja leer restaurantes
-      // activos, y aquí hace falta el nombre aunque esté pausado.
       const db = createServiceClient();
       const { data: rest } = await db
         .from('restaurants')
@@ -111,7 +92,7 @@ async function currentStaffAccount(): Promise<{
     }
     return { email: user.email, fullName, hasProfile: true, restaurantName, panelUrl };
   } catch {
-    return null; // sin BD → registro normal
+    return null;
   }
 }
 
@@ -126,8 +107,6 @@ export default async function RegistroPage({
     searchParams,
   ]);
 
-  // Lo que eligió en Planes o en Vende en línea (LZ-11): se valida aquí y
-  // viaja hasta el alta.
   const intencion = leerIntencion(params.plan, params.caso);
 
   const googleAccount =
@@ -138,70 +117,29 @@ export default async function RegistroPage({
       : null;
 
   return (
-    <main style={{ minHeight: '100svh', display: 'flex', flexDirection: 'column' }}>
-      {/* Header */}
-      <header
-        className="glass-solid"
-        style={{
-          position: 'sticky', top: 0, zIndex: 50,
-          borderRadius: 0, borderLeft: 'none', borderRight: 'none', borderTop: 'none',
-          height: 56, padding: '0 18px', display: 'flex', alignItems: 'center',
-        }}
-      >
-        <Link href="/" style={{ textDecoration: 'none' }}><LeoginLogo size={26} /></Link>
-      </header>
-
-      <div
-        className="anim-fade-up"
-        style={{
-          flex: 1, width: '100%', maxWidth: 980, margin: '0 auto',
-          display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 28,
-          padding: '32px 18px 64px', alignItems: 'start',
-        }}
-      >
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 28, alignItems: 'start' }}>
-          {/* Lado izquierdo: promesa */}
-          <div style={{ paddingTop: 8 }}>
-            <div className="t-kicker" style={{ fontSize: 11, marginBottom: 14 }}>Crea tu cuenta</div>
-            <h1 className="t-display" style={{ fontSize: 'var(--fs-display)', lineHeight: 1.05 }}>
-              Tu menú en línea, en vivo hoy mismo.
-            </h1>
-            {/* En el teléfono va en un renglón: con cuatro, el pie fijo tapaba
-                la contraseña al entrar (WEB-UX-05, maqueta del 2026-11-24). */}
-            <p className="t-mute" style={{ fontSize: 15, lineHeight: 1.55, marginTop: 14, maxWidth: 420 }}>
-              <span className="registro-entradilla-larga">
-                Primero tu cuenta; después, el nombre de tu negocio y lo que vendes.
-                En unos minutos ves tu carta funcionando. Sin instalar nada, sin saber de tecnología.
-              </span>
-              <span className="registro-entradilla-corta">Primero tu cuenta; en minutos ves tu carta.</span>
-            </p>
-            {/* En el teléfono se ocultan (ficha 2.3): el formulario sube. */}
-            <ul className="registro-ventajas" style={{ listStyle: 'none', margin: '22px 0 0', padding: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
-              {perks(pricing.trialDays, intencion?.plan ?? null).map((p) => (
-                <li key={p.text} style={{ display: 'flex', gap: 11, alignItems: 'center', fontSize: 14 }}>
-                  <span style={{ width: 32, height: 32, borderRadius: 9, flexShrink: 0, display: 'grid', placeItems: 'center', background: 'rgba(var(--brand-accent-rgb, 99,102,241),0.12)', color: 'var(--brand-accent-ink)' }}>
-                    <Icon name={p.icon} size={16} />
-                  </span>
-                  <span style={{ color: 'var(--u-text-2)' }}>{p.text}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Lado derecho: wizard */}
-          <Glass style={{ padding: '26px 24px' }}>
-            <SignupWizard
-              pricing={pricing}
-              googleEnabled={isGoogleAuthEnabled()}
-              googleAccount={googleAccount}
-              existingAccount={existingAccount}
-              authError={params.auth_error === '1'}
-              intencion={intencion}
-              precioIntencion={intencion ? planPriceLabel(pricing, intencion.plan) : null}
-            />
-          </Glass>
-        </div>
-      </div>
-    </main>
+    <AuthShell
+      eyebrow="Crea tu cuenta"
+      headline="Tu menú en línea, en vivo hoy mismo."
+      description="Primero creas tu cuenta; después eliges el nombre de tu negocio y lo que vendes. En minutos ves tu carta funcionando."
+      highlights={perks(pricing.trialDays, intencion?.plan ?? null)}
+      footnote={
+        <>
+          <strong>Sin tarjeta para empezar.</strong> Tu carta con QR queda gratis para siempre y puedes cambiar o cancelar cuando quieras.
+        </>
+      }
+      switchPrompt="¿Ya tienes cuenta?"
+      switchLabel="Iniciar sesión"
+      switchHref="/login"
+    >
+      <SignupWizard
+        pricing={pricing}
+        googleEnabled={isGoogleAuthEnabled()}
+        googleAccount={googleAccount}
+        existingAccount={existingAccount}
+        authError={params.auth_error === '1'}
+        intencion={intencion}
+        precioIntencion={intencion ? planPriceLabel(pricing, intencion.plan) : null}
+      />
+    </AuthShell>
   );
 }

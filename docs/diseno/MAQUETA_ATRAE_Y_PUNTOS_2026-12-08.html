@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maqueta · Atrae clientes y Puntos (2026-12-08)</title>
+<style>
+  :root{
+    --bg:#F2F1EE;--card:#FFFFFF;--bd:#E4E1DB;--bd2:#D6D2CA;--t1:#17161A;--t2:#4A4740;--t3:#77736A;
+    --coral:#C2542F;--coral-ink:#A8441F;--ok:#2E7D4F;--warn:#A86A00;--sh:0 1px 2px rgba(0,0,0,.06),0 4px 14px rgba(0,0,0,.06);
+  }
+  [data-tema=oscuro]{--bg:#0C0B0A;--card:#1A1917;--bd:#2B2926;--bd2:#3A3733;--t1:#F5F3EF;--t2:#CFCAC1;--t3:#9A958B;--coral-ink:#F08A64;--sh:none}
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.45 "Geist",system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--t1)}
+  header.top{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--bd);padding:12px 24px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+  header.top b{font-size:16px}
+  header.top nav{display:flex;gap:6px;flex-wrap:wrap}
+  header.top a,header.top button{font:600 13px/1 inherit;color:var(--t2);text-decoration:none;padding:8px 12px;border-radius:999px;border:1px solid var(--bd);background:var(--card);cursor:pointer}
+  main{max-width:1240px;margin:0 auto;padding:24px}
+  section.bloque{margin:0 0 56px}
+  h2{font-size:22px;margin:0 0 4px}
+  h3{font-size:15px;margin:0 0 10px;color:var(--t2)}
+  p.nota{color:var(--t2);max-width:760px;margin:0 0 16px}
+  .par{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}
+  @media (max-width:860px){.par{grid-template-columns:1fr}}
+  .etq{display:inline-block;font:700 11px/1 inherit;letter-spacing:.04em;text-transform:uppercase;padding:5px 8px;border-radius:6px;margin-bottom:8px}
+  .etq.antes{background:#F6E3DC;color:#8A3415}.etq.prop{background:#DDEFE3;color:#1F5C38}
+  [data-tema=oscuro] .etq.antes{background:#3A2219;color:#F3B49B}[data-tema=oscuro] .etq.prop{background:#183323;color:#9AD8B1}
+  .problemas{margin:8px 0 0;padding-left:18px;color:var(--t2)} .problemas li{margin:3px 0}
+
+  /* teléfono */
+  .tel{width:390px;max-width:100%;background:var(--bg);border:10px solid #1d1c1a;border-radius:38px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.18)}
+  .tel .barra{background:var(--card);border-bottom:1px solid var(--bd);padding:14px 16px;font-weight:700;font-size:16px;display:flex;justify-content:space-between;align-items:center}
+  .tel .cuerpo{padding:14px 16px 18px;min-height:640px;position:relative}
+  .seg{display:flex;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:3px;gap:3px}
+  .seg span{flex:1;text-align:center;padding:9px 6px;border-radius:9px;font-weight:600;font-size:13px;color:var(--t2)}
+  .seg span.on{background:var(--t1);color:var(--bg)}
+  .chips{display:flex;gap:6px;overflow:auto;margin:12px 0;scrollbar-width:none}
+  .chips span{white-space:nowrap;padding:7px 12px;border-radius:999px;border:1px solid var(--bd2);font-weight:600;font-size:13px;color:var(--t2);background:var(--card)}
+  .chips span.on{border-color:var(--t1);background:var(--t1);color:var(--bg)}
+  .chips span small{font-weight:500;opacity:.7;margin-left:4px}
+  .btn{display:block;width:100%;height:48px;border-radius:12px;border:0;font:700 15px/48px inherit;text-align:center}
+  .btn.p{background:var(--coral);color:#fff}.btn.s{background:var(--card);color:var(--t1);border:1px solid var(--bd2)}
+  .btn.act{height:56px;line-height:56px}
+  .dos{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .fila{display:flex;justify-content:space-between;align-items:center;margin:12px 0 8px;font-weight:600;color:var(--t2)}
+  .link{color:var(--coral-ink);font-weight:700}
+
+  /* piezas (estado 9:16) */
+  .pieza{aspect-ratio:9/16;border-radius:12px;overflow:hidden;position:relative;color:#fff;display:flex;flex-direction:column;justify-content:flex-end;padding:10px;font-size:10px;line-height:1.25}
+  .pieza .foto{position:absolute;inset:0;background-size:cover;background-position:center}
+  .pieza .velo{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 35%,rgba(0,0,0,.78))}
+  .pieza > *:not(.foto):not(.velo):not(.marca):not(.sug){position:relative}
+  .pieza .ante{font-weight:700;opacity:.85;text-transform:uppercase;letter-spacing:.04em;font-size:8px}
+  .pieza .tit{font-weight:800;font-size:15px;line-height:1.05;margin:3px 0}
+  .pieza .pre{display:inline-block;background:#fff;color:#17161A;border-radius:6px;padding:2px 6px;font-weight:800;font-size:11px;margin-top:3px}
+  .pieza .pie{margin-top:6px;font-size:7.5px;opacity:.85;border-top:1px solid rgba(255,255,255,.3);padding-top:4px}
+  .pieza.sol{background:#C2542F}.pieza.sol2{background:#1E3A34}.pieza.sol3{background:#2B2A6B}.pieza.crema{background:#F4E9D8;color:#2B2116}
+  .pieza.crema .pie{border-color:rgba(0,0,0,.15)}
+  .pieza .marca{position:absolute;top:8px;left:8px;font-weight:800;font-size:9px;background:rgba(255,255,255,.92);color:#17161A;border-radius:6px;padding:3px 6px}
+  .pieza .sug{position:absolute;top:8px;right:8px;background:#FFD166;color:#3B2A00;font-weight:800;font-size:8px;border-radius:999px;padding:3px 6px}
+  .pieza .barrap{height:6px;border-radius:99px;background:rgba(255,255,255,.3);margin:5px 0 2px;overflow:hidden}.pieza .barrap i{display:block;height:100%;width:70%;background:#fff}
+  .galeria{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .galeria .sel{outline:3px solid var(--coral);outline-offset:2px}
+  .grande{width:62%;margin:0 auto 12px}
+  .grande .pieza{font-size:12px;padding:14px}.grande .pieza .tit{font-size:22px}.grande .pieza .ante{font-size:10px}.grande .pieza .pie{font-size:9px}.grande .pieza .pre{font-size:14px}
+
+  /* fotos de comida (degradados para no depender de archivos) */
+  .f1{background-image:radial-gradient(circle at 40% 40%,#E9B44C 0 18%,#B5651D 19% 30%,#6B3E1F 31% 45%,#2C1D12 46%)}
+  .f2{background-image:radial-gradient(circle at 55% 45%,#F2D0A4 0 15%,#C0392B 16% 28%,#7A2E1A 29% 42%,#241712 43%)}
+  .f3{background-image:radial-gradient(circle at 50% 50%,#F7E7CE 0 20%,#D9A066 21% 33%,#5E3B22 34% 46%,#1F1713 47%)}
+  .f4{background-image:radial-gradient(circle at 45% 50%,#9BC53D 0 14%,#E8C547 15% 26%,#8E4A1C 27% 40%,#201812 41%)}
+  .f5{background-image:radial-gradient(circle at 50% 45%,#FFF3E0 0 16%,#C8A27A 17% 30%,#6D4C41 31% 44%,#1E1612 45%)}
+  .f6{background-image:radial-gradient(circle at 50% 50%,#E3C9A8 0 22%,#B08968 23% 34%,#3E2A1E 35%)}
+
+  /* hoja */
+  .hoja{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-radius:20px 20px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.25);padding:10px 16px 16px}
+  .hoja .asa{width:40px;height:5px;border-radius:9px;background:var(--bd2);margin:0 auto 10px}
+  .hoja h4{margin:0 0 10px;font-size:16px;display:flex;justify-content:space-between}
+  .campo{display:block;margin:0 0 10px;font-weight:600;font-size:13px;color:var(--t2)}
+  .campo .in{display:block;margin-top:5px;border:1px solid var(--bd2);border-radius:10px;padding:10px 12px;font-weight:500;font-size:15px;color:var(--t1);background:var(--card)}
+  .estilos{display:flex;gap:8px;margin:6px 0 10px}
+  .estilos span{flex:1;border:1px solid var(--bd2);border-radius:10px;padding:8px 4px;text-align:center;font-weight:600;font-size:12px;color:var(--t2)}
+  .estilos span.on{border:2px solid var(--t1);color:var(--t1)}
+  .colores{display:flex;gap:10px;margin:6px 0 10px}
+  .colores i{width:30px;height:30px;border-radius:50%;display:block;border:2px solid var(--card);box-shadow:0 0 0 1px var(--bd2)}
+  .colores i.on{box-shadow:0 0 0 2px var(--t1)}
+  .sw{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-top:1px solid var(--bd);font-weight:600;font-size:14px}
+  .sw em{width:40px;height:24px;border-radius:99px;background:var(--ok);position:relative;display:block}
+  .sw em:after{content:"";position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff}
+  .sw em.off{background:var(--bd2)}.sw em.off:after{left:3px;right:auto}
+
+  /* PC */
+  .pc{background:var(--bg);border:1px solid var(--bd2);border-radius:14px;overflow:hidden;box-shadow:var(--sh)}
+  .pc .barra{background:var(--card);border-bottom:1px solid var(--bd);padding:12px 18px;font-weight:700}
+  .pc .cuerpo{display:grid;grid-template-columns:1.35fr 1fr;gap:20px;padding:18px}
+  .pc .galeria{grid-template-columns:repeat(5,1fr)}
+  .tarj{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:14px;box-shadow:var(--sh)}
+
+  /* lista premios */
+  .lista{background:var(--card);border:1px solid var(--bd);border-radius:18px;overflow:hidden}
+  .lista .r{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--bd)}
+  .lista .r:first-child{border-top:0}
+  .lista .mini{width:48px;height:48px;border-radius:10px;flex:none;background-size:cover}
+  .lista .mini.vacio{background:var(--bg);border:1px dashed var(--bd2);display:grid;place-items:center;color:var(--t3);font-size:18px}
+  .lista .tx{flex:1;min-width:0}.lista .tx b{display:block;font-size:15px}.lista .tx span{font-size:12px;color:var(--t3)}
+  .lista .pts{font-weight:800;font-size:16px;font-variant-numeric:tabular-nums}.lista .pts small{font-size:11px;color:var(--t3);margin-left:2px}
+  .resumen{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+  .resumen div{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:10px}
+  .resumen b{display:block;font-size:20px;font-variant-numeric:tabular-nums}.resumen span{font-size:12px;color:var(--t3)}
+  .platos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 12px}
+  .platos div{border:1px solid var(--bd);border-radius:12px;overflow:hidden;font-size:12px;font-weight:600;background:var(--card)}
+  .platos div i{display:block;aspect-ratio:4/3;background-size:cover}
+  .platos div span{display:block;padding:5px 6px}
+  .platos div small{display:block;color:var(--t3);font-weight:500}
+  .platos .sel{outline:3px solid var(--coral);outline-offset:-3px}
+  .tipo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+  .tipo span{border:1px solid var(--bd2);border-radius:12px;padding:10px;font-weight:700;font-size:13px;text-align:center;color:var(--t2)}
+  .tipo span.on{border:2px solid var(--t1);color:var(--t1)}
+  .sugerido{display:flex;align-items:center;justify-content:space-between;background:var(--bg);border-radius:10px;padding:8px 10px;font-size:13px;color:var(--t2);margin-top:-4px;margin-bottom:10px}
+  .asi{background:var(--bg);border-radius:12px;padding:8px;display:flex;gap:10px;align-items:center;margin-bottom:10px}
+  .asi i{width:64px;height:64px;border-radius:10px;background-size:cover;flex:none}
+  .asi b{display:block}.asi small{color:var(--t3)}
+  .vacio-box{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:18px;text-align:center}
+  .vacio-box .tres{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+</style>
+</head>
+<body>
+<header class="top">
+  <b>Maqueta · Atrae clientes y Puntos</b>
+  <nav>
+    <a href="#a1">1 · Elegir qué publicar</a>
+    <a href="#a2">2 · Editar la imagen</a>
+    <a href="#a3">3 · En la PC</a>
+    <a href="#p1">4 · Premios</a>
+    <a href="#p2">5 · Premio nuevo</a>
+    <a href="#p3">6 · Sin premios todavía</a>
+  </nav>
+  <button onclick="document.body.dataset.tema=document.body.dataset.tema==='oscuro'?'':'oscuro'">Claro / oscuro</button>
+</header>
+<main>
+
+<!-- ───────────── 1 ───────────── -->
+<section class="bloque" id="a1">
+  <h2>1 · Elegir qué publicar (teléfono)</h2>
+  <p class="nota">Hoy Leogin elige una pieza al azar del día y el dueño solo puede tocar «Otra idea». En el teléfono no ve la lista. Si no tiene premios activos, solo existen dos piezas. Con la propuesta, cada platillo con foto, cada premio y cada aviso es una pieza, y el dueño las ve todas en una galería y elige la que quiere.</p>
+  <div class="par">
+    <div>
+      <span class="etq antes">Antes · hoy en producción</span>
+      <div class="tel"><div class="barra">Atrae clientes</div><div class="cuerpo">
+        <div class="seg"><span class="on">Redes</span><span>Imprimir</span><span>Mensaje</span></div>
+        <div class="fila"><span>Para tu estado de hoy</span><span class="link">↻ Otra idea</span></div>
+        <div class="grande"><div class="pieza"><div class="foto f1"></div><div class="velo"></div>
+          <div class="ante">El más pedido de la semana</div><div class="tit">Pepián de pollo</div><div>Pídelo sin llamar: a domicilio o para llevar.</div><div><span class="pre">Q48.00</span></div>
+          <div class="pie">Responde «MENÚ» y te mandamos el enlace · rincon502.distleogin.com · hecho con leogin</div></div></div>
+        <div class="seg" style="margin-bottom:12px"><span class="on">Estado</span><span>Publicación</span></div>
+        <div class="dos"><span class="btn p">Compartir</span><span class="btn s">Descargar</span></div>
+      </div></div>
+      <ul class="problemas">
+        <li>Solo hay 4 tipos de pieza y el «Platillo estrella» es siempre el mismo: el más vendido.</li>
+        <li>Sin premios activos, «Otra idea» solo alterna entre 2 imágenes.</li>
+        <li>No se puede cambiar ni una palabra, la foto ni el color.</li>
+        <li>«Publicación» es siempre la misma tarjeta con el código QR, aunque cambies de pieza.</li>
+      </ul>
+    </div>
+    <div>
+      <span class="etq prop">Propuesta</span>
+      <div class="tel"><div class="barra">Atrae clientes</div><div class="cuerpo">
+        <div class="seg"><span class="on">Redes</span><span>Imprimir</span><span>Mensaje</span></div>
+        <div class="chips"><span class="on">Todas<small>14</small></span><span>Platillos<small>9</small></span><span>Premios<small>2</small></span><span>Avisos<small>3</small></span></div>
+        <div class="galeria">
+          <div class="pieza sel"><div class="foto f1"></div><div class="velo"></div><span class="sug">Hoy</span><div class="tit" style="font-size:11px">Pepián de pollo</div><span class="pre" style="font-size:9px;width:max-content">Q48</span></div>
+          <div class="pieza"><div class="foto f2"></div><div class="velo"></div><div class="tit" style="font-size:11px">Hilachas</div><span class="pre" style="font-size:9px;width:max-content">Q42</span></div>
+          <div class="pieza sol"><div class="ante">Tu premio</div><div class="tit" style="font-size:11px">Horchata gratis</div><div class="barrap"><i></i></div></div>
+          <div class="pieza"><div class="foto f3"></div><div class="velo"></div><div class="tit" style="font-size:11px">Rellenitos</div><span class="pre" style="font-size:9px;width:max-content">Q18</span></div>
+          <div class="pieza sol2"><div class="ante">Bienvenida</div><div class="tit" style="font-size:11px">50 puntos de regalo</div></div>
+          <div class="pieza"><div class="foto f4"></div><div class="velo"></div><div class="tit" style="font-size:11px">Chiles rellenos</div><span class="pre" style="font-size:9px;width:max-content">Q45</span></div>
+          <div class="pieza crema"><div class="ante">Aviso</div><div class="tit" style="font-size:11px">Hoy abrimos de 11 a 9</div></div>
+          <div class="pieza"><div class="foto f5"></div><div class="velo"></div><div class="tit" style="font-size:11px">Atol de elote</div><span class="pre" style="font-size:9px;width:max-content">Q12</span></div>
+          <div class="pieza sol3"><div class="ante">Aviso</div><div class="tit" style="font-size:11px">Pide sin llamar</div></div>
+        </div>
+        <p style="font-size:12px;color:var(--t3);margin:10px 0">Toca una para verla grande, editarla y compartirla.</p>
+      </div></div>
+      <ul class="problemas">
+        <li><b>Una pieza por cada platillo con foto</b> (no solo el más vendido) y una por cada premio activo.</li>
+        <li>Avisos nuevos: horario de hoy, «Nuevo en la carta» (platillos agregados en los últimos 14 días), «Pide sin llamar» y bienvenida.</li>
+        <li>La etiqueta «Hoy» marca la sugerencia de Leogin, pero el dueño decide.</li>
+        <li>Primer toque a una pieza: se abre grande con «Compartir», «Descargar» y «Editar».</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────── 2 ───────────── -->
+<section class="bloque" id="a2">
+  <h2>2 · Ver y editar la imagen</h2>
+  <p class="nota">Edición sencilla, sin convertirlo en Canva: cambiar las palabras, la foto (de la carta o del teléfono), el estilo y el color, y decidir si se ven el precio y los puntos. La vista previa cambia mientras escribes. La pie de la imagen («Responde MENÚ» + dirección + «hecho con leogin») no se edita.</p>
+  <div class="par">
+    <div>
+      <span class="etq prop">Propuesta · pieza abierta</span>
+      <div class="tel"><div class="barra"><span>‹ Piezas</span><span style="font-size:13px;color:var(--t3)">3 de 14</span></div><div class="cuerpo">
+        <div class="grande" style="width:70%"><div class="pieza"><div class="foto f1"></div><div class="velo"></div><span class="marca">Rincón 502</span>
+          <div class="ante">El más pedido de la semana</div><div class="tit">Pepián de pollo</div><div>Pídelo sin llamar: a domicilio o para llevar.</div><div><span class="pre">Q48.00</span> <span class="pre" style="background:#FFD166">+4 puntos</span></div>
+          <div class="pie">Responde «MENÚ» y te mandamos el enlace · rincon502.distleogin.com · hecho con leogin</div></div></div>
+        <div class="seg" style="margin-bottom:10px"><span class="on">Estado</span><span>Publicación</span></div>
+        <span class="btn p act" style="margin-bottom:8px">Compartir</span>
+        <div class="dos"><span class="btn s">✎ Editar</span><span class="btn s">Descargar</span></div>
+      </div></div>
+    </div>
+    <div>
+      <span class="etq prop">Propuesta · «Editar» (hoja)</span>
+      <div class="tel"><div class="barra"><span>‹ Piezas</span></div><div class="cuerpo" style="min-height:760px">
+        <div class="grande" style="width:46%"><div class="pieza sol"><div class="foto f1" style="opacity:.0"></div>
+          <div class="ante">¡Solo este fin de semana!</div><div class="tit">Pepián de pollo</div><div><span class="pre">Q48.00</span></div>
+          <div class="pie">Responde «MENÚ» · rincon502.distleogin.com · hecho con leogin</div></div></div>
+        <div class="hoja">
+          <div class="asa"></div>
+          <h4>Editar <span class="link" style="font-size:13px">Restablecer</span></h4>
+          <label class="campo">Frase de arriba<span class="in">¡Solo este fin de semana!</span></label>
+          <label class="campo">Título<span class="in">Pepián de pollo</span></label>
+          <div class="campo">Estilo</div>
+          <div class="estilos"><span>Foto completa</span><span class="on">Color liso</span><span>Foto en tarjeta</span></div>
+          <div class="campo">Color</div>
+          <div class="colores"><i class="on" style="background:#C2542F"></i><i style="background:#1E3A34"></i><i style="background:#2B2A6B"></i><i style="background:#F4E9D8"></i><i style="background:#17161A"></i></div>
+          <div class="sw">Foto <span class="link">Cambiar ›</span></div>
+          <div class="sw">Mostrar precio <em></em></div>
+          <div class="sw">Mostrar puntos <em class="off"></em></div>
+          <span class="btn p" style="margin-top:8px">Listo</span>
+        </div>
+      </div></div>
+      <ul class="problemas">
+        <li>«Cambiar foto» ofrece: las fotos de la carta o «Del teléfono» (solo para esta imagen, no se sube a ningún lado).</li>
+        <li>El primer color es el de la marca del restaurante; los otros cuatro son tonos que combinan.</li>
+        <li>Lo editado se recuerda en ese teléfono hasta que lo restableces.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────── 3 ───────────── -->
+<section class="bloque" id="a3">
+  <h2>3 · En la PC (1280 px)</h2>
+  <p class="nota">Galería a la izquierda; la pieza elegida y su edición a la derecha, sin hojas.</p>
+  <span class="etq prop">Propuesta</span>
+  <div class="pc"><div class="barra">Atrae clientes</div><div class="cuerpo">
+    <div>
+      <div class="seg" style="max-width:360px"><span class="on">Redes</span><span>Imprimir</span><span>Mensaje</span></div>
+      <div class="chips"><span class="on">Todas<small>14</small></span><span>Platillos<small>9</small></span><span>Premios<small>2</small></span><span>Avisos<small>3</small></span></div>
+      <div class="galeria">
+        <div class="pieza sel"><div class="foto f1"></div><div class="velo"></div><span class="sug">Hoy</span><div class="tit" style="font-size:11px">Pepián</div></div>
+        <div class="pieza"><div class="foto f2"></div><div class="velo"></div><div class="tit" style="font-size:11px">Hilachas</div></div>
+        <div class="pieza sol"><div class="tit" style="font-size:11px">Horchata gratis</div></div>
+        <div class="pieza"><div class="foto f3"></div><div class="velo"></div><div class="tit" style="font-size:11px">Rellenitos</div></div>
+        <div class="pieza sol2"><div class="tit" style="font-size:11px">50 puntos de regalo</div></div>
+        <div class="pieza"><div class="foto f4"></div><div class="velo"></div><div class="tit" style="font-size:11px">Chiles rellenos</div></div>
+        <div class="pieza crema"><div class="tit" style="font-size:11px">Hoy abrimos de 11 a 9</div></div>
+        <div class="pieza"><div class="foto f5"></div><div class="velo"></div><div class="tit" style="font-size:11px">Atol de elote</div></div>
+        <div class="pieza sol3"><div class="tit" style="font-size:11px">Pide sin llamar</div></div>
+        <div class="pieza"><div class="foto f6"></div><div class="velo"></div><div class="tit" style="font-size:11px">Café de olla</div></div>
+      </div>
+    </div>
+    <div class="tarj">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+        <div class="pieza"><div class="foto f1"></div><div class="velo"></div><span class="marca">Rincón 502</span><div class="ante">El más pedido de la semana</div><div class="tit">Pepián de pollo</div><div><span class="pre">Q48.00</span></div><div class="pie">Responde «MENÚ» · rincon502.distleogin.com · hecho con leogin</div></div>
+        <div>
+          <div class="seg" style="margin-bottom:10px"><span class="on">Estado</span><span>Publicación</span></div>
+          <label class="campo">Frase de arriba<span class="in">El más pedido de la semana</span></label>
+          <label class="campo">Título<span class="in">Pepián de pollo</span></label>
+          <div class="estilos"><span class="on">Foto</span><span>Color</span><span>Tarjeta</span></div>
+          <div class="colores"><i class="on" style="background:#C2542F"></i><i style="background:#1E3A34"></i><i style="background:#2B2A6B"></i><i style="background:#F4E9D8"></i></div>
+          <div class="sw">Mostrar precio <em></em></div>
+          <div class="sw">Mostrar puntos <em></em></div>
+        </div>
+      </div>
+      <div class="dos" style="margin-top:12px"><span class="btn p">Descargar</span><span class="btn s">Copiar texto</span></div>
+    </div>
+  </div></div>
+</section>
+
+<!-- ───────────── 4 ───────────── -->
+<section class="bloque" id="p1">
+  <h2>4 · Puntos › Premios</h2>
+  <p class="nota">Hoy la lista es solo texto, y un premio que no viene de un platillo no puede llevar foto. La propuesta muestra la foto de cada premio y, arriba, lo que hace el programa este mes.</p>
+  <div class="par">
+    <div>
+      <span class="etq antes">Antes</span>
+      <div class="tel"><div class="barra">Puntos</div><div class="cuerpo" style="min-height:420px">
+        <div class="seg"><span>Clientes</span><span class="on">Recompensas 2</span></div>
+        <div class="fila"><span style="font-weight:500;font-size:13px">Tus clientes las ven en la carta.</span><span class="link">+ Nueva</span></div>
+        <div class="lista">
+          <div class="r"><div class="tx"><b>Horchata</b><span>se gastan Q1,000.00</span></div><span class="pts">100<small>pts</small></span></div>
+          <div class="r"><div class="tx"><b>Postre gratis</b><span>se gastan Q2,500.00</span></div><span class="pts">250<small>pts</small></span></div>
+        </div>
+      </div></div>
+    </div>
+    <div>
+      <span class="etq prop">Propuesta</span>
+      <div class="tel"><div class="barra">Puntos</div><div class="cuerpo" style="min-height:420px">
+        <div class="seg"><span>Clientes</span><span class="on">Premios 3</span></div>
+        <div class="resumen" style="margin-top:12px"><div><b>14</b><span>canjes este mes</span></div><div><b>86</b><span>clientes con puntos</span></div><div><b>9</b><span>ya pueden canjear</span></div></div>
+        <div class="fila"><span style="font-weight:500;font-size:13px">Se ven en tu carta.</span><span class="link">+ Nuevo premio</span></div>
+        <div class="lista">
+          <div class="r"><i class="mini f5"></i><div class="tx"><b>Horchata</b><span>Q1,000 en compras · 9 canjes</span></div><span class="pts">100<small>pts</small></span></div>
+          <div class="r"><i class="mini f3"></i><div class="tx"><b>Rellenitos</b><span>Q1,500 en compras · 4 canjes</span></div><span class="pts">150<small>pts</small></span></div>
+          <div class="r"><i class="mini f6"></i><div class="tx"><b>Taza de Rincón 502</b><span>Otra cosa · quedan 12</span></div><span class="pts">400<small>pts</small></span></div>
+        </div>
+        <p style="font-size:12px;color:var(--t3);margin-top:10px">Mantén presionado para cambiar el orden en que salen en la carta.</p>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────── 5 ───────────── -->
+<section class="bloque" id="p2">
+  <h2>5 · Premio nuevo</h2>
+  <p class="nota">La primera pregunta es qué se regala. Si es un platillo, se elige tocando su foto y el premio usa la foto de la carta (si la cambias en la carta, cambia aquí). Si es otra cosa (una taza, un descuento en el local) se le sube su propia foto. Leogin sugiere los puntos y muestra cómo lo verá el cliente.</p>
+  <div class="par">
+    <div>
+      <span class="etq antes">Antes</span>
+      <div class="tel"><div class="barra">Nueva recompensa</div><div class="cuerpo" style="min-height:460px">
+        <label class="campo">Platillo del menú<span class="in" style="color:var(--t3)">Sin platillo ▾</span></label>
+        <label class="campo">Nombre que ven tus clientes<span class="in" style="color:var(--t3)">Ej.: Postre gratis</span></label>
+        <label class="campo">Cuesta (puntos)<span class="in" style="width:120px">100</span></label>
+        <p style="color:var(--coral-ink);font-weight:600;font-size:13px">+ Descripción, límite por cliente o cuántas hay</p>
+        <span class="btn p act" style="position:absolute;left:16px;right:16px;bottom:16px;width:auto">Agregar recompensa</span>
+      </div></div>
+      <ul class="problemas"><li>Sin campo de foto: si no eliges platillo, el premio sale sin imagen.</li><li>El platillo se elige de una lista de nombres, sin fotos.</li><li>Si eliges un platillo, su foto se copia una vez y no se actualiza.</li></ul>
+    </div>
+    <div>
+      <span class="etq prop">Propuesta</span>
+      <div class="tel"><div class="barra">Nuevo premio</div><div class="cuerpo" style="min-height:760px">
+        <div class="tipo"><span class="on">🍽 Un platillo de tu carta</span><span>🎁 Otra cosa</span></div>
+        <span class="in" style="display:block;border:1px solid var(--bd2);border-radius:10px;padding:9px 12px;color:var(--t3)">🔍 Buscar platillo</span>
+        <div class="platos">
+          <div><i class="f5"></i><span>Atol de elote<small>Q12</small></span></div>
+          <div class="sel"><i class="f3"></i><span>Rellenitos<small>Q18</small></span></div>
+          <div><i class="f6"></i><span>Café de olla<small>Q10</small></span></div>
+          <div><i class="f2"></i><span>Hilachas<small>Q42</small></span></div>
+          <div><i class="f1"></i><span>Pepián<small>Q48</small></span></div>
+          <div><i class="f4"></i><span>Chiles rellenos<small>Q45</small></span></div>
+        </div>
+        <label class="campo">Cuántos puntos cuesta<span class="in" style="width:120px">150</span></label>
+        <div class="sugerido"><span>Sugerido para Q18: <b>150 pts</b> · tu cliente gasta Q1,500</span><span class="link">Usar</span></div>
+        <div class="campo">Así lo verá tu cliente</div>
+        <div class="asi"><i class="f3"></i><div><b>Rellenitos</b><small>150 puntos · Canjear</small></div></div>
+        <p style="color:var(--coral-ink);font-weight:600;font-size:13px">+ Otro nombre, otra foto, límite por cliente o cuántos hay</p>
+        <span class="btn p act" style="position:absolute;left:16px;right:16px;bottom:16px;width:auto">Agregar premio</span>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────── 6 ───────────── -->
+<section class="bloque" id="p3">
+  <h2>6 · Sin premios todavía</h2>
+  <p class="nota">El programa de puntos no sirve sin premios, y sin premios Atrae clientes pierde sus mejores piezas. Para empezar, Leogin propone tres premios con platillos baratos y muy pedidos de la carta. Se crean con un toque y luego se pueden cambiar.</p>
+  <span class="etq prop">Propuesta</span>
+  <div class="tel"><div class="barra">Puntos</div><div class="cuerpo" style="min-height:420px">
+    <div class="seg"><span>Clientes</span><span class="on">Premios</span></div>
+    <div class="vacio-box" style="margin-top:12px">
+      <b style="font-size:16px">Empieza con estos tres</b>
+      <p style="color:var(--t2);margin:4px 0 0;font-size:13px">Platillos baratos y muy pedidos de tu carta.</p>
+      <div class="platos tres">
+        <div><i class="f6"></i><span>Café de olla<small>100 pts</small></span></div>
+        <div><i class="f5"></i><span>Atol de elote<small>120 pts</small></span></div>
+        <div><i class="f3"></i><span>Rellenitos<small>150 pts</small></span></div>
+      </div>
+      <span class="btn p">Crear los tres</span>
+      <p style="margin:10px 0 0;font-size:13px"><span class="link">Prefiero armarlo yo</span></p>
+    </div>
+  </div></div>
+</section>
+
+</main>
+</body>
+</html>

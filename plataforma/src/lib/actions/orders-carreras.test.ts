@@ -77,10 +77,6 @@ vi.mock('@/lib/print-agent', () => ({
   enqueueReceiptForOrder: vi.fn(async () => {}),
   enqueueSplitBillTicket: vi.fn(async () => {}),
 }));
-vi.mock('@/lib/actions/loyalty', () => ({
-  awardLoyaltyForOrder: vi.fn(async () => {}),
-  maybeAwardSignupBonus: vi.fn(async () => {}),
-}));
 vi.mock('@/lib/whatsapp/notify', () => ({ notifyOrderStatus: vi.fn(async () => {}) }));
 vi.mock('@/lib/actions/fel', () => ({ emitirFacturaAutomatica: vi.fn(async () => {}) }));
 vi.mock('@/lib/push', () => ({ sendPushToRestaurant: vi.fn(async () => {}) }));
@@ -101,7 +97,6 @@ import { cobrarParteDeMesa, cobradoDeMesa } from './servicio';
 import { assertTableAccess } from '@/lib/auth/table-access';
 import { logActivity } from '@/lib/activity';
 import { enqueueKitchenForOrder } from '@/lib/print-agent';
-import { awardLoyaltyForOrder } from '@/lib/actions/loyalty';
 import { emitirFacturaAutomatica } from '@/lib/actions/fel';
 
 const RID = '11111111-1111-4111-8111-111111111111';
@@ -133,14 +128,13 @@ describe('updateOrderStatus usa el restaurante del pedido (PROD-08)', () => {
     expect(logActivity).toHaveBeenCalledWith(expect.objectContaining({ restaurantId: RID, action: 'order_status' }));
   });
 
-  it('operando su segundo local: comanda, puntos, factura y bitácora van al del pedido', async () => {
+  it('operando su segundo local: comanda, factura y bitácora van al del pedido', async () => {
     montar(CASA);
     await updateOrderStatus('o-1', 'PREP');
     expect(enqueueKitchenForOrder).toHaveBeenCalledWith(RID, 'o-1');
 
     await updateOrderStatus('o-1', 'DELIVERED');
     await correrPendientes();
-    expect(awardLoyaltyForOrder).toHaveBeenCalledWith(RID, 'o-1');
     expect(emitirFacturaAutomatica).toHaveBeenCalledWith(RID, 'o-1');
     for (const [arg] of vi.mocked(logActivity).mock.calls) {
       expect(arg.restaurantId).toBe(RID);

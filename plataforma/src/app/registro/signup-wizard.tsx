@@ -1,47 +1,53 @@
 'use client';
 
-import { useActionState, useEffect, useState } from 'react';
+import { useActionState, useEffect, useState, type KeyboardEvent } from 'react';
 import Link from 'next/link';
-import { Glass } from '@/components/glass';
 import { Icon } from '@/components/icons';
 import GoogleStaffButton from '@/components/auth/google-staff-button';
 import GoogleG from '@/components/auth/google-g';
 import { signupAccount, type SignupState } from '@/lib/actions/signup';
 import type { PlanPricing } from '@/lib/plans';
-import { ErrorBox, Field, Stepper, WizardNav, enfocarCampo } from '@/components/signup/wizard-ui';
+import { Stepper, enfocarCampo } from '@/components/signup/wizard-ui';
 import { enlaceDeAlta, type IntencionAlta } from '@/lib/alta';
+import a from '@/components/auth/auth.module.css';
 
 const PLAN_NOMBRE_ALTA: Record<IntencionAlta['plan'], string> = {
-  BASICO: 'Básico', EN_LINEA: 'En línea', ESTANDAR: 'Estándar', PREMIUM: 'Premium',
+  BASICO: 'Básico', ESTANDAR: 'Estándar', PREMIUM: 'Premium',
 };
 
 const empty: SignupState = null;
-
-/* ============================================================
-   CREAR UNA CUENTA DE LEOGIN
-   ------------------------------------------------------------
-   Esta pantalla crea una CUENTA y nada más. El restaurante se crea después,
-   en `/mi-cuenta/nuevo`, con su plan, su nombre y su estilo.
-
-   Antes este mismo asistente creaba las dos cosas de un tirón, en cinco
-   pasos. Eso tenía dos costos: la pantalla donde más gente abandona era
-   también la más larga, y —más grave— ataba la cuenta a un restaurante,
-   así que abrir el segundo local exigía inventarse otro correo. Partirlo
-   en dos arregla las dos cosas a la vez, y deja UN solo sitio donde nace
-   un restaurante, con las mismas reglas para el primero y para el quinto.
-   ============================================================ */
-
-/**
- * Borrador mientras el navegador se va a Google y vuelve.
- *
- * Entrar con Google es una redirección de página completa: sin esto, quien
- * ya escribió su nombre volvería a un formulario en blanco. Se guarda en
- * sessionStorage (muere con la pestaña) y NUNCA lleva contraseñas: con
- * Google no hay ninguna que guardar.
- */
 const DRAFT_KEY = 'leogin_signup_draft';
-
 type Draft = { fullName: string };
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+interface FuerzaClave {
+  nivel: 1 | 2 | 3 | 4;
+  etiqueta: string;
+  consejo: string | null;
+}
+
+function evaluarContrasena(pwd: string): FuerzaClave {
+  if (pwd.length < 8) {
+    const faltan = 8 - pwd.length;
+    return {
+      nivel: 1,
+      etiqueta: 'Muy corta',
+      consejo: `Te ${faltan === 1 ? 'falta 1 carácter' : `faltan ${faltan} caracteres`}`,
+    };
+  }
+  let puntos = 1;
+  if (pwd.length >= 12) puntos += 1;
+  if (/[a-zA-Z]/.test(pwd) && /\d/.test(pwd)) puntos += 1;
+  if ((/[A-Z]/.test(pwd) && /[a-z]/.test(pwd)) || /[^a-zA-Z0-9]/.test(pwd)) puntos += 1;
+
+  if (puntos <= 1) return { nivel: 2, etiqueta: 'Aceptable', consejo: 'Combina letras y números para fortalecerla' };
+  if (puntos === 2) return { nivel: 2, etiqueta: 'Aceptable', consejo: 'Puedes agregar mayúsculas o un símbolo' };
+  if (puntos === 3) return { nivel: 3, etiqueta: 'Buena', consejo: null };
+  return { nivel: 4, etiqueta: 'Fuerte', consejo: null };
+}
+
+type Campos = 'nombre' | 'correo' | 'clave' | 'clave2';
 
 export default function SignupWizard({
   googleEnabled = false,
@@ -51,46 +57,35 @@ export default function SignupWizard({
   intencion = null,
   precioIntencion = null,
 }: {
-  /** Lo que eligió en la web (LZ-11). Se muestra en una línea y viaja al alta. */
   intencion?: IntencionAlta | null;
-  /** «Q150 / mes» o «Gratis», con los precios vigentes. */
   precioIntencion?: string | null;
-  /** Ya no se usa en esta pantalla (ficha 2.3); se conserva la firma. */
   pricing?: PlanPricing;
-  /** ¿Está configurado el acceso con Google? (NEXT_PUBLIC_GOOGLE_AUTH_ENABLED) */
   googleEnabled?: boolean;
-  /** Cuenta de Google ya autenticada y todavía SIN perfil → alta sin contraseña. */
   googleAccount?: { email: string; fullName: string | null } | null;
-  /** Cuenta de Leogin ya abierta en este navegador. */
   existingAccount?: { email: string; restaurantName: string | null; panelUrl: string | null } | null;
-  /** Volvimos de Google sin sesión (cancelado o fallido) — se avisa y se sigue. */
   authError?: boolean;
 }) {
   const [state, formAction, isPending] = useActionState(signupAccount, empty);
 
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
-  // El correo se escribe UNA vez. La doble captura se quitó a propósito: era
-  // un campo más que llenar en la pantalla donde más gente abandona, y el
-  // dedazo —que sigue siendo el riesgo real, porque con ese correo se entra
-  // al panel y se recupera la contraseña— se ataja igual de bien mostrándolo
-  // grande en el paso "Confirmar", antes de crear nada. La contraseña sí se
-  // repite: esa no se puede releer.
   const [password, setPassword] = useState('');
-  // Ver lo que se escribió: la confirmación dice "coinciden", esto dice "qué".
+  const [password2, setPassword2] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [stepError, setStepError] = useState<string | null>(null);
+  const [showPassword2, setShowPassword2] = useState(false);
+  const [capsLock, setCapsLock] = useState(false);
+  const [tocado, setTocado] = useState<Record<Campos, boolean>>({
+    nombre: false,
+    correo: false,
+    clave: false,
+    clave2: false,
+  });
 
   const googleEmail = googleAccount?.email ?? null;
   const googleName = googleAccount?.fullName ?? null;
-  /** Con Google no hay contraseña que pedir: la identidad ya está probada. */
   const withGoogle = !!googleEmail;
 
-  // Volvimos de Google: recuperar el borrador y seguir donde se quedó.
-  // Corre siempre, no solo cuando el login salió bien: el borrador únicamente
-  // se escribe al salir hacia Google, así que si existe es que esta pestaña
-  // estaba a mitad del alta — y quien canceló en la pantalla de Google merece
-  // encontrar su formulario intacto, no en blanco.
+  // Recuperar borrador al volver de Google (éxito o cancelación).
   useEffect(() => {
     let draft: Draft | null = null;
     try {
@@ -100,7 +95,7 @@ export default function SignupWizard({
         sessionStorage.removeItem(DRAFT_KEY);
       }
     } catch {
-      /* sessionStorage bloqueado o borrador corrupto → formulario limpio */
+      /* sessionStorage bloqueado o corrupto */
     }
     if (draft) {
       setFullName(draft.fullName || googleName || '');
@@ -109,211 +104,377 @@ export default function SignupWizard({
     }
   }, [googleEmail, googleName]);
 
-  /** Guarda el borrador justo antes de que el navegador se vaya a Google. */
-  const [errores, setErrores] = useState<{ nombre: string | null; correo: string | null; clave: string | null }>({ nombre: null, correo: null, clave: null });
-
   function saveDraft() {
     try {
       sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ fullName } satisfies Draft));
     } catch {
-      /* sin sessionStorage se pierde el borrador, pero el alta sigue */
+      /* sin sessionStorage el alta sigue igual */
     }
   }
 
-  /* Ficha 2.3: una sola pantalla. «Confirmar» se fue: el correo se ve
-     grande bajo su campo, la contraseña se escribe una vez con «Ver» y los
-     términos se aceptan al crear la cuenta, dicho junto al botón. */
+  function revisarMayusculas(e: KeyboardEvent<HTMLInputElement>) {
+    if (typeof e.getModifierState === 'function') {
+      setCapsLock(e.getModifierState('CapsLock'));
+    }
+  }
+
+  const marcarTocado = (campo: Campos) => setTocado((prev) => (prev[campo] ? prev : { ...prev, [campo]: true }));
+
+  // Validación reactiva solo para campos que el usuario ya tocó o tras enviar.
+  const errNombre = tocado.nombre && fullName.trim().length < 2
+    ? 'Escribe tu nombre completo.'
+    : null;
+  const errCorreo = !withGoogle && tocado.correo && !EMAIL_RE.test(email.trim())
+    ? 'Escribe un correo válido, por ejemplo tu@correo.com.'
+    : null;
+  const errClave = !withGoogle && tocado.clave && password.length < 8
+    ? 'La contraseña debe tener al menos 8 caracteres.'
+    : null;
+  const errClave2 = !withGoogle && tocado.clave2
+    ? !password2
+      ? 'Repite tu contraseña para confirmarla.'
+      : password2 !== password
+        ? 'Las contraseñas no coinciden.'
+        : null
+    : null;
+
+  const clavesCoinciden = !withGoogle && password.length >= 8 && password2.length > 0 && password === password2;
+  const fuerza = password.length > 0 ? evaluarContrasena(password) : null;
+
   function validar(e: React.FormEvent<HTMLFormElement>) {
-    setStepError(null);
-    /* Todo junto y junto a cada campo (auditoría 28-nov, LAND-05): antes
-       salía un error por envío, en una caja al final. */
-    const nuevos = {
-      nombre: fullName.trim().length < 2 ? 'Escribe tu nombre.' : null,
-      correo: !withGoogle && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? 'Escribe un correo válido.' : null,
-      clave: !withGoogle && password.length < 8 ? 'La contraseña debe tener al menos 8 caracteres.' : null,
-    };
-    setErrores(nuevos);
-    const campo = nuevos.nombre ? 'input[autocomplete="name"]'
-      : nuevos.correo ? 'input[type="email"]'
-      : nuevos.clave ? 'input[autocomplete="new-password"]' : null;
-    if (campo) {
+    setTocado({ nombre: true, correo: true, clave: true, clave2: true });
+
+    const falloNombre = fullName.trim().length < 2;
+    const falloCorreo = !withGoogle && !EMAIL_RE.test(email.trim());
+    const falloClave = !withGoogle && password.length < 8;
+    const falloClave2 = !withGoogle && (!password2 || password2 !== password);
+
+    const selector = falloNombre
+      ? '#signup-name'
+      : falloCorreo
+        ? '#signup-email'
+        : falloClave
+          ? '#signup-password'
+          : falloClave2
+            ? '#signup-password2'
+            : null;
+
+    if (selector) {
       e.preventDefault();
-      // Cada aviso se anuncia solo (role="alert"); el foco va al primero.
-      enfocarCampo(e.currentTarget, campo);
+      enfocarCampo(e.currentTarget, selector);
     }
   }
 
   return (
-    <form action={formAction} onSubmit={validar} style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-      <input type="hidden" name="full_name" value={fullName} />
-      <input type="hidden" name="email" value={withGoogle ? '' : email} />
-      <input type="hidden" name="password" value={withGoogle ? '' : password} />
-      {/* El servidor sigue pidiendo la repetición: se manda la misma, porque
-          con «Ver» la persona ya comprobó lo que escribió. */}
-      <input type="hidden" name="password2" value={withGoogle ? '' : password} />
-      <input type="hidden" name="terms" value="on" />
-      {/* Pista, no credencial: el servidor relee la sesión de Google. */}
-      <input type="hidden" name="auth_provider" value={withGoogle ? 'google' : 'password'} />
-
-      <Stepper steps={['Tu cuenta', 'Tu negocio', 'Qué vendes', 'Tu carta']} step={0} />
-
-      {/* Maqueta aprobada: docs/diseno/MAQUETA_ALTA_CON_PLAN_2026-11-23.html §1.
-          Una línea, sin botón: confirma lo que eligió y que aquí no se cobra. */}
-      {intencion && (
-        <p className="alta-plan-elegido">
-          <span aria-hidden className="alta-plan-punto" />
-          <span>
-            Plan elegido: <strong>{PLAN_NOMBRE_ALTA[intencion.plan]} · {precioIntencion}</strong>.
-            {' '}Lo confirmas antes de crear tu restaurante.
-          </span>
+    <div className={a.tarjeta}>
+      <div className={a.cabForm}>
+        <h1 className={a.titulo}>Crea tu cuenta</h1>
+        <p className={a.bajada}>
+          {withGoogle
+            ? 'Confirma tu nombre para empezar a armar tu restaurante.'
+            : 'Empieza gratis en menos de dos minutos.'}
         </p>
-      )}
-      {intencion && (
-        <>
-          <input type="hidden" name="alta_plan" value={intencion.plan} />
-          <input type="hidden" name="alta_caso" value={intencion.caso} />
-        </>
-      )}
+      </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-        {/* Ya hay una sesión abierta con cuenta de Leogin. Decirlo aquí evita
-            el "ya existe ese correo" al final, cuando ya se llenó todo. */}
+      <div style={{ marginBottom: 18 }}>
+        <Stepper steps={['Tu cuenta', 'Tu negocio', 'Qué vendes', 'Tu carta']} step={0} />
+      </div>
+
+      <form action={formAction} onSubmit={validar} noValidate className={a.form}>
+        {withGoogle && (
+          <>
+            <input type="hidden" name="email" value="" />
+            <input type="hidden" name="password" value="" />
+            <input type="hidden" name="password2" value="" />
+          </>
+        )}
+        <input type="hidden" name="terms" value="on" />
+        <input type="hidden" name="auth_provider" value={withGoogle ? 'google' : 'password'} />
+        {intencion && (
+          <>
+            <input type="hidden" name="alta_plan" value={intencion.plan} />
+            <input type="hidden" name="alta_caso" value={intencion.caso} />
+          </>
+        )}
+
+        {intencion && (
+          <p className="alta-plan-elegido">
+            <span aria-hidden className="alta-plan-punto" />
+            <span>
+              Plan elegido: <strong>{PLAN_NOMBRE_ALTA[intencion.plan]} · {precioIntencion}</strong>.
+              {' '}Lo confirmas antes de crear tu restaurante.{' '}
+              <Link href="/planes" className={a.enlaceChico}>Cambiar plan</Link>
+            </span>
+          </p>
+        )}
+
         {existingAccount && !withGoogle && (
-          <Glass variant="quiet" style={{ padding: '13px 15px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 9, fontSize: 13, fontWeight: 700, color: 'var(--u-text)' }}>
-              <Icon name="user" size={15} style={{ color: 'var(--brand-accent-ink)' }} />
-              Ya tienes sesión iniciada como {existingAccount.email}
+          <div className={a.bannerInfo}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 700, color: 'var(--u-text)' }}>
+              <Icon name="user" size={15} style={{ color: 'var(--brand-accent-ink)', flexShrink: 0 }} />
+              <span>Ya tienes sesión iniciada como {existingAccount.email}</span>
             </div>
-            <p style={{ fontSize: 12, color: 'var(--u-text-3)', margin: 0, lineHeight: 1.5 }}>
+            <p className={a.ayuda}>
               {existingAccount.restaurantName
                 ? `Esa cuenta administra ${existingAccount.restaurantName}. `
                 : ''}
-              No hace falta otra: con la que ya tienes puedes abrir todos los
-              restaurantes que quieras.
-              {' '}
-              <a href={enlaceDeAlta(intencion, '/mi-cuenta/nuevo')} style={{ color: 'var(--brand-accent-ink)', fontWeight: 600, textDecoration: 'none' }}>
+              Con la misma cuenta puedes abrir todos los restaurantes que quieras.{' '}
+              <a href={enlaceDeAlta(intencion, '/mi-cuenta/nuevo')} className={a.enlaceChico}>
                 Crear un restaurante
               </a>
               {existingAccount.panelUrl && (
                 <>
                   {' · '}
-                  <a href={existingAccount.panelUrl} style={{ color: 'var(--brand-accent-ink)', fontWeight: 600, textDecoration: 'none' }}>
+                  <a href={existingAccount.panelUrl} className={a.enlaceChico}>
                     Ir a mi panel
                   </a>
                 </>
               )}
             </p>
-          </Glass>
+          </div>
+        )}
+
+        {authError && !state?.error && !withGoogle && (
+          <p className={a.alertaCaja} role="alert">
+            <Icon name="alertCircle" size={16} style={{ flexShrink: 0, marginTop: 2 }} />
+            <span>No se completó el acceso con Google. Puedes intentarlo otra vez o seguir con tu correo — lo que ya llenaste sigue aquí.</span>
+          </p>
+        )}
+
+        {state?.error && (
+          <p className={a.alertaCaja} role="alert">
+            <Icon name="alertCircle" size={16} style={{ flexShrink: 0, marginTop: 2 }} />
+            <span>{state.error}</span>
+          </p>
         )}
 
         {withGoogle ? (
-          /* Alta con Google: el correo lo pone Google (ya verificado) y no
-             hay contraseña que inventar ni que recordar. */
-          <Glass variant="quiet" style={{ padding: '13px 15px', display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div className={a.bannerGoogle}>
             <GoogleG size={22} />
             <div style={{ minWidth: 0, flex: 1 }}>
-              <div style={{ fontSize: 12, color: 'var(--u-text-4)' }}>Entrarás con tu cuenta de Google</div>
-              <div style={{ fontSize: 14.5, fontWeight: 700, color: 'var(--u-text)', wordBreak: 'break-all' }}>
+              <div className={a.ayuda}>Entrarás con tu cuenta de Google</div>
+              <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--u-text)', wordBreak: 'break-all' }}>
                 {googleEmail}
               </div>
             </div>
             <span className="chip chip-ok" style={{ flexShrink: 0 }}>
               <Icon name="check" size={12} /> Lista
             </span>
-          </Glass>
+          </div>
         ) : googleEnabled ? (
-          <>
+          <div>
             <GoogleStaffButton
               intent="signup"
               label="Registrarme con Google"
               next={enlaceDeAlta(intencion)}
               onBeforeRedirect={saveDraft}
             />
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <span style={{ flex: 1, height: 1, background: 'var(--u-hair-2)' }} />
-              <span style={{ fontSize: 11.5, color: 'var(--u-text-4)', whiteSpace: 'nowrap' }}>o crea tu cuenta con un correo</span>
-              <span style={{ flex: 1, height: 1, background: 'var(--u-hair-2)' }} />
-            </div>
-          </>
+            <div className={a.divisor}>o crea tu cuenta con tu correo</div>
+          </div>
         ) : null}
 
-        <Field label="Tu nombre" error={errores.nombre}>
-          {(ids) => (
-            <input {...ids} value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Tu nombre y apellido" autoComplete="name" className="adm-field adm-field-lg" />
+        {/* ── Nombre ──────────────────────────────────────────── */}
+        <div className={a.grupoCampo}>
+          <label htmlFor="signup-name" className={a.etiqueta}>Tu nombre</label>
+          <input
+            id="signup-name"
+            name="full_name"
+            type="text"
+            required
+            autoComplete="name"
+            enterKeyHint={withGoogle ? 'done' : 'next'}
+            value={fullName}
+            onChange={(e) => setFullName(e.target.value)}
+            onBlur={() => marcarTocado('nombre')}
+            aria-invalid={errNombre ? true : undefined}
+            aria-describedby={errNombre ? 'signup-name-err' : undefined}
+            placeholder="Ej. María López"
+            className="adm-field adm-field-lg"
+          />
+          {errNombre && (
+            <p id="signup-name-err" role="alert" className={a.errorCampo}>
+              <Icon name="alertCircle" size={15} style={{ flexShrink: 0, marginTop: 2 }} />
+              <span>{errNombre}</span>
+            </p>
           )}
-        </Field>
+        </div>
+
+        {/* ── Correo ──────────────────────────────────────────── */}
         {!withGoogle && (
-        <Field label="Correo" error={errores.correo} hint="Con este correo entrarás a tu panel y recuperarás tu contraseña si se te olvida. Revísalo bien.">
-          {(ids) => (
-            <input {...ids} type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="tu@email.com" autoComplete="email" className="adm-field adm-field-lg" />
-          )}
-        </Field>
-        )}
-        {!withGoogle && (
-        <>
-        <Field label="Contraseña" error={errores.clave} hint="Mínimo 8 caracteres.">
-          {(ids) => (
-          <div style={{ display: 'flex', gap: 8 }}>
+          <div className={a.grupoCampo}>
+            <label htmlFor="signup-email" className={a.etiqueta}>Correo electrónico</label>
             <input
-              {...ids}
-              type={showPassword ? 'text' : 'password'}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoComplete="new-password"
+              id="signup-email"
+              name="email"
+              type="email"
+              required
+              autoComplete="username"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              enterKeyHint="next"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              onBlur={() => marcarTocado('correo')}
+              aria-invalid={errCorreo ? true : undefined}
+              aria-describedby={errCorreo ? 'signup-email-err signup-email-hint' : 'signup-email-hint'}
+              placeholder="tu@correo.com"
               className="adm-field adm-field-lg"
             />
-            <button
-              type="button"
-              onClick={() => setShowPassword((v) => !v)}
-              aria-label={showPassword ? 'Ocultar la contraseña' : 'Ver la contraseña'}
-              className="press"
-              style={{
-                flexShrink: 0, padding: '0 14px', borderRadius: 'var(--radius-md)',
-                border: '1px solid var(--u-hair-2)', background: 'color-mix(in srgb, var(--u-text) 5%, transparent)',
-                color: 'var(--u-text-3)', cursor: 'pointer',
-              }}
-            >
-              <Icon name="eye" size={17} />
-            </button>
+            {errCorreo && (
+              <p id="signup-email-err" role="alert" className={a.errorCampo}>
+                <Icon name="alertCircle" size={15} style={{ flexShrink: 0, marginTop: 2 }} />
+                <span>{errCorreo}</span>
+              </p>
+            )}
+            <p id="signup-email-hint" className={a.ayuda}>
+              Con este correo entrarás a tu panel y recuperarás tu contraseña si se te olvida.
+            </p>
           </div>
-          )}
-        </Field>
-        </>
         )}
-      </div>
 
-      <p style={{ fontSize: 12.5, color: 'var(--u-text-3)', margin: 0, lineHeight: 1.5 }}>
-        Al crear tu cuenta aceptas los{' '}
-        <Link href="/terminos" target="_blank" style={{ color: 'var(--brand-accent-ink)', fontWeight: 600, textDecoration: 'none' }}>términos del servicio</Link>
-        {' '}y la{' '}
-        <Link href="/privacidad" target="_blank" style={{ color: 'var(--brand-accent-ink)', fontWeight: 600, textDecoration: 'none' }}>política de privacidad</Link>
-        {' '}de Leogin.
-      </p>
+        {/* ── Contraseña ──────────────────────────────────────── */}
+        {!withGoogle && (
+          <div className={a.grupoCampo}>
+            <label htmlFor="signup-password" className={a.etiqueta}>Contraseña</label>
+            <div className={a.claveWrap}>
+              <input
+                id="signup-password"
+                name="password"
+                type={showPassword ? 'text' : 'password'}
+                required
+                minLength={8}
+                autoComplete="new-password"
+                enterKeyHint="next"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                onBlur={() => { marcarTocado('clave'); setCapsLock(false); }}
+                onKeyDown={revisarMayusculas}
+                onKeyUp={revisarMayusculas}
+                aria-invalid={errClave ? true : undefined}
+                aria-describedby={errClave ? 'signup-password-err signup-password-hint' : 'signup-password-hint'}
+                placeholder="Mínimo 8 caracteres"
+                className={`adm-field adm-field-lg ${a.claveInput}`}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? 'Ocultar la contraseña' : 'Ver la contraseña'}
+                aria-pressed={showPassword}
+                className={a.ojoBtn}
+              >
+                <Icon name={showPassword ? 'eyeOff' : 'eye'} size={18} />
+              </button>
+            </div>
 
-      {/* Errores */}
-      {authError && !stepError && !state?.error && !withGoogle && (
-        <ErrorBox>
-          No se completó el acceso con Google. Puedes intentarlo otra vez o seguir con tu correo — lo que ya llenaste sigue aquí.
-        </ErrorBox>
-      )}
-      {(stepError || state?.error) && <ErrorBox>{stepError ?? state?.error}</ErrorBox>}
+            {fuerza ? (
+              <div id="signup-password-hint" className={a.fuerza} aria-live="polite">
+                <div className={a.fuerzaBarras} data-nivel={fuerza.nivel} aria-hidden>
+                  <span /><span /><span /><span />
+                </div>
+                <div className={a.fuerzaMeta}>
+                  {password.length >= 8 ? (
+                    <span className={a.reqOk}>
+                      <Icon name="check" size={13} />
+                      Al menos 8 caracteres
+                    </span>
+                  ) : (
+                    <span>{fuerza.consejo}</span>
+                  )}
+                  <b data-nivel={fuerza.nivel}>{fuerza.etiqueta}</b>
+                </div>
+                {password.length >= 8 && fuerza.consejo && (
+                  <span className={a.ayuda}>{fuerza.consejo}</span>
+                )}
+              </div>
+            ) : (
+              <p id="signup-password-hint" className={a.ayuda}>
+                Usa al menos 8 caracteres.
+              </p>
+            )}
 
-      <WizardNav
-        step={0}
-        lastStep={0}
-        onBack={() => {}}
-        onNext={() => {}}
-        submitLabel="Crear mi cuenta"
-        pendingLabel="Creando tu cuenta…"
-        isPending={isPending}
-      />
+            {errClave && (
+              <p id="signup-password-err" role="alert" className={a.errorCampo}>
+                <Icon name="alertCircle" size={15} style={{ flexShrink: 0, marginTop: 2 }} />
+                <span>{errClave}</span>
+              </p>
+            )}
+          </div>
+        )}
 
-      <p style={{ textAlign: 'center', fontSize: 12.5, color: 'var(--u-text-4)', margin: 0 }}>
-        ¿Ya tienes cuenta?{' '}
-        <Link href="/login" style={{ color: 'var(--brand-accent-ink)', fontWeight: 600, textDecoration: 'none' }}>
-          Inicia sesión
-        </Link>
-      </p>
-    </form>
+        {/* ── Repetir contraseña ──────────────────────────────── */}
+        {!withGoogle && (
+          <div className={a.grupoCampo}>
+            <label htmlFor="signup-password2" className={a.etiqueta}>Repite tu contraseña</label>
+            <div className={a.claveWrap}>
+              <input
+                id="signup-password2"
+                name="password2"
+                type={showPassword2 ? 'text' : 'password'}
+                required
+                minLength={8}
+                autoComplete="new-password"
+                enterKeyHint="done"
+                value={password2}
+                onChange={(e) => setPassword2(e.target.value)}
+                onBlur={() => { marcarTocado('clave2'); setCapsLock(false); }}
+                onKeyDown={revisarMayusculas}
+                onKeyUp={revisarMayusculas}
+                aria-invalid={errClave2 ? true : undefined}
+                aria-describedby={errClave2 ? 'signup-password2-err' : clavesCoinciden ? 'signup-password2-ok' : undefined}
+                placeholder="Vuelve a escribir tu contraseña"
+                className={`adm-field adm-field-lg ${a.claveInput}`}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword2((v) => !v)}
+                aria-label={showPassword2 ? 'Ocultar la confirmación de contraseña' : 'Ver la confirmación de contraseña'}
+                aria-pressed={showPassword2}
+                className={a.ojoBtn}
+              >
+                <Icon name={showPassword2 ? 'eyeOff' : 'eye'} size={18} />
+              </button>
+            </div>
+
+            {capsLock && (
+              <span className={a.capsAviso} role="status">
+                <Icon name="alertCircle" size={14} />
+                Bloq Mayús activado
+              </span>
+            )}
+
+            {errClave2 ? (
+              <p id="signup-password2-err" role="alert" className={a.errorCampo}>
+                <Icon name="alertCircle" size={15} style={{ flexShrink: 0, marginTop: 2 }} />
+                <span>{errClave2}</span>
+              </p>
+            ) : clavesCoinciden ? (
+              <p id="signup-password2-ok" className={a.okCampo}>
+                <Icon name="checkCircle" size={14} />
+                <span>Las contraseñas coinciden</span>
+              </p>
+            ) : null}
+          </div>
+        )}
+
+        <p className={a.terminos}>
+          Al crear tu cuenta aceptas los{' '}
+          <Link href="/terminos" target="_blank">términos del servicio</Link>
+          {' '}y la{' '}
+          <Link href="/privacidad" target="_blank">política de privacidad</Link>
+          {' '}de Leogin.
+        </p>
+
+        <button type="submit" disabled={isPending} className={a.submit}>
+          {isPending && <span className={a.spinner} aria-hidden />}
+          {isPending ? 'Creando tu cuenta…' : 'Crear mi cuenta'}
+        </button>
+
+        <p className={a.pieForm}>
+          ¿Ya tienes cuenta?{' '}
+          <Link href="/login">Inicia sesión</Link>
+        </p>
+      </form>
+    </div>
   );
 }

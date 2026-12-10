@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
-import LeoginLanding from '@/components/landing';
 import { BranchSelector, MenuShell, DemoOperativa, CartaNoCargo } from '@/components/islas-de-la-raiz';
 import { getRestaurantBySlugCached } from '@/lib/db/restaurants';
 import { getGroupBranches } from '@/lib/db/org-public';
@@ -10,10 +9,11 @@ import { getEncargosCartaCached } from '@/lib/db/encargos';
 import { getMenuDataCached, getMasPedidosSemanaCached, withStockLeft, LecturaMenuFallida, type MenuData } from '@/lib/db/menu';
 import { buildThemeVars, formatPriceCarta } from '@/lib/theme/resolve';
 import { getArchivoVitrinaCached, getVendidosDesdeCached, withStockTotal } from '@/lib/db/vitrina';
-import { isVitrina } from '@/lib/theme/defaults';
+import { isVitrina, tiempoEstimado } from '@/lib/theme/defaults';
 import { estadoEdicion } from '@/lib/vitrina/edicion';
 import { resolveTheme } from '@/lib/theme/resolve';
-import { isOpenNow, minutosParaCerrar, nextOpenLabel } from '@/lib/hours';
+import { applyTemplateToConfig, findTemplate } from '@/lib/theme/templates';
+import { isOpenNow, minutosParaCerrar, nextOpenLabel, type HourExceptions, type WeeklyHours } from '@/lib/hours';
 import { conPunto, fraseDeRegreso, pausaVigente } from '@/lib/pausa-pedidos';
 import { isModuleActive } from '@/lib/modules';
 import { DEMO_SLUG, rootDomainForUrls, isAdminSubdomain, isGroupSubdomain, subdomainUrl, marketingUrl } from '@/lib/tenant';
@@ -22,12 +22,21 @@ import { getEffectivePlanPricing } from '@/lib/db/billing';
 import { currencyCodeFor, jsonLdScript, restaurantJsonLd } from '@/lib/seo/restaurant-jsonld';
 import { DEMO_CATEGORIES, DEMO_PRODUCTS, DEMO_THEME } from '@/lib/demo-menu';
 import { getPublicLoyaltyCached, type PublicReward } from '@/lib/db/loyalty';
+import { puntosEnCartaEncendido, type ReglaPuntos } from '@/lib/puntos-platillo';
 import { isGoogleAuthEnabled } from '@/lib/auth-config';
+import { regaloEnCartaEncendido, type RegaloCarta } from '@/lib/regalo-carta';
 import { resolverPlatillo, valorPlatillo } from '@/lib/menu/enlace-platillo';
 import { platilloEstrella } from '@/lib/menu/estrella';
 import { enlaceDeAlta, leerIntencion, type IntencionAlta } from '@/lib/alta';
-import { PLANS, hasPlanFeature, planPriceLabel } from '@/lib/plans';
-import { imagenesWeb } from '@/lib/og-web';
+import { PLANS, hasPlanFeature, orderTypesForPlan, planPriceLabel, tieneMostrador } from '@/lib/plans';
+import { hasActiveCoupons } from '@/lib/db/cupones';
+import { getDeliveryZones } from '@/lib/db/zones';
+import { getAgentHubInfo } from '@/lib/print-agent';
+import { anticipoDe, franjasProgramables } from '@/lib/programados';
+import type { ProgramadosCheckout } from '@/components/checkout/cuando-pedido';
+import type { PuntosAlPagar } from '@/components/checkout/puntos-al-pagar';
+import type { CheckoutMenuData, RestaurantInfoData } from '@/lib/checkout-data';
+import { metadataPortada } from '@/lib/seo/portada-metadata';
 
 /* ── Metadata dinámica por restaurante ─────────────────────── */
 /** `?platillo=` (CV-30): el código o el nombre legible (`doble-bacon`, F4-8);
@@ -43,33 +52,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const slug = (await headers()).get('x-tenant-slug');
 
-  if (!slug) {
-    const root = process.env.NEXT_PUBLIC_ROOT_DOMAIN?.split(',')[0]?.trim();
-    const base = root && !root.includes('localhost') ? `https://${root}` : undefined;
-    const title = 'Leogin — Tu restaurante, bajo control';
-    const description =
-      'Menú digital con QR, pedidos, cocina, caja e inventario en tu celular, aunque no estés. Gratis para empezar y sin comisión sobre lo que vendes.';
-    return {
-      title,
-      description,
-      keywords: [
-        'menú digital', 'menú QR', 'restaurantes', 'pedidos en línea',
-        'carta digital', 'Guatemala', 'sistema para restaurantes',
-        'pantalla de cocina', 'KDS', 'programa de lealtad',
-      ],
-      ...(base ? { metadataBase: new URL(base), alternates: { canonical: '/' } } : {}),
-      openGraph: {
-        title,
-        description,
-        siteName: 'Leogin',
-        locale: 'es_GT',
-        type: 'website',
-        ...(base ? { url: base } : {}),
-        images: imagenesWeb('portada', 'Leogin: tu restaurante, bajo control').og,
-      },
-      twitter: { ...imagenesWeb('portada', 'Leogin: tu restaurante, bajo control').twitter, title, description },
-    };
-  }
+  if (!slug) return metadataPortada();
 
   if (slug === DEMO_SLUG) {
     /* La demo es un restaurante de mentira: en un buscador competiría con la
@@ -194,7 +177,10 @@ export default async function Home({
     const host = (await headers()).get('host');
     if (isAdminSubdomain(host)) redirect('/admin');
     if (isGroupSubdomain(host)) redirect('/mi-cuenta');
-    return <LeoginLanding />;
+    /* Respaldo: el proxy reescribe `/` del dominio raíz a /portada (la portada
+       nueva, con su CSS aparte). Si alguna petición interna llega aquí sin
+       pasar por el proxy, se redirige a /portada en vez de mostrar la web antigua. */
+    redirect('/portada');
   }
 
   // Subdominio `demo` → menú de ejemplo.
@@ -230,21 +216,60 @@ export default async function Home({
         />
       );
     }
+    const demoRewards: PublicReward[] = [
+      { id: 'demo-r1', product_id: 'p12', title: 'Malteada de la casa', description: 'Cremosa, con crema batida y cereza.', image_url: '/demo/rincon502/malteada.webp', icon: 'ice', tags: ['Nuevo'], points_cost: 50, stock: null },
+      { id: 'demo-r2', product_id: 'p3', title: 'Papas con Queso', description: 'Papas fritas cubiertas de queso fundido, tocino y cebollín.', image_url: '/demo/rincon502/papas-con-queso.webp', icon: 'fries', tags: ['Favorito'], points_cost: 80, stock: null },
+      { id: 'demo-r3', product_id: 'p10', title: 'Volcán de Chocolate', description: 'Pastel tibio con centro fundido y helado de vainilla.', image_url: '/demo/rincon502/volcan-de-chocolate.webp', icon: 'cookie', tags: ['Favorito'], points_cost: 100, stock: null },
+      { id: 'demo-r4', product_id: 'p1', title: 'Rincón Clásica Gratis', description: 'Nuestra hamburguesa clásica de 150 g con papas.', image_url: '/demo/rincon502/rincon-clasica.webp', icon: 'burger', tags: ['Favorito'], points_cost: 150, stock: null },
+    ];
+    const demoHours: WeeklyHours = {
+      '1': [['11:00', '22:00']],
+      '2': [['11:00', '22:00']],
+      '3': [['11:00', '22:00']],
+      '4': [['11:00', '22:00']],
+      '5': [['11:00', '23:00']],
+      '6': [['11:00', '23:00']],
+      '0': [['12:00', '21:00']],
+    };
+    const demoInfo: RestaurantInfoData = {
+      name: real?.restaurant.name ?? 'Rincón 502',
+      address: real?.restaurant.address ?? '4a Avenida 12-40, El Progreso, Jutiapa',
+      hours: (real?.restaurant.hours as WeeklyHours | null) ?? demoHours,
+      hourExceptions: (real?.restaurant.hour_exceptions as HourExceptions | null) ?? null,
+      timezone: real?.restaurant.timezone || 'America/Guatemala',
+      isOpen: true,
+      pausado: false,
+      reopenHint: null,
+      cierraEn: null,
+      whatsappNumber: real?.restaurant.orders_whatsapp || real?.restaurant.whatsapp_number || '50255550502',
+      restaurantLat: real?.restaurant.location_lat ?? 14.3519,
+      restaurantLng: real?.restaurant.location_lng ?? -89.8531,
+      googleReviewUrl: real?.restaurant.google_review_url ?? null,
+    };
+
     if (real && menuReal && menuReal.products.length > 0) {
       const [masPedidosDemo, estadosDemo] = await Promise.all([
         getMasPedidosSemanaCached(real.restaurant.id).catch(() => []),
         getEstadosVigentesCached(real.restaurant.id).catch(() => []),
       ]);
+      const leoginTpl = findTemplate('leogin');
+      const demoConfig = leoginTpl
+        ? applyTemplateToConfig(real.resolved.config, leoginTpl)
+        : real.resolved.config;
       return (
         <>
           <DemoBar intencion={leerIntencion(params.plan, params.caso)} />
           <MenuShell
-            config={real.resolved.config}
+            config={demoConfig}
             content={real.resolved.content}
             categories={menuReal.categories}
-            products={withStockLeft(menuReal.products, menuReal.stockLeft, real.resolved.config)}
+            products={withStockLeft(menuReal.products, menuReal.stockLeft, demoConfig)}
             restaurantId="demo"
             ordersEnabled
+            loyaltyOn
+            rewardsCatalog={demoRewards}
+            puntosCarta={{ rate: 1, amount: 10 }}
+            restaurantInfo={demoInfo}
             masPedidos={masPedidosDemo}
             estados={estadosDemo}
           />
@@ -261,10 +286,16 @@ export default async function Home({
           categories={DEMO_CATEGORIES}
           products={DEMO_PRODUCTS}
           restaurantId="demo"
-          /* Con carrito: el pedido termina en «Pídelo tú mismo», que lo
-             enseña llegando al panel sin tocar la base (EV-01). Antes la
-             demo dejaba elegir término y extras y no tenía botón. */
           ordersEnabled
+          loyaltyOn
+          rewardsCatalog={demoRewards}
+          puntosCarta={{ rate: 1, amount: 10 }}
+          restaurantInfo={demoInfo}
+          masPedidos={[
+            { id: 'p2', unidades: 34 },
+            { id: 'p1', unidades: 29 },
+            { id: 'p3', unidades: 24 },
+          ]}
         />
       </>
     );
@@ -312,16 +343,98 @@ export default async function Home({
   const mod = data.restaurant.modules as Record<string, boolean> | null;
   const modSettings = data.restaurant.module_settings ?? null;
 
-  // Lealtad v2: pestaña "Fidelidad" en la barra de navegación + panel de canje.
+  // Lealtad v2 + datos del Checkout Express en hoja (en paralelo).
   const loyaltyOn = isModuleActive(mod, modSettings, 'loyalty');
+  const [loyaltyPublic, hasCoupons, deliveryZones, hubInfo] = await Promise.all([
+    loyaltyOn ? getPublicLoyaltyCached(data.restaurant.id).catch(() => null) : Promise.resolve(null),
+    ordersEnabled ? hasActiveCoupons(data.restaurant.id).catch(() => false) : Promise.resolve(false),
+    ordersEnabled ? getDeliveryZones(data.restaurant.id).catch(() => []) : Promise.resolve([]),
+    ordersEnabled ? getAgentHubInfo(data.restaurant.id).catch(() => ({ hubUrl: null, hubToken: null })) : Promise.resolve({ hubUrl: null, hubToken: null }),
+  ]);
+
   let rewardsCatalog: PublicReward[] | null = null;
-  if (loyaltyOn) {
-    const { settings, rewards } = await getPublicLoyaltyCached(data.restaurant.id);
+  let puntosCarta: ReglaPuntos | null = null;
+  let regaloCarta: RegaloCarta | null = null;
+  let puntosAlPagar: PuntosAlPagar | null = null;
+  if (loyaltyOn && loyaltyPublic) {
+    const { settings, rewards, primerPedidoDoble } = loyaltyPublic;
     if (settings.rewards_enabled) rewardsCatalog = rewards;
+    if (settings.configurada && puntosEnCartaEncendido(modSettings)) {
+      puntosCarta = { rate: Number(settings.earn_rate) || 0, amount: Number(settings.earn_amount) || 10 };
+    }
+    if (settings.configurada && ordersEnabled && isGoogleAuthEnabled() && regaloEnCartaEncendido(modSettings)) {
+      regaloCarta = { bono: Math.max(0, Number(settings.signup_bonus) || 0), doble: primerPedidoDoble };
+      const propios: Record<string, number> = {};
+      for (const p of menu.products) {
+        const n = Number((p as { loyalty_points?: number | null }).loyalty_points);
+        if (Number.isFinite(n) && n > 0) propios[p.id] = n;
+      }
+      puntosAlPagar = {
+        regla: { rate: Number(settings.earn_rate) || 0, amount: Number(settings.earn_amount) || 10 },
+        regalo: { bono: Math.max(0, Number(settings.signup_bonus) || 0), doble: primerPedidoDoble },
+        propios,
+      };
+    }
   }
 
-  // WhatsApp de contacto para el panel "Mi cuenta".
+  // WhatsApp de contacto para la hoja del local y checkout.
   const whatsappNumber = data.restaurant.orders_whatsapp || data.restaurant.whatsapp_number || null;
+
+  const planActual = (data.restaurant.plan_actual as string | null) ?? null;
+  const sinReparto = data.restaurant.reparto_confirmado_en === null;
+  const allowedOrderTypes = planActual === 'BASICO'
+    ? (['pickup'] as const)
+    : orderTypesForPlan(planActual, data.resolved.config.orderTypes).filter((t) => !(sinReparto && t === 'delivery'));
+  const horario = (data.restaurant.hours ?? null) as WeeklyHours | null;
+  const excepciones = (data.restaurant.hour_exceptions ?? null) as HourExceptions | null;
+  const ahora = new Date();
+  const programadosRaw: ProgramadosCheckout | null = data.restaurant.acepta_programados === true
+    ? {
+        hours: horario,
+        exceptions: excepciones,
+        timezone: tz,
+        anticipo: { PICKUP: anticipoDe(data.resolved.config.etaRecogerMin), DELIVERY: anticipoDe(data.resolved.config.etaDomicilioMin) },
+        soloProgramar: !isOpen,
+        abre: !isOpen ? reopenHint : null,
+        pronto: { PICKUP: tiempoEstimado(data.resolved.config, 'PICKUP'), DELIVERY: tiempoEstimado(data.resolved.config, 'DELIVERY') },
+      }
+    : null;
+  const puedeProgramar = !!programadosRaw && franjasProgramables({
+    hours: horario, exceptions: excepciones, timezone: tz, ahora, anticipoMin: programadosRaw.anticipo.PICKUP,
+  }).length > 0;
+
+  const checkoutData: CheckoutMenuData | null = ordersEnabled
+    ? {
+        restaurantName: data.restaurant.name,
+        whatsappNumber: data.restaurant.orders_whatsapp_enabled === false ? null : whatsappNumber,
+        deliveryZones: deliveryZones.map((z) => ({ nombre: z.nombre, tarifa: z.tarifa })),
+        hasCoupons,
+        mostrador: tieneMostrador(planActual),
+        encuestasActive: isModuleActive(mod, modSettings, 'encuestas'),
+        hubUrl: hubInfo.hubUrl,
+        hubToken: hubInfo.hubToken,
+        programados: puedeProgramar ? programadosRaw : null,
+        puntosAlPagar,
+        allowedOrderTypes: [...allowedOrderTypes],
+        blockedReason: pausa ? 'paused' : (!isOpen && !puedeProgramar ? 'closed' : null),
+      }
+    : null;
+
+  const restaurantInfo: RestaurantInfoData = {
+    name: data.restaurant.name,
+    address: data.restaurant.address ?? null,
+    hours: horario,
+    hourExceptions: excepciones,
+    timezone: tz,
+    isOpen,
+    pausado: !!pausa,
+    reopenHint,
+    cierraEn,
+    whatsappNumber,
+    restaurantLat: data.restaurant.location_lat ?? null,
+    restaurantLng: data.restaurant.location_lng ?? null,
+    googleReviewUrl: data.restaurant.google_review_url ?? null,
+  };
 
   /* Ficha para Google: restaurante, horario y carta con precios
      (schema.org, auditoría 2026-10-02, CAT-11). Con lo ya cargado. */
@@ -376,6 +489,8 @@ export default async function Home({
       llamadaMeseroEnabled={isModuleActive(mod, modSettings, 'llamada_mesero')}
       loyaltyOn={loyaltyOn}
       rewardsCatalog={rewardsCatalog}
+      puntosCarta={puntosCarta}
+      regaloCarta={regaloCarta}
       googleAuthEnabled={isGoogleAuthEnabled()}
       whatsappNumber={whatsappNumber}
       restaurantLat={data.restaurant.location_lat}
@@ -385,6 +500,8 @@ export default async function Home({
       googleReviewUrl={data.restaurant.google_review_url ?? null}
       menuLanguages={data.restaurant.menu_languages ?? []}
       archivo={archivo}
+      checkoutData={checkoutData}
+      restaurantInfo={restaurantInfo}
     />
     </>
   );

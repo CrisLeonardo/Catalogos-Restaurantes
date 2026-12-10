@@ -109,25 +109,25 @@ export const GUIDED_TOURS: GuidedTourDef[] = [
   },
   {
     id: 'qr',
-    label: 'Código QR',
+    label: 'Atrae clientes',
     steps: [
       {
-        target: 'ajustes',
+        target: 'clientes',
         path: '/admin/qr',
-        title: 'Tu puerta de entrada',
-        desc: 'El QR conecta a tus clientes con tu menú. Está dentro de Ajustes, con todo lo necesario para compartirlo.',
+        title: 'Que te pidan por tu carta',
+        desc: 'Aquí están las imágenes para tu estado de WhatsApp, tu código QR para imprimir y el mensaje para responder «¿me manda el menú?». Está en Clientes.',
       },
       {
         target: 'qr-enlace',
         path: '/admin/qr',
-        title: 'El enlace directo',
-        desc: 'Este es el enlace de tu menú. Cópialo y compártelo por WhatsApp, Instagram o donde quieras — funciona igual que el QR.',
+        title: 'La imagen de hoy',
+        desc: 'Leogin la arma con tus datos: tu premio, tu platillo más pedido o tus puntos de bienvenida. «Otra idea» la cambia.',
       },
       {
         target: 'qr-descargar',
         path: '/admin/qr',
-        title: 'Descárgalo e imprímelo',
-        desc: 'Descarga el PNG en alta resolución e imprímelo mínimo a 8×8 cm: sobre las mesas, en la vitrina y en el empaque para llevar.',
+        title: 'Publícala en tu estado',
+        desc: 'Compártela en tu estado de WhatsApp. En Imprimir está el cartel con tu QR para las mesas y el mostrador.',
       },
     ],
   },

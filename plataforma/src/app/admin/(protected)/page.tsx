@@ -30,6 +30,10 @@ import { Atender } from '@/components/admin/hoy/atender';
 import { DineroHoy, type Celda } from '@/components/admin/hoy/dinero-hoy';
 import { ServicioHoy } from '@/components/admin/hoy/servicio-hoy';
 import { PrimerPedido } from '@/components/admin/hoy/primer-pedido';
+import { EnlaceCarta } from '@/components/admin/hoy/enlace-carta';
+import { HoyToca } from '@/components/admin/hoy/hoy-toca';
+import { leerDatosAtrae, tocaHoyAtrae } from '@/lib/db/atrae';
+import { pidenEnLinea } from '@/lib/qr-material';
 import { getCajaState } from '@/lib/actions/finanzas';
 import { getPedidosVivos, getAvanceGuia, getCierresDelDia, getSemana } from '@/lib/db/hoy-etapa';
 import {
@@ -172,6 +176,20 @@ export default async function AdminHomePage({ searchParams }: {
       )
     : null;
   const semana = etapa === 'cerrado' && restaurantId ? await getSemana(restaurantId) : null;
+
+  /* «Hoy toca» (Atrae clientes, fase 5): la pieza del día, los días que
+     nadie la ha compartido. No el primer día ni sin permiso de Atrae. */
+  const atrae = restaurant && resolved && etapa !== 'nuevo' && allow('qr') && await tocaHoyAtrae(restaurant.id, timezone)
+    ? await leerDatosAtrae(
+        restaurant,
+        resolved.config,
+        pidenEnLinea({ pedidos: ordersEnabled, orderTypes: resolved.config.orderTypes ?? [] }),
+      ).catch(() => null)
+    : null;
+  const hoyToca = (en: 'movil' | 'pc') => atrae && restaurant ? (
+    <HoyToca en={en} restaurantId={restaurant.id} atrae={atrae}
+      accent={resolved?.config.colorAccent || '#D97757'} hasLogo={!!resolved?.config.logoUrl} />
+  ) : null;
 
   // ── Prueba gratis ───────────────────────────────────────────
   const billing = restaurantId ? await getBillingConfig(restaurantId) : null;
@@ -594,7 +612,7 @@ export default async function AdminHomePage({ searchParams }: {
             estrella={stats.topToday[0] ?? null}
             horaPico={tuDia?.horaPico ?? null}
             record={tuDia?.record ?? null}
-            compartir={platoEstrella && marca ? <CompartirPlato marca={marca} plato={platoEstrella} /> : undefined}
+            compartir={platoEstrella && marca ? <CompartirPlato marca={marca} plato={platoEstrella} restaurantId={restaurantId ?? undefined} /> : undefined}
           />
         </div>
       )}
@@ -626,6 +644,7 @@ export default async function AdminHomePage({ searchParams }: {
       {etapa === 'nuevo' && restaurantId ? (
         <>
           <Atender lista={atender} href={href} />
+          {slug && <EnlaceCarta url={menuUrl} nombre={brandName} />}
           <PrimerPedido
             restaurantId={restaurantId}
             pasos={pasos}
@@ -652,6 +671,7 @@ export default async function AdminHomePage({ searchParams }: {
                 {dinero}
               </>
             )}
+            {hoyToca('movil')}
             {servicio}
             {/* Se está acabando: lo único de aquí que cuesta dinero si no se ve. */}
             {widgets?.stock && <StockWidget data={widgets.stock} canSeeInventory={allow('inventario')} />}
@@ -673,6 +693,7 @@ export default async function AdminHomePage({ searchParams }: {
           </div>
 
           <div className="flex min-w-0 flex-col gap-6">
+            {hoyToca('pc')}
             {/* Un hito alcanzado: 100 pedidos, el primer mes, un año (P6). */}
             {hitos?.hito && restaurantId && (ordersEnabled || !hitos.hito.clave.startsWith('pedidos')) && (
               <HitoTarjeta restaurantId={restaurantId} hito={hitos.hito} />

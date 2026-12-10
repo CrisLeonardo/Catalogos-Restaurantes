@@ -330,7 +330,7 @@ export async function responderCotizacionEncargo(input: {
 
   if (!rest || !enc) return { ok: false, error: 'No se encontró el encargo.' };
   if (!hasPlanFeature(rest.plan_actual as string, rest.modules as Record<string, boolean>, 'orders')) {
-    return { ok: false, error: 'Tu plan actual muestra la galería. Sube al plan En línea para gestionar solicitudes.' };
+    return { ok: false, error: 'Tu plan actual muestra la galería. Sube al plan Estándar para gestionar solicitudes.' };
   }
 
   const nota = (input.notaRestaurante ?? '').trim().slice(0, 500) || null;

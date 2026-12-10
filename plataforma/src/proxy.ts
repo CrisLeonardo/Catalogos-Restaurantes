@@ -401,6 +401,11 @@ export async function proxy(request: NextRequest) {
     rewriteUrl = request.nextUrl.clone();
     rewriteUrl.pathname = stableRewritePath;
     if (stableMesa) rewriteUrl.searchParams.set("mesa", stableMesa);
+  } else if (!slug && pathname === "/") {
+    // Dominio raíz → la portada comercial vive en su propia ruta (/portada) para
+    // que su CSS no viaje con la carta de ningún restaurante, que comparte `/`.
+    rewriteUrl = request.nextUrl.clone();
+    rewriteUrl.pathname = "/portada";
   }
 
   // Nonce de esta petición. Tiene que ser único e impredecible: si un

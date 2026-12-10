@@ -1,10 +1,17 @@
-/* Código QR (ficha 2.10). Superficies sólidas del panel; el papel de la
-   vista previa es siempre claro, como el archivo. */
+/* Atrae clientes (antes Código QR; ficha 2.10, plan 2026-12-07).
+   Superficies sólidas del panel; el papel de la vista previa es siempre
+   claro, como el archivo. */
 .qr { display: grid; gap: 14px; max-width: 460px; }
 @media (min-width: 1024px) {
   .qr { max-width: 1040px; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px; align-items: start; }
   .qr > * { grid-column: 2; }
   .qr > .previa { grid-column: 1; grid-row: 1 / span 12; position: sticky; top: 16px; }
+  .qr[data-seccion='mensaje'] { max-width: 560px; grid-template-columns: minmax(0, 1fr); }
+  .qr[data-seccion='mensaje'] > * { grid-column: 1; }
+  /* Redes trae su propia composición (galería + pieza): `redes.module.css`. */
+  .qr[data-seccion='redes'] { max-width: 1120px; grid-template-columns: minmax(0, 1fr); }
+  .qr[data-seccion='redes'] > * { grid-column: 1; }
+  .qr[data-seccion='redes'] > .seg:first-of-type { max-width: 380px; }
 }
 
 .destino {
@@ -27,18 +34,19 @@
   background: var(--adm-bg-2); min-height: 280px;
 }
 .previa img { display: block; max-width: 100%; height: auto; border-radius: 6px; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12); background: #fff; }
-.previa[data-uso='redes'] img { width: 260px; }
-.previa[data-uso='imprimir'] img { width: 280px; border-radius: 2px; }
+.previa:is([data-uso='cartel'], [data-uso='bolsa']) img { width: 280px; border-radius: 2px; }
 .previa[data-uso='codigo'] img { width: 240px; }
 @media (min-width: 1024px) {
   .previa { min-height: 560px; padding: 28px; }
-  .previa[data-uso='redes'] img { width: 380px; }
-  .previa[data-uso='imprimir'] img { width: 420px; }
+  .previa:is([data-uso='cartel'], [data-uso='bolsa']) img { width: 420px; }
   .previa[data-uso='codigo'] img { width: 360px; }
 }
 .cargando { width: 200px; aspect-ratio: 4 / 5; border-radius: 6px; background: var(--adm-card); opacity: 0.6; }
+.cargando[data-uso='codigo'] { aspect-ratio: 1; }
+.cargando:is([data-uso='cartel'], [data-uso='bolsa']) { width: 280px; aspect-ratio: 8.5 / 11; }
 
 .ayuda { margin: 0; font-size: 13px; line-height: 1.5; color: var(--u-text-2); text-align: center; }
+.ayuda[data-izq] { text-align: left; font-size: 14px; }
 @media (min-width: 1024px) { .ayuda { text-align: left; } }
 
 .campo { display: grid; gap: 6px; }
@@ -55,3 +63,41 @@
 }
 .mesas span { color: var(--u-text-3); font-weight: 500; }
 .mesas:hover { background: var(--adm-card-hover); }
+
+/* ── Atrae clientes ──────────────────────────────────────── */
+
+/* Opciones con radio: se ven todas sin abrir nada. */
+.opciones {
+  display: grid; margin: 0; padding: 0; min-width: 0;
+  border: 1px solid var(--adm-border); border-radius: 18px; background: var(--adm-card); box-shadow: var(--adm-shadow-sm); overflow: hidden;
+}
+.opciones legend { float: left; width: 100%; padding: 12px 14px 4px; font-size: 12px; font-weight: 600; color: var(--u-text-3); }
+.opciones label {
+  display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 14px; cursor: pointer;
+  border-top: 1px solid var(--adm-border);
+}
+.opciones legend + label, .opciones label:first-of-type { border-top: 0; }
+.opciones label:hover { background: var(--adm-card-hover); }
+.opciones input { width: 20px; height: 20px; flex-shrink: 0; margin: 0; accent-color: var(--adm-accent-fill); }
+.opciones input:focus-visible { outline: 2px solid var(--brand-accent-ink); outline-offset: 2px; }
+.opciones b { display: block; font-size: 14px; font-weight: 600; color: var(--u-text); }
+.opciones small { display: block; margin-top: 2px; font-size: 12px; color: var(--u-text-3); }
+
+.etiqueta { font-size: 12px; font-weight: 600; color: var(--u-text-3); }
+.texto, .mensaje {
+  margin: 0; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--adm-border); background: var(--adm-card);
+  font-size: 14px; line-height: 1.5; color: var(--u-text); white-space: pre-wrap; overflow-wrap: anywhere; user-select: all;
+}
+.mensaje { padding: 16px; border-radius: 18px; box-shadow: var(--adm-shadow-sm); font-size: 15px; }
+
+.acciones { display: grid; gap: 10px; }
+@media (min-width: 1024px) { .acciones[data-lado] { grid-template-columns: 1fr 1fr; } }
+
+.guia { padding: 12px 14px; border-radius: 18px; border: 1px solid var(--adm-border); background: var(--adm-card); font-size: 13px; line-height: 1.5; color: var(--u-text-2); }
+.guia > b { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 600; color: var(--u-text); }
+.guia ol { margin: 0; padding-left: 18px; }
+.guia li + li { margin-top: 4px; }
+
+/* Lo que trajo cada pieza (fase 4): solo cuando hay algo que contar. */
+.trajo { display: flex; align-items: center; gap: 10px; margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--c-ok-bg); color: var(--c-ok); font-size: 13px; font-weight: 600; line-height: 1.4; }
+.trajo svg { width: 18px; height: 18px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

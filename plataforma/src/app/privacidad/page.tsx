@@ -1,10 +1,12 @@
 import type { Metadata } from 'next';
 import { LegalShell, LegalSection, LegalP, LegalList } from '@/components/legal-page';
 import { CONTACT_EMAIL } from '@/lib/contacto';
+import { marketingUrl } from '@/lib/tenant';
 
 export const metadata: Metadata = {
   title: 'Política de privacidad — Leogin',
   description: 'Cómo Leogin recopila, usa y protege los datos de restaurantes y comensales.',
+  alternates: { canonical: marketingUrl('/privacidad') },
   robots: { index: true, follow: true },
 };
 

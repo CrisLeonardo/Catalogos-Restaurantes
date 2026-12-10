@@ -7,6 +7,7 @@ import { getMenuData, withStockLeft } from '@/lib/db/menu';
 import { getArchivoVitrinaCached } from '@/lib/db/vitrina';
 import { getMyMembership } from '@/lib/db/membership';
 import { getPublicLoyaltyCached, type PublicReward } from '@/lib/db/loyalty';
+import { puntosEnCartaEncendido, type ReglaPuntos } from '@/lib/puntos-platillo';
 import { isModuleActive } from '@/lib/modules';
 import { isGoogleAuthEnabled } from '@/lib/auth-config';
 import { resolveTheme, type ThemeRow } from '@/lib/theme/resolve';
@@ -134,9 +135,13 @@ export default async function PreviewPage({
   const modSettings = row.module_settings ?? null;
   const loyaltyOn = isModuleActive(mod, modSettings, 'loyalty');
   let rewardsCatalog: PublicReward[] | null = null;
+  let puntosCarta: ReglaPuntos | null = null;
   if (loyaltyOn) {
     const { settings, rewards } = await getPublicLoyaltyCached(row.id);
     if (settings.rewards_enabled) rewardsCatalog = rewards;
+    if (settings.configurada && puntosEnCartaEncendido(modSettings)) {
+      puntosCarta = { rate: Number(settings.earn_rate) || 0, amount: Number(settings.earn_amount) || 10 };
+    }
   }
 
   return (
@@ -157,6 +162,7 @@ export default async function PreviewPage({
         llamadaMeseroEnabled: isModuleActive(mod, modSettings, 'llamada_mesero'),
         loyaltyOn,
         rewardsCatalog,
+        puntosCarta,
         googleAuthEnabled: isGoogleAuthEnabled(),
         whatsappNumber: row.orders_whatsapp || row.whatsapp_number || null,
         restaurantLat: row.location_lat,

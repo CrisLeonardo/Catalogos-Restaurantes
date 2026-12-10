@@ -205,15 +205,16 @@ export function PrimaryButton({
   const cls = `press ct-button ${ctaClass(config.ctaStyle)}`;
   const inner = (<>{children}{iconRight && <Icon name={iconRight} size={size === 'lg' ? 18 : 16} />}</>);
 
-  // Variante enlace: si está deshabilitado, no navega (bloquea el click).
+  // Variante enlace: si está deshabilitado, no navega (bloquea el click y el teclado).
   if (href) {
     return (
       <Link
         href={disabled ? '#' : href}
         onClick={disabled ? (e) => e.preventDefault() : onClick}
         aria-disabled={disabled || undefined}
+        tabIndex={disabled ? -1 : undefined}
         className={cls}
-        style={{ ...sharedStyle, ...(disabled ? { pointerEvents: 'none' } : {}) }}
+        style={{ ...sharedStyle, ...(disabled ? { pointerEvents: 'none', opacity: style?.opacity ?? 0.55 } : {}) }}
       >
         {inner}
       </Link>

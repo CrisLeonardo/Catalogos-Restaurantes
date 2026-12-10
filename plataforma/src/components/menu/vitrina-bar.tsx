@@ -5,9 +5,11 @@
    En la Vitrina la barra de navegación de abajo se va: abajo solo queda la
    BOLSA, una píldora oscura que aparece cuando hay algo apartado, y arriba
    una barra fija con la marca a la izquierda y «Bolsa · N» a la derecha,
-   como en cualquier tienda en línea. Pedidos, puntos, cuenta e idioma pasan
-   a un menú de esa barra: siguen a dos toques, pero no le roban la pantalla
-   a las fotos. */
+   como en cualquier tienda en línea.
+
+   Desde 2026-12-08 abajo también vive la barra de siempre (Menú, Pedidos,
+   Puntos, Cuenta): escondidas tras los «⋯» nadie las encontraba. El «⋯» queda
+   solo con el idioma y la píldora de la bolsa sube sobre la barra. */
 
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/icons-carta';
@@ -19,11 +21,13 @@ import { useThemeConfig, useThemeContent, usePrice } from '@/lib/theme/context';
 export const VITRINA_TOP_H = 58;
 
 export function VitrinaTopBar({
-  ordersEnabled, loyaltyOn, kiosk, onCart, onPedidos, onPuntos, onCuenta,
+  ordersEnabled, loyaltyOn, kiosk, conBarra = false, onCart, onPedidos, onPuntos, onCuenta,
 }: {
   ordersEnabled: boolean;
   loyaltyOn: boolean;
   kiosk: boolean;
+  /** Con la barra de abajo, Pedidos, Puntos y Cuenta viven allí y no aquí. */
+  conBarra?: boolean;
   onCart: () => void;
   onPedidos: () => void;
   onPuntos: () => void;
@@ -57,9 +61,9 @@ export function VitrinaTopBar({
      de 375 px, así que pedidos, puntos, cuenta e idioma van juntos en un
      menú de tres puntos. */
   const opciones: Array<{ label: string; icon: string; onClick: () => void }> = [
-    ...(!kiosk && ordersEnabled ? [{ label: 'Mis pedidos', icon: 'receipt', onClick: onPedidos }] : []),
-    ...(!kiosk && loyaltyOn ? [{ label: 'Mis puntos', icon: 'star', onClick: onPuntos }] : []),
-    ...(!kiosk ? [{ label: 'Mi cuenta', icon: 'user', onClick: onCuenta }] : []),
+    ...(!kiosk && !conBarra && ordersEnabled ? [{ label: 'Mis pedidos', icon: 'receipt', onClick: onPedidos }] : []),
+    ...(!kiosk && !conBarra && loyaltyOn ? [{ label: 'Mis puntos', icon: 'star', onClick: onPuntos }] : []),
+    ...(!kiosk && !conBarra ? [{ label: 'Mi cuenta', icon: 'user', onClick: onCuenta }] : []),
     ...(available.length > 1
       ? [{
           label: locale === 'en' ? 'Ver en español' : 'View in English',
@@ -138,14 +142,14 @@ export function PrecioCartel({ amount, muted = false }: { amount: number; muted?
   );
 }
 
-export function VitrinaBag({ onOpen }: { onOpen: () => void }) {
+export function VitrinaBag({ onOpen, conBarra = false }: { onOpen: () => void; conBarra?: boolean }) {
   const { count, total } = useCart();
   const content = useThemeContent();
   const { symbol, position, format } = usePrice();
   if (count === 0) return null;
   const monto = position === 'prefix' ? `${symbol}${format(total)}` : `${format(total)} ${symbol}`;
   return (
-    <div className="m-vbag-wrap">
+    <div className="m-vbag-wrap" data-con-barra={conBarra ? '1' : undefined}>
       <div className="m-vbag anim-slide-up" role="status" data-carrito-destino="">
         <div className="m-vbag-info">
           <b>{count} {count === 1 ? content.cart.itemsOne : content.cart.itemsMany}</b>

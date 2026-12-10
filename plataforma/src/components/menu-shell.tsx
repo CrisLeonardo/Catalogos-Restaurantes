@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { setScannedTable, isStandaloneLaunch } from '@/lib/table-session';
 import { capturarPasePrueba, leerPasePrueba } from '@/lib/pedido-prueba-cliente';
+import { capturarOrigen } from '@/lib/origen-cliente';
 import { mesaExiste } from '@/lib/mesa-valida';
 import { CartProvider } from '@/lib/cart-context';
 import { ThemeProvider } from '@/lib/theme/context';
@@ -11,6 +12,7 @@ import Portada from '@/components/menu/portada';
 import Cinta from '@/components/menu/cinta';
 import { esDestacado } from '@/lib/menu-pairings';
 import MenuClient from '@/components/menu-client';
+import type { NavTab } from '@/components/menu/bottom-nav';
 import VisitTracker from '@/components/visit-tracker';
 import InstallBanner from '@/components/install-banner';
 import OfflineSupport from '@/components/offline-support';
@@ -19,6 +21,9 @@ import type { MenuReward } from '@/components/menu/rewards-section';
 import { isVitrina, type ThemeConfig, type ThemeContent } from '@/lib/theme/defaults';
 import { VITRINA_TOP_H } from '@/components/menu/vitrina-bar';
 import VitrinaArchivo from '@/components/menu/vitrina-archivo';
+import { PuntosCartaProvider } from '@/components/menu/puntos-pastilla';
+import type { ReglaPuntos } from '@/lib/puntos-platillo';
+import type { RegaloCarta } from '@/lib/regalo-carta';
 import { enlaceAvisame } from '@/lib/vitrina/edicion';
 import type { EdicionArchivada } from '@/lib/db/vitrina';
 import type { WeeklyHours } from '@/lib/hours';
@@ -26,9 +31,10 @@ import type { Category, Product } from '@/types';
 import type { MasPedido } from '@/lib/db/menu';
 import type { EstadoDelDia } from '@/lib/db/estados';
 import type { DatosEncargosCarta } from '@/lib/encargos/fechas';
+import type { CheckoutMenuData, RestaurantInfoData } from '@/lib/checkout-data';
 
 type CatItem = Pick<Category, 'id' | 'name' | 'icon' | 'name_en'> & { availability?: WeeklyHours | null };
-type ProdItem = Pick<Product, 'id' | 'category_id' | 'name' | 'name_en' | 'description' | 'description_en' | 'price' | 'image_url' | 'icon' | 'tags' | 'dietary_tags' | 'options'>;
+type ProdItem = Pick<Product, 'id' | 'category_id' | 'name' | 'name_en' | 'description' | 'description_en' | 'price' | 'image_url' | 'icon' | 'tags' | 'dietary_tags' | 'options' | 'loyalty_points'>;
 
 interface Props {
   config: ThemeConfig;
@@ -83,11 +89,28 @@ interface Props {
       sin contar visitas y sin ofrecer instalarlo. Vive en el dominio de
       Leogin, y su service worker se quedaría controlando la web comercial. */
   muestra?: boolean;
+  /** La regla con la que la carta dice «+5 pts» en cada platillo. null = no lo dice
+      (Lealtad apagada, sin configurar, o el dueño lo apagó). */
+  puntosCarta?: ReglaPuntos | null;
+  /** Tarjeta de bienvenida a los puntos arriba de la carta. */
+  regaloCarta?: RegaloCarta | null;
   /** Pedidos en línea en pausa (auditoría 26-nov, hallazgo 4): la carta queda de consulta. */
   pausa?: { mensaje: string; regreso: string | null; hasta: string | null } | null;
+  /** Datos para Checkout Express nativo en la hoja del menú (sin salto de página). */
+  checkoutData?: CheckoutMenuData | null;
+  /** Datos del local para la hoja ⓘ (horarios, mapa, WhatsApp, reseñas). */
+  restaurantInfo?: RestaurantInfoData | null;
 }
 
-export default function MenuShell({ config, content, categories, products, restaurantId, ordersEnabled, isOpen = true, reopenHint = null, cierraEn = null, timezone = 'America/Guatemala', initialMesa, initialPlato = null, masPedidos = [], estados = [], encargos = null, encargosOrdersEnabled = false, initialVistaEncargos = false, initialTrabajoId = null, llamadaMeseroEnabled = false, loyaltyOn = false, rewardsCatalog = null, googleAuthEnabled = false, whatsappNumber = null, restaurantLat = null, restaurantLng = null, deliveryRadiusKm = null, aceptaProgramados = false, googleReviewUrl = null, menuLanguages = [], archivo = [], muestra = false, pausa = null }: Props) {
+export default function MenuShell({ config, content, categories, products, restaurantId, ordersEnabled, isOpen = true, reopenHint = null, cierraEn = null, timezone = 'America/Guatemala', initialMesa, initialPlato = null, masPedidos = [], estados = [], encargos = null, encargosOrdersEnabled = false, initialVistaEncargos = false, initialTrabajoId = null, llamadaMeseroEnabled = false, loyaltyOn = false, rewardsCatalog = null, googleAuthEnabled = false, whatsappNumber = null, restaurantLat = null, restaurantLng = null, deliveryRadiusKm = null, aceptaProgramados = false, googleReviewUrl = null, menuLanguages = [], archivo = [], muestra = false, pausa = null, puntosCarta = null, regaloCarta = null, checkoutData = null, restaurantInfo = null }: Props) {
+  const [infoOpen, setInfoOpen] = useState(false);
+  /* Pedidos, Puntos y Cuenta son pantallas propias: la portada (en la Vitrina,
+     un cartel de pantalla entera), los avisos de la carta y el pie de la
+     Vitrina se quedan con la pestaña «Menú». Se esconden con CSS y no se
+     desmontan: la etiqueta de mesa vive dentro de la portada. La franja breve
+     «directo» sí se queda: es la cabecera de la carta, no un cartel. */
+  const [tab, setTab] = useState<NavTab>('menu');
+  const enCarta = tab === 'menu';
   /* Una mesa que no existe en el local no se guarda: la carta lo dice y no
      deja pedir a esa mesa (auditoría 1.12, M01). */
   /* Pedido de prueba del dueño (ficha 2.2): guarda el pase de la URL. */
@@ -96,6 +119,7 @@ export default function MenuShell({ config, content, categories, products, resta
   const [enPrueba, setEnPrueba] = useState(false);
   useEffect(() => {
     capturarPasePrueba(restaurantId);
+    capturarOrigen(restaurantId);
     setEnPrueba(!!leerPasePrueba(restaurantId));
   }, [restaurantId]);
   /* Una pausa con hora de fin termina sola: la carta se recarga a esa hora
@@ -159,11 +183,15 @@ export default function MenuShell({ config, content, categories, products, resta
   }, [cfg.portadaVariant, cfg.backgroundImage, products]);
 
   const vitrina = isVitrina(cfg);
+  /* La franja «directo» (logo, nombre, ⓘ y la etiqueta de mesa) acompaña a
+     todas las pestañas; un cartel de pantalla entera, solo a «Menú». */
+  const portadaBreve = cfg.portadaVariant === 'directo' || cfg.portadaVariant === 'none';
 
   return (
     <ThemeProvider config={cfg} content={content}>
       <LocaleProvider restaurantId={restaurantId} extraLanguages={menuLanguages}>
       <CartProvider restaurantId={restaurantId}>
+      <PuntosCartaProvider regla={puntosCarta}>
         {!muestra && <OfflineSupport />}
         {!muestra && <VisitTracker restaurantId={restaurantId} />}
         {/* El lienzo ya no es una columna de 460 px para todos: el menú se
@@ -177,23 +205,24 @@ export default function MenuShell({ config, content, categories, products, resta
             // Vitrina: la barra de arriba es fija, así que el contenido arranca
             // debajo de ella; y abajo ya no hay barra de navegación que reservar.
             paddingTop: vitrina ? `calc(${VITRINA_TOP_H}px + env(safe-area-inset-top, 0px))` : undefined,
-            paddingBottom: `calc(${vitrina ? '24px' : pedidos ? 'var(--m-nav-h)' : '64px'} + env(safe-area-inset-bottom, 0px))`,
+            // Barra fija inferior (4 tabs + bolsa flotante): reserva espacio cómodo.
+            paddingBottom: `calc(${vitrina ? (ordersEnabled || loyaltyOn ? 'var(--m-nav-h) + 28px' : '24px') : pedidos ? 'var(--m-nav-h) + 20px' : '64px'} + env(safe-area-inset-bottom, 0px))`,
           }}
         >
           <Cinta />
           {/* Con las animaciones prendidas, la portada se queda atrás al bajar
               ([data-portada-viva] en globals.css). `contents`: la envoltura no
               crea caja, así que no cambia nada de cómo se maqueta. */}
-          <div data-portada-viva={cfg.animations ? '' : undefined} style={{ display: 'contents' }}>
-            <Portada isOpen={isOpen} pausado={!!pausa} cierraEn={cierraEn} fallbackImage={vitrinaFoto} whatsappNumber={whatsappNumber} />
+          <div data-portada-viva={cfg.animations ? '' : undefined} style={{ display: enCarta || portadaBreve ? 'contents' : 'none' }}>
+            <Portada isOpen={isOpen} pausado={!!pausa} cierraEn={cierraEn} fallbackImage={vitrinaFoto} whatsappNumber={whatsappNumber} onOpenInfo={restaurantInfo ? () => setInfoOpen(true) : undefined} />
           </div>
           <div id="menu" style={{ scrollMarginTop: 16, paddingTop: 12 }}>
-            {enPrueba && pedidos && (
+            {enCarta && enPrueba && pedidos && (
               <p role="status" className="note note-alt" style={{ marginBottom: 14, fontSize: 13 }}>
                 <Icon name="sparkle" size={15} /> Modo prueba: este pedido no contará en tus ventas, caja ni existencias, y no avisa a nadie.
               </p>
             )}
-            {isOpen && pausa && (
+            {enCarta && isOpen && pausa && (
               <div
                 role="status"
                 style={{
@@ -213,7 +242,7 @@ export default function MenuShell({ config, content, categories, products, resta
                 </div>
               </div>
             )}
-            {!isOpen && (
+            {enCarta && !isOpen && (
               <div
                 role="status"
                 style={{
@@ -241,16 +270,16 @@ export default function MenuShell({ config, content, categories, products, resta
               </div>
             )}
             <MenuClient initialPlato={initialPlato} masPedidos={masPedidos} estados={estados} encargos={encargos} encargosOrdersEnabled={encargosOrdersEnabled} initialVistaEncargos={initialVistaEncargos} initialTrabajoId={initialTrabajoId} categories={categories} products={products} ordersEnabled={pedidos} restaurantId={restaurantId} timezone={timezone} llamadaMeseroEnabled={llamadaMeseroEnabled} initialMesa={mesaInvalida ? undefined : initialMesa}
-          mesaInvalida={mesaInvalida} loyaltyOn={loyaltyOn} rewardsCatalog={rewardsCatalog} googleAuthEnabled={googleAuthEnabled} whatsappNumber={whatsappNumber} restaurantLat={restaurantLat} restaurantLng={restaurantLng} deliveryRadiusKm={deliveryRadiusKm} googleReviewUrl={googleReviewUrl} />
+          mesaInvalida={mesaInvalida} loyaltyOn={loyaltyOn} rewardsCatalog={rewardsCatalog} googleAuthEnabled={googleAuthEnabled} regaloCarta={muestra ? null : regaloCarta} whatsappNumber={whatsappNumber} restaurantLat={restaurantLat} restaurantLng={restaurantLng} deliveryRadiusKm={deliveryRadiusKm} googleReviewUrl={googleReviewUrl} checkoutData={checkoutData} restaurantInfo={restaurantInfo} puntosCarta={puntosCarta} infoOpen={infoOpen} onOpenInfo={restaurantInfo ? () => setInfoOpen(true) : undefined} onCloseInfo={() => setInfoOpen(false)} onTabChange={setTab} />
           </div>
-          {vitrina && cfg.launchMode && (
+          {enCarta && vitrina && cfg.launchMode && (
             <VitrinaArchivo
               archivo={archivo}
               avisame={enlaceAvisame(whatsappNumber, content.vitrina.nextTitle)}
               foto={cfg.backgroundImage || vitrinaFoto || products.find((p) => p.image_url)?.image_url || null}
             />
           )}
-          {vitrina && (
+          {enCarta && vitrina && (
             <footer className="m-vfoot">
               <span>{cfg.brandName}</span>
               {[cfg.tagline, cfg.zone].filter(Boolean).length > 0 && <span>{[cfg.tagline, cfg.zone].filter(Boolean).join(' · ')}</span>}
@@ -259,6 +288,7 @@ export default function MenuShell({ config, content, categories, products, resta
           )}
         </main>
         {!muestra && <InstallBanner brandName={cfg.brandName} />}
+      </PuntosCartaProvider>
       </CartProvider>
       </LocaleProvider>
     </ThemeProvider>

@@ -30,6 +30,7 @@ export function frecuentesPublicas(pricing: PlanPricing): PreguntaPublica[] {
       id: 'conexion', q: '¿Y si se va el internet en el restaurante?',
       a: `Si configuramos contigo una PC principal con Leogin Escritorio, el local sigue tomando pedidos por tu red (y, desde ${primerPlanConImpresion()}, imprimiendo las comandas) y todo se sincroniza con la nube al volver la conexión. Sin esa PC, el panel necesita internet. ${impresionCopy()}`,
       frases: ['sin internet', 'sin conexion', 'se va el internet', 'se cae el internet', 'modo offline', 'se cae la red'],
+      enlace: { href: '/descargas', texto: 'Conocer Leogin Escritorio' },
     },
     {
       id: 'personalizacion', q: '¿Cómo se verá mi carta?',

@@ -14,6 +14,10 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import ClientesExportButton from '@/components/admin/clientes-export-button';
 import ClientesFiltros from '@/components/admin/clientes-filtros';
+import TeExtranamos from '@/components/admin/te-extranamos';
+import { getPublicRewards, getTeExtranamos, loyaltyActive } from '@/lib/db/loyalty';
+import { conOrigen } from '@/lib/atrae-clientes';
+import { subdomainUrl } from '@/lib/tenant';
 import { parseCustomerSort } from '@/lib/customer-sort';
 import { waDigits } from '@/lib/reminder';
 import type { Customer, Order } from '@/types';
@@ -67,7 +71,7 @@ function sinVenir(ultimo: string | null | undefined): boolean {
 export default async function AdminClientesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ c?: string; page?: string; q?: string; orden?: string; inactivos?: string }>;
+  searchParams: Promise<{ c?: string; page?: string; q?: string; orden?: string; inactivos?: string; extranamos?: string }>;
 }) {
   const ctx = await getAdminContext();
   if (!ctx) redirect('/admin/login');
@@ -75,6 +79,7 @@ export default async function AdminClientesPage({
   let restaurantId: string | null = null;
   let timezone = 'America/Guatemala';
   let restaurantName = '';
+  let restaurantSlug = '';
 
   if (ctx.profile.role === 'SUPER_ADMIN') {
     const headersList = await headers();
@@ -84,11 +89,13 @@ export default async function AdminClientesPage({
       restaurantId = tenantData?.restaurant.id ?? null;
       timezone = tenantData?.restaurant.timezone ?? timezone;
       restaurantName = tenantData?.restaurant.name ?? '';
+      restaurantSlug = slug;
     }
   } else {
     restaurantId = ctx.profile.restaurant_id;
     timezone = ctx.restaurant?.timezone ?? timezone;
     restaurantName = ctx.restaurant?.name ?? '';
+    restaurantSlug = ctx.restaurant?.slug ?? '';
   }
 
   if (!restaurantId) redirect('/admin/login');
@@ -98,10 +105,16 @@ export default async function AdminClientesPage({
   const q = (sp.q ?? '').slice(0, 60);
   const sort = parseCustomerSort(sp.orden);
   const inactivos = sp.inactivos === '30';
-  const [{ customers, page, totalPages }, summary] = await Promise.all([
+  const [{ customers, page, totalPages }, summary, conLealtad] = await Promise.all([
     getCustomers(restaurantId, pageNum, undefined, { q, sort, inactiveDays: inactivos ? 30 : undefined }),
     getCustomersSummary(restaurantId),
+    loyaltyActive(restaurantId).catch(() => false),
   ]);
+  /* «Te extrañamos» (maqueta 2026-12-08, I2): solo con Lealtad y alguien en la lista. */
+  const [extranados, premios] = conLealtad && restaurantSlug
+    ? await Promise.all([getTeExtranamos(restaurantId), getPublicRewards(restaurantId).catch(() => [])])
+    : [[], []];
+  const verExtranamos = sp.extranamos === '1' && extranados.length > 0;
   const selected = sp.c ? customers.find((c) => c.id === sp.c) ?? null : null;
   const selectedOrders: Order[] = selected
     ? await getCustomerOrders(restaurantId, selected.id)
@@ -141,8 +154,18 @@ export default async function AdminClientesPage({
           «Total histórico» es un dato de ventas: vive en Negocio. */}
       {summary.totalCustomers > 0 && (
         <ClientesFiltros q={q} sort={sort} inactive={inactivos} total={summary.totalCustomers}
-          exportSlot={<ClientesExportButton restaurantId={restaurantId} />} />
+          exportSlot={<ClientesExportButton restaurantId={restaurantId} />}
+          extranamos={extranados.length > 0 ? { n: extranados.length, on: verExtranamos } : null} />
       )}
+      {verExtranamos ? (
+        <TeExtranamos
+          restaurantId={restaurantId}
+          restaurantName={restaurantName}
+          lista={extranados}
+          premios={premios.filter((p) => p.stock === null || p.stock > 0).map((p) => ({ titulo: p.title, puntos: p.points_cost }))}
+          enlace={conOrigen(subdomainUrl(restaurantSlug), 'mensaje')}
+        />
+      ) : <>
       {summary.totalCustomers > 0 && !buscando && recurrent > 0 && (
         <p style={{ margin: '-6px 0 0', fontSize: 13, color: 'var(--u-text-3)' }}>
           {recurrent === 1 ? '1 recurrente' : `${recurrent} recurrentes`}
@@ -293,6 +316,7 @@ export default async function AdminClientesPage({
           )}
         </div>
       )}
+      </>}
     </div>
   );
 }

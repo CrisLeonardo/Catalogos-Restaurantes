@@ -160,6 +160,11 @@ export function buildNav(ctx: NavContext): NavGroup[] {
       href: '/admin/clientes',
       items: [
         ...(on(ctx.ordersEnabled) ? [{ href: '/admin/clientes', label: 'Clientes', key: 'clientes' }] : []),
+        /* Atrae clientes vivía en Ajustes (2026-12-07), enterrado entre la
+           copia de datos y la suscripción. Es lo que trae gente al local:
+           su sitio es Clientes (2026-12-08, pedido del dueño). Conserva la
+           llave 'qr' para no tocar permisos. */
+        { href: '/admin/qr', label: 'Atrae clientes', key: 'qr' },
         ...(on(ctx.loyaltyActive) ? [{ href: '/admin/lealtad', label: 'Lealtad', key: 'loyalty' }] : []),
         ...(on(ctx.cuponesActive) ? [{ href: '/admin/cupones', label: 'Cupones', key: 'cupones' }] : []),
         ...(on(ctx.encuestasActive) ? [{ href: '/admin/encuestas', label: 'Encuestas', key: 'encuestas' }] : []),
@@ -227,7 +232,6 @@ export function buildNav(ctx: NavContext): NavGroup[] {
           ? [{ href: '/admin/whatsapp', label: 'WhatsApp', key: 'whatsapp' }]
           : []),
         { href: '/admin/personalizacion', label: 'Personalizar el sitio', key: 'personalizar' },
-        { href: '/admin/qr', label: 'Código QR', key: 'qr' },
         ...(on(ctx.ordersEnabled) ? [{ href: '/admin/mi-pc', label: 'La PC del local', key: 'impresion' }] : []),
         ...(ctx.showStaff
           ? lockable(ctx, ctx.personalEnabled, plan.hasAnalytics, { href: '/admin/personal', label: 'Personal y permisos', key: 'personal' })
@@ -351,7 +355,7 @@ const PANTALLA: Record<string, { label: string; icon: string }> = {
   '/admin/repartidores': { label: 'Repartidores', icon: 'truck' },
   '/admin/whatsapp': { label: 'WhatsApp', icon: 'whatsapp' },
   '/admin/personalizacion': { label: 'Personalizar', icon: 'sparkle' },
-  '/admin/qr': { label: 'Código QR', icon: 'grid' },
+  '/admin/qr': { label: 'Atrae clientes', icon: 'grid' },
   '/admin/mi-pc': { label: 'La PC del local', icon: 'monitor' },
   '/admin/personal': { label: 'Personal', icon: 'key' },
   '/admin/suscripcion': { label: 'Suscripción', icon: 'creditCard' },

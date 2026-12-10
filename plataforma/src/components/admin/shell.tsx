@@ -390,7 +390,7 @@ export default function AdminShell({
     '/admin/facturacion': 'Facturación',
     '/admin/ajustes': 'Ajustes',
     '/admin/mi-pc': 'La PC del local',
-    '/admin/qr': 'Código QR',
+    '/admin/qr': 'Atrae clientes',
     '/admin/ayuda': 'Centro de ayuda',
     '/admin/reservaciones': 'Reservaciones',
     '/admin/lista-espera': 'Lista de espera',

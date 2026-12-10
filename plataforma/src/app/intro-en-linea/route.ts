@@ -1,4 +1,5 @@
 import { headers } from 'next/headers';
+import { PLAN_EN_LINEA_HABILITADO } from '@/lib/plans';
 import { INTRO_HTML } from './intro-html';
 
 /**
@@ -15,6 +16,9 @@ import { INTRO_HTML } from './intro-html';
  * GET /intro-en-linea?modo=web&auto=1&sonido=1
  */
 export async function GET() {
+  if (!PLAN_EN_LINEA_HABILITADO) {
+    return new Response(null, { status: 404 });
+  }
   const nonce = (await headers()).get('x-nonce') ?? '';
   return new Response(INTRO_HTML.replaceAll('__NONCE__', nonce), {
     headers: {
