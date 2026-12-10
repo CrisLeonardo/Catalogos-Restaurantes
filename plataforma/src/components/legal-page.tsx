@@ -29,7 +29,7 @@ export function LegalShell({
     <div className="pr">
       <Motor />
       <div className="pr-avance" aria-hidden />
-      <Cabecera demoUrl={demoUrl} contacto={contacto} enPortada={false} actual="legal" />
+      <Cabecera demoUrl={demoUrl} contacto={contacto} rutaActual="legal" />
 
       <main id="contenido" tabIndex={-1} className="lg-wrap">
         <div className="pr-in">

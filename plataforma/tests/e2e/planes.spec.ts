@@ -5,7 +5,7 @@ import { createServerClient } from '@supabase/ssr';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHmac } from 'node:crypto';
-import { defaultPlanPricing, PLAN_EN_LINEA_HABILITADO, planPresentation, formatPlanAmount, type PlanCode } from '../../src/lib/plans';
+import { defaultPlanPricing, planPresentation, formatPlanAmount, PUBLIC_PLANS, type PlanCode } from '../../src/lib/plans';
 
 try {
   for (const line of readFileSync(join(__dirname, '../../.env.local'), 'utf8').split('\n')) {
@@ -23,7 +23,7 @@ const suffix = Math.random().toString(36).slice(2, 10);
 const cases: { tag: string; plan: PlanCode; manual?: boolean; modes: ('dine_in' | 'pickup' | 'delivery')[] }[] = [
   { tag: 'estandar', plan: 'ESTANDAR', modes: ['dine_in', 'delivery'] },
   { tag: 'premium', plan: 'PREMIUM', modes: ['pickup'] },
-  ...(PLAN_EN_LINEA_HABILITADO ? [{ tag: 'en-linea', plan: 'EN_LINEA' as PlanCode, modes: ['pickup', 'delivery'] as ('dine_in' | 'pickup' | 'delivery')[] }] : []),
+  { tag: 'en-linea', plan: 'EN_LINEA', modes: ['pickup', 'delivery'] },
   { tag: 'excepcion', plan: 'PREMIUM', manual: true, modes: ['pickup', 'delivery', 'dine_in'] },
 ];
 type Fixture = typeof cases[number] & { id: string; slug: string; email: string; amount: number; invoiceId?: string };
@@ -132,20 +132,21 @@ test.describe('Auditoría 0.2 — cinco superficies del contrato', () => {
     test(`${example.tag}: web, comparación, Hoy, Suscripción y Super coinciden sin alterar el acuerdo`, async ({ page, context, browser }) => {
       const fixture = fixtures.find((item) => item.tag === example.tag)!;
       const contract = planPresentation({ plan: fixture.plan, pricing, billing: { auto_price: !fixture.manual, monthly_fee: fixture.amount, currency: 'GTQ' }, computedFee: pricing.prices[fixture.plan], orderTypes: fixture.modes });
-      await visit(page, '/', async () => {
-        await expect(page.locator('#planes').getByText(formatPlanAmount(contract.publicAmount), { exact: true }).first()).toBeVisible();
-      });
-      await visit(page, '/planes', async () => {
-        // En pantallas >= 1024 px AbrirPorAncla abre el <details> al hidratar;
-        // con `next start` ya puede llegar abierto, así que forzar `open = true`
-        // evita cerrarlo por accidente con un clic sobre el summary.
-        const detalle = page.locator('#comparativa details');
-        await detalle.waitFor({ state: 'attached' });
-        await detalle.evaluate((el) => { (el as HTMLDetailsElement).open = true; });
-        await expect(page.getByRole('table').getByText(contract.publicLabel, { exact: true }).first()).toBeVisible();
-      });
-      await expect(page.getByRole('table').getByText('Facturación electrónica (FEL)', { exact: true })).toHaveCount(0);
-      if (fixture.manual) await expect(page.getByText(contract.monthlyLabel, { exact: true })).toHaveCount(0);
+      const esPublico = PUBLIC_PLANS.includes(fixture.plan);
+      if (esPublico) {
+        await visit(page, '/', async () => {
+          await expect(page.locator('#planes').getByText(formatPlanAmount(contract.publicAmount), { exact: true }).first()).toBeVisible();
+        });
+        await visit(page, '/planes', async () => {
+          await expect(page.getByRole('table').getByText(contract.publicLabel, { exact: true }).first()).toBeVisible();
+        });
+        await expect(page.getByRole('table').getByText('Facturación electrónica (FEL)', { exact: true })).toHaveCount(0);
+        if (fixture.manual) await expect(page.getByText(contract.monthlyLabel, { exact: true })).toHaveCount(0);
+      } else {
+        await visit(page, '/planes', async () => {
+          await expect(page.getByRole('table').getByText(contract.publicLabel, { exact: true })).toHaveCount(0);
+        });
+      }
       await login(context, fixture.email);
       // Hoy ya no repite el plan al pie (nada saturado, 2026-11-10): vive en
       // Suscripción. Aquí basta con que abra y no diga nada que lo contradiga.

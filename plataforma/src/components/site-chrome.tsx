@@ -4,7 +4,6 @@ import { conEvento, EVENTOS } from '@/lib/analytics';
 import LeoginLogo from '@/components/leogin-logo';
 import { SiteMenu, LeoginInstallBanner } from '@/components/islas-de-la-raiz';
 import { subdomainUrl, DEMO_SLUG } from '@/lib/tenant';
-import { PLAN_EN_LINEA_HABILITADO } from '@/lib/plans';
 import { CONTACT_ICON, CONTACT_VIA, contactoHref as contactHref } from '@/lib/contacto';
 
 /**
@@ -28,13 +27,13 @@ export { CONTACT_ICON, CONTACT_VIA, contactHref };
  * hacía scroll a ninguna parte.
  */
 export function SiteHeader({ home = false }: { home?: boolean }) {
-  const anchor = (id: string) => (home ? `#${id}` : `/#${id}`);
   const demoUrl = subdomainUrl(DEMO_SLUG);
+  const anchor = (id: string) => (home ? `#${id}` : `/#${id}`);
 
   return (
     <>
     {/* Con teclado, lo primero es saltarse la cabecera: cada página del
-        sitio repite siete enlaces antes de su contenido (WEB-UX-09). Solo
+        sitio repite los enlaces antes de su contenido (WEB-UX-09). Solo
         se ve al enfocarlo; el destino es el <main id="contenido"> de cada
         página. */}
     <a href="#contenido" className="lp-saltar">Saltar al contenido</a>
@@ -45,8 +44,8 @@ export function SiteHeader({ home = false }: { home?: boolean }) {
         </Link>
         <nav aria-label="Navegación principal" className="lp-nav">
           <a href={anchor('que-es')} className="lp-navlink">Cómo funciona</a>
+          <a href={anchor('incluye')} className="lp-navlink">Qué incluye</a>
           <a href={anchor('casos')} className="lp-navlink">Tu caso</a>
-          {PLAN_EN_LINEA_HABILITADO && <Link href="/vende-en-linea" className="lp-navlink">Vende en línea</Link>}
           <Link href="/planes" className="lp-navlink">Planes</Link>
           <a href={demoUrl} className="lp-navlink">Probar la demo</a>
           <Link href="/descargas" className="lp-navlink lp-navlink-extra">Escritorio</Link>
@@ -62,7 +61,7 @@ export function SiteHeader({ home = false }: { home?: boolean }) {
             style={{ marginLeft: 6 }}>
             <Icon name="whatsapp" size={16} />
           </a>
-          {/* En el teléfono los cinco enlaces de arriba se ocultan; aquí es a
+          {/* En el teléfono los enlaces de arriba se ocultan; aquí es a
               donde se van (antes no iban a ningún sitio). */}
           <SiteMenu home={home} demoUrl={demoUrl} contacto={contactHref('Hola, quiero saber más de Leogin para mi restaurante')} />
         </nav>
@@ -85,10 +84,11 @@ export function SiteFooter({ home = false }: { home?: boolean }) {
         <div className="pr-footer-grid">
           <div className="pr-footer-marca">
             <Link href="/" aria-label="Leogin, inicio" className="pr-footer-logo">
-              <LeoginLogo size={25} />
+              <LeoginLogo size={24} />
             </Link>
             <p className="pr-footer-desc">
-              El sistema para restaurantes hecho en Guatemala: carta con QR, pedidos, cocina, caja y app de escritorio en un solo lugar.
+              El sistema para restaurantes hecho en Guatemala: menú digital, pedidos, cocina y
+              caja en un solo lugar.
             </p>
             <a
               href={contactHref()}
@@ -96,14 +96,14 @@ export function SiteFooter({ home = false }: { home?: boolean }) {
               rel="noopener noreferrer"
               className="pr-footer-cta"
             >
-              <Icon name={CONTACT_ICON} size={16} /> Hablar con nosotros
+              <Icon name={CONTACT_ICON} size={15} /> Hablar con nosotros
             </a>
           </div>
 
           <FooterCol title="Producto">
             <a href={anchor('que-es')} className="pr-footer-link">Cómo funciona</a>
+            <a href={anchor('fidelidad')} className="pr-footer-link">Fidelidad</a>
             <a href={anchor('casos')} className="pr-footer-link">Elige tu caso</a>
-            {PLAN_EN_LINEA_HABILITADO && <Link href="/vende-en-linea" className="pr-footer-link">Vende en línea</Link>}
             <Link href="/planes" className="pr-footer-link">Planes y precios</Link>
             <Link href="/descargas" className="pr-footer-link">Leogin Escritorio</Link>
             <a href={demoUrl} className="pr-footer-link">Demo en vivo</a>

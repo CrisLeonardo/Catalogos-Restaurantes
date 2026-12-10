@@ -12,7 +12,6 @@ vi.mock('@/lib/db/billing', () => ({ getPricingSettings: async () => ({ trialDay
 vi.mock('@/lib/analytics-server', () => ({ registrarEvento: async () => {} }));
 vi.mock('@/lib/slug', () => ({ slugify: () => 'cafe-de-prueba', validateSlug: () => null, uniqueSlug: async () => 'cafe-de-prueba' }));
 
-import { PLAN_EN_LINEA_HABILITADO } from '@/lib/plans';
 import { createAnotherRestaurant } from './mi-cuenta';
 
 const id = '11111111-1111-4111-8111-111111111111';
@@ -55,11 +54,9 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe('alta comercial', () => {
-  it('rechaza un plan desconocido o deshabilitado antes de crear o facturar el local', async () => {
+  it('rechaza un plan desconocido o pausado antes de crear o facturar el local', async () => {
     expect(await alta('DESCONOCIDO')).toEqual({ error: 'Elige un plan válido para tu restaurante.' });
-    if (!PLAN_EN_LINEA_HABILITADO) {
-      expect(await alta('EN_LINEA')).toEqual({ error: 'Elige un plan válido para tu restaurante.' });
-    }
+    expect(await alta('EN_LINEA')).toEqual({ error: 'Elige un plan válido para tu restaurante.' });
     expect(mocks.from).not.toHaveBeenCalled();
   });
 

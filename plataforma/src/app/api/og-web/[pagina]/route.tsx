@@ -1,6 +1,6 @@
 import { ImageResponse } from 'next/og';
 import { getEffectivePlanPricing } from '@/lib/db/billing';
-import { PLAN_EN_LINEA_HABILITADO, planPriceLabel, primerPlanConPedidos, type PlanPricing } from '@/lib/plans';
+import { PLAN_EN_LINEA_HABILITADO, planPriceLabel, type PlanPricing } from '@/lib/plans';
 import { esPaginaWeb, type PaginaWeb } from '@/lib/og-web';
 import {
   COMANDA_NORMAL, COMANDA_VIEWBOX, NOMBRE_D, NOMBRE_VIEWBOX, NOMBRE_PROPORCION,
@@ -41,20 +41,14 @@ async function geist(peso: 400 | 700, texto: string): Promise<ArrayBuffer | null
 interface Tarjeta { etiqueta: string; titulo: string; pie: string; pildora?: string }
 
 function tarjeta(pagina: PaginaWeb, precios: PlanPricing | null): Tarjeta {
-  const planPedidos = precios ? planPriceLabel(precios, primerPlanConPedidos()) : undefined;
-  const enLinea = precios ? planPriceLabel(precios, 'EN_LINEA') : undefined;
+  const estandar = precios ? planPriceLabel(precios, 'ESTANDAR') : undefined;
   switch (pagina) {
     case 'portada':
       return { etiqueta: 'Sistema para restaurantes · Guatemala', titulo: 'Tu restaurante, bajo control.', pie: 'Carta con QR, pedidos, cocina y caja en tu celular', pildora: 'Carta con QR gratis' };
     case 'planes':
-      return {
-        etiqueta: 'Planes y precios',
-        titulo: 'Precio fijo. Nunca un % de tus ventas.',
-        pie: PLAN_EN_LINEA_HABILITADO ? 'Cuatro planes, sin comisión por pedido' : 'Tres planes, sin comisión por pedido',
-        pildora: planPedidos ? `Pedidos desde ${planPedidos}` : undefined,
-      };
+      return { etiqueta: 'Planes y precios', titulo: 'Precio fijo. Nunca un % de tus ventas.', pie: 'Tres planes, sin comisión por pedido', pildora: estandar ? `Pedidos desde ${estandar}` : undefined };
     case 'vende-en-linea':
-      return { etiqueta: 'Para vender en línea', titulo: 'Tu menú en un link. Tus pedidos, en orden.', pie: 'Sin comisión por pedido', pildora: enLinea };
+      return { etiqueta: 'Para vender en línea', titulo: 'Tu menú en un link. Tus pedidos, en orden.', pie: 'Sin comisión por pedido', pildora: estandar };
     case 'registro':
       return { etiqueta: 'Crea tu cuenta', titulo: 'Tu menú en línea, en vivo hoy mismo.', pie: 'Sin instalar nada', pildora: 'Empieza gratis' };
     case 'descargas':

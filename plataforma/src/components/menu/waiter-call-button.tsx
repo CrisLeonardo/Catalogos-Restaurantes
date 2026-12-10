@@ -23,12 +23,15 @@ export default function WaiterCallButton({
   restaurantId,
   raised = false,
   enBarra = false,
+  enCabecera = false,
 }: {
   restaurantId: string;
   /** Elevar el FAB por encima de la barra del carrito cuando hay pedidos. */
   raised?: boolean;
   /** Como una sección más de la barra de abajo, no flotando (CV-14). */
   enBarra?: boolean;
+  /** En la cápsula superior junto a «Mesa N · Pedir aquí», liberando la barra inferior. */
+  enCabecera?: boolean;
 }) {
   const [tableNumber, setTableNumber] = useState<number | null>(null);
   const [status, setStatus] = useState<Status>('idle');
@@ -163,17 +166,115 @@ export default function WaiterCallButton({
     <>
       {/* Al tocar el botón se abren las dos opciones; tocar fuera las cierra. */}
       {open && !sending && !done && (
-        <>
-          <div
-            onClick={() => setOpen(false)}
-            style={{ position: 'fixed', inset: 0, zIndex: 59 }}
-            aria-hidden="true"
-          />
-          {choice('bill', 'wallet', 'La cuenta, por favor', enBarra ? 56 : 112)}
-          {choice('call', 'bell', 'Necesito algo', enBarra ? 0 : 56)}
-        </>
+        enCabecera ? (
+          <>
+            <div
+              onClick={() => setOpen(false)}
+              style={{ position: 'fixed', inset: 0, zIndex: 85, background: 'rgba(0,0,0,0.35)' }}
+              aria-hidden="true"
+            />
+            <div
+              role="dialog"
+              aria-label="Atención en mesa"
+              className="m-surface anim-fade-up"
+              style={{
+                position: 'fixed', left: 16, right: 16, bottom: 'calc(var(--m-nav-h) + 16px + env(safe-area-inset-bottom, 0px))',
+                maxWidth: 420, margin: '0 auto', zIndex: 86,
+                borderRadius: 'var(--m-r-xl)', padding: 14, display: 'flex', flexDirection: 'column', gap: 8,
+                background: 'color-mix(in srgb, var(--brand-bg) 96%, var(--brand-text))',
+                boxShadow: '0 20px 44px rgba(0,0,0,0.38)',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '2px 4px 6px' }}>
+                <strong style={{ fontSize: 'var(--m-fs-md)', color: 'var(--u-text)' }}>
+                  {tableNumber ? `Mesa ${tableNumber} · Atención` : 'Atención en mesa'}
+                </strong>
+                <button
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  aria-label="Cerrar"
+                  className="press"
+                  style={{ width: 34, height: 34, borderRadius: 99, border: 'none', background: 'var(--surface-2)', color: 'var(--u-text-2)', display: 'grid', placeItems: 'center', cursor: 'pointer' }}
+                >
+                  <Icon name="x" size={16} />
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleCall('call')}
+                className="press"
+                style={{
+                  display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', minHeight: 52,
+                  borderRadius: 'var(--m-r-md)', border: '1px solid var(--u-hair)', background: 'var(--surface-2)',
+                  color: 'var(--u-text)', fontSize: 'var(--m-fs-sm)', fontWeight: 700, cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit',
+                }}
+              >
+                <span style={{ width: 36, height: 36, borderRadius: 'var(--m-r-sm)', background: 'var(--brand-accent)', color: 'var(--brand-on-accent, #fff)', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
+                  <Icon name="bell" size={17} />
+                </span>
+                <span>
+                  <span style={{ display: 'block' }}>Necesito algo</span>
+                  <span style={{ display: 'block', fontSize: 'var(--m-fs-xs)', fontWeight: 400, color: 'var(--u-text-3)' }}>Servilletas, bebidas o ayuda en tu mesa</span>
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleCall('bill')}
+                className="press"
+                style={{
+                  display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', minHeight: 52,
+                  borderRadius: 'var(--m-r-md)', border: '1px solid var(--u-hair)', background: 'var(--surface-2)',
+                  color: 'var(--u-text)', fontSize: 'var(--m-fs-sm)', fontWeight: 700, cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit',
+                }}
+              >
+                <span style={{ width: 36, height: 36, borderRadius: 'var(--m-r-sm)', background: 'var(--u-text)', color: 'var(--brand-bg)', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
+                  <Icon name="wallet" size={17} />
+                </span>
+                <span>
+                  <span style={{ display: 'block' }}>La cuenta, por favor</span>
+                  <span style={{ display: 'block', fontSize: 'var(--m-fs-xs)', fontWeight: 400, color: 'var(--u-text-3)' }}>Avisamos para que traigan tu cuenta</span>
+                </span>
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            <div
+              onClick={() => setOpen(false)}
+              style={{ position: 'fixed', inset: 0, zIndex: 59 }}
+              aria-hidden="true"
+            />
+            {choice('bill', 'wallet', 'La cuenta, por favor', enBarra ? 56 : 112)}
+            {choice('call', 'bell', 'Necesito algo', enBarra ? 0 : 56)}
+          </>
+        )
       )}
-      {enBarra ? (
+      {enCabecera ? (
+        <button
+          type="button"
+          className="press m-surface"
+          onClick={() => {
+            if (sending || done) return;
+            if (failed || reavisar) { handleCall(sentReason); return; }
+            setOpen((v) => !v);
+          }}
+          aria-disabled={sending || done}
+          aria-expanded={open}
+          aria-label={tableNumber ? `${label} · mesa ${tableNumber}` : label}
+          style={{
+            flexShrink: 0, minHeight: 44, padding: '0 13px', borderRadius: 'var(--m-r-md)',
+            display: 'inline-flex', alignItems: 'center', gap: 6, cursor: sending || done ? 'default' : 'pointer',
+            background: coming ? 'var(--c-ok-bg)' : failed ? 'var(--c-danger-bg)' : undefined,
+            borderColor: coming ? 'var(--c-ok-line)' : failed ? 'var(--c-danger-line)' : undefined,
+            color: coming ? 'var(--c-ok)' : failed ? 'var(--c-danger)' : 'var(--u-text)',
+            fontFamily: 'inherit', fontSize: 'var(--m-fs-sm)', fontWeight: 700, whiteSpace: 'nowrap',
+          }}
+        >
+          <Icon name={iconName} size={16} />
+          <span>{sending ? 'Avisando…' : coming ? 'Ya viene' : reavisar ? 'Otra vez' : status === 'sent' ? 'Avisado' : failed ? 'Reintentar' : 'Mesero'}</span>
+          <span className="sr-only" role="status">{done ? label : ''}</span>
+        </button>
+      ) : enBarra ? (
         <button
           type="button"
           className={navStyles.item}

@@ -4,7 +4,7 @@ import { Icon } from '@/components/icons';
 import { conEvento, EVENTOS } from '@/lib/analytics';
 import { SiteHeader, SiteFooter, SectionHead, contactHref, CONTACT_ICON, CONTACT_VIA } from '@/components/site-chrome';
 import { subdomainUrl, DEMO_SLUG } from '@/lib/tenant';
-import { PLAN_EN_LINEA_HABILITADO, PLANS, PUBLIC_PLANS, planPriceQ, planPresentation, configAsistidaCopy, type PlanPricing } from '@/lib/plans';
+import { PLANS, PUBLIC_PLANS, planPriceQ, planPresentation, configAsistidaCopy, type PlanPricing } from '@/lib/plans';
 import { frecuentesPublicas, preguntasPublicas } from '@/lib/ayuda/preguntas-publicas';
 import { AsistenteLeoPublico } from '@/components/asistente-leo/publico';
 import { getEffectivePlanPricing } from '@/lib/db/billing';
@@ -69,24 +69,8 @@ export default async function LeoginLanding() {
      dos abren la demo y la de redes, su página propia. */
   const casos: { icono: string; titulo: string; texto: string; plan: PlanAlta; href: string; destino: string }[] = [
     { icono: 'utensils', titulo: 'Tengo mesas y meseros', texto: 'El mesero pide en el celular, cocina lo ve en su pantalla y la caja cobra por mesa.', plan: 'PREMIUM', href: `${demoUrl}/?caso=mesas`, destino: 'Probar la demo de mesas →' },
-    { icono: 'coffee', titulo: 'Cafetería o mostrador', texto: PLAN_EN_LINEA_HABILITADO ? 'Piden en el mostrador o para llevar, sin mesero. Cobras y la comanda llega sola a cocina.' : 'Piden en el mostrador, para llevar o a domicilio, sin mesero. Cobras y la comanda llega sola a cocina.', plan: 'ESTANDAR', href: `${demoUrl}/?caso=mostrador`, destino: 'Probar la demo de mostrador →' },
-    PLAN_EN_LINEA_HABILITADO
-      ? {
-          icono: 'whatsapp',
-          titulo: 'Vendo por redes',
-          texto: 'Tus clientes piden desde WhatsApp o Instagram, para llevar o a domicilio.',
-          plan: 'EN_LINEA',
-          href: '/vende-en-linea',
-          destino: 'Ver cómo vendes en línea →',
-        }
-      : {
-          icono: 'list',
-          titulo: 'Solo quiero mi carta',
-          texto: `Tu menú digital con código QR, hasta ${PLANS.BASICO.maxProducts} platillos con fotos y precios al día. Gratis para siempre.`,
-          plan: 'BASICO',
-          href: enlaceDeAlta({ plan: 'BASICO', caso: 'carta' }),
-          destino: 'Crear mi carta gratis →',
-        },
+    { icono: 'coffee', titulo: 'Cafetería o mostrador', texto: 'Piden en el mostrador o para llevar, sin mesero. Cobras y la comanda llega sola a cocina.', plan: 'ESTANDAR', href: `${demoUrl}/?caso=mostrador`, destino: 'Probar la demo de mostrador →' },
+    { icono: 'whatsapp', titulo: 'Vendo por redes', texto: 'Compartes el enlace de tu menú en WhatsApp o Instagram y tus clientes piden para llevar o a domicilio.', plan: 'ESTANDAR', href: '/vende-en-linea', destino: 'Ver cómo vendes en línea →' },
   ];
 
   return (
@@ -165,11 +149,9 @@ export default async function LeoginLanding() {
                   </li>
                 ))}
               </ul>
-              {PLAN_EN_LINEA_HABILITADO && (
-                <p className={planesCss.soloCarta}>
-                  ¿Solo quieres tu carta con QR? <Link href={enlaceDeAlta({ plan: 'BASICO', caso: 'carta' })}>Básico, gratis</Link>.
-                </p>
-              )}
+              <p className={planesCss.soloCarta}>
+                ¿Solo quieres tu carta con QR? <Link href={enlaceDeAlta({ plan: 'BASICO', caso: 'carta' })}>Básico, gratis</Link>.
+              </p>
             </section>
             <div className="lp-hero-media" style={{ display: 'flex', justifyContent: 'center' }}>
               <div className="lp-hero-tarjeta" style={{ width: '100%' }}>

@@ -198,7 +198,7 @@ export default function DescargasPage() {
     <div className="pr">
       <Motor />
       <div className="pr-avance" aria-hidden />
-      <Cabecera demoUrl={demoUrl} contacto={ayudaHref} enPortada={false} actual="escritorio" />
+      <Cabecera demoUrl={demoUrl} contacto={ayudaHref} rutaActual="descargas" />
 
       <main id="contenido" tabIndex={-1}>
         {/* ── 1 · Hero + Simulador interactivo de Windows ─────── */}

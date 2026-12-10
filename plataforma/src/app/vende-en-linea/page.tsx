@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
+import { permanentRedirect } from 'next/navigation';
 import { imagenesWeb } from '@/lib/og-web';
 import { Icon } from '@/components/icons';
 import { Leo } from '@/components/leo';
@@ -124,7 +124,7 @@ function faqs(trialDays: number, enLinea: string, basico: string, estandar: stri
 
 export default async function VendeEnLinea() {
   if (!PLAN_EN_LINEA_HABILITADO) {
-    redirect('/planes');
+    permanentRedirect('/planes');
   }
   const pricing = await getEffectivePlanPricing();
   const demoUrl = subdomainUrl(DEMO_SLUG);
@@ -153,7 +153,7 @@ export default async function VendeEnLinea() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <Motor />
       <div className="pr-avance" aria-hidden />
-      <Cabecera demoUrl={demoUrl} contacto={contacto} enPortada={false} actual="en-linea" />
+      <Cabecera demoUrl={demoUrl} contacto={contacto} rutaActual="en-linea" />
 
       <main id="contenido" tabIndex={-1}>
         {/* ── 1 · Hero + Escena interactiva Chat → Pedido ──────── */}

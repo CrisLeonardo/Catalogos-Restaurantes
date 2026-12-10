@@ -312,6 +312,8 @@ export interface ThemeConfig {
   // ── Pedidos / checkout ──
   orderTypes: OrderType[];
   deliveryFee: number;
+  /** Pedido mínimo opcional en platillos (sin envío) para pedidos a domicilio. 0 = sin mínimo. */
+  deliveryMinOrder: number;
   dineInTableCount: number;       // 1–50 mesas que aparecen en el selector
   dineInCourseOptions: string[];  // preferencias de servicio configurables
   acceptsCard: boolean;           // habilita la opción "pagar con tarjeta" en delivery y pickup
@@ -467,11 +469,11 @@ export const DEFAULT_CONFIG: ThemeConfig = {
 
      OJO al alcance: esto solo cambia a los restaurantes que NUNCA eligieron
      colores. El que tenga su paleta guardada la conserva tal cual. */
-  colorBg: '#FAF8F5',
-  colorBg2: '#F1ECE5',
-  colorText: '#1A1613',
-  colorAccent: '#D97757',
-  onAccent: '#0b0b0c',
+  colorBg: '#f5f0e6',
+  colorBg2: '#ece5d6',
+  colorText: '#17161a',
+  colorAccent: '#c2542f',
+  onAccent: '#ffffff',
   scheme: 'light',
 
   fontDisplay: 'Unbounded',
@@ -534,6 +536,7 @@ export const DEFAULT_CONFIG: ThemeConfig = {
 
   orderTypes: ['dine_in', 'delivery', 'pickup'],
   deliveryFee: 0,
+  deliveryMinOrder: 0,
   dineInTableCount: 20,
   dineInCourseOptions: ['Entrada primero', 'Plato principal primero', 'Postre al final'],
   acceptsCard: false,

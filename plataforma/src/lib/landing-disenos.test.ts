@@ -47,9 +47,10 @@ describe('Rincón 502, el menú de ejemplo', () => {
     for (const c of DEMO_CATEGORIES) expect(DEMO_PRODUCTS.some((p) => p.category_id === c.id), c.name).toBe(true);
   });
 
-  it('lleva el nombre y los colores de Rincón 502', () => {
+  it('lleva el nombre de Rincón 502 con la estética insignia de Leogin', () => {
     expect(DEMO_THEME.brand_name).toBe('Rincón 502');
-    expect(DEMO_THEME.color_primary).toBe('#E4572E');
-    expect(DEMO_THEME.config?.scheme).toBe('dark');
+    expect(DEMO_THEME.color_primary).toBe('#c2542f');
+    expect(DEMO_THEME.color_bg).toBe('#f5f0e6');
+    expect(DEMO_THEME.config?.scheme).toBe('light');
   });
 });

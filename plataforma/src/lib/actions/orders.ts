@@ -12,7 +12,8 @@ import { createOrderSchema, waiterOrderSchema, mensajeDeValidacion, type CreateO
 import { rateLimit, clientIp } from '@/lib/rate-limit';
 import { cubosDelPedido } from '@/lib/limite-pedidos';
 import { sendPushToRestaurant } from '@/lib/push';
-import { resolveTheme, computeTip, type ThemeRow } from '@/lib/theme/resolve';
+import { resolveTheme, computeTip, formatPrice, type ThemeRow } from '@/lib/theme/resolve';
+import { validarReglasDomicilio, mensajeProblemaDomicilio } from '@/lib/reglas-domicilio';
 import { mesaExiste } from '@/lib/mesa-valida';
 import { costoPorDistancia } from '@/lib/envio-por-distancia';
 import type { ThemeConfig } from '@/lib/theme/defaults';
@@ -657,6 +658,18 @@ export async function createOrder(
       ? ((coverage as { distance_km: number | null } | null)?.distance_km ?? null)
       : null,
   );
+
+  // Reglas de domicilio: no se envían canjes de puntos solos (sin consumo pagado)
+  // y, si el local configuró un mínimo opcional, el subtotal pagado debe alcanzarlo.
+  const problemaDomicilio = validarReglasDomicilio({
+    orderType: customer.type,
+    subtotalPagado: subtotal,
+    tieneCanjes: rewardRedeemIds.length > 0,
+    minimoDomicilio: themeConfig.deliveryMinOrder,
+  });
+  if (problemaDomicilio) {
+    return { error: mensajeProblemaDomicilio(problemaDomicilio, (n) => formatPrice(n, themeConfig)) };
+  }
 
   /* El checkout solo manda el código de un cupón que ya validó y cuyo
      descuento le mostró al comensal. Si aquí ya no aplica (se agotó o venció
@@ -2873,6 +2886,8 @@ export interface MyOrderRef {
   orderNumber: string;
   createdAt: string;
   total: number;
+  itemsSummary?: string;
+  orderType?: 'PICKUP' | 'DELIVERY' | 'DINE_IN';
 }
 
 /**
@@ -2893,17 +2908,31 @@ export async function getMyOrderRefs(restaurantId: string): Promise<MyOrderRef[]
   const db = createServiceClient();
   const { data } = await db
     .from('orders')
-    .select('public_token, order_number, total, created_at')
+    .select('public_token, order_number, total, created_at, order_type, items:order_items(name_snapshot, quantity)')
     .eq('restaurant_id', restaurantId)
     .eq('customer_id', customerId)
     .order('created_at', { ascending: false })
     .limit(25);
 
-  return ((data ?? []) as { public_token: string; order_number: string; total: number; created_at: string }[])
-    .map((o) => ({
+  return ((data ?? []) as Array<{
+    public_token: string;
+    order_number: string;
+    total: number;
+    created_at: string;
+    order_type?: string | null;
+    items?: Array<{ name_snapshot: string; quantity: number }> | null;
+  }>).map((o) => {
+    const itemsList = (o.items ?? []).filter((it) => it.name_snapshot);
+    const shown = itemsList.slice(0, 3).map((it) => `${Number(it.quantity) || 1}× ${it.name_snapshot}`).join(' · ');
+    const extra = itemsList.length > 3 ? ` +${itemsList.length - 3}` : '';
+    const ot = o.order_type === 'PICKUP' || o.order_type === 'DELIVERY' || o.order_type === 'DINE_IN' ? o.order_type : undefined;
+    return {
       token: o.public_token,
       orderNumber: o.order_number,
       createdAt: o.created_at,
       total: Number(o.total),
-    }));
+      ...(shown ? { itemsSummary: `${shown}${extra}` } : {}),
+      ...(ot ? { orderType: ot } : {}),
+    };
+  });
 }

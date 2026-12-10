@@ -430,7 +430,9 @@ export default function OrderTracker({
       )}
 
       {/* Resumen del pedido */}
-      <div style={{ ...SOLIDA, padding: '16px 18px', marginBottom: 18 }}>
+      <div style={{ ...SOLIDA, overflow: 'hidden', marginBottom: 18 }}>
+        <div className="m-ticket-cut" aria-hidden />
+        <div style={{ padding: '14px 18px 16px' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {order.items.map((item, i) => (
             <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
@@ -500,6 +502,7 @@ export default function OrderTracker({
               </div>
             )}
           </div>
+        </div>
         </div>
       </div>
 

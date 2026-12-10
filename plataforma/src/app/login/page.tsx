@@ -14,6 +14,7 @@ import LoginClient from './login-client';
    (auditoría 2026-11-03, F22). */
 export const metadata = {
   title: 'Acceso al panel — Leogin',
+  description: 'Inicia sesión para administrar el menú, los pedidos, la cocina y la caja de tu restaurante en Leogin.',
   robots: { index: false, follow: false },
 };
 

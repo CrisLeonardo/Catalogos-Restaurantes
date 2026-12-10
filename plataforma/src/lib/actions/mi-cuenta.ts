@@ -31,7 +31,7 @@ import { findTemplate } from '@/lib/theme/templates';
 import type { OrderType } from '@/lib/theme/defaults';
 import { registrarEvento } from '@/lib/analytics-server';
 import { EVENTOS } from '@/lib/analytics';
-import { HORARIO_ALTA_INICIAL, PLANES_ALTA_HABILITADOS, horarioDelAlta, leerIntencion, leerPlatosDelAlta, type PlanAlta } from '@/lib/alta';
+import { HORARIO_ALTA_INICIAL, horarioDelAlta, leerIntencion, leerPlatosDelAlta } from '@/lib/alta';
 
 const UUID_RE = /^[0-9a-f-]{36}$/i;
 
@@ -217,12 +217,12 @@ export async function createAnotherRestaurant(
 
   const name = ((formData.get('name') as string) ?? '').trim();
   const rawSlug = ((formData.get('slug') as string) ?? '').trim().toLowerCase();
-  const rawPlanCode = formData.get('plan_code');
-  if (typeof rawPlanCode !== 'string' || !(PLANES_ALTA_HABILITADOS as string[]).includes(rawPlanCode)) {
+  const planCode = formData.get('plan_code');
+  if (planCode !== 'BASICO' && planCode !== 'ESTANDAR' && planCode !== 'PREMIUM') {
     return { error: 'Elige un plan válido para tu restaurante.' };
   }
-  const planCode = rawPlanCode as PlanAlta;
-  const template = findTemplate(((formData.get('template_id') as string) ?? '').trim());
+  const requestedTemplate = ((formData.get('template_id') as string) ?? '').trim();
+  const template = findTemplate(requestedTemplate) ?? (requestedTemplate ? undefined : findTemplate('leogin'));
   const whatsapp = ((formData.get('whatsapp') as string) ?? '').trim() || null;
 
   // Estándar puede activar las tres modalidades. Conserva las elecciones del alta.
@@ -327,7 +327,6 @@ export async function createAnotherRestaurant(
   // ── Tema ───────────────────────────────────────────────────
   const orderTypes: OrderType[] =
     planCode === 'BASICO' ? ['pickup']
-      : planCode === 'EN_LINEA' ? ['pickup', 'delivery']
       : planCode === 'ESTANDAR' ? estandarOrderTypes
         : ['dine_in', 'delivery', 'pickup'];
   const { error: temaErr } = await db.from('restaurant_themes').insert({

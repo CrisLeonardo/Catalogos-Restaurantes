@@ -19,14 +19,13 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { PLAN_EN_LINEA_HABILITADO } from '@/lib/plans';
 
 interface Props {
   /** `true` en la landing: las anclas son de esta misma página. Es un
       booleano y no la función que lo resuelve porque una función no cruza
       la frontera servidor → cliente. */
   home?: boolean;
-  /** URL pública de la demo de Rincón 502. */
+  /** URL pública de la demo (subdominio demo.*). */
   demoUrl?: string;
   /** Canal de ventas real (correo o WhatsApp, site-chrome). En el teléfono
       el contacto quedaba a y≈5300 de la portada (WEB-UX-06). */
@@ -94,10 +93,10 @@ export default function SiteMenu({ home = false, demoUrl, contacto }: Props) {
         // cabecera y el panel solo enseña lo que no cupo (globals.css).
         <nav className="lp-menu-panel" aria-label="Navegación del sitio" onClick={() => setOpen(false)}>
           <a href={anchor('que-es')} className="lp-menu-link lp-menu-en-barra">Cómo funciona</a>
+          <a href={anchor('incluye')} className="lp-menu-link lp-menu-en-barra">Qué incluye</a>
           <a href={anchor('casos')} className="lp-menu-link lp-menu-en-barra">Elige tu caso</a>
-          {PLAN_EN_LINEA_HABILITADO && <Link href="/vende-en-linea" className="lp-menu-link lp-menu-en-barra">Vende en línea</Link>}
           <Link href="/planes" className="lp-menu-link lp-menu-en-barra">Planes y precios</Link>
-          <a href={demoUrl ?? anchor('video')} className="lp-menu-link lp-menu-en-barra">Probar la demo</a>
+          <a href={demoUrl ?? anchor('casos')} className="lp-menu-link lp-menu-en-barra">Probar la demo</a>
           <Link href="/descargas" className="lp-menu-link">Leogin Escritorio</Link>
           {contacto && (
             <a href={contacto} target="_blank" rel="noopener noreferrer" className="lp-menu-link lp-menu-link-contacto">Hablar con nosotros</a>

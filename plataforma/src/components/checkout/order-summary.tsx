@@ -16,7 +16,7 @@ export interface AppliedCoupon { discount: number; code: string }
    pintar la lista entera. Lo que se escribe en el cupón vive aquí dentro. */
 const OrderSummary = memo(function OrderSummary({
   restaurantId, items, total, pointsToRedeem, deliveryFee, discount, tipAmount, tipAvailable,
-  finalTotal, hasCoupons, appliedCoupon, onCouponChange,
+  finalTotal, hasCoupons, appliedCoupon, onCouponChange, colapsable = false,
 }: {
   restaurantId: string;
   items: CartItem[];
@@ -30,17 +30,43 @@ const OrderSummary = memo(function OrderSummary({
   hasCoupons: boolean;
   appliedCoupon: AppliedCoupon | null;
   onCouponChange: (c: AppliedCoupon | null) => void;
+  /** En Checkout Express (hoja): el comensal acaba de ver la bolsa; colapsa el detalle a 1 toque. */
+  colapsable?: boolean;
 }) {
   const config = useThemeConfig();
   const content = useThemeContent();
+  const [verDetalle, setVerDetalle] = useState(!colapsable);
+  const count = items.reduce((s, i) => s + i.quantity, 0);
 
   return (
-    /* El resumen no flota sobre nada: es el contenido de la página. Los
-       interruptores de vidrio que SÍ hay en el checkout (opciones de pago
-       y campos del formulario) son del dueño y se respetan tal cual. */
-    <div className="m-surface" style={{ borderRadius: 'var(--m-r-lg)', padding: 'var(--m-sp-4) var(--m-sp-4)', marginBottom: 'var(--m-sp-4)' }}>
+    <div
+      className="m-surface"
+      style={{
+        borderRadius: 'var(--m-r-lg)',
+        padding: 'var(--m-sp-4)',
+        marginBottom: colapsable ? 0 : 'var(--m-sp-4)',
+        borderStyle: colapsable ? 'dashed' : undefined,
+      }}
+    >
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        {items.map((item) => (
+        {colapsable && (
+          <button
+            type="button"
+            onClick={() => setVerDetalle((v) => !v)}
+            aria-expanded={verDetalle}
+            style={{
+              display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8,
+              padding: 0, background: 'none', border: 'none', cursor: 'pointer',
+              color: 'var(--u-text-2)', fontSize: 'var(--m-fs-sm)', fontWeight: 600, fontFamily: 'inherit',
+            }}
+          >
+            <span>{count} {count === 1 ? 'platillo' : 'platillos'} en tu pedido</span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--brand-accent-ink, var(--u-text))', fontWeight: 700, fontSize: 'var(--m-fs-xs)' }}>
+              {verDetalle ? 'Ocultar' : 'Ver detalle'}
+            </span>
+          </button>
+        )}
+        {verDetalle && items.map((item) => (
           <div key={item.lineId} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
             <span style={{ fontSize: 'var(--m-fs-md)', color: 'var(--u-text-2)', minWidth: 0, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
               {item.rewardId && <Icon name="gift" size={13} style={{ color: 'var(--brand-accent-ink)', flexShrink: 0 }} />}

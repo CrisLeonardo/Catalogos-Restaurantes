@@ -173,7 +173,7 @@ function tamañoCartel(texto: string): number {
 
 export const PAUSA_BADGE = 'Pedidos en pausa';
 
-export default function Portada({ isOpen = true, pausado = false, cierraEn = null, fallbackImage = null, whatsappNumber = null }: {
+export default function Portada({ isOpen = true, pausado = false, cierraEn = null, fallbackImage = null, whatsappNumber = null, onOpenInfo }: {
   isOpen?: boolean;
   /** Abierto, pero los pedidos en línea están en pausa. */
   pausado?: boolean;
@@ -184,6 +184,8 @@ export default function Portada({ isOpen = true, pausado = false, cierraEn = nul
   fallbackImage?: string | null;
   /** Para «Avísame por WhatsApp» (Vitrina, edición próxima o cerrada). */
   whatsappNumber?: string | null;
+  /** Abre la Hoja del Local («ⓘ»: horarios, dirección, WhatsApp, reseñas). */
+  onOpenInfo?: () => void;
 }) {
   const config = useThemeConfig();
   const content = useThemeContent();
@@ -527,6 +529,23 @@ export default function Portada({ isOpen = true, pausado = false, cierraEn = nul
         {/* La mesa escaneada vive aquí (fase 4, F4-1): menu-client la dibuja
             en este hueco en vez de una franja propia bajo la cabecera. */}
         <span id="m-cabecera-mesa" style={{ display: 'contents' }} />
+        {onOpenInfo && (
+          <button
+            type="button"
+            onClick={onOpenInfo}
+            aria-label="Horarios, ubicación y contacto del restaurante"
+            className="press m-surface"
+            style={{
+              width: 40, height: 40, borderRadius: 999, flexShrink: 0,
+              display: 'grid', placeItems: 'center', cursor: 'pointer', color: 'var(--u-text-2)',
+            }}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 16v-4M12 8h.01" />
+            </svg>
+          </button>
+        )}
       </section>
     );
   }
