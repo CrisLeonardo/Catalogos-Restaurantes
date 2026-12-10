@@ -18,6 +18,8 @@ import type { SavedServiceMode } from '@/lib/customer-local';
 
 export interface ServiceBarProps {
   mode: SavedServiceMode;
+  /** Aún no se lee la preferencia guardada: se reserva el espacio sin texto. */
+  pendiente?: boolean;
   allowedTypes: ConfigOrderType[];
   tableNumber: number | null;
   mostrador: boolean;
@@ -30,6 +32,7 @@ export interface ServiceBarProps {
 
 export default function ServiceBar({
   mode,
+  pendiente = false,
   allowedTypes,
   tableNumber,
   mostrador,
@@ -101,6 +104,7 @@ export default function ServiceBar({
         <button
           type="button"
           className="press m-surface"
+          aria-busy={pendiente || undefined}
           onClick={() => {
             if (canSwitch) setOpen(true);
             else if (active.id === 'DINE_IN' && config.pedidoDeMesa && onOpenTableCart) onOpenTableCart();
@@ -114,7 +118,7 @@ export default function ServiceBar({
             color: 'var(--u-text)', fontFamily: 'inherit', textAlign: 'left',
           }}
         >
-          <span style={{ display: 'flex', alignItems: 'center', gap: 9, minWidth: 0 }}>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 9, minWidth: 0, opacity: pendiente ? 0 : 1, transition: 'opacity 160ms cubic-bezier(.22,1,.36,1)' }}>
             <span
               style={{
                 width: 30, height: 30, borderRadius: 'calc(var(--m-r-sm) - 2px)', flexShrink: 0,

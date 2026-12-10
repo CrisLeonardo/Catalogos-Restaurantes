@@ -210,20 +210,24 @@ export default function ActiveOrderChip({
     );
   }
 
-  return (
-    <Link
-      href={href}
-      className="glass-solid press anim-slide-up"
-      style={{
-        position: 'fixed', bottom: `calc(${count > 0 ? 156 : 84}px + env(safe-area-inset-bottom, 0px))`,
-        left: 'max(16px, calc(50% - var(--menu-max, 460px) / 2 + var(--menu-pad, 16px)))',
-        zIndex: 70, display: 'flex', alignItems: 'center', gap: 10,
-        padding: '0 18px', minHeight: 'var(--m-tap)', borderRadius: 'var(--m-r-pill)', textDecoration: 'none',
-        maxWidth: 'calc(100vw - 210px)', whiteSpace: 'nowrap',
-        transition: 'bottom 200ms var(--ease-out)',
-      }}
-    >
+  /* Flotante (Vitrina): sobre la barra de abajo y, si hay algo en la bolsa,
+     sobre la píldora de la bolsa. Antes medía 84 px fijos (la barra de antes),
+     se cortaba en «Recibi…» por un tope de ancho pensado para otra bolsa, y
+     salía de la carta hacia /pedido aunque hubiera pestaña Pedidos. */
+  const floatStyle: React.CSSProperties = {
+    position: 'fixed',
+    bottom: `calc(var(--m-nav-h) + ${count > 0 ? 84 : 12}px + env(safe-area-inset-bottom, 0px))`,
+    left: 'max(16px, calc(50% - var(--menu-max, 460px) / 2 + var(--menu-pad, 16px)))',
+    zIndex: 70, display: 'flex', alignItems: 'center', gap: 10,
+    padding: '0 18px', minHeight: 'var(--m-tap)', borderRadius: 'var(--m-r-pill)', textDecoration: 'none',
+    maxWidth: 'calc(100vw - 32px)', whiteSpace: 'nowrap', fontFamily: 'inherit', cursor: 'pointer',
+    border: '1px solid var(--u-hair-2)',
+    transition: 'bottom 200ms var(--ease-out)',
+  };
+  const floatInner = (
+    <>
       <span
+        aria-hidden
         style={{
           width: 9, height: 9, borderRadius: 99, flexShrink: 0,
           background: 'var(--c-ok-solid, #22c55e)',
@@ -233,6 +237,18 @@ export default function ActiveOrderChip({
         {numeroCorto(active.orderNumber)} · {label}
       </span>
       <Icon name="chevronRight" size={15} style={{ color: 'var(--u-text-3)', flexShrink: 0 }} />
+    </>
+  );
+  if (onOpenPedidos) {
+    return (
+      <button type="button" onClick={onOpenPedidos} className="glass-solid press anim-slide-up" style={floatStyle}>
+        {floatInner}
+      </button>
+    );
+  }
+  return (
+    <Link href={href} className="glass-solid press anim-slide-up" style={floatStyle}>
+      {floatInner}
     </Link>
   );
 }
