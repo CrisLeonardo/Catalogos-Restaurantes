@@ -46,13 +46,13 @@ const COMO: { id: ComoTePiden; titulo: string; detalle: string }[] = [
   { id: 'mesas', titulo: 'En mesas, con meseros', detalle: 'Toman pedidos en el salón y cobran en caja' },
 ];
 
-/* Tres estilos para «Cambiar»: uno claro, uno que va con el negocio y uno
-   oscuro. Las 208 combinaciones siguen en Personalizar. */
+/* Tres estilos para «Cambiar»: el diseño insignia de Leogin primero, uno que
+   va con el negocio y uno oscuro. Las combinaciones siguen en Personalizar. */
 const ESTILOS: Record<ComoTePiden, string[]> = {
-  carta: ['lino-coral', 'cafe-barrio', 'carbon-autor'],
-  llevar: ['lino-coral', 'naranja-reparto', 'carbon-autor'],
-  mostrador: ['lino-coral', 'cafe-barrio', 'carbon-autor'],
-  mesas: ['lino-coral', 'brasa-humo', 'carbon-autor'],
+  carta: ['leogin', 'cafe-barrio', 'carbon-autor'],
+  llevar: ['leogin', 'naranja-reparto', 'carbon-autor'],
+  mostrador: ['leogin', 'cafe-barrio', 'carbon-autor'],
+  mesas: ['leogin', 'brasa-humo', 'carbon-autor'],
 };
 
 const PLAN_NOMBRE: Record<PlanAlta, string> = {
@@ -134,10 +134,10 @@ export default function NuevoRestaurante({
   // El plan de la web vale mientras no cambie la respuesta: al elegir otra,
   // vuelve la sugerencia de esa respuesta (como al cambiarla a mano).
   const [planElegido, setPlanElegido] = useState<PlanAlta | null>(intencion?.plan ?? null);
-  const [templateId, setTemplateId] = useState('lino-coral');
+  const [templateId, setTemplateId] = useState('leogin');
   /* El estilo con el que llegó (el de la vitrina de la portada, si eligió
      uno): encabeza las opciones de «Cambiar» y no se mueve al elegir otra. */
-  const [estiloInicial, setEstiloInicial] = useState('lino-coral');
+  const [estiloInicial, setEstiloInicial] = useState('leogin');
   const [filas, setFilas] = useState<Fila[]>(FILAS_VACIAS);
   const [cambiando, setCambiando] = useState<'estilo' | 'plan' | 'horario' | null>(null);
   /* ONB-01: con pedidos, nace con horario; viene puesto y se cambia aquí. */

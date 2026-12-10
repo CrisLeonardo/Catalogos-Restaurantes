@@ -467,11 +467,11 @@ export const DEFAULT_CONFIG: ThemeConfig = {
 
      OJO al alcance: esto solo cambia a los restaurantes que NUNCA eligieron
      colores. El que tenga su paleta guardada la conserva tal cual. */
-  colorBg: '#FAF8F5',
-  colorBg2: '#F1ECE5',
-  colorText: '#1A1613',
-  colorAccent: '#D97757',
-  onAccent: '#0b0b0c',
+  colorBg: '#f5f0e6',
+  colorBg2: '#ece5d6',
+  colorText: '#17161a',
+  colorAccent: '#c2542f',
+  onAccent: '#ffffff',
   scheme: 'light',
 
   fontDisplay: 'Unbounded',

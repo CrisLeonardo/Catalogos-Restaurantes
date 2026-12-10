@@ -125,9 +125,9 @@ export const MENU_STRUCTURES: MenuStructure[] = [
   {
     id: 'clasico',
     name: 'Clásico',
-    desc: 'Portada a pantalla completa, píldoras de categoría y rejilla de tarjetas.',
-    hint: 'El recorrido que todo el mundo reconoce. Va bien con casi cualquier carta y es el más seguro si no quieres pensarlo mucho.',
-    signature: 'carbon-autor',
+    desc: 'Cabecera directa, píldoras de categoría y rejilla de tarjetas.',
+    hint: 'El recorrido que todo el mundo reconoce. Arranca con la estética insignia de Leogin y va bien con casi cualquier carta.',
+    signature: 'leogin',
     config: {
       layoutWidth: 'movil', catalogNav: 'chips', cardStyle: 'tarjeta', catalogColumns: 2,
       portadaVariant: 'spotlight', showCategoryIcons: true, showTags: true, featuredFavorites: true,
@@ -268,31 +268,56 @@ export interface StylePalette {
 
 export const STYLE_PALETTES: StylePalette[] = [
   {
+    id: 'leogin',
+    name: 'Leogin',
+    desc: 'Papel cálido, tinta carbón, coral terracota y tipografía editorial: la estética insignia de Leogin.',
+    mode: 'Claro',
+    /* Diseño por defecto oficial (la misma paleta, papel y tipografía que
+       la portada de Leogin «La comanda viva» en propuesta.css). */
+    config: {
+      colorBg: '#f5f0e6', colorBg2: '#ece5d6', colorText: '#17161a',
+      colorAccent: '#c2542f', onAccent: '#ffffff', scheme: 'light',
+      fontDisplay: 'Unbounded', fontPoster: 'Unbounded', fontBody: 'Geist',
+      fontSerif: 'Instrument Serif', fontMono: 'JetBrains Mono',
+      backgroundType: 'solid', ambientGlow: false, grain: true, grainStyle: 'papel',
+      glassIntensity: 'solido', glassAmount: 0, sheen: false,
+      cornerRadius: 1, surfaceTint: 1.8, cardShadow: 0.75,
+      ctaStyle: 'accent', checkoutActiveColor: 'accent',
+      badgeBg: '#f6ddd0', badgeText: '#a8431f',
+    },
+    typography: {
+      heading: { weight: 800, tracking: -0.032, lineHeight: 1.06 },
+      poster: { font: 'display', weight: 800, tracking: -0.03, transform: 'none' },
+      serif: { italic: true, weight: 400, color: '#a8431f' },
+      kicker: { font: 'mono', weight: 700, tracking: 0.14, transform: 'uppercase' },
+      productName: { weight: 700, tracking: -0.01 },
+      price: { font: 'mono', weight: 700 },
+      button: { weight: 700 },
+      tag: { font: 'mono', weight: 700, tracking: 0.06 },
+    },
+    own: { portadaVariant: 'directo', cardStyle: 'tarjeta', catalogColumns: 2, featuredFavorites: true },
+  },
+  {
     id: 'carbon-autor',
     name: 'Carbón de Autor',
-    desc: 'Oscuro, cálido y con acento terracota: el look insignia.',
+    desc: 'Oscuro, cálido y con acento terracota: el look nocturno clásico.',
     mode: 'Oscuro',
-    /* Colores explícitos. Antes era `config: {}` porque coincidía con los
-       valores por defecto, pero esos pasaron a tema claro (2026-08-24) y
-       aplicar «Carbón de Autor» dejaba el menú CLARO con la etiqueta
-       «Oscuro» (auditoría de experiencia 2026-10-27, EV-16). */
     config: {
       colorBg: '#0b0b0c', colorBg2: '#141416', colorText: '#F5F3EF',
       colorAccent: '#D97757', onAccent: '#0b0b0c', scheme: 'dark',
+      backgroundType: 'asphalt', ambientGlow: true, ctaStyle: 'white',
     },
+    own: { portadaVariant: 'spotlight', cardStyle: 'tarjeta', catalogColumns: 2, featuredFavorites: true },
   },
   {
     id: 'lino-coral',
     name: 'Lino & Coral',
-    desc: 'Blanco cálido y acento coral: claro, sereno y con el color de la casa.',
+    desc: 'Blanco cálido y acento coral suave: claro, sereno y luminoso.',
     mode: 'Claro',
-    /* El arranque de todo restaurante nuevo: los valores claros por defecto
-       (2026-08-24), con nombre propio. Hasta 2026-10-27 se llegaba a ellos
-       eligiendo «Carbón de Autor», que decía «Oscuro». Explícitos por lo
-       mismo que Carbón: que no dependan de lo que valga el defecto mañana. */
     config: {
       colorBg: '#FAF8F5', colorBg2: '#F1ECE5', colorText: '#1A1613',
       colorAccent: '#D97757', onAccent: '#0b0b0c', scheme: 'light',
+      backgroundType: 'asphalt', ambientGlow: true, ctaStyle: 'white',
     },
   },
   {
