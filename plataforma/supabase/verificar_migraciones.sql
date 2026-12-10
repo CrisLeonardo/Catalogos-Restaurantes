@@ -340,7 +340,8 @@ huellas(n, que, ok, cuando) as (values
      'ANTES de desplegar (sin ella, borrar un local deja sus archivos y lo anota en la bitácora)'),
   ('194', 'al terminar la prueba gratis, el cobro empieza ese día (no nace vencido)',
      to_regprocedure('public.leogin_graduate_trials()') is not null
-     and pg_get_functiondef(to_regprocedure('public.leogin_graduate_trials()')) like '%v_hoy%',
+     -- la 203 reescribió la función y la variable pasó de v_hoy a hoy
+     and pg_get_functiondef(to_regprocedure('public.leogin_graduate_trials()')) ~ 'started_at\s*=\s*(v_)?hoy',
      'antes o después de desplegar; independiente'),
   ('195', 'plazos de los datos personales (purga diaria) y fecha de la última exportación',
      to_regprocedure('public.leogin_purgar_datos_vencidos()') is not null
