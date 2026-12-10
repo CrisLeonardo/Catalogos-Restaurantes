@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { PLAN_EN_LINEA_HABILITADO } from '@/lib/plans';
 import { enlaceDeAlta, leerIntencion, leerPlatosDelAlta, modosEstandar, planParaTuCaso, planSugerido, horarioDelAlta, textoHorarioAlta, HORARIO_ALTA_INICIAL } from '@/lib/alta';
 
 describe('planSugerido', () => {
   it('sugiere el plan por cómo le piden, no Premium para todos', () => {
     expect(planSugerido('carta')).toBe('BASICO');
-    expect(planSugerido('llevar')).toBe('EN_LINEA');
+    expect(planSugerido('llevar')).toBe(PLAN_EN_LINEA_HABILITADO ? 'EN_LINEA' : 'ESTANDAR');
     expect(planSugerido('mesas')).toBe('PREMIUM');
   });
   it('en mostrador sugiere Estándar con local y para llevar (LZ-11)', () => {
@@ -66,15 +67,19 @@ describe('intención que viaja de la web al alta (LZ-11)', () => {
     expect(leerIntencion('ESTANDAR', 'llevar')).toEqual({ plan: 'ESTANDAR', caso: 'llevar' });
   });
   it('con solo el caso, el plan sale de la regla de la web', () => {
-    expect(leerIntencion(null, 'llevar')).toEqual({ plan: 'EN_LINEA', caso: 'llevar' });
+    expect(leerIntencion(null, 'llevar')).toEqual({ plan: PLAN_EN_LINEA_HABILITADO ? 'EN_LINEA' : 'ESTANDAR', caso: 'llevar' });
   });
   it('con solo el plan, el caso es el que lo sugiere', () => {
     expect(leerIntencion('PREMIUM', undefined)).toEqual({ plan: 'PREMIUM', caso: 'mesas' });
   });
-  it('ignora valores fuera de lista: no se elige un plan que no existe', () => {
+  it('ignora valores fuera de lista: no se elige un plan que no existe ni uno deshabilitado', () => {
     expect(leerIntencion('PRO', 'cocina')).toBeNull();
     expect(leerIntencion('premium', ['mesas'])).toBeNull();
     expect(leerIntencion('GRATIS', 'carta')).toEqual({ plan: 'BASICO', caso: 'carta' });
+    if (!PLAN_EN_LINEA_HABILITADO) {
+      expect(leerIntencion('EN_LINEA', null)).toBeNull();
+      expect(leerIntencion('EN_LINEA', 'llevar')).toEqual({ plan: 'ESTANDAR', caso: 'llevar' });
+    }
   });
   it('arma el enlace del registro', () => {
     expect(enlaceDeAlta({ plan: 'ESTANDAR', caso: 'mostrador' })).toBe('/registro?plan=ESTANDAR&caso=mostrador');

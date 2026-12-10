@@ -37,6 +37,15 @@ import { fmtMoney } from './money';
 
 export const DIAS_PRUEBA = 14;
 
+/**
+ * Bandera maestra para el plan «En línea» (Q75) y su página `/vende-en-linea`.
+ * Deshabilitado comercialmente por decisión del dueño: nadie puede verlo,
+ * abrir `/vende-en-linea`, registrarse ni cambiarse a ese plan.
+ * Se conserva todo el código, los tipos y el soporte en BD para poder
+ * rehabilitarlo en el futuro cambiando esta constante a `true`.
+ */
+export const PLAN_EN_LINEA_HABILITADO = false;
+
 export type PlanCode = 'BASICO' | 'EN_LINEA' | 'ESTANDAR' | 'PREMIUM' | 'PRO';
 
 export interface PlanFeatures {
@@ -209,11 +218,13 @@ export const PLANS: Record<PlanCode, PlanFeatures & { code: PlanCode; name: stri
   },
 };
 
-/** Planes que se ofrecen a clientes (público, armador, upsell). Pro se
- *  arma y factura igual internamente, pero no aparece aquí — ver nota
- *  "PAUSADO" arriba. PLAN_ORDER (abajo) sigue teniendo los 4, para que
- *  el super admin pueda seguir asignando Pro a mano. */
-export const PUBLIC_PLANS: PlanCode[] = ['BASICO', 'EN_LINEA', 'ESTANDAR', 'PREMIUM'];
+/** Planes que se ofrecen a clientes (público, armador, upsell). Pro y En
+ *  línea (cuando `PLAN_EN_LINEA_HABILITADO` es `false`) quedan fuera de aquí,
+ *  conservando su definición en `PLANS` y `PLAN_ORDER` para no romper filas
+ *  históricas y poder rehabilitarlos sin borrar código. */
+export const PUBLIC_PLANS: PlanCode[] = PLAN_EN_LINEA_HABILITADO
+  ? ['BASICO', 'EN_LINEA', 'ESTANDAR', 'PREMIUM']
+  : ['BASICO', 'ESTANDAR', 'PREMIUM'];
 
 export const PLAN_ORDER: PlanCode[] = ['BASICO', 'EN_LINEA', 'ESTANDAR', 'PREMIUM', 'PRO'];
 
@@ -243,10 +254,12 @@ export function orderTypesForPlan<T extends string>(plan: PlanCode | string | nu
 }
 
 /** Siguiente plan que se le puede ofrecer a un cliente (solo dentro de
- *  PUBLIC_PLANS — nunca recomienda un plan pausado como Pro). */
+ *  PUBLIC_PLANS — nunca recomienda un plan pausado como Pro o En línea
+ *  cuando está deshabilitado). */
 export function nextPlan(current: PlanCode): PlanCode | null {
-  const idx = PUBLIC_PLANS.indexOf(current);
-  return idx >= 0 && idx < PUBLIC_PLANS.length - 1 ? PUBLIC_PLANS[idx + 1] : null;
+  const posActual = PLAN_ORDER.indexOf(current);
+  if (posActual < 0) return null;
+  return PUBLIC_PLANS.find((code) => PLAN_ORDER.indexOf(code) > posActual) ?? null;
 }
 
 /* ── Precios efectivos (platform_settings puede sobreescribirlos) ──
@@ -540,6 +553,11 @@ export function impresionCopy(): string {
   return varias && varias !== una ? `${base} ${PLANS[varias].name}: una impresora por estación.` : base;
 }
 
+/** El plan público más económico que permite recibir pedidos («Estándar» mientras En línea esté deshabilitado). */
+export function primerPlanConPedidos(): PlanCode {
+  return PUBLIC_PLANS.find((c) => PLANS[c].hasOrders) ?? 'ESTANDAR';
+}
+
 /** El plan más barato que imprime solo («Estándar»). */
 export function primerPlanConImpresion(): string {
   return PLANS[PUBLIC_PLANS.find((c) => PLANS[c].hasPrinting) ?? 'PREMIUM'].name;
@@ -661,6 +679,9 @@ export function capabilityStateLabel(item: ReturnType<typeof planPresentation>['
 
 /** La misma política se utiliza en las tarjetas y en la FAQ; no promete pedidos ilimitados en En línea. */
 export function planGrowthCopy(pricing: PlanPricing): string {
+  if (!PLAN_EN_LINEA_HABILITADO) {
+    return 'No cobramos un porcentaje de tus ventas. Estándar y Premium no tienen tope de pedidos. Encender o apagar canales no cambia el precio del plan.';
+  }
   const online = planPresentation({ plan: 'EN_LINEA', pricing });
   return `No cobramos un porcentaje de tus ventas. En línea: ${online.policy}. Al superar ese umbral, recibes un aviso. Puedes seguir en En línea al mismo precio y los pedidos siguen entrando. Estándar y Premium no tienen tope de pedidos. Encender o apagar canales no cambia el precio del plan.`;
 }

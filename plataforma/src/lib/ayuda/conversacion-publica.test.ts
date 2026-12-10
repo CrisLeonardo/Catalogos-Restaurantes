@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defaultPlanPricing } from '@/lib/plans';
+import { defaultPlanPricing, PLAN_EN_LINEA_HABILITADO } from '@/lib/plans';
 import { preguntasPublicas } from './preguntas-publicas';
 import { resolverConversacionPublica, type ContextoPublicoLeo } from './conversacion-publica';
 
@@ -54,13 +54,15 @@ describe('Leo guía a quien llega sin una pregunta específica', () => {
 });
 
 describe('Leo conserva solo el tema y el plan públicos durante la conversación', () => {
+  const planLlevar = PLAN_EN_LINEA_HABILITADO ? 'plan-en_linea' : 'plan-estandar';
+
   it.each([
     ['Solo quiero el QR', 'caso-carta', 'plan-basico'],
-    ['Vendo por WhatsApp', 'caso-llevar', 'plan-en_linea'],
-    ['No tengo mesas, solo a domicilio', 'caso-llevar', 'plan-en_linea'],
+    ['Vendo por WhatsApp', 'caso-llevar', planLlevar],
+    ['No tengo mesas, solo a domicilio', 'caso-llevar', planLlevar],
     ['Atiendo en mostrador', 'caso-mostrador', 'plan-estandar'],
     ['Tengo un restaurante con mesas y meseros', 'caso-mesas', 'plan-premium'],
-    ['Que plan me conviene para llevar', 'caso-llevar', 'plan-en_linea'],
+    ['Que plan me conviene para llevar', 'caso-llevar', planLlevar],
   ])('recomienda por tipo de atención y responde el precio de %s', (q, tipo, plan) => {
     const primero = preguntar('quiero mas info');
     const segundo = preguntar(q, primero.contexto);
@@ -74,12 +76,14 @@ describe('Leo conserva solo el tema y el plan públicos durante la conversación
     const redes = preguntar('Solo vendo por wasap', local.contexto);
     expect(ids(redes)).toEqual(['caso-llevar']);
     expect(preguntar('¿Y puedo imprimir comandas?', local.contexto).temas[0].a).toContain('Estándar sí incluye');
-    expect(preguntar('¿Y puedo imprimir comandas?', redes.contexto).temas[0].a).toContain('En línea no incluye');
+    expect(preguntar('¿Y puedo imprimir comandas?', redes.contexto).temas[0].a).toContain(
+      PLAN_EN_LINEA_HABILITADO ? 'En línea no incluye' : 'Estándar sí incluye',
+    );
     expect(ids(preguntar('¿Cuánto cuesta Leogin?', redes.contexto))).toEqual(['planes']);
   });
 
   it('pide elegir cuando hay más de una forma de atención', () => {
-    const r = preguntar('Tenemos mostrador y mesas', { tema: 'caso-llevar', plan: 'plan-en_linea' });
+    const r = preguntar('Tenemos mostrador y mesas', { tema: 'caso-llevar', plan: planLlevar });
     expect(ids(r)).toEqual([]);
     expect(r.mensaje).toContain('más de una forma');
     expect(r.sugerencias.map(t => t.id)).toEqual(['caso-mostrador', 'caso-mesas']);

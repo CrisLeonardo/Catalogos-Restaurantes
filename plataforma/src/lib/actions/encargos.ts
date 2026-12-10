@@ -18,7 +18,7 @@ import { getRestaurantBySlug } from '@/lib/db/restaurants';
 import { getEncargoPublicoPorToken, type EncargoPublico } from '@/lib/db/encargos';
 import { assetPath } from '@/lib/asset-image';
 import { faltaLaMigracion } from '@/lib/db/migracion-ausente';
-import { hasPlanFeature } from '@/lib/plans';
+import { hasPlanFeature, PLANS, primerPlanConPedidos } from '@/lib/plans';
 import { fmtMoney } from '@/lib/money';
 import { subdomainUrl } from '@/lib/tenant';
 import { clientIp, rateLimit } from '@/lib/rate-limit';
@@ -330,7 +330,7 @@ export async function responderCotizacionEncargo(input: {
 
   if (!rest || !enc) return { ok: false, error: 'No se encontró el encargo.' };
   if (!hasPlanFeature(rest.plan_actual as string, rest.modules as Record<string, boolean>, 'orders')) {
-    return { ok: false, error: 'Tu plan actual muestra la galería. Sube al plan En línea para gestionar solicitudes.' };
+    return { ok: false, error: `Tu plan actual muestra la galería. Sube al plan ${PLANS[primerPlanConPedidos()].name} para gestionar solicitudes.` };
   }
 
   const nota = (input.notaRestaurante ?? '').trim().slice(0, 500) || null;

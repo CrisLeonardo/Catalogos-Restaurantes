@@ -1,5 +1,5 @@
 import { planSugerido, type ComoTePiden } from '@/lib/alta';
-import { PLANS, planPriceLabel, reglaDelTopeEnLinea, type PlanPricing } from '@/lib/plans';
+import { PLAN_EN_LINEA_HABILITADO, PLANS, planPriceLabel, reglaDelTopeEnLinea, type PlanPricing } from '@/lib/plans';
 import type { PreguntaPublica } from './consulta-publica';
 
 const PLANES = { href: '/planes#comparativa', texto: 'Comparar planes' };
@@ -15,7 +15,7 @@ const casos: Record<ComoTePiden, { q: string; sugerencia: string; detalle: strin
     q: '¿Vendes para llevar o a domicilio?', sugerencia: 'Vendo por redes',
     detalle: 'Comparte tu carta en WhatsApp o Instagram. El cliente elige qué quiere, llena los datos de entrega o retiro y el pedido llega ordenado al panel.',
     frases: ['solo para llevar', 'solo a domicilio', 'solo por redes', 'venta desde casa', 'vendo desde mi casa'],
-    continuar: ['estado-pedido', 'tope'],
+    continuar: PLAN_EN_LINEA_HABILITADO ? ['estado-pedido', 'tope'] : ['estado-pedido', 'funcion-finance'],
   },
   mostrador: {
     q: '¿Atiendes en mostrador?', sugerencia: 'Atiendo en mostrador',
@@ -35,7 +35,7 @@ export function escenariosPublicosLeo(pricing: PlanPricing): PreguntaPublica[] {
   return (Object.keys(casos) as ComoTePiden[]).map(caso => {
     const item = casos[caso];
     const plan = planSugerido(caso);
-    const extra = caso === 'llevar' ? ' ' + reglaDelTopeEnLinea(planPriceLabel(pricing, 'ESTANDAR')) : '';
+    const extra = PLAN_EN_LINEA_HABILITADO && caso === 'llevar' ? ' ' + reglaDelTopeEnLinea(planPriceLabel(pricing, 'ESTANDAR')) : '';
     return {
       id: `caso-${caso}`, q: item.q,
       a: `Para tu caso, empezaría por ${PLANS[plan].name} (${planPriceLabel(pricing, plan)}). ${item.detalle}${extra}`,
@@ -57,7 +57,9 @@ export function primerosPasosPublicosLeo(demoUrl: string): PreguntaPublica[] {
     },
     {
       id: 'orientacion-negocio', q: '¿Qué se ajusta a mi negocio?', etiqueta: 'Según mi negocio',
-      a: 'Si solo muestras el menú, puedes empezar con Básico. Para llevar o a domicilio, mira En línea. Para mostrador con caja y cocina, Estándar. Y si los meseros atienden en las mesas, Premium. ¿Cuál de esas formas se parece más a la tuya?',
+      a: PLAN_EN_LINEA_HABILITADO
+        ? 'Si solo muestras el menú, puedes empezar con Básico. Para llevar o a domicilio, mira En línea. Para mostrador con caja y cocina, Estándar. Y si los meseros atienden en las mesas, Premium. ¿Cuál de esas formas se parece más a la tuya?'
+        : 'Si solo muestras el menú, puedes empezar con Básico. Para llevar, a domicilio o mostrador con caja y cocina, Estándar. Y si los meseros atienden en las mesas, Premium. ¿Cuál de esas formas se parece más a la tuya?',
       frases: ['que plan me conviene', 'cual me conviene', 'recomiendame un plan', 'que recomiendas para mi negocio', 'que necesito para mi negocio', 'sirve para mi negocio', 'me sirve leogin', 'para que negocios sirve'],
       siguientes: ['caso-llevar', 'caso-mesas'], enlace: opciones,
     },

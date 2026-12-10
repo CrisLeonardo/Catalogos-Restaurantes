@@ -13,7 +13,7 @@ import { revalidatePath, updateTag } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { PRICING_SETTINGS_TAG } from '@/lib/db/billing';
 import { ACTIVATABLE_MODULES } from '@/lib/modules';
-import { withPlanFloor, PLAN_ORDER, type PlanCode } from '@/lib/plans';
+import { withPlanFloor, PLAN_ORDER, PLAN_EN_LINEA_HABILITADO, type PlanCode } from '@/lib/plans';
 import { logChannelChanges } from '@/lib/db/channel-history';
 import { slugify, validateSlug, crossSlugCollision, slugAliasOfOther } from '@/lib/slug';
 import type { ThemeConfig, ThemeContent, OrderType } from '@/lib/theme/defaults';
@@ -148,8 +148,10 @@ export async function updateRestaurantPlan(
 
   const id = formData.get('id') as string;
   const plan_actual = formData.get('plan_actual') as string;
-  const VALID_PLANS: string[] = PLAN_ORDER;
-  if (!VALID_PLANS.includes(plan_actual)) return { error: 'Plan inválido.' };
+  const VALID_PLANS: string[] = PLAN_EN_LINEA_HABILITADO
+    ? PLAN_ORDER
+    : PLAN_ORDER.filter((p) => p !== 'EN_LINEA');
+  if (!VALID_PLANS.includes(plan_actual)) return { error: 'Plan inválido o deshabilitado.' };
 
   const feat = (key: string) => formData.get(`feature_${key}`) === 'true';
   // "Gestionado por Leogin" de cada módulo activable: true = forzado ON + oculto
@@ -396,14 +398,20 @@ export async function duplicateRestaurant(formData: FormData) {
     slug = `${base}-${n}`;
   }
 
+  const planCopia = !PLAN_EN_LINEA_HABILITADO && source.plan_actual === 'EN_LINEA'
+    ? 'ESTANDAR'
+    : source.plan_actual;
+
   const { data: copy, error: copyErr } = await db
     .from('restaurants')
     .insert({
       name: `${source.name} (copia)`,
       slug,
       tagline: source.tagline,
-      plan_actual: source.plan_actual,
-      modules: source.modules,
+      plan_actual: planCopia,
+      modules: planCopia !== source.plan_actual
+        ? withPlanFloor(planCopia as PlanCode, (source.modules ?? {}) as Record<string, boolean>)
+        : source.modules,
       // Suspendido: no queda público hasta que lo actives a propósito.
       status: 'suspended',
       whatsapp_number: source.whatsapp_number,

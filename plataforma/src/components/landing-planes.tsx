@@ -18,6 +18,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { conEvento, EVENTOS } from '@/lib/analytics';
 import { enlaceDeAlta, planParaTuCaso, type CasoDeLaWeb, type PlanAlta } from '@/lib/alta';
+import { PLAN_EN_LINEA_HABILITADO, PUBLIC_PLANS } from '@/lib/plans';
 import { guardarPerfil } from '@/lib/perfil-negocio';
 import s from './landing-planes.module.css';
 
@@ -71,7 +72,7 @@ export function PlanPorPreguntas({ planes, origen, contacto, trialDays = 0 }: {
         </div>
       </fieldset>
 
-      {caso === 'llevar' && (
+      {PLAN_EN_LINEA_HABILITADO && caso === 'llevar' && (
         <fieldset className={s.pregunta}>
           <legend>¿Más de 300 pedidos al mes?</legend>
           <div className={s.opciones}>
@@ -120,7 +121,7 @@ export function PlanPorPreguntas({ planes, origen, contacto, trialDays = 0 }: {
         <p className={s.mas}>{trialDays} días gratis. Empieza sin tarjeta.</p>
       )}
       {origen === 'portada' && (
-        <Link href="/planes#comparativa" className={s.mas}>Ver los cuatro planes lado a lado →</Link>
+        <Link href="/planes#comparativa" className={s.mas}>Ver los {PUBLIC_PLANS.length === 3 ? 'tres' : 'cuatro'} planes lado a lado →</Link>
       )}
       {contacto && (
         <a href={contacto.href} target="_blank" rel="noopener noreferrer" className={s.mas}>

@@ -9,7 +9,7 @@ import { getEffectivePlanPricing } from '@/lib/db/billing';
 import { getLandingProof } from '@/lib/db/landing';
 import { frecuentesPublicas, preguntasPublicas } from '@/lib/ayuda/preguntas-publicas';
 import { enlaceDeAlta, type PlanAlta } from '@/lib/alta';
-import { PLANS, PUBLIC_PLANS, planPriceQ, planPresentation, configAsistidaCopy, type PlanPricing } from '@/lib/plans';
+import { PLAN_EN_LINEA_HABILITADO, PLANS, PUBLIC_PLANS, planPriceQ, planPresentation, configAsistidaCopy, type PlanPricing } from '@/lib/plans';
 import { subdomainUrl, DEMO_SLUG } from '@/lib/tenant';
 import { Cabecera } from '@/components/propuesta/cabecera';
 import { HeroPedido } from '@/components/propuesta/hero-pedido';
@@ -18,6 +18,7 @@ import { ElegirPlan, type PlanFila } from '@/components/propuesta/elegir-plan';
 import { Motor } from '@/components/propuesta/motor';
 import { QueEs, Incluye, Empezar } from '@/components/propuesta/explicar';
 import { VideoPresentacion } from '@/components/propuesta/video-presentacion';
+import { EscritorioPortada } from '@/components/propuesta/escritorio-portada';
 import { structuredData } from '@/lib/seo/landing-jsonld';
 import './propuesta.css';
 
@@ -62,14 +63,24 @@ export default async function Portada() {
     },
     {
       n: '02', etiqueta: 'Mostrador', titulo: 'Cafetería o mostrador',
-      lineas: ['Piden en el mostrador o para llevar', 'Cobras y la comanda llega sola a cocina', 'Sin mesero de por medio'],
+      lineas: [
+        PLAN_EN_LINEA_HABILITADO ? 'Piden en el mostrador o para llevar' : 'Piden en mostrador, para llevar o a domicilio',
+        'Cobras y la comanda llega sola a cocina',
+        'Sin mesero de por medio',
+      ],
       plan: 'ESTANDAR', href: `${demoUrl}/?caso=mostrador`, destino: 'Probar la demo de mostrador',
     },
-    {
-      n: '03', etiqueta: 'En línea', titulo: 'Vendo por redes',
-      lineas: ['Piden desde WhatsApp o Instagram', 'Para llevar o a domicilio', 'Tu enlace propio, sin comisión'],
-      plan: 'EN_LINEA', href: '/vende-en-linea', destino: 'Ver cómo vendes en línea',
-    },
+    PLAN_EN_LINEA_HABILITADO
+      ? {
+          n: '03', etiqueta: 'En línea', titulo: 'Vendo por redes',
+          lineas: ['Piden desde WhatsApp o Instagram', 'Para llevar o a domicilio', 'Tu enlace propio, sin comisión'],
+          plan: 'EN_LINEA', href: '/vende-en-linea', destino: 'Ver cómo vendes en línea',
+        }
+      : {
+          n: '03', etiqueta: 'Carta QR', titulo: 'Solo quiero mi carta',
+          lineas: ['Menú digital con código QR listo hoy', `Hasta ${PLANS.BASICO.maxProducts} platillos con fotos y precios`, 'Gratis para siempre, sin tarjeta'],
+          plan: 'BASICO', href: enlaceDeAlta({ plan: 'BASICO', caso: 'carta' }), destino: 'Crear mi carta gratis',
+        },
   ];
 
   return (
@@ -77,7 +88,7 @@ export default async function Portada() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData(pricing)) }} />
       <Motor />
       <div className="pr-avance" aria-hidden />
-      <Cabecera demoUrl={demoUrl} contacto={contactHref('Hola, quiero saber más de Leogin para mi restaurante')} />
+      <Cabecera demoUrl={demoUrl} contacto={contactHref('Hola, quiero saber más de Leogin para mi restaurante')} actual="portada" />
 
       <main id="contenido" tabIndex={-1}>
         {/* ── 1 · Titular y pedido de verdad ─────────────────── */}
@@ -156,10 +167,12 @@ export default async function Portada() {
                 ))}
               </ul>
             </div>
-            <p className="pr-soloqr">
-              ¿Solo quieres tu carta con QR?{' '}
-              <Link href={enlaceDeAlta({ plan: 'BASICO', caso: 'carta' })}>Básico, gratis</Link>.
-            </p>
+            {PLAN_EN_LINEA_HABILITADO && (
+              <p className="pr-soloqr">
+                ¿Solo quieres tu carta con QR?{' '}
+                <Link href={enlaceDeAlta({ plan: 'BASICO', caso: 'carta' })}>Básico, gratis</Link>.
+              </p>
+            )}
           </div>
         </section>
 
@@ -199,6 +212,9 @@ export default async function Portada() {
         {/* ── 5 · Qué incluye ────────────────────────────────── */}
         <Incluye />
 
+        {/* ── 5b · Leogin Escritorio (app para PC Windows) ────── */}
+        <EscritorioPortada />
+
         {/* ── 6 · La cuenta más corta ────────────────────────── */}
         <section className="pr-sec pr-recibo-sec" aria-labelledby="recibo-titulo">
           <div className="pr-in pr-recibo-grid">
@@ -222,7 +238,7 @@ export default async function Portada() {
                     <li style={{ '--l': 0 } as CSSProperties}><span>Mensualidad</span><i aria-hidden /><b>fija</b></li>
                     <li style={{ '--l': 1 } as CSSProperties}><span>Comisión por pedido</span><i aria-hidden /><b>Q0.00</b></li>
                     <li style={{ '--l': 2 } as CSSProperties}><span>Porcentaje de tus ventas</span><i aria-hidden /><b>0 %</b></li>
-                    <li style={{ '--l': 3 } as CSSProperties}><span>App que descargar</span><i aria-hidden /><b>ninguna</b></li>
+                    <li style={{ '--l': 3 } as CSSProperties}><span>App para tus clientes</span><i aria-hidden /><b>ninguna</b></li>
                     <li style={{ '--l': 4 } as CSSProperties}><span>Carta con QR</span><i aria-hidden /><b>gratis</b></li>
                     {pricing.trialDays > 0 && (
                       <li style={{ '--l': 5 } as CSSProperties}><span>Prueba, sin tarjeta</span><i aria-hidden /><b>{pricing.trialDays} días</b></li>
@@ -260,7 +276,7 @@ export default async function Portada() {
               trialDays={pricing.trialDays}
               contacto={{ href: ctaHref, via: CONTACT_VIA }}
             />
-            <p className="pr-soloqr"><Link href="/planes#comparativa">Ver los cuatro planes lado a lado</Link></p>
+            <p className="pr-soloqr"><Link href="/planes#comparativa">Ver los {PUBLIC_PLANS.length === 3 ? 'tres' : 'cuatro'} planes lado a lado</Link></p>
           </div>
         </section>
 

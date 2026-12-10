@@ -8,7 +8,7 @@ import {
   type SuperState,
 } from '@/lib/actions/super-admin';
 import { ACTIVATABLE_MODULES } from '@/lib/modules';
-import { PLANS, PLAN_ORDER, PUBLIC_PLANS, INCLUDED_MODULES, defaultPlanPricing, planFeatureFloor, planPresentation, withPlanFloor, formatPlanAmount, type PlanPricing } from '@/lib/plans';
+import { PLANS, PLAN_ORDER, PUBLIC_PLANS, PLAN_EN_LINEA_HABILITADO, INCLUDED_MODULES, defaultPlanPricing, planFeatureFloor, planPresentation, withPlanFloor, formatPlanAmount, type PlanPricing } from '@/lib/plans';
 import type { Restaurant } from '@/types';
 import type { PlanCode } from '@/lib/plans';
 
@@ -70,7 +70,9 @@ function buildPlanMeta(pricing: PlanPricing): Record<PlanCode, { label: string; 
   ) as Record<PlanCode, { label: string; price: string; sub: string; badge?: string }>;
 }
 
-const ALL_PLANS: PlanCode[] = PLAN_ORDER;
+const ALL_PLANS: PlanCode[] = PLAN_EN_LINEA_HABILITADO
+  ? PLAN_ORDER
+  : PLAN_ORDER.filter((p) => p !== 'EN_LINEA');
 
 const FEATURE_LIST: { key: keyof PlanFeatures; label: string; description: string }[] = [
   { key: 'orders',          label: 'Pedidos en línea',      description: 'Carrito + checkout + estados en tiempo real' },

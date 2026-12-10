@@ -13,18 +13,22 @@
    caso: con «mesas» le proponía Premium y con «para llevar», En línea
    (auditoría de lanzamiento 2026-11-23, LZ-11; maqueta
    docs/diseno/MAQUETA_ALTA_CON_PLAN_2026-11-23.html). */
+import { PLAN_EN_LINEA_HABILITADO } from './plans';
+
 export type ComoTePiden = 'carta' | 'llevar' | 'mostrador' | 'mesas';
 export type PlanAlta = 'BASICO' | 'EN_LINEA' | 'ESTANDAR' | 'PREMIUM';
 export type ModoPedido = 'dine_in' | 'pickup' | 'delivery';
 
 const COMOS: ComoTePiden[] = ['carta', 'llevar', 'mostrador', 'mesas'];
-const PLANES_ALTA: PlanAlta[] = ['BASICO', 'EN_LINEA', 'ESTANDAR', 'PREMIUM'];
+export const PLANES_ALTA_HABILITADOS: PlanAlta[] = PLAN_EN_LINEA_HABILITADO
+  ? ['BASICO', 'EN_LINEA', 'ESTANDAR', 'PREMIUM']
+  : ['BASICO', 'ESTANDAR', 'PREMIUM'];
 
-/** Solo ven la carta → Básico; para llevar y a domicilio → En línea;
-    en mostrador → Estándar; mesas con meseros → Premium. */
+/** Solo ven la carta → Básico; para llevar y a domicilio → En línea (si está
+    habilitado) o Estándar; en mostrador → Estándar; mesas con meseros → Premium. */
 export function planSugerido(como: ComoTePiden): PlanAlta {
   if (como === 'carta') return 'BASICO';
-  if (como === 'llevar') return 'EN_LINEA';
+  if (como === 'llevar') return PLAN_EN_LINEA_HABILITADO ? 'EN_LINEA' : 'ESTANDAR';
   if (como === 'mostrador') return 'ESTANDAR';
   return 'PREMIUM';
 }
@@ -51,7 +55,7 @@ export interface IntencionAlta { plan: PlanAlta; caso: ComoTePiden }
  */
 export function leerIntencion(plan: unknown, caso: unknown): IntencionAlta | null {
   const c = typeof caso === 'string' && (COMOS as string[]).includes(caso) ? caso as ComoTePiden : null;
-  const p = typeof plan === 'string' && (PLANES_ALTA as string[]).includes(plan) ? plan as PlanAlta : null;
+  const p = typeof plan === 'string' && (PLANES_ALTA_HABILITADOS as string[]).includes(plan) ? plan as PlanAlta : null;
   if (c && p) return { plan: p, caso: c };
   if (c) return { plan: planSugerido(c), caso: c };
   if (p) return { plan: p, caso: COMOS.find((x) => planSugerido(x) === p) ?? 'carta' };

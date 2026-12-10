@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { imagenesWeb } from '@/lib/og-web';
 import { leerIntencion } from '@/lib/alta';
-import { planPriceLabel, PLANS, type PlanCode } from '@/lib/plans';
+import { planPriceLabel, PLANS, primerPlanConPedidos, type PlanCode } from '@/lib/plans';
 import { adminUrl, marketingUrl } from '@/lib/tenant';
 import { getEffectivePlanPricing } from '@/lib/db/billing';
 import { isGoogleAuthEnabled } from '@/lib/auth-config';
@@ -36,11 +36,12 @@ export const metadata: Metadata = {
 const perks = (trialDays: number, plan: PlanCode | null): AuthHighlight[] => {
   const conPedidos = plan !== null && plan !== 'BASICO';
   const completa = plan === null || PLANS[plan].hasFullTheme;
+  const planPedidos = PLANS[primerPlanConPedidos()].name;
   return [
     { icon: 'bag', text: 'Menú web por QR, rápido y a tu marca' },
     plan === 'BASICO'
-      ? { icon: 'list', text: 'Carta para consultar; los pedidos en línea llegan con En línea' }
-      : { icon: 'list', text: conPedidos ? 'Pedidos en línea con alerta en tiempo real' : 'Pedidos en línea con alerta, desde el plan En línea' },
+      ? { icon: 'list', text: `Carta para consultar; los pedidos en línea llegan con ${planPedidos}` }
+      : { icon: 'list', text: conPedidos ? 'Pedidos en línea con alerta en tiempo real' : `Pedidos en línea con alerta, desde el plan ${planPedidos}` },
     { icon: 'sparkle', text: completa ? 'Personalización completa: colores, logo, estilo y diseño' : 'Tu logo y tu color, con estilos listos para elegir' },
     { icon: 'wallet', text: plan === 'BASICO' || trialDays <= 0
       ? 'Menú digital gratis para siempre · sin contrato · cancela cuando quieras'

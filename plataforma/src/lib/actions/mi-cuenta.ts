@@ -31,7 +31,7 @@ import { findTemplate } from '@/lib/theme/templates';
 import type { OrderType } from '@/lib/theme/defaults';
 import { registrarEvento } from '@/lib/analytics-server';
 import { EVENTOS } from '@/lib/analytics';
-import { HORARIO_ALTA_INICIAL, horarioDelAlta, leerIntencion, leerPlatosDelAlta } from '@/lib/alta';
+import { HORARIO_ALTA_INICIAL, PLANES_ALTA_HABILITADOS, horarioDelAlta, leerIntencion, leerPlatosDelAlta, type PlanAlta } from '@/lib/alta';
 
 const UUID_RE = /^[0-9a-f-]{36}$/i;
 
@@ -217,10 +217,11 @@ export async function createAnotherRestaurant(
 
   const name = ((formData.get('name') as string) ?? '').trim();
   const rawSlug = ((formData.get('slug') as string) ?? '').trim().toLowerCase();
-  const planCode = formData.get('plan_code');
-  if (planCode !== 'BASICO' && planCode !== 'EN_LINEA' && planCode !== 'ESTANDAR' && planCode !== 'PREMIUM') {
+  const rawPlanCode = formData.get('plan_code');
+  if (typeof rawPlanCode !== 'string' || !(PLANES_ALTA_HABILITADOS as string[]).includes(rawPlanCode)) {
     return { error: 'Elige un plan válido para tu restaurante.' };
   }
+  const planCode = rawPlanCode as PlanAlta;
   const template = findTemplate(((formData.get('template_id') as string) ?? '').trim());
   const whatsapp = ((formData.get('whatsapp') as string) ?? '').trim() || null;
 

@@ -1,11 +1,13 @@
 import {
-  PLANS, PUBLIC_PLANS, isModuleIncluded, planComparisonCopy, planPresentation, planPriceLabel,
-  reglaDelTopeEnLinea, type PlanCapability, type PlanCode, type PlanPricing, publicPlanCapabilities,
+  PLAN_EN_LINEA_HABILITADO, PLANS, PUBLIC_PLANS, isModuleIncluded, planComparisonCopy, planPresentation, planPriceLabel,
+  primerPlanConPedidos, reglaDelTopeEnLinea, type PlanCapability, type PlanCode, type PlanPricing, publicPlanCapabilities,
 } from '@/lib/plans';
 import type { PreguntaPublica } from './consulta-publica';
 
 const PLANES = { href: '/planes#comparativa', texto: 'Comparar planes' };
-const VENTAS = { href: '/vende-en-linea', texto: 'Ver cómo vender en línea' };
+const VENTAS = PLAN_EN_LINEA_HABILITADO
+  ? { href: '/vende-en-linea', texto: 'Ver cómo vender en línea' }
+  : PLANES;
 
 const formasPlan: Record<Exclude<PlanCode, 'PRO'>, string[]> = {
   BASICO: ['plan gratis', 'plan basico', 'cuenta gratis', 'version gratis', 'solo quiero mi carta'],
@@ -120,8 +122,10 @@ export function temasComercialesAdicionales(pricing: PlanPricing, demoUrl: strin
     tema('mora', '¿Qué pasa si se vence una mensualidad?', 'Si pasa el período de gracia, los pedidos en línea pueden suspenderse hasta regularizar el pago. La carta y el QR siguen visibles.',
       ['me atrase con el pago', 'pago atrasado', 'se vence mensualidad', 'vencio el plan', 'no pago a tiempo', 'plazo de gracia', 'no pago el mes'],
       { href: '/terminos', texto: 'Consultar términos del servicio' }),
-    tema('tope', '¿Cuántos pedidos permite En línea?', reglaDelTopeEnLinea(planPriceLabel(pricing, 'ESTANDAR')),
-      ['limite de pedidos', 'tope de pedidos', 'pedidos ilimitados', 'cuantos pedidos', 'paso de 300 pedidos', 'mas de 300 pedidos', '300 pedidos']),
+    ...(PLAN_EN_LINEA_HABILITADO
+      ? [tema('tope', '¿Cuántos pedidos permite En línea?', reglaDelTopeEnLinea(planPriceLabel(pricing, 'ESTANDAR')),
+          ['limite de pedidos', 'tope de pedidos', 'pedidos ilimitados', 'cuantos pedidos', 'paso de 300 pedidos', 'mas de 300 pedidos', '300 pedidos'])]
+      : []),
     tema('limite-usuarios', '¿Cuántas personas pueden entrar al panel?', PUBLIC_PLANS.map(code => {
       const p = planPresentation({ plan: code, pricing });
       return `${p.name}: ${p.usersLabel.toLowerCase()}`;
@@ -134,7 +138,7 @@ export function temasComercialesAdicionales(pricing: PlanPricing, demoUrl: strin
     ['cuantos productos', 'cuantos platillos', 'limite de productos', 'limite de platillos', 'catalogo de 150', 'cuantos platos puedo subir']),
     tema('grupo-precio', '¿Cuánto cuesta un grupo de sucursales?', `Cada sucursal paga su plan. El panel consolidado del grupo cuesta Q${pricing.groupPanelFee} al mes.`,
       ['precio de multisucursal', 'cuanto cuesta multisucursal', 'pago por sucursal', 'mensualidad por sucursal', 'panel consolidado cuesta', 'precio de franquicias']),
-    tema('entregas', '¿Puedo gestionar entregas y pedidos para llevar?', 'Desde En línea puedes recibir pedidos para llevar o a domicilio. Tú defines cómo entregas, a qué zonas llegas y cómo cobras. Leogin organiza el pedido.',
+    tema('entregas', '¿Puedo gestionar entregas y pedidos para llevar?', `Desde ${PLANS[primerPlanConPedidos()].name} puedes recibir pedidos para llevar o a domicilio. Tú defines cómo entregas, a qué zonas llegas y cómo cobras. Leogin organiza el pedido.`,
       ['pedidos para llevar', 'pedidos a domicilio', 'zonas de entrega', 'control de envios', 'configurar delivery', 'cobrar envio', 'organizar domicilios', 'vender desde mi casa'], VENTAS),
     tema('reparto', '¿Leogin pone los repartidores?', 'La entrega la coordina tu restaurante. Leogin transmite la información del pedido y te ayuda a organizar el reparto.',
       ['leogin hace entregas', 'leogin reparte', 'ustedes entregan', 'incluye repartidores', 'incluye el motorista', 'ponen el motorista', 'ponen motorizado'], VENTAS),

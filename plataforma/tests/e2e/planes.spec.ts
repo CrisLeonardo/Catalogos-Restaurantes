@@ -5,7 +5,7 @@ import { createServerClient } from '@supabase/ssr';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHmac } from 'node:crypto';
-import { defaultPlanPricing, planPresentation, formatPlanAmount, type PlanCode } from '../../src/lib/plans';
+import { defaultPlanPricing, PLAN_EN_LINEA_HABILITADO, planPresentation, formatPlanAmount, type PlanCode } from '../../src/lib/plans';
 
 try {
   for (const line of readFileSync(join(__dirname, '../../.env.local'), 'utf8').split('\n')) {
@@ -23,7 +23,7 @@ const suffix = Math.random().toString(36).slice(2, 10);
 const cases: { tag: string; plan: PlanCode; manual?: boolean; modes: ('dine_in' | 'pickup' | 'delivery')[] }[] = [
   { tag: 'estandar', plan: 'ESTANDAR', modes: ['dine_in', 'delivery'] },
   { tag: 'premium', plan: 'PREMIUM', modes: ['pickup'] },
-  { tag: 'en-linea', plan: 'EN_LINEA', modes: ['pickup', 'delivery'] },
+  ...(PLAN_EN_LINEA_HABILITADO ? [{ tag: 'en-linea', plan: 'EN_LINEA' as PlanCode, modes: ['pickup', 'delivery'] as ('dine_in' | 'pickup' | 'delivery')[] }] : []),
   { tag: 'excepcion', plan: 'PREMIUM', manual: true, modes: ['pickup', 'delivery', 'dine_in'] },
 ];
 type Fixture = typeof cases[number] & { id: string; slug: string; email: string; amount: number; invoiceId?: string };

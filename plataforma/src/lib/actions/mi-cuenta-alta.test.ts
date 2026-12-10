@@ -12,6 +12,7 @@ vi.mock('@/lib/db/billing', () => ({ getPricingSettings: async () => ({ trialDay
 vi.mock('@/lib/analytics-server', () => ({ registrarEvento: async () => {} }));
 vi.mock('@/lib/slug', () => ({ slugify: () => 'cafe-de-prueba', validateSlug: () => null, uniqueSlug: async () => 'cafe-de-prueba' }));
 
+import { PLAN_EN_LINEA_HABILITADO } from '@/lib/plans';
 import { createAnotherRestaurant } from './mi-cuenta';
 
 const id = '11111111-1111-4111-8111-111111111111';
@@ -23,7 +24,7 @@ const eliminar = vi.fn();
 const membresia = vi.fn();
 const nuevo = vi.fn();
 
-function alta(plan = 'EN_LINEA') {
+function alta(plan = 'ESTANDAR') {
   const form = new FormData();
   form.set('name', 'Café de prueba');
   form.set('plan_code', plan);
@@ -54,8 +55,11 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe('alta comercial', () => {
-  it('rechaza un plan desconocido antes de crear o facturar el local', async () => {
+  it('rechaza un plan desconocido o deshabilitado antes de crear o facturar el local', async () => {
     expect(await alta('DESCONOCIDO')).toEqual({ error: 'Elige un plan válido para tu restaurante.' });
+    if (!PLAN_EN_LINEA_HABILITADO) {
+      expect(await alta('EN_LINEA')).toEqual({ error: 'Elige un plan válido para tu restaurante.' });
+    }
     expect(mocks.from).not.toHaveBeenCalled();
   });
 
@@ -83,7 +87,7 @@ describe('alta comercial', () => {
 
     const form = new FormData();
     form.set('name', 'Café de prueba');
-    form.set('plan_code', 'EN_LINEA');
+    form.set('plan_code', 'ESTANDAR');
     form.set('horario', JSON.stringify({ dias: [], abre: '11:00', cierra: '21:00' }));
     expect(await createAnotherRestaurant(null, form)).toEqual({ error: 'Elige al menos un día que abras.' });
   });

@@ -8,6 +8,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { conEvento, EVENTOS } from '@/lib/analytics';
 import { enlaceDeAlta, planParaTuCaso, type CasoDeLaWeb, type PlanAlta } from '@/lib/alta';
+import { PLAN_EN_LINEA_HABILITADO } from '@/lib/plans';
 import { guardarPerfil } from '@/lib/perfil-negocio';
 
 export type PlanFila = {
@@ -29,10 +30,11 @@ const CASOS: { valor: CasoDeLaWeb; texto: string }[] = [
   { valor: 'mesas', texto: 'En mesas con mesero' },
 ];
 
-export function ElegirPlan({ planes, trialDays, contacto }: {
+export function ElegirPlan({ planes, trialDays, contacto, origen = 'portada' }: {
   planes: PlanFila[];
   trialDays: number;
   contacto: { href: string; via: string };
+  origen?: string;
 }) {
   const [caso, setCaso] = useState<CasoDeLaWeb | null>(null);
   const [mas300, setMas300] = useState(false);
@@ -53,7 +55,7 @@ export function ElegirPlan({ planes, trialDays, contacto }: {
           </div>
         </fieldset>
 
-        {caso === 'llevar' && (
+        {PLAN_EN_LINEA_HABILITADO && caso === 'llevar' && (
           <fieldset>
             <legend>¿Más de 300 pedidos al mes?</legend>
             <div className="pr-opciones pr-opciones-corto">
@@ -65,7 +67,7 @@ export function ElegirPlan({ planes, trialDays, contacto }: {
 
         <Link
           href={enlaceDeAlta(caso && elegido ? { plan: elegido, caso } : null)}
-          {...conEvento('pr-btn pr-btn-coral pr-btn-lg', EVENTOS.clicCrear, `portada · ${plan?.nombre ?? 'sin plan'}`)}
+          {...conEvento('pr-btn pr-btn-coral pr-btn-lg', EVENTOS.clicCrear, `${origen} · ${plan?.nombre ?? 'sin plan'}`)}
           onClick={elegido === 'EN_LINEA' ? () => guardarPerfil('en-linea') : undefined}
         >
           {plan
@@ -85,7 +87,7 @@ export function ElegirPlan({ planes, trialDays, contacto }: {
           <li key={p.code} data-elegido={p.code === elegido ? '' : undefined}>
             <Link
               href={enlaceDeAlta({ plan: p.code, caso: caso ?? CASO_DEL_PLAN[p.code] })}
-              {...conEvento('pr-cuenta-fila', EVENTOS.clicCrear, `portada · renglón ${p.nombre}`)}
+              {...conEvento('pr-cuenta-fila', EVENTOS.clicCrear, `${origen} · renglón ${p.nombre}`)}
               onClick={p.code === 'EN_LINEA' ? () => guardarPerfil('en-linea') : undefined}
             >
               <span className="pr-cuenta-nombre">

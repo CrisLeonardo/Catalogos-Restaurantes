@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 import Link from 'next/link';
-import { PLANS } from '@/lib/plans';
+import { PLANS, primerPlanConPedidos } from '@/lib/plans';
 
 /* Las tres secciones que explican Leogin con palabras de todos los días
    (nada de «KDS», «POS» ni «módulos»), pensadas para quien nunca usó un
@@ -120,8 +120,9 @@ export function QueEs() {
         </ol>
 
         <p className="pr-necesitas">
-          <b>¿Qué necesito?</b> Un celular, tablet o computadora con internet. Nada más. Si quieres imprimir las comandas,
-          una impresora y la computadora del local.
+          <b>¿Qué necesito?</b> Un celular, tablet o computadora con internet. Nada más. Si tienes una PC Windows en caja
+          o quieres imprimir comandas y trabajar sin internet, instala{' '}
+          <Link href="/descargas">Leogin Escritorio</Link>.
         </p>
       </div>
     </section>
@@ -130,9 +131,10 @@ export function QueEs() {
 
 /* ── Qué incluye ───────────────────────────────────────────── */
 
-type Tarjeta = { titulo: string; texto: string; plan: string; dibujo: ReactNode };
+type Tarjeta = { titulo: string; texto: string; plan: string; dibujo: ReactNode; href?: string; enlaceTexto?: string };
 
 export function Incluye() {
+  const planPedidos = PLANS[primerPlanConPedidos()].name;
   const tarjetas: Tarjeta[] = [
     {
       titulo: 'Carta con QR', plan: 'Gratis',
@@ -145,7 +147,7 @@ export function Incluye() {
       ),
     },
     {
-      titulo: 'Pedidos desde el celular', plan: PLANS.EN_LINEA.name,
+      titulo: 'Pedidos desde el celular', plan: planPedidos,
       texto: 'Tus clientes piden solos, sin esperar al mesero. Tú recibes el pedido ya escrito.',
       dibujo: (
         <div className="pr-d pr-d-cel">
@@ -156,7 +158,7 @@ export function Incluye() {
       ),
     },
     {
-      titulo: 'Pantalla de cocina', plan: PLANS.EN_LINEA.name,
+      titulo: 'Pantalla de cocina', plan: planPedidos,
       texto: 'Cada pedido llega ordenado a la cocina. Cuando está listo, se marca y se avisa.',
       dibujo: (
         <div className="pr-d pr-d-cocina">
@@ -177,7 +179,7 @@ export function Incluye() {
       ),
     },
     {
-      titulo: 'Domicilio y para llevar', plan: PLANS.EN_LINEA.name,
+      titulo: 'Domicilio y para llevar', plan: planPedidos,
       texto: 'Tu enlace propio para WhatsApp e Instagram. Tu cliente ve en qué va su pedido.',
       dibujo: (
         <div className="pr-d pr-d-ruta">
@@ -197,7 +199,9 @@ export function Incluye() {
     },
     {
       titulo: 'Comandas impresas', plan: PLANS.ESTANDAR.name,
-      texto: 'Si tienes impresora, la comanda sale sola en la cocina y el recibo en la caja.',
+      texto: 'Si tienes impresora, la comanda sale sola en la cocina y el recibo en la caja con Leogin Escritorio.',
+      href: '/descargas',
+      enlaceTexto: 'Ver Escritorio →',
       dibujo: (
         <div className="pr-d pr-d-impr">
           <span><i /><i /><i /></span>
@@ -242,7 +246,12 @@ export function Incluye() {
               <div className="pr-b-dibujo">{t.dibujo}</div>
               <h3>{t.titulo}</h3>
               <p>{t.texto}</p>
-              <span className="pr-b-plan">{t.plan === 'Gratis' ? 'Gratis' : `Plan ${t.plan}`}</span>
+              <div className="pr-b-pie">
+                <span className="pr-b-plan">{t.plan === 'Gratis' ? 'Gratis' : `Plan ${t.plan}`}</span>
+                {t.href && t.enlaceTexto && (
+                  <Link href={t.href} className="pr-b-link">{t.enlaceTexto}</Link>
+                )}
+              </div>
             </li>
           ))}
         </ul>

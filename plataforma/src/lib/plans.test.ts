@@ -5,6 +5,8 @@ import {
   isModuleIncluded,
   isUpgrade,
   nextPlan,
+  PLAN_EN_LINEA_HABILITADO,
+  PUBLIC_PLANS,
   withPlanFloor,
 } from './plans';
 
@@ -102,9 +104,10 @@ describe('isUpgrade / nextPlan', () => {
   });
 
   it('nextPlan avanza dentro de los planes públicos', () => {
-    expect(nextPlan('BASICO')).toBe('EN_LINEA');
+    expect(nextPlan('BASICO')).toBe(PLAN_EN_LINEA_HABILITADO ? 'EN_LINEA' : 'ESTANDAR');
     expect(nextPlan('EN_LINEA')).toBe('ESTANDAR');
     expect(nextPlan('ESTANDAR')).toBe('PREMIUM');
+    expect(PUBLIC_PLANS.includes('EN_LINEA')).toBe(PLAN_EN_LINEA_HABILITADO);
   });
 
   it('nextPlan no ofrece nada después del último plan público', () => {

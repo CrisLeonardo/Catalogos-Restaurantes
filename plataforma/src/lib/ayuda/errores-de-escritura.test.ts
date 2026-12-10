@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defaultPlanPricing } from '@/lib/plans';
+import { defaultPlanPricing, PLAN_EN_LINEA_HABILITADO } from '@/lib/plans';
 import { preguntasPublicas } from './preguntas-publicas';
 import { resolverConversacionPublica } from './conversacion-publica';
 import { buscarRespuestaDelPanel } from './respuestas-panel';
@@ -39,8 +39,12 @@ describe('escritura de usuarios reales en la web', () => {
 
   it('conserva el contexto después de corregir la forma de vender', () => {
     const r = web('solo vnedo por whatsap');
-    expect(resolverConversacionPublica('Y cuatno cuetsa?', temas, r.contexto).temas[0]?.id).toBe('plan-en_linea');
-    expect(resolverConversacionPublica('¿Y puedo imprmir comandas?', temas, r.contexto).temas[0]?.a).toContain('En línea no incluye');
+    expect(resolverConversacionPublica('Y cuatno cuetsa?', temas, r.contexto).temas[0]?.id).toBe(
+      PLAN_EN_LINEA_HABILITADO ? 'plan-en_linea' : 'plan-estandar',
+    );
+    expect(resolverConversacionPublica('¿Y puedo imprmir comandas?', temas, r.contexto).temas[0]?.a).toContain(
+      PLAN_EN_LINEA_HABILITADO ? 'En línea no incluye' : 'Estándar sí incluye',
+    );
   });
 
   it.each(['planesilla', 'para llegar', 'qwe rty zxv', '¿Cuánto vendí hoy?', 'quiero info sobre astronomía', 'con internet', 'mipuestoenvenus'])(

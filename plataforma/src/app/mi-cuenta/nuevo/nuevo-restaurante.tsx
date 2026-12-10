@@ -10,7 +10,7 @@ import { createAnotherRestaurant, type NewRestaurantState } from '@/lib/actions/
 import { CartaEnVivo } from '@/components/signup/carta-en-vivo';
 import { PLANS, defaultPlanPricing, planPriceLabel, type PlanPricing } from '@/lib/plans';
 import {
-  leerPlatosDelAlta, modosEstandar, planSugerido, HORARIO_ALTA_INICIAL, textoHorarioAlta,
+  leerPlatosDelAlta, modosEstandar, planSugerido, HORARIO_ALTA_INICIAL, PLANES_ALTA_HABILITADOS, textoHorarioAlta,
   type ComoTePiden, type HorarioAlta, type IntencionAlta, type ModoPedido, type PlanAlta,
 } from '@/lib/alta';
 import { diaDeCobroDelAlta } from '@/lib/billing-signup';
@@ -459,7 +459,7 @@ export default function NuevoRestaurante({
             </div>
             {cambiando === 'plan' && (
               <div className="alta-elegir">
-                {(['BASICO', 'EN_LINEA', 'ESTANDAR', 'PREMIUM'] as PlanAlta[]).map((p) => (
+                {PLANES_ALTA_HABILITADOS.map((p) => (
                   <label key={p} className="alta-opcion" data-activa={plan === p || undefined}>
                     <input type="radio" name="plan_alta" checked={plan === p} onChange={() => setPlanElegido(p)} />
                     <span style={{ minWidth: 0 }}>
