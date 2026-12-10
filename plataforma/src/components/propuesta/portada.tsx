@@ -18,6 +18,7 @@ import { Fidelidad } from '@/components/propuesta/fidelidad';
 import { ElegirPlan, type PlanFila } from '@/components/propuesta/elegir-plan';
 import { Motor } from '@/components/propuesta/motor';
 import { QueEs, Incluye, Empezar } from '@/components/propuesta/explicar';
+import { EscritorioPortada } from '@/components/propuesta/escritorio-portada';
 import { VideoPresentacion } from '@/components/propuesta/video-presentacion';
 import { structuredData } from '@/lib/seo/landing-jsonld';
 import './propuesta.css';
@@ -260,6 +261,9 @@ export default async function Portada() {
 
         {/* ── 7 · Cómo se empieza y qué plan te conviene ─────── */}
         <Empezar asistida={configAsistidaCopy(pricing)} trialDays={pricing.trialDays} />
+
+        {/* ── 7b · Leogin Escritorio (Windows 10/11) ─────────── */}
+        <EscritorioPortada />
 
         <section id="planes" className="pr-sec pr-planes">
           <div className="pr-in">

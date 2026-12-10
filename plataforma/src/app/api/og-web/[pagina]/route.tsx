@@ -1,6 +1,6 @@
 import { ImageResponse } from 'next/og';
 import { getEffectivePlanPricing } from '@/lib/db/billing';
-import { planPriceLabel, type PlanPricing } from '@/lib/plans';
+import { PLAN_EN_LINEA_HABILITADO, planPriceLabel, type PlanPricing } from '@/lib/plans';
 import { esPaginaWeb, type PaginaWeb } from '@/lib/og-web';
 import {
   COMANDA_NORMAL, COMANDA_VIEWBOX, NOMBRE_D, NOMBRE_VIEWBOX, NOMBRE_PROPORCION,
@@ -58,7 +58,9 @@ function tarjeta(pagina: PaginaWeb, precios: PlanPricing | null): Tarjeta {
 
 export async function GET(_req: Request, { params }: { params: Promise<{ pagina: string }> }) {
   const { pagina } = await params;
-  if (!esPaginaWeb(pagina)) return new Response('No encontrado', { status: 404 });
+  if (!esPaginaWeb(pagina) || (pagina === 'vende-en-linea' && !PLAN_EN_LINEA_HABILITADO)) {
+    return new Response('No encontrado', { status: 404 });
+  }
 
   const precios = await getEffectivePlanPricing().catch(() => null);
   const t = tarjeta(pagina, precios);

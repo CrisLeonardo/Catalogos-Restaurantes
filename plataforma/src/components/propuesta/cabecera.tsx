@@ -24,11 +24,14 @@ export function Cabecera({
 }: {
   demoUrl: string;
   contacto: string;
-  rutaActual?: 'inicio' | 'planes';
+  rutaActual?: 'inicio' | 'planes' | 'descargas' | 'en-linea' | 'legal';
 }) {
   const [abajo, setAbajo] = useState(false);
   const [abierto, setAbierto] = useState(false);
   const hrefAncla = (ancla: string) => (rutaActual === 'inicio' ? ancla : `/${ancla}`);
+  const esActual = (href: string) =>
+    (rutaActual === 'planes' && href === '/planes') ||
+    (rutaActual === 'descargas' && href === '/descargas');
 
   useEffect(() => {
     const f = () => setAbajo(window.scrollY > 12);
@@ -64,7 +67,7 @@ export function Cabecera({
                     key={e.href}
                     href={e.href}
                     className="pr-enlace"
-                    aria-current={rutaActual === 'planes' && e.href === '/planes' ? 'page' : undefined}
+                    aria-current={esActual(e.href) ? 'page' : undefined}
                   >
                     {e.texto}
                   </Link>
@@ -101,7 +104,7 @@ export function Cabecera({
                 key={e.href}
                 href={e.href}
                 onClick={() => setAbierto(false)}
-                aria-current={rutaActual === 'planes' && e.href === '/planes' ? 'page' : undefined}
+                aria-current={esActual(e.href) ? 'page' : undefined}
                 style={{ '--i': i } as React.CSSProperties}
               >
                 {e.texto}

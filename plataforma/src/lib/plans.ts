@@ -210,11 +210,21 @@ export const PLANS: Record<PlanCode, PlanFeatures & { code: PlanCode; name: stri
   },
 };
 
+/**
+ * Bandera maestra para el plan «En línea» (Q75) y su página `/vende-en-linea`.
+ * Mientras esté en `false`, el plan sigue definido en código/BD para poder
+ * rehabilitarlo en el futuro, pero queda bloqueado en rutas públicas, alta,
+ * cambios de plan, panel y Super Admin.
+ */
+export const PLAN_EN_LINEA_HABILITADO = false;
+
 /** Planes que se ofrecen a clientes (público, armador, upsell). EN_LINEA
  *  y PRO se arman y facturan igual internamente, pero quedan pausados en
  *  la oferta pública — ver nota "PAUSADO" arriba. PLAN_ORDER sigue teniendo
  *  todos los planes para compatibilidad y super admin. */
-export const PUBLIC_PLANS: PlanCode[] = ['BASICO', 'ESTANDAR', 'PREMIUM'];
+export const PUBLIC_PLANS: PlanCode[] = PLAN_EN_LINEA_HABILITADO
+  ? ['BASICO', 'EN_LINEA', 'ESTANDAR', 'PREMIUM']
+  : ['BASICO', 'ESTANDAR', 'PREMIUM'];
 
 export const PLAN_ORDER: PlanCode[] = ['BASICO', 'EN_LINEA', 'ESTANDAR', 'PREMIUM', 'PRO'];
 
@@ -546,6 +556,11 @@ export function impresionCopy(): string {
 /** El plan más barato que imprime solo («Estándar»). */
 export function primerPlanConImpresion(): string {
   return PLANS[PUBLIC_PLANS.find((c) => PLANS[c].hasPrinting) ?? 'PREMIUM'].name;
+}
+
+/** El plan público más económico que permite recibir pedidos («Estándar» mientras En línea esté deshabilitado). */
+export function primerPlanConPedidos(): PlanCode {
+  return PUBLIC_PLANS.find((c) => PLANS[c].hasOrders) ?? 'ESTANDAR';
 }
 
 /** La configuración asistida no se cobra (decisión del dueño, 2026-12-07): la web

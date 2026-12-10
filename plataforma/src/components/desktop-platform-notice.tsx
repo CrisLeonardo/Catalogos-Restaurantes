@@ -4,14 +4,12 @@ import { useEffect, useState } from 'react';
 import { Icon } from '@/components/icons';
 
 /**
- * Leogin Desktop hoy solo compila para Windows (bundle.targets: ["nsis"] en
+ * Leogin Escritorio hoy solo compila para Windows (bundle.targets: ["nsis"] en
  * leogin-desktop/src-tauri/tauri.conf.json). En vez de fingir que el botón
  * sirve para cualquiera, avisamos con antelación a quien claramente no está
- * en Windows — mismo espíritu que la detección de SO de las páginas de
- * descarga "serias" (Chrome, Claude Desktop), aunque aquí solo haya un
- * destino real por ahora.
+ * en Windows. Superficie sólida (sin vidrio translúcido).
  */
-export function DesktopPlatformNotice() {
+export function DesktopPlatformNotice({ variante = 'pr' }: { variante?: 'pr' | 'legacy' }) {
   const [platform, setPlatform] = useState<'windows' | 'other' | null>(null);
 
   useEffect(() => {
@@ -25,16 +23,34 @@ export function DesktopPlatformNotice() {
 
   if (platform !== 'other') return null;
 
+  if (variante === 'pr') {
+    return (
+      <p className="ed-so-aviso" role="status">
+        <Icon name="alertCircle" size={16} aria-hidden />
+        <span>
+          Parece que no estás en Windows. Leogin Escritorio es solo para Windows 10/11; en tu equipo puedes usar tu panel completo desde el navegador.
+        </span>
+      </p>
+    );
+  }
+
   return (
     <div
-      className="glass-quiet"
       style={{
-        display: 'inline-flex', alignItems: 'center', gap: 8, marginTop: 14,
-        padding: '9px 15px', borderRadius: 99, fontSize: 12.5, color: 'var(--u-text-3)',
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 8,
+        marginTop: 14,
+        padding: '10px 16px',
+        borderRadius: 12,
+        fontSize: 13,
+        color: 'var(--u-text-2)',
+        background: 'var(--adm-card, #ffffff)',
+        border: '1px solid var(--adm-border, rgba(23,22,26,0.14))',
       }}
     >
-      <Icon name="alertCircle" size={14} style={{ color: 'var(--u-text-4)', flexShrink: 0 }} />
-      Parece que no estás en Windows — Leogin Desktop todavía es solo para Windows. En tu equipo, usa tu panel desde el navegador normalmente.
+      <Icon name="alertCircle" size={15} style={{ color: 'var(--brand-accent-ink)', flexShrink: 0 }} />
+      Parece que no estás en Windows — Leogin Escritorio todavía es solo para Windows. En tu equipo, usa tu panel desde el navegador normalmente.
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defaultPlanPricing } from '@/lib/plans';
+import { defaultPlanPricing, PLAN_EN_LINEA_HABILITADO } from '@/lib/plans';
 import { preguntasPublicas } from './preguntas-publicas';
 import { responderPreguntaPublica, responderPreguntasPublicas } from './consulta-publica';
 
@@ -16,7 +16,7 @@ describe('preguntas públicas de Leo', () => {
     ['¿Cuánto cuesta el Estándar?', 'plan-estandar'],
     ['¿Cuánto vale el plan Premiun?', 'plan-premium'],
     ['¿Qué tiene el plan básico?', 'plan-basico'],
-    ['¿Si paso de 300 pedidos me bloquean?', 'tope'],
+    ...(PLAN_EN_LINEA_HABILITADO ? [['¿Si paso de 300 pedidos me bloquean?', 'tope'] as [string, string]] : []),
     ['¿Piden tarjeta para probar?', 'prueba'],
     ['Cómo pago mi plan si no uso tarjeta', 'pago-plan'],
     ['Quiero cancelar y quedarme con mi QR', 'baja-plan'],
@@ -67,5 +67,8 @@ describe('preguntas públicas de Leo', () => {
     expect(buscar('impresora térmica')?.a).toContain('Estándar y Premium');
     expect(buscar('¿Es un botón para llamar mesero?')?.a).toContain('Premium');
     expect(new Set(temas.map(t => t.id)).size).toBe(temas.length);
+    if (!PLAN_EN_LINEA_HABILITADO) {
+      expect(temas.some(t => t.id === 'plan-en_linea')).toBe(false);
+    }
   });
 });

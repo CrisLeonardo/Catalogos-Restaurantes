@@ -76,15 +76,17 @@ export function SiteFooter({ home = false }: { home?: boolean }) {
   const anchor = (id: string) => (home ? `#${id}` : `/#${id}`);
 
   return (
-    <footer style={{ borderTop: '1px solid var(--lp-line)', background: 'color-mix(in srgb, #ffffff 70%, transparent)' }}>
+    <footer className="pr-footer">
       {/* Quien todavía no es cliente: instalar AQUÍ es correcto, no hay
           panel propio al que mandarlo. Ver leogin-install-banner.tsx. */}
       <LeoginInstallBanner />
-      <div className="lp-shell" style={{ padding: '48px 20px 32px' }}>
-        <div className="lp-footer-grid">
-          <div>
-            <LeoginLogo size={24} />
-            <p className="lp-body" style={{ fontSize: 13.5, marginTop: 12, maxWidth: 280 }}>
+      <div className="pr-footer-in">
+        <div className="pr-footer-grid">
+          <div className="pr-footer-marca">
+            <Link href="/" aria-label="Leogin, inicio" className="pr-footer-logo">
+              <LeoginLogo size={24} />
+            </Link>
+            <p className="pr-footer-desc">
               El sistema para restaurantes hecho en Guatemala: menú digital, pedidos, cocina y
               caja en un solo lugar.
             </p>
@@ -92,46 +94,42 @@ export function SiteFooter({ home = false }: { home?: boolean }) {
               href={contactHref()}
               target="_blank"
               rel="noopener noreferrer"
-              className="lp-btn lp-btn-sm lp-btn-soft"
-              style={{ marginTop: 18 }}
+              className="pr-footer-cta"
             >
               <Icon name={CONTACT_ICON} size={15} /> Hablar con nosotros
             </a>
           </div>
 
           <FooterCol title="Producto">
-            <a href={anchor('casos')} className="lp-footer-link">Elige tu caso</a>
-            <Link href="/planes" className="lp-footer-link">Planes y precios</Link>
-            <a href={demoUrl} className="lp-footer-link">Demo en vivo</a>
-            <Link href="/descargas" className="lp-footer-link">Leogin Escritorio</Link>
+            <a href={anchor('que-es')} className="pr-footer-link">Cómo funciona</a>
+            <a href={anchor('fidelidad')} className="pr-footer-link">Fidelidad</a>
+            <a href={anchor('casos')} className="pr-footer-link">Elige tu caso</a>
+            <Link href="/planes" className="pr-footer-link">Planes y precios</Link>
+            <Link href="/descargas" className="pr-footer-link">Leogin Escritorio</Link>
+            <a href={demoUrl} className="pr-footer-link">Demo en vivo</a>
           </FooterCol>
 
           <FooterCol title="Tu cuenta">
-            <Link href="/registro" className="lp-footer-link">Crear restaurante</Link>
-            <Link href="/login" className="lp-footer-link">Acceder al panel</Link>
-            <Link href="/mi-cuenta" className="lp-footer-link">Mi cuenta</Link>
+            <Link href="/registro" className="pr-footer-link">Crear restaurante</Link>
+            <Link href="/login" className="pr-footer-link">Acceder al panel</Link>
+            <Link href="/mi-cuenta" className="pr-footer-link">Mi cuenta</Link>
           </FooterCol>
 
           <FooterCol title="Legal">
-            <Link href="/terminos" className="lp-footer-link">Términos</Link>
-            <Link href="/privacidad" className="lp-footer-link">Privacidad</Link>
+            <Link href="/terminos" className="pr-footer-link">Términos</Link>
+            <Link href="/privacidad" className="pr-footer-link">Privacidad</Link>
             {/* El mismo canal que los botones: WhatsApp si está configurado (auditoría 26-nov). */}
-            <a href={contactHref('Hola, quiero saber más de Leogin para mi restaurante')} className="lp-footer-link">Contacto {CONTACT_VIA}</a>
+            <a href={contactHref('Hola, quiero saber más de Leogin para mi restaurante')} className="pr-footer-link">Contacto {CONTACT_VIA}</a>
           </FooterCol>
         </div>
 
-        <div
-          style={{
-            marginTop: 40, paddingTop: 20, borderTop: '1px solid var(--lp-line)',
-            display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: 'space-between', alignItems: 'center',
-          }}
-        >
-          <span className="lp-body" style={{ fontSize: 12.5 }}>
+        <div className="pr-footer-base">
+          <span>
             © {new Date().getFullYear()} Leogin · Todos los derechos reservados
           </span>
           {/* Bandera dibujada y no el emoji 🇬🇹: Windows no pinta banderas
               emoji y se leía «GT Hecho en Guatemala» (WEB-05). */}
-          <span className="lp-body" style={{ fontSize: 12.5, display: 'inline-flex', alignItems: 'center', gap: 7 }}>
+          <span className="pr-footer-gt">
             <svg width="18" height="12" viewBox="0 0 18 12" aria-hidden style={{ borderRadius: 2, boxShadow: '0 0 0 1px rgba(0,0,0,0.12)' }}>
               <rect width="6" height="12" fill="#4997D0" />
               <rect x="6" width="6" height="12" fill="#ffffff" />
@@ -147,8 +145,8 @@ export function SiteFooter({ home = false }: { home?: boolean }) {
 
 function FooterCol({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div>
-      <div className="t-kicker" style={{ fontSize: 10, marginBottom: 10, color: 'var(--u-text-4)' }}>{title}</div>
+    <div className="pr-footer-col">
+      <div className="pr-footer-kicker">{title}</div>
       <nav aria-label={title}>{children}</nav>
     </div>
   );

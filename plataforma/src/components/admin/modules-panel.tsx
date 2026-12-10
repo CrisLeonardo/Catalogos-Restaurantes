@@ -49,7 +49,7 @@ import {
   type ModulesMap,
   type ModuleSettings,
 } from '@/lib/modules';
-import { INCLUDED_MODULES, PLANS, PUBLIC_PLANS, planPriceLabel, planPresentation, capabilityStateLabel, withPlanFloor, formatPlanAmount, type PlanCode } from '@/lib/plans';
+import { INCLUDED_MODULES, PLANS, PUBLIC_PLANS, planPriceLabel, planPresentation, capabilityStateLabel, withPlanFloor, formatPlanAmount, primerPlanConPedidos, type PlanCode } from '@/lib/plans';
 import { usePlanPricing } from '@/components/plan-pricing-context';
 import type { OrderType } from '@/lib/theme/defaults';
 import { usePathname as useRutaNavegador } from 'next/navigation';
@@ -367,7 +367,7 @@ export default function ModulesPanel({ restaurantId, modules: rawModules, settin
                   icon={m.icon}
                   label={m.label}
                   description={m.description}
-                  lockLabel={m.id === 'dine_in' ? 'Requiere Estándar' : 'Requiere En línea'}
+                  lockLabel={m.id === 'dine_in' ? 'Requiere Estándar' : `Requiere ${PLANS[primerPlanConPedidos()].name}`}
                 />
               );
             }
@@ -404,7 +404,7 @@ export default function ModulesPanel({ restaurantId, modules: rawModules, settin
         </List>
         <SectionNote>
           Al menos uno tiene que estar activo.
-          {isBasico && <> El plan Básico es solo menú digital: los pedidos en línea empiezan en En línea ({planPriceLabel(pricing, 'EN_LINEA')}).</>}
+          {isBasico && <> El plan Básico es solo menú digital: los pedidos en línea empiezan en {PLANS[primerPlanConPedidos()].name} ({planPriceLabel(pricing, primerPlanConPedidos())}).</>}
           {isEnLinea && <> Tu plan En línea es para llevar y a domicilio; para recibir pedidos de mostrador, Estándar ({planPriceLabel(pricing, 'ESTANDAR')}).</>}
           {isEstandar && <> Puedes activar los tres modos. Comer en local funciona desde el mostrador.</>}
         </SectionNote>
