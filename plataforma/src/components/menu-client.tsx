@@ -92,6 +92,9 @@ interface Props {
   infoOpen?: boolean;
   onOpenInfo?: () => void;
   onCloseInfo?: () => void;
+  /** Avisa qué pestaña está abierta: fuera de «Menú», MenuShell esconde la
+      portada, los avisos de la carta y el pie de la Vitrina. */
+  onTabChange?: (tab: NavTab) => void;
 }
 
 function acompanantesPara(base: string[], products: ProdItem[], categories: CatItem[], timezone: string): Sugerencia[] {
@@ -134,7 +137,7 @@ export default function MenuClient({
   googleAuthEnabled = false, whatsappNumber = null,
   restaurantLat = null, restaurantLng = null, deliveryRadiusKm = null, googleReviewUrl = null,
   regaloCarta = null, checkoutData = null, restaurantInfo = null, puntosCarta = null,
-  infoOpen = false, onOpenInfo, onCloseInfo,
+  infoOpen = false, onOpenInfo, onCloseInfo, onTabChange,
 }: Props) {
   const { items, addItem, qtyOfProduct, total: cartTotal } = useCart();
   const [selected, setSelected] = useState<ProdItem | null>(null);
@@ -346,9 +349,13 @@ export default function MenuClient({
   }
 
   const activeTab: NavTab = pedidosOpen ? 'pedidos' : accountOpen ? 'cuenta' : rewardsOpen ? 'fidelidad' : 'menu';
+  useEffect(() => { onTabChange?.(activeTab); }, [activeTab, onTabChange]);
 
+  /* Cambiar de pestaña es cambiar de pantalla: siempre arriba. Con la portada
+     escondida fuera de «Menú», quedarse a media altura dejaba la pestaña nueva
+     empezando cortada. */
   function resetScrollIfDeep() {
-    if (typeof window !== 'undefined' && window.scrollY > 120) {
+    if (typeof window !== 'undefined' && window.scrollY > 0) {
       window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     }
   }
@@ -759,8 +766,18 @@ export default function MenuClient({
         ? !selected && !cartOpen && !accountOpen && <VitrinaBag onOpen={() => openBag('bolsa', 'mio')} conBarra={vitrinaConBarra} />
         : !selected && !cartOpen && (esMuestra || kiosk) && <CartBar onOpen={() => openBag('bolsa', 'mio')} navigationVisible={false} />)}
 
-      {ordersEnabled && restaurantId && !demo && !selected && !cartOpen && !kiosk && vitrina && (
-        <ActiveOrderChip restaurantId={restaurantId} onOpenPedidos={openPedidos} />
+      {/* En la Vitrina el pedido en curso flota sobre la carta. Se monta siempre
+          (así enciende el punto de «Pedidos» en la barra) pero solo se ve en
+          «Menú»: en Pedidos repetía lo que ya está en pantalla. */}
+      {ordersEnabled && restaurantId && !demo && !kiosk && vitrina && (
+        <div style={{ display: activeTab === 'menu' && !selected && !cartOpen ? 'contents' : 'none' }}>
+          <ActiveOrderChip
+            restaurantId={restaurantId}
+            onOpenPedidos={openPedidos}
+            onActiveChange={setHasActiveOrder}
+            refreshKey={orderRefreshKey}
+          />
+        </div>
       )}
 
       {/* Mesero flotante solo cuando no existe ServiceBar (carta sin pedidos o Vitrina sin barra) */}
