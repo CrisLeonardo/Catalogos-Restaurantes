@@ -198,8 +198,13 @@ export default function MenuClient({
     defaultServiceMode(allowedOrderTypes, Boolean(initialMesa && initialMesa > 0)),
   );
 
+  // La preferencia guardada vive en el teléfono: hasta leerla, la cápsula
+  // no enseña un modo que puede cambiar un instante después.
+  const [modoListo, setModoListo] = useState(false);
+
   // Hidrata la preferencia guardada del modo de servicio al montar
   useEffect(() => {
+    setModoListo(true);
     if (!restaurantId) return;
     if (tableScanned && allowedOrderTypes.includes('dine_in')) {
       setServiceMode('DINE_IN');
@@ -505,6 +510,7 @@ export default function MenuClient({
           {ordersEnabled && !esMuestra && !vitrina && !kiosk && (
             <ServiceBar
               mode={serviceMode}
+              pendiente={!modoListo}
               allowedTypes={allowedOrderTypes}
               tableNumber={tableScanned ? mesaActual : null}
               mostrador={mostrador}
