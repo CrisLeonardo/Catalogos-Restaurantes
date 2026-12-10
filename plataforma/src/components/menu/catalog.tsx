@@ -249,10 +249,15 @@ interface CatalogProps {
   /** Pie del riel de PC (fase 4, F4-4): Pedidos, Mis puntos y Cuenta, que en
       PC dejan la barra del teléfono. Lo arma menu-client. */
   pieRiel?: React.ReactNode;
+  /** Categoría elegida antes de salir a otra pestaña: el catálogo se desmonta
+      al cambiar de pestaña y, al volver, el comensal sigue donde estaba. */
+  categoriaInicial?: string | null;
+  onCategoriaChange?: (id: string | null) => void;
 }
 
 export default function Catalog({
   categories, products: productosDeLaCarta, ordersEnabled, timezone = 'America/Guatemala', qtyOf, onAdd, onOpen, pieRiel = null,
+  categoriaInicial = null, onCategoriaChange,
 }: CatalogProps) {
   /* «Favorito» solo en los primeros tres de la carta (UI-08). */
   const products = useMemo(() => limitarFavoritos(productosDeLaCarta), [productosDeLaCarta]);
@@ -261,7 +266,10 @@ export default function Catalog({
   const kickerT = useText('kicker', 'catalogKicker');
   const headingT = useText('poster', 'catalogHeading');
   const { locale, setLocale, available } = useLocale();
-  const [activeCat, setActiveCat] = useState<string | null>(null);
+  const [activeCat, setActiveCat] = useState<string | null>(() =>
+    categoriaInicial && categories.some((c) => c.id === categoriaInicial) ? categoriaInicial : null,
+  );
+  useEffect(() => { onCategoriaChange?.(activeCat); }, [activeCat, onCategoriaChange]);
   // `undefined` = el comensal aún no ha tocado el acordeón (abrimos la primera
   // sección por cortesía); `null` = lo cerró todo a propósito.
   const [openCat, setOpenCat] = useState<string | null | undefined>(undefined);

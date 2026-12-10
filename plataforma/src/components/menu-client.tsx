@@ -201,6 +201,8 @@ export default function MenuClient({
   // La preferencia guardada vive en el teléfono: hasta leerla, la cápsula
   // no enseña un modo que puede cambiar un instante después.
   const [modoListo, setModoListo] = useState(false);
+  // Categoría abierta en el catálogo (Kiosco, píldoras): sobrevive al cambio de pestaña.
+  const [categoriaCarta, setCategoriaCarta] = useState<string | null>(null);
 
   // Hidrata la preferencia guardada del modo de servicio al montar
   useEffect(() => {
@@ -636,6 +638,8 @@ export default function MenuClient({
                 onAdd={onAdd}
                 onOpen={(p, aviso) => { setCartOpen(false); setAvisoAbierto(aviso ? { id: p.id, texto: aviso } : null); setSelected(p); }}
                 pieRiel={pieRielPc}
+                categoriaInicial={categoriaCarta}
+                onCategoriaChange={setCategoriaCarta}
               />
             </>
           )}
