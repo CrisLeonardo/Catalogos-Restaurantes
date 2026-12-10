@@ -106,7 +106,7 @@ export default function ServiceBar({
             else if (active.id === 'DINE_IN' && config.pedidoDeMesa && onOpenTableCart) onOpenTableCart();
           }}
           disabled={!canSwitch && !(active.id === 'DINE_IN' && config.pedidoDeMesa && onOpenTableCart)}
-          aria-label={`Modalidad de pedido: ${pillSummary}${canSwitch ? '. Toca para cambiar' : ''}`}
+          aria-haspopup={canSwitch ? 'dialog' : undefined}
           style={{
             flex: 1, minWidth: 0, minHeight: 44, padding: '6px 12px 6px 8px',
             borderRadius: 'var(--m-r-md)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8,
