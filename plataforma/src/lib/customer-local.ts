@@ -32,12 +32,34 @@ export interface LocalOrderRef {
   /** clientId del pedido — presente solo mientras token está vacío, para
       poder resolverlo después con getOrderRefByClientId (ver my-orders.tsx). */
   clientId?: string;
+  /** Resumen corto de platillos («2× Clásica · 1× Papas») para mostrar qué se pidió. */
+  itemsSummary?: string;
+  /** Modalidad del pedido, para contextualizar en el historial. */
+  orderType?: 'PICKUP' | 'DELIVERY' | 'DINE_IN';
 }
 
 const profileKey = (restaurantId: string) => `customer-${restaurantId}`;
 const ordersKey  = (restaurantId: string) => `myorders-${restaurantId}`;
+const serviceModeKey = (restaurantId: string) => `service-mode-${restaurantId}`;
 const VISITOR_KEY = 'leogin-visitor-id';
 const MAX_ORDERS = 25;
+
+export type SavedServiceMode = 'PICKUP' | 'DELIVERY' | 'DINE_IN';
+
+export function getServiceMode(restaurantId: string): SavedServiceMode | null {
+  try {
+    const v = localStorage.getItem(serviceModeKey(restaurantId));
+    return v === 'PICKUP' || v === 'DELIVERY' || v === 'DINE_IN' ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveServiceMode(restaurantId: string, mode: SavedServiceMode): void {
+  try {
+    localStorage.setItem(serviceModeKey(restaurantId), mode);
+  } catch {}
+}
 
 /* ── Perfil ───────────────────────────────────────────────── */
 
@@ -82,6 +104,8 @@ export function getLocalOrders(restaurantId: string): LocalOrderRef[] {
         createdAt: typeof o.createdAt === 'string' ? o.createdAt : new Date().toISOString(),
         total: Number(o.total) || 0,
         clientId: typeof o.clientId === 'string' ? o.clientId : undefined,
+        itemsSummary: typeof o.itemsSummary === 'string' ? o.itemsSummary : undefined,
+        orderType: o.orderType === 'PICKUP' || o.orderType === 'DELIVERY' || o.orderType === 'DINE_IN' ? o.orderType : undefined,
       }));
   } catch {
     return [];

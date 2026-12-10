@@ -740,7 +740,7 @@ export default function Catalog({
           background: 'color-mix(in srgb, var(--brand-bg) 92%, transparent)',
           backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)',
         }}>
-        <div className="u-noscroll menu-canvas" style={{ display: 'flex', gap: 8, overflowX: 'auto', padding: '12px 0 8px' }}>
+        <div className="u-noscroll m-rail-fade menu-canvas" style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingTop: 12, paddingBottom: 8 }}>
           {lupaEnFila && <LupaChip onClick={abrirCampo} />}
           <CategoryChip label={content.catalog.allLabel} icon={config.showCategoryIcons ? 'grid' : undefined} active={activeCat === null} onClick={() => setActiveCat(null)} />
           {categories.map((c) => (
@@ -1517,25 +1517,89 @@ function ProductArt({ p, icon, scale = 1, sizes = PRODUCT_ART_SIZES, behindText 
  * línea pesa demasiado y rompe la mancha tipográfica. El área táctil sigue
  * siendo la misma — lo que baja es el peso visual, no el tamaño del blanco.
  */
-function AddControl({ p, qty, onAdd, quiet = false }: { p: ProdItem; qty: number; onAdd: (p: ProdItem, el: HTMLElement) => void; quiet?: boolean }) {
+function AddControl({ p, qty, onAdd, onOpen, quiet = false }: {
+  p: ProdItem;
+  qty: number;
+  onAdd: (p: ProdItem, el: HTMLElement) => void;
+  onOpen?: (p: ProdItem) => void;
+  quiet?: boolean;
+}) {
   const config = useThemeConfig();
+  const { items, updateQuantity } = useCart();
+  const sinOpciones = !(Array.isArray(p.options) && p.options.some((g) => g.choices?.length > 0));
+  const lineaSimple = sinOpciones ? items.find((i) => i.productId === p.id && !i.rewardId && !i.options?.length && !i.note) : undefined;
+
+  if (qty > 0 && lineaSimple) {
+    return (
+      <div
+        role="group"
+        aria-label={`${p.name}: ${qty} en tu pedido`}
+        onClick={(e) => e.stopPropagation()}
+        style={{
+          display: 'inline-flex', alignItems: 'center', gap: 2, padding: 3, minHeight: 34,
+          maxWidth: '100%',
+          borderRadius: 'var(--m-r-pill)', background: 'var(--u-text)', color: 'var(--brand-bg)',
+          flexShrink: 0,
+        }}
+      >
+        <button
+          type="button"
+          className="press"
+          onClick={(e) => { e.stopPropagation(); updateQuantity(lineaSimple.lineId, lineaSimple.quantity - 1); }}
+          aria-label={`Quitar uno de ${p.name}`}
+          style={{
+            width: 28, height: 28, borderRadius: 999, border: 'none', cursor: 'pointer',
+            background: 'color-mix(in srgb, var(--brand-bg) 16%, transparent)', color: 'inherit',
+            display: 'grid', placeItems: 'center',
+          }}
+        >
+          <Icon name="minus" size={13} strokeWidth={2.6} />
+        </button>
+        <span
+          className="t-mono"
+          role="status"
+          aria-label={`${qty} ${qty === 1 ? 'unidad' : 'unidades'} de ${p.name} en tu pedido`}
+          style={{ minWidth: 18, textAlign: 'center', fontWeight: 700, fontSize: 'var(--m-fs-xs)', color: 'inherit' }}
+        >
+          {qty}
+        </span>
+        <button
+          type="button"
+          className="press"
+          onClick={(e) => { e.stopPropagation(); onAdd(p, e.currentTarget); }}
+          aria-label={`Agregar ${p.name} a tu pedido`}
+          style={{
+            width: 28, height: 28, borderRadius: 999, border: 'none', cursor: 'pointer',
+            background: 'color-mix(in srgb, var(--brand-bg) 16%, transparent)', color: 'inherit',
+            display: 'grid', placeItems: 'center',
+          }}
+        >
+          <Icon name="plus" size={13} strokeWidth={2.6} />
+        </button>
+      </div>
+    );
+  }
   if (qty > 0) {
     return (
-      <span
-        className="t-mono"
-        // role="status" para que al agregar se anuncie "2 en tu pedido" en vez
-        // de cambiar en silencio.
-        role="status"
-        aria-label={`${qty} ${qty === 1 ? 'unidad' : 'unidades'} de ${p.name} en tu pedido`}
-        style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 4, minWidth: 44, minHeight: 44, padding: '5px 12px', borderRadius: 'var(--m-r-pill)', background: 'var(--u-text)', color: 'var(--brand-bg)', fontWeight: 700, fontSize: 'var(--m-fs-sm)' }}
+      <button
+        type="button"
+        className="press t-mono"
+        onClick={(e) => { e.stopPropagation(); if (onOpen) onOpen(p); else onAdd(p, e.currentTarget); }}
+        aria-label={`${qty} ${qty === 1 ? 'unidad' : 'unidades'} de ${p.name} en tu pedido. Agregar otro`}
+        style={{
+          display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 5,
+          minWidth: 44, minHeight: 42, padding: '0 12px', borderRadius: 'var(--m-r-pill)', border: 'none', cursor: 'pointer',
+          background: 'var(--u-text)', color: 'var(--brand-bg)', fontWeight: 700, fontSize: 'var(--m-fs-sm)', flexShrink: 0,
+        }}
       >
         <Icon name="check" size={12} strokeWidth={3} />{qty}
-      </span>
+      </button>
     );
   }
   if (quiet) {
     return (
       <button
+        type="button"
         className="press"
         onClick={(e) => { e.stopPropagation(); onAdd(p, e.currentTarget); }}
         style={{
@@ -1550,6 +1614,7 @@ function AddControl({ p, qty, onAdd, quiet = false }: { p: ProdItem; qty: number
   }
   return (
     <button
+      type="button"
       // Sigue el estilo de CTA elegido por el restaurante (antes btn-white fijo,
       // que se lavaba con paletas claras e ignoraba la opción del editor).
       className={`press ${ctaClass(config.ctaStyle)}`}
@@ -1635,7 +1700,7 @@ function ProductTile({ p, icon, qty, ordersEnabled, forceUnavailable = false, on
             <PuntosPastilla precio={displayPrice(p)} propios={p.loyalty_points} apagado={unavail} />
             {unavail && avisoResto(aviso) && <small className="m-vuelve">{avisoResto(aviso)}</small>}
           </span>
-          {ordersEnabled && !unavail && <AddControl p={p} qty={qty} onAdd={onAdd} />}
+          {ordersEnabled && !unavail && <AddControl p={p} qty={qty} onAdd={onAdd} onOpen={(prod) => onOpen(prod, null)} />}
         </div>
       </div>
     </MenuSurface>
@@ -1681,7 +1746,7 @@ function MosaicTile({ p, icon, qty, ordersEnabled, forceUnavailable = false, onA
             <PuntosPastilla precio={displayPrice(p)} propios={p.loyalty_points} apagado={unavail} />
             {unavail && avisoResto(aviso) && <small className="m-vuelve">{avisoResto(aviso)}</small>}
           </span>
-          {ordersEnabled && !unavail && <AddControl p={p} qty={qty} onAdd={onAdd} />}
+          {ordersEnabled && !unavail && <AddControl p={p} qty={qty} onAdd={onAdd} onOpen={(prod) => onOpen(prod, null)} />}
         </div>
       </div>
     </MenuSurface>
@@ -1756,7 +1821,7 @@ function FeaturedTile({ p, icon, qty, ordersEnabled, forceUnavailable = false, w
             <PuntosPastilla precio={displayPrice(p)} propios={p.loyalty_points} apagado={unavail} />
             {unavail && avisoResto(aviso) && <small className="m-vuelve">{avisoResto(aviso)}</small>}
           </span>
-          {ordersEnabled && !unavail && <AddControl p={p} qty={qty} onAdd={onAdd} />}
+          {ordersEnabled && !unavail && <AddControl p={p} qty={qty} onAdd={onAdd} onOpen={(prod) => onOpen(prod, null)} />}
         </div>
       </div>
     </MenuSurface>
@@ -1895,7 +1960,7 @@ function ProductRow({ p, icon, qty, ordersEnabled, forceUnavailable = false, onA
         <Price amount={displayPrice(p)} desde={precioVariable(p)} size={14} muted={unavail} />
         <PuntosPastilla precio={displayPrice(p)} propios={p.loyalty_points} apagado={unavail} />
       </div>
-      {ordersEnabled && !unavail && <AddControl p={p} qty={qty} onAdd={onAdd} />}
+      {ordersEnabled && !unavail && <AddControl p={p} qty={qty} onAdd={onAdd} onOpen={(prod) => onOpen(prod, null)} />}
     </MenuSurface>
   );
 }
@@ -1955,7 +2020,7 @@ function TextRow({ p, qty, ordersEnabled, forceUnavailable = false, onAdd, onOpe
       </div>
       {ordersEnabled && !unavail && (
         <div style={{ flexShrink: 0, marginTop: 2 }}>
-          <AddControl p={p} qty={qty} onAdd={onAdd} quiet />
+          <AddControl p={p} qty={qty} onAdd={onAdd} onOpen={(prod) => onOpen(prod, null)} quiet />
         </div>
       )}
     </div>

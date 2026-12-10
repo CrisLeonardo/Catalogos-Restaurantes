@@ -6,10 +6,10 @@ import {
 import { DEFAULT_CONFIG, DEFAULT_TYPOGRAPHY } from './defaults';
 
 describe('galería = estructura × paleta', () => {
-  it('cruza las 8 estructuras con las 26 paletas', () => {
+  it('cruza las 8 estructuras con las 27 paletas', () => {
     expect(MENU_STRUCTURES).toHaveLength(8);
-    expect(STYLE_PALETTES).toHaveLength(26);
-    expect(BUILTIN_TEMPLATES).toHaveLength(8 * 26);
+    expect(STYLE_PALETTES).toHaveLength(27);
+    expect(BUILTIN_TEMPLATES).toHaveLength(8 * 27);
     for (const s of MENU_STRUCTURES) {
       expect(templatesForStructure(s.id)).toHaveLength(STYLE_PALETTES.length);
     }
@@ -177,9 +177,17 @@ describe('Oscuro / Claro', () => {
     }
   });
 
-  it('el alta arranca en claro con «Lino & Coral»', () => {
-    const t = findTemplate('lino-coral')!;
-    expect(t.structure).toBe('clasico');
-    expect(applyTemplateToConfig(DEFAULT_CONFIG, t).scheme).toBe('light');
+  it('el alta arranca en claro con «Leogin» (estética de la web) y conserva «Lino & Coral»', () => {
+    const leogin = findTemplate('leogin')!;
+    expect(leogin.structure).toBe('clasico');
+    expect(templatesForStructure('clasico')[0].id).toBe('leogin');
+    const aplicada = applyTemplateToConfig(DEFAULT_CONFIG, leogin);
+    expect(aplicada.scheme).toBe('light');
+    expect(aplicada.colorBg).toBe('#f5f0e6');
+    expect(aplicada.colorAccent).toBe('#c2542f');
+
+    const lino = findTemplate('lino-coral')!;
+    expect(lino.structure).toBe('clasico');
+    expect(applyTemplateToConfig(DEFAULT_CONFIG, lino).scheme).toBe('light');
   });
 });

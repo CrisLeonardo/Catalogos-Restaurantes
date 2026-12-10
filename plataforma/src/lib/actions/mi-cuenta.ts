@@ -221,7 +221,8 @@ export async function createAnotherRestaurant(
   if (planCode !== 'BASICO' && planCode !== 'ESTANDAR' && planCode !== 'PREMIUM') {
     return { error: 'Elige un plan válido para tu restaurante.' };
   }
-  const template = findTemplate(((formData.get('template_id') as string) ?? '').trim());
+  const requestedTemplate = ((formData.get('template_id') as string) ?? '').trim();
+  const template = findTemplate(requestedTemplate) ?? (requestedTemplate ? undefined : findTemplate('leogin'));
   const whatsapp = ((formData.get('whatsapp') as string) ?? '').trim() || null;
 
   // Estándar puede activar las tres modalidades. Conserva las elecciones del alta.
