@@ -4,22 +4,47 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import LeoginLogo from '@/components/leogin-logo';
 import { conEvento, EVENTOS } from '@/lib/analytics';
+import { PLAN_EN_LINEA_HABILITADO } from '@/lib/plans';
 
-/* Cabecera de la propuesta: transparente sobre el titular y, al bajar, papel
-   sólido con un filo (sin vidrio ni desenfoque). En el teléfono el menú es una
-   hoja a pantalla completa. */
+/* Cabecera unificada de la web pública («La comanda viva»): transparente
+   sobre el titular y, al bajar, papel sólido con un filo (sin vidrio ni
+   desenfoque). Se comparte en portada (`/`), `/planes`, `/vende-en-linea`,
+   `/descargas` y páginas legales: fuera de la portada, las anclas resuelven
+   a `/#...` y la ruta activa lleva `aria-current="page"`. */
 
-const ENLACES: { href: string; texto: string }[] = [
-  { href: '#video', texto: 'Video' },
-  { href: '#que-es', texto: 'Cómo funciona' },
-  { href: '#incluye', texto: 'Qué incluye' },
-  { href: '#planes', texto: 'Planes' },
-  { href: '#preguntas', texto: 'Preguntas' },
+export type RutaPublica = 'portada' | 'planes' | 'en-linea' | 'escritorio' | 'legal';
+
+type EnlaceNav = {
+  href: string;
+  texto: string;
+  ruta?: Exclude<RutaPublica, 'portada' | 'legal'>;
+  esAncla?: boolean;
+};
+
+const ENLACES: EnlaceNav[] = [
+  { href: '#video', texto: 'Video', esAncla: true },
+  { href: '#que-es', texto: 'Cómo funciona', esAncla: true },
+  ...(PLAN_EN_LINEA_HABILITADO ? [{ href: '/vende-en-linea', texto: 'Vende en línea', ruta: 'en-linea' as const }] : []),
+  { href: '/planes', texto: 'Planes', ruta: 'planes' },
+  { href: '/descargas', texto: 'Escritorio', ruta: 'escritorio' },
+  { href: '#preguntas', texto: 'Preguntas', esAncla: true },
 ];
 
-export function Cabecera({ demoUrl, contacto }: { demoUrl: string; contacto: string }) {
+export function Cabecera({
+  demoUrl,
+  contacto,
+  enPortada = true,
+  actual,
+}: {
+  demoUrl: string;
+  contacto: string;
+  enPortada?: boolean;
+  actual?: RutaPublica;
+}) {
   const [abajo, setAbajo] = useState(false);
   const [abierto, setAbierto] = useState(false);
+
+  const destino = (e: EnlaceNav) => (e.esAncla && !enPortada ? `/${e.href}` : e.href);
 
   useEffect(() => {
     const f = () => setAbajo(window.scrollY > 12);
@@ -43,14 +68,33 @@ export function Cabecera({ demoUrl, contacto }: { demoUrl: string; contacto: str
       <a href="#contenido" className="pr-saltar">Saltar al contenido</a>
       <header className="pr-cab" data-abajo={abajo || abierto ? '' : undefined}>
         <div className="pr-cab-in">
-          <Link href="/" aria-label="Leogin, inicio" className="pr-cab-logo" onClick={() => setAbierto(false)}>
+          <Link
+            href="/"
+            aria-label="Leogin, inicio"
+            aria-current={actual === 'portada' ? 'page' : undefined}
+            className="pr-cab-logo"
+            onClick={() => setAbierto(false)}
+          >
             <LeoginLogo size={26} />
           </Link>
 
           <nav aria-label="Navegación principal" className="pr-cab-nav">
-            {ENLACES.map((e) => (
-              <a key={e.href} href={e.href} className="pr-enlace">{e.texto}</a>
-            ))}
+            {ENLACES.map((e) => {
+              const esActual = e.ruta && e.ruta === actual;
+              const href = destino(e);
+              return e.esAncla && enPortada ? (
+                <a key={e.href} href={href} className="pr-enlace">{e.texto}</a>
+              ) : (
+                <Link
+                  key={e.href}
+                  href={href}
+                  className="pr-enlace"
+                  aria-current={esActual ? 'page' : undefined}
+                >
+                  {e.texto}
+                </Link>
+              );
+            })}
           </nav>
 
           <div className="pr-cab-acc">
@@ -75,11 +119,25 @@ export function Cabecera({ demoUrl, contacto }: { demoUrl: string; contacto: str
 
       <div id="pr-hoja" className="pr-hoja" data-abierto={abierto ? '' : undefined} aria-hidden={!abierto} inert={!abierto}>
         <nav aria-label="Menú">
-          {ENLACES.map((e, i) => (
-            <a key={e.href} href={e.href} onClick={() => setAbierto(false)} style={{ '--i': i } as React.CSSProperties}>
-              {e.texto}
-            </a>
-          ))}
+          {ENLACES.map((e, i) => {
+            const esActual = e.ruta && e.ruta === actual;
+            const href = destino(e);
+            return e.esAncla && enPortada ? (
+              <a key={e.href} href={href} onClick={() => setAbierto(false)} style={{ '--i': i } as React.CSSProperties}>
+                {e.texto}
+              </a>
+            ) : (
+              <Link
+                key={e.href}
+                href={href}
+                aria-current={esActual ? 'page' : undefined}
+                onClick={() => setAbierto(false)}
+                style={{ '--i': i } as React.CSSProperties}
+              >
+                {e.texto}
+              </Link>
+            );
+          })}
           <a href={demoUrl} style={{ '--i': ENLACES.length } as React.CSSProperties}>Probar la demo</a>
           <Link href="/login" onClick={() => setAbierto(false)} style={{ '--i': ENLACES.length + 1 } as React.CSSProperties}>Acceder</Link>
         </nav>
