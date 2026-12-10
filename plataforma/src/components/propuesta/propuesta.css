@@ -741,9 +741,7 @@
 .pr-etiqueta-claro { color: #f0a287; }
 .pr-vid-acento {
   font-family: var(--pr-serif); font-style: italic; font-weight: 400;
-  /* Mismo tamaño que el acento del titular principal (.pr-h1-acento): la
-     serif tiene la altura de x más baja y a 1.18em se leía como letra chica. */
-  color: #f0a287; font-size: 1.28em; line-height: 0.98; letter-spacing: -0.02em;
+  color: #f0a287; font-size: 1.18em; letter-spacing: -0.02em;
 }
 .pr-vid-lead { max-width: 48ch; }
 
@@ -1466,7 +1464,7 @@
 .pr-esc-copy .pr-etiqueta { margin-bottom: 0; }
 .pr-esc-acento > i {
   font-family: var(--pr-serif); font-style: italic; font-weight: 400;
-  font-size: 1.28em; line-height: 0.98; letter-spacing: -0.02em; color: var(--pr-coral-ink);
+  font-size: 1.18em; letter-spacing: -0.02em; color: var(--pr-coral-ink);
 }
 .pr-esc-lista { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .pr-esc-lista li {
