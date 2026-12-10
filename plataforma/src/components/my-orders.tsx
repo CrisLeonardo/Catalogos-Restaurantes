@@ -177,6 +177,10 @@ export default function MyOrders({
   const [orders, setOrders] = useState<LocalOrderRef[]>([]);
   const [details, setDetails] = useState<Record<string, PublicOrder>>({});
   const [loaded, setLoaded] = useState(false);
+  /* Hasta saber en qué estado va cada pedido no se pinta el historial: un
+     pedido en curso salía primero como «Tu historial» y al segundo saltaba a
+     la Comanda Viva. Solo la primera carga espera; los refrescos no. */
+  const [estadosListos, setEstadosListos] = useState(false);
   const [localDemoStep, setLocalDemoStep] = useState(1);
   const demoStep = controlledDemoStep ?? localDemoStep;
   const advanceDemo = controlledDemoAdvance ?? (() => setLocalDemoStep((s) => (s + 1) % DEMO_STEPS.length));
@@ -232,6 +236,7 @@ export default function MyOrders({
         if (ord) map[token] = ord;
       }
       setDetails(map);
+      setEstadosListos(true);
     })();
 
     return () => { cancelled = true; };
@@ -428,6 +433,25 @@ export default function MyOrders({
         </div>
       )}
 
+      {/* Esqueleto mientras se consulta el estado de los pedidos */}
+      {!demoMode && !estadosListos && orders.some((o) => o.token) && (
+        <div
+          className="m-card-surface"
+          role="status"
+          aria-busy="true"
+          aria-label="Cargando tus pedidos"
+          style={{ ...CARD_RADIUS, padding: 20, display: 'flex', flexDirection: 'column', gap: 12 }}
+        >
+          {[44, 70, 100, 56].map((w, i) => (
+            <span
+              key={i}
+              aria-hidden
+              style={{ display: 'block', height: i === 1 ? 22 : 12, width: `${w}%`, borderRadius: 8, background: 'var(--surface-2)' }}
+            />
+          ))}
+        </div>
+      )}
+
       {/* COMANDA VIVA (pedido activo o recién entregado) */}
       {activeHero && (
         <ComandaVivaCard
@@ -448,7 +472,7 @@ export default function MyOrders({
       )}
 
       {/* HISTORIAL REAL */}
-      {!demoMode && pastOrders.length > 0 && (
+      {!demoMode && pastOrders.length > 0 && (estadosListos || !orders.some((o) => o.token)) && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 2px' }}>
             <h2 style={{ fontSize: 'var(--m-fs-sm)', fontWeight: 700, color: 'var(--u-text-3)', textTransform: 'uppercase', letterSpacing: '0.08em', margin: 0 }}>
