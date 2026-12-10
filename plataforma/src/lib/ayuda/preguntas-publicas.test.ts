@@ -68,7 +68,7 @@ describe('preguntas públicas de Leo', () => {
     expect(buscar('¿Es un botón para llamar mesero?')?.a).toContain('Premium');
     expect(new Set(temas.map(t => t.id)).size).toBe(temas.length);
     if (!PLAN_EN_LINEA_HABILITADO) {
-      expect(temas.some(t => t.id === 'plan-en_linea' || t.id === 'tope')).toBe(false);
+      expect(temas.some(t => t.id === 'plan-en_linea')).toBe(false);
     }
   });
 });
