@@ -53,7 +53,8 @@ export function LeoginNombre({ letra, decorativa = false }: { letra: number; dec
       width={alto * NOMBRE_PROPORCION}
       height={alto}
       viewBox={NOMBRE_VIEWBOX}
-      style={{ display: 'block', flex: '0 0 auto', color: 'var(--u-text)' }}
+      className="leogin-wordmark"
+      style={{ flex: '0 0 auto', color: 'var(--u-text)' }}
       {...(decorativa ? { 'aria-hidden': true } : { role: 'img', 'aria-label': 'Leogin' })}
     >
       <path d={NOMBRE_D} fill="currentColor" />

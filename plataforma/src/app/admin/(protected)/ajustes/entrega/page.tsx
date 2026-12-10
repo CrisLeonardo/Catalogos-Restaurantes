@@ -73,11 +73,13 @@ export default async function AdminEntregaPage() {
         ? (Math.min(...tarifas) === Math.max(...tarifas) ? `${fmtMoney(tarifas[0])} por envío` : `${fmtMoney(Math.min(...tarifas))} a ${fmtMoney(Math.max(...tarifas))} según la zona`)
         : costosTramo.length ? `${fmtMoney(Math.min(...costosTramo))} a ${fmtMoney(Math.max(...costosTramo))} según la distancia`
         : plana > 0 ? `${fmtMoney(plana)} por envío` : 'Envío gratis';
+      const minimo = Math.max(0, Number(config.deliveryMinOrder) || 0);
       reglas = [
         { etiqueta: 'Hasta dónde', valor: cobertura.texto,
           aviso: cobertura.tono === 'warn' ? 'Elegiste repartir a cualquier dirección.' : undefined },
         { etiqueta: 'Cuánto cobras', valor: tarifa, href: tarifas.length ? undefined : '/admin/ajustes/pedidos',
           aviso: !tarifas.length && plana === 0 ? 'El envío sale gratis.' : undefined },
+        ...(minimo > 0 ? [{ etiqueta: 'Pedido mínimo', valor: fmtMoney(minimo), href: '/admin/ajustes/pedidos' }] : []),
         { etiqueta: 'A qué hora', valor: horario.texto, href: '/admin/ajustes/restaurante',
           aviso: horario.texto === 'A toda hora' ? 'Recibirás domicilios a toda hora.' : undefined },
       ];

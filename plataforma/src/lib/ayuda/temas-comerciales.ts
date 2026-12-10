@@ -1,25 +1,24 @@
 import {
   PLANS, PUBLIC_PLANS, isModuleIncluded, planComparisonCopy, planPresentation, planPriceLabel,
-  reglaDelTopeEnLinea, type PlanCapability, type PlanCode, type PlanPricing, publicPlanCapabilities,
+  type PlanCapability, type PlanCode, type PlanPricing, publicPlanCapabilities,
 } from '@/lib/plans';
 import type { PreguntaPublica } from './consulta-publica';
 
 const PLANES = { href: '/planes#comparativa', texto: 'Comparar planes' };
-const VENTAS = { href: '/vende-en-linea', texto: 'Ver cómo vender en línea' };
+const VENTAS = { href: '/planes#comparativa', texto: 'Ver planes y precios' };
 
-const formasPlan: Record<Exclude<PlanCode, 'PRO'>, string[]> = {
+const formasPlan: Record<Exclude<PlanCode, 'PRO' | 'EN_LINEA'>, string[]> = {
   BASICO: ['plan gratis', 'plan basico', 'cuenta gratis', 'version gratis', 'solo quiero mi carta'],
-  EN_LINEA: ['plan en linea', 'cuanto vale en linea', 'cuanto cuesta en linea', 'plan para delivery', 'plan para vender por redes'],
-  ESTANDAR: ['estandar', 'plan estandar', 'plan popular', 'plan para mostrador'],
+  ESTANDAR: ['estandar', 'plan estandar', 'plan popular', 'plan para mostrador', 'plan para delivery', 'plan para vender por redes'],
   PREMIUM: ['premium', 'plan premium', 'cuanto cuesta premium', 'plan para mesas', 'plan para meseros'],
 };
 
 export function detallePlanes(pricing: PlanPricing): PreguntaPublica[] {
-  const publicos = PUBLIC_PLANS.filter((code): code is Exclude<PlanCode, 'PRO'> => code !== 'PRO');
+  const publicos = PUBLIC_PLANS.filter((code): code is Exclude<PlanCode, 'PRO' | 'EN_LINEA'> => code !== 'PRO' && code !== 'EN_LINEA');
   return publicos.map(code => {
     const p = planPresentation({ plan: code, pricing });
     const clave = p.points.slice(0, 2).filter(item => item.positive).map(item => item.text).join(' · ');
-    const detalle = code === 'EN_LINEA' ? reglaDelTopeEnLinea(planPriceLabel(pricing, 'ESTANDAR')) : p.policy + '.';
+    const detalle = p.policy + '.';
     return {
       id: `plan-${code.toLowerCase()}`, q: `¿Qué incluye el plan ${p.name}?`,
       a: `${p.name}: ${planPriceLabel(pricing, code)}. ${clave}. ${detalle} ${p.usersLabel}. ${p.productsLabel}.`,
@@ -59,7 +58,6 @@ const temasFunciones: TemaFuncion[] = [
   { clave: 'catalogue', frases: ['codigo qr', 'menu con qr', 'carta por qr', 'escanear menu', 'menu sin imprimir'] },
   { clave: 'orders', frases: ['recibir pedidos online', 'toman pedidos', 'pedidos en linea', 'los clientes pueden ordenar', 'carrito de compras'] },
   { clave: 'sales-summary', frases: ['resumen de ventas', 'ver ventas totales', 'cuenta cuanto vendi', 'ver total de ventas', 'reportes de ventas'] },
-  { clave: 'whatsapp', frases: ['avisos por whatsapp', 'notificaciones de whatsapp', 'pedido escrito por whatsapp', 'pedido por wasap', 'dejo de usar whatsapp'], detalle: 'Tu cliente puede enviarte su pedido por WhatsApp ya escrito. Esto no implica que un bot conteste tu WhatsApp.' },
   { clave: 'realtime', frases: ['avisos de pedidos', 'alertas en tiempo real', 'notificaciones de pedidos', 'avisa al llegar un pedido'] },
   { clave: 'kitchen', frases: ['cocina', 'pantalla de cocina', 'tablet en cocina', 'comandas en una pantalla', 'sistema kds', 'cocina sin papel'] },
   { clave: 'waiter', frases: ['panel de mesero', 'meseros', 'tienen mesas', 'tomar pedidos en mesa', 'plano de mesas', 'repartir mesas', 'comandas desde la mesa'] },
@@ -120,7 +118,7 @@ export function temasComercialesAdicionales(pricing: PlanPricing, demoUrl: strin
     tema('mora', '¿Qué pasa si se vence una mensualidad?', 'Si pasa el período de gracia, los pedidos en línea pueden suspenderse hasta regularizar el pago. La carta y el QR siguen visibles.',
       ['me atrase con el pago', 'pago atrasado', 'se vence mensualidad', 'vencio el plan', 'no pago a tiempo', 'plazo de gracia', 'no pago el mes'],
       { href: '/terminos', texto: 'Consultar términos del servicio' }),
-    tema('tope', '¿Cuántos pedidos permite En línea?', reglaDelTopeEnLinea(planPriceLabel(pricing, 'ESTANDAR')),
+    tema('tope', '¿Hay límite de pedidos al mes?', 'Estándar y Premium no tienen tope de pedidos ni comisión por venta: pagas el mismo precio fijo tanto en un mes tranquilo como en tu mejor mes.',
       ['limite de pedidos', 'tope de pedidos', 'pedidos ilimitados', 'cuantos pedidos', 'paso de 300 pedidos', 'mas de 300 pedidos', '300 pedidos']),
     tema('limite-usuarios', '¿Cuántas personas pueden entrar al panel?', PUBLIC_PLANS.map(code => {
       const p = planPresentation({ plan: code, pricing });
@@ -132,14 +130,16 @@ export function temasComercialesAdicionales(pricing: PlanPricing, demoUrl: strin
       return `${p.name}: ${p.productsLabel.toLowerCase()}`;
     }).join('. ') + '.',
     ['cuantos productos', 'cuantos platillos', 'limite de productos', 'limite de platillos', 'catalogo de 150', 'cuantos platos puedo subir']),
-    tema('grupo-precio', '¿Cuánto cuesta un grupo de sucursales?', `Cada sucursal paga su plan. El panel consolidado del grupo cuesta Q${pricing.groupPanelFee} al mes.`,
+    tema('grupo-precio', '¿Cuánto cuesta un grupo de sucursales?', 'Cada sucursal paga solo su plan. El panel consolidado para ver todas tus sucursales juntas está incluido sin cobro extra.',
       ['precio de multisucursal', 'cuanto cuesta multisucursal', 'pago por sucursal', 'mensualidad por sucursal', 'panel consolidado cuesta', 'precio de franquicias']),
-    tema('entregas', '¿Puedo gestionar entregas y pedidos para llevar?', 'Desde En línea puedes recibir pedidos para llevar o a domicilio. Tú defines cómo entregas, a qué zonas llegas y cómo cobras. Leogin organiza el pedido.',
+    tema('entregas', '¿Puedo gestionar entregas y pedidos para llevar?', 'Desde Estándar puedes recibir pedidos para llevar o a domicilio. Tú defines cómo entregas, a qué zonas llegas y cómo cobras. Leogin organiza el pedido.',
       ['pedidos para llevar', 'pedidos a domicilio', 'zonas de entrega', 'control de envios', 'configurar delivery', 'cobrar envio', 'organizar domicilios', 'vender desde mi casa'], VENTAS),
     tema('reparto', '¿Leogin pone los repartidores?', 'La entrega la coordina tu restaurante. Leogin transmite la información del pedido y te ayuda a organizar el reparto.',
       ['leogin hace entregas', 'leogin reparte', 'ustedes entregan', 'incluye repartidores', 'incluye el motorista', 'ponen el motorista', 'ponen motorizado'], VENTAS),
     tema('redes', '¿Me sirve si hoy vendo por redes?', 'Puedes compartir el enlace de tu menú en WhatsApp, Instagram y Facebook. El cliente arma el pedido desde el menú y tu local recibe la información organizada.',
       ['instagram', 'vender por redes', 'vendo por redes', 'facebook', 'vendo por wasap', 'vendo por whatsapp', 'cocina en casa', 'usar enlace en redes'], VENTAS),
+    tema('whatsapp', '¿Leogin recibe pedidos o manda avisos por WhatsApp?', 'Leogin no toma pedidos dentro del chat de WhatsApp ni contesta mensajes con un bot. Compartes el enlace de tu menú en WhatsApp o Instagram, el cliente arma su pedido en la web y te llega ordenado al panel. Si activas el botón opcional, al confirmar el cliente también puede enviarte el resumen por WhatsApp desde su celular.',
+      ['pedidos por whatsapp', 'recibir pedidos por whatsapp', 'avisos por whatsapp', 'notificaciones de whatsapp', 'pedido escrito por whatsapp', 'pedido por wasap', 'dejo de usar whatsapp', 'bot de whatsapp'], VENTAS),
     tema('estado-pedido', '¿El cliente puede seguir su pedido?', 'Abre el enlace de seguimiento de tu pedido para ver su estado, por ejemplo recibido, preparando o en camino. El asistente público no puede consultar un pedido particular.',
       ['seguir mi pedido', 'seguimiento de pedido', 'rastrear pedido', 'estado de mi pedido', 'donde va mi pedido', 'ver si salio mi pedido'], VENTAS),
     tema('pago-comensal', '¿Leogin cobra con tarjeta en la web?', 'Leogin transmite el pedido. El restaurante y su cliente acuerdan el pago, por ejemplo en efectivo o con tarjeta al recibir.',

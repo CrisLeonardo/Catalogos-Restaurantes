@@ -312,6 +312,8 @@ export interface ThemeConfig {
   // ── Pedidos / checkout ──
   orderTypes: OrderType[];
   deliveryFee: number;
+  /** Pedido mínimo opcional en platillos (sin envío) para pedidos a domicilio. 0 = sin mínimo. */
+  deliveryMinOrder: number;
   dineInTableCount: number;       // 1–50 mesas que aparecen en el selector
   dineInCourseOptions: string[];  // preferencias de servicio configurables
   acceptsCard: boolean;           // habilita la opción "pagar con tarjeta" en delivery y pickup
@@ -534,6 +536,7 @@ export const DEFAULT_CONFIG: ThemeConfig = {
 
   orderTypes: ['dine_in', 'delivery', 'pickup'],
   deliveryFee: 0,
+  deliveryMinOrder: 0,
   dineInTableCount: 20,
   dineInCourseOptions: ['Entrada primero', 'Plato principal primero', 'Postre al final'],
   acceptsCard: false,

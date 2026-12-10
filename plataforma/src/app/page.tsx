@@ -37,7 +37,6 @@ import type { ProgramadosCheckout } from '@/components/checkout/cuando-pedido';
 import type { PuntosAlPagar } from '@/components/checkout/puntos-al-pagar';
 import type { CheckoutMenuData, RestaurantInfoData } from '@/lib/checkout-data';
 import { metadataPortada } from '@/lib/seo/portada-metadata';
-import LeoginLanding from '@/components/landing';
 
 /* ── Metadata dinámica por restaurante ─────────────────────── */
 /** `?platillo=` (CV-30): el código o el nombre legible (`doble-bacon`, F4-8);
@@ -179,8 +178,9 @@ export default async function Home({
     if (isAdminSubdomain(host)) redirect('/admin');
     if (isGroupSubdomain(host)) redirect('/mi-cuenta');
     /* Respaldo: el proxy reescribe `/` del dominio raíz a /portada (la portada
-       nueva, con su CSS aparte). Aquí solo se llega sin pasar por el proxy. */
-    return <LeoginLanding />;
+       nueva, con su CSS aparte). Si alguna petición interna llega aquí sin
+       pasar por el proxy, se redirige a /portada en vez de mostrar la web antigua. */
+    redirect('/portada');
   }
 
   // Subdominio `demo` → menú de ejemplo.

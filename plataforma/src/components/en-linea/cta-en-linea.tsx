@@ -12,7 +12,7 @@ import { enlaceDeAlta } from '@/lib/alta';
 export function CtaEnLinea({ className, lugar, children, style }: { className: string; lugar: string; children: ReactNode; style?: CSSProperties }) {
   return (
     <Link
-      href={enlaceDeAlta({ plan: 'EN_LINEA', caso: 'llevar' })}
+      href={enlaceDeAlta({ plan: 'ESTANDAR', caso: 'llevar' })}
       {...conEvento(className, EVENTOS.clicCrear, `en línea · ${lugar}`)}
       onClick={() => guardarPerfil('en-linea')}
       style={style}

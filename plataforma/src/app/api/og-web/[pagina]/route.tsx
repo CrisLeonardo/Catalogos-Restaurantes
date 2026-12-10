@@ -41,14 +41,14 @@ async function geist(peso: 400 | 700, texto: string): Promise<ArrayBuffer | null
 interface Tarjeta { etiqueta: string; titulo: string; pie: string; pildora?: string }
 
 function tarjeta(pagina: PaginaWeb, precios: PlanPricing | null): Tarjeta {
-  const enLinea = precios ? planPriceLabel(precios, 'EN_LINEA') : undefined;
+  const estandar = precios ? planPriceLabel(precios, 'ESTANDAR') : undefined;
   switch (pagina) {
     case 'portada':
       return { etiqueta: 'Sistema para restaurantes · Guatemala', titulo: 'Tu restaurante, bajo control.', pie: 'Carta con QR, pedidos, cocina y caja en tu celular', pildora: 'Carta con QR gratis' };
     case 'planes':
-      return { etiqueta: 'Planes y precios', titulo: 'Precio fijo. Nunca un % de tus ventas.', pie: 'Cuatro planes, sin comisión por pedido', pildora: enLinea ? `Pedidos desde ${enLinea}` : undefined };
+      return { etiqueta: 'Planes y precios', titulo: 'Precio fijo. Nunca un % de tus ventas.', pie: 'Tres planes, sin comisión por pedido', pildora: estandar ? `Pedidos desde ${estandar}` : undefined };
     case 'vende-en-linea':
-      return { etiqueta: 'Para vender en línea', titulo: 'Tu menú en un link. Tus pedidos, en orden.', pie: 'Sin comisión por pedido', pildora: enLinea };
+      return { etiqueta: 'Para vender en línea', titulo: 'Tu menú en un link. Tus pedidos, en orden.', pie: 'Sin comisión por pedido', pildora: estandar };
     case 'registro':
       return { etiqueta: 'Crea tu cuenta', titulo: 'Tu menú en línea, en vivo hoy mismo.', pie: 'Sin instalar nada', pildora: 'Empieza gratis' };
     case 'descargas':

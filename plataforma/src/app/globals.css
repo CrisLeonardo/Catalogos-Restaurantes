@@ -3299,7 +3299,7 @@ html[data-platform] .asphalt::after { display: none; }
 }
 .lp-comparativa:focus-visible { outline: 2px solid var(--brand-accent-ink); outline-offset: 2px; }
 .lp-comparativa thead th:first-child { width: 34%; }
-@media (min-width: 700px) { .lp-comparativa th:first-child { box-shadow: none; } }
+@media (min-width: 700px) { .lp-comparativa th:first-child { box-shadow: none; } .lp-cmp-hint { display: none; } }
 /* En la PC la tabla cabe entera: sin el desplazamiento interno, el nombre
    y el precio de cada plan se quedan arriba, bajo la cabecera del sitio
    (62 px + borde), al bajar por las funciones (auditoría 28-nov, PLAN-01). */
@@ -3331,9 +3331,10 @@ html[data-platform] .asphalt::after { display: none; }
   .lp-cta-full { display: none; }
   .lp-cta-short { display: inline; }
 }
+.leogin-wordmark { display: block; }
 @media (max-width: 375px) {
   .lp-header-inner { gap: 4px; padding-inline: 10px; }
-  .lp-header-inner > a[aria-label] svg:last-child { display: none; } /* wordmark: queda el ícono */
+  .lp-header-inner .leogin-wordmark { display: none; } /* wordmark: queda el ícono */
   .lp-nav { gap: 4px; }
   .lp-nav .lp-btn-sm { padding: 0 9px; font-size: 12.5px; }
   .lp-menu { margin-left: 2px; }
