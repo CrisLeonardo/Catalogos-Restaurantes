@@ -61,7 +61,8 @@ type ErrorDeBase = { code?: string | null; message?: string | null } | null | un
  */
 export function mensajeDeCompra(error: ErrorDeBase, generico: string): string {
   const code = error?.code ?? '';
-  const propios = ['P0001', 'LGC03', '23514', '22023', 'P0002'];
+  // LGC04 y LGD01: lista de compras (migración 217) y existencias (180).
+  const propios = ['P0001', 'LGC03', 'LGC04', 'LGD01', '23514', '22023', 'P0002'];
   if (propios.includes(code) && error?.message) return error.message;
   return generico;
 }

@@ -150,7 +150,12 @@ export function buildNav(ctx: NavContext): NavGroup[] {
         { href: '/admin/encargos', label: 'Encargos', key: 'catalogo' },
         ...(on(ctx.ingredientesEnabled) ? [{ href: '/admin/ingredientes', label: 'Ingredientes', key: 'ingredientes' }] : []),
         ...lockable(ctx, ctx.inventarioEnabled, plan.hasProductInventory, { href: '/admin/inventario', label: 'Inventario', key: 'inventario' }),
-        ...(on(ctx.proveedoresActive) ? [{ href: '/admin/proveedores', label: 'Proveedores', key: 'proveedores' }] : []),
+        /* Compras (lista de compras, 2026-12-07) vive con los insumos y toma
+           el lugar de Proveedores: los proveedores y las órdenes pasan a su
+           «⋯». Sin Ingredientes encendido, Proveedores sigue como estaba. */
+        ...(on(ctx.ingredientesEnabled)
+          ? [{ href: '/admin/compras', label: 'Compras', key: 'proveedores' }]
+          : on(ctx.proveedoresActive) ? [{ href: '/admin/proveedores', label: 'Proveedores', key: 'proveedores' }] : []),
       ],
     },
     {
@@ -282,6 +287,8 @@ export function findGroup(groups: NavGroup[], pathname: string): NavGroup | null
   for (const g of groups) {
     const candidates = g.items.length > 0 ? g.items.map((i) => i.href) : [g.href];
     if (g.index) candidates.push(g.href);
+    // Proveedores se abre desde el «⋯» de Compras: sigue siendo de su grupo.
+    if (candidates.includes('/admin/compras')) candidates.push('/admin/proveedores');
     for (const href of candidates) {
       if (isActivePath(pathname, href) && (!best || href.length > best.len)) {
         best = { group: g, len: href.length };
@@ -340,6 +347,7 @@ const PANTALLA: Record<string, { label: string; icon: string }> = {
   '/admin/ingredientes': { label: 'Ingredientes', icon: 'leaf' },
   '/admin/inventario': { label: 'Inventario', icon: 'box' },
   '/admin/proveedores': { label: 'Proveedores', icon: 'truck' },
+  '/admin/compras': { label: 'Compras', icon: 'list' },
   '/admin/clientes': { label: 'Clientes', icon: 'users' },
   '/admin/lealtad': { label: 'Lealtad', icon: 'star' },
   '/admin/cupones': { label: 'Cupones', icon: 'percent' },

@@ -340,7 +340,8 @@ huellas(n, que, ok, cuando) as (values
      'ANTES de desplegar (sin ella, borrar un local deja sus archivos y lo anota en la bitácora)'),
   ('194', 'al terminar la prueba gratis, el cobro empieza ese día (no nace vencido)',
      to_regprocedure('public.leogin_graduate_trials()') is not null
-     and pg_get_functiondef(to_regprocedure('public.leogin_graduate_trials()')) like '%v_hoy%',
+     -- la 203 reescribió la función y la variable pasó de v_hoy a hoy
+     and pg_get_functiondef(to_regprocedure('public.leogin_graduate_trials()')) ~ 'started_at\s*=\s*(v_)?hoy',
      'antes o después de desplegar; independiente'),
   ('195', 'plazos de los datos personales (purga diaria) y fecha de la última exportación',
      to_regprocedure('public.leogin_purgar_datos_vencidos()') is not null
@@ -420,7 +421,14 @@ huellas(n, que, ok, cuando) as (values
   ('216', 'puntos de compra y bienvenida al entregar el pedido',
      exists (select 1 from pg_trigger where tgrelid = to_regclass('public.orders')
              and tgname = 'leogin_acreditar_entrega' and tgenabled = 'O'),
-     'antes del despliegue')
+     'antes del despliegue'),
+  ('217', 'lista de compras (listas_compra, lista_compra_renglones, nivel_surtido)',
+     to_regclass('public.listas_compra') is not null
+     and to_regclass('public.lista_compra_renglones') is not null
+     and exists (select 1 from information_schema.columns where table_schema = 'public'
+                 and table_name = 'ingredients' and column_name = 'nivel_surtido')
+     and exists (select 1 from pg_proc where proname = 'leogin_guardar_lista_compra'),
+     'antes del despliegue: sin ella Compras dice que no está lista')
 )
 select n as migracion,
        case when ok is null then '—' when ok then 'sí' else 'NO' end as aplicada,
