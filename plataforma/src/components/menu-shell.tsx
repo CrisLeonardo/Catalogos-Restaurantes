@@ -30,6 +30,7 @@ import type { Category, Product } from '@/types';
 import type { MasPedido } from '@/lib/db/menu';
 import type { EstadoDelDia } from '@/lib/db/estados';
 import type { DatosEncargosCarta } from '@/lib/encargos/fechas';
+import type { CheckoutMenuData, RestaurantInfoData } from '@/lib/checkout-data';
 
 type CatItem = Pick<Category, 'id' | 'name' | 'icon' | 'name_en'> & { availability?: WeeklyHours | null };
 type ProdItem = Pick<Product, 'id' | 'category_id' | 'name' | 'name_en' | 'description' | 'description_en' | 'price' | 'image_url' | 'icon' | 'tags' | 'dietary_tags' | 'options' | 'loyalty_points'>;
@@ -94,9 +95,14 @@ interface Props {
   regaloCarta?: RegaloCarta | null;
   /** Pedidos en línea en pausa (auditoría 26-nov, hallazgo 4): la carta queda de consulta. */
   pausa?: { mensaje: string; regreso: string | null; hasta: string | null } | null;
+  /** Datos para Checkout Express nativo en la hoja del menú (sin salto de página). */
+  checkoutData?: CheckoutMenuData | null;
+  /** Datos del local para la hoja ⓘ (horarios, mapa, WhatsApp, reseñas). */
+  restaurantInfo?: RestaurantInfoData | null;
 }
 
-export default function MenuShell({ config, content, categories, products, restaurantId, ordersEnabled, isOpen = true, reopenHint = null, cierraEn = null, timezone = 'America/Guatemala', initialMesa, initialPlato = null, masPedidos = [], estados = [], encargos = null, encargosOrdersEnabled = false, initialVistaEncargos = false, initialTrabajoId = null, llamadaMeseroEnabled = false, loyaltyOn = false, rewardsCatalog = null, googleAuthEnabled = false, whatsappNumber = null, restaurantLat = null, restaurantLng = null, deliveryRadiusKm = null, aceptaProgramados = false, googleReviewUrl = null, menuLanguages = [], archivo = [], muestra = false, pausa = null, puntosCarta = null, regaloCarta = null }: Props) {
+export default function MenuShell({ config, content, categories, products, restaurantId, ordersEnabled, isOpen = true, reopenHint = null, cierraEn = null, timezone = 'America/Guatemala', initialMesa, initialPlato = null, masPedidos = [], estados = [], encargos = null, encargosOrdersEnabled = false, initialVistaEncargos = false, initialTrabajoId = null, llamadaMeseroEnabled = false, loyaltyOn = false, rewardsCatalog = null, googleAuthEnabled = false, whatsappNumber = null, restaurantLat = null, restaurantLng = null, deliveryRadiusKm = null, aceptaProgramados = false, googleReviewUrl = null, menuLanguages = [], archivo = [], muestra = false, pausa = null, puntosCarta = null, regaloCarta = null, checkoutData = null, restaurantInfo = null }: Props) {
+  const [infoOpen, setInfoOpen] = useState(false);
   /* Una mesa que no existe en el local no se guarda: la carta lo dice y no
      deja pedir a esa mesa (auditoría 1.12, M01). */
   /* Pedido de prueba del dueño (ficha 2.2): guarda el pase de la URL. */
@@ -188,8 +194,8 @@ export default function MenuShell({ config, content, categories, products, resta
             // Vitrina: la barra de arriba es fija, así que el contenido arranca
             // debajo de ella; y abajo ya no hay barra de navegación que reservar.
             paddingTop: vitrina ? `calc(${VITRINA_TOP_H}px + env(safe-area-inset-top, 0px))` : undefined,
-            // Vitrina con barra de abajo (pedidos o puntos): deja sitio para ella.
-            paddingBottom: `calc(${vitrina ? (ordersEnabled || loyaltyOn ? 'var(--m-nav-h) + 24px' : '24px') : pedidos ? 'var(--m-nav-h)' : '64px'} + env(safe-area-inset-bottom, 0px))`,
+            // Barra fija inferior (4 tabs + bolsa flotante): reserva espacio cómodo.
+            paddingBottom: `calc(${vitrina ? (ordersEnabled || loyaltyOn ? 'var(--m-nav-h) + 28px' : '24px') : pedidos ? 'var(--m-nav-h) + 20px' : '64px'} + env(safe-area-inset-bottom, 0px))`,
           }}
         >
           <Cinta />
@@ -197,7 +203,7 @@ export default function MenuShell({ config, content, categories, products, resta
               ([data-portada-viva] en globals.css). `contents`: la envoltura no
               crea caja, así que no cambia nada de cómo se maqueta. */}
           <div data-portada-viva={cfg.animations ? '' : undefined} style={{ display: 'contents' }}>
-            <Portada isOpen={isOpen} pausado={!!pausa} cierraEn={cierraEn} fallbackImage={vitrinaFoto} whatsappNumber={whatsappNumber} />
+            <Portada isOpen={isOpen} pausado={!!pausa} cierraEn={cierraEn} fallbackImage={vitrinaFoto} whatsappNumber={whatsappNumber} onOpenInfo={restaurantInfo ? () => setInfoOpen(true) : undefined} />
           </div>
           <div id="menu" style={{ scrollMarginTop: 16, paddingTop: 12 }}>
             {enPrueba && pedidos && (
@@ -253,7 +259,7 @@ export default function MenuShell({ config, content, categories, products, resta
               </div>
             )}
             <MenuClient initialPlato={initialPlato} masPedidos={masPedidos} estados={estados} encargos={encargos} encargosOrdersEnabled={encargosOrdersEnabled} initialVistaEncargos={initialVistaEncargos} initialTrabajoId={initialTrabajoId} categories={categories} products={products} ordersEnabled={pedidos} restaurantId={restaurantId} timezone={timezone} llamadaMeseroEnabled={llamadaMeseroEnabled} initialMesa={mesaInvalida ? undefined : initialMesa}
-          mesaInvalida={mesaInvalida} loyaltyOn={loyaltyOn} rewardsCatalog={rewardsCatalog} googleAuthEnabled={googleAuthEnabled} regaloCarta={muestra ? null : regaloCarta} whatsappNumber={whatsappNumber} restaurantLat={restaurantLat} restaurantLng={restaurantLng} deliveryRadiusKm={deliveryRadiusKm} googleReviewUrl={googleReviewUrl} />
+          mesaInvalida={mesaInvalida} loyaltyOn={loyaltyOn} rewardsCatalog={rewardsCatalog} googleAuthEnabled={googleAuthEnabled} regaloCarta={muestra ? null : regaloCarta} whatsappNumber={whatsappNumber} restaurantLat={restaurantLat} restaurantLng={restaurantLng} deliveryRadiusKm={deliveryRadiusKm} googleReviewUrl={googleReviewUrl} checkoutData={checkoutData} restaurantInfo={restaurantInfo} puntosCarta={puntosCarta} infoOpen={infoOpen} onOpenInfo={restaurantInfo ? () => setInfoOpen(true) : undefined} onCloseInfo={() => setInfoOpen(false)} />
           </div>
           {vitrina && cfg.launchMode && (
             <VitrinaArchivo

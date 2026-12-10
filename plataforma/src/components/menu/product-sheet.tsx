@@ -84,6 +84,7 @@ export default function ProductSheet({
   const { addItem, replaceItem } = useCart();
   const [qty, setQty] = useState(linea?.quantity ?? 1);
   const [nota, setNota] = useState(linea?.note ?? '');
+  const [notaAbierta, setNotaAbierta] = useState(() => Boolean(linea?.note?.trim()));
   const [heroReady, setHeroReady] = useState(false);
   const heroRef = useRef<HTMLDivElement>(null);
   // La foto de la ficha crece desde la de la tarjeta (antes de pintar, sin salto).
@@ -336,6 +337,8 @@ export default function ProductSheet({
             ? group.required ? content.product.chooseOne : content.product.optional
             : reglaDeGrupo(group, es ? 'es' : 'en');
           const required = grupoEsObligatorio(group);
+          const faltanEnGrupo = grupoPendiente([group], selected) !== null;
+          const listo = required && !faltanEnGrupo;
           const missing = missingGroupId === group.id;
           const tituloId = `optgrp-t-${group.id}`;
           const reglaId = `optgrp-h-${group.id}`;
@@ -347,7 +350,14 @@ export default function ProductSheet({
             <div key={group.id} id={`optgrp-${group.id}`} className="opt-group" style={{ marginTop: 4 }}>
               <div className="opt-head">
                 <span className="opt-title" id={tituloId}>{group.name}</span>
-                <span className="opt-hint" id={reglaId} data-required={required ? '1' : '0'}>{hint}</span>
+                <span
+                  className="opt-hint m-opt-badge"
+                  id={reglaId}
+                  data-required={required && !listo ? '1' : '0'}
+                  data-done={listo ? '1' : undefined}
+                >
+                  {listo ? (es ? '✓ Listo' : '✓ Done') : hint}
+                </span>
               </div>
 
               {missing && (
@@ -449,27 +459,44 @@ export default function ProductSheet({
           );
         })}
 
-        {/* Nota para cocina de ESTE platillo (auditoría 28-nov, MENU-04): el
-            panel de mesero ya la tenía; el comensal solo tenía la nota general. */}
+        {/* Nota para cocina colapsable: en el 85% de los platos no se escribe,
+            así que ahorra altura y se despliega en 1 toque cuando hace falta. */}
         {ordersEnabled && !noSePide && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <label htmlFor={`nota-${product.id}`} className="t-kicker" style={{ fontSize: 'var(--m-fs-xs)' }}>
-              {es ? 'Nota para cocina (opcional)' : 'Note for the kitchen (optional)'}
-            </label>
-            <input
-              id={`nota-${product.id}`}
-              type="text"
-              value={nota}
-              maxLength={140}
-              onChange={(e) => setNota(e.target.value)}
-              placeholder={es ? 'Ej. sin cebolla, bien cocido…' : 'E.g. no onions…'}
+          notaAbierta ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <label htmlFor={`nota-${product.id}`} className="t-kicker" style={{ fontSize: 'var(--m-fs-xs)' }}>
+                {es ? 'Nota para cocina (opcional)' : 'Note for the kitchen (optional)'}
+              </label>
+              <input
+                id={`nota-${product.id}`}
+                type="text"
+                autoFocus={!linea?.note}
+                value={nota}
+                maxLength={140}
+                onChange={(e) => setNota(e.target.value)}
+                placeholder={es ? 'Ej. sin cebolla, salsa aparte…' : 'E.g. no onions, sauce on side…'}
+                style={{
+                  width: '100%', minHeight: 44, padding: '10px 12px', borderRadius: 'var(--m-r-md)',
+                  background: 'var(--surface-2)', border: '1px solid var(--u-hair-2)', color: 'var(--u-text)',
+                  fontSize: 'max(16px, var(--m-fs-md))', outline: 'none',
+                }}
+              />
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="press"
+              onClick={() => setNotaAbierta(true)}
               style={{
-                width: '100%', minHeight: 44, padding: '10px 12px', borderRadius: 'var(--m-r-md)',
-                background: 'var(--surface-2)', border: '1px solid var(--u-hair)', color: 'var(--u-text)',
-                fontSize: 'max(16px, var(--m-fs-md))', outline: 'none',
+                display: 'inline-flex', alignItems: 'center', gap: 7, alignSelf: 'flex-start',
+                minHeight: 40, padding: '4px 0', background: 'none', border: 'none', cursor: 'pointer',
+                color: 'var(--brand-accent-ink, var(--u-text-2))', fontSize: 'var(--m-fs-sm)', fontWeight: 700, fontFamily: 'inherit',
               }}
-            />
-          </div>
+            >
+              <Icon name="plus" size={15} strokeWidth={2.4} />
+              {es ? 'Agregar nota para cocina (opcional)' : 'Add kitchen note (optional)'}
+            </button>
+          )
         )}
 
         {ordersEnabled && !linea && !noSePide && (
