@@ -5,7 +5,7 @@
    ClientApp.jsx, adaptado a un hero web que hace scroll al menú. */
 
 import AssetImage from '@/components/asset-image';
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Icon } from '@/components/icons-carta';
 import { PrimaryButton } from '@/components/menu/ui';
 import { useThemeConfig, useThemeContent, useText } from '@/lib/theme/context';
@@ -169,6 +169,48 @@ function CuentaRegresiva({ hasta, etiqueta }: { hasta: number; etiqueta: string 
 function tamañoCartel(texto: string): number {
   const larga = Math.max(1, ...texto.split(/\s+/).map((w) => w.length));
   return Math.min(26, 90 / (larga * 0.5));
+}
+
+/* El tamaño de `tamañoCartel` supone una letra de póster condensada (~0,5 em).
+   Con una paleta de letra ancha («Rincón» en una grotesca) la palabra más
+   larga se salía por el canto del teléfono. Aquí se mide de verdad: si el
+   titular no cabe, se encoge lo justo. Nunca crece por encima de lo pedido. */
+function TituloCartel({ tamaño, className, style, children }: {
+  tamaño: string;
+  className: string;
+  style: CSSProperties;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLHeadingElement>(null);
+  const [escala, setEscala] = useState(1);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const caja = el?.parentElement;
+    if (!el || !caja) return;
+    const medir = () => {
+      const cs = getComputedStyle(caja);
+      const disponible = caja.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      el.style.setProperty('--cartel-escala', '1');
+      const ocupa = el.scrollWidth;
+      const e = ocupa > disponible + 1 ? Math.max(0.4, (disponible / ocupa) * 0.98) : 1;
+      el.style.setProperty('--cartel-escala', String(e));
+      setEscala(e);
+    };
+    medir();
+    const ro = new ResizeObserver(medir);
+    ro.observe(caja);
+    document.fonts?.ready.then(medir).catch(() => {});
+    return () => ro.disconnect();
+  }, [tamaño, children]);
+  return (
+    <h1
+      ref={ref}
+      className={className}
+      style={{ ...style, ['--cartel-escala' as string]: String(escala), fontSize: `calc(${tamaño} * var(--cartel-escala, 1))` }}
+    >
+      {children}
+    </h1>
+  );
 }
 
 export const PAUSA_BADGE = 'Pedidos en pausa';
@@ -374,13 +416,14 @@ export default function Portada({ isOpen = true, pausado = false, cierraEn = nul
             <div className={anim ? 'anim-pop' : ''}><BrandMark size={56} cssSize="min(56px, 12svh)" /></div>
           )}
           {kicker && <div className="m-vitrina-kicker">{kicker}</div>}
-          <h1
+          <TituloCartel
             className={`t-display m-vitrina-title ${anim ? 'anim-fade-up' : ''}`}
-            style={{ ...titleT.vars, fontSize: `calc(${titleT.size} * clamp(52px, min(${tamañoCartel(cartel).toFixed(2)}cqi, 24svh), 190px))` }}
+            style={{ ...titleT.vars }}
+            tamaño={`calc(${titleT.size} * clamp(52px, min(${tamañoCartel(cartel).toFixed(2)}cqi, 24svh), 190px))`}
           >
             {palabras.join(' ')}
             {remate && <><br /><em>{remate}</em></>}
-          </h1>
+          </TituloCartel>
           {subtitle && (
             <p className="m-vitrina-sub" style={{ ...subT.vars }}>{subtitle}</p>
           )}
