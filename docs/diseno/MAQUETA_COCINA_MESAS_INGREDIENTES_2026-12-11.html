@@ -1,0 +1,2017 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Propuesta de rediseño — Cocina, Mesas e Ingredientes (Móvil + PC)</title>
+<style>
+  /* ==========================================================================
+     SISTEMA DE TOKENS OKLCH — Construido con better-colors, better-typography,
+     better-ui, better-layout, better-accessibility, emil-design-eng y
+     modern-web-guidance (independiente de leogin-diseno).
+     ========================================================================== */
+  @property --fade-start { syntax: "<length>"; inherits: false; initial-value: 0px; }
+  @property --fade-end   { syntax: "<length>"; inherits: false; initial-value: 0px; }
+
+  :root {
+    /* Curvas de movimiento (emil-design-eng + better-ui) */
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+    --ease-icon: cubic-bezier(0.2, 0, 0, 1);
+
+    /* Tipografía */
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
+
+    /* Rampa neutra (OKLCH, leve calidez, pasos finos arriba) */
+    --n-50:  oklch(0.985 0.003 75);
+    --n-100: oklch(0.962 0.004 75);
+    --n-150: oklch(0.935 0.005 75);
+    --n-200: oklch(0.895 0.006 75);
+    --n-300: oklch(0.815 0.008 75);
+    --n-500: oklch(0.555 0.010 75);
+    --n-600: oklch(0.455 0.010 75);
+    --n-700: oklch(0.355 0.010 75);
+    --n-900: oklch(0.185 0.008 75);
+    --n-950: oklch(0.130 0.007 75);
+
+    /* Acento principal (terracota/naranja quemado, alto contraste en texto y fill) */
+    --accent-50:  oklch(0.968 0.022 42);
+    --accent-100: oklch(0.930 0.045 42);
+    --accent-500: oklch(0.585 0.175 38);
+    --accent-600: oklch(0.505 0.165 36); /* >= 4.5:1 con blanco */
+    --accent-700: oklch(0.435 0.145 35);
+
+    /* Estados semánticos (> 15° separados en OKLCH H) */
+    --danger-bg:  oklch(0.962 0.024 22);
+    --danger-bd:  oklch(0.840 0.085 22);
+    --danger-ink: oklch(0.465 0.175 22);
+    --danger-sol: oklch(0.510 0.190 22);
+
+    --warn-bg:    oklch(0.968 0.036 82);
+    --warn-bd:    oklch(0.855 0.105 80);
+    --warn-ink:   oklch(0.455 0.125 68);
+    --warn-sol:   oklch(0.680 0.155 75);
+
+    --ok-bg:      oklch(0.962 0.026 152);
+    --ok-bd:      oklch(0.835 0.080 152);
+    --ok-ink:     oklch(0.395 0.115 152);
+    --ok-sol:     oklch(0.515 0.140 152);
+
+    --info-bg:    oklch(0.960 0.022 250);
+    --info-bd:    oklch(0.840 0.075 250);
+    --info-ink:   oklch(0.440 0.135 252);
+
+    /* Roles semánticos (CLARO) */
+    --bg-canvas:   var(--n-100);
+    --bg-surface:  #ffffff;
+    --bg-subtle:   var(--n-50);
+    --bg-muted:    var(--n-150);
+    --bg-inverted: var(--n-900);
+
+    --text-primary:   var(--n-950);
+    --text-secondary: var(--n-600);
+    --text-tertiary:  var(--n-500);
+    --text-on-accent: #ffffff;
+    --text-inverted:  #ffffff;
+
+    --border-subtle: oklch(0 0 0 / 0.075);
+    --border-strong: oklch(0 0 0 / 0.14);
+
+    --accent-solid: var(--accent-600);
+    --accent-hover: var(--accent-700);
+    --accent-soft:  var(--accent-50);
+    --accent-ink:   var(--accent-700);
+
+    --focus-ring: oklch(0.52 0.18 36);
+
+    /* Sombras de elevación (better-ui: 3 capas en claro) */
+    --shadow-card:
+      0 0 0 1px oklch(0 0 0 / 0.055),
+      0 1px 2px -1px oklch(0 0 0 / 0.06),
+      0 3px 8px -2px oklch(0 0 0 / 0.045);
+    --shadow-card-hover:
+      0 0 0 1px oklch(0 0 0 / 0.09),
+      0 2px 4px -1px oklch(0 0 0 / 0.08),
+      0 8px 18px -4px oklch(0 0 0 / 0.07);
+    --shadow-float:
+      0 0 0 1px oklch(0 0 0 / 0.08),
+      0 12px 32px -6px oklch(0 0 0 / 0.18);
+  }
+
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --bg-canvas:   oklch(0.145 0.006 70);
+    --bg-surface:  oklch(0.195 0.007 70);
+    --bg-subtle:   oklch(0.230 0.008 70);
+    --bg-muted:    oklch(0.265 0.009 70);
+    --bg-inverted: oklch(0.950 0.004 75);
+
+    --text-primary:   oklch(0.960 0.004 75);
+    --text-secondary: oklch(0.760 0.008 75);
+    --text-tertiary:  oklch(0.620 0.008 75);
+    --text-on-accent: #ffffff;
+    --text-inverted:  oklch(0.145 0.006 70);
+
+    --border-subtle: oklch(1 0 0 / 0.085);
+    --border-strong: oklch(1 0 0 / 0.16);
+
+    /* Acento ajustado para modo oscuro (menor croma en tintes, buen contraste en fill) */
+    --accent-solid: oklch(0.560 0.165 36);
+    --accent-hover: oklch(0.620 0.165 36);
+    --accent-soft:  oklch(0.255 0.045 36);
+    --accent-ink:   oklch(0.800 0.125 40);
+
+    --danger-bg:  oklch(0.245 0.050 22);
+    --danger-bd:  oklch(0.420 0.115 22);
+    --danger-ink: oklch(0.825 0.130 22);
+    --danger-sol: oklch(0.550 0.180 22);
+
+    --warn-bg:    oklch(0.255 0.048 76);
+    --warn-bd:    oklch(0.450 0.100 76);
+    --warn-ink:   oklch(0.855 0.120 80);
+    --warn-sol:   oklch(0.720 0.145 78);
+
+    --ok-bg:      oklch(0.240 0.042 152);
+    --ok-bd:      oklch(0.420 0.095 152);
+    --ok-ink:     oklch(0.825 0.115 152);
+    --ok-sol:     oklch(0.560 0.135 152);
+
+    --info-bg:    oklch(0.245 0.040 250);
+    --info-bd:    oklch(0.420 0.095 250);
+    --info-ink:   oklch(0.820 0.110 250);
+
+    --focus-ring: oklch(0.82 0.13 42);
+
+    /* Sombras en oscuro: hairline ring blanco (better-ui) */
+    --shadow-card: 0 0 0 1px oklch(1 0 0 / 0.085);
+    --shadow-card-hover: 0 0 0 1px oklch(1 0 0 / 0.15);
+    --shadow-float: 0 0 0 1px oklch(1 0 0 / 0.14), 0 16px 40px oklch(0 0 0 / 0.55);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-padding-block-start: 72px;
+  }
+  body {
+    margin: 0;
+    font-family: var(--font-sans);
+    background: var(--bg-canvas);
+    color: var(--text-primary);
+    line-height: 1.5;
+    overflow-wrap: break-word;
+  }
+
+  /* Focus visible consistente (better-accessibility) */
+  :focus-visible {
+    outline: 2.5px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  /* Press tactile (better-ui: 0.96, 150ms ease-out; disabled excluido) */
+  .tap {
+    -webkit-tap-highlight-color: transparent;
+    transition-property: scale, background-color, border-color, color, box-shadow;
+    transition-duration: 150ms;
+    transition-timing-function: var(--ease-out);
+  }
+  .tap:not(:disabled):active { scale: 0.96; }
+  @media (prefers-reduced-motion: reduce) {
+    .tap, .tap:not(:disabled):active { scale: 1; transition-duration: 0.01ms; }
+  }
+
+  .tnum { font-variant-numeric: tabular-nums; }
+
+  /* ==========================================================================
+     BARRA DEL PRESENTADOR (Selector de pantalla, vista, tema)
+     ========================================================================== */
+  .deck-bar {
+    position: sticky; top: 0; z-index: 40;
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border-subtle);
+    padding: 12px 20px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .deck-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .deck-dot {
+    width: 10px; height: 10px; border-radius: 99px; background: var(--accent-solid); flex-shrink: 0;
+  }
+  .deck-title { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; margin: 0; }
+  .deck-sub { font-size: 12px; color: var(--text-secondary); }
+
+  .deck-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .seg {
+    display: inline-flex; padding: 3px; border-radius: 12px;
+    background: var(--bg-muted); gap: 2px;
+  }
+  .seg button {
+    border: 0; background: transparent; color: var(--text-secondary);
+    font: inherit; font-size: 13px; font-weight: 600;
+    padding: 7px 13px; border-radius: 9px; cursor: pointer; min-height: 36px;
+    white-space: nowrap;
+  }
+  .seg button[aria-selected="true"], .seg button[aria-pressed="true"] {
+    background: var(--bg-surface); color: var(--text-primary);
+    box-shadow: var(--shadow-card);
+  }
+  .theme-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    min-height: 40px; padding: 0 13px; border-radius: 11px;
+    border: 1px solid var(--border-strong); background: var(--bg-surface);
+    color: var(--text-primary); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+
+  /* ==========================================================================
+     ESCENARIO DE COMPARACIÓN
+     ========================================================================== */
+  .stage {
+    max-width: 1320px; margin: 0 auto; padding: 24px 20px 64px;
+    display: flex; flex-direction: column; gap: 24px;
+  }
+
+  .section-intro {
+    display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 16px;
+    align-items: start;
+  }
+  @media (max-width: 900px) { .section-intro { grid-template-columns: 1fr; } }
+
+  .intro-copy h1 {
+    margin: 0 0 6px; font-size: 26px; font-weight: 800; letter-spacing: -0.025em;
+    line-height: 1.18; text-wrap: balance;
+  }
+  .intro-copy p {
+    margin: 0; font-size: 14px; color: var(--text-secondary); max-width: 65ch; text-wrap: pretty;
+  }
+
+  .metrics-strip {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
+  }
+  .metric-box {
+    background: var(--bg-surface); border-radius: 16px; padding: 12px 14px;
+    border: 1px solid transparent; box-shadow: var(--shadow-card);
+  }
+  .metric-box small { display: block; font-size: 11px; font-weight: 600; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.04em; }
+  .metric-box strong { display: block; font-size: 18px; font-weight: 800; margin-top: 3px; letter-spacing: -0.02em; }
+  .metric-box span { display: block; font-size: 12px; color: var(--ok-ink); font-weight: 600; margin-top: 1px; }
+
+  /* Grid Antes vs Propuesta */
+  .compare-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px;
+    align-items: start; justify-items: center;
+  }
+  .compare-grid[data-viewport="desktop"] {
+    grid-template-columns: 1fr;
+  }
+  @media (max-width: 900px) { .compare-grid { grid-template-columns: 1fr; } }
+
+  .device-col { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .col-head {
+    width: 100%; max-width: 390px; min-height: 28px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .col-badge { flex-shrink: 0; white-space: nowrap; }
+  .compare-grid[data-viewport="desktop"] .col-head { max-width: 1120px; }
+  .col-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12px; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase;
+    padding: 4px 10px; border-radius: 99px;
+  }
+  .col-badge[data-kind="before"] { background: var(--bg-muted); color: var(--text-secondary); }
+  .col-badge[data-kind="after"]  { background: var(--accent-soft); color: var(--accent-ink); }
+  .col-measure { font-size: 12px; color: var(--text-secondary); font-weight: 600; }
+
+  /* Marco de teléfono 390px */
+  .phone-frame {
+    width: 390px; max-width: 100%;
+    height: 780px;
+    border-radius: 38px;
+    padding: 8px;
+    background: var(--n-900);
+    box-shadow: var(--shadow-float);
+    display: flex; flex-direction: column;
+    position: relative;
+  }
+  [data-theme="dark"] .phone-frame { background: oklch(0.08 0.005 70); box-shadow: 0 0 0 1px oklch(1 0 0 / 0.14), 0 24px 60px oklch(0 0 0 / 0.7); }
+
+  .compare-grid[data-viewport="desktop"] .phone-frame {
+    width: 100%; max-width: 1120px; height: 740px; border-radius: 22px; padding: 6px;
+  }
+
+  .phone-screen {
+    flex: 1; min-height: 0;
+    border-radius: 30px; /* concéntrico: 38 - 8 = 30 */
+    overflow: hidden;
+    background: var(--bg-canvas);
+    display: flex; flex-direction: column;
+    position: relative;
+    container: screen / inline-size;
+  }
+  .compare-grid[data-viewport="desktop"] .phone-screen { border-radius: 16px; }
+
+  /* Topbar común del panel simulado */
+  .app-topbar {
+    flex-shrink: 0; height: 52px; padding: 0 14px 0 16px;
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border-subtle);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .app-topbar h2 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -0.015em; }
+  .app-topbar-sub { font-size: 12px; color: var(--text-tertiary); font-weight: 500; }
+  .app-topbar-right { display: flex; align-items: center; gap: 6px; }
+  .icon-btn {
+    width: 40px; height: 40px; border-radius: 11px; border: 1px solid transparent;
+    background: transparent; color: var(--text-secondary);
+    display: grid; place-items: center; cursor: pointer; position: relative;
+  }
+  @media (hover: hover) { .icon-btn:hover { background: var(--bg-muted); color: var(--text-primary); } }
+
+  .app-body {
+    flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+    scrollbar-width: thin;
+    padding: 12px 14px 88px;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+
+  /* Barra inferior móvil */
+  .app-nav {
+    position: absolute; inset: auto 0 0 0; height: 60px;
+    background: var(--bg-surface); border-top: 1px solid var(--border-subtle);
+    display: grid; grid-template-columns: repeat(5, 1fr); align-items: center;
+    padding: 0 6px; z-index: 5;
+  }
+  .compare-grid[data-viewport="desktop"] .app-nav { display: none; }
+  .app-nav-item {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    font-size: 11px; font-weight: 500; color: var(--text-tertiary);
+  }
+  .app-nav-item[data-active="1"] { color: var(--accent-ink); font-weight: 700; }
+  .app-nav-fab {
+    width: 46px; height: 46px; border-radius: 99px; margin: -20px auto 0;
+    background: var(--accent-solid); color: var(--text-on-accent);
+    display: grid; place-items: center;
+    box-shadow: 0 6px 16px oklch(0.50 0.16 36 / 0.35);
+  }
+
+  /* Scroll horizontal con fade dinámico (modern-web-guidance + fallback por clase) */
+  .h-scroll {
+    display: flex; gap: 7px; overflow-x: auto; scrollbar-width: none;
+    padding: 2px 1px;
+    --fade-size: 28px;
+    transition: --fade-start 160ms var(--ease-out), --fade-end 160ms var(--ease-out);
+    mask-image: linear-gradient(
+      to right,
+      transparent 0,
+      #000 var(--fade-start),
+      #000 calc(100% - var(--fade-end)),
+      transparent 100%
+    );
+  }
+  .h-scroll.has-start { --fade-start: var(--fade-size); }
+  .h-scroll.has-end   { --fade-end: var(--fade-size); }
+  .h-scroll::-webkit-scrollbar { display: none; }
+
+  /* ==========================================================================
+     ESTILOS «ANTES» (Fieles al código actual para comparación honesta)
+     ========================================================================== */
+  .old-kds { background: #f2f1ee; color: #231f1b; }
+  [data-theme="dark"] .old-kds { background: #151311; color: #f5f2ed; }
+  .old-kds-btn {
+    border: 1px solid #ded6cc; border-radius: 9px; background: #fff; color: #231f1b;
+    min-height: 44px; padding: 6px 11px; font-size: 13px; white-space: nowrap; flex-shrink: 0;
+  }
+  [data-theme="dark"] .old-kds-btn { background: #211e1b; border-color: #4b4138; color: #f5f2ed; }
+  .old-kds-btn[data-on="1"] { background: #231f1b; border-color: #231f1b; color: #fff; }
+  [data-theme="dark"] .old-kds-btn[data-on="1"] { background: #f5f2ed; border-color: #f5f2ed; color: #211e1b; }
+  .old-kds-banner {
+    padding: 9px 11px; border: 1px solid #ded6cc; border-radius: 10px;
+    background: #fff1d7; color: #78460e; font-size: 13px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  [data-theme="dark"] .old-kds-banner { background: #362b1c; border-color: #4b4138; color: #f7ca83; }
+  .old-kds-card {
+    border: 1px solid #ded6cc; background: #fff; border-radius: 13px; overflow: hidden;
+  }
+  [data-theme="dark"] .old-kds-card { border-color: #4b4138; background: #211e1b; }
+  .old-kds-head {
+    display: flex; justify-content: space-between; padding: 12px; border-bottom: 1px solid #ded6cc;
+  }
+  [data-theme="dark"] .old-kds-head { border-color: #4b4138; }
+  .old-kds-line {
+    padding: 9px 12px; display: grid; grid-template-columns: 24px 1fr; gap: 6px;
+    border-top: 1px solid #ded6cc;
+  }
+  [data-theme="dark"] .old-kds-line { border-color: #4b4138; }
+  .old-kds-line:first-child { border-top: 0; }
+  .old-kds-link {
+    display: inline-block; margin-top: 4px; color: #9e361f; text-decoration: underline; font-size: 13px;
+  }
+  [data-theme="dark"] .old-kds-link { color: #ffb29a; }
+  .old-kds-foot {
+    background: #f6f1ec; padding: 10px 12px; border-top: 1px solid #ded6cc;
+  }
+  [data-theme="dark"] .old-kds-foot { background: #2b2621; border-color: #4b4138; }
+  .old-kds-cta {
+    width: 100%; min-height: 48px; border-radius: 9px; border: 0;
+    background: #ad4226; color: #fff; font-size: 15px; font-weight: 700;
+  }
+
+  .old-salon-strip {
+    display: flex; overflow-x: auto; scrollbar-width: none;
+    border: 1px solid var(--border-strong); border-radius: 14px; background: var(--bg-surface);
+    mask-image: linear-gradient(to right, #000 calc(100% - 34px), transparent);
+  }
+  .old-salon-cell {
+    flex: 0 0 auto; display: flex; align-items: baseline; gap: 6px;
+    padding: 0 12px; height: 48px; align-items: center;
+    border-left: 1px solid var(--border-subtle); white-space: nowrap; font-size: 13px;
+  }
+  .old-salon-cell:first-child { border-left: 0; }
+  .old-seg-row {
+    display: flex; width: 100%; gap: 2px; padding: 3px; border-radius: 11px;
+    background: var(--bg-muted);
+  }
+  .old-seg-row span {
+    flex: 1; text-align: center; padding: 9px 4px; border-radius: 8px; font-size: 12.5px;
+    color: var(--text-secondary); font-weight: 500;
+  }
+  .old-seg-row span[data-on="1"] { background: var(--bg-surface); color: var(--text-primary); font-weight: 600; box-shadow: var(--shadow-card); }
+  .old-big-cta {
+    height: 44px; border-radius: 14px; border: 0; width: 100%;
+    background: var(--accent-solid); color: #fff; font-size: 14px; font-weight: 600;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .old-table-card {
+    padding: 12px 14px; border-radius: 16px; background: var(--bg-surface);
+    border: 1.5px solid var(--accent-solid);
+    box-shadow: 0 0 0 1px var(--accent-solid);
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .old-table-card[data-tone="aviso"] {
+    border: 1px solid var(--border-strong); border-left: 3px solid var(--text-secondary); box-shadow: none;
+  }
+  .old-table-act {
+    height: 44px; border-radius: 10px; border: 1px solid var(--border-strong);
+    background: transparent; color: var(--text-secondary); font-weight: 600; font-size: 14px; width: 100%;
+  }
+  .old-table-act[data-primary="1"] { background: var(--accent-solid); border-color: var(--accent-solid); color: #fff; }
+
+  .old-ing-row {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px;
+    padding: 12px 0; border-bottom: 1px solid var(--border-subtle);
+  }
+  .old-ing-row:last-child { border-bottom: 0; }
+  .old-ing-actions { display: flex; gap: 5px; align-items: center; }
+  .old-ing-sm {
+    height: 36px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--border-strong);
+    background: var(--bg-surface); color: var(--text-primary); font-size: 12px; font-weight: 600; white-space: nowrap;
+  }
+  .old-ing-ic {
+    width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--border-strong);
+    background: var(--bg-surface); color: var(--text-secondary); display: grid; place-items: center;
+  }
+  .old-ing-ic[data-danger="1"] { border-color: var(--danger-bd); color: var(--danger-ink); }
+
+  /* ==========================================================================
+     PROPUESTA 1: COCINA (KDS MODERNO — TÁCTIL, SEMÁFORO REAL, CHECKLIST 1-TOQUE)
+     ========================================================================== */
+  .kds-toolbar {
+    display: flex; align-items: center; gap: 8px;
+  }
+  .pill {
+    flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px;
+    min-height: 40px; padding: 0 13px; border-radius: 99px;
+    border: 1px solid var(--border-subtle); background: var(--bg-surface);
+    color: var(--text-secondary); font: inherit; font-size: 13px; font-weight: 600;
+    cursor: pointer; white-space: nowrap;
+  }
+  .pill .cnt {
+    font-size: 12px; font-weight: 700; padding: 1px 6px; border-radius: 99px;
+    background: var(--bg-muted); color: var(--text-secondary);
+  }
+  .pill[aria-pressed="true"] {
+    background: var(--bg-inverted); border-color: var(--bg-inverted); color: var(--text-inverted);
+  }
+  .pill[aria-pressed="true"] .cnt {
+    background: oklch(1 0 0 / 0.18); color: var(--text-inverted);
+  }
+  [data-theme="dark"] .pill[aria-pressed="true"] .cnt {
+    background: oklch(0 0 0 / 0.16);
+  }
+  .pill[data-alert="1"]:not([aria-pressed="true"]) {
+    border-color: var(--danger-bd); background: var(--danger-bg); color: var(--danger-ink);
+  }
+  .pill[data-alert="1"]:not([aria-pressed="true"]) .cnt {
+    background: var(--danger-sol); color: #fff;
+  }
+
+  .kds-grid {
+    display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px;
+  }
+  @container screen (inline-size >= 680px) {
+    .kds-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  }
+  @container screen (inline-size >= 980px) {
+    .kds-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+
+  /* Tarjeta de comanda con radios concéntricos: outer 20px, padding 10px, inner btn 10px */
+  .ticket {
+    background: var(--bg-surface);
+    border-radius: 20px;
+    border: 1px solid transparent;
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+    display: flex; flex-direction: column;
+    transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
+  }
+  .ticket[data-state="late"]  { box-shadow: 0 0 0 1.5px var(--danger-sol), 0 6px 20px -6px oklch(0.51 0.19 22 / 0.22); }
+  .ticket[data-state="warn"]  { box-shadow: 0 0 0 1.5px var(--warn-sol), 0 4px 16px -6px oklch(0.68 0.15 75 / 0.20); }
+  .ticket[data-state="ready"] { box-shadow: 0 0 0 1.5px var(--ok-sol), 0 4px 16px -6px oklch(0.51 0.14 152 / 0.18); }
+
+  /* Banda superior de estado (color + ícono + etiqueta + reloj) */
+  .ticket-band {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 8px 14px;
+    background: var(--bg-subtle);
+    border-bottom: 1px solid var(--border-subtle);
+    font-size: 12px; font-weight: 700;
+  }
+  .ticket[data-state="late"]  .ticket-band { background: var(--danger-bg); color: var(--danger-ink); border-bottom-color: var(--danger-bd); }
+  .ticket[data-state="warn"]  .ticket-band { background: var(--warn-bg); color: var(--warn-ink); border-bottom-color: var(--warn-bd); }
+  .ticket[data-state="ready"] .ticket-band { background: var(--ok-bg); color: var(--ok-ink); border-bottom-color: var(--ok-bd); }
+  .ticket[data-state="new"]   .ticket-band { background: var(--info-bg); color: var(--info-ink); border-bottom-color: var(--info-bd); }
+
+  .band-left { display: inline-flex; align-items: center; gap: 6px; }
+  .band-time { font-size: 15px; font-weight: 800; letter-spacing: -0.02em; }
+
+  .ticket-head {
+    padding: 12px 14px 8px;
+    display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+  }
+  .ticket-title { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; margin: 0; line-height: 1.15; }
+  .ticket-meta { font-size: 12.5px; color: var(--text-secondary); font-weight: 500; }
+  .ticket-progress {
+    font-size: 12px; font-weight: 700; color: var(--text-secondary);
+    background: var(--bg-muted); padding: 3px 8px; border-radius: 99px; white-space: nowrap;
+  }
+
+  /* Checklist táctil de platillos (toda la fila es el botón) */
+  .dish-list { list-style: none; margin: 0; padding: 4px 10px 10px; display: flex; flex-direction: column; gap: 4px; }
+  .dish-btn {
+    width: 100%; border: 1px solid transparent; border-radius: 12px;
+    background: transparent; color: var(--text-primary);
+    padding: 9px 10px; min-height: 48px;
+    display: grid; grid-template-columns: 24px 28px minmax(0, 1fr); gap: 8px; align-items: start;
+    text-align: left; font: inherit; cursor: pointer;
+  }
+  @media (hover: hover) { .dish-btn:hover { background: var(--bg-subtle); } }
+  .dish-btn[aria-pressed="true"] { background: var(--bg-subtle); opacity: 0.62; }
+
+  .dish-check {
+    width: 22px; height: 22px; border-radius: 7px; margin-top: 1px;
+    border: 2px solid var(--border-strong); background: var(--bg-surface);
+    display: grid; place-items: center; color: transparent;
+    transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out), color 150ms var(--ease-out);
+  }
+  .dish-btn[aria-pressed="true"] .dish-check {
+    background: var(--ok-sol); border-color: var(--ok-sol); color: #fff;
+  }
+  .dish-qty {
+    font-size: 16px; font-weight: 800; color: var(--accent-ink); line-height: 1.3;
+  }
+  .dish-name {
+    display: block; font-size: 15.5px; font-weight: 700; line-height: 1.28;
+  }
+  .dish-btn[aria-pressed="true"] .dish-name { text-decoration: line-through; }
+  .dish-opt { display: block; font-size: 13px; color: var(--text-secondary); margin-top: 2px; line-height: 1.35; }
+  .dish-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+  .chip-note {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 8px; border-radius: 7px; font-size: 12px; font-weight: 700;
+    background: var(--warn-bg); color: var(--warn-ink); border: 1px solid var(--warn-bd);
+  }
+  .chip-allergy {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 8px; border-radius: 7px; font-size: 12px; font-weight: 700;
+    background: var(--danger-bg); color: var(--danger-ink); border: 1px solid var(--danger-bd);
+  }
+  .chip-station {
+    display: inline-flex; align-items: center;
+    padding: 2px 7px; border-radius: 6px; font-size: 11.5px; font-weight: 600;
+    background: var(--bg-muted); color: var(--text-secondary);
+  }
+
+  .ticket-foot {
+    padding: 10px;
+    border-top: 1px solid var(--border-subtle);
+    background: var(--bg-subtle);
+    display: flex; gap: 8px;
+  }
+  .cta-primary {
+    flex: 1; min-height: 46px; border: 0; border-radius: 10px; /* concéntrico: 20 - 10 = 10 */
+    background: var(--accent-solid); color: var(--text-on-accent);
+    font: inherit; font-size: 14.5px; font-weight: 700; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  }
+  .cta-primary[data-tone="ok"] { background: var(--ok-sol); }
+  .cta-primary[data-tone="info"] { background: var(--bg-inverted); color: var(--text-inverted); }
+  @media (hover: hover) { .cta-primary:hover { filter: brightness(0.94); } }
+
+  /* Toast flotante inferior (sin layout shift) */
+  .float-toast {
+    position: absolute; left: 12px; right: 12px; bottom: 72px; z-index: 12;
+    background: var(--bg-inverted); color: var(--text-inverted);
+    border-radius: 14px; padding: 10px 10px 10px 14px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    box-shadow: var(--shadow-float); font-size: 13px; font-weight: 500;
+    opacity: 0; transform: translateY(12px); pointer-events: none;
+    transition: opacity 180ms var(--ease-out), transform 220ms var(--ease-out);
+  }
+  .float-toast[data-open="1"] { opacity: 1; transform: translateY(0); pointer-events: auto; }
+  .toast-undo {
+    border: 0; background: oklch(1 0 0 / 0.16); color: inherit;
+    font: inherit; font-size: 13px; font-weight: 700;
+    min-height: 34px; padding: 0 12px; border-radius: 9px; cursor: pointer; flex-shrink: 0;
+  }
+
+  /* ==========================================================================
+     PROPUESTA 2: MESAS (1 SOLA FILA ARRIBA, PROGRESO EN MÓVIL, SHEET NATIVO)
+     ========================================================================== */
+  .salon-header-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .salon-kpis {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
+  }
+  .kpi-chip {
+    background: var(--bg-surface); border: 1px solid transparent; box-shadow: var(--shadow-card);
+    border-radius: 14px; padding: 9px 11px; text-align: left; cursor: pointer;
+    display: flex; flex-direction: column; gap: 1px; font: inherit; color: var(--text-primary);
+  }
+  .kpi-chip small { font-size: 11.5px; color: var(--text-secondary); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kpi-chip strong { font-size: 17px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; }
+  .kpi-chip[aria-pressed="true"] {
+    box-shadow: 0 0 0 2px var(--accent-solid); background: var(--accent-soft);
+  }
+  .kpi-chip[data-urgent="1"] strong { color: var(--danger-ink); }
+
+  .tables-list {
+    display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px;
+  }
+  @container screen (inline-size >= 680px) {
+    .tables-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @container screen (inline-size >= 980px) {
+    .tables-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+
+  .t-card {
+    background: var(--bg-surface); border-radius: 18px;
+    border: 1px solid transparent; box-shadow: var(--shadow-card);
+    padding: 12px; display: flex; flex-direction: column; gap: 10px;
+    position: relative;
+  }
+  .t-card[data-state="urgent"] {
+    box-shadow: 0 0 0 1.5px var(--accent-solid), 0 6px 18px -6px oklch(0.52 0.16 36 / 0.24);
+  }
+  .t-card-top {
+    display: flex; align-items: center; gap: 10px;
+    background: none; border: 0; padding: 0; text-align: left; color: inherit; font: inherit; cursor: pointer; width: 100%;
+  }
+  .t-num {
+    width: 44px; height: 44px; border-radius: 12px; flex-shrink: 0;
+    background: var(--bg-muted); color: var(--text-primary);
+    display: grid; place-items: center; font-size: 18px; font-weight: 800; letter-spacing: -0.03em;
+  }
+  .t-card[data-state="urgent"] .t-num { background: var(--accent-soft); color: var(--accent-ink); }
+  .t-card[data-state="ready"]  .t-num { background: var(--ok-bg); color: var(--ok-ink); }
+
+  .t-info { flex: 1; min-width: 0; }
+  .t-status-row { display: flex; align-items: center; gap: 6px; }
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 99px;
+    background: var(--bg-muted); color: var(--text-secondary); white-space: nowrap;
+  }
+  .status-pill[data-tone="urgent"] { background: var(--danger-bg); color: var(--danger-ink); }
+  .status-pill[data-tone="ready"]  { background: var(--ok-bg); color: var(--ok-ink); }
+  .status-pill[data-tone="warn"]   { background: var(--warn-bg); color: var(--warn-ink); }
+
+  .t-sub {
+    display: flex; align-items: center; gap: 6px; margin-top: 4px;
+    font-size: 12.5px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .waiter-dot {
+    width: 18px; height: 18px; border-radius: 6px; font-size: 10px; font-weight: 800; color: #fff;
+    display: grid; place-items: center; flex-shrink: 0;
+  }
+
+  .t-figures { text-align: right; flex-shrink: 0; }
+  .t-figures strong { display: block; font-size: 16px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+  .t-figures small { display: block; font-size: 12px; color: var(--text-tertiary); font-weight: 600; margin-top: 2px; }
+
+  .t-bottom {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding-top: 8px; border-top: 1px solid var(--border-subtle);
+  }
+  .steps { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .steps-bars { display: flex; gap: 4px; }
+  .steps-bars i { flex: 1; height: 4px; border-radius: 99px; background: var(--bg-muted); display: block; }
+  .steps-bars i[data-done="1"] { background: var(--text-tertiary); }
+  .steps-bars i[data-now="1"]  { background: var(--text-primary); }
+  .t-card[data-state="urgent"] .steps-bars i[data-now="1"] { background: var(--accent-solid); }
+  .t-card[data-state="ready"]  .steps-bars i[data-now="1"] { background: var(--ok-sol); }
+  .steps-label { font-size: 11.5px; color: var(--text-tertiary); font-weight: 600; }
+
+  .t-action {
+    flex-shrink: 0; min-height: 40px; padding: 0 14px; border-radius: 10px;
+    border: 1px solid var(--border-strong); background: var(--bg-surface); color: var(--text-primary);
+    font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .t-action[data-primary="1"] {
+    background: var(--accent-solid); border-color: var(--accent-solid); color: #fff;
+  }
+  .t-action[data-ok="1"] {
+    background: var(--ok-sol); border-color: var(--ok-sol); color: #fff;
+  }
+
+  .free-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-top: 4px; font-size: 12.5px; font-weight: 700; color: var(--text-secondary);
+    text-transform: uppercase; letter-spacing: 0.04em;
+  }
+  .free-grid {
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px;
+  }
+  @container screen (inline-size >= 680px) { .free-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
+  .free-tile {
+    min-height: 54px; border-radius: 14px;
+    border: 1.5px dashed var(--border-strong); background: transparent;
+    color: var(--text-primary); font: inherit; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  }
+  .free-tile b { font-size: 16px; font-weight: 700; line-height: 1.1; }
+  .free-tile span { font-size: 11px; color: var(--text-tertiary); font-weight: 500; }
+
+  /* ==========================================================================
+     PROPUESTA 3: INGREDIENTES (BUSCADOR, FILTROS, 1 ACCIÓN EN FILA, SHEET)
+     ========================================================================== */
+  .search-box {
+    display: flex; align-items: center; gap: 8px;
+    min-height: 46px; padding: 0 13px; border-radius: 14px;
+    background: var(--bg-surface); border: 1px solid var(--border-strong);
+    color: var(--text-tertiary);
+  }
+  .search-box:focus-within { border-color: var(--accent-solid); box-shadow: 0 0 0 3px oklch(0.55 0.16 36 / 0.16); }
+  .search-box input {
+    flex: 1; min-width: 0; border: 0; outline: 0; background: transparent;
+    color: var(--text-primary); font: inherit; font-size: 16px; /* evita zoom iOS */
+  }
+  .search-box input::placeholder { color: var(--text-tertiary); }
+
+  .ing-group-label {
+    font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+    color: var(--text-tertiary); margin: 4px 2px 0;
+  }
+  .ing-group-label[data-warn="1"] { color: var(--warn-ink); }
+
+  .ing-list {
+    background: var(--bg-surface); border-radius: 18px;
+    border: 1px solid transparent; box-shadow: var(--shadow-card);
+    overflow: hidden; list-style: none; margin: 0; padding: 0;
+  }
+  .ing-item + .ing-item { border-top: 1px solid var(--border-subtle); }
+  .ing-item {
+    display: flex; align-items: center; gap: 8px; padding-right: 10px; min-height: 68px;
+  }
+  .ing-main-btn {
+    flex: 1; min-width: 0; border: 0; background: transparent; color: inherit; font: inherit;
+    text-align: left; padding: 12px 4px 12px 14px; cursor: pointer;
+    display: flex; flex-direction: column; gap: 3px;
+  }
+  .ing-name-line { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .ing-name { font-size: 15.5px; font-weight: 700; color: var(--text-primary); line-height: 1.25; }
+  .ing-meta {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+    font-size: 13px; color: var(--text-secondary);
+  }
+  .ing-cost { font-weight: 700; color: var(--text-primary); }
+  .ing-toggle {
+    flex-shrink: 0; min-height: 40px; padding: 0 12px; border-radius: 10px;
+    border: 1px solid var(--border-strong); background: var(--bg-subtle); color: var(--text-primary);
+    font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap;
+  }
+  .ing-toggle[data-out="1"] {
+    background: var(--ok-bg); border-color: var(--ok-bd); color: var(--ok-ink);
+  }
+
+  /* ==========================================================================
+     BOTTOM SHEET NATIVO (<dialog>) — dentro de la pantalla o modal real
+     ========================================================================== */
+  dialog.sheet {
+    margin: auto auto 12px;
+    width: min(440px, calc(100% - 16px));
+    max-height: calc(100dvh - 24px);
+    border: 1px solid var(--border-subtle);
+    border-radius: 24px;
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    padding: 0;
+    box-shadow: var(--shadow-float);
+    overscroll-behavior: contain;
+    overflow: hidden;
+  }
+  .sheet-head .icon-btn { width: 44px; height: 44px; }
+  dialog.sheet[open] {
+    display: flex; flex-direction: column;
+    opacity: 1; transform: translateY(0);
+    transition: opacity 220ms var(--ease-drawer), transform 280ms var(--ease-drawer), display 280ms allow-discrete;
+    @starting-style { opacity: 0; transform: translateY(28px); }
+  }
+  dialog.sheet::backdrop {
+    background: oklch(0 0 0 / 0.48);
+    overflow: hidden; overscroll-behavior: contain;
+  }
+  .sheet-handle {
+    width: 38px; height: 4px; border-radius: 99px; background: var(--border-strong);
+    margin: 10px auto 2px; flex-shrink: 0;
+  }
+  .sheet-head {
+    padding: 10px 16px 12px; border-bottom: 1px solid var(--border-subtle);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .sheet-head h3 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
+  .sheet-body {
+    flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+    padding: 14px 16px; display: flex; flex-direction: column; gap: 14px;
+  }
+  .sheet-foot {
+    padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--border-subtle);
+    display: flex; flex-direction: column; gap: 8px; background: var(--bg-surface);
+  }
+  .field-group { display: flex; flex-direction: column; gap: 5px; }
+  .field-group label { font-size: 12.5px; font-weight: 700; color: var(--text-secondary); }
+  .field-input {
+    width: 100%; min-height: 46px; padding: 0 12px; border-radius: 12px;
+    border: 1px solid var(--border-strong); background: var(--bg-subtle);
+    color: var(--text-primary); font: inherit; font-size: 16px;
+  }
+  .stepper {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 8px 12px; border-radius: 14px; background: var(--bg-subtle);
+  }
+  .stepper-btns { display: flex; align-items: center; gap: 8px; }
+  .step-btn {
+    width: 44px; height: 44px; border-radius: 11px;
+    border: 1px solid var(--border-strong); background: var(--bg-surface);
+    color: var(--text-primary); font-size: 18px; font-weight: 700; cursor: pointer;
+    display: grid; place-items: center;
+  }
+  .danger-ghost {
+    min-height: 44px; border-radius: 12px; border: 1px solid var(--danger-bd);
+    background: var(--danger-bg); color: var(--danger-ink);
+    font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+  }
+
+  /* Notas de diseño bajo la comparativa */
+  .notes-grid {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px;
+  }
+  @media (max-width: 900px) { .notes-grid { grid-template-columns: 1fr; } }
+  .note-card {
+    background: var(--bg-surface); border-radius: 16px; padding: 14px 16px;
+    border: 1px solid transparent; box-shadow: var(--shadow-card);
+  }
+  .note-card h4 { margin: 0 0 6px; font-size: 13.5px; font-weight: 700; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .note-card p { margin: 0; font-size: 13px; color: var(--text-secondary); line-height: 1.5; text-wrap: pretty; }
+  .note-card code {
+    font-family: var(--font-mono); font-size: 12px; padding: 1px 5px; border-radius: 5px;
+    background: var(--bg-muted); color: var(--text-primary);
+  }
+  .skill-tag {
+    font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px;
+    background: var(--bg-muted); color: var(--text-secondary); white-space: nowrap;
+  }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<header class="deck-bar">
+  <div class="deck-brand">
+    <span class="deck-dot" aria-hidden="true"></span>
+    <div>
+      <p class="deck-title">Propuesta de rediseño · Cocina, Mesas e Ingredientes</p>
+      <div class="deck-sub">Basada en better-interface, better-ui, better-layout, better-colors, emil-design-eng y modern-web-guidance</div>
+    </div>
+  </div>
+  <div class="deck-controls">
+    <div class="seg" role="tablist" aria-label="Apartado a revisar">
+      <button type="button" role="tab" aria-selected="true" data-tab="cocina">Cocina</button>
+      <button type="button" role="tab" aria-selected="false" data-tab="mesas">Mesas</button>
+      <button type="button" role="tab" aria-selected="false" data-tab="ingredientes">Ingredientes</button>
+    </div>
+    <div class="seg" role="group" aria-label="Tamaño de pantalla">
+      <button type="button" aria-pressed="true" data-vp="mobile">Móvil · 390px</button>
+      <button type="button" aria-pressed="false" data-vp="desktop">PC · 1120px</button>
+    </div>
+    <button type="button" class="theme-btn tap" id="themeToggle" aria-label="Cambiar tema claro u oscuro">
+      <span id="themeIcon" aria-hidden="true">☾</span>
+      <span id="themeLabel">Oscuro</span>
+    </button>
+  </div>
+</header>
+
+<main class="stage">
+  <!-- ======================================================================
+       PANEL 1: COCINA
+       ====================================================================== -->
+  <section id="panel-cocina" data-panel="cocina">
+    <div class="section-intro">
+      <div class="intro-copy">
+        <h1>Cocina: de wireframe rígido a KDS táctil legible a un metro</h1>
+        <p>Tocar cualquier platillo lo marca listo al instante (sin enlaces subrayados de 44px por fila), cada comanda comunica su urgencia con banda de color + ícono + reloj tabular, y el aviso de confirmación flota abajo con «Deshacer» sin hacer saltar el tablero.</p>
+      </div>
+      <div class="metrics-strip">
+        <div class="metric-box"><small>Altura comanda móvil</small><strong class="tnum">~285 px</strong><span>−48% vs. 560 px actual</span></div>
+        <div class="metric-box"><small>Toques para filtrar</small><strong class="tnum">1 toque</strong><span>Etapas visibles (antes en ⋯)</span></div>
+        <div class="metric-box"><small>Layout shift al marcar</small><strong class="tnum">0 px</strong><span>Toast flotante con Deshacer</span></div>
+      </div>
+    </div>
+
+    <div class="compare-grid" data-viewport="mobile" style="margin-top:20px;">
+      <!-- ANTES: COCINA -->
+      <div class="device-col" data-before-col>
+        <div class="col-head">
+          <span class="col-badge" data-kind="before">Antes · Actual</span>
+          <span class="col-measure">1.ª comanda inicia en y ≈ 210 px</span>
+        </div>
+        <div class="phone-frame">
+          <div class="phone-screen old-kds">
+            <div class="app-topbar" style="background:inherit;">
+              <h2>Cocina</h2>
+              <span class="app-topbar-sub">⋯</span>
+            </div>
+            <div class="app-body">
+              <div style="display:flex;gap:7px;align-items:center;">
+                <div style="display:flex;gap:6px;overflow-x:auto;flex:1;scrollbar-width:none;">
+                  <span class="old-kds-btn" data-on="1">Pase · 3</span>
+                  <span class="old-kds-btn">Parrilla · 2</span>
+                  <span class="old-kds-btn">Fría · 1</span>
+                </div>
+                <span class="old-kds-btn" style="width:44px;text-align:center;">⋯</span>
+              </div>
+              <div class="old-kds-banner">
+                <strong>El sonido está apagado en este aparato.</strong>
+                <span class="old-kds-btn" style="min-height:36px;">Activar</span>
+              </div>
+              <div class="old-kds-card">
+                <div class="old-kds-head">
+                  <div>
+                    <strong style="font-size:20px;display:block;line-height:1.15;">Mesa 4</strong>
+                    <span style="font-size:13px;opacity:.7;">#104 · Primera ronda</span>
+                  </div>
+                  <div style="text-align:right;color:#a62d25;">
+                    <strong class="tnum" style="font-size:22px;display:block;line-height:1.1;">19:42</strong>
+                    <span style="font-size:12px;">En preparación · retraso</span>
+                  </div>
+                </div>
+                <div>
+                  <div class="old-kds-line">
+                    <strong style="color:#9e361f;font-size:17px;">2×</strong>
+                    <div>
+                      <strong style="font-size:17px;display:block;">Churrasco típico</strong>
+                      <span style="font-size:13px;opacity:.7;display:block;">Término medio · Papas</span>
+                      <span style="font-size:13px;color:#78460e;font-weight:700;display:block;">Sin cebolla</span>
+                      <span style="font-size:13px;opacity:.7;display:block;">Parrilla · Pendiente</span>
+                      <span class="old-kds-link">Marcar Churrasco típico listo</span>
+                    </div>
+                  </div>
+                  <div class="old-kds-line">
+                    <strong style="color:#9e361f;font-size:17px;">1×</strong>
+                    <div>
+                      <strong style="font-size:17px;display:block;">Ensalada César</strong>
+                      <span style="font-size:13px;color:#a62d25;font-weight:700;display:block;">Alergia: lácteos</span>
+                      <span style="font-size:13px;opacity:.7;display:block;">Fría · Pendiente</span>
+                      <span class="old-kds-link">Marcar Ensalada César listo</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="old-kds-foot">
+                  <button type="button" class="old-kds-cta">Marcar pedido listo</button>
+                </div>
+              </div>
+              <div style="font-size:12px;opacity:.65;padding:4px 2px;">
+                ↑ Una sola tarjeta + banners ocupa casi toda la pantalla; faltan 2 comandas abajo y los resúmenes en &lt;details&gt;.
+              </div>
+            </div>
+            <div class="app-nav">
+              <div class="app-nav-item"><span>Hoy</span></div>
+              <div class="app-nav-item" data-active="1"><span>Pedidos</span></div>
+              <div class="app-nav-item"><div class="app-nav-fab">+</div></div>
+              <div class="app-nav-item"><span>Carta</span></div>
+              <div class="app-nav-item"><span>Más</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PROPUESTA: COCINA -->
+      <div class="device-col">
+        <div class="col-head">
+          <span class="col-badge" data-kind="after">Propuesta · Interactiva</span>
+          <span class="col-measure">Toca platillos o botones para probar</span>
+        </div>
+        <div class="phone-frame">
+          <div class="phone-screen">
+            <div class="app-topbar">
+              <div>
+                <h2>Cocina</h2>
+              </div>
+              <div class="app-topbar-right">
+                <button type="button" class="pill tap" style="min-height:36px;padding:0 11px;font-size:12.5px;" id="kdsSummaryBtn">
+                  Agrupado · 7
+                </button>
+                <button type="button" class="icon-btn tap" id="kdsSoundBtn" aria-label="Activar sonido de cocina" title="Sonido">
+                  <span id="kdsSoundIcon" style="font-size:17px;">🔇</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="app-body" id="kdsBody">
+              <!-- Una sola fila de filtros de etapa (con fade al desplazar) -->
+              <div class="kds-toolbar">
+                <div class="h-scroll" role="group" aria-label="Etapas de cocina" id="kdsStageFilters">
+                  <button type="button" class="pill tap" aria-pressed="true" data-kds-filter="all">Activas <span class="cnt tnum">3</span></button>
+                  <button type="button" class="pill tap" aria-pressed="false" data-kds-filter="late" data-alert="1">Retraso <span class="cnt tnum">1</span></button>
+                  <button type="button" class="pill tap" aria-pressed="false" data-kds-filter="new">Por aceptar <span class="cnt tnum">1</span></button>
+                  <button type="button" class="pill tap" aria-pressed="false" data-kds-filter="ready">Listas <span class="cnt tnum">1</span></button>
+                </div>
+              </div>
+
+              <div class="kds-grid" id="kdsGrid">
+                <!-- COMANDA 1: RETRASO -->
+                <article class="ticket" data-state="late" data-ticket-id="104" data-stage="late">
+                  <div class="ticket-band">
+                    <span class="band-left">▲ Retraso · En preparación</span>
+                    <time class="band-time tnum">19:42</time>
+                  </div>
+                  <div class="ticket-head">
+                    <div>
+                      <h3 class="ticket-title">Mesa 4</h3>
+                      <div class="ticket-meta">#104 · Ronda 1 · Carlos</div>
+                    </div>
+                    <span class="ticket-progress tnum" data-prog>0 / 2 listos</span>
+                  </div>
+                  <ul class="dish-list">
+                    <li>
+                      <button type="button" class="dish-btn tap" aria-pressed="false">
+                        <span class="dish-check" aria-hidden="true">✓</span>
+                        <span class="dish-qty tnum">2×</span>
+                        <span>
+                          <span class="dish-name">Churrasco típico</span>
+                          <span class="dish-opt">Término medio · Papas fritas</span>
+                          <span class="dish-tags">
+                            <span class="chip-note">✎ Sin cebolla</span>
+                            <span class="chip-station">Parrilla</span>
+                          </span>
+                        </span>
+                      </button>
+                    </li>
+                    <li>
+                      <button type="button" class="dish-btn tap" aria-pressed="false">
+                        <span class="dish-check" aria-hidden="true">✓</span>
+                        <span class="dish-qty tnum">1×</span>
+                        <span>
+                          <span class="dish-name">Ensalada César</span>
+                          <span class="dish-tags">
+                            <span class="chip-allergy">⚠ Alergia: lácteos</span>
+                            <span class="chip-station">Fría</span>
+                          </span>
+                        </span>
+                      </button>
+                    </li>
+                  </ul>
+                  <div class="ticket-foot">
+                    <button type="button" class="cta-primary tap" data-kds-complete="Mesa 4 · #104">Marcar pedido listo</button>
+                  </div>
+                </article>
+
+                <!-- COMANDA 2: POR ACEPTAR -->
+                <article class="ticket" data-state="new" data-ticket-id="107" data-stage="new">
+                  <div class="ticket-band">
+                    <span class="band-left">● Nueva · Por aceptar</span>
+                    <time class="band-time tnum">01:18</time>
+                  </div>
+                  <div class="ticket-head">
+                    <div>
+                      <h3 class="ticket-title">Para llevar</h3>
+                      <div class="ticket-meta">#107 · Ana Morales</div>
+                    </div>
+                    <span class="ticket-progress tnum">3 platillos</span>
+                  </div>
+                  <ul class="dish-list">
+                    <li>
+                      <button type="button" class="dish-btn tap" aria-pressed="false">
+                        <span class="dish-check" aria-hidden="true">✓</span>
+                        <span class="dish-qty tnum">3×</span>
+                        <span>
+                          <span class="dish-name">Tacos al pastor</span>
+                          <span class="dish-opt">Salsa verde aparte</span>
+                        </span>
+                      </button>
+                    </li>
+                  </ul>
+                  <div class="ticket-foot">
+                    <button type="button" class="cta-primary tap" data-tone="info" data-kds-complete="Para llevar · #107">Aceptar y empezar</button>
+                  </div>
+                </article>
+
+                <!-- COMANDA 3: LISTA PARA SALIR -->
+                <article class="ticket" data-state="ready" data-ticket-id="101" data-stage="ready">
+                  <div class="ticket-band">
+                    <span class="band-left">✓ Lista en pase</span>
+                    <time class="band-time tnum">03:05</time>
+                  </div>
+                  <div class="ticket-head">
+                    <div>
+                      <h3 class="ticket-title">Mesa 9</h3>
+                      <div class="ticket-meta">#101 · Ronda 2 · Sofía</div>
+                    </div>
+                    <span class="ticket-progress tnum">2 / 2 listos</span>
+                  </div>
+                  <ul class="dish-list">
+                    <li>
+                      <button type="button" class="dish-btn tap" aria-pressed="true">
+                        <span class="dish-check" aria-hidden="true">✓</span>
+                        <span class="dish-qty tnum">2×</span>
+                        <span>
+                          <span class="dish-name">Limonada con hierbabuena</span>
+                        </span>
+                      </button>
+                    </li>
+                  </ul>
+                  <div class="ticket-foot">
+                    <button type="button" class="cta-primary tap" data-tone="ok" data-kds-complete="Mesa 9 · #101">Confirmar salida</button>
+                  </div>
+                </article>
+              </div>
+            </div>
+
+            <div class="float-toast" id="kdsToast" role="status" data-open="0">
+              <span id="kdsToastText">Pedido marcado listo</span>
+              <button type="button" class="toast-undo tap" id="kdsUndoBtn">Deshacer</button>
+            </div>
+
+            <div class="app-nav">
+              <div class="app-nav-item"><span>Hoy</span></div>
+              <div class="app-nav-item" data-active="1"><span>Pedidos</span></div>
+              <div class="app-nav-item"><div class="app-nav-fab">+</div></div>
+              <div class="app-nav-item"><span>Carta</span></div>
+              <div class="app-nav-item"><span>Más</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="notes-grid" style="margin-top:20px;">
+      <div class="note-card">
+        <h4><span class="skill-tag">better-accessibility</span> <span class="skill-tag">better-colors</span> Semáforo redundante</h4>
+        <p>El estado nunca depende solo del color del reloj: cada comanda combina banda de color OKLCH, ícono de forma distinta (<code>▲</code> retraso, <code>●</code> nueva, <code>✓</code> lista) y texto explícito.</p>
+      </div>
+      <div class="note-card">
+        <h4><span class="skill-tag">better-layout</span> <span class="skill-tag">better-ui</span> Checklist táctil sin enlaces crudos</h4>
+        <p>Se eliminan los enlaces subrayados «Marcar X listo». Tocar la fila entera del platillo lo tacha con transición <code>150ms ease-out</code> y radios concéntricos (<code>20px</code> tarjeta / <code>10px</code> botón).</p>
+      </div>
+      <div class="note-card">
+        <h4><span class="skill-tag">emil-design-eng</span> <span class="skill-tag">modern-web-guidance</span> Cero saltos y resumen en hoja</h4>
+        <p>Las confirmaciones flotan abajo con «Deshacer» (cero layout shift), los banners de sonido se condensan al ícono en cabecera y el resumen agrupado vive en un <code>&lt;dialog&gt;</code> a 1 toque.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       PANEL 2: MESAS
+       ====================================================================== -->
+  <section id="panel-mesas" data-panel="mesas" class="hidden">
+    <div class="section-intro">
+      <div class="intro-copy">
+        <h1>Mesas: el salón arranca en el primer tercio, sin doble barra de mandos</h1>
+        <p>Elimina las 4 filas apiladas de controles (tira + 2 barras segmentadas + botón redundante «Tomar pedido»), devuelve la barra de progreso de 4 etapas a la vista móvil, integra la acción dentro de cada mesa y reemplaza el div-modal por un bottom sheet nativo con objetivos de 44px.</p>
+      </div>
+      <div class="metrics-strip">
+        <div class="metric-box"><small>Inicio 1.ª mesa móvil</small><strong class="tnum">y ≈ 168 px</strong><span>−52% vs. ~355 px actual</span></div>
+        <div class="metric-box"><small>Controles antes de mesas</small><strong class="tnum">2 compactos</strong><span>Antes 4 bloques apilados</span></div>
+        <div class="metric-box"><small>Objetivo táctil en hoja</small><strong class="tnum">44–46 px</strong><span>Antes 32–34 px + select 13px</span></div>
+      </div>
+    </div>
+
+    <div class="compare-grid" data-viewport="mobile" style="margin-top:20px;">
+      <!-- ANTES: MESAS -->
+      <div class="device-col" data-before-col>
+        <div class="col-head">
+          <span class="col-badge" data-kind="before">Antes · Actual</span>
+          <span class="col-measure">1.ª mesa empieza a mitad de pantalla</span>
+        </div>
+        <div class="phone-frame">
+          <div class="phone-screen">
+            <div class="app-topbar">
+              <h2>Mesas</h2>
+              <span class="app-topbar-sub">⋯</span>
+            </div>
+            <div class="app-body">
+              <div class="old-salon-strip">
+                <div class="old-salon-cell"><strong class="tnum">6 / 14</strong><span>Mesas con gente</span></div>
+                <div class="old-salon-cell"><strong class="tnum" style="color:var(--accent-ink);">2</strong><span>Te necesitan</span></div>
+                <div class="old-salon-cell"><strong class="tnum">Q1,240</strong><span>Sin cob…</span></div>
+              </div>
+              <div class="old-seg-row">
+                <span data-on="1">Fichas</span><span>Plano</span><span>Lista</span>
+              </div>
+              <div class="old-seg-row">
+                <span data-on="1">Tiempo</span><span>Cuenta</span><span>Personas</span><span>Etapa</span>
+              </div>
+              <button type="button" class="old-big-cta">+ Tomar pedido</button>
+
+              <div class="old-table-card">
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <strong class="tnum" style="font-size:24px;width:30px;">4</strong>
+                  <div style="flex:1;min-width:0;">
+                    <strong style="font-size:15px;color:var(--accent-ink);display:block;">Comida lista</strong>
+                    <span style="font-size:12.5px;color:var(--text-secondary);">4 pers · Carlos</span>
+                  </div>
+                  <div style="text-align:right;">
+                    <strong class="tnum" style="font-size:15px;display:block;">12 min</strong>
+                    <span style="font-size:11px;color:var(--text-tertiary);">en esta etapa</span>
+                  </div>
+                </div>
+                <button type="button" class="old-table-act" data-primary="1">Llevar a la mesa</button>
+              </div>
+
+              <div class="old-table-card" data-tone="aviso">
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <strong class="tnum" style="font-size:24px;width:30px;">7</strong>
+                  <div style="flex:1;min-width:0;">
+                    <strong style="font-size:15px;display:block;">Pidió cuenta</strong>
+                    <span style="font-size:12.5px;color:var(--text-secondary);">2 pers · Sofía</span>
+                  </div>
+                  <div style="text-align:right;">
+                    <strong class="tnum" style="font-size:15px;display:block;">6 min</strong>
+                    <span style="font-size:11px;color:var(--text-tertiary);">en esta etapa</span>
+                  </div>
+                </div>
+                <button type="button" class="old-table-act">Cobrar</button>
+              </div>
+            </div>
+            <div class="app-nav">
+              <div class="app-nav-item"><span>Hoy</span></div>
+              <div class="app-nav-item" data-active="1"><span>Pedidos</span></div>
+              <div class="app-nav-item"><div class="app-nav-fab">+</div></div>
+              <div class="app-nav-item"><span>Carta</span></div>
+              <div class="app-nav-item"><span>Más</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PROPUESTA: MESAS -->
+      <div class="device-col">
+        <div class="col-head">
+          <span class="col-badge" data-kind="after">Propuesta · Interactiva</span>
+          <span class="col-measure">Toca una mesa para abrir su hoja nativa</span>
+        </div>
+        <div class="phone-frame">
+          <div class="phone-screen">
+            <div class="app-topbar">
+              <div>
+                <h2>Mesas</h2>
+              </div>
+              <div class="app-topbar-right">
+                <div class="seg" style="padding:2px;" role="tablist" aria-label="Vista del salón">
+                  <button type="button" role="tab" aria-selected="true" style="min-height:32px;padding:4px 10px;font-size:12px;">Fichas</button>
+                  <button type="button" role="tab" aria-selected="false" style="min-height:32px;padding:4px 10px;font-size:12px;">Plano</button>
+                </div>
+                <button type="button" class="icon-btn tap" aria-label="Opciones y ajustes del salón" title="Métrica y ajustes">⚙</button>
+              </div>
+            </div>
+
+            <div class="app-body">
+              <!-- KPIs compactos filtrables: 1 sola fila limpia -->
+              <div class="salon-kpis" role="group" aria-label="Filtrar salón">
+                <button type="button" class="kpi-chip tap" aria-pressed="false" data-salon-filter="urgent" data-urgent="1">
+                  <small>Te necesitan</small>
+                  <strong class="tnum">2 mesas</strong>
+                </button>
+                <button type="button" class="kpi-chip tap" aria-pressed="false" data-salon-filter="occupied">
+                  <small>Ocupadas</small>
+                  <strong class="tnum">6 / 14</strong>
+                </button>
+                <button type="button" class="kpi-chip tap" aria-pressed="false" data-salon-filter="unpaid">
+                  <small>Sin cobrar</small>
+                  <strong class="tnum">Q 1,240</strong>
+                </button>
+              </div>
+
+              <!-- Mesas activas -->
+              <div class="tables-list" id="salonList">
+                <!-- MESA 4 -->
+                <article class="t-card" data-state="ready" data-tags="urgent occupied unpaid">
+                  <button type="button" class="t-card-top tap" data-open-table="4" data-table-total="Q 385.00" data-table-pax="4" data-table-waiter="Carlos" data-table-status="Comida lista · 12 min">
+                    <span class="t-num tnum">4</span>
+                    <span class="t-info">
+                      <span class="t-status-row">
+                        <span class="status-pill" data-tone="ready">✓ Comida lista</span>
+                      </span>
+                      <span class="t-sub">
+                        <span class="waiter-dot" style="background:#2563eb;" aria-hidden="true">CA</span>
+                        <span>Carlos · 4 pers</span>
+                      </span>
+                    </span>
+                    <span class="t-figures">
+                      <strong class="tnum">Q 385</strong>
+                      <small class="tnum">12 min</small>
+                    </span>
+                  </button>
+                  <div class="t-bottom">
+                    <div class="steps">
+                      <div class="steps-bars" aria-hidden="true">
+                        <i data-done="1"></i><i data-done="1"></i><i data-now="1"></i><i></i>
+                      </div>
+                      <span class="steps-label">Lista en pase · paso 3 de 4</span>
+                    </div>
+                    <button type="button" class="t-action tap" data-ok="1" data-quick-toast="Mesa 4 marcada como servida">Llevar</button>
+                  </div>
+                </article>
+
+                <!-- MESA 7 -->
+                <article class="t-card" data-state="urgent" data-tags="urgent occupied unpaid">
+                  <button type="button" class="t-card-top tap" data-open-table="7" data-table-total="Q 218.00" data-table-pax="2" data-table-waiter="Sofía" data-table-status="Pidió la cuenta · 6 min">
+                    <span class="t-num tnum">7</span>
+                    <span class="t-info">
+                      <span class="t-status-row">
+                        <span class="status-pill" data-tone="urgent">● Pidió cuenta</span>
+                      </span>
+                      <span class="t-sub">
+                        <span class="waiter-dot" style="background:#7c3aed;" aria-hidden="true">SO</span>
+                        <span>Sofía · 2 pers</span>
+                      </span>
+                    </span>
+                    <span class="t-figures">
+                      <strong class="tnum">Q 218</strong>
+                      <small class="tnum">6 min</small>
+                    </span>
+                  </button>
+                  <div class="t-bottom">
+                    <div class="steps">
+                      <div class="steps-bars" aria-hidden="true">
+                        <i data-done="1"></i><i data-done="1"></i><i data-done="1"></i><i data-now="1"></i>
+                      </div>
+                      <span class="steps-label">Por cobrar · paso 4 de 4</span>
+                    </div>
+                    <button type="button" class="t-action tap" data-primary="1" data-open-table="7" data-table-total="Q 218.00" data-table-pax="2" data-table-waiter="Sofía" data-table-status="Pidió la cuenta · 6 min">Cobrar</button>
+                  </div>
+                </article>
+
+                <!-- MESA 2 -->
+                <article class="t-card" data-state="open" data-tags="occupied unpaid">
+                  <button type="button" class="t-card-top tap" data-open-table="2" data-table-total="Q 637.00" data-table-pax="5" data-table-waiter="Luis" data-table-status="En cocina · 9 min">
+                    <span class="t-num tnum">2</span>
+                    <span class="t-info">
+                      <span class="t-status-row">
+                        <span class="status-pill">En cocina</span>
+                      </span>
+                      <span class="t-sub">
+                        <span class="waiter-dot" style="background:#0f766e;" aria-hidden="true">LU</span>
+                        <span>Luis · 5 pers · Terraza</span>
+                      </span>
+                    </span>
+                    <span class="t-figures">
+                      <strong class="tnum">Q 637</strong>
+                      <small class="tnum">9 min</small>
+                    </span>
+                  </button>
+                  <div class="t-bottom">
+                    <div class="steps">
+                      <div class="steps-bars" aria-hidden="true">
+                        <i data-done="1"></i><i data-now="1"></i><i></i><i></i>
+                      </div>
+                      <span class="steps-label">Preparando · paso 2 de 4</span>
+                    </div>
+                    <button type="button" class="t-action tap" data-open-table="2" data-table-total="Q 637.00" data-table-pax="5" data-table-waiter="Luis" data-table-status="En cocina · 9 min">Ver cuenta</button>
+                  </div>
+                </article>
+              </div>
+
+              <!-- Libres -->
+              <div class="free-head">
+                <span>Libres · 8</span>
+                <span style="text-transform:none;font-weight:500;">Toca para sentar</span>
+              </div>
+              <div class="free-grid">
+                <button type="button" class="free-tile tap" data-open-table="1" data-table-total="Libre" data-table-pax="4" data-table-waiter="" data-table-status="Mesa libre"><b class="tnum">1</b><span>4p</span></button>
+                <button type="button" class="free-tile tap" data-open-table="3" data-table-total="Libre" data-table-pax="2" data-table-waiter="" data-table-status="Mesa libre"><b class="tnum">3</b><span>2p</span></button>
+                <button type="button" class="free-tile tap" data-open-table="5" data-table-total="Libre" data-table-pax="4" data-table-waiter="" data-table-status="Mesa libre"><b class="tnum">5</b><span>4p</span></button>
+                <button type="button" class="free-tile tap" data-open-table="6" data-table-total="Libre" data-table-pax="6" data-table-waiter="" data-table-status="Mesa libre"><b class="tnum">6</b><span>6p</span></button>
+                <button type="button" class="free-tile tap" data-open-table="8" data-table-total="Libre" data-table-pax="4" data-table-waiter="" data-table-status="Mesa libre"><b class="tnum">8</b><span>4p</span></button>
+              </div>
+            </div>
+
+            <div class="float-toast" id="salonToast" role="status" data-open="0">
+              <span id="salonToastText">Acción aplicada</span>
+              <button type="button" class="toast-undo tap" id="salonUndoBtn">Deshacer</button>
+            </div>
+
+            <div class="app-nav">
+              <div class="app-nav-item"><span>Hoy</span></div>
+              <div class="app-nav-item" data-active="1"><span>Pedidos</span></div>
+              <div class="app-nav-item"><div class="app-nav-fab">+</div></div>
+              <div class="app-nav-item"><span>Carta</span></div>
+              <div class="app-nav-item"><span>Más</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="notes-grid" style="margin-top:20px;">
+      <div class="note-card">
+        <h4><span class="skill-tag">better-layout</span> Una sola acción primaria y menos cromo</h4>
+        <p>El interruptor de vista sube al topbar, la métrica y Ajustes del salón pasan al engranaje, y desaparece el botón «Tomar pedido» duplicado con el FAB móvil. La primera mesa sube ~185 px.</p>
+      </div>
+      <div class="note-card">
+        <h4><span class="skill-tag">better-typography</span> + <span class="skill-tag">better-ui</span> Progreso y monto siempre visibles</h4>
+        <p>En lugar de obligarte a alternar entre «Tiempo» y «Cuenta», la ficha muestra ambos en la esquina derecha (cifras tabulares) y recupera la barra de 4 etapas en móvil junto a una acción compacta.</p>
+      </div>
+      <div class="note-card">
+        <h4><span class="skill-tag">modern-web-guidance</span> <span class="skill-tag">better-accessibility</span> Hoja nativa <code>&lt;dialog&gt;</code></h4>
+        <p>Al tocar cualquier mesa se abre un <code>&lt;dialog&gt;</code> modal real (trampa de foco, Escape, <code>overscroll-behavior: contain</code>) con botones <code>−</code>/<code>+</code> de 44×44 px y selector de mesero en 16 px.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       PANEL 3: INGREDIENTES
+       ====================================================================== -->
+  <section id="panel-ingredientes" data-panel="ingredientes" class="hidden">
+    <div class="section-intro">
+      <div class="intro-copy">
+        <h1>Ingredientes: búsqueda real, nombres legibles y hoja de detalle sin botones apiñados</h1>
+        <p>Quita los 4 botones simultáneos por fila que aplastaban el nombre a 115 px en móvil. Cada fila muestra el nombre completo, su costo formateado y un único botón rápido («Se acabó» / «Ya hay»); tocar la fila abre editar, historial Kardex y eliminar con seguridad.</p>
+      </div>
+      <div class="metrics-strip">
+        <div class="metric-box"><small>Ancho útil para nombre</small><strong class="tnum">~225 px</strong><span>+95% vs. ~115 px actual</span></div>
+        <div class="metric-box"><small>Botones por fila móvil</small><strong class="tnum">1 acción</strong><span>Antes 4 botones juntos (34px)</span></div>
+        <div class="metric-box"><small>Riesgo borrar accidental</small><strong class="tnum">Eliminado</strong><span>Basura aislada dentro de la hoja</span></div>
+      </div>
+    </div>
+
+    <div class="compare-grid" data-viewport="mobile" style="margin-top:20px;">
+      <!-- ANTES: INGREDIENTES -->
+      <div class="device-col" data-before-col>
+        <div class="col-head">
+          <span class="col-badge" data-kind="before">Antes · Actual</span>
+          <span class="col-measure">Sin buscador · 4 botones aplastan el texto</span>
+        </div>
+        <div class="phone-frame">
+          <div class="phone-screen">
+            <div class="app-topbar">
+              <h2>Ingredientes</h2>
+              <span class="app-topbar-sub">⋯</span>
+            </div>
+            <div class="app-body">
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                <p style="margin:0;font-size:13px;color:var(--text-secondary);">Define los insumos y su costo por unidad. Asígnalos a tus platillos para calcular su costo automáticamente.</p>
+                <div>
+                  <span style="display:inline-flex;align-items:center;gap:5px;padding:8px 14px;border-radius:99px;background:var(--accent-solid);color:#fff;font-size:13px;font-weight:600;">+ Nuevo insumo</span>
+                </div>
+              </div>
+              <div style="background:var(--bg-surface);border-radius:16px;padding:4px 12px;border:1px solid var(--border-subtle);">
+                <div class="old-ing-row">
+                  <div style="min-width:0;">
+                    <div style="font-weight:600;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Aguacate Hass…</div>
+                    <div style="font-size:12px;color:var(--text-secondary);font-family:var(--font-mono);">unidad · Q 4.5000</div>
+                  </div>
+                  <div class="old-ing-actions">
+                    <span class="old-ing-sm">Ya hay</span>
+                    <span class="old-ing-ic">◷</span>
+                    <span class="old-ing-ic">✎</span>
+                    <span class="old-ing-ic" data-danger="1">🗑</span>
+                  </div>
+                </div>
+                <div class="old-ing-row">
+                  <div style="min-width:0;">
+                    <div style="font-weight:600;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Queso mozzar…</div>
+                    <div style="font-size:12px;color:var(--text-secondary);font-family:var(--font-mono);">g · Q 0.0850</div>
+                  </div>
+                  <div class="old-ing-actions">
+                    <span class="old-ing-sm">Se acabó</span>
+                    <span class="old-ing-ic">◷</span>
+                    <span class="old-ing-ic">✎</span>
+                    <span class="old-ing-ic" data-danger="1">🗑</span>
+                  </div>
+                </div>
+                <div class="old-ing-row">
+                  <div style="min-width:0;">
+                    <div style="font-weight:600;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Tomate roma …</div>
+                    <div style="font-size:12px;color:var(--text-secondary);font-family:var(--font-mono);">g · Q 0.0180</div>
+                  </div>
+                  <div class="old-ing-actions">
+                    <span class="old-ing-sm">Se acabó</span>
+                    <span class="old-ing-ic">◷</span>
+                    <span class="old-ing-ic">✎</span>
+                    <span class="old-ing-ic" data-danger="1">🗑</span>
+                  </div>
+                </div>
+              </div>
+              <div style="font-size:12px;color:var(--text-tertiary);padding:2px;">
+                ↑ Nombres truncados sin forma de leerlos completos, botón rojo destructivo a 5 px de Editar y 0 buscador.
+              </div>
+            </div>
+            <div class="app-nav">
+              <div class="app-nav-item"><span>Hoy</span></div>
+              <div class="app-nav-item"><span>Pedidos</span></div>
+              <div class="app-nav-item"><div class="app-nav-fab">+</div></div>
+              <div class="app-nav-item" data-active="1"><span>Carta</span></div>
+              <div class="app-nav-item"><span>Más</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PROPUESTA: INGREDIENTES -->
+      <div class="device-col">
+        <div class="col-head">
+          <span class="col-badge" data-kind="after">Propuesta · Interactiva</span>
+          <span class="col-measure">Toca una fila para editar o Kardex</span>
+        </div>
+        <div class="phone-frame">
+          <div class="phone-screen">
+            <div class="app-topbar">
+              <h2>Ingredientes</h2>
+              <button type="button" class="pill tap" id="newIngBtn" style="min-height:36px;padding:0 12px;background:var(--accent-solid);border-color:var(--accent-solid);color:#fff;">
+                + Nuevo
+              </button>
+            </div>
+
+            <div class="app-body">
+              <label class="search-box">
+                <span aria-hidden="true">⌕</span>
+                <input type="search" id="ingSearch" placeholder="Buscar insumo…" aria-label="Buscar insumo">
+              </label>
+
+              <div class="h-scroll" role="group" aria-label="Filtrar ingredientes" id="ingFilters">
+                <button type="button" class="pill tap" aria-pressed="true" data-ing-filter="all">Todos <span class="cnt tnum">4</span></button>
+                <button type="button" class="pill tap" aria-pressed="false" data-ing-filter="out" data-alert="1">Agotados <span class="cnt tnum">1</span></button>
+                <button type="button" class="pill tap" aria-pressed="false" data-ing-filter="used">En recetas <span class="cnt tnum">3</span></button>
+                <button type="button" class="pill tap" aria-pressed="false" data-ing-filter="unused">Sin usar <span class="cnt tnum">1</span></button>
+              </div>
+
+              <div id="ingOutSection">
+                <p class="ing-group-label" data-warn="1">Agotados · afectan el menú</p>
+                <ul class="ing-list" style="margin-top:6px;">
+                  <li class="ing-item" data-ing-name="aguacate hass maduro" data-ing-out="1" data-ing-used="1">
+                    <button type="button" class="ing-main-btn tap" data-open-ing="Aguacate Hass maduro" data-ing-unit="unidad" data-ing-cost="4.50" data-ing-dishes="3">
+                      <span class="ing-name-line">
+                        <span class="ing-name">Aguacate Hass maduro</span>
+                      </span>
+                      <span class="ing-meta">
+                        <span class="status-pill" data-tone="warn">3 platillos fuera</span>
+                        <span class="ing-cost tnum">Q 4.50 / u</span>
+                      </span>
+                    </button>
+                    <button type="button" class="ing-toggle tap" data-out="1" data-toggle-ing>Ya hay</button>
+                  </li>
+                </ul>
+              </div>
+
+              <div>
+                <p class="ing-group-label">Disponibles</p>
+                <ul class="ing-list" style="margin-top:6px;" id="ingAvailList">
+                  <li class="ing-item" data-ing-name="queso mozzarella rallado" data-ing-out="0" data-ing-used="1">
+                    <button type="button" class="ing-main-btn tap" data-open-ing="Queso mozzarella rallado" data-ing-unit="g" data-ing-cost="0.085" data-ing-dishes="6">
+                      <span class="ing-name-line"><span class="ing-name">Queso mozzarella rallado</span></span>
+                      <span class="ing-meta">
+                        <span class="ing-cost tnum">Q 0.085 / g</span>
+                        <span>· 6 platillos</span>
+                      </span>
+                    </button>
+                    <button type="button" class="ing-toggle tap" data-out="0" data-toggle-ing>Se acabó</button>
+                  </li>
+                  <li class="ing-item" data-ing-name="tomate roma fresco" data-ing-out="0" data-ing-used="1">
+                    <button type="button" class="ing-main-btn tap" data-open-ing="Tomate roma fresco" data-ing-unit="g" data-ing-cost="0.018" data-ing-dishes="4">
+                      <span class="ing-name-line"><span class="ing-name">Tomate roma fresco</span></span>
+                      <span class="ing-meta">
+                        <span class="ing-cost tnum">Q 0.018 / g</span>
+                        <span>· 4 platillos</span>
+                      </span>
+                    </button>
+                    <button type="button" class="ing-toggle tap" data-out="0" data-toggle-ing>Se acabó</button>
+                  </li>
+                  <li class="ing-item" data-ing-name="aceite de oliva extra virgen" data-ing-out="0" data-ing-used="0">
+                    <button type="button" class="ing-main-btn tap" data-open-ing="Aceite de oliva extra virgen" data-ing-unit="ml" data-ing-cost="0.12" data-ing-dishes="0">
+                      <span class="ing-name-line"><span class="ing-name">Aceite de oliva extra virgen</span></span>
+                      <span class="ing-meta">
+                        <span class="ing-cost tnum">Q 0.12 / ml</span>
+                        <span>· Sin recetas</span>
+                      </span>
+                    </button>
+                    <span style="padding:0 8px;color:var(--text-tertiary);font-size:16px;" aria-hidden="true">›</span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="app-nav">
+              <div class="app-nav-item"><span>Hoy</span></div>
+              <div class="app-nav-item"><span>Pedidos</span></div>
+              <div class="app-nav-item"><div class="app-nav-fab">+</div></div>
+              <div class="app-nav-item" data-active="1"><span>Carta</span></div>
+              <div class="app-nav-item"><span>Más</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="notes-grid" style="margin-top:20px;">
+      <div class="note-card">
+        <h4><span class="skill-tag">better-interface</span> Fin del truncado sin salida</h4>
+        <p>Con solo 1 botón rápido a la derecha, el nombre del insumo gana ~110 px y deja de cortarse en móvil. Los agotados se agrupan arriba automáticamente con el conteo de platillos afectados.</p>
+      </div>
+      <div class="note-card">
+        <h4><span class="skill-tag">better-accessibility</span> <span class="skill-tag">better-typography</span> Formularios sin zoom iOS</h4>
+        <p>Tocar cualquier fila abre una hoja nativa <code>&lt;dialog&gt;</code> con <code>&lt;label for&gt;</code> enlazados, inputs en <code>16px</code> y pestañas para Editar y ver el historial Kardex sin doble scroll.</p>
+      </div>
+      <div class="note-card">
+        <h4><span class="skill-tag">better-writing</span> Destructivo protegido</h4>
+        <p>El botón rojo «Eliminar» sale de la lista diaria y vive dentro de la hoja con confirmación explícita («¿Eliminar Tomate roma? Saldrá de 4 recetas»).</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ==========================================================================
+     HOJAS NATIVAS (<dialog>) INTERACTIVAS DE LA PROPUESTA
+     ========================================================================== -->
+
+<!-- Hoja 1: Preparaciones agrupadas (Cocina) -->
+<dialog class="sheet" id="kdsSummarySheet" aria-labelledby="kdsSumTitle">
+  <div class="sheet-handle" aria-hidden="true"></div>
+  <div class="sheet-head">
+    <h3 id="kdsSumTitle">Preparaciones agrupadas</h3>
+    <button type="button" class="icon-btn tap" data-close-dialog aria-label="Cerrar resumen">✕</button>
+  </div>
+  <div class="sheet-body">
+    <p style="margin:0;font-size:13px;color:var(--text-secondary);">Todo lo pendiente sumado por platillo para sacar tandas juntas.</p>
+    <ul class="ing-list">
+      <li class="ing-item" style="padding:12px 14px;justify-content:space-between;">
+        <div><strong style="font-size:15px;">3× Tacos al pastor</strong><div style="font-size:12.5px;color:var(--text-secondary);">#107 · Salsa verde aparte</div></div>
+        <span class="chip-station">Parrilla</span>
+      </li>
+      <li class="ing-item" style="padding:12px 14px;justify-content:space-between;">
+        <div><strong style="font-size:15px;">2× Churrasco típico</strong><div style="font-size:12.5px;color:var(--text-secondary);">#104 · Término medio · Sin cebolla</div></div>
+        <span class="chip-station">Parrilla</span>
+      </li>
+      <li class="ing-item" style="padding:12px 14px;justify-content:space-between;">
+        <div><strong style="font-size:15px;">1× Ensalada César</strong><div style="font-size:12.5px;color:var(--danger-ink);font-weight:600;">#104 · Alergia: lácteos</div></div>
+        <span class="chip-station">Fría</span>
+      </li>
+    </ul>
+  </div>
+  <div class="sheet-foot">
+    <button type="button" class="cta-primary tap" data-tone="info" data-close-dialog>Volver a Cocina</button>
+  </div>
+</dialog>
+
+<!-- Hoja 2: Cuenta / reparto de Mesa -->
+<dialog class="sheet" id="tableSheet" aria-labelledby="tableSheetTitle">
+  <div class="sheet-handle" aria-hidden="true"></div>
+  <div class="sheet-head">
+    <div>
+      <h3 id="tableSheetTitle">Mesa 4</h3>
+      <div id="tableSheetStatus" style="font-size:13px;color:var(--text-secondary);font-weight:600;">Comida lista · 12 min</div>
+    </div>
+    <button type="button" class="icon-btn tap" data-close-dialog aria-label="Cerrar mesa">✕</button>
+  </div>
+  <div class="sheet-body">
+    <div class="stepper">
+      <span style="font-size:14px;font-weight:600;">Personas</span>
+      <div class="stepper-btns">
+        <button type="button" class="step-btn tap" id="paxMinus" aria-label="Una persona menos">−</button>
+        <strong class="tnum" id="paxVal" style="min-width:28px;text-align:center;font-size:17px;">4</strong>
+        <button type="button" class="step-btn tap" id="paxPlus" aria-label="Una persona más">+</button>
+      </div>
+    </div>
+    <div class="field-group">
+      <label for="tableWaiterSelect">Mesero asignado</label>
+      <select id="tableWaiterSelect" class="field-input">
+        <option value="">Sin asignar</option>
+        <option value="Carlos">Carlos</option>
+        <option value="Sofía">Sofía</option>
+        <option value="Luis">Luis</option>
+      </select>
+    </div>
+    <div id="tableBillBox" style="background:var(--bg-subtle);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;">
+      <div style="display:flex;justify-content:space-between;font-size:13.5px;"><span>2× Churrasco típico</span><strong class="tnum">Q 290.00</strong></div>
+      <div style="display:flex;justify-content:space-between;font-size:13.5px;"><span>1× Ensalada César</span><strong class="tnum">Q 95.00</strong></div>
+      <div style="border-top:1px solid var(--border-subtle);padding-top:8px;display:flex;justify-content:space-between;align-items:baseline;">
+        <strong style="font-size:15px;">Total</strong>
+        <strong class="tnum" id="tableSheetTotal" style="font-size:20px;">Q 385.00</strong>
+      </div>
+    </div>
+  </div>
+  <div class="sheet-foot">
+    <button type="button" class="cta-primary tap" id="tableSheetPrimary" data-close-dialog>Cobrar Q 385.00</button>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <button type="button" class="t-action tap" style="justify-content:center;min-height:44px;" data-close-dialog>Dividir</button>
+      <button type="button" class="t-action tap" style="justify-content:center;min-height:44px;" data-close-dialog>+ Agregar</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Hoja 3: Editar insumo + Kardex -->
+<dialog class="sheet" id="ingSheet" aria-labelledby="ingSheetTitle">
+  <div class="sheet-handle" aria-hidden="true"></div>
+  <div class="sheet-head">
+    <h3 id="ingSheetTitle">Editar insumo</h3>
+    <button type="button" class="icon-btn tap" data-close-dialog aria-label="Cerrar insumo">✕</button>
+  </div>
+  <div class="sheet-body">
+    <div class="seg" style="width:100%;" role="tablist" aria-label="Secciones del insumo">
+      <button type="button" role="tab" aria-selected="true" style="flex:1;" data-ing-tab="datos">Datos</button>
+      <button type="button" role="tab" aria-selected="false" style="flex:1;" data-ing-tab="kardex">Historial (Kardex)</button>
+    </div>
+
+    <div id="ingTabDatos" style="display:flex;flex-direction:column;gap:12px;">
+      <div class="field-group">
+        <label for="ingNameInput">Nombre del insumo</label>
+        <input id="ingNameInput" class="field-input" type="text" value="Queso mozzarella rallado">
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div class="field-group">
+          <label for="ingUnitInput">Unidad</label>
+          <select id="ingUnitInput" class="field-input">
+            <option value="g">g</option>
+            <option value="kg">kg</option>
+            <option value="ml">ml</option>
+            <option value="unidad">unidad</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label for="ingCostInput">Costo / unidad (Q)</label>
+          <input id="ingCostInput" class="field-input tnum" type="number" inputmode="decimal" step="0.0001" value="0.085">
+        </div>
+      </div>
+      <p id="ingUsageNote" style="margin:0;font-size:13px;color:var(--text-secondary);">Se usa en 6 platillos de tu carta.</p>
+      <button type="button" class="danger-ghost tap" id="ingDeleteBtn" data-close-dialog>Eliminar insumo</button>
+    </div>
+
+    <div id="ingTabKardex" class="hidden" style="display:flex;flex-direction:column;gap:8px;">
+      <div style="display:flex;justify-content:space-between;padding:10px 12px;border-radius:12px;background:var(--bg-subtle);font-size:13px;">
+        <div><strong>Compra a proveedor</strong><div style="font-size:12px;color:var(--text-tertiary);">Hoy · 08:15</div></div>
+        <div style="text-align:right;"><strong class="tnum" style="color:var(--ok-ink);">+2,000 g</strong><div class="tnum" style="font-size:12px;color:var(--text-secondary);">Q 0.085 / g</div></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;padding:10px 12px;border-radius:12px;background:var(--bg-subtle);font-size:13px;">
+        <div><strong>Ajuste manual</strong><div style="font-size:12px;color:var(--text-tertiary);">Ayer · 19:40</div></div>
+        <div style="text-align:right;"><strong class="tnum" style="color:var(--danger-ink);">−150 g</strong><div class="tnum" style="font-size:12px;color:var(--text-secondary);">Merma</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="sheet-foot" id="ingSheetFoot">
+    <button type="button" class="cta-primary tap" data-close-dialog>Guardar cambios</button>
+  </div>
+</dialog>
+
+<script>
+  // 1. Cambio de tema sin transición fantasma (better-ui: suppress transitions on theme switch)
+  const themeToggle = document.getElementById('themeToggle');
+  const themeIcon = document.getElementById('themeIcon');
+  const themeLabel = document.getElementById('themeLabel');
+  themeToggle.addEventListener('click', () => {
+    const s = document.createElement('style');
+    s.textContent = '*,*::before,*::after{transition:none !important}';
+    document.head.appendChild(s);
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    themeIcon.textContent = next === 'dark' ? '☀' : '☾';
+    themeLabel.textContent = next === 'dark' ? 'Claro' : 'Oscuro';
+    void document.body.offsetHeight;
+    requestAnimationFrame(() => requestAnimationFrame(() => s.remove()));
+  });
+
+  // 2. Tabs de apartados (Cocina / Mesas / Ingredientes)
+  document.querySelectorAll('[data-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.tab;
+      document.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b === btn)));
+      document.querySelectorAll('[data-panel]').forEach((p) => p.classList.toggle('hidden', p.dataset.panel !== target));
+    });
+  });
+
+  // 3. Cambio de viewport Móvil / PC
+  document.querySelectorAll('[data-vp]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const vp = btn.dataset.vp;
+      document.querySelectorAll('[data-vp]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+      document.querySelectorAll('.compare-grid').forEach((g) => { g.dataset.viewport = vp; });
+      document.querySelectorAll('[data-before-col]').forEach((c) => c.classList.toggle('hidden', vp === 'desktop'));
+    });
+  });
+
+  // 4. Cocina: checklist táctil de platillos + progreso automático
+  document.querySelectorAll('.dish-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const pressed = btn.getAttribute('aria-pressed') === 'true';
+      btn.setAttribute('aria-pressed', String(!pressed));
+      const ticket = btn.closest('.ticket');
+      const items = ticket.querySelectorAll('.dish-btn');
+      const done = [...items].filter((i) => i.getAttribute('aria-pressed') === 'true').length;
+      const prog = ticket.querySelector('[data-prog]');
+      if (prog) prog.textContent = `${done} / ${items.length} listos`;
+    });
+  });
+
+  // Cocina: filtro por etapa
+  document.querySelectorAll('[data-kds-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const f = btn.dataset.kdsFilter;
+      document.querySelectorAll('[data-kds-filter]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+      document.querySelectorAll('#kdsGrid .ticket').forEach((t) => {
+        t.classList.toggle('hidden', f !== 'all' && t.dataset.stage !== f);
+      });
+    });
+  });
+
+  // Cocina: sonido + toast flotante con Deshacer
+  let lastHiddenTicket = null;
+  let kdsToastTimer = null;
+  const kdsToast = document.getElementById('kdsToast');
+  const kdsToastText = document.getElementById('kdsToastText');
+  document.querySelectorAll('[data-kds-complete]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const ticket = btn.closest('.ticket');
+      ticket.classList.add('hidden');
+      lastHiddenTicket = ticket;
+      kdsToastText.textContent = `${btn.dataset.kdsComplete} · actualizada`;
+      kdsToast.dataset.open = '1';
+      clearTimeout(kdsToastTimer);
+      kdsToastTimer = setTimeout(() => { kdsToast.dataset.open = '0'; }, 6000);
+    });
+  });
+  document.getElementById('kdsUndoBtn').addEventListener('click', () => {
+    if (lastHiddenTicket) lastHiddenTicket.classList.remove('hidden');
+    kdsToast.dataset.open = '0';
+  });
+  document.getElementById('kdsSoundBtn').addEventListener('click', () => {
+    const ic = document.getElementById('kdsSoundIcon');
+    const on = ic.textContent === '🔊';
+    ic.textContent = on ? '🔇' : '🔊';
+  });
+
+  // 5. Mesas: filtro KPI + hoja nativa <dialog>
+  document.querySelectorAll('[data-salon-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const active = btn.getAttribute('aria-pressed') === 'true';
+      document.querySelectorAll('[data-salon-filter]').forEach((b) => b.setAttribute('aria-pressed', 'false'));
+      if (!active) btn.setAttribute('aria-pressed', 'true');
+      const f = active ? 'all' : btn.dataset.salonFilter;
+      document.querySelectorAll('#salonList .t-card').forEach((c) => {
+        c.classList.toggle('hidden', f !== 'all' && !c.dataset.tags.includes(f));
+      });
+    });
+  });
+
+  const salonToast = document.getElementById('salonToast');
+  const salonToastText = document.getElementById('salonToastText');
+  let salonTimer = null;
+  document.querySelectorAll('[data-quick-toast]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      salonToastText.textContent = btn.dataset.quickToast;
+      salonToast.dataset.open = '1';
+      clearTimeout(salonTimer);
+      salonTimer = setTimeout(() => { salonToast.dataset.open = '0'; }, 5000);
+    });
+  });
+  document.getElementById('salonUndoBtn').addEventListener('click', () => { salonToast.dataset.open = '0'; });
+
+  const tableSheet = document.getElementById('tableSheet');
+  let curPax = 4;
+  document.querySelectorAll('[data-open-table]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const n = btn.dataset.openTable;
+      const total = btn.dataset.tableTotal;
+      const isFree = total === 'Libre';
+      curPax = Number(btn.dataset.tablePax || 2);
+      document.getElementById('tableSheetTitle').textContent = `Mesa ${n}`;
+      document.getElementById('tableSheetStatus').textContent = btn.dataset.tableStatus;
+      document.getElementById('paxVal').textContent = String(curPax);
+      document.getElementById('tableWaiterSelect').value = btn.dataset.tableWaiter || '';
+      document.getElementById('tableBillBox').classList.toggle('hidden', isFree);
+      document.getElementById('tableSheetTotal').textContent = total;
+      document.getElementById('tableSheetPrimary').textContent = isFree ? `Sentar ${curPax} personas` : `Cobrar ${total}`;
+      tableSheet.showModal();
+    });
+  });
+  document.getElementById('paxMinus').addEventListener('click', () => {
+    curPax = Math.max(1, curPax - 1);
+    document.getElementById('paxVal').textContent = String(curPax);
+  });
+  document.getElementById('paxPlus').addEventListener('click', () => {
+    curPax = Math.min(20, curPax + 1);
+    document.getElementById('paxVal').textContent = String(curPax);
+  });
+
+  // 6. Ingredientes: buscador + filtros + toggle agotado + hoja editar/Kardex
+  let ingFilter = 'all';
+  const ingSearch = document.getElementById('ingSearch');
+  function applyIngFilters() {
+    const q = ingSearch.value.trim().toLowerCase();
+    document.querySelectorAll('#panel-ingredientes .ing-item').forEach((li) => {
+      const name = li.dataset.ingName || '';
+      const out = li.dataset.ingOut === '1';
+      const used = li.dataset.ingUsed === '1';
+      const matchQ = !q || name.includes(q);
+      const matchF = ingFilter === 'all' || (ingFilter === 'out' && out) || (ingFilter === 'used' && used) || (ingFilter === 'unused' && !used);
+      li.classList.toggle('hidden', !(matchQ && matchF));
+    });
+  }
+  ingSearch.addEventListener('input', applyIngFilters);
+  document.querySelectorAll('[data-ing-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      ingFilter = btn.dataset.ingFilter;
+      document.querySelectorAll('[data-ing-filter]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+      applyIngFilters();
+    });
+  });
+  document.querySelectorAll('[data-toggle-ing]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const out = btn.dataset.out === '1';
+      btn.dataset.out = out ? '0' : '1';
+      btn.textContent = out ? 'Se acabó' : 'Ya hay';
+      btn.closest('.ing-item').dataset.ingOut = out ? '0' : '1';
+    });
+  });
+
+  const ingSheet = document.getElementById('ingSheet');
+  function openIngSheet(name, unit, cost, dishes, isNew = false) {
+    document.getElementById('ingSheetTitle').textContent = isNew ? 'Nuevo insumo' : name;
+    document.getElementById('ingNameInput').value = isNew ? '' : name;
+    document.getElementById('ingUnitInput').value = unit || 'g';
+    document.getElementById('ingCostInput').value = isNew ? '' : cost;
+    document.getElementById('ingUsageNote').textContent = isNew
+      ? 'Después podrás asignarlo a las recetas de tus platillos.'
+      : dishes > 0 ? `Se usa en ${dishes} platillos de tu carta.` : 'Aún no se usa en ninguna receta.';
+    document.getElementById('ingDeleteBtn').classList.toggle('hidden', isNew);
+    ingSheet.showModal();
+  }
+  document.querySelectorAll('[data-open-ing]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      openIngSheet(btn.dataset.openIng, btn.dataset.ingUnit, btn.dataset.ingCost, Number(btn.dataset.ingDishes));
+    });
+  });
+  document.getElementById('newIngBtn').addEventListener('click', () => openIngSheet('', 'g', '', 0, true));
+
+  document.querySelectorAll('[data-ing-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const t = btn.dataset.ingTab;
+      document.querySelectorAll('[data-ing-tab]').forEach((b) => b.setAttribute('aria-selected', String(b === btn)));
+      document.getElementById('ingTabDatos').classList.toggle('hidden', t !== 'datos');
+      document.getElementById('ingTabKardex').classList.toggle('hidden', t !== 'kardex');
+      document.getElementById('ingSheetFoot').classList.toggle('hidden', t !== 'datos');
+    });
+  });
+
+  // 8. Indicador de scroll horizontal (fade en bordes cuando hay más chips)
+  function syncScrollFades() {
+    document.querySelectorAll('.h-scroll').forEach((el) => {
+      const max = el.scrollWidth - el.clientWidth;
+      el.classList.toggle('has-start', el.scrollLeft > 4);
+      el.classList.toggle('has-end', max - el.scrollLeft > 4);
+    });
+  }
+  document.querySelectorAll('.h-scroll').forEach((el) => el.addEventListener('scroll', syncScrollFades, { passive: true }));
+  window.addEventListener('resize', syncScrollFades);
+  requestAnimationFrame(syncScrollFades);
+  document.querySelectorAll('[data-tab],[data-vp]').forEach((b) => b.addEventListener('click', () => requestAnimationFrame(syncScrollFades)));
+
+  // 7. Resumen agrupado + cierre universal de <dialog> (click fuera + botón)
+  document.getElementById('kdsSummaryBtn').addEventListener('click', () => {
+    document.getElementById('kdsSummarySheet').showModal();
+  });
+  document.querySelectorAll('[data-close-dialog]').forEach((btn) => {
+    btn.addEventListener('click', () => btn.closest('dialog')?.close());
+  });
+  document.querySelectorAll('dialog.sheet').forEach((dlg) => {
+    dlg.addEventListener('click', (e) => {
+      const r = dlg.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dlg.close();
+    });
+  });
+</script>
+</body>
+</html>
