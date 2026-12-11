@@ -7,8 +7,10 @@
    · Día ausente o lista vacía  → cerrado ese día.
    · hours = null               → sin horario configurado (siempre abierto).
    · Cierre <= apertura         → el intervalo cruza la medianoche.
-   Sin dependencias: se usa en server actions y componentes cliente.
+   Sin dependencias de servidor: compartido con los componentes cliente.
    ============================================================ */
+
+import { formatoFecha } from '@/lib/formato-fecha';
 
 export type DayKey = '0' | '1' | '2' | '3' | '4' | '5' | '6';
 
@@ -61,7 +63,7 @@ function toMinutes(hhmm: string): number {
 /** Día de la semana y minutos locales de `now` EN la zona horaria dada. */
 function localNowParts(timezone: string, now: Date): { day: number; minutes: number } {
   try {
-    const parts = new Intl.DateTimeFormat('en-US', {
+    const parts = formatoFecha('en-US', {
       timeZone: timezone,
       weekday: 'short',
       hour: '2-digit',
@@ -289,7 +291,7 @@ export function scheduleSummary(hours: WeeklyHours | null | undefined): string |
  */
 export function localDateKey(date: Date, timezone: string): string {
   try {
-    return date.toLocaleDateString('en-CA', { timeZone: timezone });
+    return formatoFecha('en-CA', { timeZone: timezone }).format(date);
   } catch {
     return date.toLocaleDateString('en-CA');
   }

@@ -5,7 +5,8 @@ Basado en verificación directa contra el código actual (2026-08-03). No incluy
 ## Prioridad alta — abiertos, con impacto directo
 
 - [x] **Esperas y lecturas repetidas de carta y panel (2026-12-10).** Consultas independientes en paralelo, restaurante/tema y cupones en una petición cada uno, datos ya leídos reutilizados en Pedidos y Catálogo. Evidencia y alcance en [la revisión de carga](../auditorias/AUDITORIA_CARGA_Y_CONSULTAS_2026-12-10.md).
-- [ ] **Medir esta optimización tras desplegarla.** Repetir carta y panel; ampliar muestras en teléfono/red móvil y validar enviar, cobrar e imprimir con dispositivos de prueba. La rama aún no está desplegada ni acredita una mejora porcentual en producción.
+- [ ] **Ampliar la validación de rendimiento.** PR #273 desplegado en `c12ce220`; carta y panel medidos otra vez el 11 de diciembre ([resultados](../auditorias/AUDITORIA_PROGRAMACION_Y_CARGA_2026-12-11.md)). Falta ampliar muestras en teléfono/red móvil y validar enviar, cobrar e imprimir con dispositivos de prueba; las muestras actuales no acreditan una mejora porcentual estable.
+- [x] **Programación al cargar (2026-12-11, en rama).** Comprobación corta de existencia en carta/checkout, validación directa de una hora y motores de fechas reutilizados. No generar la semana completa para decidir un booleano. Pendiente desplegar esta nueva mejora.
 
 - [x] **Submódulo de git huérfano.** Resuelto 2026-08-03: desvinculado (`git rm --cached` + `.gitignore` en la raíz). La carpeta sigue en disco como su propio repo (1 commit, sin remoto), fuera del tracking del repo principal.
 

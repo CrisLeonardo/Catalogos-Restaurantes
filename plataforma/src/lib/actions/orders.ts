@@ -70,7 +70,7 @@ import { longDate } from '@/lib/documents/format';
 import { orderTypesForPlan } from '@/lib/plans';
 import { conPunto, fraseDeRegreso, pausaVigente } from '@/lib/pausa-pedidos';
 import {
-  anticipoDe, cuandoLargo, esHoraProgramable, franjasProgramables, horaDeMostradorValida, prepararDesde,
+  anticipoDe, cuandoLargo, esHoraProgramableAhora, horaDeMostradorValida, prepararDesde,
 } from '@/lib/programados';
 import { aceptaProgramados } from '@/lib/programados-servidor';
 import type { DocumentBranding } from '@/lib/documents/types';
@@ -490,14 +490,13 @@ export async function createOrder(
     const tema = resolveTheme((themeRow as ThemeRow) ?? null);
     const anticipo = anticipoDe(customer.type === 'DELIVERY' ? tema.config.etaDomicilioMin : tema.config.etaRecogerMin);
     const ahora = new Date();
-    const franjas = franjasProgramables({
+    if (!esHoraProgramableAhora(programadoPara, {
       hours: restaurant.hours as WeeklyHours | null,
       exceptions: restaurant.hour_exceptions as HourExceptions | null,
       timezone: (restaurant.timezone as string) || 'America/Guatemala',
       ahora,
       anticipoMin: anticipo,
-    });
-    if (!esHoraProgramable(programadoPara, franjas)) {
+    })) {
       return { error: 'Esa hora ya no está disponible. Elige otra.' };
     }
     programacion = { para: new Date(programadoPara).toISOString(), desde: prepararDesde(programadoPara, anticipo, ahora), anticipo };

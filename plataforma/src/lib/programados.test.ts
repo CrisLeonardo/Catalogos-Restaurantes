@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { WeeklyHours } from '@/lib/hours';
 import {
   anticipoDe, cuandoLargo, enEspera, fraseProgramado, esHoraProgramable, faltaPara, franjasProgramables, hora12,
   horaDeMostradorValida, horaDesdeAhora, prepararDesde,
+  hayHorasProgramables, esHoraProgramableAhora, type ConfigProgramacion,
 } from './programados';
 
 const TZ = 'America/Guatemala'; // UTC-6, sin horario de verano
@@ -94,5 +95,52 @@ describe('pedidos programados', () => {
     expect(horaDeMostradorValida(gt('2026-12-01T10:30:00').toISOString(), ahora)).toBe(true);
     expect(horaDeMostradorValida(gt('2026-12-01T10:10:00').toISOString(), ahora)).toBe(false);
     expect(horaDeMostradorValida(gt('2026-12-09T10:10:00').toISOString(), ahora)).toBe(false);
+  });
+});
+
+describe('comprobaciones de programación sin generar la semana', () => {
+  const casos: Array<{ nombre: string; input: ConfigProgramacion }> = [
+    { nombre: 'abierto', input: { hours: HORARIO, timezone: TZ, ahora: gt('2026-12-01T10:07:00'), anticipoMin: 20 } },
+    { nombre: 'sábado de noche', input: { hours: HORARIO, timezone: TZ, ahora: gt('2026-12-05T23:00:00'), anticipoMin: 35 } },
+    { nombre: 'sin horario', input: { hours: null, timezone: TZ, ahora: gt('2026-12-01T10:07:00'), anticipoMin: 20 } },
+    { nombre: 'siempre cerrado', input: { hours: {}, timezone: TZ, ahora: gt('2026-12-01T10:00:00'), anticipoMin: 20 } },
+    { nombre: 'feriado y horario excepcional', input: { hours: HORARIO, exceptions: { '2026-12-01': [], '2026-12-02': [['16:00', '18:00']] }, timezone: TZ, ahora: gt('2026-12-01T10:00:00'), anticipoMin: 20 } },
+    { nombre: 'turno nocturno', input: { hours: { '5': [['20:00', '02:00']] }, timezone: TZ, ahora: gt('2026-12-04T23:00:00'), anticipoMin: 40 } },
+    { nombre: 'cambio de hora de primavera', input: { hours: null, timezone: 'America/New_York', ahora: new Date('2026-03-08T06:20:00Z'), anticipoMin: 20, dias: 1 } },
+    { nombre: 'hora repetida de otoño', input: { hours: { '0': [['00:00', '04:00']] }, timezone: 'America/New_York', ahora: new Date('2026-11-01T04:00:00Z'), anticipoMin: 20, dias: 1 } },
+    { nombre: 'zona con desfase de 45 minutos', input: { hours: HORARIO, timezone: 'Asia/Kathmandu', ahora: new Date('2026-12-01T04:00:00Z'), anticipoMin: 35, dias: 1 } },
+    { nombre: 'anticipo mayor que la ventana', input: { hours: null, timezone: TZ, ahora: gt('2026-12-01T10:00:00'), anticipoMin: 1800, dias: 1 } },
+  ];
+
+  it.each(casos)('coincide con las horas ofrecidas: $nombre', ({ input }) => {
+    const franjas = franjasProgramables(input);
+    const ofrecidas = new Set(franjas.flatMap((d) => d.horas.map((h) => new Date(h.iso).getTime())));
+    expect(hayHorasProgramables(input)).toBe(ofrecidas.size > 0);
+    const desde = Math.floor(input.ahora.getTime() / (15 * 60_000)) * 15 * 60_000 - 15 * 60_000;
+    const hasta = input.ahora.getTime() + (input.dias ?? 7) * 86_400_000 + 30 * 60_000;
+    for (let t = desde; t <= hasta; t += 15 * 60_000) {
+      for (const ms of [t, t + 1, t + 7 * 60_000]) {
+        expect(esHoraProgramableAhora(new Date(ms).toISOString(), input)).toBe(ofrecidas.has(ms));
+      }
+    }
+    for (const iso of ['no-es-fecha', '2026-01-01T00:00:00Z', '2030-01-01T00:00:00Z']) {
+      expect(esHoraProgramableAhora(iso, input)).toBe(false);
+    }
+  });
+
+  it('verifica todas las horas ofrecidas, incluidos los dos lados del cambio de hora', () => {
+    for (const { input } of casos) {
+      for (const dia of franjasProgramables(input)) for (const hora of dia.horas) {
+        expect(esHoraProgramableAhora(hora.iso, input)).toBe(true);
+      }
+    }
+  });
+
+  it('la carta termina al encontrar una hora, sin formatear las demás', () => {
+    const espia = vi.spyOn(Intl.DateTimeFormat.prototype, 'formatToParts');
+    try {
+      expect(hayHorasProgramables(casos[0].input)).toBe(true);
+      expect(espia.mock.calls.length).toBeLessThanOrEqual(4);
+    } finally { espia.mockRestore(); }
   });
 });
