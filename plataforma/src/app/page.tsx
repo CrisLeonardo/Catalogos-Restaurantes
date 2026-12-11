@@ -32,7 +32,7 @@ import { PLANS, hasPlanFeature, orderTypesForPlan, planPriceLabel, tieneMostrado
 import { hasActiveCoupons } from '@/lib/db/cupones';
 import { getDeliveryZones } from '@/lib/db/zones';
 import { getAgentHubInfo } from '@/lib/print-agent';
-import { anticipoDe, franjasProgramables } from '@/lib/programados';
+import { anticipoDe, hayHorasProgramables } from '@/lib/programados';
 import type { ProgramadosCheckout } from '@/components/checkout/cuando-pedido';
 import type { PuntosAlPagar } from '@/components/checkout/puntos-al-pagar';
 import type { CheckoutMenuData, RestaurantInfoData } from '@/lib/checkout-data';
@@ -400,9 +400,9 @@ export default async function Home({
         pronto: { PICKUP: tiempoEstimado(data.resolved.config, 'PICKUP'), DELIVERY: tiempoEstimado(data.resolved.config, 'DELIVERY') },
       }
     : null;
-  const puedeProgramar = !!programadosRaw && franjasProgramables({
+  const puedeProgramar = !!programadosRaw && hayHorasProgramables({
     hours: horario, exceptions: excepciones, timezone: tz, ahora, anticipoMin: programadosRaw.anticipo.PICKUP,
-  }).length > 0;
+  });
 
   const checkoutData: CheckoutMenuData | null = ordersEnabled
     ? {

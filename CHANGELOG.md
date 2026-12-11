@@ -4,7 +4,13 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
-## Sin publicar · Carga de la carta y del panel
+## Sin publicar · Programación sin recalcular la semana al abrir la carta
+Sin migraciones ni cambios visuales.
+- **Carta y checkout:** comprueban si existe una hora programable y terminan en la primera válida. Antes generaban todas las opciones y etiquetas de siete días solo para decidir si podían mostrar la programación.
+- **Al confirmar:** se valida la hora elegida directamente contra los mismos límites, intervalos y horarios, con datos actuales. El selector conserva la lista completa.
+- **Fechas:** se reutilizan hasta 64 motores de formato por idioma/zona/opciones; las fechas y la disponibilidad se recalculan siempre. [Mediciones y pruebas](docs/auditorias/AUDITORIA_PROGRAMACION_Y_CARGA_2026-12-11.md).
+
+## Desplegado · Carga de la carta y del panel
 Sin migraciones ni cambios visuales. [Mediciones y validación](docs/auditorias/AUDITORIA_CARGA_Y_CONSULTAS_2026-12-10.md).
 - **Carta:** lee restaurante y tema juntos, comparte las lecturas de platillos/metadatos y empieza puntos, cupones, reparto y conexión local junto con la carta. La disponibilidad del campo de cupón pasa de dos consultas sucesivas a una.
 - **Panel:** lee aparato, precios y membresías en paralelo. Pedidos reutiliza restaurante y tema del contexto de la petición; Catálogo reutiliza la configuración del restaurante. Se conservan controles de acceso y datos frescos.

@@ -15,6 +15,7 @@
    ============================================================ */
 
 import { isOpenNow, localDateKey, type HourExceptions, type WeeklyHours } from '@/lib/hours';
+import { formatoFecha } from '@/lib/formato-fecha';
 
 export const PASO_MIN = 15;
 export const DIAS_PROGRAMABLES = 7;
@@ -32,7 +33,7 @@ export interface HoraProgramable { iso: string; etiqueta: string }
 export interface DiaProgramable { clave: string; etiqueta: string; horas: HoraProgramable[] }
 
 function partes(fecha: Date, timezone: string) {
-  const p = new Intl.DateTimeFormat('es-GT', {
+  const p = formatoFecha('es-GT', {
     timeZone: timezone, weekday: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
   }).formatToParts(fecha);
   const v = (t: string) => p.find((x) => x.type === t)?.value ?? '';
@@ -52,7 +53,7 @@ export function etiquetaDia(fecha: Date, ahora: Date, timezone: string): string 
 
 /** «1:00 p. m.» */
 export function hora12(fecha: Date, timezone: string): string {
-  return new Intl.DateTimeFormat('es-GT', { timeZone: timezone, hour: 'numeric', minute: '2-digit', hour12: true })
+  return formatoFecha('es-GT', { timeZone: timezone, hour: 'numeric', minute: '2-digit', hour12: true })
     .format(fecha).replace(/\s+/g, ' ').replace(/a\.?\s?m\.?/i, 'a. m.').replace(/p\.?\s?m\.?/i, 'p. m.');
 }
 
@@ -69,29 +70,59 @@ export function fraseProgramado(iso: string, ahora: Date, timezone: string): str
   return frase.endsWith('.') ? frase : `${frase}.`;
 }
 
-/**
- * Las horas que se pueden elegir, agrupadas por día. Una hora vale si el
- * local está abierto a esa hora Y cuando le toca empezar a prepararlo, y si
- * da tiempo de prepararlo desde ahora. Días sin ninguna hora no aparecen.
- */
-export function franjasProgramables(input: {
+export interface ConfigProgramacion {
   hours: WeeklyHours | null | undefined;
   exceptions?: HourExceptions | null;
   timezone: string;
   ahora: Date;
   anticipoMin: number;
   dias?: number;
-}): DiaProgramable[] {
-  const { hours, exceptions, timezone, ahora, anticipoMin } = input;
+}
+
+function ventanaProgramable(input: ConfigProgramacion) {
+  const { ahora, anticipoMin } = input;
   const dias = input.dias ?? DIAS_PROGRAMABLES;
   const paso = PASO_MIN * MIN;
   const primero = Math.ceil((ahora.getTime() + anticipoMin * MIN) / paso) * paso;
   const limite = ahora.getTime() + dias * 24 * 60 * MIN;
-  const porDia = new Map<string, DiaProgramable>();
+  return { primero, limite, paso };
+}
+
+function sePuedePreparar(fecha: Date, input: ConfigProgramacion): boolean {
+  const { hours, exceptions, timezone, anticipoMin } = input;
+  return isOpenNow(hours, timezone, fecha, exceptions)
+    && isOpenNow(hours, timezone, new Date(fecha.getTime() - anticipoMin * MIN), exceptions);
+}
+
+/** Los mismos instantes para listar, comprobar existencia y validar. */
+function* instantesProgramables(input: ConfigProgramacion): Generator<Date> {
+  const { primero, limite, paso } = ventanaProgramable(input);
   for (let t = primero; t <= limite; t += paso) {
     const fecha = new Date(t);
-    if (!isOpenNow(hours, timezone, fecha, exceptions)) continue;
-    if (!isOpenNow(hours, timezone, new Date(t - anticipoMin * MIN), exceptions)) continue;
+    if (sePuedePreparar(fecha, input)) yield fecha;
+  }
+}
+
+/** La carta solo pregunta si puede programarse: termina en la primera hora
+ * válida, sin generar siete días de opciones y etiquetas que no muestra. */
+export function hayHorasProgramables(input: ConfigProgramacion): boolean {
+  return !instantesProgramables(input).next().done;
+}
+
+/** Validación fresca de UNA hora, sin construir toda la lista semanal. */
+export function esHoraProgramableAhora(iso: string, input: ConfigProgramacion): boolean {
+  const fecha = new Date(iso);
+  const t = fecha.getTime();
+  const { primero, limite, paso } = ventanaProgramable(input);
+  return t >= primero && t <= limite && t % paso === 0 && sePuedePreparar(fecha, input);
+}
+
+/** Horas que se pueden elegir, agrupadas por día. Entrega y comienzo de
+ * preparación deben caer dentro del horario; días sin horas no aparecen. */
+export function franjasProgramables(input: ConfigProgramacion): DiaProgramable[] {
+  const { timezone, ahora } = input;
+  const porDia = new Map<string, DiaProgramable>();
+  for (const fecha of instantesProgramables(input)) {
     const clave = localDateKey(fecha, timezone);
     let dia = porDia.get(clave);
     if (!dia) {
