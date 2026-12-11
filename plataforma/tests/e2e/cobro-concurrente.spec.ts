@@ -230,36 +230,6 @@ test.afterAll(async () => {
   if (errors.length) throw new AggregateError(errors, 'Limpieza E2E de cobro');
 });
 
-test('envía otra ronda desde la mesa y mantiene disponible el cobro', async ({ browser }) => {
-  test.setTimeout(120_000);
-  const producto = check(await db.from('products').insert({
-    restaurant_id: restaurantId, name: 'Bebida de segunda ronda', price: 17, sort_order: 0,
-  }).select('id').single())!;
-  const context = await browser.newContext({ viewport: { width: 390, height: 850 } });
-  try {
-    await login(context, users[0].email);
-    const page = await context.newPage();
-    await page.goto(`${origin}/panel/${slug}/mesero?mesa=1&ir=agregar&volver=salon`, { waitUntil: 'domcontentloaded' });
-    await page.getByRole('button', { name: /^Puesto \d+ · Bebida de segunda ronda$/ }).click();
-    await page.getByRole('button', { name: /^Enviar a cocina · 1 · Q17/ }).click();
-    await expect(page.getByRole('dialog', { name: /^Revisar el pedido/ })).toHaveCount(0);
-    await expect.poll(async () => {
-      const filas = check(await db.from('order_items').select('id,orders!inner(restaurant_id,table_number,status)')
-        .eq('product_id', producto.id).eq('orders.restaurant_id', restaurantId)
-        .eq('orders.table_number', 1).eq('orders.status', 'PREP'));
-      return filas?.length;
-    }, { timeout: 20_000 }).toBe(1);
-    await expect(page.getByRole('button', { name: 'Cobrar mesa', exact: true })).toBeVisible();
-  } finally {
-    await context.close();
-    const nuevos = check(await db.from('order_items').select('order_id').eq('product_id', producto.id)) ?? [];
-    if (nuevos.length > 0) {
-      check(await db.from('orders').delete().eq('restaurant_id', restaurantId).in('id', nuevos.map((fila) => fila.order_id)));
-    }
-    check(await db.from('products').delete().eq('id', producto.id));
-  }
-});
-
 test('1.6 · conserva el historial abierto y revela una incidencia fuera del filtro', async ({ browser }) => {
   test.setTimeout(120_000);
   const pedido = check(await db.from('orders').insert({ restaurant_id: restaurantId, order_number: 'AUD-R02',
@@ -893,5 +863,30 @@ test('1.2 · el traspaso queda pendiente hasta que confirma la otra sesión', as
       check(await db.from('profiles').update({ restaurant_id: restaurantId }).in('id', operadores));
       check(await db.from('restaurants').delete().eq('id', localId));
     }
+  }
+});
+
+test('envía otra ronda desde la mesa y mantiene disponible el cobro', async ({ browser }) => {
+  test.setTimeout(120_000);
+  const producto = check(await db.from('products').insert({
+    restaurant_id: restaurantId, name: 'Bebida de segunda ronda', price: 17, sort_order: 0,
+  }).select('id').single())!;
+  const context = await browser.newContext({ viewport: { width: 390, height: 850 } });
+  try {
+    await login(context, users[0].email);
+    const page = await context.newPage();
+    await page.goto(`${origin}/panel/${slug}/mesero?mesa=1&ir=agregar&volver=salon`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: /^Puesto \d+ · Bebida de segunda ronda$/ }).click();
+    await page.getByRole('button', { name: /^Enviar a cocina · 1 · Q17/ }).click();
+    await expect(page.getByRole('dialog', { name: /^Revisar el pedido/ })).toHaveCount(0);
+    await expect.poll(async () => {
+      const filas = check(await db.from('order_items').select('id,orders!inner(restaurant_id,table_number,status)')
+        .eq('product_id', producto.id).eq('orders.restaurant_id', restaurantId)
+        .eq('orders.table_number', 1).eq('orders.status', 'PREP'));
+      return filas?.length;
+    }, { timeout: 20_000 }).toBe(1);
+    await expect(page.getByRole('button', { name: 'Cobrar mesa', exact: true })).toBeVisible();
+  } finally {
+    await context.close();
   }
 });
