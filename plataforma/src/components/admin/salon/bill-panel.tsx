@@ -30,7 +30,7 @@ export interface BillData {
 }
 
 export default function BillPanel({
-  t, data, loading, error, money, sentados, canWaiter, waiters, busy,
+  t, data, loading, error, money, sentados, canWaiter, waiters, busy, enHoja = false,
   onClose, onCobrar, onDividir, onAgregar, onSentar, onSentarYPedir, onAsignar, onPersonas, onSoltar,
 }: {
   t: SalonTable;
@@ -47,6 +47,8 @@ export default function BillPanel({
   waiters: WaiterOption[];
   /** Hay una acción de mesa en vuelo: se apagan los controles. */
   busy: boolean;
+  /** Cuando se pinta dentro de `HojaOperativa`, esta ya dibuja la cabecera y el borde. */
+  enHoja?: boolean;
   onClose: () => void;
   onCobrar: () => void;
   onDividir: () => void;
@@ -75,58 +77,74 @@ export default function BillPanel({
 
   return (
     <aside
-      className="salon-bill"
-      style={{
+      className={enHoja ? 'salon-bill salon-bill-sheet' : 'salon-bill'}
+      style={enHoja ? {
+        display: 'flex', flexDirection: 'column', gap: 14,
+      } : {
         display: 'flex', flexDirection: 'column', overflow: 'hidden',
-        borderRadius: 'var(--radius-lg)', border: '1px solid var(--u-hair)',
+        borderRadius: 18, border: '1px solid var(--u-hair)',
         background: 'var(--adm-card)', boxShadow: 'var(--adm-shadow-xs)',
       }}
       aria-label={`Cuenta de la mesa ${t.n}`}
     >
-      {/* Cabecera: quién es esta mesa y qué le pasa. */}
-      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '16px 16px 13px', borderBottom: '1px solid var(--u-hair)' }}>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-            <span className="t-mono" style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em', color: 'var(--u-text)' }}>
-              {t.n}
-            </span>
-            {t.pax && <span style={{ fontSize: 13, color: 'var(--u-text-3)' }}>{t.pax.replace(' pers', ' personas')}</span>}
-          </div>
-          <div style={{ fontSize: 14, fontWeight: 700, marginTop: 4, color: estadoInk(t) }}>
-            {estadoDeFicha(t)}
-          </div>
-          <div style={{ fontSize: 12, color: 'var(--u-text-3)', marginTop: 2 }}>
-            {libre
-              ? 'Sin abrir'
-              : [t.waiterName ?? 'Sin asignar', sentados && `sentados hace ${sentados}`].filter(Boolean).join(' · ')}
-          </div>
-          {/* Una mesa con gente cuyo número se sale de las configuradas: existe
-              de verdad —tiene consumo— y el salón no la tiene dada de alta.
-              Antes desaparecía en silencio con el dinero encima (M-03). */}
-          {t.fuera && (
-            <div style={{ fontSize: 12, color: 'var(--c-warn)', marginTop: 3, lineHeight: 1.4 }}>
-              Fuera de las mesas configuradas. Súbele el número en Ajustes › Salón
-              o cóbrala para cerrarla.
+      {/* Cabecera: en escritorio vive aquí; en móvil la dibuja `HojaOperativa`. */}
+      {!enHoja && (
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '16px 16px 13px', borderBottom: '1px solid var(--u-hair)' }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+              <span className="t-mono" style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em', color: 'var(--u-text)' }}>
+                {t.n}
+              </span>
+              {t.pax && <span style={{ fontSize: 13, color: 'var(--u-text-3)' }}>{t.pax.replace(' pers', ' personas')}</span>}
             </div>
-          )}
+            <div style={{ fontSize: 14, fontWeight: 700, marginTop: 4, color: estadoInk(t) }}>
+              {estadoDeFicha(t)}
+            </div>
+            <div style={{ fontSize: 12, color: 'var(--u-text-3)', marginTop: 2 }}>
+              {libre
+                ? 'Sin abrir'
+                : [t.waiterName ?? 'Sin asignar', sentados && `sentados hace ${sentados}`].filter(Boolean).join(' · ')}
+            </div>
+            {t.fuera && (
+              <div style={{ fontSize: 12, color: 'var(--c-warn)', marginTop: 3, lineHeight: 1.4 }}>
+                Fuera de las mesas configuradas. Súbele el número en Ajustes › Salón
+                o cóbrala para cerrarla.
+              </div>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Cerrar panel"
+            className="press"
+            style={{
+              display: 'grid', placeItems: 'center', width: 44, height: 44, flexShrink: 0,
+              borderRadius: 'var(--radius-md)', border: '1px solid var(--u-hair-2)', background: 'none',
+              color: 'var(--u-text-2)', cursor: 'pointer',
+            }}
+          >
+            <Icon name="x" size={16} />
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Cerrar panel"
-          className="press"
-          style={{
-            display: 'grid', placeItems: 'center', width: 32, height: 32, flexShrink: 0,
-            borderRadius: 'var(--radius-md)', border: '1px solid var(--u-hair-2)', background: 'none',
-            color: 'var(--u-text-2)', cursor: 'pointer',
-          }}
-        >
-          <Icon name="x" size={15} />
-        </button>
-      </div>
+      )}
 
       {/* Cuerpo: la cuenta tal cual. */}
-      <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 9 }}>
+      <div style={enHoja ? {
+        display: 'flex', flexDirection: 'column', gap: 12,
+      } : {
+        flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain',
+        padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 11,
+      }}>
+        {enHoja && !libre && (
+          <div style={{ fontSize: 13, color: 'var(--u-text-3)' }}>
+            {[t.waiterName ?? 'Sin asignar', sentados && `sentados hace ${sentados}`].filter(Boolean).join(' · ')}
+          </div>
+        )}
+        {enHoja && t.fuera && (
+          <div style={{ fontSize: 12, color: 'var(--c-warn)', lineHeight: 1.4 }}>
+            Fuera de las mesas configuradas. Súbele el número en Ajustes › Salón o cóbrala para cerrarla.
+          </div>
+        )}
         {libre ? (
           <>
             <p style={{ margin: 0, fontSize: 13, color: 'var(--u-text-3)', lineHeight: 1.5 }}>
@@ -222,7 +240,11 @@ export default function BillPanel({
       </div>
 
       {/* Pie: la acción que toca, y las dos de siempre debajo. */}
-      <div style={{ padding: '14px 16px 16px', borderTop: '1px solid var(--u-hair)', display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div style={enHoja ? {
+        paddingTop: 12, borderTop: '1px solid var(--u-hair)', display: 'flex', flexDirection: 'column', gap: 8,
+      } : {
+        padding: '14px 16px 16px', borderTop: '1px solid var(--u-hair)', display: 'flex', flexDirection: 'column', gap: 8,
+      }}>
         {!canWaiter && (
           <p style={{ margin: 0, fontSize: 12, color: 'var(--u-text-4)', lineHeight: 1.45 }}>
             Cobrar y agregar platillos se hace desde el panel de mesero, que no está en tu plan.
@@ -334,21 +356,16 @@ function Paso({ icon, label, onClick, disabled }: {
       aria-label={label}
       className="press"
       style={{
-        display: 'grid', placeItems: 'center', width: 34, height: 34, borderRadius: 'var(--radius-md)',
-        border: '1px solid var(--u-hair-2)', background: 'none', color: 'var(--u-text-2)',
+        display: 'grid', placeItems: 'center', width: 44, height: 44, borderRadius: 11,
+        border: '1px solid var(--u-hair-2)', background: 'var(--adm-bg-2, transparent)', color: 'var(--u-text)',
         cursor: disabled ? 'default' : 'pointer', opacity: disabled ? 0.4 : 1,
       }}
     >
-      <Icon name={icon} size={15} />
+      <Icon name={icon} size={16} />
     </button>
   );
 }
 
-/* ── A quién le toca ───────────────────────────────────────────
-   El reparto del salón, que es la razón por la que esta pantalla no es
-   la misma que «Tomar pedidos». Sin personal dado de alta no se enseña:
-   un desplegable con una sola opción vacía no es una función, es un
-   estorbo. */
 function Mesero({ value, waiters, onChange, disabled, hint }: {
   value: string;
   waiters: WaiterOption[];
@@ -358,28 +375,26 @@ function Mesero({ value, waiters, onChange, disabled, hint }: {
 }) {
   if (waiters.length === 0) return null;
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <span style={{ flex: 1, minWidth: 0, fontSize: 13, color: 'var(--u-text-2)' }}>Atiende</span>
-        <select
-          value={value}
-          disabled={disabled}
-          onChange={(e) => onChange(e.target.value)}
-          aria-label="Mesero que atiende la mesa"
-          style={{
-            height: 34, minWidth: 140, maxWidth: 190, borderRadius: 'var(--radius-md)', padding: '0 8px',
-            border: '1px solid var(--u-hair-2)', background: 'var(--adm-card)',
-            color: 'var(--u-text)', fontSize: 13, cursor: disabled ? 'default' : 'pointer',
-          }}
-        >
-          {/* Chrome en Windows pinta el `option` con el color del sistema si
-              no se le dice el suyo (ver feedback-ui-contrast-bugs). */}
-          <option value="" style={{ color: 'var(--u-text)' }}>Sin asignar</option>
-          {waiters.map((w) => (
-            <option key={w.id} value={w.id} style={{ color: 'var(--u-text)' }}>{w.name}</option>
-          ))}
-        </select>
-      </div>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <label htmlFor="salon-bill-waiter" style={{ fontSize: 13, fontWeight: 600, color: 'var(--u-text-2)' }}>
+        Mesero que atiende
+      </label>
+      <select
+        id="salon-bill-waiter"
+        value={value}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.value)}
+        style={{
+          minHeight: 46, width: '100%', borderRadius: 12, padding: '0 12px',
+          border: '1px solid var(--u-hair-2)', background: 'var(--adm-bg-2, var(--adm-card))',
+          color: 'var(--u-text)', fontSize: 16, cursor: disabled ? 'default' : 'pointer',
+        }}
+      >
+        <option value="" style={{ color: 'var(--u-text)' }}>Sin asignar</option>
+        {waiters.map((w) => (
+          <option key={w.id} value={w.id} style={{ color: 'var(--u-text)' }}>{w.name}</option>
+        ))}
+      </select>
       {hint && (
         <span style={{ fontSize: 12, color: 'var(--u-text-4)', lineHeight: 1.4 }}>{hint}</span>
       )}
@@ -407,9 +422,9 @@ function Secundario({ icon, label, onClick, disabled }: {
       className="press"
       style={{
         display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7,
-        height: 40, borderRadius: 'var(--radius-md)', cursor: disabled ? 'default' : 'pointer',
+        minHeight: 44, borderRadius: 11, cursor: disabled ? 'default' : 'pointer',
         border: '1px solid var(--u-hair-2)', background: 'none',
-        color: 'var(--u-text-2)', fontSize: 13, fontWeight: 500, opacity: disabled ? 0.55 : 1,
+        color: 'var(--u-text-2)', fontSize: 14, fontWeight: 600, opacity: disabled ? 0.55 : 1,
       }}
     >
       <Icon name={icon} size={15} />

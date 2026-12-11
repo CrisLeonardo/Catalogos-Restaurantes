@@ -2496,9 +2496,10 @@ html[data-canvas="movil"] .m-grid[data-cols="3"] {
   border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   background: var(--hoja-superficie);
   color: var(--u-text);
+  overscroll-behavior: contain;
 }
 .hoja-operativa[open] { display: flex; flex-direction: column; }
-.hoja-operativa::backdrop { background: var(--scrim, rgb(0 0 0 / 55%)); }
+.hoja-operativa::backdrop { background: var(--scrim, rgb(0 0 0 / 55%)); overflow: hidden; overscroll-behavior: contain; }
 .hoja-operativa-cabecera, .hoja-operativa-pie { flex: none; padding: 12px 16px; }
 .hoja-operativa-cabecera {
   display: grid;

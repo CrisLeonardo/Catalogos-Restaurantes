@@ -344,22 +344,13 @@ export function TableCard({
   const tono = tableTone(t.state);
   const urgente = tono === 'alarma';
   const libre = tono === 'libre';
+  const lista = t.occ?.status === 'READY' || t.action.kind === 'llevar';
   const num = (size: number, width?: number) => ({
     fontSize: size, fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1,
     width, flexShrink: 0,
     color: libre ? 'var(--u-text-4)' : 'var(--u-text)',
   } as const);
 
-  /* ── La mesa libre, dibujada como el hueco que es ─────────────
-     Traía «Libre», «Sin abrir» y «Sin asignar» —un mesero para una
-     mesa vacía— más un botón «Abrir mesa» del mismo peso que
-     «Cobrar». Con veinte mesas y doce libres, la mayor parte del
-     tablero eran tarjetas inertes idénticas compitiendo por la
-     mirada con las tres que sí pedían algo.
-
-     Queda el número, las sillas y nada más. Se abre tocándola: la
-     tarjeta ENTERA es el botón, que además es más fácil de acertar
-     que el rectángulo de 38 px que había dentro. */
   if (libre) {
     return (
       <button
@@ -368,66 +359,55 @@ export function TableCard({
         className="press salon-card salon-hueco"
         data-kind="libre"
         data-tone="libre"
-        /* El verbo sale de la acción y no de una frase fija: en Mesas la
-           mesa libre se SIENTA y en Tomar pedidos se ABRE, y quien navega
-           con lector de pantalla tiene que oír lo mismo que el resto lee. */
         aria-label={`Mesa ${t.n}, libre. ${t.action.label}`}
       >
-        <span className="t-mono" style={num(24)}>{t.n}</span>
-        {t.nombre && <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--u-text-3)' }}>{t.nombre}</span>}
-        {t.pax && <span style={{ fontSize: 12, color: 'var(--u-text-4)' }}>{t.pax}</span>}
+        <span className="t-mono salon-hueco-num" style={num(22)}>{t.n}</span>
+        {t.nombre && <span className="salon-hueco-name">{t.nombre}</span>}
+        {t.pax && <span className="salon-hueco-pax">{t.pax.replace(' pers', 'p')}</span>}
       </button>
     );
   }
 
-  return (
-    <div className="salon-card" data-kind={t.state.kind} data-tone={tono}>
-      {/* El bloque de datos es un botón de verdad: abre la mesa. El de
-          acción va aparte para no anidar botones (HTML inválido, y en
-          la práctica un toque que dispara las dos cosas).
+  const badgeTone = lista ? 'ready' : urgente ? 'urgent' : tono === 'aviso' ? 'warn' : 'open';
+  const badgeIcon = lista ? 'checkCircle' : urgente ? 'alertCircle' : 'clock';
+  const cifraPrincipal = t.metrica.cual === 'total' ? t.metrica.valor : (t.total ?? t.metrica.valor);
+  const cifraSecundaria = t.metrica.cual === 'tiempo' ? t.metrica.valor : t.tiempo;
 
-          Dos maquetas, una sola verdad: en PC la ficha cuenta la mesa
-          entera (etapa de la comida incluida); en el teléfono se
-          comprime a un renglón —número, qué pasa, quién atiende y
-          cuánto—, porque catorce fichas de 250 px son cuatro pantallas
-          de scroll para mirar un salón. */}
+  return (
+    <div className="salon-card" data-kind={t.state.kind} data-tone={tono} data-ready={lista ? '1' : '0'}>
       <button
         type="button"
         onClick={onOpen}
         className="press salon-card-open"
         aria-label={`Mesa ${t.n} · ${t.state.label}`}
       >
+        {/* Vista escritorio */}
         <span className="salon-card-full">
-          <span style={{ display: 'flex', alignItems: 'flex-start', gap: 8, width: '100%' }}>
+          <span style={{ display: 'flex', alignItems: 'flex-start', gap: 10, width: '100%' }}>
+            <span className="t-mono salon-num-badge" data-badge={badgeTone}>{t.n}</span>
             <span style={{ flex: 1, minWidth: 0 }}>
-              <span style={{ display: 'flex', alignItems: 'baseline', gap: 7, minWidth: 0 }}>
-                <span className="t-mono" style={num(24)}>{t.n}</span>
-                {/* El nombre del plano, si lo tiene. Recortado y no envuelto:
-                    un «Terraza de arriba» de dos renglones engorda la fila
-                    entera de fichas por culpa de una sola. */}
-                {t.nombre && (
-                  <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--u-text-3)', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {t.nombre}
-                  </span>
-                )}
-                {t.pax && <span style={{ fontSize: 12, color: 'var(--u-text-4)', flexShrink: 0 }}>{t.pax}</span>}
+              <span style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, flexWrap: 'wrap' }}>
+                <span className="salon-status-pill" data-badge={badgeTone}>
+                  <Icon name={badgeIcon} size={12} aria-hidden />
+                  {estadoDeFicha(t)}
+                </span>
                 {t.fuera && <FueraChip />}
               </span>
-              <span style={{ display: 'block', fontSize: 12, marginTop: 5, fontWeight: 600, color: estadoInk(t) }}>
-                {estadoDeFicha(t)}
+              <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--u-text-3)', marginTop: 5 }}>
+                {t.waiterMark
+                  ? <MeseroMark mark={t.waiterMark} />
+                  : <Icon name="user" size={13} style={{ flexShrink: 0 }} />}
+                <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {[t.waiterName ?? 'Sin asignar', t.pax, t.nombre].filter(Boolean).join(' · ')}
+                </span>
               </span>
             </span>
-            {/* EL número de la ficha (M-21). Cuál es depende del puesto:
-                el encargado mira tiempos y el mesero mira la cuenta, así
-                que las dos pantallas dejan de dibujarse igual el primer
-                día sin que nadie toque un ajuste. Lo demás no desaparece;
-                lo que cambia es qué ocupa el sitio grande. */}
             <span style={{ flexShrink: 0, textAlign: 'right', minWidth: 0 }}>
               <span
                 className="t-mono"
                 style={{
-                  display: 'block', fontSize: 14, fontWeight: 700, letterSpacing: '-0.02em',
-                  color: 'var(--u-text-2)', whiteSpace: 'nowrap',
+                  display: 'block', fontSize: 15, fontWeight: 700, letterSpacing: '-0.02em',
+                  color: 'var(--u-text)', whiteSpace: 'nowrap',
                 }}
               >
                 {t.metrica.valor}
@@ -442,50 +422,37 @@ export function TableCard({
 
           <StageBars stage={t.stage} urgente={urgente} />
 
-          {/* La etapa y su reloj, salvo lo que la ficha ya esté diciendo
-              (M-21): la métrica grande, o el estado de arriba — que en una
-              mesa sin avisos ES la etapa («En cocina» y «En cocina»). Si no
-              queda nada que decir, el renglón no se pinta. */}
           {(() => {
             const etapa = t.metrica.cual === 'etapa' || t.stage.label === estadoDeFicha(t) ? '' : t.stage.label;
             const reloj = t.tiempo && t.metrica.cual !== 'tiempo' ? t.tiempo : null;
             if (!etapa && !reloj) return null;
             return (
-              <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, fontSize: 11, color: 'var(--u-text-3)' }}>
+              <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, fontSize: 12, color: 'var(--u-text-3)' }}>
                 <span>{etapa}</span>
                 {reloj && <span className="t-mono" style={{ fontWeight: 600 }}>{reloj}</span>}
               </span>
             );
           })()}
-
-          <span style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12, color: 'var(--u-text-3)' }}>
-            {t.waiterMark
-              ? <MeseroMark mark={t.waiterMark} />
-              : <Icon name="user" size={13} style={{ flexShrink: 0 }} />}
-            <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {t.waiterName ?? 'Sin asignar'}
-            </span>
-          </span>
         </span>
 
+        {/* Vista móvil compacta: número + badge con ícono + mesero/personas + monto y reloj */}
         <span className="salon-card-compact">
-          <span className="t-mono" style={num(26, 34)}>{t.n}</span>
+          <span className="t-mono salon-num-badge" data-badge={badgeTone}>{t.n}</span>
           <span style={{ flex: 1, minWidth: 0 }}>
-            <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              {t.waiterMark && <MeseroMark mark={t.waiterMark} />}
-              <span style={{ fontSize: 15, fontWeight: 600, color: estadoInk(t), minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+              <span className="salon-status-pill" data-badge={badgeTone}>
+                <Icon name={badgeIcon} size={12} aria-hidden />
                 {estadoDeFicha(t)}
               </span>
+              {t.fuera && <FueraChip />}
             </span>
-            <span style={{ display: 'block', fontSize: 13, color: 'var(--u-text-3)', marginTop: 1 }}>
-              {detalleDeFicha(t)}
+            <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--u-text-3)', marginTop: 4 }}>
+              {t.waiterMark && <MeseroMark mark={t.waiterMark} />}
+              <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {[t.waiterName ?? 'Sin asignar', t.pax, t.nombre].filter(Boolean).join(' · ')}
+              </span>
             </span>
           </span>
-          {/* El mismo número que en la maqueta ancha (M-21): si el
-              interruptor no llegara aquí, en el teléfono no haría nada —
-              y el teléfono es donde más se mira este salón. Con su rótulo,
-              como en la ancha: sin él, «Lista 8 min» y un «20 min» suelto
-              en la misma ficha no decían qué era cada reloj (PED-11). */}
           <span style={{ flexShrink: 0, textAlign: 'right' }}>
             <span
               className="t-mono"
@@ -494,26 +461,34 @@ export function TableCard({
                 color: 'var(--u-text)', whiteSpace: 'nowrap',
               }}
             >
-              {t.metrica.valor}
+              {cifraPrincipal}
             </span>
-            {t.metrica.etiqueta && (
-              <span style={{ display: 'block', fontSize: 11, color: 'var(--u-text-4)', lineHeight: 1.3, whiteSpace: 'nowrap' }}>
-                {t.metrica.etiqueta}
+            {cifraSecundaria && (
+              <span className="t-mono" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--u-text-3)', lineHeight: 1.3, whiteSpace: 'nowrap' }}>
+                {cifraSecundaria}
               </span>
             )}
           </span>
         </span>
       </button>
 
-      <button
-        type="button"
-        className="salon-act press"
-        data-primary={urgente ? '1' : '0'}
-        onClick={onAction}
-        disabled={disabled || busy}
-      >
-        {busy ? 'Un momento…' : t.action.label}
-      </button>
+      {/* Pie de la ficha: en móvil combina barra de progreso de 4 etapas + botón compacto */}
+      <div className="salon-card-foot">
+        <div className="salon-card-progress-mobile">
+          <StageBars stage={t.stage} urgente={urgente} />
+          <span className="salon-card-stage-label">{t.stage.label}</span>
+        </div>
+        <button
+          type="button"
+          className="salon-act press"
+          data-primary={urgente ? '1' : '0'}
+          data-ready={lista ? '1' : '0'}
+          onClick={onAction}
+          disabled={disabled || busy}
+        >
+          {busy ? 'Un momento…' : t.action.label}
+        </button>
+      </div>
     </div>
   );
 }
