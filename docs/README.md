@@ -28,6 +28,8 @@ La [auditoría funcional para el piloto del 25 de noviembre](auditorias/AUDITORI
 
 Para mejorar la carta del comensal como vendedora del restaurante, consulta la [auditoría «La carta que vende»](auditorias/AUDITORIA_CARTA_QUE_VENDE_2026-11-18.md) y su [maqueta](diseno/MAQUETA_CARTA_QUE_VENDE_2026-11-18.html).
 
+La [revisión de carga y consultas del 10 de diciembre](auditorias/AUDITORIA_CARGA_Y_CONSULTAS_2026-12-10.md) registra tiempos de producción de la carta y del panel, las consultas eliminadas y lo que falta medir después del despliegue.
+
 ## Convenciones de nombre
 
 - `PLAN_<TEMA>_<AAAA-MM-DD>.md` — planes. La fecha es la de creación.

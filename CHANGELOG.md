@@ -4,6 +4,11 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
+## Sin publicar · Carga de la carta y del panel
+Sin migraciones ni cambios visuales. [Mediciones y validación](docs/auditorias/AUDITORIA_CARGA_Y_CONSULTAS_2026-12-10.md).
+- **Carta:** lee restaurante y tema juntos, comparte las lecturas de platillos/metadatos y empieza puntos, cupones, reparto y conexión local junto con la carta. La disponibilidad del campo de cupón pasa de dos consultas sucesivas a una.
+- **Panel:** lee aparato, precios y membresías en paralelo. Pedidos reutiliza restaurante y tema del contexto de la petición; Catálogo reutiliza la configuración del restaurante. Se conservan controles de acceso y datos frescos.
+
 ## Sin publicar · Lista de compras (fase 1)
 **Migración 217** (`217_lista_de_compras.sql`). Aplícala **antes** de desplegar: sin ella la pantalla dice «Compras todavía no está lista» y no rompe nada más. Plan: [PLAN_LISTA_DE_COMPRAS_2026-12-07](docs/planes/PLAN_LISTA_DE_COMPRAS_2026-12-07.md).
 - **`Menú › Compras`.** Para Premium y Pro (con «Recetas e ingredientes»). Arma la lista con lo que falta para llegar a «Tener siempre» de cada insumo y platillo con existencia, redondeado a como se compra (caja, bolsa, paquete), agrupada por proveedor y con el gasto aproximado.

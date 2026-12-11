@@ -318,13 +318,24 @@ export default async function Home({
   const estadosP = getEstadosVigentesCached(data.restaurant.id).catch(() => []);
   // Encargos y galería (migración 211): si falla o no aplica, la carta sigue igual.
   const encargosP = getEncargosCartaCached(data.restaurant.id).catch(() => null);
+  const ordersEnabled = data.restaurant.modules?.orders === true;
+  const mod = data.restaurant.modules as Record<string, boolean> | null;
+  const modSettings = data.restaurant.module_settings ?? null;
+  const loyaltyOn = isModuleActive(mod, modSettings, 'loyalty');
+  // Nada de esto depende de los platillos. Empezar ahora evita sumar la
+  // espera de la carta a la de cupones, reparto, puntos y conexión local.
+  const extrasP = Promise.all([
+    loyaltyOn ? getPublicLoyaltyCached(data.restaurant.id).catch(() => null) : Promise.resolve(null),
+    ordersEnabled ? hasActiveCoupons(data.restaurant.id).catch(() => false) : Promise.resolve(false),
+    ordersEnabled ? getDeliveryZones(data.restaurant.id).catch(() => []) : Promise.resolve([]),
+    ordersEnabled ? getAgentHubInfo(data.restaurant.id).catch(() => ({ hubUrl: null, hubToken: null })) : Promise.resolve({ hubUrl: null, hubToken: null }),
+  ]);
   try {
     menu = await getMenuDataCached(data.restaurant.id);
   } catch (e) {
     if (!(e instanceof LecturaMenuFallida)) throw e;
     return <CartaNoCargo nombre={data.restaurant.name} vars={buildThemeVars(data.resolved.config)} />;
   }
-  const ordersEnabled = data.restaurant.modules?.orders === true;
   const tz = data.restaurant.timezone || 'America/Guatemala';
   const isOpen = isOpenNow(data.restaurant.hours, tz, new Date(), data.restaurant.hour_exceptions);
   const cierraEn = isOpen ? minutosParaCerrar(data.restaurant.hours, tz, new Date(), data.restaurant.hour_exceptions) : null;
@@ -340,17 +351,7 @@ export default async function Home({
       }
     : null;
 
-  const mod = data.restaurant.modules as Record<string, boolean> | null;
-  const modSettings = data.restaurant.module_settings ?? null;
-
-  // Lealtad v2 + datos del Checkout Express en hoja (en paralelo).
-  const loyaltyOn = isModuleActive(mod, modSettings, 'loyalty');
-  const [loyaltyPublic, hasCoupons, deliveryZones, hubInfo] = await Promise.all([
-    loyaltyOn ? getPublicLoyaltyCached(data.restaurant.id).catch(() => null) : Promise.resolve(null),
-    ordersEnabled ? hasActiveCoupons(data.restaurant.id).catch(() => false) : Promise.resolve(false),
-    ordersEnabled ? getDeliveryZones(data.restaurant.id).catch(() => []) : Promise.resolve([]),
-    ordersEnabled ? getAgentHubInfo(data.restaurant.id).catch(() => ({ hubUrl: null, hubToken: null })) : Promise.resolve({ hubUrl: null, hubToken: null }),
-  ]);
+  const [loyaltyPublic, hasCoupons, deliveryZones, hubInfo] = await extrasP;
 
   let rewardsCatalog: PublicReward[] | null = null;
   let puntosCarta: ReglaPuntos | null = null;

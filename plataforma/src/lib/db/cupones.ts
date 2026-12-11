@@ -12,6 +12,15 @@ export async function accesoCupones(restaurantId: string) {
     .maybeSingle();
   if (!local) return null;
 
+  return accesoDesdeLocal(local);
+}
+
+function accesoDesdeLocal(local: {
+  plan_actual: string | null;
+  modules: Record<string, boolean> | null;
+  module_settings: ModuleSettings | null;
+  timezone: string | null;
+}) {
   const plan = validPlanCode(local.plan_actual);
   const modules = local.modules as Record<string, boolean> | null;
   const enabled = hasModuleEntitlement(plan, modules, 'cupones');
@@ -141,17 +150,22 @@ export async function resolveCoupon(
  * los usos se miran aquí porque PostgREST no compara dos columnas.
  */
 export async function hasActiveCoupons(restaurantId: string): Promise<boolean> {
-  const acceso = await accesoCupones(restaurantId);
-  if (!acceso?.active || !acceso.acceptsOrders) return false;
   const db = createServiceClient();
   const ahora = new Date().toISOString();
+  // La configuración y los cupones pertenecen al mismo restaurante: la
+  // relación evita otra ida y vuelta antes de poder mostrar la carta.
+  // El filtro de fechas sigue en SQL, sin truncar la lista a 20 cupones.
   const { data } = await db
-    .from('coupons')
-    .select('is_active, valid_from, valid_until, max_uses, uses')
-    .eq('restaurant_id', restaurantId)
-    .eq('is_active', true)
-    .or(`valid_from.is.null,valid_from.lte.${ahora}`)
-    .or(`valid_until.is.null,valid_until.gt.${ahora}`);
+    .from('restaurants')
+    .select('plan_actual, modules, module_settings, timezone, coupons(is_active, valid_from, valid_until, max_uses, uses)')
+    .eq('id', restaurantId)
+    .eq('coupons.is_active', true)
+    .or(`valid_from.is.null,valid_from.lte.${ahora}`, { referencedTable: 'coupons' })
+    .or(`valid_until.is.null,valid_until.gt.${ahora}`, { referencedTable: 'coupons' })
+    .maybeSingle();
+  if (!data) return false;
+  const acceso = accesoDesdeLocal(data);
+  if (!acceso.active || !acceso.acceptsOrders) return false;
 
-  return (data ?? []).some((c) => estadoDelCupon(c as CuponVigencia) === 'vigente');
+  return (data.coupons ?? []).some((c) => estadoDelCupon(c as CuponVigencia) === 'vigente');
 }
