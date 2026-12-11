@@ -384,7 +384,7 @@ export default function KitchenDisplay({
               className={styles.iconoBtn}
               data-alerta={silencio || !audioListo ? '1' : undefined}
               onClick={() => { if (silencio) alternarSilencio(); else void probarSonido(); }}
-              aria-label={silencio ? 'Reactivar avisos sonoros' : !audioListo ? 'Activar sonido en este aparato' : 'Probar sonido de cocina'}
+              aria-label={silencio ? 'Reactivar avisos sonoros' : !audioListo ? 'Activar sonido en este aparato' : 'Sonido de cocina'}
               title={silencio ? 'Avisos silenciados' : !audioListo ? 'Activar sonido' : 'Sonido activo'}
             >
               <Icon name="volume" size={17} aria-hidden />
