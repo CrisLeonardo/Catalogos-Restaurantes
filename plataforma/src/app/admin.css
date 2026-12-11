@@ -627,12 +627,6 @@
     font-weight: 600;
   }
   .admin-navlink[data-active="1"] .nav-label { font-weight: 600; }
-  /* En Tomar pedidos marca el botón central, no «Pedidos»: un solo sitio
-     encendido. Se cede AQUÍ y no en el marcado porque en la barra lateral
-     no hay botón y «Pedidos» tiene que seguir diciendo dónde estás. */
-  .admin-navlink[data-active="1"][data-cede="1"] { color: var(--u-text-3); font-weight: 500; }
-  .admin-navlink[data-active="1"][data-cede="1"] .nav-label { font-weight: 500; }
-
   /* Barra con un solo sitio (el mesero puro): no se pinta, y todo lo que
      reservaba su hueco —contenido, barra del carrito, avisos— baja al canto.
      Mismo truco que `.admin-kiosk`. Ver `sinBarra` en shell.tsx. */
@@ -864,6 +858,8 @@
   /* En PC las columnas siguen el flujo: Por enviar → En cocina → Listos
      (auditoría 28-nov, PED-01). El orden «listos primero» es del teléfono. */
   .orders-col:nth-child(n) { order: 0; }
+  .orders-col[data-etapa="reparto"] { grid-column: 3; }
+  .orders-col[data-etapa="listos"][data-empty="1"]:has(+ [data-etapa="reparto"]) { display: none; }
   .orders-col, .orders-col[data-empty="1"] {
     display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 12px;
     border-radius: var(--radius-xl); background: color-mix(in srgb, var(--u-text) 3.5%, transparent);
@@ -1165,13 +1161,6 @@
   .salon-gear:hover { background: var(--adm-card-hover, var(--adm-bg-2)); color: var(--u-text); }
 }
 
-.salon-cta-desk {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex-shrink: 0;
-  height: 44px; padding: 0 16px; border-radius: 12px; border: none;
-  font-size: 14px; font-weight: 600; cursor: pointer;
-}
-.salon-cta-desk:disabled { cursor: default; opacity: 0.55; }
-
 /* 3 KPIs filtrables: caben los 3 en 390 px sin recorte ni máscara */
 .salon-kpis {
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
@@ -1309,9 +1298,8 @@
 .salon-toast-close { width: 36px; display: grid; place-items: center; }
 
 @media (max-width: 767px) {
-  /* Móvil: Lista vive en el engranaje, Tomar pedido vive en el FAB central */
-  .salon-tab-desk,
-  .salon-cta-desk { display: none; }
+  /* Móvil: Lista vive en el engranaje. */
+  .salon-tab-desk { display: none; }
   .salon-toolbar .salon-seg { flex: 1; display: flex; }
   .salon-toolbar .salon-seg > button { flex: 1; min-height: 42px; }
 

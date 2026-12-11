@@ -658,7 +658,7 @@ export async function saveOrdersAndCurrency(input: {
   > & Partial<Pick<ThemeConfig,
     'floorPlan' | 'kdsYellowMin' | 'kdsRedMin' | 'kdsConfirmFirst' |
     'salonReadyMin' | 'salonUnpaidMin' | 'salonUnacceptedMin' |
-    'autoConfirmEnabled' | 'autoConfirmMinutes' | 'tipOrderTypes' | 'deliveryFee' | 'deliveryMinOrder' | 'pedidoDeMesa' | 'pedidoPorWhatsapp' | 'etaRecogerMin' | 'etaDomicilioMin' | 'pasoLimpieza'
+    'autoConfirmEnabled' | 'autoConfirmMinutes' | 'tipOrderTypes' | 'deliveryFee' | 'deliveryMinOrder' | 'pedidoDeMesa' | 'pedidoPorWhatsapp' | 'etaRecogerMin' | 'etaDomicilioMin' | 'pasoLimpieza' | 'revisarEnvioServicio'
   >>;
 }): Promise<SaveThemeResult> {
   const supabase = await createClient();
@@ -712,6 +712,7 @@ export async function saveOrdersAndCurrency(input: {
   // esquema del pedido (0 a 10,000) para no guardar un negativo ni un NaN.
   if ('pedidoPorWhatsapp' in input.patch) newConfig.pedidoPorWhatsapp = input.patch.pedidoPorWhatsapp === true;
   if ('pasoLimpieza' in input.patch) newConfig.pasoLimpieza = input.patch.pasoLimpieza !== false;
+  if ('revisarEnvioServicio' in input.patch) newConfig.revisarEnvioServicio = input.patch.revisarEnvioServicio === true;
   for (const k of ['etaRecogerMin', 'etaDomicilioMin'] as const) {
     if (k in input.patch) {
       const n = Math.round(Number(input.patch[k]));
