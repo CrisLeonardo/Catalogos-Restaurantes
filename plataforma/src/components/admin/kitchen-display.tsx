@@ -13,6 +13,7 @@ import { etiquetaDeMesa } from '@/lib/mesa';
 import { shortOrderNumber } from '@/lib/order-number';
 import { enEspera } from '@/lib/programados';
 import { useServiceMode } from '@/components/admin/service-mode';
+import { Icon } from '@/components/icons';
 import {
   PASE, GENERAL, etapaDe, estacionDe, lineasVivas, ultimaAnulacion, opcionesDe, alergenosDe,
   agruparPreparaciones, type Etapa, type EstacionCocina,
@@ -47,9 +48,7 @@ function minutos(ms: number): string {
   return (h > 0 ? h + ':' + String(m).padStart(2, '0') : String(m)) + ':' + String(s % 60).padStart(2, '0');
 }
 
-const Reloj = memo(function Reloj({ desde, etapa, amarillo, rojo }: {
-  desde: string | null; etapa: Etapa; amarillo: number; rojo: number;
-}) {
+function useRelojCocina(desde: string | null, etapa: Etapa, amarillo: number, rojo: number) {
   const [ahora, setAhora] = useState<number | null>(null);
   useEffect(() => {
     if (!desde) return;
@@ -58,13 +57,42 @@ const Reloj = memo(function Reloj({ desde, etapa, amarillo, rojo }: {
     return () => { clearTimeout(primero); clearInterval(reloj); };
   }, [desde]);
   const transcurrido = ahora !== null && desde ? ahora - Date.parse(desde) : null;
-  const tono = etapa === 'pase' ? 'ok' : transcurrido !== null && transcurrido >= rojo * 60_000
-    ? 'alerta' : transcurrido !== null && transcurrido >= amarillo * 60_000 ? 'aviso' : undefined;
+  const tono: 'ok' | 'alerta' | 'aviso' | undefined = etapa === 'pase'
+    ? 'ok'
+    : transcurrido !== null && transcurrido >= rojo * 60_000
+      ? 'alerta'
+      : transcurrido !== null && transcurrido >= amarillo * 60_000
+        ? 'aviso'
+        : undefined;
   const nombre = etapa === 'pase' ? 'Esperando salida' : etapa === 'espera' ? 'Desde el pedido' : 'En preparación';
+  const etiqueta = `${desde ? nombre : 'Sin hora de aceptación'}${tono === 'alerta' ? ' · retraso' : tono === 'aviso' ? ' · atención' : ''}`;
+  return { transcurrido, tono, etiqueta };
+}
+
+const BandaEstado = memo(function BandaEstado({
+  desde, etapa, amarillo, rojo, onTono,
+}: {
+  desde: string | null; etapa: Etapa; amarillo: number; rojo: number;
+  onTono?: (tono: 'alerta' | 'aviso' | 'pase' | 'espera' | 'preparacion') => void;
+}) {
+  const { transcurrido, tono, etiqueta } = useRelojCocina(desde, etapa, amarillo, rojo);
+  useEffect(() => {
+    if (!onTono) return;
+    if (etapa === 'pase') onTono('pase');
+    else if (tono === 'alerta') onTono('alerta');
+    else if (tono === 'aviso') onTono('aviso');
+    else if (etapa === 'espera') onTono('espera');
+    else onTono('preparacion');
+  }, [etapa, tono, onTono]);
+
+  const icono = etapa === 'pase' ? 'checkCircle' : tono === 'alerta' ? 'alertCircle' : 'clock';
   return (
-    <div className={styles.reloj} data-tono={tono}>
-      <time>{transcurrido == null ? '—' : minutos(transcurrido)}</time>
-      <span>{desde ? nombre : 'Sin hora de aceptación'}{tono === 'alerta' ? ' · retraso' : tono === 'aviso' ? ' · atención' : ''}</span>
+    <div className={styles.bandaEstado}>
+      <span className={styles.bandaEtiqueta}>
+        <Icon name={icono} size={15} aria-hidden />
+        <span>{etiqueta}</span>
+      </span>
+      <time className={styles.relojTiempo}>{transcurrido == null ? '—' : minutos(transcurrido)}</time>
     </div>
   );
 });
@@ -89,6 +117,7 @@ export default function KitchenDisplay({
   const [ordenFijo, setOrdenFijo] = useState(() => ordenarInicial(initialOrders));
   const [aviso, setAviso] = useState<Aviso | null>(null);
   const [copia, setCopia] = useState<Copia | null>(null);
+  const [resumenAbierto, setResumenAbierto] = useState(false);
   const [pendientes, setPendientes] = useState<string[]>([]);
   const enCurso = useRef(new Set<string>());
   const [online, setOnline] = useState(true);
@@ -97,11 +126,8 @@ export default function KitchenDisplay({
   useEffect(() => { vivoRef.current = vivo; }, [vivo]);
   const [silencio, setSilencio] = useState(false);
   const [sonido, setSonido] = useState('');
-  /* ¿Este aparato ya puede sonar? El navegador lo bloquea hasta el primer
-     toque: mientras no, se dice en una franja con su botón, no en gris. */
   const [audioListo, setAudioListo] = useState(true);
   useEffect(() => { setAudioListo(isAudioUnlocked()); }, []);
-  /** «⋯»: lo que se toca una vez por turno (sonido, silencio, modo, etapas). */
   const [mas, setMas] = useState(false);
   const ajustes = useRef(loadSoundSettings());
   const muteKey = 'leogin:cocina:silencio:' + restaurantId;
@@ -127,8 +153,6 @@ export default function KitchenDisplay({
     });
   }, [initialOrders]);
 
-  /* Programados (209): mientras esperan su hora no son trabajo de cocina.
-     Cada 30 s se revisa quién ya llegó a su hora de preparar. */
   const [relojProgramados, setRelojProgramados] = useState(() => Date.now());
   useEffect(() => {
     const id = setInterval(() => setRelojProgramados(Date.now()), 30_000);
@@ -160,8 +184,6 @@ export default function KitchenDisplay({
     window.addEventListener('online', red);
     window.addEventListener('offline', red);
     window.addEventListener('focus', refreshSoon);
-    // También recoge el estado de impresión. Con el canal vivo, cada 2 min
-    // (PERF-01); sin canal, cada 25 s; nunca con la pestaña oculta.
     let tick = 0;
     const respaldo = setInterval(() => {
       if (document.visibilityState === 'hidden') return;
@@ -271,232 +293,589 @@ export default function KitchenDisplay({
     }
   }
 
-  const anulaciones = ordenes.flatMap((o) => {
+  const anulaciones = useMemo(() => ordenes.flatMap((o) => {
     const marca = ultimaAnulacion(o);
     return marca && (!o.cocina_anulacion_vista_at || o.cocina_anulacion_vista_at < marca) ? [{ o, marca }] : [];
-  });
-  /* Auditoría 28-nov (KDS-02): una cancelada ya confirmada sale del tablero
-     (ya no hay nada que hacer con ella), y lo vivo va siempre primero. */
-  const pendienteDeConfirmar = new Set(anulaciones.map(({ o }) => o.id));
+  }), [ordenes]);
+  const pendienteDeConfirmar = useMemo(() => new Set(anulaciones.map(({ o }) => o.id)), [anulaciones]);
   const cerradaEnTablero = (o: OrderWithItems) => etapaDe(o) === 'cancelada' || etapaDe(o) === 'salida';
-  const visibles = ordenes.filter((o) =>
+
+  const delPuesto = useMemo(() => ordenes.filter((o) =>
+    !(etapaDe(o) === 'cancelada' && !pendienteDeConfirmar.has(o.id)) &&
+    (estacion === PASE || o.items.some((l) => estacionDe(l) === estacion)),
+  ), [ordenes, estacion, pendienteDeConfirmar]);
+
+  const conteoEtapas = useMemo(() => {
+    const c = { todas: delPuesto.length, espera: 0, preparacion: 0, pase: 0 };
+    for (const o of delPuesto) {
+      const e = etapaDe(o);
+      if (e === 'espera' || e === 'preparacion' || e === 'pase') c[e] += 1;
+    }
+    return c;
+  }, [delPuesto]);
+
+  const visibles = useMemo(() => ordenes.filter((o) =>
     (filtro === 'todas' || etapaDe(o) === filtro) &&
     !(filtro === 'todas' && etapaDe(o) === 'cancelada' && !pendienteDeConfirmar.has(o.id)) &&
     (estacion === PASE || o.items.some((l) => estacionDe(l) === estacion)))
-    .sort((a, b) => Number(cerradaEnTablero(a)) - Number(cerradaEnTablero(b)));
+    .sort((a, b) => Number(cerradaEnTablero(a)) - Number(cerradaEnTablero(b))),
+  [ordenes, filtro, estacion, pendienteDeConfirmar]);
+
   const abiertas = ordenes.filter((o) => ['espera', 'preparacion', 'pase'].includes(etapaDe(o)));
+
   async function confirmarTodas() {
     for (const { o, marca } of anulaciones) {
       if (pendientes.includes(o.id)) continue;
       await actuar({ pedido: o, accion: 'anulacion', marca });
     }
   }
+
   const grupos = useMemo(() => agruparPreparaciones(ordenes, estacion), [ordenes, estacion]);
+  const totalAgrupado = useMemo(() => grupos.reduce((s, g) => s + g.cantidad, 0), [grupos]);
+  const etapasVisibles = (Object.keys(etapas) as Filtro[]).filter((f) => f === 'todas' || f === filtro || conteoEtapas[f] > 0);
 
   return (
     <section className={styles.cocina} data-esquema={scheme} aria-label="Tablero de Cocina">
-      {/* NADA SATURADO (2026-11-11, maqueta MAQUETA_NADA_SATURADO_2): una fila
-          —estaciones y «⋯»— y las comandas. El cocinero mira de reojo con las
-          manos ocupadas: la tarjeta «Cocina · En línea · N comandas», el
-          título «Pase» y tres botones de sonido eran seis bloques antes de la
-          primera comanda. El estado solo habla cuando algo va mal. */}
       <h1 className="sr-only">Cocina</h1>
-      <header className={styles.fila}>
-        <nav className={styles.estaciones} aria-label="Pase y estaciones">
-          {porPuesto ? <>
-            <button type="button" className={styles.boton} aria-pressed={estacion === PASE}
-              onClick={() => { setSeleccion(PASE); setFiltro('todas'); }}>Pase{abiertas.length > 0 ? ` · ${abiertas.length}` : ''}</button>
-            {[...porEstacion].map(([id, nombre]) => {
-              const n = abiertas.filter((o) => lineasVivas(o, id).some((l) => !l.cocina_preparada_at)).length;
-              return (
-                <button key={id} type="button" className={styles.boton} aria-pressed={estacion === id}
-                  onClick={() => { setSeleccion(id); setFiltro('todas'); }}>
-                  {nombre}{n > 0 ? ` · ${n}` : ''}
+
+      <header className={styles.cabeceraBarra}>
+        {/* Fila 1: estaciones (si hay) o filtros directos + resumen + sonido + «⋯» */}
+        <div className={styles.fila}>
+          {porPuesto ? (
+            <nav className={styles.deslizable} aria-label="Pase y estaciones">
+              <button type="button" className={styles.pildora} aria-pressed={estacion === PASE}
+                onClick={() => { setSeleccion(PASE); setFiltro('todas'); }}>
+                Pase{abiertas.length > 0 ? <> <span className={styles.cuenta}>· {abiertas.length}</span></> : null}
+              </button>
+              {[...porEstacion].map(([id, nombre]) => {
+                const n = abiertas.filter((o) => lineasVivas(o, id).some((l) => !l.cocina_preparada_at)).length;
+                return (
+                  <button key={id} type="button" className={styles.pildora} aria-pressed={estacion === id}
+                    onClick={() => { setSeleccion(id); setFiltro('todas'); }}>
+                    {nombre}{n > 0 ? <> <span className={styles.cuenta}>· {n}</span></> : null}
+                  </button>
+                );
+              })}
+            </nav>
+          ) : (
+            <nav className={styles.deslizable} aria-label="Filtrar por etapa">
+              {etapasVisibles.map((f) => (
+                <button key={f} type="button" className={styles.pildora} aria-pressed={filtro === f}
+                  onClick={() => setFiltro(f)}>
+                  {etapas[f]}
+                  {conteoEtapas[f] > 0 && <span className={styles.cuenta}>{conteoEtapas[f]}</span>}
                 </button>
-              );
-            })}
-          </> : <span className={styles.menor}>{abiertas.length} {abiertas.length === 1 ? 'comanda activa' : 'comandas activas'}</span>}
-        </nav>
-        <button type="button" className={styles.boton} data-cuadro="1" aria-expanded={mas} aria-controls="cocina-mas"
-          aria-label="Más opciones de Cocina" onClick={() => setMas(!mas)}>
-          <span aria-hidden>⋯</span>
-        </button>
-      </header>
-      {mas && <div id="cocina-mas" className={styles.mas}>
-        <nav className={styles.acciones} aria-label="Filtrar por etapa">
-          {(Object.keys(etapas) as Filtro[]).map((f) => <button key={f} type="button" className={styles.boton}
-            aria-pressed={filtro === f} onClick={() => setFiltro(f)}>{etapas[f]}</button>)}
-        </nav>
-        <div className={styles.acciones}>
-          <button type="button" className={styles.boton} onClick={() => void probarSonido()}>Probar sonido</button>
-          <button type="button" className={styles.boton} aria-pressed={silencio} onClick={alternarSilencio}>
-            {silencio ? 'Reactivar avisos' : 'Silenciar avisos'}</button>
-          {modo && !modo.active && <button type="button" className={styles.boton} onClick={modo.toggle}>Modo servicio</button>}
-        </div>
-      </div>}
-      {online && !vivo && <div className={styles.aviso} data-tono="aviso" role="status">Actualización de respaldo: las comandas pueden tardar unos segundos más.</div>}
-      {silencio ? <div className={styles.aviso} data-tono="aviso">
-        <strong role="status">Avisos sonoros en silencio.</strong>
-        <button type="button" className={styles.boton} onClick={alternarSilencio}>Reactivar avisos</button>
-      </div> : !audioListo ? <div className={styles.aviso} data-tono="aviso">
-        <strong role="status">{sonido || 'El sonido está apagado en este aparato.'}</strong>
-        <button type="button" className={styles.boton} onClick={() => void probarSonido()}>Activar sonido</button>
-      </div> : sonido ? <p className={styles.menor} role="status">{sonido}</p> : null}
-      {filtro !== 'todas' && <div className={styles.aviso}>
-        <span>Viendo solo: <strong>{etapas[filtro]}</strong></span>
-        <button type="button" className={styles.boton} onClick={() => setFiltro('todas')}>Ver todas</button>
-      </div>}
-      {!online && <div className={styles.aviso} data-tono="aviso" role="status">Última vista conservada. Reconecta para actualizar el tablero.</div>}
-      {anulaciones.length > 1 && (
-        <div className={styles.aviso} data-tono="alerta">
-          <strong>{anulaciones.length} anulaciones por confirmar</strong>
-          <button type="button" className={styles.boton} disabled={!online} onClick={() => void confirmarTodas()}>Confirmar todas</button>
-        </div>
-      )}
-      {anulaciones.map(({ o, marca }) => (
-        <div key={o.id} className={styles.aviso} data-tono="alerta">
-          <div><strong>{o.status === 'CANCEL' ? 'Comanda cancelada' : 'Se anuló parte de la comanda'} · {nombrePedido(o)} · {shortOrderNumber(o.order_number)}</strong>
-            {o.voids.at(-1)?.reason && <p>{o.voids.at(-1)?.reason}</p>}
+              ))}
+            </nav>
+          )}
+
+          <div className={styles.herramientas}>
+            <button
+              type="button"
+              className={styles.iconoBtn}
+              onClick={() => setResumenAbierto(true)}
+              aria-label="Preparaciones agrupadas y demoras"
+            >
+              <Icon name="list" size={16} aria-hidden />
+              <span>Agrupado{totalAgrupado > 0 ? ` · ${totalAgrupado}` : ''}</span>
+            </button>
+            <button
+              type="button"
+              className={styles.iconoBtn}
+              data-alerta={silencio || !audioListo ? '1' : undefined}
+              onClick={() => { if (silencio) alternarSilencio(); else void probarSonido(); }}
+              aria-label={silencio ? 'Reactivar avisos sonoros' : !audioListo ? 'Activar sonido en este aparato' : 'Probar sonido de cocina'}
+              title={silencio ? 'Avisos silenciados' : !audioListo ? 'Activar sonido' : 'Sonido activo'}
+            >
+              <Icon name="volume" size={17} aria-hidden />
+            </button>
+            <button
+              type="button"
+              className={styles.iconoBtn}
+              aria-expanded={mas}
+              aria-controls="cocina-mas"
+              aria-label="Más opciones de Cocina"
+              onClick={() => setMas(!mas)}
+            >
+              <Icon name="more" size={18} aria-hidden />
+            </button>
           </div>
-          <button type="button" className={styles.boton} disabled={!online || pendientes.includes(o.id)}
-            onClick={() => void actuar({ pedido: o, accion: 'anulacion', marca })}>Confirmar anulación</button>
         </div>
-      ))}
-      {aviso && <div className={styles.aviso} data-tono={aviso.error ? 'alerta' : 'ok'}>
-        <span role="status">{aviso.texto}</span>
-        {aviso.deshacer && <button type="button" className={styles.boton} disabled={!online || pendientes.includes(aviso.deshacer.pedido.id)}
-          onClick={() => { if (aviso.deshacer) void actuar(aviso.deshacer); }}>Deshacer marcado</button>}
-        <button type="button" className={styles.boton} onClick={() => setAviso(null)}>Cerrar aviso</button>
-      </div>}
-      <h2 className="sr-only">{estacion === PASE ? porPuesto ? 'Pase' : 'Comandas' : porEstacion.get(estacion)}</h2>
-      {visibles.length === 0 ? <p className={styles.vacio}>{confirmFirst && filtro === 'todas'
-        ? 'Los pedidos aparecen aquí cuando se aceptan.' : 'No hay comandas en esta etapa.'}</p> : (
-        <div className={styles.tablero}>
-          {visibles.map((o) => <TarjetaCocina key={o.id} pedido={o} estacion={estacion} nombres={porEstacion}
-            porPuesto={porPuesto} ronda={rondas[o.id]} amarillo={yellowMin} rojo={redMin}
-            anulacionPendiente={anulaciones.some(({ o: pendiente }) => pendiente.id === o.id)}
-            fallos={fallos[o.id]} onCopia={(fallo) => setCopia({ pedido: o, fallo })}
-            bloqueado={!online || pendientes.includes(o.id)} actuar={actuar} />)}
+
+        {/* Fila 2 solo si hay estaciones múltiples y más de 1 etapa con pedidos */}
+        {porPuesto && etapasVisibles.length > 1 && (
+          <nav className={styles.deslizable} aria-label="Filtrar por etapa">
+            {etapasVisibles.map((f) => (
+              <button key={f} type="button" className={styles.pildora} aria-pressed={filtro === f}
+                onClick={() => setFiltro(f)}>
+                {etapas[f]}
+                {conteoEtapas[f] > 0 && <span className={styles.cuenta}>{conteoEtapas[f]}</span>}
+              </button>
+            ))}
+          </nav>
+        )}
+      </header>
+
+      {mas && (
+        <div id="cocina-mas" className={styles.mas}>
+          <div className={styles.acciones}>
+            <button type="button" className={styles.boton} onClick={() => void probarSonido()}>Probar sonido</button>
+            <button type="button" className={styles.boton} aria-pressed={silencio} onClick={alternarSilencio}>
+              {silencio ? 'Reactivar avisos' : 'Silenciar avisos'}
+            </button>
+            {modo && !modo.active && (
+              <button type="button" className={styles.boton} onClick={modo.toggle}>Modo servicio</button>
+            )}
+          </div>
+          {sonido && <p className={styles.menor} role="status">{sonido}</p>}
         </div>
       )}
-      <details className={styles.detalles}>
-        <summary>Preparaciones iguales por estación</summary>
-        {grupos.length ? <ul>{grupos.map((g, i) => <li key={i}>
-          <strong>{g.cantidad}× {g.plato}</strong> · {porEstacion.get(g.estacion)} · {[...g.pedidos].map(shortOrderNumber).join(', ')}
-          {(g.opciones || g.nota || g.alergias.length > 0) && <small>{[g.opciones, g.nota, ...g.alergias].filter(Boolean).join(' · ')}</small>}
-        </li>)}</ul> : <p className={styles.menor}>Sin preparaciones pendientes.</p>}
-      </details>
-      <details className={styles.detalles}>
-        <summary>Demora por estación</summary>
-        <ul>{[...porEstacion].map(([id, nombre]) => {
-          const pendientes = abiertas.filter((o) => o.status === 'PREP' && lineasVivas(o, id).some((l) => !l.cocina_preparada_at));
-          const tiempos = ordenes.flatMap((o) => {
-            if (!o.accepted_at || o.status === 'CANCEL') return [];
-            const parte = lineasVivas(o, id);
-            if (!parte.length || parte.some((l) => !l.cocina_preparada_at)) return [];
-            const ultima = Math.max(...parte.map((l) => Date.parse(l.cocina_preparada_at!)));
-            const tiempo = ultima - Date.parse(o.accepted_at);
-            return tiempo > 0 ? [tiempo] : [];
-          });
-          const antigua = pendientes.flatMap((o) => o.accepted_at ? [o.accepted_at] : []).sort()[0];
-          return <li key={id}><strong>{nombre}</strong> · {pendientes.length} pendientes
-            {antigua && <small>Preparación más antigua desde las {new Date(antigua).toLocaleTimeString('es-GT', { timeZone: 'America/Guatemala', hour: '2-digit', minute: '2-digit' })}</small>}
-            <small>{tiempos.length >= 3 ? 'Promedio observado ' + minutos(tiempos.reduce((s, t) => s + t, 0) / tiempos.length) +
-              ' en ' + tiempos.length + ' partes' : 'Aún no hay suficientes partes medidas.'}</small>
-          </li>;
-        })}</ul>
-        <p className={styles.menor}>El tiempo observado orienta al encargado. La capacidad por hora se confirma en un turno real.</p>
-      </details>
-      {copia && <DialogoCopia restaurantId={restaurantId} copia={copia} onClose={() => setCopia(null)}
-        onEncolada={() => { setCopia(null); setAviso({ texto: 'Copia en cola. Falta confirmación de la impresora.' }); refreshSoon(); }} />}
+
+      {(
+        (online && !vivo) || !online || silencio || !audioListo || (!mas && !!sonido) || anulaciones.length > 0
+      ) && (
+        <div className={styles.avisos}>
+          {!online && (
+            <div className={styles.aviso} data-tono="aviso" role="status">
+              <span className={styles.avisoTexto}>Última vista conservada. Reconecta para actualizar el tablero.</span>
+            </div>
+          )}
+          {online && !vivo && (
+            <div className={styles.aviso} data-tono="aviso" role="status">
+              <span className={styles.avisoTexto}>Actualización de respaldo: las comandas pueden tardar unos segundos más.</span>
+            </div>
+          )}
+          {silencio ? (
+            <div className={styles.aviso} data-tono="aviso">
+              <strong className={styles.avisoTexto} role="status">Avisos sonoros en silencio.</strong>
+              <button type="button" className={styles.boton} onClick={alternarSilencio}>Reactivar avisos</button>
+            </div>
+          ) : !audioListo ? (
+            <div className={styles.aviso} data-tono="aviso">
+              <strong className={styles.avisoTexto} role="status">{sonido || 'El sonido está apagado en este aparato.'}</strong>
+              <button type="button" className={styles.boton} onClick={() => void probarSonido()}>Activar sonido</button>
+            </div>
+          ) : (!mas && sonido) ? (
+            <p className={styles.menor} role="status">{sonido}</p>
+          ) : null}
+
+          {anulaciones.length > 1 && (
+            <div className={styles.aviso} data-tono="alerta">
+              <strong className={styles.avisoTexto}>{anulaciones.length} anulaciones por confirmar</strong>
+              <button type="button" className={styles.boton} disabled={!online} onClick={() => void confirmarTodas()}>
+                Confirmar todas
+              </button>
+            </div>
+          )}
+          {anulaciones.map(({ o, marca }) => (
+            <div key={o.id} className={styles.aviso} data-tono="alerta">
+              <div className={styles.avisoTexto}>
+                <strong>
+                  {o.status === 'CANCEL' ? 'Comanda cancelada' : 'Se anuló parte de la comanda'} · {nombrePedido(o)} · {shortOrderNumber(o.order_number)}
+                </strong>
+                {o.voids.at(-1)?.reason && <p>{o.voids.at(-1)?.reason}</p>}
+              </div>
+              <button
+                type="button"
+                className={styles.boton}
+                disabled={!online || pendientes.includes(o.id)}
+                onClick={() => void actuar({ pedido: o, accion: 'anulacion', marca })}
+              >
+                Confirmar anulación
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <h2 className="sr-only">{estacion === PASE ? porPuesto ? 'Pase' : 'Comandas' : porEstacion.get(estacion)}</h2>
+
+      {visibles.length === 0 ? (
+        <div className={styles.vacio}>
+          <strong>Sin comandas pendientes</strong>
+          <p>
+            {confirmFirst && filtro === 'todas'
+              ? 'Los pedidos aparecen aquí en cuanto se aceptan.'
+              : 'No hay comandas en esta etapa ahora mismo.'}
+          </p>
+          {filtro !== 'todas' && (
+            <button type="button" className={styles.boton} onClick={() => setFiltro('todas')}>
+              Ver todas
+            </button>
+          )}
+        </div>
+      ) : (
+        <div className={styles.tablero}>
+          {visibles.map((o) => (
+            <TarjetaCocina
+              key={o.id}
+              pedido={o}
+              estacion={estacion}
+              nombres={porEstacion}
+              porPuesto={porPuesto}
+              ronda={rondas[o.id]}
+              amarillo={yellowMin}
+              rojo={redMin}
+              anulacionPendiente={anulaciones.some(({ o: pendiente }) => pendiente.id === o.id)}
+              fallos={fallos[o.id]}
+              onCopia={(fallo) => setCopia({ pedido: o, fallo })}
+              bloqueado={!online || pendientes.includes(o.id)}
+              actuar={actuar}
+            />
+          ))}
+        </div>
+      )}
+
+      {aviso && (
+        <div className={styles.toastFlotante} data-tono={aviso.error ? 'alerta' : 'ok'} role="status">
+          <span>{aviso.texto}</span>
+          <div className={styles.toastAcciones}>
+            {aviso.deshacer && (
+              <button
+                type="button"
+                className={styles.toastBtn}
+                disabled={!online || pendientes.includes(aviso.deshacer.pedido.id)}
+                onClick={() => { if (aviso.deshacer) void actuar(aviso.deshacer); }}
+              >
+                Deshacer marcado
+              </button>
+            )}
+            <button type="button" className={styles.toastBtn} onClick={() => setAviso(null)} aria-label="Cerrar aviso">
+              <Icon name="x" size={14} aria-hidden />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {resumenAbierto && (
+        <DialogoResumen
+          grupos={grupos}
+          ordenes={ordenes}
+          abiertas={abiertas}
+          porEstacion={porEstacion}
+          onClose={() => setResumenAbierto(false)}
+        />
+      )}
+
+      {copia && (
+        <DialogoCopia
+          restaurantId={restaurantId}
+          copia={copia}
+          onClose={() => setCopia(null)}
+          onEncolada={() => {
+            setCopia(null);
+            setAviso({ texto: 'Copia en cola. Falta confirmación de la impresora.' });
+            refreshSoon();
+          }}
+        />
+      )}
     </section>
   );
 }
 
-function TarjetaCocina({ pedido, estacion, nombres, porPuesto, ronda, amarillo, rojo, bloqueado, anulacionPendiente, fallos, onCopia, actuar }: {
+function TarjetaCocina({
+  pedido, estacion, nombres, porPuesto, ronda, amarillo, rojo, bloqueado, anulacionPendiente, fallos, onCopia, actuar,
+}: {
   pedido: OrderWithItems; estacion: string; nombres: Map<string, string>; porPuesto: boolean; ronda?: number;
   amarillo: number; rojo: number; bloqueado: boolean; anulacionPendiente: boolean;
   fallos?: FalloDeImpresion[]; onCopia: (f: FalloDeImpresion) => void; actuar: (c: Comando) => Promise<void>;
 }) {
   const etapa = etapaDe(pedido);
   const lineas = pedido.items.filter((l) => estacion === PASE || estacionDe(l) === estacion);
-  const porHacer = lineasVivas(pedido, estacion).filter((l) => !l.cocina_preparada_at);
+  const vivas = lineasVivas(pedido, estacion);
+  const porHacer = vivas.filter((l) => !l.cocina_preparada_at);
+  const hechas = vivas.length - porHacer.length;
   const partes = [...new Set(lineasVivas(pedido).map(estacionDe))];
   const desde = etapa === 'pase' ? pedido.ready_at : etapa === 'espera' ? pedido.created_at : pedido.accepted_at;
   const cerrada = etapa === 'salida' || etapa === 'cancelada';
   const hayAccion = etapa === 'preparacion' && porHacer.length > 0 && (estacion !== PASE || !porPuesto);
+  const puedeAlternarLinea = !cerrada && (estacion !== PASE || !porPuesto);
+
+  const [estadoVisual, setEstadoVisual] = useState<'alerta' | 'aviso' | 'pase' | 'espera' | 'preparacion'>(
+    etapa === 'pase' ? 'pase' : etapa === 'espera' ? 'espera' : 'preparacion',
+  );
+  const estadoCard = cerrada ? etapa : estadoVisual;
+
   const ejecutar = (accion: AccionCocina, items?: string[], marca?: string | null) =>
     void actuar({ pedido, accion, lineas: items, marca });
+
   return (
-    <article className={styles.comanda} aria-label={'Comanda ' + shortOrderNumber(pedido.order_number) + ' · ' + nombrePedido(pedido)}>
+    <article
+      className={styles.comanda}
+      data-estado={estadoCard}
+      aria-label={'Comanda ' + shortOrderNumber(pedido.order_number) + ' · ' + nombrePedido(pedido)}
+    >
+      {cerrada ? (
+        <div className={styles.bandaEstado}>
+          <span className={styles.bandaEtiqueta}>
+            <Icon name={etapa === 'cancelada' ? 'alertCircle' : 'checkCircle'} size={15} aria-hidden />
+            <span>{etapa === 'cancelada' ? 'Cancelada' : 'Salida confirmada'}</span>
+          </span>
+        </div>
+      ) : (
+        <BandaEstado desde={desde} etapa={etapa} amarillo={amarillo} rojo={rojo} onTono={setEstadoVisual} />
+      )}
+
       <header className={styles.cabecera}>
-        <div><h3>{nombrePedido(pedido)}</h3><p className={styles.menor}>
-          {pedido.es_prueba ? 'Prueba · ' : ''}{shortOrderNumber(pedido.order_number)}{ronda ? ' · ' + (ronda > 1 ? 'Ronda ' + ronda : 'Primera ronda') : ''}
-        </p></div>
-        {cerrada ? <strong className={styles.estado} data-tono={etapa === 'cancelada' ? 'alerta' : 'ok'}>
-          {etapa === 'cancelada' ? 'Cancelada' : 'Salida confirmada'}
-        </strong> : <Reloj desde={desde} etapa={etapa} amarillo={amarillo} rojo={rojo} />}
+        <div style={{ minWidth: 0 }}>
+          <h3>{nombrePedido(pedido)}</h3>
+          <p className={styles.menor}>
+            {pedido.es_prueba ? 'Prueba · ' : ''}
+            {shortOrderNumber(pedido.order_number)}
+            {ronda ? ' · ' + (ronda > 1 ? 'Ronda ' + ronda : 'Primera ronda') : ''}
+            {pedido.waiter_name ? ' · ' + pedido.waiter_name : ''}
+          </p>
+        </div>
+        {!cerrada && vivas.length > 1 && (
+          <span className={styles.progreso}>
+            {hechas} / {vivas.length} listos
+          </span>
+        )}
       </header>
+
       <ul className={styles.lineas}>
         {lineas.map((l) => {
           const cantidad = remainingQuantity(l, pedido.voids);
           const baja = etapa === 'cancelada' || cantidad === 0;
-          const lista = l.cocina_preparada_at || etapa === 'pase' || etapa === 'salida';
+          const lista = Boolean(l.cocina_preparada_at || etapa === 'pase' || etapa === 'salida');
           const opciones = opcionesDe(l);
           const alergias = alergenosDe(l);
-          return <li className={styles.linea} key={l.id}>
-            <strong className={styles.cantidad}>{baja ? l.quantity : cantidad}×</strong>
-            <div>
-              <strong className={styles.plato}>{l.name_snapshot}</strong>
-              {opciones && <span className={styles.menor}>{opciones}</span>}
-              {l.note && <span className={styles.nota}>{l.note}</span>}
-              {alergias.length > 0 && <span className={styles.nota}>{alergias.join(' · ')}</span>}
-              <span className={styles.menor} data-tono={baja ? 'alerta' : lista ? 'ok' : undefined}>
-                {porPuesto ? (nombres.get(estacionDe(l)) ?? 'Cocina general') + ' · ' : ''}
-                {baja ? 'Anulado · no preparar' : l.served_at ? 'Entregado' : lista ? 'Listo' : 'Pendiente'}
-                {!baja && cantidad < l.quantity && ' · ' + (l.quantity - cantidad) + ' anuladas'}
+          const puedeMarcar = hayAccion && !baja && !lista;
+          const puedeReabrir = puedeAlternarLinea && !baja && Boolean(l.cocina_preparada_at) && !l.served_at;
+          const interactiva = puedeMarcar || puedeReabrir;
+
+          const contenido = (
+            <>
+              {interactiva && (
+                <span className={styles.checkCaja} aria-hidden="true">
+                  <Icon name="check" size={14} strokeWidth={2.5} />
+                </span>
+              )}
+              <strong className={styles.cantidad}>{baja ? l.quantity : cantidad}×</strong>
+              <span className={styles.lineaCuerpo}>
+                <strong className={styles.plato}>{l.name_snapshot}</strong>
+                {opciones && <span className={styles.menor}>{opciones}</span>}
+                {(l.note || alergias.length > 0 || porPuesto || baja || l.served_at || (!baja && cantidad < l.quantity)) && (
+                  <span className={styles.etiquetas}>
+                    {l.note && <span className={styles.chipNota}>{l.note}</span>}
+                    {alergias.map((a) => (
+                      <span key={a} className={styles.chipAlergia}>
+                        <Icon name="alertCircle" size={12} aria-hidden />
+                        {a}
+                      </span>
+                    ))}
+                    {porPuesto && (
+                      <span className={styles.chipEstacion}>{nombres.get(estacionDe(l)) ?? 'Cocina general'}</span>
+                    )}
+                    {baja && <span className={styles.chipEstado} data-tono="alerta">Anulado · no preparar</span>}
+                    {!baja && l.served_at && <span className={styles.chipEstado} data-tono="ok">Entregado</span>}
+                    {!baja && !l.served_at && lista && !interactiva && (
+                      <span className={styles.chipEstado} data-tono="ok">Listo</span>
+                    )}
+                    {!baja && cantidad < l.quantity && (
+                      <span className={styles.chipEstado} data-tono="alerta">{l.quantity - cantidad} anuladas</span>
+                    )}
+                  </span>
+                )}
               </span>
-              {hayAccion && porHacer.length > 1 && !baja && !lista && (
-                <button type="button" className={styles.enlace} disabled={bloqueado}
-                  onClick={() => ejecutar('preparar', [l.id])}>Marcar {l.name_snapshot} listo</button>
+            </>
+          );
+
+          return (
+            <li className={styles.lineaItem} key={l.id}>
+              {interactiva ? (
+                <button
+                  type="button"
+                  className={styles.lineaBtn}
+                  data-lista={lista ? '1' : '0'}
+                  aria-pressed={lista}
+                  disabled={bloqueado}
+                  aria-label={puedeMarcar ? `Marcar ${l.name_snapshot} listo` : `Reabrir ${l.name_snapshot}`}
+                  onClick={() => {
+                    if (puedeMarcar) ejecutar('preparar', [l.id]);
+                    else if (puedeReabrir) ejecutar('reabrir', [l.id], l.cocina_preparada_at);
+                  }}
+                >
+                  {contenido}
+                </button>
+              ) : (
+                <div className={styles.lineaEstatica} data-lista={lista ? '1' : '0'} data-baja={baja ? '1' : '0'}>
+                  {contenido}
+                </div>
               )}
-              {!cerrada && !baja && l.cocina_preparada_at && !l.served_at && (estacion !== PASE || !porPuesto) && (
-                <button type="button" className={styles.enlace} disabled={bloqueado}
-                  onClick={() => ejecutar('reabrir', [l.id], l.cocina_preparada_at)}>Reabrir {l.name_snapshot}</button>
-              )}
-            </div>
-          </li>;
+            </li>
+          );
         })}
       </ul>
+
       {pedido.notes && <p className={styles.notaPedido}>Nota · {pedido.notes}</p>}
-      {pedido.waiter_name && <p className={styles.mesero}>Mesero · {pedido.waiter_name}</p>}
-      {estacion === PASE && porPuesto && !cerrada && partes.length > 0 && <ul className={styles.partes}>
-        {partes.map((id) => {
-          const lista = lineasVivas(pedido, id).every((l) => l.cocina_preparada_at || etapa === 'pase');
-          return <li key={id} data-tono={lista ? 'ok' : undefined}>{nombres.get(id)} · {lista ? 'lista' : 'pendiente'}</li>;
-        })}
-      </ul>}
-      {fallos?.map((fallo) => <div className={styles.impresion} data-tono="aviso" key={fallo.stationId}>
-        <span>Falló la impresión en {fallo.stationName}. La comanda está en Cocina.</span>
-        <button type="button" className={styles.boton} disabled={bloqueado} onClick={() => onCopia(fallo)}>Reimprimir copia</button>
-      </div>)}
+
+      {estacion === PASE && porPuesto && !cerrada && partes.length > 0 && (
+        <ul className={styles.partes}>
+          {partes.map((id) => {
+            const lista = lineasVivas(pedido, id).every((l) => l.cocina_preparada_at || etapa === 'pase');
+            return (
+              <li key={id} data-tono={lista ? 'ok' : undefined}>
+                <Icon name={lista ? 'check' : 'clock'} size={13} aria-hidden />
+                {nombres.get(id)} · {lista ? 'lista' : 'pendiente'}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {fallos?.map((fallo) => (
+        <div className={styles.impresion} key={fallo.stationId}>
+          <span>Falló la impresión en {fallo.stationName}. La comanda está en Cocina.</span>
+          <button type="button" className={styles.boton} disabled={bloqueado} onClick={() => onCopia(fallo)}>
+            Reimprimir copia
+          </button>
+        </div>
+      ))}
+
       <footer className={styles.pie}>
-        {etapa === 'espera' ? <button type="button" className={styles.principal} disabled={bloqueado}
-          onClick={() => ejecutar('aceptar')}>Aceptar para preparar</button>
-          : hayAccion ? <button type="button" className={styles.principal} disabled={bloqueado}
-            onClick={() => ejecutar('preparar', porHacer.map((l) => l.id))}>{porPuesto ? 'Marcar mi parte lista' : 'Marcar pedido listo'}</button>
-          : etapa === 'pase' && estacion === PASE ? <button type="button" className={styles.principal}
-            disabled={bloqueado || anulacionPendiente} onClick={() => ejecutar('salida')}>Confirmar salida</button>
-          : <p className={styles.menor}>
-            {etapa === 'cancelada' ? anulacionPendiente ? 'Confirma la anulación en el aviso.' : 'Anulación confirmada por Cocina.'
-              : etapa === 'salida' ? 'Salida confirmada para Servicio.'
-              : etapa === 'pase' || estacion !== PASE ? 'Parte lista. Pase coordina la salida.'
-              : 'Faltan líneas por terminar en las estaciones.'}
-          </p>}
+        {etapa === 'espera' ? (
+          <button
+            type="button"
+            className={styles.principal}
+            data-variante="info"
+            disabled={bloqueado}
+            onClick={() => ejecutar('aceptar')}
+          >
+            Aceptar para preparar
+          </button>
+        ) : hayAccion ? (
+          <button
+            type="button"
+            className={styles.principal}
+            disabled={bloqueado}
+            onClick={() => ejecutar('preparar', porHacer.map((l) => l.id))}
+          >
+            <Icon name="check" size={17} strokeWidth={2.5} aria-hidden />
+            {porPuesto ? 'Marcar mi parte lista' : 'Marcar pedido listo'}
+          </button>
+        ) : etapa === 'pase' && estacion === PASE ? (
+          <button
+            type="button"
+            className={styles.principal}
+            data-variante="ok"
+            disabled={bloqueado || anulacionPendiente}
+            onClick={() => ejecutar('salida')}
+          >
+            <Icon name="checkCircle" size={17} aria-hidden />
+            Confirmar salida
+          </button>
+        ) : (
+          <p className={styles.pieTexto}>
+            {etapa === 'cancelada'
+              ? (anulacionPendiente ? 'Confirma la anulación en el aviso.' : 'Anulación confirmada por Cocina.')
+              : etapa === 'salida'
+                ? 'Salida confirmada para Servicio.'
+                : etapa === 'pase' || estacion !== PASE
+                  ? 'Parte lista. Pase coordina la salida.'
+                  : 'Faltan líneas por terminar en las estaciones.'}
+          </p>
+        )}
       </footer>
     </article>
   );
 }
+
+function DialogoResumen({
+  grupos, ordenes, abiertas, porEstacion, onClose,
+}: {
+  grupos: ReturnType<typeof agruparPreparaciones>;
+  ordenes: OrderWithItems[];
+  abiertas: OrderWithItems[];
+  porEstacion: Map<string, string>;
+  onClose: () => void;
+}) {
+  const dialogo = useRef<HTMLDialogElement>(null);
+  useEffect(() => { dialogo.current?.showModal(); }, []);
+
+  return (
+    <dialog
+      ref={dialogo}
+      className={styles.dialogo}
+      aria-labelledby="kds-resumen-titulo"
+      onCancel={(e) => { e.preventDefault(); onClose(); }}
+      onClick={(e) => {
+        const r = e.currentTarget.getBoundingClientRect();
+        if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) onClose();
+      }}
+    >
+      <header className={styles.dialogoCabecera}>
+        <h2 id="kds-resumen-titulo">Preparaciones y demoras</h2>
+        <button type="button" className={styles.iconoBtn} onClick={onClose} aria-label="Cerrar resumen">
+          <Icon name="x" size={18} aria-hidden />
+        </button>
+      </header>
+      <div className={styles.dialogoCuerpo}>
+        <p className={styles.seccionRotulo}>Preparaciones iguales por estación</p>
+        {grupos.length ? (
+          <ul className={styles.resumenLista}>
+            {grupos.map((g, i) => (
+              <li key={i}>
+                <div className={styles.resumenFila}>
+                  <strong>{g.cantidad}× {g.plato}</strong>
+                  <span className={styles.chipEstacion}>{porEstacion.get(g.estacion)}</span>
+                </div>
+                <span className={styles.resumenSub}>{[...g.pedidos].map(shortOrderNumber).join(', ')}</span>
+                {(g.opciones || g.nota || g.alergias.length > 0) && (
+                  <span className={styles.resumenSub}>
+                    {[g.opciones, g.nota, ...g.alergias].filter(Boolean).join(' · ')}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className={styles.menor}>Sin preparaciones pendientes.</p>
+        )}
+
+        <p className={styles.seccionRotulo}>Demora por estación</p>
+        <ul className={styles.resumenLista}>
+          {[...porEstacion].map(([id, nombre]) => {
+            const pend = abiertas.filter((o) => o.status === 'PREP' && lineasVivas(o, id).some((l) => !l.cocina_preparada_at));
+            const tiempos = ordenes.flatMap((o) => {
+              if (!o.accepted_at || o.status === 'CANCEL') return [];
+              const parte = lineasVivas(o, id);
+              if (!parte.length || parte.some((l) => !l.cocina_preparada_at)) return [];
+              const ultima = Math.max(...parte.map((l) => Date.parse(l.cocina_preparada_at!)));
+              const tiempo = ultima - Date.parse(o.accepted_at);
+              return tiempo > 0 ? [tiempo] : [];
+            });
+            const antigua = pend.flatMap((o) => o.accepted_at ? [o.accepted_at] : []).sort()[0];
+            return (
+              <li key={id}>
+                <div className={styles.resumenFila}>
+                  <strong>{nombre}</strong>
+                  <span className={styles.progreso}>{pend.length} pendientes</span>
+                </div>
+                {antigua && (
+                  <span className={styles.resumenSub}>
+                    Más antigua desde las {new Date(antigua).toLocaleTimeString('es-GT', { timeZone: 'America/Guatemala', hour: '2-digit', minute: '2-digit' })}
+                  </span>
+                )}
+                <span className={styles.resumenSub}>
+                  {tiempos.length >= 3
+                    ? 'Promedio observado ' + minutos(tiempos.reduce((s, t) => s + t, 0) / tiempos.length) + ' en ' + tiempos.length + ' partes'
+                    : 'Aún no hay suficientes partes medidas.'}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+      <footer className={styles.dialogoPie}>
+        <button type="button" className={styles.principal} data-variante="info" onClick={onClose}>
+          Volver a Cocina
+        </button>
+      </footer>
+    </dialog>
+  );
+}
+
 function DialogoCopia({ restaurantId, copia, onClose, onEncolada }: {
   restaurantId: string; copia: Copia; onClose: () => void; onEncolada: () => void;
 }) {
@@ -521,15 +900,44 @@ function DialogoCopia({ restaurantId, copia, onClose, onEncolada }: {
     }
   }
 
-  return <dialog ref={dialogo} className={styles.dialogo} aria-labelledby="kds-copia-titulo" onCancel={onClose}>
-    <form onSubmit={(e) => void enviar(e)}>
-      <h2 id="kds-copia-titulo">Reimprimir {shortOrderNumber(copia.pedido.order_number)}</h2>
-      <p className={styles.menor}>{copia.fallo.stationName} · El papel se marca como copia.</p>
-      <label htmlFor="kds-copia-motivo">Motivo de la copia</label>
-      <textarea id="kds-copia-motivo" rows={3} required maxLength={120} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
-      {error && <p role="status" data-tono="alerta">{error}</p>}
-      <button type="submit" className={styles.principal} disabled={ocupado || !motivo.trim()}>{ocupado ? 'Encolando…' : 'Encolar copia'}</button>
-      <button type="button" className={styles.boton} onClick={onClose}>Volver a Cocina</button>
-    </form>
-  </dialog>;
+  return (
+    <dialog
+      ref={dialogo}
+      className={styles.dialogo}
+      aria-labelledby="kds-copia-titulo"
+      onCancel={(e) => { e.preventDefault(); onClose(); }}
+      onClick={(e) => {
+        const r = e.currentTarget.getBoundingClientRect();
+        if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) onClose();
+      }}
+    >
+      <header className={styles.dialogoCabecera}>
+        <h2 id="kds-copia-titulo">Reimprimir {shortOrderNumber(copia.pedido.order_number)}</h2>
+        <button type="button" className={styles.iconoBtn} onClick={onClose} aria-label="Cerrar diálogo">
+          <Icon name="x" size={18} aria-hidden />
+        </button>
+      </header>
+      <div className={styles.dialogoCuerpo}>
+        <form id="kds-copia-form" onSubmit={(e) => void enviar(e)}>
+          <p className={styles.menor}>{copia.fallo.stationName} · El papel se marca como copia.</p>
+          <label htmlFor="kds-copia-motivo">Motivo de la copia</label>
+          <textarea
+            id="kds-copia-motivo"
+            rows={3}
+            required
+            maxLength={120}
+            value={motivo}
+            onChange={(e) => setMotivo(e.target.value)}
+          />
+          {error && <p role="status" data-tono="alerta">{error}</p>}
+        </form>
+      </div>
+      <footer className={styles.dialogoPie}>
+        <button type="submit" form="kds-copia-form" className={styles.principal} disabled={ocupado || !motivo.trim()}>
+          {ocupado ? 'Encolando…' : 'Encolar copia'}
+        </button>
+        <button type="button" className={styles.boton} onClick={onClose}>Volver a Cocina</button>
+      </footer>
+    </dialog>
+  );
 }
