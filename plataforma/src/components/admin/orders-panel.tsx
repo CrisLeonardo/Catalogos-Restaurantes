@@ -81,12 +81,13 @@ export default function OrdersPanel(props: Props) {
    listos esperando a que alguien los llevara: para saber qué atender había
    que leer tarjeta por tarjeta. */
 
-type StageId = 'nuevos' | 'cocina' | 'listos';
+type StageId = 'nuevos' | 'cocina' | 'listos' | 'reparto';
 
 const STAGES: { id: StageId; title: string; hint: string; statuses: string[] }[] = [
   { id: 'nuevos', title: 'Por enviar a cocina', hint: 'Revísalos y mándalos a cocina', statuses: ['NEW'] },
   { id: 'cocina', title: 'En cocina',           hint: 'Preparándose ahora',            statuses: ['PREP'] },
-  { id: 'listos', title: 'Listos para entregar', hint: 'Sácalos ya: se enfrían',       statuses: ['READY', 'TRANSIT'] },
+  { id: 'listos', title: 'Listos para entregar', hint: 'Sácalos ya: se enfrían',      statuses: ['READY'] },
+  { id: 'reparto', title: 'En camino',           hint: 'Pendientes de confirmar entrega', statuses: ['TRANSIT'] },
 ];
 
 const TYPE_FILTERS: { id: 'ALL' | ServiceType; label: string; icon: string }[] = [
@@ -606,8 +607,9 @@ function OrdersPanelInner({
             <div className="orders-board">
               {STAGES.map((stage) => {
                 const orders = enTablero.filter((o) => stage.statuses.includes(o.status));
+                if (stage.id === 'reparto' && orders.length === 0) return null;
                 return (
-                  <section key={stage.id} className="orders-col" data-empty={orders.length === 0 ? '1' : '0'}>
+                  <section key={stage.id} className="orders-col" data-etapa={stage.id} data-empty={orders.length === 0 ? '1' : '0'}>
                     <div className="orders-col-head">
                       {/* Encabezado de grupo como el resto del panel, no en letra de
                           cartel en mayúsculas (auditoría 2026-10-02, PED-04/T-10). */}

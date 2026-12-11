@@ -38,7 +38,7 @@ type Patch = Pick<ThemeConfig,
   'currencySymbol' | 'currencyPosition' | 'locale' | 'animations' |
   'kdsYellowMin' | 'kdsRedMin' | 'kdsConfirmFirst' |
   'salonReadyMin' | 'salonUnpaidMin' | 'salonUnacceptedMin' |
-  'autoConfirmEnabled' | 'autoConfirmMinutes' | 'deliveryFee'
+  'autoConfirmEnabled' | 'autoConfirmMinutes' | 'deliveryFee' | 'revisarEnvioServicio'
 > & Partial<Pick<ThemeConfig, 'deliveryMinOrder' | 'pedidoPorWhatsapp' | 'etaRecogerMin' | 'etaDomicilioMin'>>;
 
 const ORDER_TYPE_LABEL: Record<ThemeConfig['orderTypes'][number], string> = {
@@ -287,6 +287,12 @@ export default function OrdersCurrencyEditor({ restaurantId, config: initial }: 
               onChange={(v) => set('autoConfirmMinutes', v)}
             />
           )}
+          <ToggleRow
+            label="Revisar comandas del personal"
+            desc="Abre la revisión antes de enviar cada comanda a cocina."
+            value={patch.revisarEnvioServicio === true}
+            onChange={(v) => set('revisarEnvioServicio', v)}
+          />
           <ToggleRow
             label="A cocina solo al confirmar"
             desc={patch.kdsConfirmFirst
