@@ -334,13 +334,19 @@ test('1.5 · prepara por puesto y conserva el orden de 30 comandas', async ({ br
     await mesa.getByRole('button', { name: 'Marcar mi parte lista' }).click();
     await page.getByRole('button', { name: /^Pase/ }).click();
     await expect(mesa).toContainText('Esperando salida');
-    for (const width of [390, 768, 1280]) {
+    for (const width of [1280, 768, 390]) {
       await page.setViewportSize({ width, height: 900 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     }
-    await page.getByRole('button', { name: 'Más opciones de Cocina' }).click();
-    await page.getByRole('button', { name: 'Probar sonido' }).click();
+    const atajos = page.getByRole('group', { name: 'Atajos de Cocina' });
+    await atajos.getByRole('button', { name: 'Probar sonido' }).click();
     await expect(page.getByText('Prueba de sonido reproducida.')).toBeVisible();
+    const silenciar = atajos.getByRole('button', { name: 'Silenciar avisos' });
+    await silenciar.click();
+    await expect(silenciar).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByText('Avisos sonoros en silencio.')).toBeVisible();
+    await silenciar.click();
+    await expect(silenciar).toHaveAttribute('aria-pressed', 'false');
     await mesa.getByRole('button', { name: 'Confirmar salida' }).click();
     await expect(mesa).toContainText('Salida confirmada para Servicio.');
     expect(check(await db.from('orders').select('status,served_at').eq('id', id).single())).toEqual({ status: 'READY', served_at: null });

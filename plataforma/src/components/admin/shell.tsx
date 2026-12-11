@@ -434,15 +434,13 @@ export default function AdminShell({
      no tiene pestañas por diseño) y en la portada de Ajustes se pintaba igual:
      17 px de barra vacía con su línea debajo, que en un teléfono es una banda
      entera de armazón que no dice nada. */
-  /* En modo «trabajo» la barra ya nombra cada pantalla de la persona: una
-     fila de pestañas encima repetiría los mismos destinos. */
-  /* Tomar pedidos y Cocina son pantallas de trabajo a lo ancho, con su
-     propio layout: nunca llevaron la fila de pestañas y así se aprobaron. */
-  const pantallaDeTrabajo = pathname.startsWith('/admin/mesero') || pathname.startsWith('/admin/cocina');
+  const isKitchen = pathname.startsWith('/admin/cocina');
+  const isWaiter = pathname.startsWith('/admin/mesero');
   const grupoPestanas = conBoton && activeGroup?.key === 'pedidos'
     ? { ...activeGroup, items: activeGroup.items.filter((item) => item.href !== RUTA_TOMAR_PEDIDO) }
     : activeGroup;
-  const showTabs = barra.modo === 'secciones' && !pantallaDeTrabajo && !!grupoPestanas && !backToIndex && !grupoPestanas.index && grupoPestanas.items.length >= 2;
+  const showTabs = (barra.modo === 'secciones' || isKitchen) && !isWaiter
+    && !!grupoPestanas && !backToIndex && !grupoPestanas.index && grupoPestanas.items.length >= 2;
   const showSubbar = backToIndex || showTabs;
 
   /* Estando en una pestaña, el título de arriba dice el GRUPO ("Menú") y la
@@ -461,8 +459,6 @@ export default function AdminShell({
     : Object.entries(TITLES).find(([p]) => pathname.startsWith(p))?.[1] ?? 'Panel';
 
   const isLive    = pathname.startsWith('/admin/pedidos');
-  const isKitchen = pathname.startsWith('/admin/cocina');
-  const isWaiter  = pathname.startsWith('/admin/mesero');
   /* Las dos pantallas que dibujan el salón entero. Ahí la llamada de una
      mesa ya sale EN la mesa, con su botón «Atender»: la tarjeta flotante
      repetía el hecho y encima tapaba la comanda. */
@@ -547,6 +543,7 @@ export default function AdminShell({
               type="button"
               onClick={toggleKiosk}
               title="Salir del modo servicio"
+              aria-label="Salir del modo servicio"
               className="press"
               style={{
                 display: 'inline-flex', alignItems: 'center', gap: 7, flexShrink: 0,
@@ -854,7 +851,7 @@ export default function AdminShell({
           )}
           {/* Solo escritorio: en el teléfono no hay «pantalla completa» que
               valga y el botón le robaba el sitio al título («Tomar pedid…»). */}
-          {!preview && kioskEligible && (
+          {!preview && kioskEligible && !isKitchen && (
             <span className="adm-desk-only"><button
               type="button"
               onClick={toggleKiosk}
