@@ -139,7 +139,9 @@ export class LecturaMenuFallida extends Error {
   }
 }
 
-export function getMenuDataCached(restaurantId: string): Promise<MenuData> {
+// Metadata (platillo/estrella) y página pueden entrar a la vez, incluso con
+// la caché persistente fría. React comparte también esa lectura en curso.
+export const getMenuDataCached = cache(function getMenuDataCached(restaurantId: string): Promise<MenuData> {
   return unstable_cache(
     async () => {
       const db = createServiceClient();
@@ -183,7 +185,7 @@ export function getMenuDataCached(restaurantId: string): Promise<MenuData> {
     ['public-menu-data-v2', restaurantId],
     { revalidate: 60, tags: [`menu:${restaurantId}`] },
   )();
-}
+});
 
 /**
  * EL CATÁLOGO DEL MESERO, CACHEADO ENTRE PETICIONES (M-23)
@@ -252,7 +254,7 @@ export interface MasPedido { id: string; unidades: number }
  * en la carta. Sin pedidos cancelados. En caché una hora, como la de abajo.
  * Lectura fallida → [] (la tira simplemente no se pinta: es un extra).
  */
-export function getMasPedidosSemanaCached(restaurantId: string): Promise<MasPedido[]> {
+export const getMasPedidosSemanaCached = cache(function getMasPedidosSemanaCached(restaurantId: string): Promise<MasPedido[]> {
   return unstable_cache(
     async () => {
       if (!/^[0-9a-f-]{36}$/i.test(restaurantId)) return [];
@@ -277,7 +279,7 @@ export function getMasPedidosSemanaCached(restaurantId: string): Promise<MasPedi
     ['mas-pedidos-semana', restaurantId],
     { revalidate: 3600 },
   )();
-}
+});
 
 export function getTopSellingProductIdsCached(restaurantId: string): Promise<string[]> {
   return unstable_cache(

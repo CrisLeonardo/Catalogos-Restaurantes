@@ -1,5 +1,10 @@
-import { describe, expect, it } from 'vitest';
-import { computeCouponDiscount, isCouponLive, type Coupon } from './cupones';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { computeCouponDiscount, hasActiveCoupons, isCouponLive, type Coupon } from './cupones';
+
+const consulta = vi.hoisted(() => ({
+  from: vi.fn(), select: vi.fn(), eq: vi.fn(), or: vi.fn(), maybeSingle: vi.fn(),
+}));
+vi.mock('@/lib/supabase/service', () => ({ createServiceClient: () => consulta }));
 
 const BASE_COUPON: Coupon = {
   id: 'c1',
@@ -16,6 +21,66 @@ const BASE_COUPON: Coupon = {
   is_active: true,
   created_at: '2026-01-01T00:00:00Z',
 };
+
+describe('campo de cupón en la carta: lectura conjunta', () => {
+  const local = {
+    plan_actual: 'PREMIUM', modules: { orders: true, cupones: true },
+    module_settings: null, timezone: 'America/Guatemala', coupons: [BASE_COUPON],
+  };
+  beforeEach(() => {
+    vi.clearAllMocks();
+    for (const fn of [consulta.from, consulta.select, consulta.eq, consulta.or]) fn.mockReturnValue(consulta);
+    consulta.maybeSingle.mockResolvedValue({ data: local });
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-10T18:00:00Z'));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('detecta un cupón sin repetir la consulta del restaurante', async () => {
+    expect(await hasActiveCoupons('r1')).toBe(true);
+    expect(consulta.from).toHaveBeenCalledExactlyOnceWith('restaurants');
+    expect(consulta.eq).toHaveBeenCalledWith('id', 'r1');
+    expect(consulta.eq).toHaveBeenCalledWith('coupons.is_active', true);
+    expect(consulta.or).toHaveBeenCalledWith(
+      'valid_from.is.null,valid_from.lte.2026-12-10T18:00:00.000Z', { referencedTable: 'coupons' },
+    );
+    expect(consulta.or).toHaveBeenCalledWith(
+      'valid_until.is.null,valid_until.gt.2026-12-10T18:00:00.000Z', { referencedTable: 'coupons' },
+    );
+  });
+
+  it.each([
+    { plan_actual: 'BASICO', modules: {} },
+    { plan_actual: 'BASICO', modules: { orders: false, cupones: true } },
+    { module_settings: { cupones: { enabled: false } } },
+  ])('respeta el acceso aunque haya cupones: %j', async (config) => {
+    consulta.maybeSingle.mockResolvedValue({ data: { ...local, ...config } });
+    expect(await hasActiveCoupons('r1')).toBe(false);
+  });
+
+  it.each([
+    [],
+    [{ ...BASE_COUPON, uses: 5, max_uses: 5 }],
+    [{ ...BASE_COUPON, is_active: false }],
+    [{ ...BASE_COUPON, valid_from: '2026-12-11T00:00:00Z' }],
+    [{ ...BASE_COUPON, valid_until: '2026-12-10T18:00:00Z' }],
+  ].map((coupons) => ({ coupons })))('no ofrece cupones que no se pueden usar: %j', async ({ coupons }) => {
+    consulta.maybeSingle.mockResolvedValue({ data: { ...local, coupons } });
+    expect(await hasActiveCoupons('r1')).toBe(false);
+  });
+
+  it('no confunde usos agotados con ausencia de otros cupones vigentes', async () => {
+    consulta.maybeSingle.mockResolvedValue({ data: {
+      ...local, coupons: [{ ...BASE_COUPON, uses: 5, max_uses: 5 }, BASE_COUPON],
+    } });
+    expect(await hasActiveCoupons('r1')).toBe(true);
+  });
+
+  it('sin restaurante o ante error no ofrece el campo', async () => {
+    consulta.maybeSingle.mockResolvedValue({ data: null, error: { message: 'red' } });
+    expect(await hasActiveCoupons('r1')).toBe(false);
+  });
+});
 
 describe('computeCouponDiscount', () => {
   it('calcula un porcentaje sobre el subtotal', () => {

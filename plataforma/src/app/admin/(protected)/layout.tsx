@@ -143,6 +143,14 @@ export default async function AdminProtectedLayout({
     restaurantName = ctx.restaurant?.name ?? 'Panel admin';
   }
 
+  // Datos independientes, después del candado de acceso: el aparato no
+  // necesita esperar al precio del plan ni a la lista de membresías.
+  const [pricing, memberships, aparato] = await Promise.all([
+    getEffectivePlanPricing(),
+    getMyMemberships(),
+    getEsteAparato(currentRestaurant?.id ?? null),
+  ]);
+
   // Enlace "ver el conjunto": quien tiene DOS O MÁS restaurantes propios,
   // estando dentro de uno. Antes esto dependía de que existiera una fila en
   // `organizations` (que solo creaba Leogin) y apuntaba a otro subdominio;
@@ -153,7 +161,7 @@ export default async function AdminProtectedLayout({
   // el subdominio del panel, así que funciona igual en local y en producción
   // sin saltar a un host donde quizá no haya sesión.
   if (currentRestaurant
-      && (await getMyMemberships()).filter((m) => m.role === 'OWNER').length > 1) {
+      && memberships.filter((m) => m.role === 'OWNER').length > 1) {
     groupReturnUrl = '/mi-cuenta';
   }
 
@@ -177,17 +185,10 @@ export default async function AdminProtectedLayout({
 
   // Plan, funciones y modos del menú: ver lib/admin/menu-del-panel.ts.
 
-  // Precios vigentes para los upsells del panel (candados de plan, módulos,
-  // suscripción): reflejan lo que el super admin configuró, no el default.
-  const [pricing, memberships] = await Promise.all([
-    getEffectivePlanPricing(),
-    getMyMemberships(),
-  ]);
-
   return (
     <PlanPricingProvider pricing={pricing}>
     <AdminShell
-      aparato={await getEsteAparato(currentRestaurant?.id ?? null)}
+      aparato={aparato}
       restaurantName={restaurantName}
       restaurantId={currentRestaurant?.id ?? null}
       {...menuDelPanel(currentRestaurant, tenantData?.resolved.config.orderTypes ?? null, profile.role)}

@@ -40,11 +40,15 @@ export default async function PedidosPage() {
   const tenantSlug  = headersList.get('x-tenant-slug');
 
   let restaurantId: string | null = null;
+  let restaurant = ctx.restaurant;
+  let themeRow = ctx.theme;
 
   if (profile.role === 'SUPER_ADMIN') {
     if (tenantSlug) {
       const td = await getRestaurantBySlug(tenantSlug);
       restaurantId = td?.restaurant.id ?? null;
+      restaurant = td?.restaurant ?? null;
+      themeRow = td?.theme ?? null;
     }
   } else {
     restaurantId = profile.restaurant_id;
@@ -54,23 +58,30 @@ export default async function PedidosPage() {
 
   // Zona horaria + moneda reales del restaurante (KPIs y montos honestos).
   const db = createServiceClient();
-  const [{ data: restaurant }, { data: themeRow }, { data: agent }] = await Promise.all([
-    db.from('restaurants').select('timezone, name').eq('id', restaurantId).single(),
-    db.from('restaurant_themes').select('*').eq('restaurant_id', restaurantId).single(),
-    db.from('print_agents').select('kitchen_target, receipt_target').eq('restaurant_id', restaurantId).single(),
-  ]);
+  // getAdminContext (o el tenant del pase de soporte) ya leyó ambas filas
+  // EN ESTA petición. Reutilizarlas evita dos consultas en cada refresco.
+  if (restaurant?.id !== restaurantId) {
+    // Conservar el reintento si el contexto no pudo leer el local.
+    const [{ data: r }, { data: t }] = await Promise.all([
+      db.from('restaurants').select('*').eq('id', restaurantId).single(),
+      db.from('restaurant_themes').select('*').eq('restaurant_id', restaurantId).single(),
+    ]);
+    restaurant = r;
+    themeRow = t;
+  }
   const timezone = (restaurant?.timezone as string) || 'America/Guatemala';
   const restaurantName = (restaurant as { name?: string } | null)?.name ?? '';
   const themeConfig = resolveTheme((themeRow as ThemeRow) ?? null).config;
-  const agentKitchen = !!(agent?.kitchen_target);
-  const agentReceipt = !!(agent?.receipt_target);
 
   // Sin `getDayPace`: la gráfica que lo usaba se fue a Hoy (D-3).
-  const [panelOrders, stats, drivers] = await Promise.all([
+  const [panelOrders, stats, drivers, { data: agent }] = await Promise.all([
     getPanelOrders(restaurantId, timezone),
     getOrderStats(restaurantId, timezone),
     getDrivers(restaurantId),
+    db.from('print_agents').select('kitchen_target, receipt_target').eq('restaurant_id', restaurantId).single(),
   ]);
+  const agentKitchen = !!(agent?.kitchen_target);
+  const agentReceipt = !!(agent?.receipt_target);
 
   /* ── Tiempos de hoy ──────────────────────────────────────────
      Cuánto se tardó de verdad hoy, de que entra el pedido a que se entrega.

@@ -227,15 +227,14 @@ function fetchRestaurantByIdCached(restaurantId: string) {
   return unstable_cache(
     async (): Promise<{ restaurant: Restaurant; theme: RestaurantTheme | null } | null> => {
       const db = createServiceClient();
-      const { data: restaurant } = await db.from('restaurants').select('*').eq('id', restaurantId).single();
-      if (!restaurant) return null;
+      // La misma relación que usa el panel: una petición en vez de esperar
+      // primero el restaurante y después su tema en cada fallo de caché.
+      const { data: row } = await db.from('restaurants')
+        .select('*, restaurant_themes(*)').eq('id', restaurantId).single();
+      if (!row) return null;
 
-      const { data: theme } = await db
-        .from('restaurant_themes')
-        .select('*')
-        .eq('restaurant_id', restaurantId)
-        .single();
-
+      const { restaurant_themes: embedded, ...restaurant } = row;
+      const theme = Array.isArray(embedded) ? embedded[0] : embedded;
       return { restaurant: restaurant as Restaurant, theme: (theme as RestaurantTheme) ?? null };
     },
     ['public-restaurant-by-id', restaurantId],
