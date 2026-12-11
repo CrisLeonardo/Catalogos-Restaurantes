@@ -56,11 +56,13 @@ export default function IngredienteAgotado({ restaurantId, ingredientId, nombre,
     <>
       {agotado ? (
         <Button type="button" size="sm" variant="secondary" disabled={pendiente} onClick={() => cambiar(false)}
+          className="min-h-10 rounded-[10px] px-3 text-[13px] font-bold"
           aria-label={`Ya hay ${nombre}: devolver sus platillos`}>
           {pendiente ? '…' : 'Ya hay'}
         </Button>
       ) : (
         <Button type="button" size="sm" variant="outline" disabled={pendiente} onClick={abrir}
+          className="min-h-10 rounded-[10px] px-3 text-[13px] font-bold"
           aria-label={`Se acabó ${nombre}: agotar sus platillos`}>
           Se acabó
         </Button>
@@ -71,6 +73,7 @@ export default function IngredienteAgotado({ restaurantId, ingredientId, nombre,
         <HojaOperativa
           label={`¿Se acabó ${nombre.toLowerCase()}?`}
           title={`¿Se acabó ${nombre}?`}
+          deslizarParaCerrar
           onClose={() => setAbierta(false)}
           resumen={<p style={{ margin: 0, fontSize: 14, color: 'var(--u-text-2)' }}>
             Estos platillos lo llevan en su receta y quedarán agotados hasta que digas «Ya hay»:
