@@ -1,0 +1,415 @@
+/* ============================================================================
+   INGREDIENTES — Rediseño móvil-first (2026-12-11).
+   Buscador instantáneo, filtros por estado, fila limpia con 1 acción rápida
+   y hoja nativa (<dialog>) para editar, consultar Kardex y eliminar.
+   ============================================================================ */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 900px;
+}
+
+.mandos {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.barraSuperior {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.buscar {
+  flex: 1;
+  min-width: 0;
+  min-height: 46px;
+}
+
+.nuevoBtn {
+  flex-shrink: 0;
+  min-height: 46px;
+  padding: 0 15px;
+  border-radius: 13px;
+  border: 0;
+  background: var(--admin-panel-btn, var(--brand-accent));
+  color: var(--admin-panel-btn-text, #ffffff);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+  transition: scale 150ms cubic-bezier(0.23, 1, 0.32, 1), filter 150ms ease;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nuevoBtn:not(:disabled):active { scale: 0.96; }
+}
+@media (hover: hover) {
+  .nuevoBtn:not(:disabled):hover { filter: brightness(0.95); }
+}
+
+.pildoras {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 1px;
+}
+.pildoras::-webkit-scrollbar { display: none; }
+
+.pildora {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid var(--u-hair-2);
+  background: var(--adm-card);
+  color: var(--u-text-2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 150ms cubic-bezier(0.23, 1, 0.32, 1), color 150ms cubic-bezier(0.23, 1, 0.32, 1), border-color 150ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.pildora[aria-pressed="true"] {
+  background: var(--u-text);
+  border-color: var(--u-text);
+  color: var(--adm-card);
+}
+.pildora[data-alerta="1"]:not([aria-pressed="true"]) {
+  background: var(--c-warn-bg);
+  border-color: var(--c-warn-line);
+  color: var(--c-warn);
+}
+.pildora:focus-visible {
+  outline: 2.5px solid var(--brand-accent-ink);
+  outline-offset: 2px;
+}
+
+.cuenta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: color-mix(in srgb, currentColor 11%, transparent);
+}
+
+.errorBox {
+  padding: 11px 14px;
+  border-radius: 13px;
+  background: var(--c-danger-bg);
+  border: 1px solid var(--c-danger-line);
+  color: var(--c-danger);
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+/* ── Grupos y tarjetas de lista ─────────────────────────────────────────── */
+.grupo {
+  margin: 4px 2px 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--u-text-3);
+}
+.grupo[data-aviso="1"] {
+  color: var(--c-warn);
+}
+
+.lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-radius: 18px;
+  border: 1px solid var(--u-hair);
+  background: var(--adm-card);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 10px -3px rgba(0, 0, 0, 0.04);
+  overflow: hidden;
+}
+
+.item + .item {
+  border-top: 1px solid var(--u-hair);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 68px;
+  padding-right: 10px;
+}
+
+.filaBtn {
+  flex: 1;
+  min-width: 0;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  padding: 12px 4px 12px 15px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.filaBtn:focus-visible {
+  outline: 2px solid var(--brand-accent-ink);
+  outline-offset: -2px;
+  border-radius: 16px;
+}
+@media (hover: hover) {
+  .filaBtn:hover .nombre {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+.nombre {
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--u-text);
+  line-height: 1.28;
+  overflow-wrap: break-word;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 8px;
+  font-size: 13px;
+  color: var(--u-text-3);
+}
+
+.costo {
+  font-family: var(--ui-font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: var(--u-text-2);
+}
+
+.badgeAgotado {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--c-warn);
+  background: var(--c-warn-bg);
+  border: 1px solid var(--c-warn-line);
+}
+
+.ladoDerecho {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.chev {
+  color: var(--u-text-4);
+  display: grid;
+  place-items: center;
+  padding-inline: 4px;
+}
+
+.vacioFiltro {
+  padding: 24px 16px;
+  text-align: center;
+  border-radius: 18px;
+  border: 1px solid var(--u-hair);
+  background: var(--adm-card);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--u-text-3);
+}
+
+/* ── Hoja de detalle (Editar + Kardex) ──────────────────────────────────── */
+.hoja :global(.hoja-operativa-pie:empty) {
+  display: none;
+}
+
+.hojaCuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.tabs {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--surface-2, color-mix(in srgb, var(--u-text) 7%, transparent));
+}
+
+.tab {
+  flex: 1;
+  min-height: 42px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--u-text-2);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tab[aria-selected="true"] {
+  background: var(--adm-card);
+  color: var(--u-text);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.formGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+.formDosCols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.campo label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--u-text-2);
+}
+.campo input,
+.campo select {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid var(--u-hair-2);
+  background: var(--adm-bg-2, var(--adm-card));
+  color: var(--u-text);
+  font: inherit;
+  font-size: 16px; /* evita zoom en iOS */
+}
+.campo input:focus-visible,
+.campo select:focus-visible {
+  outline: 2.5px solid var(--brand-accent-ink);
+  outline-offset: 1px;
+}
+
+.usoNota {
+  margin: 0;
+  font-size: 13px;
+  color: var(--u-text-3);
+  line-height: 1.45;
+}
+
+.peligroBtn {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid var(--c-danger-line);
+  background: var(--c-danger-bg);
+  color: var(--c-danger);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.peligroBtn:disabled { opacity: 0.55; cursor: default; }
+
+/* Kardex dentro de la hoja */
+.kardexLista {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.kardexFila {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 13px;
+  border-radius: 13px;
+  background: var(--adm-bg-2, color-mix(in srgb, var(--u-text) 5%, transparent));
+  font-size: 13px;
+}
+.kardexFecha {
+  font-size: 12px;
+  color: var(--u-text-3);
+  margin-top: 2px;
+}
+.kardexMonto {
+  text-align: right;
+  font-family: var(--ui-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.kardexCosto {
+  font-size: 11.5px;
+  color: var(--u-text-3);
+  margin-top: 2px;
+}
+.kardexVacio {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--u-text-3);
+  line-height: 1.5;
+  padding: 8px 2px;
+}
+
+.hojaPie {
+  display: flex;
+  gap: 8px;
+}
+.guardarBtn {
+  flex: 1;
+  min-height: 48px;
+  border-radius: 12px;
+  border: 0;
+  background: var(--admin-panel-btn, var(--brand-accent));
+  color: var(--admin-panel-btn-text, #ffffff);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.guardarBtn:disabled { opacity: 0.55; cursor: default; }

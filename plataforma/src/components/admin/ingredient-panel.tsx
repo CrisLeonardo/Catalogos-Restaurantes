@@ -1,58 +1,42 @@
 'use client';
 
+import { useMemo, useState, useTransition } from 'react';
 import IngredienteAgotado from '@/components/admin/ingrediente-agotado';
-import { Fragment, useState, useTransition } from 'react';
 import { Icon } from '@/components/icons';
 import { saveIngredient, deleteIngredient, getIngredientMovements } from '@/lib/actions/recipes';
-import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Select } from '@/components/ui/select';
 import { EmptyState } from '@/components/ui/empty-state';
+import { HojaOperativa } from '@/components/ui/hoja-operativa';
+import { useConfirm } from '@/components/ui/confirm-dialog';
+import { useToastManager } from '@/components/ui/toast';
+import { normalizar } from '@/lib/servicio/comanda';
 import type { Ingredient } from '@/lib/db/recipes';
 import type { StockMovement } from '@/lib/db/kardex';
-import { FIELD_LABEL } from '@/components/admin/field-label';
-import { useConfirm } from '@/components/ui/confirm-dialog';
+import s from './ingredientes.module.css';
 
-const REASON_LABEL: Record<string, string> = { purchase: 'Compra a proveedor', adjust: 'Ajuste manual' };
-
-function MovementHistory({ movements }: { movements: StockMovement[] }) {
-  if (movements.length === 0) {
-    return <p style={{ fontSize: 12, color: 'var(--u-text-4)', padding: '6px 2px' }}>Sin movimientos registrados todavía — se llenará al recibir órdenes de compra vinculadas a este insumo.</p>;
-  }
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 5, maxHeight: 260, overflowY: 'auto' }}>
-      {movements.map((m) => (
-        <div key={m.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, padding: '5px 2px', borderBottom: '1px solid var(--u-hair)' }}>
-          <div>
-            <div style={{ color: 'var(--u-text-2)' }}>{REASON_LABEL[m.reason] ?? m.reason}</div>
-            <div style={{ color: 'var(--u-text-4)', fontSize: 11 }}>{new Date(m.created_at).toLocaleString('es-GT', { timeZone: 'America/Guatemala', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</div>
-          </div>
-          <div style={{ textAlign: 'right', fontFamily: 'var(--ui-font-mono)' }}>
-            <div style={{ color: Number(m.delta) >= 0 ? 'var(--c-ok)' : 'var(--c-danger)' }}>{Number(m.delta) >= 0 ? '+' : ''}{m.delta}</div>
-            {m.unit_cost != null && <div style={{ color: 'var(--u-text-3)', fontSize: 11 }}>costo Q{Number(m.unit_cost).toFixed(4)} · prom. Q{Number(m.avg_cost_after).toFixed(4)}</div>}
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
+const REASON_LABEL: Record<string, string> = {
+  purchase: 'Compra a proveedor',
+  adjust: 'Ajuste manual',
+};
 
 const UNITS = [
-  // Peso
   'g', 'kg', 'lbs', 'oz',
-  // Volumen
   'ml', 'L', 'fl oz', 'galón',
-  // Medidas de cocina
   'taza', 'cucharada', 'cucharadita',
-  // Conteo / empaque
   'pieza', 'unidad', 'porción', 'rebanada',
   'botella', 'lata', 'caja', 'bolsa', 'paquete', 'rollo',
 ];
 
-const UNIT_OPTIONS = UNITS.map((u) => ({ value: u, label: u }));
-
-
-const labelStyle: React.CSSProperties = FIELD_LABEL;
+function fmtCosto(n: number | string | null | undefined): string {
+  if (n == null) return 'Q 0.00';
+  const num = Number(n);
+  if (!Number.isFinite(num)) return 'Q 0.00';
+  if (num === 0) return 'Q 0.00';
+  const dec = Math.abs(num) < 1 ? 4 : 2;
+  const txt = num.toFixed(dec);
+  // Quita ceros sobrantes después de los 2 decimales base (0.0850 -> 0.085, 4.50 -> 4.50)
+  return 'Q ' + (dec > 2 ? txt.replace(/(\.\d{2}\d*?)0+$/, '$1') : txt);
+}
 
 interface Props {
   restaurantId: string;
@@ -60,284 +44,422 @@ interface Props {
   usageCounts: Record<string, number>;
 }
 
-type EditState = {
-  id: string;
-  name: string;
-  unit: string;
-  cost_per_unit: string;
-} | null;
+type Filtro = 'todos' | 'agotados' | 'usados' | 'sin_uso';
+
+type HojaState =
+  | { modo: 'nuevo'; name: string; unit: string; cost_per_unit: string }
+  | { modo: 'editar'; ing: Ingredient; name: string; unit: string; cost_per_unit: string; tab: 'datos' | 'kardex' }
+  | null;
 
 export default function IngredientPanel({ restaurantId, initialIngredients, usageCounts }: Props) {
   const { confirm, dialog } = useConfirm();
+  const { add: toast } = useToastManager();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const [editState, setEditState] = useState<EditState>(null);
-  const [showAdd, setShowAdd] = useState(false);
+  const [hojaError, setHojaError] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [filtro, setFiltro] = useState<Filtro>('todos');
+  const [hoja, setHoja] = useState<HojaState>(null);
   const [historyMap, setHistoryMap] = useState<Record<string, StockMovement[]>>({});
   const [historyPending, startHistory] = useTransition();
 
-  function toggleHistory(ing: Ingredient) {
-    if (ing.id in historyMap) {
-      setHistoryMap((prev) => { const next = { ...prev }; delete next[ing.id]; return next; });
-      return;
+  const conteos = useMemo(() => {
+    let agotados = 0;
+    let usados = 0;
+    let sinUso = 0;
+    for (const ing of initialIngredients) {
+      if (ing.agotado_at) agotados += 1;
+      if ((usageCounts[ing.id] ?? 0) > 0) usados += 1;
+      else sinUso += 1;
     }
-    startHistory(async () => {
-      const res = await getIngredientMovements(ing.id, restaurantId);
-      setHistoryMap((prev) => ({ ...prev, [ing.id]: res.movements ?? [] }));
+    return { todos: initialIngredients.length, agotados, usados, sin_uso: sinUso };
+  }, [initialIngredients, usageCounts]);
+
+  const filtrados = useMemo(() => {
+    const q = normalizar(query.trim());
+    return initialIngredients.filter((ing) => {
+      const usos = usageCounts[ing.id] ?? 0;
+      if (filtro === 'agotados' && !ing.agotado_at) return false;
+      if (filtro === 'usados' && usos === 0) return false;
+      if (filtro === 'sin_uso' && usos > 0) return false;
+      if (q && !normalizar(ing.name).includes(q) && !normalizar(ing.unit).includes(q)) return false;
+      return true;
+    });
+  }, [initialIngredients, usageCounts, filtro, query]);
+
+  const agotadosLista = useMemo(() => filtrados.filter((i) => !!i.agotado_at), [filtrados]);
+  const disponiblesLista = useMemo(() => filtrados.filter((i) => !i.agotado_at), [filtrados]);
+
+  function abrirNuevo() {
+    setHojaError(null);
+    setHoja({ modo: 'nuevo', name: '', unit: 'g', cost_per_unit: '' });
+  }
+
+  function abrirEditar(ing: Ingredient) {
+    setHojaError(null);
+    setHoja({
+      modo: 'editar',
+      ing,
+      name: ing.name,
+      unit: ing.unit,
+      cost_per_unit: String(ing.cost_per_unit),
+      tab: 'datos',
     });
   }
 
-  // Formulario nuevo
-  const [newName, setNewName] = useState('');
-  const [newUnit, setNewUnit] = useState('g');
-  const [newCost, setNewCost] = useState('');
-
-  function resetAdd() {
-    setNewName(''); setNewUnit('g'); setNewCost('');
-    setShowAdd(false);
+  function cambiarTabHoja(tab: 'datos' | 'kardex') {
+    if (!hoja || hoja.modo !== 'editar') return;
+    setHoja({ ...hoja, tab });
+    if (tab === 'kardex' && !(hoja.ing.id in historyMap)) {
+      const id = hoja.ing.id;
+      startHistory(async () => {
+        const res = await getIngredientMovements(id, restaurantId);
+        setHistoryMap((prev) => ({ ...prev, [id]: res.movements ?? [] }));
+      });
+    }
   }
 
-  function handleAdd(e: React.FormEvent) {
+  function handleGuardar(e: React.FormEvent) {
     e.preventDefault();
+    if (!hoja) return;
+    setHojaError(null);
     setError(null);
     const fd = new FormData();
     fd.set('restaurantId', restaurantId);
-    fd.set('name', newName);
-    fd.set('unit', newUnit);
-    fd.set('cost_per_unit', newCost);
+    if (hoja.modo === 'editar') fd.set('id', hoja.ing.id);
+    fd.set('name', hoja.name);
+    fd.set('unit', hoja.unit);
+    fd.set('cost_per_unit', hoja.cost_per_unit);
+    const esNuevo = hoja.modo === 'nuevo';
+    const nombreGuardado = hoja.name.trim();
     startTransition(async () => {
       const res = await saveIngredient(fd);
-      if (res?.error) { setError(res.error); return; }
-      resetAdd();
+      if (res?.error) { setHojaError(res.error); return; }
+      setHoja(null);
+      toast({
+        title: esNuevo ? `Insumo «${nombreGuardado}» creado` : `Insumo «${nombreGuardado}» actualizado`,
+        type: 'success',
+      });
     });
   }
 
-  function handleEdit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!editState) return;
-    setError(null);
-    const fd = new FormData();
-    fd.set('restaurantId', restaurantId);
-    fd.set('id', editState.id);
-    fd.set('name', editState.name);
-    fd.set('unit', editState.unit);
-    fd.set('cost_per_unit', editState.cost_per_unit);
-    startTransition(async () => {
-      const res = await saveIngredient(fd);
-      if (res?.error) { setError(res.error); return; }
-      setEditState(null);
-    });
-  }
-
-  async function handleDelete(ing: Ingredient) {
+  async function handleEliminar(ing: Ingredient) {
     const usage = usageCounts[ing.id] ?? 0;
+    setHoja(null);
     if (!(await confirm({
       title: `¿Eliminar «${ing.name}»?`,
       description: usage > 0
         ? `Se usa en ${usage} ${usage === 1 ? 'receta' : 'recetas'}: saldrá de ${usage === 1 ? 'ella' : 'todas'}.`
-        : undefined,
+        : 'Esta acción no se puede deshacer.',
+      confirmLabel: 'Eliminar insumo',
     }))) return;
     setError(null);
     startTransition(async () => {
       const res = await deleteIngredient(ing.id, restaurantId);
       if (res?.error) { setError(res.error); return; }
+      toast({ title: `«${ing.name}» eliminado`, type: 'success' });
     });
   }
 
+  const renderFila = (ing: Ingredient) => {
+    const usage = usageCounts[ing.id] ?? 0;
+    const tieneToggle = usage > 0 || !!ing.agotado_at;
+    return (
+      <li key={ing.id} className={s.item}>
+        <button
+          type="button"
+          className={s.filaBtn}
+          onClick={() => abrirEditar(ing)}
+          aria-label={`Editar ${ing.name}`}
+        >
+          <span className={s.nombre}>{ing.name}</span>
+          <span className={s.meta}>
+            {ing.agotado_at && (
+              <span className={s.badgeAgotado}>
+                Se acabó{usage > 0 ? ` · ${usage} ${usage === 1 ? 'platillo fuera' : 'platillos fuera'}` : ''}
+              </span>
+            )}
+            <span className={s.costo}>
+              {fmtCosto(ing.cost_per_unit)} / {ing.unit}
+            </span>
+            {!ing.agotado_at && (
+              <span>
+                · {usage > 0 ? `${usage} ${usage === 1 ? 'platillo' : 'platillos'}` : 'Sin recetas'}
+              </span>
+            )}
+          </span>
+        </button>
+
+        <div className={s.ladoDerecho}>
+          {tieneToggle ? (
+            <IngredienteAgotado
+              restaurantId={restaurantId}
+              ingredientId={ing.id}
+              nombre={ing.name}
+              agotado={!!ing.agotado_at}
+              usos={usage}
+            />
+          ) : (
+            <span className={s.chev} aria-hidden="true">
+              <Icon name="chevronRight" size={17} />
+            </span>
+          )}
+        </div>
+      </li>
+    );
+  };
+
+  const pildoras: { id: Filtro; label: string; count: number; alerta?: boolean }[] = [
+    { id: 'todos', label: 'Todos', count: conteos.todos },
+    ...(conteos.agotados > 0 || filtro === 'agotados'
+      ? [{ id: 'agotados' as const, label: 'Agotados', count: conteos.agotados, alerta: true }]
+      : []),
+    ...(conteos.usados > 0 ? [{ id: 'usados' as const, label: 'En recetas', count: conteos.usados }] : []),
+    ...(conteos.sin_uso > 0 ? [{ id: 'sin_uso' as const, label: 'Sin usar', count: conteos.sin_uso }] : []),
+  ];
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+    <div className={s.panel}>
       {dialog}
-      {/* Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-        <div>
-          <p style={{ fontSize: 13, color: 'var(--u-text-3)', marginTop: 4 }}>
-            Define los insumos y su costo por unidad. Asígnalos a tus platillos para calcular su costo automáticamente.
-          </p>
-        </div>
-        {/* Un solo botón para crear: con la lista vacía lo pone el estado
-            vacío, y con el formulario abierto sobra (auditoría 2026-10-02, T-09). */}
-        {initialIngredients.length > 0 && !showAdd && (
-          <Button
-            type="button"
-            onClick={() => { setShowAdd(true); setEditState(null); }}
-            className="shrink-0 whitespace-nowrap rounded-adm-full"
-          >
-            <Icon name="plus" size={15} /> Nuevo insumo
-          </Button>
-        )}
-      </div>
 
+      {error && <div role="alert" className={s.errorBox}>{error}</div>}
 
-      {error && (
-        <div style={{ padding: '10px 14px', borderRadius: 'var(--radius-md)', background: 'var(--c-danger-bg)', border: '1px solid var(--c-danger-line)', color: 'var(--c-danger)', fontSize: 13 }}>
-          {error}
-        </div>
-      )}
-
-      {/* Formulario nuevo */}
-      {showAdd && (
-        <Card className="p-4">
-          <p style={{ fontWeight: 600, fontSize: 14, marginBottom: 14 }}>Nuevo insumo</p>
-          <form onSubmit={handleAdd} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <input type="hidden" name="restaurantId" value={restaurantId} />
-            {/* .ing-form-grid: 3 columnas en escritorio, apilado en móvil (antes
-                columnas fijas de 140px que aplastaban el nombre en pantallas chicas). */}
-            <div className="ing-form-grid">
-              <div className="ing-form-name">
-                <label style={labelStyle}>Nombre</label>
-                <input className="adm-field" required value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Ej: Tomate roma" />
-              </div>
-              <div>
-                <label style={labelStyle}>Unidad</label>
-                <Select aria-label="Unidad" options={UNIT_OPTIONS} value={newUnit} onValueChange={setNewUnit} />
-              </div>
-              <div>
-                <label style={labelStyle}>Costo / unidad</label>
-                <input className="adm-field" type="number" inputMode="decimal" min="0" step="0.0001" required value={newCost} onChange={(e) => setNewCost(e.target.value)} placeholder="0.0000" />
-              </div>
-            </div>
-            <div style={{ display: 'flex', gap: 8 }}>
-              <Button type="submit" disabled={isPending} className="rounded-adm-full">
-                {isPending ? 'Guardando…' : 'Guardar'}
-              </Button>
-              <Button type="button" variant="outline" onClick={resetAdd} className="rounded-adm-full">
-                Cancelar
-              </Button>
-            </div>
-          </form>
-        </Card>
-      )}
-
-      {/* Tabla de ingredientes */}
-      {initialIngredients.length === 0 && !showAdd ? (
+      {initialIngredients.length === 0 ? (
         <EmptyState
           icon="flask"
           title="Aún no tienes insumos registrados"
-          desc="Crea el primero para poder asignarlo a las recetas de tus platillos y calcular su costo automáticamente."
-          action={{ label: 'Agregar el primero', onClick: () => setShowAdd(true) }}
+          desc="Crea el primero con su costo por unidad para asignarlo a las recetas de tus platillos."
+          action={{ label: 'Agregar el primero', onClick: abrirNuevo }}
         />
       ) : (
-        /* Lista responsiva (patrón catalog/customers): grid de columnas en
-           escritorio; en móvil cada fila es una tarjeta de 2 líneas (antes era
-           un <table> de 5 columnas que se desbordaba y era inusable). */
-        <Card className="px-3.5 py-1" style={{ fontSize: 13 }}>
-          <div className="ing-head" style={{ padding: '10px 0', borderBottom: '1px solid var(--u-hair)' }}>
-            {['Insumo', 'Unidad', 'Costo / unidad', 'Platillos', ''].map((h) => (
-              <div key={h} style={{ color: 'var(--u-text-3)', fontWeight: 500, fontSize: 11, letterSpacing: '0.04em', textTransform: 'uppercase', whiteSpace: 'nowrap' }}>{h}</div>
-            ))}
+        <>
+          <div className={s.mandos}>
+            <div className={s.barraSuperior}>
+              <label className={`adm-search ${s.buscar}`}>
+                <Icon name="search" size={16} aria-hidden />
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Buscar insumo…"
+                  aria-label="Buscar insumo"
+                  autoComplete="off"
+                />
+              </label>
+              <button type="button" className={s.nuevoBtn} onClick={abrirNuevo}>
+                <Icon name="plus" size={16} strokeWidth={2.2} aria-hidden />
+                <span>Nuevo insumo</span>
+              </button>
+            </div>
+
+            {pildoras.length > 1 && (
+              <div className={s.pildoras} role="group" aria-label="Filtrar ingredientes">
+                {pildoras.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    className={s.pildora}
+                    data-alerta={p.alerta ? '1' : undefined}
+                    aria-pressed={filtro === p.id}
+                    onClick={() => setFiltro(p.id)}
+                  >
+                    {p.label}
+                    <span className={s.cuenta}>{p.count}</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
-          {initialIngredients.map((ing, i) => {
-            const usage = usageCounts[ing.id] ?? 0;
-            const usageChip = usage > 0 ? (
-              <span style={{ fontSize: 12, background: 'color-mix(in srgb, var(--u-text) 7%, transparent)', padding: '2px 8px', borderRadius: 'var(--radius-full)', whiteSpace: 'nowrap' }}>
-                {usage} platillo{usage !== 1 ? 's' : ''}
-              </span>
-            ) : null;
-            const borderBottom = i < initialIngredients.length - 1 ? '1px solid var(--u-hair)' : 'none';
 
-            if (editState?.id === ing.id) {
-              return (
-                <div key={ing.id} style={{ padding: '14px 0', borderBottom, background: 'color-mix(in srgb, var(--u-text) 3%, transparent)', margin: '0 -14px', paddingLeft: 14, paddingRight: 14 }}>
-                  <form onSubmit={handleEdit} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                    <div className="ing-form-grid">
-                      <div className="ing-form-name">
-                        <label style={labelStyle}>Nombre</label>
-                        <input className="adm-field" required value={editState.name} onChange={(e) => setEditState({ ...editState, name: e.target.value })} />
-                      </div>
-                      <div>
-                        <label style={labelStyle}>Unidad</label>
-                        <Select aria-label="Unidad" options={UNIT_OPTIONS} value={editState.unit} onValueChange={(v) => setEditState({ ...editState, unit: v })} />
-                      </div>
-                      <div>
-                        <label style={labelStyle}>Costo / unidad</label>
-                        <input className="adm-field" type="number" inputMode="decimal" min="0" step="0.0001" required value={editState.cost_per_unit} onChange={(e) => setEditState({ ...editState, cost_per_unit: e.target.value })} />
-                      </div>
-                    </div>
-                    <div style={{ display: 'flex', gap: 8 }}>
-                      <Button type="submit" disabled={isPending} className="rounded-adm-full">
-                        {isPending ? '…' : 'Guardar'}
-                      </Button>
-                      <Button type="button" variant="outline" onClick={() => setEditState(null)} className="rounded-adm-full">
-                        Cancelar
-                      </Button>
-                    </div>
-                  </form>
+          {filtrados.length === 0 ? (
+            <div className={s.vacioFiltro}>
+              <span>No hay insumos que coincidan con tu búsqueda o filtro.</span>
+              <Button type="button" variant="outline" onClick={() => { setQuery(''); setFiltro('todos'); }}>
+                Limpiar filtros
+              </Button>
+            </div>
+          ) : (
+            <>
+              {agotadosLista.length > 0 && (
+                <>
+                  <h2 className={s.grupo} data-aviso="1">Agotados · afectan el menú</h2>
+                  <ul className={s.lista}>{agotadosLista.map(renderFila)}</ul>
+                </>
+              )}
+              {disponiblesLista.length > 0 && (
+                <>
+                  {agotadosLista.length > 0 && <h2 className={s.grupo}>Disponibles</h2>}
+                  <ul className={s.lista}>{disponiblesLista.map(renderFila)}</ul>
+                </>
+              )}
+            </>
+          )}
+        </>
+      )}
+
+      {/* Hoja nativa (<dialog>) para Nuevo insumo / Editar + Kardex */}
+      {hoja && (
+        <HojaOperativa
+          label={hoja.modo === 'nuevo' ? 'Nuevo insumo' : hoja.ing.name}
+          title={hoja.modo === 'nuevo' ? 'Nuevo insumo' : hoja.ing.name}
+          onClose={() => setHoja(null)}
+          deslizarParaCerrar
+          className={s.hoja}
+          footer={
+            hoja.modo === 'nuevo' || hoja.tab === 'datos' ? (
+              <div className={s.hojaPie}>
+                <button
+                  type="submit"
+                  form="ing-hoja-form"
+                  className={s.guardarBtn}
+                  disabled={isPending}
+                >
+                  {isPending ? 'Guardando…' : hoja.modo === 'nuevo' ? 'Crear insumo' : 'Guardar cambios'}
+                </button>
+              </div>
+            ) : null
+          }
+        >
+          <div className={s.hojaCuerpo}>
+            {hoja.modo === 'editar' && (
+              <div className={s.tabs} role="tablist" aria-label="Secciones del insumo">
+                <button
+                  type="button"
+                  role="tab"
+                  className={s.tab}
+                  aria-selected={hoja.tab === 'datos'}
+                  onClick={() => cambiarTabHoja('datos')}
+                >
+                  Datos
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  className={s.tab}
+                  aria-selected={hoja.tab === 'kardex'}
+                  onClick={() => cambiarTabHoja('kardex')}
+                >
+                  Historial (Kardex)
+                </button>
+              </div>
+            )}
+
+            {hoja.modo === 'nuevo' || hoja.tab === 'datos' ? (
+              <form id="ing-hoja-form" onSubmit={handleGuardar} className={s.formGrid}>
+                <div className={s.campo}>
+                  <label htmlFor="ing-name-input">Nombre del insumo</label>
+                  <input
+                    id="ing-name-input"
+                    required
+                    value={hoja.name}
+                    onChange={(e) => setHoja({ ...hoja, name: e.target.value })}
+                    placeholder="Ej: Tomate roma"
+                  />
                 </div>
-              );
-            }
 
-            return (
-              <Fragment key={ing.id}>
-              <div className="ing-row" style={{ padding: '12px 0', borderBottom: ing.id in historyMap ? 'none' : borderBottom }}>
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{ing.name}</div>
-                  {ing.agotado_at && (
-                    <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--c-warn)', background: 'var(--c-warn-bg)', border: '1px solid var(--c-warn-line)', padding: '1px 8px', borderRadius: 999 }}>
-                      Se acabó · sus platillos están agotados
-                    </span>
-                  )}
-                  {/* Línea meta — solo visible en móvil (las columnas se ocultan) */}
-                  <div className="ing-meta-mobile" style={{ color: 'var(--u-text-3)', fontSize: 12 }}>
-                    <span>{ing.unit}</span>
-                    <span style={{ fontFamily: 'var(--ui-font-mono)', color: 'var(--u-text-2)' }}>Q {Number(ing.cost_per_unit).toFixed(4)}</span>
-                    {usageChip}
+                <div className={s.formDosCols}>
+                  <div className={s.campo}>
+                    <label htmlFor="ing-unit-input">Unidad</label>
+                    <select
+                      id="ing-unit-input"
+                      value={hoja.unit}
+                      onChange={(e) => setHoja({ ...hoja, unit: e.target.value })}
+                    >
+                      {UNITS.map((u) => (
+                        <option key={u} value={u}>{u}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className={s.campo}>
+                    <label htmlFor="ing-cost-input">Costo / unidad (Q)</label>
+                    <input
+                      id="ing-cost-input"
+                      type="number"
+                      inputMode="decimal"
+                      min="0"
+                      step="0.0001"
+                      required
+                      value={hoja.cost_per_unit}
+                      onChange={(e) => setHoja({ ...hoja, cost_per_unit: e.target.value })}
+                      placeholder="0.00"
+                    />
                   </div>
                 </div>
-                <div className="ing-col-desk" style={{ color: 'var(--u-text-3)' }}>{ing.unit}</div>
-                <div className="ing-col-desk" style={{ fontFamily: 'var(--ui-font-mono)' }}>Q {Number(ing.cost_per_unit).toFixed(4)}</div>
-                <div className="ing-col-desk" style={{ color: 'var(--u-text-3)' }}>{usageChip ?? '—'}</div>
-                <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end', alignSelf: 'center', alignItems: 'center' }}>
-                  <IngredienteAgotado restaurantId={restaurantId} ingredientId={ing.id} nombre={ing.name}
-                    agotado={!!ing.agotado_at} usos={usage} />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    className="size-9.5"
-                    onClick={() => toggleHistory(ing)}
-                    disabled={historyPending}
-                    title="Historial (Kardex)"
-                    aria-label={`Historial de ${ing.name}`}
-                  >
-                    <Icon name="clock" size={15} />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    className="size-9.5"
-                    onClick={() => setEditState({ id: ing.id, name: ing.name, unit: ing.unit, cost_per_unit: String(ing.cost_per_unit) })}
-                    title="Editar"
-                    aria-label={`Editar ${ing.name}`}
-                  >
-                    <Icon name="edit" size={15} />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    className="size-9.5 border-[var(--c-danger-line)] text-[var(--c-danger)]"
-                    onClick={() => handleDelete(ing)}
-                    disabled={isPending}
-                    title="Eliminar"
-                    aria-label={`Eliminar ${ing.name}`}
-                  >
-                    <Icon name="trash" size={15} />
-                  </Button>
-                </div>
-              </div>
-              {ing.id in historyMap && (
-                <div style={{ padding: '0 0 12px', borderBottom }}>
-                  <Card variant="flat" className="p-3">
-                    <MovementHistory movements={historyMap[ing.id]} />
-                  </Card>
-                </div>
-              )}
-              </Fragment>
-            );
-          })}
-        </Card>
+
+                {hojaError && <div role="alert" className={s.errorBox}>{hojaError}</div>}
+
+                {hoja.modo === 'editar' && (
+                  <>
+                    <p className={s.usoNota}>
+                      {(usageCounts[hoja.ing.id] ?? 0) > 0
+                        ? `Se usa en ${usageCounts[hoja.ing.id]} ${usageCounts[hoja.ing.id] === 1 ? 'platillo' : 'platillos'} de tu carta.`
+                        : 'Todavía no se usa en ninguna receta.'}
+                    </p>
+                    <button
+                      type="button"
+                      className={s.peligroBtn}
+                      disabled={isPending}
+                      onClick={() => void handleEliminar(hoja.ing)}
+                    >
+                      <Icon name="trash" size={16} aria-hidden />
+                      Eliminar insumo
+                    </button>
+                  </>
+                )}
+              </form>
+            ) : (
+              <KardexLista
+                loading={historyPending && !(hoja.ing.id in historyMap)}
+                movements={historyMap[hoja.ing.id] ?? []}
+              />
+            )}
+          </div>
+        </HojaOperativa>
       )}
+    </div>
+  );
+}
+
+function KardexLista({ loading, movements }: { loading: boolean; movements: StockMovement[] }) {
+  if (loading) {
+    return <p className={s.kardexVacio}>Cargando movimientos…</p>;
+  }
+  if (movements.length === 0) {
+    return (
+      <p className={s.kardexVacio}>
+        Sin movimientos registrados todavía — se llenará al recibir órdenes de compra vinculadas a este insumo.
+      </p>
+    );
+  }
+  return (
+    <div className={s.kardexLista}>
+      {movements.map((m) => (
+        <div key={m.id} className={s.kardexFila}>
+          <div>
+            <strong style={{ color: 'var(--u-text)' }}>{REASON_LABEL[m.reason] ?? m.reason}</strong>
+            <div className={s.kardexFecha}>
+              {new Date(m.created_at).toLocaleString('es-GT', {
+                timeZone: 'America/Guatemala',
+                day: '2-digit',
+                month: 'short',
+                hour: '2-digit',
+                minute: '2-digit',
+              })}
+            </div>
+          </div>
+          <div className={s.kardexMonto}>
+            <strong style={{ color: Number(m.delta) >= 0 ? 'var(--c-ok)' : 'var(--c-danger)' }}>
+              {Number(m.delta) >= 0 ? '+' : ''}{m.delta}
+            </strong>
+            {m.unit_cost != null && (
+              <div className={s.kardexCosto}>
+                {fmtCosto(m.unit_cost)} · prom. {fmtCosto(m.avg_cost_after)}
+              </div>
+            )}
+          </div>
+        </div>
+      ))}
     </div>
   );
 }
