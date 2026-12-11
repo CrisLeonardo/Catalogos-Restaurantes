@@ -72,7 +72,7 @@ export const EXPERT_KEYS = [
     personalización NO debe enseñarlas nunca: una plantilla que cambiara el
     modo de pedido o la propina sería un desastre silencioso. */
 export const OPERATIONAL_KEYS = [
-  'orderTypes', 'deliveryFee', 'dineInTableCount', 'dineInCourseOptions', 'acceptsCard',
+  'orderTypes', 'deliveryFee', 'deliveryMinOrder', 'dineInTableCount', 'dineInCourseOptions', 'acceptsCard',
   'tipEnabled', 'tipPercent', 'tipOrderTypes',
   'autoConfirmEnabled', 'autoConfirmMinutes',
   'kdsYellowMin', 'kdsRedMin', 'kdsConfirmFirst',

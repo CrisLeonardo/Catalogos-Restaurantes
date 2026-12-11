@@ -1,281 +1,564 @@
+import type { CSSProperties, ReactNode } from 'react';
 import type { Metadata } from 'next';
-import { imagenesWeb } from '@/lib/og-web';
-import { marketingUrl } from '@/lib/tenant';
 import Link from 'next/link';
-import { Icon } from '@/components/icons';
-import { SiteHeader, SiteFooter, SectionHead, contactHref, CONTACT_VIA } from '@/components/site-chrome';
-import { DesktopPlatformNotice } from '@/components/desktop-platform-notice';
-import { LeoginMark } from '@/components/leogin-logo';
-import { LEOGIN_CORAL, LEOGIN_CREMA } from '@/lib/marca/trazos.mjs';
+import { imagenesWeb } from '@/lib/og-web';
+import { marketingUrl, subdomainUrl, DEMO_SLUG } from '@/lib/tenant';
 import { primerPlanConImpresion } from '@/lib/plans';
+import { Icon } from '@/components/icons';
+import { Leo } from '@/components/leo';
+import { LeoginMark } from '@/components/leogin-logo';
+import { LEOGIN_CREMA } from '@/lib/marca/trazos.mjs';
+import { SiteFooter, contactHref, CONTACT_ICON, CONTACT_VIA } from '@/components/site-chrome';
+import { DesktopPlatformNotice } from '@/components/desktop-platform-notice';
+import { Cabecera } from '@/components/propuesta/cabecera';
+import { Motor } from '@/components/propuesta/motor';
+import { EscenarioEscritorio } from '@/components/propuesta/escritorio-simulador';
+import '@/components/propuesta/propuesta.css';
+import '@/components/propuesta/escritorio.css';
 
 const TITULO = 'Leogin Escritorio — la app de escritorio de tu restaurante';
 const DESCRIPCION =
-  'Leogin Escritorio para Windows: tu panel como una app instalada, con modo cocina, impresión de comandas desde Estándar y respaldo local con una PC principal configurada.';
+  'Leogin Escritorio para Windows: tu panel como una app instalada, con modo cocina a pantalla completa, impresión de comandas desde Estándar y respaldo local con una PC principal configurada.';
 const ALT = 'Leogin Escritorio: tu restaurante, instalado en tu PC';
 
 export const metadata: Metadata = {
   title: TITULO,
   description: DESCRIPCION,
   robots: { index: true, follow: true },
-  // Sin estas etiquetas, compartir Descargas salía sin imagen (WEB-UX-11).
   alternates: { canonical: marketingUrl('/descargas') },
   openGraph: {
-    title: TITULO, description: DESCRIPCION, url: marketingUrl('/descargas'),
-    siteName: 'Leogin', locale: 'es_GT', type: 'website',
+    title: TITULO,
+    description: DESCRIPCION,
+    url: marketingUrl('/descargas'),
+    siteName: 'Leogin',
+    locale: 'es_GT',
+    type: 'website',
     images: imagenesWeb('descargas', ALT).og,
   },
   twitter: { ...imagenesWeb('descargas', ALT).twitter, title: TITULO, description: DESCRIPCION },
 };
 
 const DOWNLOAD_HREF = '/api/desktop/download-exe';
+const K = (i: number) => ({ '--k': i }) as CSSProperties;
 
-const BENEFITS = [
+interface Beneficio {
+  titulo: string;
+  texto: string;
+  etiqueta: string;
+  dibujo: ReactNode;
+}
+
+const BENEFICIOS: Beneficio[] = [
   {
-    icon: 'monitor',
-    title: 'Una app de verdad, no una pestaña',
-    desc: 'Ícono en el menú Inicio y en la bandeja del sistema. Sigue corriendo aunque la cierres — minimizarla no corta nada.',
+    titulo: 'Cerrar no apaga tu local',
+    texto: 'Ícono en el menú Inicio y en la bandeja del sistema con punto de estado vivo. Minimizarla o cerrarla no corta nada.',
+    etiqueta: 'En todos los planes',
+    dibujo: (
+      <div className="ed-dib-bandeja">
+        <span className="ed-win-ico" aria-hidden>
+          <LeoginMark size={10} color={LEOGIN_CREMA} decorativa />
+        </span>
+        <span className="ed-dot ed-dot-verde" aria-hidden />
+        <span>Nube conectada · 20:42</span>
+      </div>
+    ),
   },
   {
-    icon: 'key',
-    title: 'Reconoce tu restaurante solo',
-    desc: 'Inicias sesión con tu correo y contraseña de siempre. Nada de códigos que copiar ni direcciones que escribir a mano.',
+    titulo: 'Reconoce tu restaurante sola',
+    texto: 'Entras con tu correo y contraseña de siempre. Sin direcciones que escribir ni códigos técnicos que copiar.',
+    etiqueta: 'Un solo acceso',
+    dibujo: (
+      <div className="ed-dib-login" aria-hidden>
+        <span style={{ width: '78%' }} />
+        <span style={{ width: '58%' }} />
+        <b>Entrar a mi panel</b>
+      </div>
+    ),
   },
   {
-    icon: 'flame',
-    title: 'Modo cocina a pantalla completa',
-    desc: 'Un acceso directo abre la pantalla de cocina a pantalla completa, sin bandeja ni menús — ideal para una pantalla dedicada.',
+    titulo: 'Modo cocina sin distracciones',
+    texto: 'Un acceso directo abre el tablero de cocina a pantalla completa (--kds), sin barra de Windows ni pestañas.',
+    etiqueta: 'Pantalla dedicada',
+    dibujo: (
+      <div className="ed-dib-kds" aria-hidden>
+        <i />
+        <i />
+        <i />
+      </div>
+    ),
   },
   {
-    icon: 'plug',
-    title: 'Respaldo cuando se corta internet',
-    desc: 'Con una PC principal configurada en el local, si la nube se corta puedes seguir tomando pedidos con el respaldo local. Al volver la conexión, se sincroniza.',
+    titulo: 'Imprime sin copiar tokens',
+    texto: `Conecta tu impresora térmica desde el panel, sin bajar programas aparte. Una impresora desde ${primerPlanConImpresion()}; una por estación en Premium.`,
+    etiqueta: `Desde ${primerPlanConImpresion()}`,
+    dibujo: (
+      <div className="pr-d pr-d-impr" aria-hidden>
+        <span>
+          <i />
+          <i />
+          <i />
+        </span>
+      </div>
+    ),
   },
   {
-    icon: 'upload',
-    title: 'Se actualiza sola',
-    desc: 'Cuando hay una versión nueva, un aviso discreto te deja elegir «Reiniciar ahora» o «Después» — nunca a media comanda.',
+    titulo: 'Respaldo cuando se corta internet',
+    texto: 'Con la PC principal encendida, tu restaurante sigue tomando e imprimiendo pedidos por tu red local y sincroniza al volver.',
+    etiqueta: 'PC principal',
+    dibujo: (
+      <div className="ed-dib-off" aria-hidden>
+        <span className="is-local">Local activo</span>
+        <span>→</span>
+        <span className="is-sync">Sincronizado</span>
+      </div>
+    ),
   },
   {
-    icon: 'print',
-    title: 'Imprime sin complicaciones',
-    desc: 'Desde Estándar, conecta la impresora del local desde adentro de la app, sin descargar nada aparte ni copiar tokens: comandas y recibos en una impresora. En Premium, una por estación (cocina, barra…). Necesita la PC principal y una impresora térmica compatible.',
+    titulo: 'Se actualiza cuando tú digas',
+    texto: 'Descarga las mejoras en silencio y te pregunta «Reiniciar ahora» o «Después» — jamás a media comanda.',
+    etiqueta: 'Sin interrupciones',
+    dibujo: (
+      <div className="ed-dib-upd" aria-hidden>
+        <b>Nueva versión</b>
+        <span>
+          <em>Ahora</em>
+          <em className="sec">Después</em>
+        </span>
+      </div>
+    ),
   },
 ];
 
-const STEPS = [
-  { n: '01', title: 'Descarga e instala', body: 'Un solo .exe, sin permisos de administrador. Doble clic y en unos segundos está lista.' },
-  { n: '02', title: 'Inicia sesión con tu cuenta', body: 'El mismo correo y contraseña de siempre. La app reconoce sola a qué restaurante perteneces.' },
-  { n: '03', title: 'Ya estás en tu panel', body: 'Tu panel de siempre, ahora como una app instalada, con bandeja y atajos. Desde Estándar, también la impresión.' },
+const PASOS = [
+  {
+    n: '1',
+    titulo: 'Descarga e instala',
+    texto: 'Un solo instalador .exe liviano (~10 MB), sin permisos de administrador. Doble clic y en segundos aparece en tu menú Inicio.',
+  },
+  {
+    n: '2',
+    titulo: 'Inicia sesión con tu cuenta',
+    texto: 'El mismo correo y contraseña de siempre. La app detecta sola a qué restaurante perteneces y abre tu panel al instante.',
+  },
+  {
+    n: '3',
+    titulo: 'Enciende «PC principal» si imprimes',
+    texto: 'Solo si esa PC va a imprimir comandas o respaldar sin internet: un interruptor en Mi PC del local descarga y activa el servicio solo.',
+  },
+];
+
+const NAVEGADOR_ITEMS = [
+  'Panel completo desde cualquier Windows, Mac, tablet o celular',
+  'Pedidos en vivo, pantalla de cocina, caja, inventario y reportes',
+  'Cero descargas: abres el enlace y trabajas al instante',
+  'Si hay una PC Windows principal en el local, lo que pidas desde aquí también sale impreso',
+];
+
+const ESCRITORIO_ITEMS = [
+  'Todo lo del navegador en una ventana propia, sin pestañas que cerrar por error',
+  'Ícono en la bandeja de Windows con punto de estado vivo (nube o respaldo local)',
+  'Modo cocina a pantalla completa con acceso directo (--kds)',
+  `Impresión directa de comandas y recibos desde ${primerPlanConImpresion()} (con PC principal)`,
+  'Respaldo local en tu Wi-Fi si se corta internet y sincronización automática al volver',
 ];
 
 const FAQS = [
-  { q: '¿Tiene un costo aparte?', a: 'No. Leogin Escritorio está incluido en tu cuenta de Leogin — no es un producto ni un cargo separado.' },
-  { q: '¿Necesito crear otra cuenta para usarla?', a: 'No. Es la misma cuenta con la que ya entras a tu panel desde el navegador.' },
-  { q: '¿Funciona si se corta el internet?', a: 'Sí, si tu local tiene una PC principal configurada con el respaldo local: esa PC sigue recibiendo pedidos (y, desde Estándar, imprimiéndolos) mientras la nube no responde, y todo se sincroniza al volver la conexión. Esa PC y la red del local tienen que seguir encendidas. La configuramos contigo.' },
-  { q: '¿Windows me va a mostrar una advertencia al instalar?', a: 'Por ahora puede mostrarla: Windows marca como «Editor no reconocido» los programas que aún no tienen firma digital, y la nuestra está en trámite. Mientras tanto instalamos Leogin Escritorio contigo, para que no tengas que decidir solo frente a esa pantalla. Tu panel funciona completo desde el navegador sin instalar nada.' },
-  /* Escritorio (auditoría funcional, 2.ª ronda): «sin perder ninguna
-     función» chocaba con la misma página, que pide una PC principal con
-     Windows para imprimir sola y para el respaldo sin internet. */
-  { q: '¿Hay versión para Mac?', a: `Todavía no: Leogin Escritorio es solo para Windows. En una Mac usas el panel completo desde el navegador: pedidos, cocina, caja y reportes. Lo que necesita Windows es la PC principal, que imprime las comandas sola (desde ${primerPlanConImpresion()}) y sirve de respaldo si se corta el internet. Si tu local tiene una PC con Windows configurada como principal, la Mac trabaja junto a ella: lo que pidas desde la Mac también sale impreso. Sin esa PC, la Mac necesita internet y no imprime por su cuenta.` },
-  { q: '¿Cómo la desinstalo?', a: 'Como cualquier programa de Windows: Configuración → Aplicaciones → Leogin → Desinstalar. Se quita por completo, sin dejar residuos.' },
+  {
+    q: '¿Tiene un costo aparte?',
+    a: 'No. Leogin Escritorio está incluido en tu cuenta de Leogin — no es un producto ni un cargo separado.',
+  },
+  {
+    q: '¿Necesito crear otra cuenta para usarla?',
+    a: 'No. Es la misma cuenta con la que ya entras a tu panel desde el navegador. Si manejas varios restaurantes, puedes cambiar desde el menú de la bandeja.',
+  },
+  {
+    q: '¿Funciona si se corta el internet?',
+    a: `Sí, si tu local tiene una PC principal configurada con el respaldo local: esa PC sigue recibiendo pedidos (y, desde ${primerPlanConImpresion()}, imprimiéndolos) mientras la nube no responde, y todo se sincroniza al volver la conexión. Esa PC y la red del local tienen que seguir encendidas. La configuramos contigo.`,
+  },
+  {
+    q: '¿Windows me va a mostrar una advertencia al instalar?',
+    a: 'Por ahora puede mostrar «Windows protegió tu PC»: Windows marca como «Editor no reconocido» los programas que aún no tienen firma digital, y la nuestra está en trámite. Mientras tanto instalamos Leogin Escritorio contigo, para que no tengas que decidir solo frente a esa pantalla. Y si prefieres no instalar nada, tu panel funciona completo desde el navegador.',
+  },
+  {
+    q: '¿Hay versión para Mac?',
+    a: `Todavía no: Leogin Escritorio es solo para Windows 10 y 11. En una Mac usas el panel completo desde el navegador: pedidos, cocina, caja y reportes. Lo que necesita Windows es la PC principal, que imprime las comandas sola (desde ${primerPlanConImpresion()}) y sirve de respaldo si se corta el internet. Si tu local tiene una PC con Windows configurada como principal, la Mac trabaja junto a ella: lo que pidas desde la Mac también sale impreso.`,
+  },
+  {
+    q: '¿Cómo la desinstalo si ya no la necesito?',
+    a: 'Como cualquier programa de Windows: Configuración → Aplicaciones → Leogin → Desinstalar. Se quita por completo, sin dejar residuos. Y si apagaste «PC principal» desde tu panel (incluso desde el celular), el servicio local también se detiene solo.',
+  },
 ];
 
 export default function DescargasPage() {
+  const demoUrl = subdomainUrl(DEMO_SLUG);
+  const instalarHref = contactHref('Hola, quiero instalar Leogin Escritorio en mi restaurante');
+  const ayudaHref = contactHref('Hola, tengo una duda sobre Leogin Escritorio');
+
   return (
-    <div style={{ width: '100%' }}>
-      <SiteHeader />
+    <div className="pr">
+      <Motor />
+      <div className="pr-avance" aria-hidden />
+      <Cabecera demoUrl={demoUrl} contacto={ayudaHref} rutaActual="descargas" />
 
-      <main id="contenido" tabIndex={-1} className="anim-fade-up">
-        {/* ── Portada ───────────────────────────────────────── */}
-        <section className="lp-shell" style={{ textAlign: 'center', padding: 'clamp(48px, 7vw, 88px) 20px clamp(28px, 4vw, 40px)' }}>
-          <div className="lp-eyebrow">Leogin Escritorio</div>
-          <h1 className="lp-h1" style={{ fontSize: 'clamp(34px, 5.4vw, 58px)', marginTop: 16, maxWidth: 760, marginInline: 'auto' }}>
-            Tu restaurante, <span style={{ color: 'var(--brand-accent-ink)' }}>instalado</span> en tu PC.
-          </h1>
-          <p className="lp-lead" style={{ margin: '18px auto 0', maxWidth: 560 }}>
-            El mismo panel que ya conoces, pero como una app de verdad: ícono propio, siempre a la mano
-            en la bandeja del sistema y con modo cocina a pantalla completa.
-          </p>
+      <main id="contenido" tabIndex={-1}>
+        {/* ── 1 · Hero + Simulador interactivo de Windows ─────── */}
+        <section className="ed-hero">
+          <div className="pr-in">
+            <div className="ed-hero-grid">
+              <div className="ed-hero-copy">
+                <p className="pr-etiqueta">Leogin Escritorio · Windows 10 / 11</p>
+                <h1 className="pr-h1">
+                  <span className="pr-h1-l">
+                    <span style={{ '--i': 0 } as CSSProperties}>Tu</span>{' '}
+                    <span style={{ '--i': 1 } as CSSProperties}>restaurante,</span>
+                  </span>
+                  <span className="pr-h1-l pr-h1-acento">
+                    <span style={{ '--i': 2 } as CSSProperties}>instalado</span>{' '}
+                    <span style={{ '--i': 3 } as CSSProperties}>en</span>{' '}
+                    <span style={{ '--i': 4 } as CSSProperties}>tu</span>{' '}
+                    <span style={{ '--i': 5 } as CSSProperties}>PC.</span>
+                  </span>
+                </h1>
+                <p className="pr-lead">
+                  El mismo panel que ya conoces, pero como una app de verdad en Windows: ícono propio en la bandeja,
+                  modo cocina a pantalla completa, impresión directa y respaldo si se cae el internet.
+                </p>
 
-          <div style={{ marginTop: 30 }}>
-            <a href={DOWNLOAD_HREF} className="lp-btn lp-btn-lg lp-btn-primary">
-              <Icon name="download" size={19} /> Descargar para Windows
-            </a>
-            <div>
-              <span className="lp-body" style={{ fontSize: 13, marginTop: 14, display: 'inline-block', color: 'var(--u-text-4)' }}>
-                Windows 10/11 (64 bits) · incluido en tu cuenta
-              </span>
-              {/* Auditoría de lanzamiento 2026-11-23 (WEB-08, LZ-06/07): mientras
-                  el instalador no tenga firma y el respaldo local no esté
-                  ensayado con equipo, Escritorio se ofrece con acompañamiento. */}
-              {/* El aviso de firma pendiente vive más abajo; aquí, junto al
-                  botón, el camino para pedir la instalación y la opción de no
-                  instalar nada (WEB-UX-06). */}
-              <p className="lp-body" style={{ fontSize: 13, margin: '8px auto 0', maxWidth: 520, color: 'var(--u-text-3)' }}>
-                Por ahora lo instalamos contigo:{' '}
-                <a href={contactHref('Hola, quiero instalar Leogin Escritorio en mi restaurante')} style={{ color: 'var(--brand-accent-ink)', fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 3 }}>
-                  escríbenos {CONTACT_VIA}
-                </a>
-                . Si no quieres instalar nada, el mismo panel funciona en el navegador. La impresión y el
-                trabajo en red local requieren una PC principal configurada y equipo compatible.
+                <div className="pr-hero-ctas">
+                  <a href={DOWNLOAD_HREF} className="pr-btn pr-btn-coral pr-btn-lg">
+                    <Icon name="download" size={19} />
+                    Descargar para Windows
+                  </a>
+                  <a href={instalarHref} target="_blank" rel="noopener noreferrer" className="pr-btn pr-btn-linea pr-btn-lg">
+                    <Icon name={CONTACT_ICON} size={18} />
+                    Instalarlo contigo
+                  </a>
+                </div>
+
+                <p className="pr-micro">
+                  Windows 10/11 (64 bits) · Instalador liviano (~10 MB) · Gratis, incluido en tu cuenta.
+                </p>
+
+                <p className="ed-hero-ayuda">
+                  Por ahora lo instalamos contigo:{' '}
+                  <a href={instalarHref} target="_blank" rel="noopener noreferrer">
+                    escríbenos {CONTACT_VIA}
+                  </a>
+                  . Si prefieres no instalar nada, todo tu panel ya corre desde el navegador.
+                </p>
+
+                <DesktopPlatformNotice variante="pr" />
+              </div>
+
+              <EscenarioEscritorio />
+            </div>
+
+            <ul className="pr-garantias">
+              <li>Incluido en tu cuenta</li>
+              <li>Sin permisos de administrador</li>
+              <li>Prueba los 4 modos arriba</li>
+            </ul>
+          </div>
+        </section>
+
+        {/* ── 2 · Sección oscura: Un interruptor convierte una PC en la principal ── */}
+        <section className="pr-sec ed-arq" aria-labelledby="ed-arq-titulo">
+          <div className="ed-arq-plato" aria-hidden />
+          <div className="pr-in">
+            <div className="ed-arq-cab">
+              <div>
+                <p className="pr-etiqueta pr-etiqueta-claro">Arquitectura del local</p>
+                <h2 id="ed-arq-titulo" className="pr-h2 pr-h2-claro" data-pr-titulo>
+                  <span><i>Un interruptor,</i></span>{' '}
+                  <span className="pr-vid-acento"><i>cero enredos.</i></span>
+                </h2>
+              </div>
+              <p className="pr-lead pr-lead-claro">
+                Instala Leogin Escritorio en todas las PCs del local que quieras. Solo una —la que está en caja o junto
+                a la impresora— enciende el interruptor «PC principal» para imprimir sola y respaldar sin internet.
               </p>
             </div>
-            <DesktopPlatformNotice />
-          </div>
 
-          {/* Tira de confianza */}
-          <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap', marginTop: 28 }}>
-            {[
-              { icon: 'key', label: 'Reconoce tu restaurante solo' },
-              { icon: 'plug', label: 'Respaldo local' },
-              { icon: 'upload', label: 'Se actualiza sola' },
-              { icon: 'print', label: 'Impresión desde Estándar' },
-            ].map((c) => (
-              <span key={c.label} className="lp-chip">
-                <Icon name={c.icon} size={14} style={{ color: 'var(--brand-accent-ink)' }} /> {c.label}
-              </span>
-            ))}
-          </div>
-        </section>
-
-        {/* ── Vistazo (mockup) ──────────────────────────────── */}
-        <section className="lp-shell lp-section">
-          <div className="lp-split">
-            <div>
-              <div className="lp-eyebrow">Un vistazo</div>
-              <h2 className="lp-h2" style={{ marginTop: 14 }}>
-                Con ventana, bandeja y estado en vivo
-              </h2>
-              <p className="lp-lead" style={{ marginTop: 16, fontSize: 16 }}>
-                Un punto de color en la bandeja te dice si la nube está conectada o si tu restaurante
-                está operando con el respaldo local — sin abrir nada para saberlo.
-              </p>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 20 }}>
-                {['🟢 Nube conectada', '🟡 Modo local activo', 'Instálala en cada PC del local'].map((t) => (
-                  <span key={t} className="lp-chip">{t}</span>
-                ))}
-              </div>
-            </div>
-            <div className="lp-split-media" style={{ display: 'flex', justifyContent: 'center' }}>
-              <DesktopMockup />
-            </div>
-          </div>
-        </section>
-
-        {/* ── Así de simple ─────────────────────────────────── */}
-        <section className="lp-shell lp-section">
-          <SectionHead
-            eyebrow="Instalación"
-            title="Así de simple"
-            lead="Sin códigos que copiar ni direcciones que memorizar: igual de fácil que iniciar sesión en cualquier cuenta que ya usas todos los días."
-            center
-          />
-          <div className="lp-steps" style={{ marginTop: 32 }}>
-            {STEPS.map((s) => (
-              <div key={s.n} className="lp-card" style={{ padding: '26px 22px' }}>
-                <span className="lp-step-n">{s.n.replace('0', '')}</span>
-                <h3 className="lp-h3" style={{ marginTop: 16 }}>{s.title}</h3>
-                <p className="lp-body" style={{ fontSize: 13.5, marginTop: 8 }}>{s.body}</p>
-              </div>
-            ))}
-          </div>
-
-          {/* Aviso de SmartScreen. Antes iba en ámbar -300 sobre ámbar al 8 %:
-              sobre fondo claro eso era amarillo-sobre-blanco (~2:1). Con los
-              tokens --c-warn* el mismo aviso se resuelve al ámbar oscuro en
-              claro y al vivo en oscuro, sin mantener dos paletas. */}
-          <div
-            style={{
-              marginTop: 20, maxWidth: 680, marginInline: 'auto',
-              fontSize: 13, lineHeight: 1.6, color: 'var(--u-text-2)',
-              background: 'var(--c-warn-bg)', border: '1px solid var(--c-warn-line)',
-              borderRadius: 14, padding: '14px 18px',
-            }}
-          >
-            <strong style={{ color: 'var(--c-warn)' }}>Mientras terminamos la firma digital</strong>, Windows
-            puede mostrar «Windows protegió tu PC» al abrir el instalador. Por eso lo instalamos contigo:{' '}
-            <a href={contactHref('Hola, quiero instalar Leogin Escritorio en mi restaurante')} style={{ color: 'var(--brand-accent-ink)', fontWeight: 600 }}>
-              escríbenos {CONTACT_VIA}
-            </a>{' '}
-            y lo dejamos listo juntos.
-          </div>
-        </section>
-
-        {/* ── Beneficios ─────────────────────────────────────── */}
-        <section className="lp-shell lp-section">
-          <SectionHead
-            eyebrow="Qué ganas"
-            title="Todo lo que ya haces, más a la mano"
-            lead="Nada nuevo que aprender: el mismo panel, con presencia real en tu PC."
-            center
-          />
-          <div className="lp-cols" style={{ marginTop: 32 }}>
-            {BENEFITS.map((f) => (
-              <div key={f.title} className="lp-card lp-card-lift" style={{ padding: '18px 18px', display: 'flex', gap: 14, alignItems: 'flex-start', borderRadius: 18 }}>
-                <span className="lp-icon"><Icon name={f.icon} size={19} /></span>
-                <div>
-                  <h3 style={{ fontSize: 15, fontWeight: 700, color: 'var(--u-text)', letterSpacing: '-0.01em' }}>{f.title}</h3>
-                  <p className="lp-body" style={{ fontSize: 13.5, lineHeight: 1.5, marginTop: 5 }}>{f.desc}</p>
+            <div className="ed-red" data-pr-papeles>
+              <div className="ed-red-col">
+                <div className="ed-red-nodo">
+                  <span className="ed-red-ico" aria-hidden>
+                    <Icon name="users" size={19} />
+                  </span>
+                  <div>
+                    <b>Meseros y clientes</b>
+                    <small>Piden desde celular, tablet o Mac</small>
+                  </div>
+                </div>
+                <div className="ed-red-nodo">
+                  <span className="ed-red-ico" aria-hidden>
+                    <Icon name="flame" size={19} />
+                  </span>
+                  <div>
+                    <b>Pantalla de cocina</b>
+                    <small>Modo --kds a pantalla completa</small>
+                  </div>
+                </div>
+                <div className="ed-red-nodo">
+                  <span className="ed-red-ico" aria-hidden>
+                    <Icon name="print" size={19} />
+                  </span>
+                  <div>
+                    <b>Impresoras térmicas</b>
+                    <small>Cocina, barra o recibos en caja</small>
+                  </div>
                 </div>
               </div>
-            ))}
+
+              <div className="ed-red-conector" aria-hidden>
+                <span>Red local</span>
+                <i />
+              </div>
+
+              <div className="ed-red-centro">
+                <span className="ed-red-switch">
+                  <i aria-hidden />
+                  PC PRINCIPAL ACTIVA
+                </span>
+                <h3>La PC de caja con Leogin Escritorio</h3>
+                <p>
+                  Al encender el interruptor en <b>Mi PC del local</b>, descarga el servicio automáticamente y empieza a
+                  imprimir y respaldar. Si lo apagas —incluso desde tu celular— se detiene solo sin borrar tus impresoras.
+                </p>
+                <div className="ed-red-chips">
+                  <span>Imprime desde {primerPlanConImpresion()}</span>
+                  <span>Respaldo sin internet</span>
+                  <span>Auto-actualizable</span>
+                </div>
+              </div>
+
+              <div className="ed-red-conector" aria-hidden>
+                <span>Sincroniza</span>
+                <i />
+              </div>
+
+              <div className="ed-red-col">
+                <div className="ed-red-nodo">
+                  <span className="ed-red-ico" aria-hidden>
+                    <Icon name="globe" size={19} />
+                  </span>
+                  <div>
+                    <b>Nube de Leogin</b>
+                    <small>Carta QR, pedidos en línea y tus reportes al día</small>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="ed-arq-dos">
+              <article className="ed-arq-card">
+                <span className="ed-arq-card-tag">Estación ligera · ~10 MB</span>
+                <h3>En cualquier PC del restaurante</h3>
+                <p>
+                  Baja rápido porque no carga binarios extra si no los necesitas. Perfecta para una segunda caja, la
+                  oficina del gerente o una pantalla dedicada solo a la cocina.
+                </p>
+              </article>
+              <article className="ed-arq-card">
+                <span className="ed-arq-card-tag">Con interruptor «PC principal»</span>
+                <h3>Una sola PC gobierna impresoras y respaldo</h3>
+                <p>
+                  Solo esa computadora descarga el agente local cuando tú lo activas. Requiere Windows 10/11, red local
+                  encendida e impresora térmica compatible para la impresión automática.
+                </p>
+              </article>
+            </div>
           </div>
         </section>
 
-        {/* ── FAQ ────────────────────────────────────────────── */}
-        <section className="lp-shell lp-section">
-          <SectionHead eyebrow="Dudas" title="Preguntas frecuentes" center />
-          <div style={{ maxWidth: 820, margin: '26px auto 0' }}>
-            {FAQS.map((f, i) => (
-              <details key={f.q} className="lp-faq" open={i === 0}>
-                <summary>
-                  {f.q}
-                  <Icon name="chevronDown" size={18} className="lp-faq-mark" />
-                </summary>
-                <p className="lp-body lp-faq-body">{f.a}</p>
-              </details>
-            ))}
+        {/* ── 3 · Bento de beneficios ─────────────────────────── */}
+        <section className="pr-sec pr-incluye" aria-labelledby="ed-ganas-titulo">
+          <div className="pr-in">
+            <p className="pr-etiqueta">Qué ganas en el turno</p>
+            <h2 id="ed-ganas-titulo" className="pr-h2" data-pr-titulo>
+              <span><i>Nada nuevo que aprender.</i></span>{' '}
+              <span><i>Mucho más a la mano.</i></span>
+            </h2>
+            <p className="pr-lead pr-quees-lead">
+              Cada mejora que publicamos en la web llega sola a tu app de escritorio: siempre trabajas con la última
+              versión, pero con la solidez de un programa instalado.
+            </p>
+
+            <ul className="pr-bento" data-pr-papeles>
+              {BENEFICIOS.map((b, i) => (
+                <li key={b.titulo} className="pr-b" style={K(i)}>
+                  <div className="pr-b-dibujo">{b.dibujo}</div>
+                  <h3>{b.titulo}</h3>
+                  <p>{b.texto}</p>
+                  <span className="pr-b-plan">{b.etiqueta}</span>
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
 
-        {/* ── CTA final ─────────────────────────────────────── */}
-        <section className="lp-shell lp-section" style={{ paddingBottom: 'clamp(72px, 9vw, 112px)' }}>
-          <div
-            style={{
-              position: 'relative', overflow: 'hidden', borderRadius: 28, textAlign: 'center',
-              padding: 'clamp(40px, 6vw, 64px) clamp(24px, 4vw, 48px)',
-              background: 'linear-gradient(150deg, #1f1e23 0%, #17161a 55%, #241a16 100%)',
-              boxShadow: 'var(--lp-shadow-lg)',
-            }}
-          >
-            <div
-              aria-hidden
-              style={{
-                position: 'absolute', inset: 'auto -10% -55%', height: 320,
-                background: 'radial-gradient(55% 75% at 50% 100%, color-mix(in srgb, var(--brand-accent) 46%, transparent), transparent 70%)',
-                pointerEvents: 'none',
-              }}
-            />
-            <div style={{ position: 'relative' }}>
-              <h2 className="lp-h2" style={{ color: '#F5F3EF' }}>
-                Instálala en la caja, la cocina o donde la necesites
-              </h2>
-              <p style={{ fontSize: 16, lineHeight: 1.6, color: 'rgba(245,243,239,0.72)', maxWidth: 480, margin: '14px auto 0' }}>
-                Gratis, incluida en tu cuenta de Leogin. Instálala en cada PC del local que quieras:
-                solo inicia sesión y listo.
+        {/* ── 4 · Instalación en 3 pasos + Aviso SmartScreen ──── */}
+        <section className="pr-sec ed-pasos" aria-labelledby="ed-pasos-titulo">
+          <div className="pr-in">
+            <div className="pr-empezar-cab">
+              <div>
+                <p className="pr-etiqueta">Instalación</p>
+                <h2 id="ed-pasos-titulo" className="pr-h2" data-pr-titulo>
+                  <span><i>Lista en tu mostrador</i></span>{' '}
+                  <span><i>en tres pasos.</i></span>
+                </h2>
+              </div>
+              <p className="pr-lead">
+                Igual de fácil que abrir tu correo: sin claves raras, sin permisos de administrador y sin configurar
+                direcciones a mano.
               </p>
-              <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap', marginTop: 30 }}>
-                <a href={DOWNLOAD_HREF} className="lp-btn lp-btn-lg lp-btn-primary">
-                  <Icon name="download" size={17} /> Descargar para Windows
-                </a>
-                <Link
-                  href="/registro"
-                  className="lp-btn lp-btn-lg"
-                  style={{ background: 'rgba(245,243,239,0.10)', color: '#F5F3EF', borderColor: 'rgba(245,243,239,0.22)' }}
+            </div>
+
+            <ol className="pr-tres" data-pr-papeles>
+              {PASOS.map((p, i) => (
+                <li key={p.n} style={K(i)}>
+                  <b>{p.n}</b>
+                  <h3>{p.titulo}</h3>
+                  <p>{p.texto}</p>
+                </li>
+              ))}
+            </ol>
+
+            <div className="ed-aviso-firma" role="note">
+              <Icon name="alertCircle" size={20} aria-hidden />
+              <div>
+                <strong>Mientras terminamos nuestra firma digital de Windows</strong>, el instalador puede mostrar el
+                aviso «Windows protegió tu PC». Por eso la instalamos contigo sin costo:{' '}
+                <a href={instalarHref} target="_blank" rel="noopener noreferrer">
+                  escríbenos {CONTACT_VIA}
+                </a>{' '}
+                y la dejamos lista juntos en minutos.
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ── 5 · Comparativa honesta: Navegador vs. Escritorio ── */}
+        <section className="pr-sec" aria-labelledby="ed-comp-titulo">
+          <div className="pr-in">
+            <p className="pr-etiqueta">¿Cuál me conviene?</p>
+            <h2 id="ed-comp-titulo" className="pr-h2" data-pr-titulo>
+              <span><i>Navegador o Escritorio:</i></span>{' '}
+              <span><i>el mismo panel.</i></span>
+            </h2>
+            <p className="pr-lead pr-quees-lead">
+              No tienes que elegir uno solo. Muchos restaurantes usan Escritorio en la PC de caja y el navegador en los
+              celulares de los meseros o en la Mac del dueño.
+            </p>
+
+            <div className="ed-comp-grid" data-pr-papeles>
+              <article className="ed-comp-card">
+                <div className="ed-comp-cab">
+                  <h3>En el navegador</h3>
+                  <span className="ed-comp-chip">Cualquier equipo</span>
+                </div>
+                <ul className="ed-comp-lista">
+                  {NAVEGADOR_ITEMS.map((item) => (
+                    <li key={item}>
+                      <Icon name="check" size={18} aria-hidden />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="ed-comp-nota">
+                  Ideal para celulares, tablets, Mac y para empezar hoy mismo sin instalar nada.
+                </p>
+              </article>
+
+              <article className="ed-comp-card is-destacada">
+                <div className="ed-comp-cab">
+                  <h3>Leogin Escritorio</h3>
+                  <span className="ed-comp-chip">Windows 10 / 11</span>
+                </div>
+                <ul className="ed-comp-lista">
+                  {ESCRITORIO_ITEMS.map((item) => (
+                    <li key={item}>
+                      <Icon name="check" size={18} aria-hidden />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="ed-comp-nota">
+                  Ideal para la computadora fija de caja, mostrador o la pantalla dedicada de cocina.
+                </p>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        {/* ── 6 · Preguntas frecuentes ────────────────────────── */}
+        <section id="preguntas-escritorio" className="pr-sec pr-faq" aria-labelledby="ed-faq-titulo">
+          <div className="pr-in pr-faq-grid">
+            <div className="pr-faq-lado">
+              <p className="pr-etiqueta">Dudas frecuentes</p>
+              <h2 id="ed-faq-titulo" className="pr-h2" data-pr-titulo>
+                <span><i>Todo claro antes</i></span>{' '}
+                <span><i>de instalar.</i></span>
+              </h2>
+              <p className="pr-lead">
+                ¿Tienes una impresora específica o quieres revisar tu red antes?{' '}
+                <a
+                  href={ayudaHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ color: 'var(--pr-coral-ink)', fontWeight: 700, textUnderlineOffset: 3 }}
                 >
-                  Aún no tengo cuenta de Leogin
-                </Link>
+                  Escríbenos {CONTACT_VIA}
+                </a>
+                .
+              </p>
+            </div>
+
+            <div className="pr-faq-lista">
+              {FAQS.map((f, i) => (
+                <details key={f.q} className="pr-det" open={i === 0}>
+                  <summary>
+                    <span>{f.q}</span>
+                    <span className="pr-det-mas" aria-hidden>
+                      <i />
+                      <i />
+                    </span>
+                  </summary>
+                  <div className="pr-det-cuerpo">
+                    <p>{f.a}</p>
+                  </div>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ── 7 · Cierre con Leo ──────────────────────────────── */}
+        <section className="pr-cierre">
+          <div className="pr-in">
+            <div className="pr-cierre-banda">
+              <div className="pr-cierre-plato" aria-hidden />
+              <div className="pr-cierre-leo" aria-hidden>
+                <Leo id="pr-leo-descargas" />
+              </div>
+              <div className="pr-cierre-texto">
+                <h2 className="pr-h2 pr-h2-claro" data-pr-titulo>
+                  <span><i>Instálala en caja,</i></span>{' '}
+                  <span><i>cocina o mostrador.</i></span>
+                </h2>
+                <p className="pr-lead pr-lead-claro">
+                  Gratis, incluida en tu cuenta de Leogin. Descárgala en cada PC Windows del local que necesites, inicia
+                  sesión y empieza a despachar.
+                </p>
+                <div className="pr-hero-ctas">
+                  <a href={DOWNLOAD_HREF} className="pr-btn pr-btn-coral pr-btn-lg">
+                    <Icon name="download" size={18} />
+                    Descargar para Windows
+                  </a>
+                  <Link href="/registro" className="pr-btn pr-btn-linea-claro pr-btn-lg">
+                    Aún no tengo cuenta de Leogin
+                  </Link>
+                </div>
               </div>
             </div>
           </div>
@@ -283,65 +566,6 @@ export default function DescargasPage() {
       </main>
 
       <SiteFooter />
-    </div>
-  );
-}
-
-/* ── Mockup de la ventana de escritorio (CSS puro, sin imágenes) ── */
-function DesktopMockup() {
-  /* La ventana va CLARA: el panel real de Leogin va claro desde el rediseño
-     2026-07-12, y este mockup antes leía --brand-bg/--u-text del tema, que en
-     la web nueva ya resuelven a claro — pero las filas seguían con relleno
-     `rgba(255,255,255,0.04)`, o sea blanco sobre blanco: los pedidos
-     desaparecían. Ahora los colores de la "captura" son explícitos y no
-     dependen de la paleta de la página. */
-  const orders = [
-    { id: '#128', table: 'Mesa 4',      status: 'Preparando', g: 'linear-gradient(135deg,#e0873b,#b45309)' },
-    { id: '#129', table: 'Para llevar', status: 'Nuevo',      g: 'linear-gradient(135deg,#e8534a,#f5a030)' },
-    { id: '#127', table: 'Mesa 1',      status: 'Listo',      g: 'linear-gradient(135deg,#3fa76b,#15803d)' },
-  ];
-  return (
-    <div style={{ position: 'relative', width: '100%', maxWidth: 440 }}>
-      <div
-        aria-hidden
-        style={{
-          position: 'absolute', inset: 0,
-          background: 'radial-gradient(68% 62% at 50% 42%, color-mix(in srgb, var(--brand-accent) 18%, transparent), transparent 72%)',
-          pointerEvents: 'none',
-        }}
-      />
-      <div className="lp-device lp-device-desk">
-        <div className="lp-device-screen-desk" style={{ background: '#f4f4f6' }}>
-          {/* Barra de título estilo Windows */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 12px', background: '#fff', borderBottom: '1px solid rgba(23,22,26,0.08)' }}>
-            <span style={{ width: 16, height: 16, borderRadius: 4, background: LEOGIN_CORAL, display: 'grid', placeItems: 'center', flexShrink: 0 }}>
-              <LeoginMark size={12} color={LEOGIN_CREMA} decorativa />
-            </span>
-            <span style={{ fontSize: 11, fontWeight: 650, color: 'rgba(23,22,26,0.62)' }}>Leogin</span>
-            <span style={{ flex: 1 }} />
-            <span aria-hidden style={{ width: 8, height: 8, borderRadius: 99, background: '#2f9e63', boxShadow: '0 0 0 3px rgba(47,158,99,0.16)' }} />
-          </div>
-
-          {/* Contenido: tablero de pedidos */}
-          <div style={{ padding: '14px 14px 16px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, gap: 8 }}>
-              <span style={{ fontSize: 12.5, fontWeight: 800, color: '#17161a' }}>Pedidos en vivo</span>
-              <span style={{ fontSize: 9.5, fontWeight: 800, color: '#157347', background: 'rgba(21,115,71,0.10)', padding: '4px 9px', borderRadius: 99, whiteSpace: 'nowrap' }}>● Conectado</span>
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {orders.map((o) => (
-                <div key={o.id} style={{ display: 'flex', gap: 10, alignItems: 'center', background: '#fff', border: '1px solid rgba(23,22,26,0.07)', borderRadius: 12, padding: 9 }}>
-                  <div style={{ width: 34, height: 34, borderRadius: 9, flexShrink: 0, background: o.g, display: 'grid', placeItems: 'center', fontSize: 10, fontWeight: 800, color: '#fff' }}>{o.id.replace('#', '')}</div>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 11.5, fontWeight: 700, color: '#17161a' }}>{o.id} · {o.table}</div>
-                    <div style={{ fontSize: 10, color: 'rgba(23,22,26,0.6)', marginTop: 2 }}>{o.status}</div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
     </div>
   );
 }

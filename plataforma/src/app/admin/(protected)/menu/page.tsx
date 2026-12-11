@@ -44,7 +44,9 @@ export default async function AdminMenuPage({
   const db = createServiceClient();
   const [{ categories, products }, { data: rest }, estados] = await Promise.all([
     getAdminMenu(restaurantId),
-    db
+    // La fila completa ya se leyó con el contexto de esta petición.
+    // El respaldo conserva el caso de soporte del super admin.
+    ctx.restaurant?.id === restaurantId ? Promise.resolve({ data: ctx.restaurant }) : db
       .from('restaurants')
       .select('plan_actual, timezone, day_cutoff_minutes')
       .eq('id', restaurantId)

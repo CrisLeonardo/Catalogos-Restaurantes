@@ -14,9 +14,11 @@ import { subdomainUrl, DEMO_SLUG } from '@/lib/tenant';
 import { Cabecera } from '@/components/propuesta/cabecera';
 import { HeroPedido } from '@/components/propuesta/hero-pedido';
 import { Turno } from '@/components/propuesta/turno';
+import { Fidelidad } from '@/components/propuesta/fidelidad';
 import { ElegirPlan, type PlanFila } from '@/components/propuesta/elegir-plan';
 import { Motor } from '@/components/propuesta/motor';
 import { QueEs, Incluye, Empezar } from '@/components/propuesta/explicar';
+import { EscritorioPortada } from '@/components/propuesta/escritorio-portada';
 import { VideoPresentacion } from '@/components/propuesta/video-presentacion';
 import { structuredData } from '@/lib/seo/landing-jsonld';
 import './propuesta.css';
@@ -33,16 +35,24 @@ import './propuesta.css';
    JSON-LD y como respaldo): la sirve app/page.tsx en el dominio raíz.
    ============================================================ */
 
+const ESCALON_PLAN: Record<PlanAlta, string> = {
+  BASICO: 'Para publicar tu menú hoy',
+  ESTANDAR: 'Todo Básico + pedidos, cocina y caja',
+  PREMIUM: 'Todo Estándar + mesas y fidelidad',
+};
+
 function planesDeLaWeb(pricing: PlanPricing): PlanFila[] {
   return PUBLIC_PLANS.map((code) => {
     const gratis = pricing.prices[code] === 0;
-    const puntos = planPresentation({ plan: code, pricing }).points.filter((p) => p.positive).map((p) => p.text);
+    const puntos = planPresentation({ plan: code, pricing }).points;
+    const planCode = code as PlanAlta;
     return {
-      code: code as PlanAlta,
+      code: planCode,
       nombre: PLANS[code].name,
       precio: gratis ? 'Gratis' : planPriceQ(pricing, code),
       gratis,
-      resumen: puntos.slice(0, 2).join(' · '),
+      escalon: ESCALON_PLAN[planCode],
+      puntos,
     };
   });
 }
@@ -61,14 +71,18 @@ export default async function Portada() {
       plan: 'PREMIUM', href: `${demoUrl}/?caso=mesas`, destino: 'Probar la demo de mesas',
     },
     {
-      n: '02', etiqueta: 'Mostrador', titulo: 'Cafetería o mostrador',
-      lineas: ['Piden en el mostrador o para llevar', 'Cobras y la comanda llega sola a cocina', 'Sin mesero de por medio'],
+      n: '02', etiqueta: 'Mostrador y redes', titulo: 'Mostrador, llevar o redes',
+      lineas: ['Piden en mostrador o desde tu link en redes', 'Para llevar, a domicilio o en el local', 'Cobras y la comanda llega sola a cocina'],
       plan: 'ESTANDAR', href: `${demoUrl}/?caso=mostrador`, destino: 'Probar la demo de mostrador',
     },
     {
-      n: '03', etiqueta: 'En línea', titulo: 'Vendo por redes',
-      lineas: ['Piden desde WhatsApp o Instagram', 'Para llevar o a domicilio', 'Tu enlace propio, sin comisión'],
-      plan: 'EN_LINEA', href: '/vende-en-linea', destino: 'Ver cómo vendes en línea',
+      n: '03', etiqueta: 'Gratis', titulo: 'Solo quiero mi carta',
+      lineas: [
+        'Tu menú digital con fotos y código QR',
+        'Actualizas precios al instante desde el celular',
+        `Hasta ${PLANS.BASICO.maxProducts} platillos activos, gratis para siempre`,
+      ],
+      plan: 'BASICO', href: enlaceDeAlta({ plan: 'BASICO', caso: 'carta' }), destino: 'Crear mi carta gratis',
     },
   ];
 
@@ -157,8 +171,8 @@ export default async function Portada() {
               </ul>
             </div>
             <p className="pr-soloqr">
-              ¿Solo quieres tu carta con QR?{' '}
-              <Link href={enlaceDeAlta({ plan: 'BASICO', caso: 'carta' })}>Básico, gratis</Link>.
+              ¿No sabes cuál te conviene?{' '}
+              <a href="#planes">Te ayudamos a elegir tu plan</a>.
             </p>
           </div>
         </section>
@@ -196,7 +210,10 @@ export default async function Portada() {
         {/* ── 4 · Una noche entera (escena fija en la PC) ─────── */}
         <Turno />
 
-        {/* ── 5 · Qué incluye ────────────────────────────────── */}
+        {/* ── 5 · Fidelidad y recompra (puntos, premios y reseñas) */}
+        <Fidelidad />
+
+        {/* ── 6 · Qué incluye (por áreas, sin saturar) ────────── */}
         <Incluye />
 
         {/* ── 6 · La cuenta más corta ────────────────────────── */}
@@ -245,6 +262,9 @@ export default async function Portada() {
         {/* ── 7 · Cómo se empieza y qué plan te conviene ─────── */}
         <Empezar asistida={configAsistidaCopy(pricing)} trialDays={pricing.trialDays} />
 
+        {/* ── 7b · Leogin Escritorio (Windows 10/11) ─────────── */}
+        <EscritorioPortada />
+
         <section id="planes" className="pr-sec pr-planes">
           <div className="pr-in">
             <div className="pr-cab-sec">
@@ -260,7 +280,9 @@ export default async function Portada() {
               trialDays={pricing.trialDays}
               contacto={{ href: ctaHref, via: CONTACT_VIA }}
             />
-            <p className="pr-soloqr"><Link href="/planes#comparativa">Ver los cuatro planes lado a lado</Link></p>
+            <p className="pr-soloqr">
+              <Link href="/planes#comparativa">Comparar los tres planes función por función →</Link>
+            </p>
           </div>
         </section>
 

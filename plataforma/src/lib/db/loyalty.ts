@@ -295,11 +295,17 @@ export interface DinerLoyalty {
   minRedeem: number;
   /** Puntos de bienvenida al entregar el primer pedido con cuenta. */
   signupBonus: number;
+  /** Regla de acumulación (earnRate pts por cada earnAmount en moneda local). */
+  earnRate?: number;
+  earnAmount?: number;
+  /** ¿El primer pedido hecho por el comensal suma doble? */
+  primerPedidoDoble?: boolean;
 }
 
 const NO_DINER: DinerLoyalty = {
   active: false, loggedIn: false, identified: false,
   name: null, balance: 0, lifetimePoints: 0, redeemValue: 0, minRedeem: 0, signupBonus: 0,
+  earnRate: 1, earnAmount: 10, primerPedidoDoble: true,
 };
 
 /**
@@ -344,20 +350,26 @@ export async function getDinerLoyalty(restaurantId: string, authUserId: string |
   if (!(await loyaltyActive(restaurantId))) return NO_DINER;
   const db = createServiceClient();
 
-  const { data: settings } = await db
-    .from('loyalty_settings')
-    .select('redeem_value, min_redeem, signup_bonus')
-    .eq('restaurant_id', restaurantId)
-    .maybeSingle();
+  const [{ data: settings }, extra] = await Promise.all([
+    db
+      .from('loyalty_settings')
+      .select('earn_rate, earn_amount, redeem_value, min_redeem, signup_bonus')
+      .eq('restaurant_id', restaurantId)
+      .maybeSingle(),
+    leerAjustesExtraLealtad(restaurantId),
+  ]);
 
+  const earnRate = Number(settings?.earn_rate) || 1;
+  const earnAmount = Number(settings?.earn_amount) || 10;
   const redeemValue = Number(settings?.redeem_value) || 0;
   const minRedeem = Number(settings?.min_redeem) || 0;
   const signupBonus = Math.max(0, Math.floor(Number(settings?.signup_bonus) || 0));
+  const primerPedidoDoble = extra.primerPedidoDoble;
   const loggedIn = !!authUserId;
 
   const customerId = await getCustomerIdByAuthUser(restaurantId, authUserId);
   if (!customerId) {
-    return { ...NO_DINER, active: true, loggedIn, redeemValue, minRedeem, signupBonus };
+    return { ...NO_DINER, active: true, loggedIn, redeemValue, minRedeem, signupBonus, earnRate, earnAmount, primerPedidoDoble };
   }
 
   const [{ data: customer }, { data: acct }] = await Promise.all([
@@ -375,6 +387,9 @@ export async function getDinerLoyalty(restaurantId: string, authUserId: string |
     redeemValue,
     minRedeem,
     signupBonus,
+    earnRate,
+    earnAmount,
+    primerPedidoDoble,
   };
 }
 

@@ -1,69 +1,136 @@
 'use client';
 
 /* ============================================================
-   «TU PEDIDO» A LA VISTA EN PC (auditoría «La carta que vende», CV-19)
+   «TU PEDIDO» A LA VISTA EN PC — persistente con miniaturas
    ------------------------------------------------------------
-   En PC la carta era la columna del teléfono en medio de un fondo
-   vacío. Sin estirar las tarjetas (la carta conserva su ancho), el
-   hueco de la derecha lleva el pedido siempre visible: qué llevas,
-   cuánto va y el paso siguiente. Solo aparece cuando cabe junto a la
-   carta (globals.css, `.m-pedido-lateral`); en el teléfono no existe.
+   Mantiene el enlace semántico a /checkout (compatible con Cmd+clic
+   y accesibilidad), pero al hacer clic normal abre el Checkout
+   Express nativo en hoja cuando está disponible.
    ============================================================ */
 
 import Link from 'next/link';
+import AssetImage from '@/components/asset-image';
 import { Icon } from '@/components/icons-carta';
 import { useTenantPrefix } from '@/lib/tenant-client';
 import { useCart } from '@/lib/cart-context';
 import { useThemeConfig, useThemeContent } from '@/lib/theme/context';
 import { formatPrice } from '@/lib/theme/resolve';
 
-export default function PedidoLateral({ avisoCanje = null, onVer }: { avisoCanje?: string | null; onVer: () => void }) {
+export default function PedidoLateral({
+  avisoCanje = null,
+  onVer,
+  onCheckout,
+}: {
+  avisoCanje?: string | null;
+  onVer: () => void;
+  /** Si se pasa, abrir el Checkout Express en hoja sin recargar página. */
+  onCheckout?: () => void;
+}) {
   const { items, total, count } = useCart();
   const config = useThemeConfig();
   const content = useThemeContent();
   const checkoutHref = useTenantPrefix('/checkout');
+
   return (
     <aside className="m-pedido-lateral m-surface" aria-labelledby="pedido-lateral-t">
-      <h2 id="pedido-lateral-t" style={{ margin: 0, fontSize: 'var(--m-fs-lg)', fontWeight: 700 }}>Tu pedido</h2>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+        <h2 id="pedido-lateral-t" style={{ margin: 0, fontSize: 'var(--m-fs-lg)', fontWeight: 700 }}>Tu pedido</h2>
+        {count > 0 && (
+          <span
+            className="t-mono"
+            style={{
+              padding: '2px 9px', borderRadius: 999, fontSize: 'var(--m-fs-xs)', fontWeight: 700,
+              background: 'var(--surface-3)', color: 'var(--u-text-2)',
+            }}
+          >
+            {count}
+          </span>
+        )}
+      </div>
+
       {count === 0 ? (
-        <p style={{ margin: 0, fontSize: 'var(--m-fs-sm)', color: 'var(--u-text-3)', display: 'flex', gap: 8, alignItems: 'center' }}>
-          <Icon name="bag" size={16} /> Todavía vacío. Toca «+» en un platillo.
-        </p>
+        <div style={{ padding: '18px 8px', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+          <span style={{ width: 42, height: 42, borderRadius: 'var(--m-r-md)', background: 'var(--surface-2)', display: 'grid', placeItems: 'center', color: 'var(--u-text-3)' }}>
+            <Icon name="bag" size={18} />
+          </span>
+          <p style={{ margin: 0, fontSize: 'var(--m-fs-sm)', color: 'var(--u-text-3)', lineHeight: 1.45 }}>
+            Todavía vacío. Toca «+» en cualquier platillo para armar tu pedido.
+          </p>
+        </div>
       ) : (
         <>
-          <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8, overflowY: 'auto', minHeight: 0 }}>
+          <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 10, overflowY: 'auto', minHeight: 0 }}>
             {items.map((i) => (
-              <li key={i.lineId} style={{ display: 'flex', gap: 8, fontSize: 'var(--m-fs-sm)' }}>
-                <span style={{ color: 'var(--u-text-3)', fontVariantNumeric: 'tabular-nums' }}>{i.quantity}×</span>
-                <span style={{ flex: 1, minWidth: 0 }}>
-                  {i.name}
-                  {i.options && i.options.length > 0 && (
-                    <span style={{ display: 'block', fontSize: 'var(--m-fs-xs)', color: 'var(--u-text-3)' }}>{i.options.map((o) => o.choiceName).join(' · ')}</span>
+              <li key={i.lineId} style={{ display: 'flex', alignItems: 'center', gap: 9, fontSize: 'var(--m-fs-sm)' }}>
+                <span
+                  className="m-img-ring"
+                  style={{
+                    width: 38, height: 38, borderRadius: 'var(--m-r-sm)', overflow: 'hidden', flexShrink: 0,
+                    position: 'relative', background: 'var(--surface-2)', display: 'grid', placeItems: 'center', color: 'var(--u-text-3)',
+                  }}
+                >
+                  {i.image_url ? (
+                    <AssetImage src={i.image_url} alt="" fill sizes="40px" style={{ objectFit: 'cover' }} />
+                  ) : (
+                    <Icon name={i.rewardId ? 'gift' : 'utensils'} size={15} />
                   )}
                 </span>
-                <span className="ct-price" style={{ whiteSpace: 'nowrap' }}>{formatPrice(i.price * i.quantity, config)}</span>
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span style={{ display: 'block', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <span className="t-mono" style={{ color: 'var(--u-text-3)', marginRight: 4 }}>{i.quantity}×</span>
+                    {i.name}
+                  </span>
+                  {i.options && i.options.length > 0 && (
+                    <span style={{ display: 'block', fontSize: 'var(--m-fs-xs)', color: 'var(--u-text-3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {i.options.map((o) => o.choiceName).join(' · ')}
+                    </span>
+                  )}
+                </span>
+                <span className="ct-price" style={{ whiteSpace: 'nowrap', fontSize: 'var(--m-fs-xs)', fontWeight: 700 }}>
+                  {i.rewardId ? 'Gratis' : formatPrice(i.price * i.quantity, config)}
+                </span>
               </li>
             ))}
           </ul>
+
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', borderTop: '1px solid var(--u-hair)', paddingTop: 10, fontWeight: 700 }}>
             <span>Total</span>
             <span className="ct-price" style={{ fontSize: 'var(--m-fs-lg)' }}>{formatPrice(total, config)}</span>
           </div>
-          {/* El panel ya enseña el pedido: su botón lleva directo al pago, no
-              repite el «Ver carrito» de la barra. Cambiar algo: la barra. */}
+
           {avisoCanje ? (
             <p role="status" style={{ margin: 0, fontSize: 'var(--m-fs-xs)', color: 'var(--c-danger)', lineHeight: 1.45 }}>
               {avisoCanje}
             </p>
           ) : (
-            <Link href={checkoutHref} className={`press ${config.ctaStyle === 'accent' ? 'btn-accent' : 'btn-white'}`}
-              style={{ minHeight: 48, borderRadius: 'var(--m-r-lg)', fontWeight: 700, fontSize: 'var(--m-fs-md)', display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}>
+            <Link
+              href={checkoutHref}
+              onClick={(e) => {
+                if (onCheckout && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                  e.preventDefault();
+                  onCheckout();
+                }
+              }}
+              className={`press ${config.ctaStyle === 'accent' ? 'btn-accent' : 'btn-white'}`}
+              style={{
+                minHeight: 48, borderRadius: 'var(--m-r-lg)', fontWeight: 700, fontSize: 'var(--m-fs-md)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, textDecoration: 'none',
+              }}
+            >
               {content.cart.checkout}
+              <Icon name="arrowRight" size={16} />
             </Link>
           )}
-          <button type="button" onClick={onVer} className="press"
-            style={{ minHeight: 40, border: 'none', background: 'none', color: 'var(--u-text-3)', fontSize: 'var(--m-fs-sm)', textDecoration: 'underline', cursor: 'pointer' }}>
-            Cambiar algo
+          <button
+            type="button"
+            onClick={onVer}
+            className="press"
+            style={{
+              minHeight: 38, border: 'none', background: 'var(--surface-2)', borderRadius: 'var(--m-r-md)',
+              color: 'var(--u-text-2)', fontSize: 'var(--m-fs-xs)', fontWeight: 700, cursor: 'pointer',
+            }}
+          >
+            Editar bolsa
           </button>
         </>
       )}

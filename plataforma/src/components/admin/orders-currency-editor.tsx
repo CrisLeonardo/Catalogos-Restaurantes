@@ -39,7 +39,7 @@ type Patch = Pick<ThemeConfig,
   'kdsYellowMin' | 'kdsRedMin' | 'kdsConfirmFirst' |
   'salonReadyMin' | 'salonUnpaidMin' | 'salonUnacceptedMin' |
   'autoConfirmEnabled' | 'autoConfirmMinutes' | 'deliveryFee'
-> & Partial<Pick<ThemeConfig, 'pedidoPorWhatsapp' | 'etaRecogerMin' | 'etaDomicilioMin'>>;
+> & Partial<Pick<ThemeConfig, 'deliveryMinOrder' | 'pedidoPorWhatsapp' | 'etaRecogerMin' | 'etaDomicilioMin'>>;
 
 const ORDER_TYPE_LABEL: Record<ThemeConfig['orderTypes'][number], string> = {
   dine_in: 'Comer en local',
@@ -181,25 +181,44 @@ export default function OrdersCurrencyEditor({ restaurantId, config: initial }: 
               2026-10-02, AJU-19). Las zonas con su propia tarifa siguen
               mandando sobre esta. */}
           {patch.orderTypes.includes('delivery') && (
-            <ListRow>
-              <ListText title="Envío a domicilio" desc="Lo que se cobra por llevar un pedido. Si tienes zonas, cada una cobra su tarifa." />
-              <div className="flex shrink-0 items-center gap-1.5">
-                {patch.currencyPosition !== 'suffix' && <span className="text-[13px] text-adm-text-3">{sym}</span>}
-                <input
-                  type="number" inputMode="decimal" min={0} max={10000} step="0.5"
-                  value={patch.deliveryFee}
-                  onChange={(e) => set('deliveryFee', Math.max(0, Math.min(10000, parseFloat(e.target.value) || 0)))}
-                  aria-label="Envío a domicilio"
-                  className="adm-field adm-field-auto adm-field-mono" style={{ width: 84, textAlign: 'center', padding: '8px 6px' }}
+            <>
+              <ListRow>
+                <ListText title="Envío a domicilio" desc="Lo que se cobra por llevar un pedido. Si tienes zonas, cada una cobra su tarifa." />
+                <div className="flex shrink-0 items-center gap-1.5">
+                  {patch.currencyPosition !== 'suffix' && <span className="text-[13px] text-adm-text-3">{sym}</span>}
+                  <input
+                    type="number" inputMode="decimal" min={0} max={10000} step="0.5"
+                    value={patch.deliveryFee}
+                    onChange={(e) => set('deliveryFee', Math.max(0, Math.min(10000, parseFloat(e.target.value) || 0)))}
+                    aria-label="Envío a domicilio"
+                    className="adm-field adm-field-auto adm-field-mono" style={{ width: 84, textAlign: 'center', padding: '8px 6px' }}
+                  />
+                  {patch.currencyPosition === 'suffix' && <span className="text-[13px] text-adm-text-3">{sym}</span>}
+                </div>
+              </ListRow>
+              <ListRow>
+                <ListText
+                  title="Pedido mínimo a domicilio"
+                  desc="Opcional. Monto mínimo en platillos (sin envío) para aceptar envío a domicilio."
                 />
-                {patch.currencyPosition === 'suffix' && <span className="text-[13px] text-adm-text-3">{sym}</span>}
-              </div>
-            </ListRow>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  {patch.currencyPosition !== 'suffix' && <span className="text-[13px] text-adm-text-3">{sym}</span>}
+                  <input
+                    type="number" inputMode="decimal" min={0} max={10000} step="1"
+                    value={patch.deliveryMinOrder ?? 0}
+                    onChange={(e) => set('deliveryMinOrder', Math.max(0, Math.min(10000, parseFloat(e.target.value) || 0)))}
+                    aria-label="Pedido mínimo a domicilio"
+                    className="adm-field adm-field-auto adm-field-mono" style={{ width: 84, textAlign: 'center', padding: '8px 6px' }}
+                  />
+                  {patch.currencyPosition === 'suffix' && <span className="text-[13px] text-adm-text-3">{sym}</span>}
+                </div>
+              </ListRow>
+            </>
           )}
         </List>
         <SectionNote>
           A domicilio el repartidor lleva el POS y cobra al entregar; para
-          recoger se cobra con la terminal del local. Envío en 0 = gratis.
+          recoger se cobra con la terminal del local. Envío en 0 = gratis · mínimo en 0 = sin mínimo.
         </SectionNote>
       </Section>
 

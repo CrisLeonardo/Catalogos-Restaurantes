@@ -9,11 +9,13 @@ import { useCart } from '@/lib/cart-context';
 import { useThemeConfig, useThemeContent, useText } from '@/lib/theme/context';
 import { formatPrice, shadowCss, tipAppliesToType } from '@/lib/theme/resolve';
 import { costoPorDistancia } from '@/lib/envio-por-distancia';
+import { validarReglasDomicilio, mensajeProblemaDomicilio } from '@/lib/reglas-domicilio';
 import { avisoDePrecios } from '@/lib/precios-carrito';
 import { createOrder, type CreateOrderResult } from '@/lib/actions/orders';
 import { useAvisoCanje } from '@/components/menu/use-aviso-canje';
 import { getMyCheckoutProfile } from '@/lib/actions/loyalty';
-import { addLocalOrder, getLocalProfile, saveLocalProfile } from '@/lib/customer-local';
+import { addLocalOrder, getLocalProfile, saveLocalProfile, getServiceMode, saveServiceMode } from '@/lib/customer-local';
+import type { OrderType as ConfigOrderType } from '@/lib/theme/defaults';
 import { getQueuedOrders, pedidoParaRetomar, removeQueuedOrder, saveQueuedOrder, type MotivoNoGuardado } from '@/lib/order-queue';
 import { leerBorrador, guardarBorrador, borrarBorrador } from '@/lib/checkout-borrador';
 import { tryHubOrder, warmUpHub } from '@/lib/hub-fallback';
@@ -78,6 +80,16 @@ interface Props {
   programados?: ProgramadosCheckout | null;
   /** «Este pedido te da X puntos» encima del botón (null = no sale). */
   puntosAlPagar?: PuntosAlPagar | null;
+  /** Cuando vive dentro de la hoja nativa del menú (sin salto a /checkout). */
+  enHoja?: boolean;
+  /** Modalidades permitidas por el plan + reparto confirmado. */
+  allowedOrderTypes?: ConfigOrderType[];
+  /** Modalidad preelegida desde la Cápsula de Servicio del menú. */
+  initialMode?: OrderType | null;
+  /** Callback al confirmar el pedido (p. ej. abrir la Comanda Viva en Pedidos). */
+  onPedidoConfirmado?: (done: CheckoutDone) => void;
+  /** Cierra la hoja y vuelve a la carta. */
+  onVolverMenu?: () => void;
 }
 
 type Step = 'form' | 'success' | 'queued';
@@ -103,6 +115,11 @@ export default function CheckoutForm({
   sugeridos = [],
   programados = null,
   puntosAlPagar = null,
+  enHoja = false,
+  allowedOrderTypes,
+  initialMode = null,
+  onPedidoConfirmado,
+  onVolverMenu,
 }: Props) {
   const config  = useThemeConfig();
   const content = useThemeContent();
@@ -137,12 +154,13 @@ export default function CheckoutForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const effectiveOrderTypes = allowedOrderTypes ?? config.orderTypes;
   const typeOptions = kiosk
     ? [{ id: 'PICKUP' as const, label: content.checkout.pickup, icon: 'bag' }]
     : ([
-        config.orderTypes.includes('dine_in') && (mostrador || hasScannedTable) && { id: 'DINE_IN' as const, label: content.checkout.dineIn, icon: 'utensils' },
-        config.orderTypes.includes('delivery') && { id: 'DELIVERY'  as const, label: content.checkout.delivery, icon: 'truck' },
-        config.orderTypes.includes('pickup')   && { id: 'PICKUP'    as const, label: content.checkout.pickup, icon: 'bag' },
+        effectiveOrderTypes.includes('dine_in') && (mostrador || hasScannedTable) && { id: 'DINE_IN' as const, label: content.checkout.dineIn, icon: 'utensils' },
+        effectiveOrderTypes.includes('delivery') && { id: 'DELIVERY'  as const, label: content.checkout.delivery, icon: 'truck' },
+        effectiveOrderTypes.includes('pickup')   && { id: 'PICKUP'    as const, label: content.checkout.pickup, icon: 'bag' },
       ].filter(Boolean) as { id: OrderType; label: string; icon: string }[]);
 
   const activeBg   = config.checkoutActiveColor === 'accent' ? 'var(--brand-accent)' : 'var(--u-text)';
@@ -188,13 +206,32 @@ export default function CheckoutForm({
   const [phone, setPhone]     = useState('');
   /* Con mostrador, «Comer aquí» se ofrece sin mesa, pero no llega elegido:
      quien pide desde su casa no debe encontrarlo marcado. Si escanea el QR
-     de su mesa, el efecto de abajo lo elige. */
-  const tipoInicial = (mostrador ? typeOptions.find((o) => o.id !== 'DINE_IN') : undefined) ?? typeOptions[0];
+     de su mesa, el efecto de abajo lo elige. Si eligió modalidad en la
+     Cápsula de Servicio del menú, se respeta aquí. */
+  const tipoInicial = (initialMode && typeOptions.some((o) => o.id === initialMode) ? typeOptions.find((o) => o.id === initialMode) : undefined)
+    ?? (mostrador ? typeOptions.find((o) => o.id !== 'DINE_IN') : undefined)
+    ?? typeOptions[0];
   const [type, setType]       = useState<OrderType>(tipoInicial?.id ?? 'DINE_IN');
   const [address, setAddress] = useState('');
   const [zone, setZone]       = useState('');
   const [notes, setNotes]     = useState('');
   const [welcomeBack, setWelcomeBack] = useState(false);
+  /** Express Checkout: en clientes recurrentes, Contacto y Entrega arrancan
+      resumidos a 2 líneas y se abren solo al tocar «Editar / Cambiar». */
+  const [editContacto, setEditContacto] = useState(false);
+  const [editEntrega, setEditEntrega] = useState(false);
+  const [notaAbierta, setNotaAbierta] = useState(false);
+
+  // Al montar en /checkout directo: recuperar la modalidad elegida en el menú
+  // (salvo kiosko o si ya hay mesa QR escaneada).
+  useEffect(() => {
+    if (kiosk || initialMode) return;
+    const saved = getServiceMode(restaurantId);
+    if (saved && saved !== 'DINE_IN' && typeOptions.some((o) => o.id === saved)) {
+      setType(saved);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [restaurantId, kiosk]);
 
   // Kiosko: fuerza "para recoger" en cuanto se detecta el modo (typeOptions
   // ya solo ofrece PICKUP, esto sincroniza el estado si arrancó en otro tipo).
@@ -401,8 +438,20 @@ export default function CheckoutForm({
     : '';
   const cashAmountValid = !cashAmountErr;
 
+  const subtotalPagado = items.filter((i) => !i.rewardId).reduce((s, i) => s + i.price * i.quantity, 0);
+  const tieneCanjes = items.some((i) => Boolean(i.rewardId));
+  const problemaDomicilio = validarReglasDomicilio({
+    orderType: type,
+    subtotalPagado,
+    tieneCanjes,
+    minimoDomicilio: config.deliveryMinOrder,
+  });
+  const mensajeDomicilio = problemaDomicilio
+    ? mensajeProblemaDomicilio(problemaDomicilio, (n) => formatPrice(n, config))
+    : null;
+
   const valid = !errs.cuando && !errs.name && !errs.phone && !errs.address && !errs.zone && !errs.geo && !errs.table
-    && !outOfZone && !geoOutOfRange && cashAmountValid && !avisoCanje;
+    && !outOfZone && !geoOutOfRange && cashAmountValid && !avisoCanje && !problemaDomicilio;
 
   // Si cambia el carrito o el tipo de pedido, el cupón se revalida (se limpia).
   useEffect(() => {
@@ -427,24 +476,27 @@ export default function CheckoutForm({
         ...(zone && zone !== NO_ZONE ? { zone } : {}),
         ...(deliveryLat !== undefined && deliveryLng !== undefined ? { lat: deliveryLat, lng: deliveryLng } : {}),
       });
+      const shownItems = snap.itemsSnapshot.slice(0, 3).map((i) => `${i.qty}× ${i.name}`).join(' · ');
+      const extraItems = snap.itemsSnapshot.length > 3 ? ` +${snap.itemsSnapshot.length - 3}` : '';
+      const itemsSummary = shownItems ? `${shownItems}${extraItems}` : undefined;
       if (result.publicToken) {
         addLocalOrder(restaurantId, {
           token: result.publicToken,
           orderNumber: result.orderNumber ?? '',
           createdAt: new Date().toISOString(),
           total: snap.totalSnapshot,
+          itemsSummary,
+          orderType: snap.orderTypeSnapshot,
         });
       } else if (clientIdForRef) {
-        // Pedido aceptado por el hub local sin conexión a la nube: todavía no
-        // hay token público (se genera cuando sincronice con Supabase). Se
-        // guarda con el clientId para que "Mis pedidos" lo resuelva en cuanto
-        // sincronice (ver my-orders.tsx / getOrderRefByClientId).
         addLocalOrder(restaurantId, {
           token: '',
           clientId: clientIdForRef,
           orderNumber: result.orderNumber ?? '',
           createdAt: new Date().toISOString(),
           total: snap.totalSnapshot,
+          itemsSummary,
+          orderType: snap.orderTypeSnapshot,
         });
       }
     }
@@ -461,7 +513,7 @@ export default function CheckoutForm({
       form: { name, phone, address, zone, notes, tableNumber, coursePreference, deliveryLat, deliveryLng },
     });
     const waDudas = isKioskMode() ? null : buildWhatsAppDudasUrl(whatsappNumber, result.orderNumber ?? '');
-    setDone({
+    const doneObj: CheckoutDone = {
       orderNumber: result.orderNumber ?? '',
       trackToken: result.publicToken ?? '',
       orderId: result.orderId ?? '',
@@ -472,7 +524,8 @@ export default function CheckoutForm({
       waUrl,
       waDudas,
       programadoPara: (pendingPayloadRef.current as { programadoPara?: string } | null)?.programadoPara ?? null,
-    });
+    };
+    setDone(doneObj);
 
     if (clientIdRef.current) removeQueuedOrder(restaurantId, clientIdRef.current);
     borrarBorrador(restaurantId);
@@ -494,6 +547,7 @@ export default function CheckoutForm({
     contarPaso(restaurantId, 'pedido');
     clearCart();
     setStep('success');
+    if (enHoja) onPedidoConfirmado?.(doneObj);
   }
 
   /** Antes de encolar en el dispositivo, intenta el hub local del restaurante
@@ -820,19 +874,36 @@ export default function CheckoutForm({
         restaurantId={restaurantId}
         customerName={name}
         tp={tp}
+        enHoja={enHoja}
+        onVerPedido={onPedidoConfirmado ? () => onPedidoConfirmado(done) : undefined}
+        onVolverMenu={onVolverMenu}
       />
     );
   }
 
+  // Express Checkout: filas resumidas cuando los datos del cliente recurrente
+  // ya están completos y válidos (en 1 toque se abren para editar).
+  const contactoListo = !kiosk && welcomeBack && pideContacto && !editContacto
+    && name.trim().length > 0 && phone.trim().length > 0 && !errs.phone && !errs.name;
+  const entregaLista = !kiosk && welcomeBack && type === 'DELIVERY' && !editEntrega
+    && !outOfZone && !geoOutOfRange && !errs.address && !errs.zone && !errs.geo
+    && (address.trim().length > 0 || pinPuesto);
+
   /* ── Formulario ── */
+  const Wrapper = enHoja ? 'div' : 'main';
   return (
-    <main className="anim-fade-up themed-type" style={{ width: '100%', maxWidth: 440, margin: '0 auto', padding: '24px 16px 80px' }}>
-      <div style={{ marginBottom: 20 }}>
-        <Link href={tp('/')} className="press t-mute" style={{ fontSize: 'var(--m-fs-sm)', minHeight: 'var(--m-tap)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-          <Icon name="chevronLeft" size={16} /> {restaurantName}
-        </Link>
-        <h1 className="t-display" style={{ ...checkoutTitleT.vars, fontSize: 28 * checkoutTitleT.size }}>{content.checkout.title}</h1>
-      </div>
+    <Wrapper
+      className={enHoja ? 'themed-type' : 'anim-fade-up themed-type'}
+      style={enHoja ? { display: 'flex', flexDirection: 'column', gap: 14 } : { width: '100%', maxWidth: 440, margin: '0 auto', padding: '24px 16px 80px' }}
+    >
+      {!enHoja && (
+        <div style={{ marginBottom: 20 }}>
+          <Link href={tp('/')} className="press t-mute" style={{ fontSize: 'var(--m-fs-sm)', minHeight: 'var(--m-tap)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <Icon name="chevronLeft" size={16} /> {restaurantName}
+          </Link>
+          <h1 className="t-display" style={{ ...checkoutTitleT.vars, fontSize: 28 * checkoutTitleT.size }}>{content.checkout.title}</h1>
+        </div>
+      )}
 
       <OrderSummary
         restaurantId={restaurantId}
@@ -847,9 +918,10 @@ export default function CheckoutForm({
         hasCoupons={hasCoupons}
         appliedCoupon={appliedCoupon}
         onCouponChange={setAppliedCoupon}
+        colapsable={enHoja}
       />
 
-      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         {/* Tipo de pedido */}
         {typeOptions.length > 1 && (!enMesa || cambiarTipo) && (
           <div>
@@ -858,14 +930,102 @@ export default function CheckoutForm({
               {typeOptions.map((o) => {
                 const on = type === o.id;
                 return (
-                  <button key={o.id} type="button" onClick={() => setType(o.id)} className="press" aria-pressed={on}
-                    /* Es la PRIMERA decisión del checkout (a domicilio / para
-                       llevar / en el local) y medía 40 px de alto. */
-                    style={{ flex: 1, padding: '0 6px', minHeight: 'var(--m-tap)', borderRadius: 'var(--m-r-sm)', border: 'none', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, background: on ? activeBg : 'transparent', color: on ? activeText : 'var(--u-text-2)', fontWeight: 600, fontSize: 'var(--m-fs-sm)', transition: 'all 160ms', whiteSpace: 'nowrap' }}>
+                  <button key={o.id} type="button" onClick={() => { setType(o.id); if (!kiosk) saveServiceMode(restaurantId, o.id); }} className="press" aria-pressed={on}
+                    style={{ flex: 1, padding: '0 6px', minHeight: 'var(--m-tap)', borderRadius: 'var(--m-r-sm)', border: 'none', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, background: on ? activeBg : 'transparent', color: on ? activeText : 'var(--u-text-2)', fontWeight: 600, fontSize: 'var(--m-fs-sm)', transition: 'background-color 150ms, color 150ms', whiteSpace: 'nowrap' }}>
                     <Icon name={o.icon} size={15} />{o.label}
                   </button>
                 );
               })}
+            </div>
+          </div>
+        )}
+
+        {/* Aviso de reglas de domicilio (canje solo con puntos o mínimo de pedido) */}
+        {problemaDomicilio && mensajeDomicilio && (
+          <div
+            role="status"
+            data-campo-error
+            style={{
+              padding: '13px 15px',
+              borderRadius: 'var(--radius-lg)',
+              background: 'var(--c-warn-bg)',
+              border: '1px solid var(--c-warn-line)',
+              color: 'var(--u-text)',
+              fontSize: 'var(--m-fs-sm)',
+              lineHeight: 1.5,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 10,
+            }}
+          >
+            <div style={{ display: 'flex', gap: 9, alignItems: 'flex-start' }}>
+              <Icon
+                name={problemaDomicilio.motivo === 'solo_canje' ? 'gift' : 'truck'}
+                size={16}
+                style={{ color: 'var(--c-warn)', flexShrink: 0, marginTop: 2 }}
+              />
+              <span>{mensajeDomicilio}</span>
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              <Link
+                href={tp('/')}
+                className="press"
+                style={{
+                  minHeight: 40,
+                  padding: '0 14px',
+                  borderRadius: 'var(--m-r-pill)',
+                  background: 'var(--u-text)',
+                  color: 'var(--brand-bg)',
+                  fontWeight: 600,
+                  fontSize: 'var(--m-fs-sm)',
+                  textDecoration: 'none',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                }}
+              >
+                <Icon name="plus" size={14} /> Agregar platillos
+              </Link>
+              {typeOptions.some((o) => o.id === 'PICKUP') && (
+                <button
+                  type="button"
+                  onClick={() => setType('PICKUP')}
+                  className="press"
+                  style={{
+                    minHeight: 40,
+                    padding: '0 14px',
+                    borderRadius: 'var(--m-r-pill)',
+                    border: '1px solid var(--u-hair-2)',
+                    background: 'var(--surface-1)',
+                    color: 'var(--u-text)',
+                    fontWeight: 600,
+                    fontSize: 'var(--m-fs-sm)',
+                    cursor: 'pointer',
+                  }}
+                >
+                  Cambiar a {content.checkout.pickup}
+                </button>
+              )}
+              {problemaDomicilio.motivo === 'solo_canje' && typeOptions.some((o) => o.id === 'DINE_IN') && (
+                <button
+                  type="button"
+                  onClick={() => setType('DINE_IN')}
+                  className="press"
+                  style={{
+                    minHeight: 40,
+                    padding: '0 14px',
+                    borderRadius: 'var(--m-r-pill)',
+                    border: '1px solid var(--u-hair-2)',
+                    background: 'var(--surface-1)',
+                    color: 'var(--u-text)',
+                    fontWeight: 600,
+                    fontSize: 'var(--m-fs-sm)',
+                    cursor: 'pointer',
+                  }}
+                >
+                  Cambiar a {content.checkout.dineIn}
+                </button>
+              )}
             </div>
           </div>
         )}
@@ -886,17 +1046,43 @@ export default function CheckoutForm({
 
         <FormSection glass={config.checkoutFormGlass}>
 
-        {welcomeBack && (
+        {welcomeBack && !contactoListo && (
           <div className="glass-quiet" style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '10px 14px', borderRadius: 'var(--radius-lg)', fontSize: 'var(--m-fs-sm)', color: 'var(--u-text-2)' }}>
             <Icon name="checkCircle" size={15} style={{ flexShrink: 0, color: 'var(--u-text-3)' }} />
             ¡Hola de nuevo, {name.split(' ')[0]}! Completamos tus datos por ti.
           </div>
         )}
 
-        {/* autoComplete: deja que el teléfono rellene nombre y número de una
-           vez. Para quien teclea con un dedo es la diferencia entre terminar
-           el pedido y dejarlo a medias. */}
-        {verDetalles && (<>
+        {/* Contacto: fila compacta Express si el comensal ya tiene sus datos listos */}
+        {verDetalles && (contactoListo ? (
+          <div
+            className="m-surface"
+            style={{
+              display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px',
+              borderRadius: 'var(--m-r-lg)',
+            }}
+          >
+            <span style={{ width: 36, height: 36, borderRadius: 'var(--m-r-sm)', background: 'var(--surface-3)', display: 'grid', placeItems: 'center', color: 'var(--u-text-2)', flexShrink: 0 }}>
+              <Icon name="user" size={16} />
+            </span>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontWeight: 700, fontSize: 'var(--m-fs-sm)', color: 'var(--u-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</div>
+              <div className="t-mono" style={{ fontSize: 'var(--m-fs-xs)', color: 'var(--u-text-3)' }}>{phone}</div>
+            </div>
+            <button
+              type="button"
+              className="press"
+              onClick={() => setEditContacto(true)}
+              style={{
+                minHeight: 36, padding: '0 12px', borderRadius: 'var(--m-r-sm)', border: '1px solid var(--u-hair)',
+                background: 'var(--surface-2)', color: 'var(--brand-accent-ink, var(--u-text))',
+                fontSize: 'var(--m-fs-xs)', fontWeight: 700, cursor: 'pointer', flexShrink: 0,
+              }}
+            >
+              Editar
+            </button>
+          </div>
+        ) : (<>
         <Field
           label={!pideContacto ? `${content.checkout.name} (opcional)` : content.checkout.name}
           icon="user" value={name} onChange={setName}
@@ -917,7 +1103,7 @@ export default function CheckoutForm({
             Número válido ✓
           </p>
         )}
-        </>)}
+        </>))}
 
         {/* ── Mesa asignada por QR (solo lectura) ── */}
         {type === 'DINE_IN' && (!mostrador || enMesa) && (
@@ -1003,6 +1189,41 @@ export default function CheckoutForm({
           </div>
         )}
 
+        {/* ── DELIVERY: fila Express resumida cuando ya tiene dirección/pin listo ── */}
+        {entregaLista ? (
+          <div
+            className="m-surface"
+            style={{
+              display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px',
+              borderRadius: 'var(--m-r-lg)',
+            }}
+          >
+            <span style={{ width: 36, height: 36, borderRadius: 'var(--m-r-sm)', background: 'color-mix(in srgb, var(--brand-accent) 16%, transparent)', display: 'grid', placeItems: 'center', color: 'var(--brand-accent-ink, var(--brand-accent))', flexShrink: 0 }}>
+              <Icon name="mapPin" size={16} />
+            </span>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontWeight: 700, fontSize: 'var(--m-fs-sm)', color: 'var(--u-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {zone ? `${zone}${address.trim() ? ` · ${address.trim()}` : ''}` : (address.trim() || 'Ubicación guardada en mapa')}
+              </div>
+              <div style={{ fontSize: 'var(--m-fs-xs)', color: 'var(--c-ok)' }}>
+                {geoDistanceKm !== null ? `Dentro de cobertura · ${geoDistanceKm.toFixed(1)} km` : 'Dirección lista para entrega'}
+              </div>
+            </div>
+            <button
+              type="button"
+              className="press"
+              onClick={() => setEditEntrega(true)}
+              style={{
+                minHeight: 36, padding: '0 12px', borderRadius: 'var(--m-r-sm)', border: '1px solid var(--u-hair)',
+                background: 'var(--surface-2)', color: 'var(--brand-accent-ink, var(--u-text))',
+                fontSize: 'var(--m-fs-xs)', fontWeight: 700, cursor: 'pointer', flexShrink: 0,
+              }}
+            >
+              Cambiar
+            </button>
+          </div>
+        ) : (
+        <>
         {/* ── DELIVERY: zona de cobertura ── */}
         {type === 'DELIVERY' && zonesActive && (
           <div>
@@ -1135,8 +1356,25 @@ export default function CheckoutForm({
             error={tried && errs.address}
           />
         )}
+        </>
+        )}
 
-        {verDetalles && <Field label={content.checkout.notes} value={notes} onChange={setNotes} placeholder={content.checkout.notesPh} />}
+        {verDetalles && (notaAbierta || notes.trim() ? (
+          <Field label={content.checkout.notes} value={notes} onChange={setNotes} placeholder={content.checkout.notesPh} />
+        ) : (
+          <button
+            type="button"
+            className="press"
+            onClick={() => setNotaAbierta(true)}
+            style={{
+              display: 'inline-flex', alignItems: 'center', gap: 6, alignSelf: 'flex-start',
+              minHeight: 36, padding: 0, background: 'none', border: 'none', cursor: 'pointer',
+              color: 'var(--u-text-2)', fontSize: 'var(--m-fs-sm)', fontWeight: 600, fontFamily: 'inherit',
+            }}
+          >
+            <Icon name="plus" size={15} /> Agregar nota del pedido (opcional)
+          </button>
+        ))}
 
         </FormSection>
 
@@ -1263,7 +1501,7 @@ export default function CheckoutForm({
                 repetirAunAsi.current = true;
                 setRepetido(null);
                 e.currentTarget.form?.requestSubmit();
-              }} style={{ flex: 1, minHeight: 'var(--m-tap)', padding: '0 14px', borderRadius: 'var(--radius-md)', border: 'none', background: 'var(--brand-accent)', color: 'var(--brand-on-accent)', font: 'inherit', fontWeight: 700, cursor: 'pointer' }}>
+              }} style={{ flex: 1, minHeight: 'var(--m-tap)', padding: '0 14px', borderRadius: 'var(--radius-md)', border: 'none', background: 'var(--brand-accent)', color: 'var(--brand-on-accent)', fontFamily: 'inherit', fontWeight: 700, cursor: 'pointer' }}>
                 Pedirlo otra vez
               </button>
             </div>
@@ -1276,16 +1514,22 @@ export default function CheckoutForm({
           </p>
         )}
 
+        {mensajeDomicilio && !avisoCanje && (
+          <p role="status" style={{ margin: 0, fontSize: 'var(--m-fs-sm)', color: 'var(--c-warn)', lineHeight: 1.45 }}>
+            {mensajeDomicilio}
+          </p>
+        )}
+
         {puntosAlPagar && !kiosk && (
           <PuntosAlPagarLinea restaurantId={restaurantId} datos={puntosAlPagar} items={items} />
         )}
 
-        <PrimaryButton size="lg" full iconRight="arrowRight" disabled={isPending || !!avisoCanje} style={{ opacity: isPending || avisoCanje ? 0.6 : 1, marginTop: 4 }}>
+        <PrimaryButton size="lg" full iconRight="arrowRight" disabled={isPending || !!avisoCanje || !!problemaDomicilio} style={{ opacity: isPending || avisoCanje || problemaDomicilio ? 0.6 : 1, marginTop: 4 }}>
           {isPending ? 'Enviando…'
             : horaProgramada && programados ? `Programar para ${cuandoLargo(horaProgramada, new Date(), programados.timezone)}`
-            : content.checkout.confirm}
+            : `${content.checkout.confirm}${enHoja ? ` · ${formatPrice(finalTotal, config)}` : ''}`}
         </PrimaryButton>
       </form>
-    </main>
+    </Wrapper>
   );
 }

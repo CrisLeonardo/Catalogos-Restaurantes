@@ -1,7 +1,13 @@
 /* Demo operativa (mostrador y mesas). Maqueta aprobada:
    docs/diseno/MAQUETA_DEMO_POR_CASO_Y_CUPO_2026-11-25.html §1.
-   Colores fijos del panel de Leogin (como PanelEnVivo): la demo vive en el
-   subdominio de una carta y no debe heredar la paleta del restaurante. */
+   Colores fijos en modo claro del panel de Leogin (como PanelEnVivo): la demo
+   vive en el subdominio de una carta y no debe heredar la paleta oscura del
+   restaurante ni cambiar por prefers-color-scheme. */
+
+:global(html):has(.demo) {
+  color-scheme: light;
+  background: #F2F1EE;
+}
 
 .demo {
   --d-bg: #F2F1EE;
@@ -23,6 +29,7 @@
   --d-info: #2457A6;
   --d-info-bg: #E4EDFA;
   --d-halo: rgba(194, 84, 47, .22);
+  color-scheme: light;
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
@@ -31,27 +38,9 @@
   font-family: var(--font-geist, var(--font-sans, system-ui)), system-ui, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  .demo {
-    --d-bg: #0C0B0A;
-    --d-bg2: #151413;
-    --d-card: #1A1917;
-    --d-border: #2A2826;
-    --d-border2: #36332F;
-    --d-t1: #F5F3EF;
-    --d-t2: #D3CFC8;
-    --d-t3: #A39E96;
-    --d-accent: #D9693F;
-    --d-accent-ink: #F08A60;
-    --d-ok: #5CC77D;
-    --d-ok-bg: #16281C;
-    --d-ok-line: #24452F;
-    --d-warn: #E8B44C;
-    --d-warn-bg: #2B2210;
-    --d-info: #7FA8EC;
-    --d-info-bg: #15202F;
-    --d-halo: rgba(217, 105, 63, .30);
-  }
+.demo ::selection {
+  background: var(--d-accent);
+  color: var(--d-on-accent);
 }
 
 .cinta {
@@ -503,6 +492,7 @@
 .boton {
   min-height: 56px;
   width: 100%;
+  padding: 10px 18px;
   border: 0;
   border-radius: 16px;
   background: var(--d-accent);
@@ -510,6 +500,8 @@
   font: inherit;
   font-size: 16px;
   font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
   text-decoration: none;
   display: inline-flex;
   align-items: center;

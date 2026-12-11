@@ -200,8 +200,8 @@ begin
     font_display, portada_style, catalog_view, glass_intensity
   ) values (
     v_rid, 'Rincón 502',
-    '#E4572E', '#161512', '#F7F3EC',
-    'Unbounded', 'spotlight', 'grid', 'translucido'
+    '#c2542f', '#f5f0e6', '#17161a',
+    'Unbounded', 'directo', 'grid', 'solido'
   )
   on conflict (restaurant_id) do update set
     brand_name      = excluded.brand_name,

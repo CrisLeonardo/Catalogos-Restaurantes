@@ -27,7 +27,7 @@ export const PUESTOS: { key: PuestoKey; label: string; desc: string; permisos: s
   {
     key: 'encargado', label: 'Encargado', desc: 'Lleva el turno y el equipo',
     permisos: ['mesero', 'mesas', 'lista_espera', 'pedidos', 'cocina', ...CAJA_CAPACIDADES,
-      'catalogo', 'categorias', 'inventario', 'clientes', 'personal'],
+      'catalogo', 'categorias', 'inventario', 'proveedores', 'clientes', 'personal'],
   },
 ];
 

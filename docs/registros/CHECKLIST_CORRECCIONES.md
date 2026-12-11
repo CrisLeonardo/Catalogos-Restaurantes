@@ -4,6 +4,10 @@ Basado en verificación directa contra el código actual (2026-08-03). No incluy
 
 ## Prioridad alta — abiertos, con impacto directo
 
+- [x] **Esperas y lecturas repetidas de carta y panel (2026-12-10).** Consultas independientes en paralelo, restaurante/tema y cupones en una petición cada uno, datos ya leídos reutilizados en Pedidos y Catálogo. Evidencia y alcance en [la revisión de carga](../auditorias/AUDITORIA_CARGA_Y_CONSULTAS_2026-12-10.md).
+- [ ] **Ampliar la validación de rendimiento.** PR #273 desplegado en `c12ce220`; carta y panel medidos otra vez el 11 de diciembre ([resultados](../auditorias/AUDITORIA_PROGRAMACION_Y_CARGA_2026-12-11.md)). Falta ampliar muestras en teléfono/red móvil y validar enviar, cobrar e imprimir con dispositivos de prueba; las muestras actuales no acreditan una mejora porcentual estable.
+- [x] **Programación al cargar (2026-12-11, en rama).** Comprobación corta de existencia en carta/checkout, validación directa de una hora y motores de fechas reutilizados. No generar la semana completa para decidir un booleano. Pendiente desplegar esta nueva mejora.
+
 - [x] **Submódulo de git huérfano.** Resuelto 2026-08-03: desvinculado (`git rm --cached` + `.gitignore` en la raíz). La carpeta sigue en disco como su propio repo (1 commit, sin remoto), fuera del tracking del repo principal.
 
 - [x] **Cache del menú público ausente.** Resuelto 2026-08-03: `getMenuDataCached`/`getRestaurantBySlugCached` (nuevas, en `src/lib/db/menu.ts`/`restaurants.ts`) envuelven la lectura pública en `unstable_cache` (service role, sin `cookies()`), usadas solo por `src/app/page.tsx`. Tags `menu:${restaurantId}` y `restaurant:${restaurantId}`, TTL 60s, invalidados con `updateTag` (Next 16 reemplazó `revalidateTag(tag)` de un argumento) en las server actions de productos/categorías/tema/restaurante/módulos. El resto del panel (admin/checkout/etc.) sigue con `getRestaurantBySlug` normal, sin tocar. Verificado en navegador contra Supabase local + `getRestaurantBySlug` con status activo se revisa SIEMPRE en vivo (no cacheado), así que una suspensión se refleja al instante aunque el resto esté cacheado.

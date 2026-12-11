@@ -11,7 +11,7 @@ import { rateLimit, clientIp } from '@/lib/rate-limit';
 import { faltaLaColumna } from '@/lib/db/migracion-ausente';
 import { fotoParaGuardar } from '@/lib/lealtad-premios';
 import {
-  getDinerLoyalty, resolveDinerAuthUserId, loyaltyTag,
+  getCustomerIdByAuthUser, getDinerLoyalty, resolveDinerAuthUserId, loyaltyTag,
   type DinerLoyalty,
 } from '@/lib/db/loyalty';
 
@@ -403,6 +403,32 @@ export async function movimientosDePuntos(
     .limit(30);
   if (error) return { error: 'No se pudieron leer los movimientos. Inténtalo de nuevo.' };
   return { movimientos: (data ?? []) as MovimientoPuntos[] };
+}
+
+/**
+ * Últimos movimientos de puntos DEL PROPIO COMENSAL autenticado (cookie de
+ * comensal + auth_user_id enlazado). Nunca recibe customerId del cliente.
+ */
+export async function getMyLoyaltyMovements(restaurantId: string): Promise<MovimientoPuntos[]> {
+  try {
+    const supabase = await createDinerClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    const authUserId = await resolveDinerAuthUserId(user?.id ?? null);
+    const customerId = await getCustomerIdByAuthUser(restaurantId, authUserId);
+    if (!customerId) return [];
+    const db = createServiceClient();
+    const { data, error } = await db
+      .from('loyalty_transactions')
+      .select('id, tipo, points, note, order_id, created_at')
+      .eq('restaurant_id', restaurantId)
+      .eq('customer_id', customerId)
+      .order('created_at', { ascending: false })
+      .limit(20);
+    if (error || !data) return [];
+    return data as MovimientoPuntos[];
+  } catch {
+    return [];
+  }
 }
 
 /**

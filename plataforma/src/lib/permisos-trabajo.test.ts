@@ -69,6 +69,8 @@ describe('puestos', () => {
     const e = permisosDePuesto('encargado');
     for (const c of CAJA_CAPACIDADES) expect(e).toContain(c);
     expect(e).toContain('personal');
+    // Lleva la lista de compras (plan 2026-12-07).
+    expect(e).toContain('proveedores');
     expect(e).not.toContain('finanzas');
   });
 

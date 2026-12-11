@@ -95,12 +95,16 @@ test.describe('Accesibilidad (axe)', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
   });
 
-  test('portada y /planes', async ({ page }) => {
+  test('portada, /planes, /descargas y /terminos', async ({ page }) => {
     test.setTimeout(240_000);
     await page.goto(raiz('/'));
     await revisar(page, 'la portada');
     await page.goto(raiz('/planes'));
     await revisar(page, '/planes');
+    await page.goto(raiz('/descargas'));
+    await revisar(page, '/descargas');
+    await page.goto(raiz('/terminos'));
+    await revisar(page, '/terminos');
   });
 
   test('carta y checkout', async ({ page }) => {

@@ -5,7 +5,7 @@ import { CartProvider } from '@/lib/cart-context';
 import { ThemeProvider } from '@/lib/theme/context';
 import { getRestaurantBySlug } from '@/lib/db/restaurants';
 import { hasAnyHours, isOpenNow, nextOpenLabel, type HourExceptions, type WeeklyHours } from '@/lib/hours';
-import { anticipoDe, franjasProgramables } from '@/lib/programados';
+import { anticipoDe, hayHorasProgramables } from '@/lib/programados';
 import { tiempoEstimado } from '@/lib/theme/defaults';
 import type { ProgramadosCheckout } from '@/components/checkout/cuando-pedido';
 import { getMenuDataCached, getTopSellingProductIdsCached, type MenuData } from '@/lib/db/menu';
@@ -120,9 +120,9 @@ export default async function CheckoutPage() {
         pronto: { PICKUP: tiempoEstimado(resolved.config, 'PICKUP'), DELIVERY: tiempoEstimado(resolved.config, 'DELIVERY') },
       }
     : null;
-  const puedeProgramar = !!programados && franjasProgramables({
+  const puedeProgramar = !!programados && hayHorasProgramables({
     hours: horario, exceptions: excepciones, timezone: tz, ahora, anticipoMin: programados.anticipo.PICKUP,
-  }).length > 0;
+  });
 
   if (paused || (!open && !puedeProgramar)) {
     return (

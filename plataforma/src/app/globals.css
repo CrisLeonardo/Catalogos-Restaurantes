@@ -1173,7 +1173,7 @@ html[data-scheme="light"] .btn-white {
    índice de arriba (pensados para el pulgar) se van: en PC sobran. */
 .m-pc-rail.m-surface {
   display: none;
-  position: fixed; top: 24px; z-index: 30;
+  position: fixed; top: 24px; z-index: 60;
   right: calc(50% + var(--menu-max, 460px) / 2 + 24px);
   width: 220px; max-height: calc(100dvh - 24px - var(--m-nav-h, 76px) - 24px); overflow-y: auto;
   flex-direction: column; gap: 2px; padding: 10px;
@@ -1186,6 +1186,12 @@ html[data-scheme="light"] .btn-white {
   border: 1px solid var(--u-hair);
   box-shadow: 0 10px 28px -14px rgb(0 0 0 / 0.45), 0 2px 6px -2px rgb(0 0 0 / 0.12);
 }
+html[data-scheme="light"] .m-pc-rail.m-surface,
+html[data-scheme="light"] .m-pedido-lateral.m-surface {
+  background: color-mix(in srgb, var(--brand-bg) 16%, #ffffff);
+  border-color: var(--u-hair);
+  box-shadow: 0 12px 28px -16px rgba(23, 22, 26, 0.22), 0 2px 6px -2px rgba(23, 22, 26, 0.08);
+}
 .m-pc-rail-item {
   display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 0 12px;
   border: none; border-radius: var(--m-r-md); background: none; cursor: pointer; text-align: left;
@@ -1193,7 +1199,8 @@ html[data-scheme="light"] .btn-white {
 }
 .m-pc-rail-item > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (hover: hover) { .m-pc-rail-item:hover { background: var(--surface-3); color: var(--u-text); } }
-.m-pc-rail-item[aria-current="true"] { background: var(--u-text); color: var(--brand-bg); }
+.m-pc-rail-item[aria-current="true"],
+.m-pc-rail-item[aria-current="page"] { background: var(--u-text); color: var(--brand-bg); }
 .m-pc-rail-item[data-dim="1"]:not([aria-current="true"]) { opacity: 0.6; }
 .m-pc-rail-item:focus-visible { outline: 2px solid var(--brand-accent-ink, var(--brand-accent)); outline-offset: 2px; }
 /* Lupa en la fila (fase 4, F4-2): plegado, el campo no se ve en el
@@ -1237,6 +1244,10 @@ html[data-scheme="light"] .btn-white {
   transition: border-color 160ms var(--ease-out), background 160ms var(--ease-out);
 }
 .m-acomp-pieza[data-on="1"] { border-color: var(--u-text); background: var(--surface-3); }
+html[data-scheme="light"] .m-acomp-pieza {
+  background: color-mix(in srgb, var(--brand-bg) 16%, #ffffff);
+  box-shadow: 0 1px 2px rgba(23, 22, 26, 0.05), 0 4px 12px -4px rgba(23, 22, 26, 0.08);
+}
 .m-acomp-foto {
   position: relative; display: grid; place-items: center; height: 76px;
   background: var(--surface-3); color: var(--u-text-3);
@@ -1458,6 +1469,12 @@ html[data-scheme="light"] .m-surface {
   position: relative;
   background: var(--surface-1);
   overflow: hidden;
+  outline: 1px solid oklch(0 0 0 / 0.08);
+  outline-offset: -1px;
+}
+html[data-scheme="dark"] .m-tile-art,
+html:not([data-scheme="light"]) .m-tile-art {
+  outline-color: oklch(1 0 0 / 0.1);
 }
 .m-tile-body {
   padding: var(--m-sp-3);
@@ -1483,6 +1500,103 @@ html[data-scheme="light"] .m-surface {
   flex-shrink: 0;
   position: relative;
   background: var(--surface-1);
+  outline: 1px solid oklch(0 0 0 / 0.08);
+  outline-offset: -1px;
+}
+html[data-scheme="dark"] .m-row-art,
+html:not([data-scheme="light"]) .m-row-art {
+  outline-color: oklch(1 0 0 / 0.1);
+}
+
+/* ── Detalles táctiles del rediseño nativo (menú, comanda, checkout) ── */
+.m-img-ring {
+  outline: 1px solid oklch(0 0 0 / 0.08);
+  outline-offset: -1px;
+}
+html[data-scheme="dark"] .m-img-ring,
+html:not([data-scheme="light"]) .m-img-ring {
+  outline-color: oklch(1 0 0 / 0.11);
+}
+
+/* Sugerencia sutil de desplazamiento horizontal en carriles y categorías */
+.m-rail-fade {
+  -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 26px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 26px), transparent 100%);
+}
+
+/* Insignia «Obligatorio» → «✓ Listo» en grupos de opciones de platillo */
+.m-opt-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  background: var(--c-warn-bg);
+  color: var(--c-warn);
+  transition: background 180ms var(--ease-out), color 180ms var(--ease-out);
+}
+.m-opt-badge[data-done="1"] {
+  background: var(--c-ok-bg);
+  color: var(--c-ok);
+}
+
+/* Separador con corte de ticket para Comanda Viva y recibos */
+.m-ticket-cut {
+  position: relative;
+  height: 16px;
+  display: flex;
+  align-items: center;
+}
+.m-ticket-cut::before {
+  content: '';
+  display: block;
+  width: 100%;
+  border-top: 1px dashed var(--u-hair-2);
+}
+.m-ticket-cut::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle 8px at 0 50%, var(--brand-bg) 98%, transparent 100%),
+    radial-gradient(circle 8px at 100% 50%, var(--brand-bg) 98%, transparent 100%);
+}
+
+/* Hoja de Checkout Express: oculta pie vacío cuando CheckoutForm maneja su botón */
+.hoja-checkout .hoja-operativa-pie:empty {
+  display: none;
+}
+
+/* Tarjeta elevada para Comanda Viva, Perfil y Club (en claro se eleva a papel de ticket) */
+.m-card-surface {
+  background: color-mix(in srgb, var(--u-text) 5%, var(--brand-bg));
+  border: 1px solid var(--u-hair-2);
+}
+html[data-scheme="light"] .m-card-surface {
+  background: color-mix(in srgb, var(--brand-bg) clamp(0%, calc(50% - 15% * var(--surface-tint)), 100%), #ffffff);
+  border: 1px solid var(--u-hair);
+  box-shadow:
+    0 1px 2px rgba(23, 22, 26, 0.06),
+    0 6px 18px -6px rgba(23, 22, 26, 0.10);
+}
+
+/* Indicador vivo en el riel de PC */
+.m-rail-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.m-rail-dot[data-tone="ok"] {
+  background: var(--c-ok);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-ok) 22%, transparent);
+}
+.m-rail-dot[data-tone="accent"] {
+  background: var(--brand-accent);
 }
 .m-row-body {
   flex: 1;
@@ -1515,9 +1629,10 @@ html[data-scheme="light"] .m-surface {
 }
 .m-foot {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--m-sp-2);
+  gap: 6px var(--m-sp-2);
 }
 .m-strike {
   text-decoration: line-through;
@@ -3185,7 +3300,7 @@ html[data-platform] .asphalt::after { display: none; }
 }
 .lp-comparativa:focus-visible { outline: 2px solid var(--brand-accent-ink); outline-offset: 2px; }
 .lp-comparativa thead th:first-child { width: 34%; }
-@media (min-width: 700px) { .lp-comparativa th:first-child { box-shadow: none; } }
+@media (min-width: 700px) { .lp-comparativa th:first-child { box-shadow: none; } .lp-cmp-hint { display: none; } }
 /* En la PC la tabla cabe entera: sin el desplazamiento interno, el nombre
    y el precio de cada plan se quedan arriba, bajo la cabecera del sitio
    (62 px + borde), al bajar por las funciones (auditoría 28-nov, PLAN-01). */
@@ -3217,9 +3332,10 @@ html[data-platform] .asphalt::after { display: none; }
   .lp-cta-full { display: none; }
   .lp-cta-short { display: inline; }
 }
+.leogin-wordmark { display: block; }
 @media (max-width: 375px) {
   .lp-header-inner { gap: 4px; padding-inline: 10px; }
-  .lp-header-inner > a[aria-label] svg:last-child { display: none; } /* wordmark: queda el ícono */
+  .lp-header-inner .leogin-wordmark { display: none; } /* wordmark: queda el ícono */
   .lp-nav { gap: 4px; }
   .lp-nav .lp-btn-sm { padding: 0 9px; font-size: 12.5px; }
   .lp-menu { margin-left: 2px; }

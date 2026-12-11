@@ -9,17 +9,29 @@ import { conEvento, EVENTOS } from '@/lib/analytics';
    sólido con un filo (sin vidrio ni desenfoque). En el teléfono el menú es una
    hoja a pantalla completa. */
 
-const ENLACES: { href: string; texto: string }[] = [
-  { href: '#video', texto: 'Video' },
+const ENLACES: { href: string; texto: string; esRuta?: boolean }[] = [
   { href: '#que-es', texto: 'Cómo funciona' },
+  { href: '#fidelidad', texto: 'Fidelidad' },
   { href: '#incluye', texto: 'Qué incluye' },
-  { href: '#planes', texto: 'Planes' },
-  { href: '#preguntas', texto: 'Preguntas' },
+  { href: '/planes', texto: 'Planes', esRuta: true },
+  { href: '/descargas', texto: 'Escritorio', esRuta: true },
 ];
 
-export function Cabecera({ demoUrl, contacto }: { demoUrl: string; contacto: string }) {
+export function Cabecera({
+  demoUrl,
+  contacto,
+  rutaActual = 'inicio',
+}: {
+  demoUrl: string;
+  contacto: string;
+  rutaActual?: 'inicio' | 'planes' | 'descargas' | 'en-linea' | 'legal';
+}) {
   const [abajo, setAbajo] = useState(false);
   const [abierto, setAbierto] = useState(false);
+  const hrefAncla = (ancla: string) => (rutaActual === 'inicio' ? ancla : `/${ancla}`);
+  const esActual = (href: string) =>
+    (rutaActual === 'planes' && href === '/planes') ||
+    (rutaActual === 'descargas' && href === '/descargas');
 
   useEffect(() => {
     const f = () => setAbajo(window.scrollY > 12);
@@ -49,7 +61,18 @@ export function Cabecera({ demoUrl, contacto }: { demoUrl: string; contacto: str
 
           <nav aria-label="Navegación principal" className="pr-cab-nav">
             {ENLACES.map((e) => (
-              <a key={e.href} href={e.href} className="pr-enlace">{e.texto}</a>
+              e.esRuta
+                ? (
+                  <Link
+                    key={e.href}
+                    href={e.href}
+                    className="pr-enlace"
+                    aria-current={esActual(e.href) ? 'page' : undefined}
+                  >
+                    {e.texto}
+                  </Link>
+                )
+                : <a key={e.href} href={hrefAncla(e.href)} className="pr-enlace">{e.texto}</a>
             ))}
           </nav>
 
@@ -76,12 +99,25 @@ export function Cabecera({ demoUrl, contacto }: { demoUrl: string; contacto: str
       <div id="pr-hoja" className="pr-hoja" data-abierto={abierto ? '' : undefined} aria-hidden={!abierto} inert={!abierto}>
         <nav aria-label="Menú">
           {ENLACES.map((e, i) => (
-            <a key={e.href} href={e.href} onClick={() => setAbierto(false)} style={{ '--i': i } as React.CSSProperties}>
-              {e.texto}
-            </a>
+            e.esRuta ? (
+              <Link
+                key={e.href}
+                href={e.href}
+                onClick={() => setAbierto(false)}
+                aria-current={esActual(e.href) ? 'page' : undefined}
+                style={{ '--i': i } as React.CSSProperties}
+              >
+                {e.texto}
+              </Link>
+            ) : (
+              <a key={e.href} href={hrefAncla(e.href)} onClick={() => setAbierto(false)} style={{ '--i': i } as React.CSSProperties}>
+                {e.texto}
+              </a>
+            )
           ))}
-          <a href={demoUrl} style={{ '--i': ENLACES.length } as React.CSSProperties}>Probar la demo</a>
-          <Link href="/login" onClick={() => setAbierto(false)} style={{ '--i': ENLACES.length + 1 } as React.CSSProperties}>Acceder</Link>
+          <a href={hrefAncla('#preguntas')} onClick={() => setAbierto(false)} style={{ '--i': ENLACES.length } as React.CSSProperties}>Preguntas</a>
+          <a href={demoUrl} style={{ '--i': ENLACES.length + 1 } as React.CSSProperties}>Probar la demo</a>
+          <Link href="/login" onClick={() => setAbierto(false)} style={{ '--i': ENLACES.length + 2 } as React.CSSProperties}>Acceder</Link>
         </nav>
         <a href={contacto} target="_blank" rel="noopener noreferrer" className="pr-btn pr-btn-linea">Hablar por WhatsApp</a>
       </div>
