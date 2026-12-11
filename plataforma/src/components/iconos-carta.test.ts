@@ -62,8 +62,10 @@ describe('íconos de la carta', () => {
   });
 
   it('el panel sigue teniendo todos', () => {
-    // 83 + 12 de comida para platillos sin foto (auditoría 28-nov, UI-09).
-    expect(Object.keys(ICON_PATHS)).toHaveLength(95);
+    // 83 de base, 12 para platillos sin foto y el silencio del tablero de Cocina.
+    expect(Object.keys(ICON_PATHS)).toHaveLength(96);
+    expect(ICON_PATHS.bellOff).toBeDefined();
+    expect(ICONOS_CARTA.bellOff).toBeUndefined();
     for (const n of Object.keys(ICONOS_CARTA)) expect(ICON_PATHS[n]).toBe(ICONOS_CARTA[n]);
   });
 });
