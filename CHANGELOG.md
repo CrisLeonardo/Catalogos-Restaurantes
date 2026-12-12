@@ -4,6 +4,15 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
+## Sin publicar · Pedidos con «El pase» (piloto del rediseño)
+Sin migraciones. Maqueta: [MAQUETA_PEDIDOS_REDISENO_2026-12-12](docs/diseno/MAQUETA_PEDIDOS_REDISENO_2026-12-12.html). Ignora a propósito el sistema visual de `leogin-diseno` (decisión del dueño); el plan para el resto de Leogin va aparte (PR #279).
+- **Papel y tinta, un color por etapa.** Ahora, Mesas y Tomar pedidos pasan a papel cálido y tinta; cobalto = Nuevos, azafrán = En cocina, verde = Listos, tomate = pasado de tiempo. Letras Bricolage Grotesque e Instrument Sans, solo en el área de personal.
+- **El riel del tiempo.** Arriba del tablero, cada pedido es una marca: más a la izquierda, más pasado del límite de su etapa. Tocar una marca lleva a su comanda. En el teléfono va en puntos.
+- **La comanda.** Nombre grande («Mesa 4», «Para llevar · Carlos», «A domicilio · Zona 10»), reloj que se pone azafrán y luego tomate, barra de edad y un solo botón del color de su etapa. El número del pedido sigue abriendo el historial.
+- **Mesas con un color por lo que le falta.** Libre punteada, por atender en cobalto, esperando comida en azafrán, comiendo en blanco y «Pidió la cuenta» en negro, lo más urgente del salón. Vale en la lista, las fichas y el plano, con una leyenda corta de los estados que hay en ese momento. Los montos van en la letra del mundo.
+- **Cocina en oscuro**, siempre: se mira de lejos y con calor. El botón principal es verde «Listo».
+- **Cómo se aísla:** `lib/mundo-pase.ts` dice qué rutas usan el mundo nuevo; el atributo va en `<html data-mundo>` para que hojas y diálogos también cambien. El resto del panel no cambia.
+
 ## Sin publicar · Pedidos en dos formas: Directo y Por etapas
 **Migración 218** (`218_entregar_sin_listo.sql`). Aplícala **antes** de desplegar: sin ella, «Quien prepara también entrega» falla al avanzar un pedido desde «En cocina» («Ese paso no corresponde…»); lo demás funciona. Maqueta: [MAQUETA_PEDIDOS_DOS_MODOS_2026-12-12](docs/diseno/MAQUETA_PEDIDOS_DOS_MODOS_2026-12-12.html). Registro: [REGISTRO_PEDIDOS_DOS_FORMAS_2026-12-12](docs/registros/REGISTRO_PEDIDOS_DOS_FORMAS_2026-12-12.md).
 - **Ajustes › Pedidos y cobro › ¿Cómo trabaja tu equipo?** Dos formas ya armadas, **Directo** (fondas, mostrador) y **Por etapas** (salón con meseros), que mueven juntas cinco respuestas: los pedidos en línea pasan solos a cocina, hay pantalla en la cocina, cocina solo ve lo confirmado, quien prepara también entrega y registrar la limpieza de la mesa. Si se cambia una a mano, dice «Personalizado». El paso de limpieza se mudó aquí desde Ajustes › Salón. Los restaurantes existentes quedan como estaban.

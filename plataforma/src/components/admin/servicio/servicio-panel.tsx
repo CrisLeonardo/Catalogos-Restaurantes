@@ -40,7 +40,7 @@ import { useConfirm } from '@/components/ui/confirm-dialog';
 import {
   ChipEstado, Ghost, Key, Kicker, Pill, Toast, atajo, useReloj, useTeclaMod, type Aviso,
 } from '@/components/admin/servicio/pieces';
-import { SalonFichas, SalonPlano, SalonRiel, hayPlano, nivelesConMesas, ocupacionPorNivel } from '@/components/admin/servicio/salon';
+import { LeyendaSalon, SalonFichas, SalonPlano, SalonRiel, hayPlano, nivelesConMesas, ocupacionPorNivel } from '@/components/admin/servicio/salon';
 import Carta from '@/components/admin/servicio/carta';
 import Comanda from '@/components/admin/servicio/comanda';
 import HojaCobro from '@/components/admin/servicio/hoja-cobro';
@@ -1847,10 +1847,12 @@ export default function ServicioPanel({
                 <Ghost onClick={() => setVistaCarta(false)} icon="layout">Volver al salón</Ghost>
               )}
 
+              <LeyendaSalon mesas={mesas} />
+
               {aprendiz && (
                 <div className="sv-hint">
                   Toca una mesa para abrir su pedido. El color te dice qué le falta:
-                  ámbar = sin enviar, azul = falta servir, verde = por cobrar.
+                  azul = por atender, azafrán = esperando comida, blanca = comiendo, negra = pidió la cuenta.
                   {/* SALON-01: la ayuda no aísla nada. El nombre anterior, «Modo
                       aprendiz», hacía creer que los pedidos eran de práctica. */}
                   <strong style={{ display: 'block', marginTop: 6 }}>

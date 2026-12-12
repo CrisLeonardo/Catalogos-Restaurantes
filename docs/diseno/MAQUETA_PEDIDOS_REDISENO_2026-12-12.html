@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maqueta · Pedidos rediseñado: «El pase»</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ───────── Mundo visual «El pase» ─────────
+   Papel de comanda + tinta. Un color por etapa, nada más.
+   Nuevo = cobalto · En cocina = azafrán · Listo = verde hoja · Tarde = tomate */
+:root{
+  --paper:#F3EFE6; --card:#FFFDF8; --ink:#1C1A16; --ink-2:#5B564C; --ink-3:#8A8478;
+  --line:#E3DCCD; --line-2:#D3CBB9;
+  --nuevo:#2C4FD3; --nuevo-t:#E6EBFB;
+  --cocina:#A35F00; --cocina-b:#E59A1E; --cocina-t:#FBEFD9;
+  --listo:#17724A; --listo-b:#24A36A; --listo-t:#DEF2E7;
+  --tarde:#BF3420; --tarde-t:#FBE4DF;
+  --r:14px; --r-s:10px;
+  --sh:0 1px 2px rgba(40,30,10,.06),0 6px 18px -8px rgba(40,30,10,.18);
+  --ease:cubic-bezier(.16,1,.3,1);
+  --f-ui:"Instrument Sans",system-ui,sans-serif;
+  --f-d:"Bricolage Grotesque","Instrument Sans",sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.45 var(--f-ui);font-variant-numeric:tabular-nums}
+::selection{background:var(--ink);color:var(--paper)}
+:focus-visible{outline:2.5px solid var(--nuevo);outline-offset:2px;border-radius:6px}
+button{font:inherit;color:inherit;cursor:pointer}
+svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* ───────── Documento de la maqueta ───────── */
+.doc{max-width:1320px;margin:0 auto;padding:56px 28px 96px}
+.doc h1{font:800 clamp(34px,4.6vw,58px)/1.02 var(--f-d);letter-spacing:-.03em;margin:0 0 14px;max-width:16ch;text-wrap:balance}
+.doc .lead{font-size:18px;color:var(--ink-2);max-width:62ch;margin:0 0 40px}
+.doc h2{font:700 28px/1.1 var(--f-d);letter-spacing:-.02em;margin:72px 0 8px}
+.doc h2+p{color:var(--ink-2);max-width:66ch;margin:0 0 24px}
+.ideas{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:28px 36px;margin:0;padding:0;list-style:none}
+.ideas li b{display:block;font:700 17px/1.25 var(--f-d);margin-bottom:4px}
+.ideas li{color:var(--ink-2)}
+.ideas li svg{color:var(--ink);margin-bottom:10px;width:22px;height:22px}
+
+/* ───────── Marco de pantalla ───────── */
+.screen{background:var(--paper);border:1px solid var(--line-2);border-radius:18px;overflow:hidden;box-shadow:0 30px 60px -30px rgba(40,30,10,.35)}
+.screen-pc{width:100%;min-width:1100px}
+.scroll-x{overflow-x:auto;padding-bottom:8px}
+
+/* Barra superior */
+.top{display:flex;align-items:center;gap:20px;padding:14px 22px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;font:700 16px var(--f-d)}
+.brand i{width:30px;height:30px;border-radius:9px;background:var(--ink);color:var(--paper);display:grid;place-items:center;font:800 14px var(--f-d);font-style:normal}
+.seg{display:flex;background:#E9E3D6;border-radius:12px;padding:3px;gap:2px}
+.seg button{border:0;background:none;padding:7px 16px;border-radius:9px;font-weight:600;color:var(--ink-2);display:flex;gap:7px;align-items:center;transition:background .2s,color .2s}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.seg .n{font-size:12px;background:var(--ink);color:var(--paper);border-radius:99px;padding:0 7px;line-height:18px}
+.spacer{flex:1}
+.estado{display:flex;align-items:center;gap:8px;color:var(--ink-2);font-size:14px}
+.estado::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--listo-b);box-shadow:0 0 0 3px var(--listo-t)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:11px;padding:10px 16px;font-weight:600;transition:transform .16s var(--ease),background .2s}
+.btn:active{transform:scale(.97)}
+.btn-ink{background:var(--ink);color:var(--paper)}
+.btn-ink:hover{background:#000}
+.btn-ghost{background:transparent;border:1px solid var(--line-2)}
+.btn-ghost:hover{background:#EDE7DA}
+
+/* ───────── El riel: todos los pedidos vivos en una línea de tiempo ───────── */
+.riel{padding:16px 22px 18px;border-bottom:1px solid var(--line);background:linear-gradient(var(--paper),#EFEADF)}
+.riel-head{display:flex;align-items:baseline;gap:14px;margin-bottom:10px}
+.riel-head b{font:700 15px var(--f-d)}
+.riel-head span{color:var(--ink-2);font-size:13px}
+.riel-track{position:relative;height:62px}
+.riel-track::before{content:"";position:absolute;left:0;right:0;top:50%;height:2px;background:var(--line-2);border-radius:2px}
+.riel-zona{position:absolute;top:0;bottom:0;left:0;width:50%;background:var(--tarde-t);border-radius:10px;opacity:.7}
+.riel-zona+span{position:absolute;left:10px;top:2px;font-size:11px;color:var(--tarde);font-weight:600}
+.riel-ticks{display:flex;justify-content:space-between;font-size:11px;color:var(--ink-3);margin-top:4px}
+.pin{position:absolute;transform:translate(50%,-50%);border:0;border-radius:8px;padding:3px 8px;font:700 12px var(--f-ui);color:#fff;white-space:nowrap;box-shadow:0 2px 6px -2px rgba(0,0,0,.35);transition:right .8s var(--ease),top .4s var(--ease)}
+.pin:hover{transform:translate(50%,-50%) scale(1.08)}
+.pin.nuevo{background:var(--nuevo)} .pin.cocina{background:var(--cocina-b);color:#2A1A00} .pin.listo{background:var(--listo-b);color:#062615}
+.pin.tarde{outline:2px solid var(--tarde);outline-offset:2px}
+
+/* ───────── Tablero de tres columnas ───────── */
+.board{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;padding:20px 22px 8px;min-height:560px}
+.col-h{display:flex;align-items:center;gap:10px;margin:0 2px 12px}
+.col-h h3{margin:0;font:700 18px var(--f-d);letter-spacing:-.01em}
+.col-h .c{font:700 13px var(--f-ui);border-radius:99px;padding:1px 9px}
+.col-h small{color:var(--ink-3);margin-left:auto;font-size:12.5px}
+.col[data-s=nuevo] .c{background:var(--nuevo-t);color:var(--nuevo)}
+.col[data-s=cocina] .c{background:var(--cocina-t);color:var(--cocina)}
+.col[data-s=listo] .c{background:var(--listo-t);color:var(--listo)}
+.stack{display:flex;flex-direction:column;gap:12px}
+.vacio{border:1.5px dashed var(--line-2);border-radius:var(--r);padding:26px;text-align:center;color:var(--ink-3);font-size:14px}
+
+/* La comanda */
+.tk{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);overflow:hidden;
+  -webkit-mask:radial-gradient(circle 7px at 0 58px,#0000 98%,#000) ,radial-gradient(circle 7px at 100% 58px,#0000 98%,#000);
+  -webkit-mask-composite:source-in;mask:radial-gradient(circle 7px at 0 58px,#0000 98%,#000) intersect,radial-gradient(circle 7px at 100% 58px,#0000 98%,#000)}
+.tk-h{display:flex;align-items:flex-start;gap:10px;padding:14px 16px 10px}
+.tk-quien{flex:1;min-width:0}
+.tk-quien b{display:block;font:800 22px/1.05 var(--f-d);letter-spacing:-.02em}
+.tk-quien span{display:flex;align-items:center;gap:6px;color:var(--ink-2);font-size:13px;margin-top:4px}
+.tk-quien span svg{width:14px;height:14px}
+.reloj{font:700 15px var(--f-d);padding:4px 9px;border-radius:9px;background:#EFE9DC;white-space:nowrap}
+.tk.late .reloj{background:var(--tarde);color:#fff}
+.edad{height:4px;background:#EFE9DC;margin:0 16px;border-radius:4px;overflow:hidden}
+.edad i{display:block;height:100%;border-radius:4px;transition:width 1s linear,background .4s}
+.tk-items{list-style:none;margin:0;padding:12px 16px 4px;border-top:1.5px dashed var(--line);margin-top:10px}
+.tk-items li{display:flex;gap:10px;padding:3px 0;font-size:14.5px}
+.tk-items li em{font-style:normal;font-weight:700;min-width:22px}
+.tk-items li small{display:block;color:var(--tarde);font-size:12.5px;font-weight:600}
+.tk-items li.hecho{color:var(--ink-3);text-decoration:line-through}
+.tk-f{display:flex;align-items:center;gap:10px;padding:10px 16px 14px}
+.tk-f .total{font:700 15px var(--f-d);flex:1}
+.tk-f .total small{display:block;font:500 12px var(--f-ui);color:var(--ink-2)}
+.go{border:0;border-radius:11px;padding:10px 14px;font-weight:700;display:flex;gap:7px;align-items:center;transition:transform .16s var(--ease),filter .2s}
+.go:hover{filter:brightness(1.06)}
+.go:active{transform:scale(.96)}
+.go.nuevo{background:var(--nuevo);color:#fff}
+.go.cocina{background:var(--cocina-b);color:#2A1A00}
+.go.listo{background:var(--listo);color:#fff}
+.more{border:0;background:none;color:var(--ink-2);padding:8px;border-radius:9px}
+.more:hover{background:#EFE9DC}
+.pie{display:flex;gap:22px;padding:12px 22px 18px;color:var(--ink-2);font-size:14px;border-top:1px solid var(--line);margin-top:12px}
+.pie a{color:var(--ink);font-weight:600;text-underline-offset:3px}
+.pie .cobrar{color:var(--tarde)}
+
+::view-transition-group(*){animation-duration:.45s;animation-timing-function:cubic-bezier(.16,1,.3,1)}
+
+/* ───────── Teléfonos ───────── */
+.phones{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
+.phone{width:375px;height:780px;display:flex;flex-direction:column;position:relative}
+.phone figcaption{font:700 15px var(--f-d);margin:0 0 10px}
+.phone .screen{flex:1;display:flex;flex-direction:column}
+.ph-top{padding:14px 16px 10px;display:flex;align-items:center;gap:10px}
+.ph-top b{font:800 24px var(--f-d);letter-spacing:-.02em;flex:1}
+.mini-riel{margin:0 16px 10px;height:30px;position:relative;background:linear-gradient(90deg,var(--tarde-t) 50%,#EAE4D7 50%);border-radius:9px}
+.ph-list>*{flex:none}
+.mini-riel i{position:absolute;top:50%;width:12px;height:12px;border-radius:50%;transform:translate(50%,-50%);border:2px solid var(--paper)}
+.mini-riel span{position:absolute;left:8px;top:50%;transform:translateY(-50%);font-size:10.5px;color:var(--tarde);font-weight:700}
+.chips{display:flex;gap:6px;padding:0 16px 10px;overflow-x:auto}
+.chips button{border:1px solid var(--line-2);background:var(--card);border-radius:99px;padding:6px 12px;font-size:13.5px;font-weight:600;white-space:nowrap}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.ph-list{flex:1;overflow-y:auto;padding:4px 12px 100px;display:flex;flex-direction:column;gap:10px;scrollbar-width:thin;scrollbar-color:var(--line-2) transparent}
+.ph-list .tk-quien b{font-size:19px}
+.ph-list .tk-items{font-size:14px}
+.tab-bar{position:absolute;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding:8px 8px 18px;border-radius:0 0 18px 18px}
+.tab-bar button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11.5px;font-weight:600;color:var(--ink-3);padding:4px 0}
+.tab-bar button[aria-current]{color:var(--ink)}
+.tab-bar .plus{flex:0 0 56px}
+.tab-bar .plus span{width:48px;height:48px;border-radius:15px;background:var(--ink);color:var(--paper);display:grid;place-items:center;margin-top:-22px;box-shadow:0 8px 18px -6px rgba(0,0,0,.45)}
+.tab-bar .plus svg{width:24px;height:24px}
+
+/* Mesas */
+.salon{padding:6px 16px 100px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;overflow-y:auto}
+.mesa{border-radius:var(--r-s);background:var(--card);box-shadow:var(--sh);padding:10px 10px 9px;min-height:92px;display:flex;flex-direction:column;border:0;text-align:left}
+.mesa b{font:800 26px/1 var(--f-d)}
+.mesa span{font-size:12px;font-weight:600;margin-top:auto}
+.mesa small{font-size:12px;color:var(--ink-2)}
+.mesa.libre{background:transparent;box-shadow:none;border:1.5px dashed var(--line-2);color:var(--ink-3)}
+.mesa.comiendo span{color:var(--listo)}
+.mesa.cocina{background:var(--cocina-t)} .mesa.cocina span{color:var(--cocina)}
+.mesa.cuenta{background:var(--ink);color:var(--paper)} .mesa.cuenta small{color:#CFC8B8}
+.mesa.wide{grid-column:span 2}
+.leyenda{display:flex;flex-wrap:wrap;gap:6px 14px;padding:0 16px 12px;font-size:12px;color:var(--ink-2)}
+.leyenda i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+
+/* Cocina: pantalla oscura, letra grande, se lee a 3 metros */
+.kds{background:#16140F;color:#F4EFE4;border-color:#000}
+.kds .top{border-color:#2A271F}
+.kds-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;padding:18px}
+.kt{background:#221F18;border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:10px;border:1px solid #2F2B22}
+.kt.late{border-color:var(--tarde);background:#2A1A15}
+.kt-h{display:flex;align-items:baseline}
+.kt-h b{font:800 30px/1 var(--f-d);flex:1;letter-spacing:-.02em}
+.kt-h span{font:700 22px var(--f-d);color:#E9B45A}
+.kt.late .kt-h span{color:#FF8A70}
+.kt small{color:#A9A190;font-size:14px}
+.kt ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.kt li{font-size:20px;font-weight:600;display:flex;gap:12px;align-items:center;padding:6px 8px;border-radius:9px;cursor:pointer;user-select:none}
+.kt li:hover{background:#2D2920}
+.kt li em{font-style:normal;color:#E9B45A;min-width:28px}
+.kt li small{display:block;color:#FF8A70;font-size:14px}
+.kt li.hecho{color:#6F6858;text-decoration:line-through}
+.kt li.hecho em{color:#6F6858}
+.kt .go{margin-top:auto;justify-content:center;padding:14px;font-size:17px}
+
+/* Tabla de toques */
+table.t{border-collapse:collapse;width:100%;max-width:980px;background:var(--card);border-radius:var(--r);overflow:hidden;box-shadow:var(--sh)}
+.t th,.t td{text-align:left;padding:12px 16px;border-bottom:1px solid var(--line);vertical-align:top}
+.t th{font:700 13px var(--f-ui);color:var(--ink-2);background:#F7F3EA}
+.t td b{font:800 18px var(--f-d)}
+.t tr:last-child td{border-bottom:0}
+.keep{display:grid;grid-template-columns:1fr 1fr;gap:28px;max-width:980px}
+.keep h3{font:700 18px var(--f-d);margin:0 0 8px}
+.keep ul{margin:0;padding-left:18px;color:var(--ink-2)}
+.keep li{margin:4px 0}
+@media (max-width:760px){.keep{grid-template-columns:1fr}.doc{padding:32px 16px 64px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<!-- Íconos dibujados, un solo trazo -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-mesa" viewBox="0 0 24 24"><path d="M4 9h16M6 9v10M18 9v10M8 5h8"/></symbol>
+  <symbol id="i-bolsa" viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></symbol>
+  <symbol id="i-moto" viewBox="0 0 24 24"><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M9 17h6l-3-7H9M14 7h3l1 4"/></symbol>
+  <symbol id="i-qr" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2M20 14v6h-6"/></symbol>
+  <symbol id="i-ojo" viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/></symbol>
+  <symbol id="i-fuego" viewBox="0 0 24 24"><path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5.5 2 1.5 3 2.5 3C11 9 11 6 12 3Z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-mano" viewBox="0 0 24 24"><path d="M4 14h4l5 3 7-4M4 18h3l6 2 8-5M14 13l-3-3H7"/></symbol>
+  <symbol id="i-mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-puntos" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></symbol>
+  <symbol id="i-rayo" viewBox="0 0 24 24"><path d="M13 3 5 13h6l-1 8 8-10h-6l1-8Z"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-olla" viewBox="0 0 24 24"><path d="M4 10h16v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5v-5ZM2 10h2M20 10h2M9 6c0-1 1-1 1-2M14 6c0-1 1-1 1-2"/></symbol>
+  <symbol id="i-cobro" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></symbol>
+</svg>
+
+<main class="doc">
+  <h1>Pedidos, rediseñado como «el pase»</h1>
+  <p class="lead">El pase es la barra donde la cocina deja los platos y el salón los recoge. Esta propuesta hace que la pantalla funcione igual: cada pedido es una comanda que avanza de izquierda a derecha, y una sola línea arriba te dice quién lleva más tiempo esperando. Mismo flujo que hoy (Ahora · Mesas · Cocina, «Revisar pedido» se queda); cambia cómo se ve y cómo se lee. La maqueta funciona: toca los botones de las comandas y los relojes corren en vivo.</p>
+
+  <ul class="ideas">
+    <li><svg class="i"><use href="#i-rayo"/></svg><b>El riel del tiempo</b>Todos los pedidos vivos en una línea: a la derecha lo recién llegado, a la izquierda lo que ya se pasó de tiempo, sobre rojo. Sin leer tarjetas sabes a quién atender primero.</li>
+    <li><svg class="i"><use href="#i-check"/></svg><b>Un botón por comanda</b>Cada comanda muestra solo el siguiente paso de su etapa: «Revisar», «Está listo», «Entregar». Lo demás (cancelar, editar, imprimir) vive en los tres puntos.</li>
+    <li><svg class="i"><use href="#i-fuego"/></svg><b>La edad se ve, no se calcula</b>Una barra fina bajo el nombre se llena con el tiempo esperado de la etapa. Al pasarse, el reloj se pone rojo. Nada parpadea.</li>
+    <li><svg class="i"><use href="#i-olla"/></svg><b>La cocina, en oscuro</b>La cocina es caliente y se mira a distancia: fondo oscuro, letra de 20 px, y se tacha cada platillo con un toque. El salón queda en claro, porque se usa con luz de día.</li>
+  </ul>
+
+  <h2>En la PC del mostrador · pestaña Ahora</h2>
+  <p>1280 px. Pasa el cursor por el riel: cada marca es un pedido. Toca el botón de una comanda para verla avanzar de columna.</p>
+  <div class="scroll-x">
+  <section class="screen screen-pc" aria-label="Pedidos en PC">
+    <header class="top">
+      <div class="brand"><i>R</i>Rincón 502</div>
+      <nav class="seg" aria-label="Vistas">
+        <button aria-pressed="true">Ahora <span class="n" data-count="vivos">8</span></button>
+        <button aria-pressed="false">Mesas</button>
+        <button aria-pressed="false">Cocina</button>
+      </nav>
+      <div class="spacer"></div>
+      <span class="estado">Recibiendo pedidos en línea</span>
+      <button class="btn btn-ink"><svg class="i"><use href="#i-mas"/></svg>Nuevo pedido</button>
+    </header>
+
+    <div class="riel">
+      <div class="riel-head"><b>Quién espera más</b><span>Cada marca es un pedido; más a la izquierda, más tiempo esperando</span></div>
+      <div class="riel-track" id="riel"><div class="riel-zona"></div><span>Más de 15 min</span></div>
+      <div class="riel-ticks"><span>30 min</span><span>20 min</span><span>10 min</span><span>ahora</span></div>
+    </div>
+
+    <div class="board" id="board">
+      <section class="col" data-s="nuevo"><div class="col-h"><h3>Nuevos</h3><span class="c"></span><small>Revísalos y mándalos a cocina</small></div><div class="stack"></div></section>
+      <section class="col" data-s="cocina"><div class="col-h"><h3>En cocina</h3><span class="c"></span><small>Meta: 15 min</small></div><div class="stack"></div></section>
+      <section class="col" data-s="listo"><div class="col-h"><h3>Listos</h3><span class="c"></span><small>Para entregar</small></div><div class="stack"></div></section>
+    </div>
+    <footer class="pie">
+      <span>Programados: <a href="#">2 para la tarde</a></span>
+      <span>Cerrados hoy: <a href="#">31</a> · <a href="#" class="cobrar">3 por cobrar</a></span>
+    </footer>
+  </section>
+  </div>
+
+  <h2>En el teléfono del mesero o del dueño</h2>
+  <p>Una sola lista ordenada por urgencia: lo que más espera, arriba. Los filtros cuentan cuántos hay en cada etapa y el «+» del centro es «Nuevo pedido».</p>
+  <div class="phones">
+    <figure class="phone" style="margin:0">
+      <figcaption>Ahora</figcaption>
+      <section class="screen">
+        <div class="ph-top"><b>Ahora</b><button class="more" aria-label="Más opciones"><svg class="i"><use href="#i-puntos"/></svg></button></div>
+        <div class="mini-riel" id="miniRiel"><span>+15 min</span></div>
+        <div class="chips" id="chips"></div>
+        <div class="ph-list" id="phList"></div>
+        <nav class="tab-bar">
+          <button aria-current="page"><svg class="i"><use href="#i-rayo"/></svg>Ahora</button>
+          <button><svg class="i"><use href="#i-grid"/></svg>Mesas</button>
+          <button class="plus" aria-label="Nuevo pedido"><span><svg class="i"><use href="#i-mas"/></svg></span></button>
+          <button><svg class="i"><use href="#i-olla"/></svg>Cocina</button>
+          <button><svg class="i"><use href="#i-cobro"/></svg>Caja</button>
+        </nav>
+      </section>
+    </figure>
+
+    <figure class="phone" style="margin:0">
+      <figcaption>Mesas</figcaption>
+      <section class="screen">
+        <div class="ph-top"><b>Mesas</b><button class="btn btn-ghost" style="padding:7px 12px;font-size:13.5px">Sentar mesa</button></div>
+        <div class="leyenda">
+          <span><i style="border:1.5px dashed var(--line-2)"></i>Libre</span>
+          <span><i style="background:var(--cocina-t)"></i>Esperando comida</span>
+          <span><i style="background:var(--card);box-shadow:var(--sh)"></i>Comiendo</span>
+          <span><i style="background:var(--ink)"></i>Pidió la cuenta</span>
+        </div>
+        <div class="salon">
+          <button class="mesa comiendo"><b>1</b><small>2 personas · 38 min</small><span>Comiendo</span></button>
+          <button class="mesa libre"><b>2</b><span>Libre</span></button>
+          <button class="mesa cocina"><b>3</b><small>pidió por QR · 2 min</small><span>Por revisar</span></button>
+          <button class="mesa cocina wide"><b>4</b><small>6 personas · 9 min en cocina</small><span>Esperando comida</span></button>
+          <button class="mesa cuenta"><b>5</b><small>Q 286</small><span>Pidió la cuenta</span></button>
+          <button class="mesa libre"><b>6</b><span>Libre</span></button>
+          <button class="mesa cocina"><b>7</b><small>Juan · 1 min</small><span>Por revisar</span></button>
+          <button class="mesa comiendo"><b>8</b><small>4 personas · 22 min</small><span>Comiendo</span></button>
+          <button class="mesa libre"><b>9</b><span>Libre</span></button>
+          <button class="mesa cuenta"><b>10</b><small>Q 412</small><span>Pidió la cuenta</span></button>
+          <button class="mesa libre"><b>11</b><span>Libre</span></button>
+          <button class="mesa cocina"><b>12</b><small>14 min en cocina</small><span>Esperando comida</span></button>
+        </div>
+        <nav class="tab-bar">
+          <button><svg class="i"><use href="#i-rayo"/></svg>Ahora</button>
+          <button aria-current="page"><svg class="i"><use href="#i-grid"/></svg>Mesas</button>
+          <button class="plus" aria-label="Nuevo pedido"><span><svg class="i"><use href="#i-mas"/></svg></span></button>
+          <button><svg class="i"><use href="#i-olla"/></svg>Cocina</button>
+          <button><svg class="i"><use href="#i-cobro"/></svg>Caja</button>
+        </nav>
+      </section>
+    </figure>
+
+    <figure class="phone" style="margin:0;width:375px">
+      <figcaption>Qué hay detrás de los tres puntos</figcaption>
+      <section class="screen" style="padding:16px;gap:10px;background:#E9E3D6">
+        <p style="margin:0;color:var(--ink-2);font-size:14px">Lo que se usa de vez en cuando no ocupa la comanda. Sale en una hoja desde abajo:</p>
+        <div style="background:var(--card);border-radius:18px 18px 0 0;margin:auto -16px -16px;padding:10px 16px 26px;box-shadow:0 -10px 30px -12px rgba(0,0,0,.3)">
+          <div style="width:40px;height:4px;border-radius:4px;background:var(--line-2);margin:0 auto 14px"></div>
+          <b style="font:800 22px var(--f-d)">Mesa 4</b>
+          <p style="margin:2px 0 12px;color:var(--ink-2);font-size:13.5px">6 personas · Juan · Q 438</p>
+          <div style="display:flex;flex-direction:column">
+            <button class="btn btn-ghost" style="justify-content:flex-start;border:0;padding:13px 4px;border-bottom:1px solid var(--line);border-radius:0">Agregar platillos</button>
+            <button class="btn btn-ghost" style="justify-content:flex-start;border:0;padding:13px 4px;border-bottom:1px solid var(--line);border-radius:0">Imprimir comanda otra vez</button>
+            <button class="btn btn-ghost" style="justify-content:flex-start;border:0;padding:13px 4px;border-bottom:1px solid var(--line);border-radius:0">Cambiar de mesa</button>
+            <button class="btn btn-ghost" style="justify-content:flex-start;border:0;padding:13px 4px;border-bottom:1px solid var(--line);border-radius:0">Dividir cuenta</button>
+            <button class="btn btn-ghost" style="justify-content:flex-start;border:0;padding:13px 4px;border-radius:0;color:var(--tarde)">Cancelar pedido…</button>
+          </div>
+        </div>
+      </section>
+    </figure>
+  </div>
+
+  <h2>En la pantalla de cocina</h2>
+  <p>Solo lo que la cocina necesita: quién, cuánto lleva y qué preparar. Se toca un platillo para tacharlo y el botón grande avisa al salón. Sin precios ni datos del cliente.</p>
+  <div class="scroll-x">
+  <section class="screen screen-pc kds" aria-label="Pantalla de cocina">
+    <header class="top">
+      <div class="brand"><i style="background:#F4EFE4;color:#16140F">R</i>Cocina</div>
+      <div class="spacer"></div>
+      <span style="color:#A9A190;font-size:14px">4 en preparación · el más viejo, 18 min</span>
+    </header>
+    <div class="kds-grid" id="kds"></div>
+  </section>
+  </div>
+
+  <h2>Toques: lo mismo, en menos pasos o igual</h2>
+  <p>El flujo es el de #278; los conteos de la columna «Hoy» hay que medirlos en la app antes de aprobar (no los inventé). Lo que esta propuesta garantiza es la columna de la derecha.</p>
+  <table class="t">
+    <thead><tr><th>Lo que quieres hacer</th><th>Hoy</th><th>Propuesta</th></tr></thead>
+    <tbody>
+      <tr><td>Saber qué pedido lleva más esperando</td><td>Leer los tiempos de cada tarjeta</td><td><b>0</b> toques · el riel lo marca en rojo</td></tr>
+      <tr><td>Aceptar un pedido en línea</td><td>Por medir</td><td><b>2</b> · «Revisar» → «Mandar a cocina» (revisar se queda)</td></tr>
+      <tr><td>Marcar un pedido como listo</td><td>Por medir</td><td><b>1</b> · «Está listo» en la comanda</td></tr>
+      <tr><td>Entregar y cobrar uno para llevar</td><td>Por medir</td><td><b>2</b> · «Entregar y cobrar» → método de pago</td></tr>
+      <tr><td>Ver qué mesas pidieron la cuenta</td><td>Por medir</td><td><b>1</b> · pestaña Mesas: las negras</td></tr>
+      <tr><td>Cancelar o reimprimir</td><td>Por medir</td><td><b>2</b> · tres puntos → acción</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Qué cambia y qué se queda</h2>
+  <div class="keep">
+    <div><h3>Cambia</h3><ul>
+      <li>Papel y tinta en lugar del sistema visual de Leogin, con un color por etapa.</li>
+      <li>El riel del tiempo arriba (en el teléfono, una versión mínima).</li>
+      <li>Comanda con forma de ticket: nombre grande, reloj, barra de edad y un solo botón.</li>
+      <li>Mesas por color de estado; «Pidió la cuenta» resalta en negro.</li>
+      <li>Cocina en oscuro, con letra grande y platillos que se tachan.</li>
+    </ul></div>
+    <div><h3>Se queda</h3><ul>
+      <li>Pestañas Ahora · Mesas · Cocina; Cocina se oculta si no hay pantalla.</li>
+      <li>Etapas Nuevos, En cocina y Listos, y los modos Directo y Por etapas.</li>
+      <li>«Revisar pedido» antes de mandar a cocina, siempre.</li>
+      <li>Programados y «Cerrados hoy · N por cobrar».</li>
+      <li>Sin cambios en la base de datos: es solo cómo se ve.</li>
+    </ul></div>
+  </div>
+</main>
+
+<script>
+const now = Date.now(), min = 60000;
+const orders = [
+  {id:'a', s:'nuevo', quien:'Domicilio · Zona 10', sub:'Andrea M. · pedido en línea', ic:'moto', t:3, items:[[2,'Pepián de pollo'],[1,'Limonada con soda']], total:142, pago:'Paga en efectivo'},
+  {id:'b', s:'nuevo', quien:'Mesa 3', sub:'Pidió desde el QR', ic:'qr', t:2, items:[[1,'Hilachas'],[2,'Tostadas de guacamol'],[1,'Horchata']], total:96, pago:'Cuenta abierta'},
+  {id:'c', s:'cocina', quien:'Domicilio · Mixco', sub:'Luis P. · lo lleva Marvin', ic:'moto', t:18, items:[[3,'Chuchitos'],[1,'Atol de elote','sin azúcar']], total:74, pago:'Pagado con tarjeta'},
+  {id:'d', s:'cocina', quien:'Mesa 12', sub:'Ana (mesera) · 2 personas', ic:'mesa', t:14, items:[[1,'Kak’ik'],[1,'Pepián de res'],[2,'Agua de jamaica']], total:178, pago:'Cuenta abierta'},
+  {id:'e', s:'cocina', quien:'Mesa 4', sub:'Juan (mesero) · 6 personas', ic:'mesa', t:9, items:[[4,'Pepián de pollo'],[2,'Rellenitos'],[6,'Limonada']], total:438, pago:'Cuenta abierta'},
+  {id:'f', s:'cocina', quien:'Para llevar · Carlos', sub:'Pasa a las 13:40', ic:'bolsa', t:6, items:[[2,'Shucos'],[1,'Papas fritas','extra salsa']], total:85, pago:'Por cobrar'},
+  {id:'g', s:'listo', quien:'Mesa 1', sub:'Juan (mesero)', ic:'mesa', t:2, items:[[2,'Caldo de res']], total:110, pago:'Cuenta abierta'},
+  {id:'h', s:'listo', quien:'Para llevar · Sofía', sub:'Esperando en el mostrador', ic:'bolsa', t:4, items:[[1,'Desayuno chapín'],[1,'Café de olla']], total:58, pago:'Por cobrar'},
+].map(o => ({...o, at: now - o.t*min}));
+
+const meta = {nuevo:5, cocina:15, listo:5};
+const next = {nuevo:'cocina', cocina:'listo', listo:null};
+const accion = o => o.s==='nuevo' ? ['Revisar','ojo'] : o.s==='cocina' ? ['Está listo','check'] : [o.pago==='Por cobrar'?'Entregar y cobrar':'Entregar','mano'];
+const edad = o => (Date.now()-o.at)/min;
+const svg = n => `<svg class="i"><use href="#i-${n}"/></svg>`;
+
+function color(r){ return r>=1 ? 'var(--tarde)' : r>=.7 ? 'var(--cocina-b)' : 'var(--ink)'; }
+
+function ticket(o){
+  const e = edad(o), r = e/meta[o.s], [txt,ic] = accion(o);
+  return `<article class="tk ${r>=1?'late':''}" style="view-transition-name:tk-${o.id}">
+    <div class="tk-h"><div class="tk-quien"><b>${o.quien}</b><span>${svg(o.ic)}${o.sub}</span></div>
+      <span class="reloj">${Math.floor(e)} min</span></div>
+    <div class="edad" title="Tiempo en esta etapa"><i style="width:${Math.min(r,1)*100}%;background:${color(r)}"></i></div>
+    <ul class="tk-items">${o.items.map(([n,p,nota])=>`<li><em>${n}×</em><span>${p}${nota?`<small>${nota}</small>`:''}</span></li>`).join('')}</ul>
+    <div class="tk-f"><span class="total">Q ${o.total}<small>${o.pago}</small></span>
+      <button class="more" aria-label="Más opciones">${svg('puntos')}</button>
+      <button class="go ${o.s}" data-go="${o.id}">${svg(ic)}${txt}</button></div>
+  </article>`;
+}
+
+let filtro = 'todo';
+function render(){
+  const vivos = orders.filter(o=>o.s);
+  document.querySelectorAll('#board .col').forEach(col=>{
+    const s = col.dataset.s, list = vivos.filter(o=>o.s===s).sort((a,b)=>a.at-b.at);
+    col.querySelector('.c').textContent = list.length;
+    col.querySelector('.stack').innerHTML = list.length ? list.map(ticket).join('') : `<div class="vacio">Nada por aquí. Todo al día.</div>`;
+  });
+  document.querySelector('[data-count=vivos]').textContent = vivos.length;
+
+  // Riel: 0 min = derecha, 30 min = izquierda; filas para que no se encimen
+  const riel = document.getElementById('riel');
+  riel.querySelectorAll('.pin').forEach(p=>p.remove());
+  const rows = [];
+  vivos.slice().sort((a,b)=>a.at-b.at).forEach(o=>{
+    const x = Math.min(edad(o),29)/30*100;
+    let row = 0; while(rows[row]!==undefined && Math.abs(rows[row]-x) < 7) row++;
+    rows[row] = x;
+    const b = document.createElement('button');
+    b.className = `pin ${o.s} ${edad(o)>=meta[o.s]?'tarde':''}`;
+    b.style.right = x+'%'; b.style.top = (row%2? 78 : 26)+'%';
+    b.textContent = o.quien.replace('Para llevar · ','').replace('Domicilio · ','').replace('Mesa ','M');
+    b.title = `${o.quien} · ${Math.floor(edad(o))} min`;
+    riel.append(b);
+  });
+
+  // Mini riel del teléfono
+  const mr = document.getElementById('miniRiel');
+  mr.querySelectorAll('i').forEach(i=>i.remove());
+  vivos.forEach(o=>{ const c = o.s==='nuevo'?'var(--nuevo)':o.s==='cocina'?'var(--cocina-b)':'var(--listo-b)';
+    mr.insertAdjacentHTML('beforeend',`<i style="right:${Math.min(edad(o),29)/30*100}%;background:${c}"></i>`); });
+
+  // Lista del teléfono, por urgencia
+  const cuenta = s => vivos.filter(o=>o.s===s).length;
+  document.getElementById('chips').innerHTML = [['todo','Todo',vivos.length],['nuevo','Nuevos',cuenta('nuevo')],['cocina','En cocina',cuenta('cocina')],['listo','Listos',cuenta('listo')]]
+    .map(([k,l,n])=>`<button data-f="${k}" aria-pressed="${filtro===k}">${l} ${n}</button>`).join('');
+  const ph = vivos.filter(o=>filtro==='todo'||o.s===filtro).sort((a,b)=>(edad(b)/meta[b.s])-(edad(a)/meta[a.s]));
+  document.getElementById('phList').innerHTML = ph.map(o=>ticket(o).replace(/view-transition-name:tk-/,'view-transition-name:ph-')).join('');
+
+  // Cocina
+  const k = vivos.filter(o=>o.s==='cocina').sort((a,b)=>a.at-b.at);
+  document.getElementById('kds').innerHTML = k.map(o=>`<article class="kt ${edad(o)>=meta.cocina?'late':''}" style="view-transition-name:kt-${o.id}">
+    <div class="kt-h"><b>${o.quien.replace('Domicilio · ','Domicilio ')}</b><span>${Math.floor(edad(o))}′</span></div>
+    <small>${o.sub.split(' · ')[0]}</small>
+    <ul>${o.items.map(([n,p,nota],i)=>`<li data-k="${o.id}-${i}" class="${(o.hecho||[]).includes(i)?'hecho':''}"><em>${n}</em><span>${p}${nota?`<small>${nota}</small>`:''}</span></li>`).join('')}</ul>
+    <button class="go listo" data-go="${o.id}">${svg('check')}Listo, avisar al salón</button></article>`).join('')
+    || '<p style="color:#A9A190;padding:30px">Sin comandas. Buen momento para limpiar.</p>';
+}
+
+function avanzar(id){
+  const o = orders.find(x=>x.id===id); if(!o) return;
+  const go = () => { o.s = next[o.s]; o.at = Date.now(); render(); };
+  document.startViewTransition ? document.startViewTransition(go) : go();
+}
+
+document.addEventListener('click', e=>{
+  const g = e.target.closest('[data-go]'); if(g) return avanzar(g.dataset.go);
+  const f = e.target.closest('[data-f]'); if(f){ filtro = f.dataset.f; return render(); }
+  const li = e.target.closest('[data-k]'); if(li){ const [id,i] = li.dataset.k.split('-'); const o = orders.find(x=>x.id===id);
+    o.hecho = o.hecho||[]; const n=+i; o.hecho = o.hecho.includes(n)? o.hecho.filter(x=>x!==n) : [...o.hecho,n]; render(); }
+  const pin = e.target.closest('.pin'); if(pin){ e.preventDefault(); }
+});
+
+render();
+setInterval(render, 15000);
+</script>
+</body>
+</html>

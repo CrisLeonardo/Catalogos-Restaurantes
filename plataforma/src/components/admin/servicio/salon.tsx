@@ -65,6 +65,7 @@ export function SalonRiel({ mesas, sel, onPick, money, estrecho }: SalonProps & 
           type="button"
           className="sv-mesa"
           data-st={m.estado}
+          data-atencion={m.atencion ?? undefined}
           data-on={m.n === sel ? '1' : '0'}
           aria-pressed={m.n === sel}
           onClick={() => onPick(m.n)}
@@ -105,6 +106,7 @@ export function SalonFichas({ mesas, sel, onPick, money }: SalonProps) {
           type="button"
           className="sv-card"
           data-st={m.estado}
+          data-atencion={m.atencion ?? undefined}
           data-on={m.n === sel ? '1' : '0'}
           aria-label={descripcionDeMesa(m, money)}
           aria-pressed={m.n === sel}
@@ -213,6 +215,7 @@ export function SalonPlano({
               type="button"
               className="sv-plano-mesa"
               data-st={m.estado}
+              data-atencion={m.atencion ?? undefined}
               data-shape={forma.get(n)}
               data-dens={geo.densidad}
               data-on={m.n === sel ? '1' : '0'}
@@ -250,6 +253,7 @@ export function SalonPlano({
                 type="button"
                 className="sv-card"
                 data-st={m.estado}
+                data-atencion={m.atencion ?? undefined}
                 data-on={m.n === sel ? '1' : '0'}
                 aria-label={descripcionDeMesa(m, money)}
                 aria-pressed={m.n === sel}
@@ -267,5 +271,36 @@ export function SalonPlano({
         </div>
       )}
     </div>
+  );
+}
+
+/* ════════════════════════════════════════════════════════════
+   LEYENDA («El pase», 2026-12-12)
+   Un renglón que dice qué significa cada color, con los mismos
+   cuadros que el salón. Solo los estados que hay ahora mismo: una
+   leyenda de siete colores para un salón con dos es ruido.
+   ════════════════════════════════════════════════════════════ */
+
+const LEYENDA: { clave: string; st?: string; atencion?: string; texto: string; cae: (m: MesaServicio) => boolean }[] = [
+  { clave: 'libre', st: 'libre', texto: 'Libre', cae: (m) => m.estado === 'libre' },
+  { clave: 'atender', st: 'borrador', texto: 'Por atender', cae: (m) => !m.atencion && (m.estado === 'borrador' || m.estado === 'sentada') },
+  { clave: 'cocina', st: 'cocina', texto: 'Esperando comida', cae: (m) => !m.atencion && m.estado === 'cocina' },
+  { clave: 'comiendo', st: 'listo', texto: 'Comiendo', cae: (m) => !m.atencion && (m.estado === 'listo' || m.estado === 'pagada') },
+  { clave: 'cuenta', st: 'listo', atencion: 'cuenta', texto: 'Pidió la cuenta', cae: (m) => m.atencion === 'cuenta' },
+  { clave: 'limpieza', st: 'limpieza', texto: 'Por limpiar', cae: (m) => !m.atencion && m.estado === 'limpieza' },
+];
+
+export function LeyendaSalon({ mesas }: { mesas: MesaServicio[] }) {
+  const vistos = LEYENDA.filter((l) => mesas.some(l.cae));
+  if (vistos.length < 2) return null;
+  return (
+    <ul className="pase-leyenda" aria-label="Qué significa cada color">
+      {vistos.map((l) => (
+        <li key={l.clave}>
+          <i className="pase-leyenda-muestra" data-st={l.st} data-atencion={l.atencion} aria-hidden />
+          {l.texto}
+        </li>
+      ))}
+    </ul>
   );
 }

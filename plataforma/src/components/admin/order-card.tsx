@@ -13,7 +13,7 @@ import { buildKitchenEscPos, buildReceiptEscPos, ticketTime, ticketDateTime, typ
 import VoidOrderDialog from '@/components/admin/void-order-dialog';
 import {
   STATUS_LABEL, STATUS_CHIP, nextStatus, nextLabel, isCardTerminal,
-  stageClock, fmtElapsed, clockChipClass,
+  stageClock, fmtElapsed,
 } from '@/lib/order-status';
 import { sourceBadge } from '@/lib/order-source';
 import { assignDriver } from '@/lib/actions/drivers';
@@ -27,6 +27,7 @@ import CobroPedido from '@/components/admin/cobro-pedido';
 import { estadoDelCobro, type ResumenPedidoVivo } from '@/lib/pedidos-en-vivo';
 import styles from './pedidos-en-vivo.module.css';
 import { estacionDe, lineasVivas } from '@/lib/cocina/tablero';
+import { quienDePedido, tiempoEnEtapa } from '@/components/pase/quien';
 
 const OrderLocationMap = dynamic(() => import('./order-location-map'), { ssr: false });
 
@@ -530,21 +531,21 @@ export default function OrderCard({
   const clock = stageClock(order, kitchenYellowMin, kitchenRedMin);
   const elapsedMs = clock && now != null ? now - new Date(clock.since).getTime() : 0;
   const elapsedMin = elapsedMs / 60000;
-  /* UN solo reloj, con color por umbral (PED-02, maqueta D-2): verde a
-     tiempo, ámbar al pasar el aviso, rojo al pasar el límite. Antes el
-     tiempo salía tres veces (encabezado del grupo, chip y banda) y todo se
-     teñía de rojo aunque fuera un aviso: fatiga de alarma. */
-  const clockClass = clock && now != null
-    ? (elapsedMin < clock.yellowMin ? 'chip-ok' : clockChipClass(elapsedMin, clock))
-    : 'chip-neutral';
+  /* UN solo reloj (PED-02): su color lo decide `tiempoEnEtapa` —normal a
+     tiempo, azafrán al pasar el aviso, tomate al pasar el límite—. */
   /* La alarma de verdad —banda y borde rojos— solo al DOBLE del límite. */
   const isAlarm = clock != null && now != null && elapsedMin >= clock.redMin * 2;
+  /* «El pase» (2026-12-12): nombre grande y edad a la vista (R4, R6). */
+  const quien = quienDePedido(order);
+  const tiempo = tiempoEnEtapa(order, now, kitchenYellowMin, kitchenRedMin);
 
   const origin = originLabel(order);
   const type = typeLabel(order);
   /* En un pedido de mesa sin nombre, nombre y dirección son los dos
      «Mesa 4»: se dice una vez. */
-  const showAddress = !!order.address && (order.order_type === 'DELIVERY' || order.address !== order.customer_name);
+  /* La mesa ya es el título de la comanda: la dirección solo se escribe en
+     un domicilio. */
+  const showAddress = !!order.address && order.order_type === 'DELIVERY';
   const entro = esHoy(order.created_at, ticketFormat.timezone)
     ? `entró a las ${ticketTime(order.created_at, ticketFormat)}`
     : `entró el ${ticketDateTime(order.created_at, ticketFormat)}`;
@@ -559,19 +560,19 @@ export default function OrderCard({
 
   if (plegado) {
     const platillos = order.items.reduce((n, it) => n + remainingQuantity(it, order.voids ?? []), 0);
-    const quien = order.order_type === 'DINE_IN' ? null : order.customer_name?.trim().split(/\s+/)[0] || null;
     return (
-      <article aria-label={`Pedido ${shortOrderNumber(order.order_number)}`} className="adm-pedido adm-pedido-fila" data-estado={order.status}>
+      <article id={`pedido-${order.id}`} aria-label={`Pedido ${shortOrderNumber(order.order_number)}`} className="adm-pedido adm-pedido-fila" data-estado={order.status}
+        data-tarde={tiempo?.nivel === 'tarde' ? '1' : undefined}>
         <button type="button" className="adm-pedido-fila-cuerpo" aria-expanded={false}
           onClick={() => onAbrir?.(order.id)}>
           <span className="adm-pedido-fila-titulo">
-            {shortOrderNumber(order.order_number)} · {type.text} · <span className="t-mono">{money(Number(order.total), currency)}</span>
+            {quien.titulo}
           </span>
           <span className="adm-pedido-fila-detalle">
-            {[quien, `${platillos} ${platillos === 1 ? 'platillo' : 'platillos'}`].filter(Boolean).join(' · ')}
-            {clock && now != null && (
-              <span className={`chip ${clockClass}`} style={{ fontVariantNumeric: 'tabular-nums' }}>
-                <Icon name="clock" size={11} /> {fmtElapsed(elapsedMs)}
+            {[`${platillos} ${platillos === 1 ? 'platillo' : 'platillos'}`, money(Number(order.total), currency)].join(' · ')}
+            {tiempo && (
+              <span className="pase-reloj" data-nivel={tiempo.nivel} style={{ fontSize: 13, padding: '2px 7px' }}>
+                {fmtElapsed(tiempo.ms)}
               </span>
             )}
           </span>
@@ -585,7 +586,7 @@ export default function OrderCard({
         )}
         {!isTerminal && next && !esperaEstaciones && !espera && (
           <button type="button" onClick={terminaPrueba ? handleTerminarPrueba : handleAdvance}
-            disabled={isPending || !online} className="press btn-accent adm-pedido-fila-accion">
+            disabled={isPending || !online} className="pase-go adm-pedido-fila-accion" data-etapa={order.status} style={{ flex: 'none' }}>
             {etiquetaAccion}
           </button>
         )}
@@ -609,63 +610,56 @@ export default function OrderCard({
 
   return (
     <article
+      id={`pedido-${order.id}`}
       aria-label={`Pedido ${shortOrderNumber(order.order_number)}`}
-      // Cae con un rebote al llegar y, si es nuevo, se ilumina un instante
-      // (`.adm-pedido` en admin.css).
-      className="adm-pedido"
+      /* La comanda de «El pase» (pase.css): papel con muescas, nombre grande,
+         reloj, barra de edad y UN botón con el siguiente paso. Cae con un
+         rebote al llegar (`.adm-pedido` en admin.css). */
+      className="adm-pedido pase-tk"
       data-estado={order.status}
-      style={{
-        borderRadius: 'var(--radius-lg)',
-        /* La misma ficha que el resto del panel (T-12): el gris al 4 % del
-           texto se veía apagado sobre el fondo gris en modo claro. */
-        background: 'var(--adm-card, color-mix(in srgb, var(--u-text) 4%, transparent))',
-        border: `1px solid ${isAlarm ? 'var(--c-danger-line)' : 'var(--adm-border, var(--u-hair))'}`,
-        padding: 14,
-        display: 'flex', flexDirection: 'column', gap: 10,
-        transition: 'border-color 200ms',
-      }}
+      data-tarde={isAlarm || tiempo?.nivel === 'tarde' ? '1' : undefined}
     >
+      {/* Cabeza de la comanda: a quién es, en grande, y cuánto lleva. */}
+      <div className="pase-tk-cabeza">
+        <div className="pase-tk-quien">
+          <h3>{quien.titulo}</h3>
+          {/* Separados por espacio y no por «·»: si el renglón se parte, no
+              queda un punto colgando al final (cada dato ya lleva icono). */}
+          <p className="pase-tk-sub">
+            <span><Icon name={type.icon} size={13} />{type.text}</span>
+            <span><Icon name={origin.icon} size={13} />{origin.text}</span>
+            <button type="button" className="pase-tk-num" onClick={() => onHistorial(order.id)}
+              aria-label={`Historial de ${shortOrderNumber(order.order_number)}`}>{shortOrderNumber(order.order_number)}</button>
+            {/* La columna ya dice la etapa: el estado solo se escribe donde no
+                hay columna (servidos, cerrados, la mesa). */}
+            {!['NEW', 'PREP', 'READY', 'TRANSIT'].includes(order.status) && (
+              <span className={`chip ${STATUS_CHIP[order.status]}`}>{STATUS_LABEL[order.status]}</span>
+            )}
+            {esPrueba && <span className="chip chip-info">Prueba</span>}
+          </p>
+        </div>
+        {clock && (
+          <span className="pase-reloj" data-nivel={tiempo?.nivel ?? 'bien'}
+            title={`${clock.label} desde ${ticketTime(clock.since, ticketFormat)} · ${entro}`}>
+            {now == null ? '—' : fmtElapsed(elapsedMs)}
+          </span>
+        )}
+      </div>
+      {clock && tiempo && (
+        <div className="pase-edad" data-nivel={tiempo.nivel} role="presentation"
+          title={`${Math.round(tiempo.proporcion * 100)} % de su tiempo en esta etapa`}>
+          <i style={{ width: `${Math.min(tiempo.proporcion, 1) * 100}%` }} />
+        </div>
+      )}
+
+      <div className="pase-tk-cuerpo">
       {compacto && !atencion && (
         <button type="button" className="adm-pedido-plegar" aria-expanded onClick={() => onAbrir?.(null)}>
           <Icon name="chevronDown" size={14} style={{ transform: 'rotate(180deg)' }} /> Plegar
         </button>
       )}
-      {/* Encabezado */}
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
-        <div style={{ minWidth: 0, flex: 1 }}>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
-            <h3 className={styles.numero}>
-              <button type="button" className={styles.accion} onClick={() => onHistorial(order.id)}
-                aria-label={`Historial de ${shortOrderNumber(order.order_number)}`}>{shortOrderNumber(order.order_number)}</button>
-            </h3>
-            <span className={`chip ${STATUS_CHIP[order.status]}`}>{STATUS_LABEL[order.status]}</span>
-            {esPrueba && <span className="chip chip-info">Prueba</span>}
-            {/* Cronómetro de la etapa actual: en el renglón del título, así
-                los datos de abajo usan todo el ancho de la tarjeta. */}
-            {clock && (
-              <span
-                className={`chip ${clockClass}`}
-                title={`${clock.label} desde ${ticketTime(clock.since, ticketFormat)}`}
-                style={{ flexShrink: 0, marginLeft: 'auto', alignSelf: 'center', fontVariantNumeric: 'tabular-nums' }}
-              >
-                <Icon name="clock" size={11} />
-                {now == null ? '—' : `${elapsedMin >= clock.redMin ? 'Demora · ' : ''}${fmtElapsed(elapsedMs)}`}
-              </span>
-            )}
-          </div>
-          {/* Separados por espacio y no por «·»: si el renglón se parte, no
-              queda un punto colgando al final (cada dato ya lleva icono). */}
-          <p style={{ fontSize: 12, color: 'var(--u-text-3)', marginTop: 4, display: 'flex', alignItems: 'center', columnGap: 12, rowGap: 2, flexWrap: 'wrap' }}>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-              <Icon name={type.icon} size={12} style={{ display: 'inline' }} />
-              {type.text}
-            </span>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-              <Icon name={origin.icon} size={12} style={{ display: 'inline' }} />
-              {origin.text}
-            </span>
-            <span style={{ whiteSpace: 'nowrap' }}>{entro}</span>
-          </p>
+      {(showAddress || order.synced_from_hub || (drivers.length > 0 && order.order_type === 'DELIVERY')) && (
+        <div>
           {showAddress && (
             <p style={{ fontSize: 12, color: 'var(--u-text-2)', marginTop: 3, display: 'flex', alignItems: 'flex-start', gap: 5 }}>
               <Icon name={order.order_type === 'DELIVERY' ? 'mapPin' : 'grid'} size={12} style={{ display: 'inline', flexShrink: 0, marginTop: 2 }} />
@@ -712,23 +706,22 @@ export default function OrderCard({
             </form>
           )}
         </div>
-
-      </div>
+      )}
 
       {order.notes && <p className="note note-warn"><Icon name="edit" size={14} /> {order.notes}</p>}
       <p className={styles.estadoCobro}>{estadoDelCobro(resumen, Number(order.total), order.cash_collected)}</p>
       {resumen?.avisoFallido && <p className="note note-danger">Falló un aviso al cliente. Revisa el historial.</p>}
 
       {/* Items */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 4, borderTop: '1px solid var(--u-hair)', paddingTop: 8 }}>
+      <div className="pase-tk-platillos">
         {order.items.map((item) => {
           const remaining = remainingQuantity(item, order.voids ?? []);
           const voidedQty = item.quantity - remaining;
           const unitPrice = item.quantity > 0 ? Number(item.subtotal) / item.quantity : 0;
           return (
             <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
-              <span style={{ fontSize: 14, color: 'var(--u-text-2)', minWidth: 0 }}>
-                {remaining}× {item.name_snapshot}
+              <span style={{ fontSize: 15, color: 'var(--u-text)', minWidth: 0 }}>
+                <span className="pase-cant">{remaining}×</span> {item.name_snapshot}
                 {voidedQty > 0 && (
                   <span style={{ display: 'block', fontSize: 11, color: 'var(--c-danger)', marginTop: 1, fontWeight: 600 }}>
                     {voidedQty} anulada{voidedQty === 1 ? '' : 's'}
@@ -917,17 +910,11 @@ export default function OrderCard({
           )}
           {next && !esperaEstaciones && !espera && (
             <button
+              type="button"
               onClick={terminaPrueba ? handleTerminarPrueba : handleAdvance}
               disabled={isPending || !online}
-              className="press btn-accent"
-              style={{
-                flex: 1, minHeight: 44, padding: '0 12px',
-                borderRadius: 'var(--radius-lg)',
-                fontWeight: 700, fontSize: 14,
-                cursor: isPending ? 'not-allowed' : 'pointer',
-                border: 'none',
-                opacity: isPending ? 0.7 : 1,
-              }}
+              className="pase-go"
+              data-etapa={order.status}
             >
               {isPending ? '…' : terminaPrueba ? 'Terminar la prueba'
                 : next === 'DELIVERED' && pideCobro ? 'Entregar y cobrar' : nextLabel(order.status, order.order_type, flujo)}
@@ -1051,6 +1038,8 @@ export default function OrderCard({
         )}
       </div>
       )}
+
+      </div>
 
       {voidTarget && (
         <VoidOrderDialog
