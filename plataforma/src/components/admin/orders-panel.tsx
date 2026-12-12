@@ -55,6 +55,8 @@ interface Props {
    *  restaurante no usa reparto propio y no se muestra el selector. */
   drivers?: { id: string; nombre: string }[];
   resumenPorPedido: Record<string, ResumenPedidoVivo>;
+  /** Quien prepara también entrega (Ajustes › Pedidos y cobro). */
+  saltarListo?: boolean;
   leidoEn: string;
   lecturaIncompleta: boolean;
 }
@@ -84,9 +86,11 @@ export default function OrdersPanel(props: Props) {
 type StageId = 'nuevos' | 'cocina' | 'listos';
 
 const STAGES: { id: StageId; title: string; hint: string; statuses: string[] }[] = [
-  { id: 'nuevos', title: 'Por enviar a cocina', hint: 'Revísalos y mándalos a cocina', statuses: ['NEW'] },
-  { id: 'cocina', title: 'En cocina',           hint: 'Preparándose ahora',            statuses: ['PREP'] },
-  { id: 'listos', title: 'Listos para entregar', hint: 'Sácalos ya: se enfrían',       statuses: ['READY', 'TRANSIT'] },
+  /* Los mismos tres nombres que la pantalla de Cocina (2026-12-12): antes
+     un mismo pedido estaba «Por enviar a cocina» aquí y «Por aceptar» allá. */
+  { id: 'nuevos', title: 'Nuevos',    hint: 'Revísalos y mándalos a cocina', statuses: ['NEW'] },
+  { id: 'cocina', title: 'En cocina', hint: 'Preparándose ahora',            statuses: ['PREP'] },
+  { id: 'listos', title: 'Listos',    hint: 'Sácalos ya: se enfrían',        statuses: ['READY', 'TRANSIT'] },
 ];
 
 const TYPE_FILTERS: { id: 'ALL' | ServiceType; label: string; icon: string }[] = [
@@ -104,6 +108,7 @@ function OrdersPanelInner({
   autoConfirmEnabled = false, autoConfirmMinutes = 1,
   drivers = [],
   resumenPorPedido: resumenNuevo, leidoEn: nuevaHora, lecturaIncompleta,
+  saltarListo = false,
 }: Props) {
   const router = useRouter();
   const toastManager = useToastManager();
@@ -463,6 +468,7 @@ function OrdersPanelInner({
     onCambios: refreshSoon,
     onError: setConflicto,
     online: online && !lecturaIncompleta,
+    saltarListo,
   };
 
   const todos = [...activeOrders, ...closedToday];

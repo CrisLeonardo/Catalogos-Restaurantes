@@ -65,8 +65,22 @@ export const STATUS_CHIP: Record<OrderStatus, string> = {
 
 /** DINE_IN nunca llega a DELIVERED por esta vía: READY→SERVED se detiene ahí,
  *  la mesa la cierra el mesero explícitamente ("Marcar como libre"). */
-export function nextStatus(status: OrderStatus, type: ServiceType): OrderStatus | null {
+/** Cómo trabaja el local (lib/pedido/forma-de-trabajo.ts). */
+export interface OpcionesDeFlujo {
+  /** Quien prepara también entrega: de PREP a la entrega sin «Listo» (mig. 218). */
+  saltarListo?: boolean;
+}
+
+/** El paso que entrega el pedido, según su tipo. */
+export function pasoDeEntrega(type: ServiceType): OrderStatus {
+  if (type === 'DELIVERY') return 'TRANSIT';
+  if (type === 'DINE_IN') return 'SERVED';
+  return 'DELIVERED';
+}
+
+export function nextStatus(status: OrderStatus, type: ServiceType, opciones: OpcionesDeFlujo = {}): OrderStatus | null {
   if (status === 'NEW')   return 'PREP';
+  if (status === 'PREP' && opciones.saltarListo) return pasoDeEntrega(type);
   if (status === 'PREP')  return 'READY';
   if (status === 'READY') {
     if (type === 'DELIVERY') return 'TRANSIT';
@@ -78,7 +92,9 @@ export function nextStatus(status: OrderStatus, type: ServiceType): OrderStatus 
 }
 
 /** Texto del botón que avanza el pedido: dice lo que el botón HACE. */
-export function nextLabel(status: OrderStatus, type: ServiceType): string {
+export function nextLabel(status: OrderStatus, type: ServiceType, opciones: OpcionesDeFlujo = {}): string {
+  // Sin «Listo», el botón de «En cocina» ya dice la entrega.
+  if (status === 'PREP' && opciones.saltarListo) return nextLabel('READY', type);
   // "Enviar a cocina" en vez de "Confirmar": es literalmente lo que hace
   // (manda la comanda a la impresora de cocina y lo pone en el KDS).
   if (status === 'NEW')   return 'Enviar a cocina';

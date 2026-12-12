@@ -165,6 +165,7 @@ export default async function PedidosPage() {
       lecturaIncompleta={panelOrders.incompleto}
       autoConfirmEnabled={themeConfig.autoConfirmEnabled}
       autoConfirmMinutes={themeConfig.autoConfirmMinutes}
+      saltarListo={themeConfig.entregaQuienPrepara === true}
       drivers={activeDrivers}
       times={times}
     />

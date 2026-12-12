@@ -488,7 +488,7 @@ export const TUTORIAL_SECTIONS: TutorialSectionDef[] = [
         id: 'gestionar-pedidos-cocina',
         title: 'Comenzar y marcar listo',
         description:
-          'Toca «Comenzar» cuando empiecen a prepararlo y «Marcar listo» al terminar: el pedido pasa a «Listos para entregar» en la pantalla de pedidos.',
+          'Toca «Comenzar» cuando empiecen a prepararlo y «Marcar listo» al terminar: el pedido pasa a «Listos» en la pantalla de pedidos.',
         route: 'Pedidos → Cocina → Comenzar → Marcar listo',
       },
       {

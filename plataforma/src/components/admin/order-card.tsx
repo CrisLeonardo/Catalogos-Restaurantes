@@ -318,6 +318,7 @@ export default function OrderCard({
   compacto = false,
   abierto = false,
   onAbrir,
+  saltarListo = false,
 }: {
   order: OrderWithItems;
   currency: PanelCurrency;
@@ -350,6 +351,8 @@ export default function OrderCard({
   /** ¿Está abierto este pedido en la vista compacta? (uno a la vez). */
   abierto?: boolean;
   onAbrir?: (id: string | null) => void;
+  /** Quien prepara también entrega: «En cocina» pasa directo a la entrega. */
+  saltarListo?: boolean;
 }) {
   const [isPending, start] = useTransition();
   const [mapOpen, setMapOpen] = useState(false);
@@ -359,7 +362,8 @@ export default function OrderCard({
   const enviando = useRef(false);
   const ultimoIntento = useRef<IntentoPedido | null>(null);
   const resumen = resumenPorPedido[order.id];
-  const next = nextStatus(order.status, order.order_type);
+  const flujo = { saltarListo };
+  const next = nextStatus(order.status, order.order_type, flujo);
   /* Pedido de prueba del dueño (ficha 2.2, migración 183): recorre aceptar,
      cocina y listo como cualquiera; al final se TERMINA en vez de entregarse
      y no cuenta en cifras, caja, puntos ni existencias. */
@@ -547,7 +551,7 @@ export default function OrderCard({
     || (order.status === 'DELIVERED' && pideCobro) || !!printMsg;
   const plegado = compacto && !abierto && !atencion;
   const etiquetaAccion = isPending ? '…' : terminaPrueba ? 'Terminar la prueba'
-    : next === 'DELIVERED' && pideCobro ? 'Entregar y cobrar' : next ? nextLabel(order.status, order.order_type) : '';
+    : next === 'DELIVERED' && pideCobro ? 'Entregar y cobrar' : next ? nextLabel(order.status, order.order_type, flujo) : '';
 
   if (plegado) {
     const platillos = order.items.reduce((n, it) => n + remainingQuantity(it, order.voids ?? []), 0);
@@ -922,7 +926,7 @@ export default function OrderCard({
               }}
             >
               {isPending ? '…' : terminaPrueba ? 'Terminar la prueba'
-                : next === 'DELIVERED' && pideCobro ? 'Entregar y cobrar' : nextLabel(order.status, order.order_type)}
+                : next === 'DELIVERED' && pideCobro ? 'Entregar y cobrar' : nextLabel(order.status, order.order_type, flujo)}
             </button>
           )}
           <DropdownMenu>
