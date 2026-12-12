@@ -149,7 +149,9 @@ export async function generateViewport(): Promise<Viewport> {
     const scheme = await getAdminScheme();
     const mundo = mundoDeRuta(headersList.get('x-pathname'));
     return {
-      themeColor: mundo === 'pase' ? '#F3EFE6' : mundo === 'pase-noche' ? '#16140F' : scheme === 'light' ? '#f4f4f6' : '#0b0b0c',
+      themeColor: mundo
+        ? (scheme === 'light' ? '#F3EFE6' : '#16140F')
+        : scheme === 'light' ? '#f4f4f6' : '#0b0b0c',
       width: 'device-width',
       initialScale: 1,
       maximumScale: 5,
@@ -198,7 +200,7 @@ export default async function RootLayout({
         data-mundo={mundo}
         data-glass="translucido"
         className={`${geistSans.variable} ${BRAND_FONT_VARS} ${PASE_FONT_VARS} ${CATALOG_FONT_VARS} h-full antialiased`}
-        style={{ colorScheme: mundo === 'pase' ? 'light' : mundo === 'pase-noche' ? 'dark' : adminScheme }}
+        style={{ colorScheme: adminScheme }}
       >
         <body className="min-h-full flex flex-col">{children}</body>
       </html>

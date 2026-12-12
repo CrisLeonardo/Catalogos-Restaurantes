@@ -1,5 +1,6 @@
 'use client';
 
+import { useLayoutEffect, useRef, useState } from 'react';
 import { fmtElapsed } from '@/lib/order-status';
 import type { OrderWithItems } from '@/lib/db/orders';
 import { quienDePedido, tiempoEnEtapa } from './quien';
@@ -32,6 +33,9 @@ interface Props {
 }
 
 export default function Riel({ pedidos, now, amarilloMin, rojoMin }: Props) {
+  const pista = useRef<HTMLDivElement>(null);
+  const [ancho, setAncho] = useState(0);
+
   const marcas = pedidos
     .filter((o) => ETAPA[o.status])
     .flatMap((o) => {
@@ -40,22 +44,21 @@ export default function Riel({ pedidos, now, amarilloMin, rojoMin }: Props) {
     })
     .sort((a, b) => b.t.proporcion - a.t.proporcion);
 
-  if (marcas.length === 0) return null;
+  const hay = marcas.length > 0;
+  useLayoutEffect(() => {
+    const el = pista.current;
+    if (!el) return;
+    const medir = () => setAncho(el.clientWidth);
+    medir();
+    const ro = new ResizeObserver(medir);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [hay]);
 
   const tarde = marcas.filter((m) => m.t.nivel === 'tarde').length;
+  const colocadas = colocar(marcas, ancho);
 
-  /* Tres carriles para que las marcas cercanas no se encimen; si los tres
-     están ocupados en ese punto, va al carril menos lleno. */
-  const CARRILES = [22, 50, 78];
-  const usados: number[][] = CARRILES.map(() => []);
-  const colocadas = marcas.map(({ o, t }) => {
-    // Entre 5 % y 95 %: una marca en el borde quedaría medio fuera.
-    const x = 5 + (Math.min(t.proporcion, TOPE) / TOPE) * 90;
-    const libre = usados.findIndex((c) => !c.some((u) => Math.abs(u - x) < 10));
-    const carril = libre >= 0 ? libre : usados.reduce((m, c, i) => (c.length < usados[m].length ? i : m), 0);
-    usados[carril].push(x);
-    return { o, t, x, carril };
-  });
+  if (!hay) return null;
 
   function irA(id: string) {
     const el = document.getElementById(`pedido-${id}`);
@@ -71,8 +74,8 @@ export default function Riel({ pedidos, now, amarilloMin, rojoMin }: Props) {
         <span>Más a la izquierda, más pasado de su tiempo</span>
         {tarde > 0 && <span data-tarde="1">{tarde} {tarde === 1 ? 'pasado de tiempo' : 'pasados de tiempo'}</span>}
       </div>
-      <div className="pase-riel-pista">
-        <div className="pase-riel-zona" style={{ width: '50%' }}><span>Pasados de su tiempo</span></div>
+      <div className="pase-riel-pista" ref={pista}>
+        <div className="pase-riel-zona" style={{ width: '50%' }} />
         {colocadas.map(({ o, t, x, carril }) => {
           const quien = quienDePedido(o);
           return (
@@ -97,4 +100,37 @@ export default function Riel({ pedidos, now, amarilloMin, rojoMin }: Props) {
       </div>
     </section>
   );
+}
+
+/* Tres carriles. Cada marca va a su punto en el primer carril donde no pise
+   a otra; si los tres están ocupados ahí, se corre hacia la derecha (hacia
+   «menos pasado») hasta que quepa, sin salir de su zona: una marca pasada de
+   tiempo no cruza al lado de las que van bien. Antes iban todas al carril
+   menos lleno en el MISMO punto: con nueve pedidos pasados del doble, las
+   nueve caían encimadas en el borde y se veían tres. */
+const CARRILES = [22, 50, 78];
+
+type Marca = { o: OrderWithItems; t: NonNullable<ReturnType<typeof tiempoEnEtapa>> };
+
+function colocar(marcas: Marca[], ancho: number) {
+  // Separación mínima entre centros, en % de la pista. En el teléfono la
+  // marca es un punto de 14 px; en PC, una pastilla de hasta 100 px.
+  const pc = ancho >= 600;
+  const sep = ancho > 0 ? ((pc ? 106 : 18) / ancho) * 100 : 10;
+  const usados: number[][] = CARRILES.map(() => []);
+  const libre = (c: number, x: number) => !usados[c].some((u) => Math.abs(u - x) < sep);
+
+  return marcas.map(({ o, t }) => {
+    // Entre 5 % y 95 %: una marca en el borde quedaría medio fuera.
+    const x0 = 5 + (Math.min(t.proporcion, TOPE) / TOPE) * 90;
+    const piso = t.nivel === 'tarde' ? 50 + sep / 2 : 5;
+    for (let x = x0; x >= piso; x -= sep / 2) {
+      const c = CARRILES.findIndex((_, i) => libre(i, x));
+      if (c >= 0) { usados[c].push(x); return { o, t, x, carril: c }; }
+    }
+    // No cabe en ningún lado: al carril menos lleno, en su punto.
+    const c = usados.reduce((m, u, i) => (u.length < usados[m].length ? i : m), 0);
+    usados[c].push(x0);
+    return { o, t, x: x0, carril: c };
+  });
 }
