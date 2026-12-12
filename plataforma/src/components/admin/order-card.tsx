@@ -319,6 +319,7 @@ export default function OrderCard({
   abierto = false,
   onAbrir,
   saltarListo = false,
+  cocinaConPantalla = true,
 }: {
   order: OrderWithItems;
   currency: PanelCurrency;
@@ -353,6 +354,8 @@ export default function OrderCard({
   onAbrir?: (id: string | null) => void;
   /** Quien prepara también entrega: «En cocina» pasa directo a la entrega. */
   saltarListo?: boolean;
+  /** Sin pantalla en la cocina nadie marca estaciones: no se espera por ellas. */
+  cocinaConPantalla?: boolean;
 }) {
   const [isPending, start] = useTransition();
   const [mapOpen, setMapOpen] = useState(false);
@@ -376,7 +379,8 @@ export default function OrderCard({
   const pideCobro = !esPrueba && !!restaurantId && order.order_type !== 'DINE_IN' && Number(order.total) > 0 && porCobrar > 0.004;
   const [hojaCobro, setHojaCobro] = useState<null | 'entregar' | 'cobrar'>(null);
   const lineasEnCocina = order.status === 'PREP' ? lineasVivas(order) : [];
-  const esperaEstaciones = new Set(lineasEnCocina.map(estacionDe)).size > 1 && lineasEnCocina.some((l) => !l.cocina_preparada_at);
+  const esperaEstaciones = cocinaConPantalla
+    && new Set(lineasEnCocina.map(estacionDe)).size > 1 && lineasEnCocina.some((l) => !l.cocina_preparada_at);
 
   function flashPrint(text: string, ok: boolean) {
     setPrintMsg({ text, ok });

@@ -57,6 +57,8 @@ interface Props {
   resumenPorPedido: Record<string, ResumenPedidoVivo>;
   /** Quien prepara también entrega (Ajustes › Pedidos y cobro). */
   saltarListo?: boolean;
+  /** Hay pantalla en la cocina (Ajustes › Pedidos y cobro). */
+  cocinaConPantalla?: boolean;
   leidoEn: string;
   lecturaIncompleta: boolean;
 }
@@ -108,7 +110,7 @@ function OrdersPanelInner({
   autoConfirmEnabled = false, autoConfirmMinutes = 1,
   drivers = [],
   resumenPorPedido: resumenNuevo, leidoEn: nuevaHora, lecturaIncompleta,
-  saltarListo = false,
+  saltarListo = false, cocinaConPantalla = true,
 }: Props) {
   const router = useRouter();
   const toastManager = useToastManager();
@@ -437,6 +439,10 @@ function OrdersPanelInner({
   const visibleClosed = typeFilter === 'ALL'
     ? closedToday
     : closedToday.filter((o) => o.order_type === typeFilter);
+  /* Entregar no es cobrar (26-nov): lo entregado con saldo cae en «Cerrados
+     hoy», que va plegado. El encabezado lo dice para que no se olvide. */
+  const cerradosPorCobrar = visibleClosed.filter((o) => o.status === 'DELIVERED' && o.order_type !== 'DINE_IN'
+    && Number(o.total) - (resumenPorPedido[o.id]?.cobrado ?? 0) > 0.004).length;
 
   // SERVED es un limbo útil: el plato ya está en la mesa pero la cuenta sigue
   // abierta. No estorba en el tablero de etapas (no hay nada que hacer con él
@@ -468,7 +474,7 @@ function OrdersPanelInner({
     onCambios: refreshSoon,
     onError: setConflicto,
     online: online && !lecturaIncompleta,
-    saltarListo,
+    saltarListo, cocinaConPantalla,
   };
 
   const todos = [...activeOrders, ...closedToday];
@@ -504,7 +510,7 @@ function OrdersPanelInner({
           un pedido con incidencia. El título lo dice la barra del panel. */}
       <section className={styles.operacion} data-calma={todoBien ? '1' : undefined} aria-label="Estado de Pedidos en vivo">
         <div className={styles.conexion}>
-          <h1>Pedidos en vivo</h1>
+          <h1>Pedidos ahora</h1>
           <p role="status" data-conexion={conexionViva ? 'viva' : 'aviso'}>
             {!online ? 'Sin conexión · mostrando la última lectura' : lecturaIncompleta ? 'Lectura incompleta · esperando actualización'
               : enVivo ? 'En línea' : 'Actualización de respaldo'}
@@ -679,6 +685,11 @@ function OrdersPanelInner({
                 <Icon name={showClosed ? 'chevronDown' : 'chevronRight'} size={14} />
                 Cerrados hoy
                 <span className="t-mono" style={{ color: 'var(--u-text-3)' }}>{visibleClosed.length}</span>
+                {cerradosPorCobrar > 0 && (
+                  <span style={{ marginLeft: 'auto', color: 'var(--c-warn)', fontWeight: 600 }}>
+                    {cerradosPorCobrar} por cobrar
+                  </span>
+                )}
               </button>
               {showClosed && (
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 290px), 1fr))', gap: 12 }}>
