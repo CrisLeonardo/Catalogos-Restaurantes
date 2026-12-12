@@ -408,3 +408,100 @@ html[data-admin-area][data-mundo="pase-noche"] section[data-esquema] :is(h1, h2,
   .pase-pin, .pase-go, .pase-edad i { transition: none; }
   ::view-transition-group(*) { animation-duration: 0s; }
 }
+
+/* ══════════════════════════════════════════════════════════════
+   MESAS — el salón en «El pase» (2026-12-12)
+   Un color por lo que le falta a la mesa, igual que en Ahora:
+     libre            → punteada, sin relleno: no hay nada que hacer
+     sin enviar/pedir → cobalto: hay que atenderla
+     falta servir     → azafrán: esperando comida
+     comiendo/pagada  → carta blanca: tranquila
+     pidió la cuenta  → tinta llena: lo más urgente del salón
+     por limpiar      → papel oscuro rayado
+   Los colores viven en `--sv-*`, que ya usan la lista, las fichas, el
+   plano y los chips: basta con redefinirlos dentro del mundo.
+   ══════════════════════════════════════════════════════════════ */
+html[data-mundo="pase"] [data-st="libre"] {
+  --sv-bg: transparent; --sv-line: var(--pase-linea-2); --sv-ink: var(--pase-tinta-3);
+}
+html[data-mundo="pase"] [data-st="borrador"],
+html[data-mundo="pase"] [data-st="sentada"] {
+  --sv-bg: var(--pase-nuevo-t); --sv-line: var(--pase-nuevo); --sv-ink: var(--pase-nuevo);
+}
+html[data-mundo="pase"] [data-st="cocina"] {
+  --sv-bg: var(--pase-cocina-t); --sv-line: var(--pase-cocina-b); --sv-ink: var(--pase-cocina);
+}
+html[data-mundo="pase"] [data-st="listo"],
+html[data-mundo="pase"] [data-st="pagada"] {
+  --sv-bg: var(--pase-carta); --sv-line: var(--pase-linea-2); --sv-ink: var(--pase-listo);
+}
+html[data-mundo="pase"] [data-st="listo-pase"] {
+  --sv-bg: var(--pase-tarde-t); --sv-line: var(--pase-tarde); --sv-ink: var(--pase-tarde);
+}
+html[data-mundo="pase"] [data-st="limpieza"] {
+  --sv-bg: repeating-linear-gradient(135deg, var(--pase-papel-2) 0 6px, var(--pase-papel) 6px 12px);
+  --sv-line: var(--pase-linea-2); --sv-ink: var(--pase-tinta-2);
+}
+
+/* Libres: punteadas. */
+html[data-mundo="pase"] :is(.sv-card, .sv-mesa, .sv-plano-mesa)[data-st="libre"] {
+  border-style: dashed; box-shadow: none;
+}
+html[data-mundo="pase"] :is(.sv-card, .sv-plano-mesa)[data-st="libre"] :is(.sv-card-n, .sv-plano-n) {
+  color: var(--pase-tinta-3);
+}
+/* Ocupadas: un poco de cuerpo, como la comanda. */
+html[data-mundo="pase"] :is(.sv-card, .sv-plano-mesa):not([data-st="libre"]) { box-shadow: var(--pase-sombra); }
+
+/* Pidió la cuenta: tinta llena, gana a cualquier otro color. */
+html[data-mundo="pase"] :is(.sv-card, .sv-mesa, .sv-plano-mesa)[data-atencion="cuenta"] {
+  --sv-bg: var(--pase-tinta); --sv-line: var(--pase-tinta); --sv-ink: var(--pase-papel);
+  background: var(--pase-tinta); border-color: var(--pase-tinta); color: var(--pase-papel);
+}
+html[data-mundo="pase"] :is(.sv-card, .sv-mesa, .sv-plano-mesa)[data-atencion="cuenta"] :is(.sv-card-sub, .sv-mesa-sub, .sv-plano-sub, .sv-plano-total, .sv-card-name) {
+  color: color-mix(in srgb, var(--pase-papel) 78%, transparent);
+}
+/* Te llaman: borde de tomate, sin cambiar el color de su estado. */
+html[data-mundo="pase"] :is(.sv-card, .sv-mesa, .sv-plano-mesa)[data-atencion="llamada"] {
+  border-color: var(--pase-tarde); border-width: 2px;
+}
+
+/* El número de mesa en la letra grande del mundo. */
+html[data-mundo="pase"] :is(.sv-card-n, .sv-plano-n) {
+  font-family: var(--pase-display); font-weight: 800; letter-spacing: -0.03em;
+}
+html[data-mundo="pase"] .sv-card-n { font-size: 32px; }
+html[data-mundo="pase"] .sv-mesa-n {
+  font-family: var(--pase-display); font-weight: 800; background: var(--pase-papel-2);
+}
+html[data-mundo="pase"] :is(.sv-card, .sv-plano-mesa) { border-radius: var(--pase-r); }
+html[data-mundo="pase"] .sv-plano-mesa[data-shape="circle"] { border-radius: 50%; }
+html[data-mundo="pase"] :is(.sv-card, .sv-plano-mesa)[data-on="1"] {
+  outline: 2.5px solid var(--pase-tinta); outline-offset: 3px;
+}
+html[data-mundo="pase"] .sv-mesa[data-on="1"] { background: var(--pase-tinta); border-color: var(--pase-tinta); color: var(--pase-papel); }
+
+/* La leyenda: un renglón con los mismos cuadros. */
+.pase-leyenda {
+  list-style: none; margin: 0; padding: 0;
+  display: flex; flex-wrap: wrap; gap: 6px 14px;
+  font-size: 13px; font-weight: 500; color: var(--pase-tinta-2);
+}
+.pase-leyenda li { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.pase-leyenda-muestra {
+  width: 14px; height: 14px; border-radius: 4px;
+  background: var(--sv-bg); border: 1.5px solid var(--sv-line);
+}
+.pase-leyenda-muestra[data-st="libre"] { border-style: dashed; }
+.pase-leyenda-muestra[data-atencion="cuenta"] { background: var(--pase-tinta); border-color: var(--pase-tinta); }
+html:not([data-mundo]) .pase-leyenda { display: none; }
+/* La mesa libre ya lo dice con la línea punteada y la leyenda. */
+html[data-mundo="pase"] .sv-card[data-st="libre"] .sv-chip[data-st="libre"] { display: none; }
+/* Montos en la letra del mundo, con cifras alineadas. */
+html[data-mundo="pase"] :is(.sv-card-total, .sv-mesa-total, .sv-plano-total) {
+  font-family: var(--pase-ui); font-weight: 700; font-variant-numeric: tabular-nums;
+}
+html[data-mundo="pase"] .sv-card-total { font-size: 16px; }
+/* Dentro de Mesas la letra de cifras es la del mundo: montos, tiempos y
+   atajos en Instrument Sans con números tabulares, no en monoespaciada. */
+html[data-mundo="pase"] .sv { --ui-font-mono: var(--pase-ui); font-variant-numeric: tabular-nums; }
