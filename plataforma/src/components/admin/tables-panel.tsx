@@ -252,24 +252,9 @@ export default function TablesPanel({ restaurantId, slug, menuUrl, config: initi
           </div>
         )}
 
-        {/* MES-03 (maqueta del 29-nov): quien no necesita el paso de
-            limpieza libera la mesa pagada de un toque. */}
-        {dineInEnabled && (
-          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 14, paddingTop: 12, borderTop: '1px solid var(--u-hair)' }}>
-            <div>
-              <div style={{ fontSize: 13, color: 'var(--u-text-2)', fontWeight: 500 }}>Paso de limpieza</div>
-              <div style={{ fontSize: 12, color: 'var(--u-text-4)', marginTop: 2, lineHeight: 1.4 }}>
-                La mesa pagada queda «por limpiar» y alguien confirma que está lista antes de volver a sentarse. Apagado, se libera de un toque.
-              </div>
-            </div>
-            <Switch
-              aria-label="Paso de limpieza"
-              checked={patch.pasoLimpieza !== false}
-              onCheckedChange={(on) => set('pasoLimpieza', on)}
-            />
-          </div>
-        )}
-
+        {/* El paso de limpieza se mudó a Ajustes › Pedidos y cobro › «¿Cómo
+            trabaja tu equipo?» (2026-12-12): es parte de cómo se atiende,
+            junto a quién entrega y si cocina tiene pantalla. */}
         {dineInEnabled && (
           <div style={{
             display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10,

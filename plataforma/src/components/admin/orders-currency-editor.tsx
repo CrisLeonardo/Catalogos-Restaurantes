@@ -31,6 +31,7 @@ import { ServicePreferencesCtl } from '@/components/admin/service-preferences-ct
 import type { ThemeConfig } from '@/lib/theme/defaults';
 import SaveBar, { type SaveStatus } from '@/components/admin/save-bar';
 import { useValueDirty } from '@/lib/use-form-dirty';
+import { FormaDeTrabajoCtl } from '@/components/admin/forma-de-trabajo-ctl';
 
 type Patch = Pick<ThemeConfig,
   'orderTypes' | 'dineInTableCount' | 'dineInCourseOptions' |
@@ -39,7 +40,8 @@ type Patch = Pick<ThemeConfig,
   'kdsYellowMin' | 'kdsRedMin' | 'kdsConfirmFirst' |
   'salonReadyMin' | 'salonUnpaidMin' | 'salonUnacceptedMin' |
   'autoConfirmEnabled' | 'autoConfirmMinutes' | 'deliveryFee'
-> & Partial<Pick<ThemeConfig, 'deliveryMinOrder' | 'pedidoPorWhatsapp' | 'etaRecogerMin' | 'etaDomicilioMin'>>;
+> & Partial<Pick<ThemeConfig, 'deliveryMinOrder' | 'pedidoPorWhatsapp' | 'etaRecogerMin' | 'etaDomicilioMin'
+  | 'pasoLimpieza' | 'cocinaConPantalla' | 'entregaQuienPrepara'>>;
 
 const ORDER_TYPE_LABEL: Record<ThemeConfig['orderTypes'][number], string> = {
   dine_in: 'Comer en local',
@@ -144,6 +146,19 @@ export default function OrdersCurrencyEditor({ restaurantId, config: initial }: 
 
   return (
     <div className="flex flex-col gap-6 pb-2">
+
+      <FormaDeTrabajoCtl
+        conMesas={patch.orderTypes.includes('dine_in')}
+        valor={{
+          autoConfirmEnabled: patch.autoConfirmEnabled,
+          autoConfirmMinutes: patch.autoConfirmMinutes,
+          kdsConfirmFirst: patch.kdsConfirmFirst,
+          cocinaConPantalla: patch.cocinaConPantalla !== false,
+          entregaQuienPrepara: patch.entregaQuienPrepara === true,
+          pasoLimpieza: patch.pasoLimpieza !== false,
+        }}
+        onCambio={(cambios) => setPatch((p) => ({ ...p, ...cambios }))}
+      />
       <Section title="Cobro">
         <List>
           <ToggleRow
@@ -272,29 +287,8 @@ export default function OrdersCurrencyEditor({ restaurantId, config: initial }: 
 
       <Section title="Cuando entra un pedido">
         <List>
-          <ToggleRow
-            label="Confirmar automáticamente"
-            desc={patch.autoConfirmEnabled
-              ? `Si nadie lo confirma en ${patch.autoConfirmMinutes} min, pasa a cocina. Los de mesa por QR siempre los confirmas tú.`
-              : 'Confirmas tú cada pedido que entra.'}
-            value={patch.autoConfirmEnabled}
-            onChange={(v) => set('autoConfirmEnabled', v)}
-          />
-          {patch.autoConfirmEnabled && (
-            <NumberRow
-              label="Esperar" suffix="min"
-              value={patch.autoConfirmMinutes} min={1} max={60}
-              onChange={(v) => set('autoConfirmMinutes', v)}
-            />
-          )}
-          <ToggleRow
-            label="A cocina solo al confirmar"
-            desc={patch.kdsConfirmFirst
-              ? 'Llegan a la pantalla de cocina después de que alguien los confirme.'
-              : 'Aparecen en cocina en cuanto el cliente los envía.'}
-            value={patch.kdsConfirmFirst}
-            onChange={(v) => set('kdsConfirmFirst', v)}
-          />
+          {/* Confirmar solo y «a cocina solo al confirmar» viven arriba, en
+              «¿Cómo trabaja tu equipo?» (2026-12-12). */}
           {/* Auditoría 28-nov (CHK-06): el cliente ve cuánto suele tardar,
               solo si lo pones. 0 = no se dice. */}
           {patch.orderTypes.includes('pickup') && (

@@ -55,6 +55,10 @@ interface Props {
    *  restaurante no usa reparto propio y no se muestra el selector. */
   drivers?: { id: string; nombre: string }[];
   resumenPorPedido: Record<string, ResumenPedidoVivo>;
+  /** Quien prepara también entrega (Ajustes › Pedidos y cobro). */
+  saltarListo?: boolean;
+  /** Hay pantalla en la cocina (Ajustes › Pedidos y cobro). */
+  cocinaConPantalla?: boolean;
   leidoEn: string;
   lecturaIncompleta: boolean;
 }
@@ -84,9 +88,11 @@ export default function OrdersPanel(props: Props) {
 type StageId = 'nuevos' | 'cocina' | 'listos';
 
 const STAGES: { id: StageId; title: string; hint: string; statuses: string[] }[] = [
-  { id: 'nuevos', title: 'Por enviar a cocina', hint: 'Revísalos y mándalos a cocina', statuses: ['NEW'] },
-  { id: 'cocina', title: 'En cocina',           hint: 'Preparándose ahora',            statuses: ['PREP'] },
-  { id: 'listos', title: 'Listos para entregar', hint: 'Sácalos ya: se enfrían',       statuses: ['READY', 'TRANSIT'] },
+  /* Los mismos tres nombres que la pantalla de Cocina (2026-12-12): antes
+     un mismo pedido estaba «Por enviar a cocina» aquí y «Por aceptar» allá. */
+  { id: 'nuevos', title: 'Nuevos',    hint: 'Revísalos y mándalos a cocina', statuses: ['NEW'] },
+  { id: 'cocina', title: 'En cocina', hint: 'Preparándose ahora',            statuses: ['PREP'] },
+  { id: 'listos', title: 'Listos',    hint: 'Sácalos ya: se enfrían',        statuses: ['READY', 'TRANSIT'] },
 ];
 
 const TYPE_FILTERS: { id: 'ALL' | ServiceType; label: string; icon: string }[] = [
@@ -104,6 +110,7 @@ function OrdersPanelInner({
   autoConfirmEnabled = false, autoConfirmMinutes = 1,
   drivers = [],
   resumenPorPedido: resumenNuevo, leidoEn: nuevaHora, lecturaIncompleta,
+  saltarListo = false, cocinaConPantalla = true,
 }: Props) {
   const router = useRouter();
   const toastManager = useToastManager();
@@ -432,6 +439,10 @@ function OrdersPanelInner({
   const visibleClosed = typeFilter === 'ALL'
     ? closedToday
     : closedToday.filter((o) => o.order_type === typeFilter);
+  /* Entregar no es cobrar (26-nov): lo entregado con saldo cae en «Cerrados
+     hoy», que va plegado. El encabezado lo dice para que no se olvide. */
+  const cerradosPorCobrar = visibleClosed.filter((o) => o.status === 'DELIVERED' && o.order_type !== 'DINE_IN'
+    && Number(o.total) - (resumenPorPedido[o.id]?.cobrado ?? 0) > 0.004).length;
 
   // SERVED es un limbo útil: el plato ya está en la mesa pero la cuenta sigue
   // abierta. No estorba en el tablero de etapas (no hay nada que hacer con él
@@ -463,6 +474,7 @@ function OrdersPanelInner({
     onCambios: refreshSoon,
     onError: setConflicto,
     online: online && !lecturaIncompleta,
+    saltarListo, cocinaConPantalla,
   };
 
   const todos = [...activeOrders, ...closedToday];
@@ -498,7 +510,7 @@ function OrdersPanelInner({
           un pedido con incidencia. El título lo dice la barra del panel. */}
       <section className={styles.operacion} data-calma={todoBien ? '1' : undefined} aria-label="Estado de Pedidos en vivo">
         <div className={styles.conexion}>
-          <h1>Pedidos en vivo</h1>
+          <h1>Pedidos ahora</h1>
           <p role="status" data-conexion={conexionViva ? 'viva' : 'aviso'}>
             {!online ? 'Sin conexión · mostrando la última lectura' : lecturaIncompleta ? 'Lectura incompleta · esperando actualización'
               : enVivo ? 'En línea' : 'Actualización de respaldo'}
@@ -673,6 +685,11 @@ function OrdersPanelInner({
                 <Icon name={showClosed ? 'chevronDown' : 'chevronRight'} size={14} />
                 Cerrados hoy
                 <span className="t-mono" style={{ color: 'var(--u-text-3)' }}>{visibleClosed.length}</span>
+                {cerradosPorCobrar > 0 && (
+                  <span style={{ marginLeft: 'auto', color: 'var(--c-warn)', fontWeight: 600 }}>
+                    {cerradosPorCobrar} por cobrar
+                  </span>
+                )}
               </button>
               {showClosed && (
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 290px), 1fr))', gap: 12 }}>

@@ -52,7 +52,6 @@ export default async function AjustesSalonPage() {
         dineInTableCount: config.dineInTableCount,
         dineInCourseOptions: config.dineInCourseOptions,
         pedidoDeMesa: config.pedidoDeMesa === true,
-        pasoLimpieza: config.pasoLimpieza !== false,
         tipEnabled: config.tipEnabled,
         tipPercent: config.tipPercent,
         acceptsCard: config.acceptsCard,

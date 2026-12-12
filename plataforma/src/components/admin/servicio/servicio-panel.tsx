@@ -84,6 +84,7 @@ import { causaNoGuardado, getQueuedOrders, saveQueuedOrder, removeQueuedOrder } 
 import { billBreakdown, type BillBreakdown } from '@/lib/bill-split';
 import { remainingQuantity, type OrderWithItems, type TableOccupancy, type TableCall } from '@/lib/db/orders';
 import type { TableSeating } from '@/lib/db/table-sessions';
+import { seatTable } from '@/lib/actions/table-sessions';
 import type { ReservaEnSalon } from '@/lib/db/reservaciones';
 import type { FloorPlan } from '@/lib/theme/defaults';
 import type { Category, OrderStatus, Product } from '@/types';
@@ -283,7 +284,12 @@ export default function ServicioPanel({
   const [hoja, setHoja] = useState<Hoja>(null);
   const cerrarHoja = useCallback(() => setHoja(null), []);
   const [aviso, setAviso] = useState<Aviso | null>(null);
-  const enviosActivos = useRef(new Set<string>());
+  /* Los platillos que ya van camino a cocina. Frena el doble toque (el mismo
+     carrito dos veces antes de que React lo vacíe), no una ronda nueva:
+     antes el candado era por MESA y duraba hasta releerla, así que una
+     segunda ronda enviada en ese segundo se quedaba en el carrito sin aviso
+     y la hoja se cerraba como si hubiera salido (2026-12-12). */
+  const lineasEnCamino = useRef(new WeakSet<object>());
   const [aprendiz, setAprendiz] = useState(false);
   const [paleta, setPaleta] = useState(false);
   const [trabajando, startWork] = useTransition();
@@ -855,7 +861,7 @@ export default function ServicioPanel({
     const mesa = sel.kind === 'mesa' ? sel.n : null;
     const alergiaMesa = mesa ? mesas.find((m) => m.n === mesa)?.alergia ?? null : null;
     const k = cartKey(sel);
-    if (enviosActivos.current.has(k)) return;
+    if (carrito.some((l) => lineasEnCamino.current.has(l))) return;
     const aEnviar = [...carrito];
     /* UUID de verdad, no una cadena con pinta de id: `orders.client_id` es
        una columna `uuid` y el esquema la valida con `z.string().uuid()`.
@@ -938,12 +944,13 @@ export default function ServicioPanel({
       if (idLlevar && metaEnviada) setLlevarMeta((prev) => ({ ...prev, [idLlevar]: prev[idLlevar] ?? metaEnviada }));
     };
 
-    enviosActivos.current.add(k);
+    for (const l of aEnviar) lineasEnCamino.current.add(l);
+    const soltar = () => { for (const l of aEnviar) lineasEnCamino.current.delete(l); };
     /* Si el aparato no puede guardarla (memoria llena, modo privado), no se
        envía: sin copia local, un corte de red la perdería (1.4 + 0.11). */
     const guardado = saveQueuedOrder(restaurantId, { clientId, payload: input, queuedAt: new Date().toISOString() }, 'waiter');
     if (!guardado.ok) {
-      enviosActivos.current.delete(k);
+      soltar();
       setAviso({ text: `No se pudo proteger la comanda en este aparato porque ${causaNoGuardado(guardado.motivo)}. El borrador sigue abierto.`, bad: true });
       return;
     }
@@ -1006,7 +1013,7 @@ export default function ServicioPanel({
           bad: true,
         });
       } finally {
-        enviosActivos.current.delete(k);
+        soltar();
         quitarDelVuelo();
         contarCola();
       }
@@ -1374,6 +1381,19 @@ export default function ServicioPanel({
       await cargarMesa(n);
     });
   }, [sel, restaurantId, cargarMesa]);
+
+  /* Sentar sin pedir: la mesa pasa a «Sin pedir» y se queda en el salón.
+     seatTable ya revalida el salón (revalidarSalon). */
+  const sentar = useCallback((personas: number) => {
+    if (sel.kind !== 'mesa') return;
+    const n = sel.n;
+    startWork(async () => {
+      const res = await seatTable(restaurantId, n, { partySize: personas });
+      if ('error' in res && res.error) { setAviso({ text: res.error, bad: true }); return; }
+      setHoja(null);
+      setAviso({ text: `Mesa ${n} · ${personas} ${personas === 1 ? 'persona' : 'personas'} sin pedir` });
+    });
+  }, [sel, restaurantId]);
 
   const atender = useCallback(() => {
     if (sel.kind !== 'mesa') return;
@@ -2212,6 +2232,7 @@ export default function ServicioPanel({
             ? () => cambiarEstadoMesa('sin_cobro') : null}
           onArticuloLibre={() => setHoja({ k: 'libre', nombre: '' })}
           onImprimirCuenta={porCobrarReal > 0 ? imprimirCuenta : null}
+          onSentar={sentar}
         />
       )}
 

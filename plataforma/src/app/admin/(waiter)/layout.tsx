@@ -133,7 +133,7 @@ export default async function WaiterLayout({ children }: { children: React.React
       aparato={await getEsteAparato(restaurantId)}
       restaurantName={restaurantName}
       restaurantId={restaurantId}
-      {...menuDelPanel(menuDe, tenantData?.resolved.config.orderTypes ?? null, profile.role)}
+      {...menuDelPanel(menuDe, tenantData?.resolved.config.orderTypes ?? null, profile.role, tenantData?.resolved.config)}
       logoUrl={logoUrl}
       logoBg={logoBg}
       zone={zone}

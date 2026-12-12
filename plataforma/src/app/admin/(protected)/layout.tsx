@@ -191,7 +191,7 @@ export default async function AdminProtectedLayout({
       aparato={aparato}
       restaurantName={restaurantName}
       restaurantId={currentRestaurant?.id ?? null}
-      {...menuDelPanel(currentRestaurant, tenantData?.resolved.config.orderTypes ?? null, profile.role)}
+      {...menuDelPanel(currentRestaurant, tenantData?.resolved.config.orderTypes ?? null, profile.role, tenantData?.resolved.config)}
       logoUrl={logoUrl}
       logoBg={logoBg}
       zone={zone}

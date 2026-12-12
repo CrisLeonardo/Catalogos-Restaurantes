@@ -17,7 +17,7 @@ import type { ResumenPedidoVivo } from '@/lib/pedidos-en-vivo';
 /* Sin título propio la pestaña heredaba el del menú público: «Menú en
    línea» estando en Pedidos, justo la pantalla que se deja abierta todo
    el turno en otra pestaña. */
-export const metadata = { title: 'Pedidos en vivo – Panel admin' };
+export const metadata = { title: 'Pedidos ahora – Panel admin' };
 
 /** Cómo se nombra un pedido en una frase: la mesa si la hay, si no el canal. */
 function orderShortLabel(o: { order_type: string; address: string | null; table_number?: number | null }): string {
@@ -165,6 +165,8 @@ export default async function PedidosPage() {
       lecturaIncompleta={panelOrders.incompleto}
       autoConfirmEnabled={themeConfig.autoConfirmEnabled}
       autoConfirmMinutes={themeConfig.autoConfirmMinutes}
+      saltarListo={themeConfig.entregaQuienPrepara === true}
+      cocinaConPantalla={themeConfig.cocinaConPantalla !== false}
       drivers={activeDrivers}
       times={times}
     />

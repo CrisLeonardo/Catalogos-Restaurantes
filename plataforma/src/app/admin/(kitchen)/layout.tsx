@@ -123,7 +123,7 @@ export default async function KitchenLayout({ children }: { children: React.Reac
       aparato={await getEsteAparato(restaurantId)}
       restaurantName={restaurantName}
       restaurantId={restaurantId}
-      {...menuDelPanel(menuDe, tenant?.resolved.config.orderTypes ?? null, profile.role)}
+      {...menuDelPanel(menuDe, tenant?.resolved.config.orderTypes ?? null, profile.role, tenant?.resolved.config)}
       logoUrl={logoUrl}
       logoBg={logoBg}
       zone={zone}

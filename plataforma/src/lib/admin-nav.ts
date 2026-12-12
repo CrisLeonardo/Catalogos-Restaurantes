@@ -80,6 +80,8 @@ export interface NavContext {
   showStaff: boolean;
   /** Vista previa del super admin: se enseña todo, sin navegar. */
   preview: boolean;
+  /** Hay pantalla en la cocina (Ajustes › Pedidos y cobro). Ausente = sí. */
+  cocinaConPantalla?: boolean;
 }
 
 /**
@@ -117,6 +119,24 @@ export function buildNav(ctx: NavContext): NavGroup[] {
   const salon = (enabled: boolean, inPlan: boolean, item: NavItem): NavItem[] =>
     soloEnLinea && !ctx.preview ? [] : lockable(ctx, enabled, inPlan, item);
 
+  /* UNA SOLA PESTAÑA DE MESAS (2026-12-12). «Mesas» y «Tomar pedidos» eran
+     dos mapas del mismo salón con reglas distintas. Ahora hay una: la
+     pantalla de servicio si el plan la trae y la persona puede usarla; si
+     no, el tablero de Mesas (Estándar con «comer en local», o recepción sin
+     permiso de tomar pedidos). Se llama «Mesas» y no «Salón» porque Salón
+     ya es la pantalla de Ajustes con el plano y los QR. Las dos rutas siguen
+     vivas: solo cambia el menú. Tomar pedidos con candado sigue a la vista
+     de quien no lo tiene en su plan: eso sí se vende. */
+  const puedeServicio = ctx.preview || can(ctx.role ?? 'RESTAURANT_OWNER', ctx.permissions ?? null, 'servicio');
+  const pestanaSalon: NavItem[] = hasWaiterPanel && puedeServicio
+    ? salon(true, true, { href: '/admin/mesero', label: 'Mesas', key: 'servicio' })
+    : [
+        ...salon(mesasAccessible, mesasAccessible, { href: '/admin/mesas', label: 'Mesas', key: 'mesas' }),
+        ...salon(hasWaiterPanel, hasWaiterPanel, { href: '/admin/mesero', label: 'Tomar pedidos', key: 'servicio' }),
+      ];
+  // Sin pantalla en la cocina, la pestaña Cocina no tiene a quién servir.
+  const conCocina = ctx.preview || ctx.cocinaConPantalla !== false;
+
   const groups: NavGroup[] = [
     {
       key: 'hoy',
@@ -132,10 +152,11 @@ export function buildNav(ctx: NavContext): NavGroup[] {
       href: '/admin/pedidos',
       items: on(ctx.ordersEnabled)
         ? [
-            { href: '/admin/pedidos', label: 'En vivo', key: 'pedidos' },
-            { href: '/admin/cocina', label: 'Cocina', key: 'cocina' },
-            ...salon(mesasAccessible, mesasAccessible, { href: '/admin/mesas', label: 'Mesas', key: 'mesas' }),
-            ...salon(hasWaiterPanel, hasWaiterPanel, { href: '/admin/mesero', label: 'Tomar pedidos', key: 'servicio' }),
+            /* «Ahora» y no «En vivo»: lo que está pasando, con los mismos
+               nombres de etapa que Cocina (Nuevos · En cocina · Listos). */
+            { href: '/admin/pedidos', label: 'Ahora', key: 'pedidos' },
+            ...pestanaSalon,
+            ...(conCocina ? [{ href: '/admin/cocina', label: 'Cocina', key: 'cocina' }] : []),
           ]
         : [],
     },
@@ -289,6 +310,9 @@ export function findGroup(groups: NavGroup[], pathname: string): NavGroup | null
     if (g.index) candidates.push(g.href);
     // Proveedores se abre desde el «⋯» de Compras: sigue siendo de su grupo.
     if (candidates.includes('/admin/compras')) candidates.push('/admin/proveedores');
+    // El tablero de Mesas (desde Hoy y los avisos) sigue en Pedidos aunque la
+    // pestaña «Mesas» lleve a la pantalla de servicio (2026-12-12).
+    if (candidates.includes('/admin/mesero')) candidates.push('/admin/mesas');
     for (const href of candidates) {
       if (isActivePath(pathname, href) && (!best || href.length > best.len)) {
         best = { group: g, len: href.length };

@@ -32,7 +32,8 @@ type Props = {
   scheme: 'light' | 'dark';
 };
 
-const etapas = { todas: 'Todas', espera: 'Por aceptar', preparacion: 'En preparación', pase: 'Listas para salir' } as const;
+/* Los mismos nombres que Pedidos › Ahora (2026-12-12): un pedido se llama igual en las dos pantallas. */
+const etapas = { todas: 'Todas', espera: 'Nuevos', preparacion: 'En cocina', pase: 'Listos' } as const;
 type Filtro = keyof typeof etapas;
 type Comando = {
   pedido: OrderWithItems; accion: AccionCocina; lineas?: string[]; marca?: string | null;

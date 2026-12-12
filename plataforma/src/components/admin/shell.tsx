@@ -105,6 +105,8 @@ interface Props {
   /** "Comer en local" activo — da acceso a Mesas aunque el plan no incluya
    * el panel de mesero completo (ver layout.tsx y mesas/page.tsx). */
   dineInEnabled?: boolean;
+  /** Hay pantalla en la cocina: sin ella no hay pestaña Cocina. */
+  cocinaConPantalla?: boolean;
   /** «A domicilio» activo y conexión de WhatsApp lista: ver lib/admin-nav.ts (N-02). */
   deliveryEnabled?: boolean;
   whatsappReady?: boolean;
@@ -131,7 +133,7 @@ export default function AdminShell({
   reservacionesActive = false, listaEsperaActive = false, encuestasActive = false, cuponesActive = false,
   llamadaMeseroActive = false,
   logoUrl, logoBg, zone, role, permissions, userName, canManageStaff, hasMultipleRestaurants = false,
-  tourEnEspera = false, planActual, dineInEnabled = false, deliveryEnabled = false, whatsappReady = false, preview = false,
+  tourEnEspera = false, planActual, dineInEnabled = false, cocinaConPantalla = true, deliveryEnabled = false, whatsappReady = false, preview = false,
   isOperatorSession = false, aparato, children,
 }: Props) {
   const realPathname = usePathname();
@@ -275,6 +277,7 @@ export default function AdminShell({
     personalEnabled, finanzasEnabled, felActive, proveedoresActive, loyaltyActive,
     reservacionesActive, listaEsperaActive, encuestasActive, cuponesActive,
     dineInEnabled, deliveryEnabled, whatsappReady, planActual, showStaff, preview,
+    cocinaConPantalla,
   });
   const activeGroup = findGroup(groups, pathname);
 
@@ -350,9 +353,9 @@ export default function AdminShell({
   const TITLES: Record<string, string> = {
     // Antes que '/admin/mesero': gana el primer prefijo que coincide.
     '/admin/mesero/practica': 'Turno de práctica',
-    '/admin/mesero': 'Tomar pedidos',
+    '/admin/mesero': 'Mesas',
     '/admin/mesas': 'Mesas · Comer en local',
-    '/admin/pedidos': 'Pedidos en vivo',
+    '/admin/pedidos': 'Pedidos ahora',
     // Sin pestañas encima (un puesto con su barra propia) el título dice la
     // pantalla: caían en el «Panel» de reserva.
     '/admin/caja': 'Caja',
