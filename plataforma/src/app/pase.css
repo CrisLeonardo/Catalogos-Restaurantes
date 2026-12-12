@@ -1,0 +1,410 @@
+/* ============================================================
+   MUNDO «EL PASE» — rediseño de Pedidos (2026-12-12)
+   ------------------------------------------------------------
+   Maqueta aprobada: docs/diseno/MAQUETA_PEDIDOS_REDISENO_2026-12-12.html
+   Plan para el resto de Leogin: docs/planes/PLAN_REDISENO_EL_PASE_2026-12-12.md
+
+   Ignora a propósito el sistema visual de `leogin-diseno` (decisión del
+   dueño). Solo actúa bajo <html data-mundo="pase|pase-noche">, que pone
+   lib/mundo-pase.ts. Fuera de esas rutas este archivo no cambia nada.
+
+   Dos capas:
+   1. Tokens. Los propios (--pase-*) y el REMAPEO de los viejos (--adm-*,
+      --u-*, --c-*, --brand-*), para que las piezas compartidas del panel
+      (hojas, diálogos, chips, avisos) salgan en papel y tinta sin tocarlas.
+   2. Piezas. Comanda, riel, botón de siguiente paso, columnas.
+
+   Reglas del mundo:
+   - El color es un estado, nunca adorno: cobalto = nuevo, azafrán = en
+     cocina, verde = listo, tomate = tarde.
+   - La acción principal es de tinta; el botón de una comanda toma el color
+     de SU etapa. El coral de la marca queda en el logo.
+   - Especificidad: los bloques viejos son html[data-admin-area][data-scheme]
+     (0,2,1); estos van con un atributo más (0,3,1) y no dependen del orden.
+   - `animation-name` explícito: LightningCSS pierde el fill-mode del atajo.
+   ============================================================ */
+
+/* ── 1. Tokens: papel y tinta ─────────────────────────────── */
+html[data-admin-area][data-mundo][data-scheme] {
+  --pase-display: var(--font-pase-display), var(--font-pase-ui), system-ui, sans-serif;
+  --pase-ui:      var(--font-pase-ui), system-ui, sans-serif;
+  --pase-curva:   cubic-bezier(.16, 1, .3, 1);
+  --pase-r:       14px;
+  --pase-r-s:     10px;
+
+  --ui-font-sans:     var(--pase-ui);
+  --admin-panel-font: var(--pase-ui);
+  --font-sans:        var(--pase-ui);
+}
+
+html[data-admin-area][data-mundo="pase"][data-scheme] {
+  --pase-papel:   #F3EFE6;
+  --pase-papel-2: #EBE5D8;
+  --pase-carta:   #FFFDF8;
+  --pase-tinta:   #1C1A16;
+  /* Medidos sobre el papel: -2 6,35:1; -3 5,0:1. El --pase-tinta-4 de la
+     maqueta (#8A8478, 3,24:1) queda solo para trazos, nunca para texto. */
+  --pase-tinta-2: #5B564C;
+  --pase-tinta-3: #665F53;
+  --pase-trazo:   #8A8478;
+  --pase-linea:   #E3DCCD;
+  --pase-linea-2: #D3CBB9;
+  --pase-sombra:  0 1px 2px rgba(40, 30, 10, .06), 0 6px 18px -8px rgba(40, 30, 10, .18);
+
+  --pase-nuevo:    #2C4FD3; --pase-nuevo-t:  #E6EBFB;
+  /* Azafrán: el texto va un paso más oscuro que en la maqueta (#A35F00 sobre
+     su tinte daba 4,40:1); el relleno vivo lleva tinta encima, no blanco. */
+  --pase-cocina:   #8F5200; --pase-cocina-b: #E59A1E; --pase-cocina-t: #FBEFD9;
+  --pase-listo:    #17724A; --pase-listo-b:  #24A36A; --pase-listo-t:  #DEF2E7;
+  --pase-tarde:    #BF3420; --pase-tarde-t:  #FBE4DF;
+  --pase-sobre-cocina: #2A1A00;
+}
+
+/* Cocina: la misma gramática en oscuro (R7). */
+html[data-admin-area][data-mundo="pase-noche"][data-scheme] {
+  --pase-papel:   #16140F;
+  --pase-papel-2: #1C1A14;
+  --pase-carta:   #221F18;
+  --pase-tinta:   #F4EFE4;
+  --pase-tinta-2: #CFC7B6;
+  --pase-tinta-3: #A9A190;
+  --pase-trazo:   #8C8472;
+  --pase-linea:   #2F2B22;
+  --pase-linea-2: #3D382D;
+  --pase-sombra:  0 1px 2px rgba(0, 0, 0, .4), 0 8px 22px -10px rgba(0, 0, 0, .6);
+
+  --pase-nuevo:    #9DB0FF; --pase-nuevo-t:  #1E2540;
+  --pase-cocina:   #E9B45A; --pase-cocina-b: #E59A1E; --pase-cocina-t: #33270F;
+  --pase-listo:    #5FD39B; --pase-listo-b:  #24A36A; --pase-listo-t:  #12301F;
+  --pase-tarde:    #FF8A70; --pase-tarde-t:  #3A1C15;
+  --pase-sobre-cocina: #2A1A00;
+}
+
+/* El remapeo: el panel viejo, vestido de papel y tinta. */
+html[data-admin-area][data-mundo][data-scheme] {
+  --brand-bg:        var(--pase-papel);
+  --brand-bg-2:      var(--pase-papel-2);
+  --brand-text:      var(--pase-tinta);
+  --brand-accent:    var(--pase-tinta);
+  --brand-accent-ink: var(--pase-tinta);
+  --brand-on-accent: var(--pase-papel);
+
+  --u-text:   var(--pase-tinta);
+  --u-text-2: var(--pase-tinta-2);
+  --u-text-3: var(--pase-tinta-3);
+  --u-text-4: var(--pase-tinta-3);
+  --u-hair:   color-mix(in srgb, var(--pase-tinta) 13%, transparent);
+  --u-hair-2: color-mix(in srgb, var(--pase-tinta) 22%, transparent);
+
+  --admin-panel-bg:     var(--pase-papel-2);
+  --admin-panel-accent: var(--pase-tinta);
+  --admin-panel-text:   var(--pase-tinta);
+  --admin-panel-text-2: var(--pase-tinta-2);
+  --admin-panel-text-3: var(--pase-tinta-3);
+  --admin-panel-text-4: var(--pase-tinta-3);
+  --admin-panel-hair:   var(--u-hair);
+  --admin-panel-hair-2: var(--u-hair-2);
+  --admin-panel-card:   var(--pase-carta);
+  --admin-panel-btn:    var(--pase-tinta);
+  --admin-panel-btn-text: var(--pase-papel);
+
+  --admin-content-text:   var(--pase-tinta);
+  --admin-content-text-2: var(--pase-tinta-2);
+  --admin-content-text-3: var(--pase-tinta-3);
+  --admin-content-text-4: var(--pase-tinta-3);
+  --admin-content-hair:   var(--u-hair);
+  --admin-content-hair-2: var(--u-hair-2);
+  --admin-content-bg-solid: var(--pase-papel);
+
+  --adm-bg:         var(--pase-papel);
+  --adm-bg-2:       var(--pase-papel-2);
+  --adm-card:       var(--pase-carta);
+  --adm-card-hover: color-mix(in srgb, var(--pase-carta) 92%, var(--pase-tinta));
+  --adm-overlay:    var(--pase-carta);
+  --wp-side:        var(--pase-papel-2);
+  --adm-border:     color-mix(in srgb, var(--pase-tinta) 12%, transparent);
+  --adm-border-2:   color-mix(in srgb, var(--pase-tinta) 20%, transparent);
+  --adm-switch-off-bg:     var(--pase-linea);
+  --adm-switch-off-border: var(--pase-linea-2);
+  --adm-shadow-xs: 0 1px 2px rgba(40, 30, 10, .07);
+  --adm-shadow-sm: var(--pase-sombra);
+  --adm-shadow-md: 0 2px 4px rgba(40, 30, 10, .06), 0 12px 28px -10px rgba(40, 30, 10, .22);
+  --adm-shadow-lg: 0 4px 8px rgba(40, 30, 10, .06), 0 22px 48px -16px rgba(40, 30, 10, .3);
+  --adm-shadow-xl: 0 6px 12px rgba(40, 30, 10, .07), 0 30px 60px -20px rgba(40, 30, 10, .35);
+  --adm-shadow-accent: var(--adm-shadow-md);
+
+  /* El acento ya no es coral: es tinta (R3). */
+  --adm-accent-50:  color-mix(in srgb, var(--pase-tinta) 6%, var(--pase-papel));
+  --adm-accent-100: color-mix(in srgb, var(--pase-tinta) 10%, var(--pase-papel));
+  --adm-accent-200: var(--pase-linea-2);
+  --adm-accent-300: var(--pase-trazo);
+  --adm-accent-400: var(--pase-tinta-2);
+  --adm-accent-500: var(--pase-tinta);
+  --adm-accent-600: var(--pase-tinta);
+  --adm-accent-700: var(--pase-tinta);
+  --adm-accent-800: var(--pase-tinta);
+  --adm-accent-900: var(--pase-tinta);
+  --adm-accent-fill: var(--pase-tinta);
+  --adm-accent-fill-hover: color-mix(in srgb, var(--pase-tinta) 85%, #000);
+  --adm-info:       var(--pase-nuevo);
+  --adm-info-solid: var(--pase-nuevo);
+
+  /* Estados: los cuatro del pase y nada más. */
+  --c-ok:       var(--pase-listo);
+  --c-ok-solid: var(--pase-listo);
+  --c-ok-fill:  #17724A;
+  --c-warn:     var(--pase-cocina);
+  --c-warn-solid: var(--pase-cocina-b);
+  --c-danger:   var(--pase-tarde);
+  --c-danger-solid: var(--pase-tarde);
+  --c-info:     var(--pase-nuevo);
+  --c-info-solid: var(--pase-nuevo);
+  --c-info-fill: #2C4FD3;
+  --c-ok-bg:       var(--pase-listo-t);
+  --c-ok-line:     color-mix(in srgb, var(--pase-listo) 30%, transparent);
+  --c-warn-bg:     var(--pase-cocina-t);
+  --c-warn-line:   color-mix(in srgb, var(--pase-cocina-b) 45%, transparent);
+  --c-danger-bg:   var(--pase-tarde-t);
+  --c-danger-line: color-mix(in srgb, var(--pase-tarde) 32%, transparent);
+  --c-info-bg:     var(--pase-nuevo-t);
+  --c-info-line:   color-mix(in srgb, var(--pase-nuevo) 30%, transparent);
+
+  --chart-hi: var(--pase-tinta);
+
+  /* Sin vidrio: todo es sólido. */
+  --glass-solid-from: var(--pase-carta);
+  --glass-solid-to:   var(--pase-carta);
+  --glass-solid-hi:   transparent;
+
+  background: var(--pase-papel);
+}
+
+html[data-admin-area][data-mundo] body {
+  font-family: var(--pase-ui);
+  font-variant-numeric: tabular-nums;
+  background: var(--pase-papel);
+}
+html[data-admin-area][data-mundo] ::selection { background: var(--pase-tinta); color: var(--pase-papel); }
+html[data-admin-area][data-mundo] :focus-visible { outline-color: var(--pase-nuevo); }
+html[data-admin-area][data-mundo] h1,
+html[data-admin-area][data-mundo] h2 { font-family: var(--pase-display); letter-spacing: -.015em; }
+
+/* Pestañas de la sección: un control segmentado, no subrayados. */
+html[data-admin-area][data-mundo] .admin-tabs {
+  gap: 2px; padding: 3px; border-radius: 12px; border: 0;
+  background: color-mix(in srgb, var(--pase-tinta) 7%, var(--pase-papel));
+  width: max-content; max-width: 100%;
+}
+html[data-admin-area][data-mundo] .admin-tab {
+  border-radius: 9px; border: 0; box-shadow: none; padding-inline: 16px;
+  color: var(--pase-tinta-2); font-weight: 600;
+}
+html[data-admin-area][data-mundo] .admin-tab::after { display: none; }
+html[data-admin-area][data-mundo] .admin-tab[data-active="1"] {
+  background: var(--pase-carta); color: var(--pase-tinta);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .08);
+}
+
+/* ── 2. Piezas ────────────────────────────────────────────── */
+
+/* El riel del tiempo: quién espera más, de un vistazo (R6). */
+.pase-riel {
+  margin: 0 0 18px; padding: 14px 16px 12px; border-radius: var(--pase-r);
+  background: var(--pase-papel-2);
+}
+.pase-riel-cabeza { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin-bottom: 8px; }
+.pase-riel-cabeza b { font: 700 15px/1.2 var(--pase-display); color: var(--pase-tinta); }
+.pase-riel-cabeza span { font-size: 13px; color: var(--pase-tinta-2); }
+.pase-riel-cabeza [data-tarde] { margin-left: auto; color: var(--pase-tarde); font-weight: 700; }
+.pase-riel-pista { position: relative; height: 92px; }
+.pase-riel-pista::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 2px; border-radius: 2px;
+  background: var(--pase-linea-2);
+}
+.pase-riel-zona {
+  position: absolute; top: 0; bottom: 0; left: 0; border-radius: var(--pase-r-s);
+  background: var(--pase-tarde-t);
+}
+.pase-riel-zona span { position: absolute; left: 10px; top: 4px; font-size: 11.5px; font-weight: 700; color: var(--pase-tarde); }
+.pase-riel-marcas { display: flex; justify-content: space-between; margin-top: 4px; font-size: 11.5px; color: var(--pase-tinta-3); }
+.pase-pin {
+  position: absolute; transform: translate(50%, -50%); z-index: 1;
+  max-width: 112px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  min-height: 26px; padding: 3px 9px; border: 0; border-radius: 8px;
+  font: 700 12.5px/20px var(--pase-ui); cursor: pointer;
+  box-shadow: 0 2px 6px -2px rgba(0, 0, 0, .35);
+  transition-property: right, top, transform; transition-duration: .8s, .4s, .16s; transition-timing-function: var(--pase-curva);
+}
+.pase-pin:hover { transform: translate(50%, -50%) scale(1.06); }
+.pase-pin:active { transform: translate(50%, -50%) scale(.96); }
+.pase-pin[data-etapa="nuevo"]  { background: var(--pase-nuevo); color: #fff; }
+.pase-pin[data-etapa="cocina"] { background: var(--pase-cocina-b); color: var(--pase-sobre-cocina); }
+.pase-pin[data-etapa="listo"]  { background: var(--pase-listo-b); color: #062615; }
+.pase-pin[data-tarde] { outline: 2px solid var(--pase-tarde); outline-offset: 2px; }
+/* Teléfono: el mismo riel, en puntos. */
+@media (max-width: 767.98px) {
+  .pase-riel { padding: 10px 12px; margin-bottom: 12px; }
+  .pase-riel-cabeza span:not([data-tarde]) { display: none; }
+  .pase-riel-pista { height: 30px; }
+  .pase-pin { width: 14px; height: 14px; min-height: 0; padding: 0; border-radius: 50%; font-size: 0; border: 2px solid var(--pase-papel-2); }
+  .pase-pin[data-tarde] { outline-offset: 1px; }
+  .pase-riel-zona span { display: none; }
+}
+
+/* Columnas del tablero. */
+html[data-admin-area][data-mundo] .orders-col-head h2 { font: 700 18px/1.2 var(--pase-display) !important; }
+.pase-cuenta {
+  margin-left: 8px; padding: 1px 9px; border-radius: 99px; vertical-align: 2px;
+  font: 700 13px/18px var(--pase-ui);
+}
+.pase-cuenta[data-etapa="nuevos"] { background: var(--pase-nuevo-t); color: var(--pase-nuevo); }
+.pase-cuenta[data-etapa="cocina"] { background: var(--pase-cocina-t); color: var(--pase-cocina); }
+.pase-cuenta[data-etapa="listos"] { background: var(--pase-listo-t); color: var(--pase-listo); }
+@media (min-width: 1280px) {
+  html[data-admin-area][data-mundo] .orders-col,
+  html[data-admin-area][data-mundo] .orders-col[data-empty="1"] { background: transparent; padding: 0; }
+  html[data-admin-area][data-mundo] .orders-col-empty {
+    border: 1.5px dashed var(--pase-linea-2); border-radius: var(--pase-r); background: transparent;
+    color: var(--pase-tinta-3);
+  }
+}
+
+/* La comanda (R4). Muescas a los lados, a la altura de la línea punteada. */
+.pase-tk {
+  --muesca: 62px;
+  position: relative; display: flex; flex-direction: column; gap: 0;
+  border-radius: var(--pase-r); background: var(--pase-carta); box-shadow: var(--pase-sombra);
+  color: var(--pase-tinta);
+  -webkit-mask:
+    radial-gradient(circle 7px at 0 var(--muesca), #0000 98%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle 7px at 100% var(--muesca), #0000 98%, #000) right / 51% 100% no-repeat;
+          mask:
+    radial-gradient(circle 7px at 0 var(--muesca), #0000 98%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle 7px at 100% var(--muesca), #0000 98%, #000) right / 51% 100% no-repeat;
+}
+.pase-tk-cabeza { display: flex; align-items: flex-start; gap: 10px; padding: 14px 16px 0; }
+.pase-tk-quien { flex: 1; min-width: 0; }
+.pase-tk-quien h3 {
+  margin: 0; font: 800 22px/1.08 var(--pase-display); letter-spacing: -.02em;
+  overflow-wrap: anywhere;
+}
+.pase-tk-sub {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; margin: 5px 0 0;
+  font-size: 13px; color: var(--pase-tinta-2);
+}
+.pase-tk-sub > span { display: inline-flex; align-items: center; gap: 5px; }
+.pase-tk-num {
+  min-height: 24px; padding: 0; border: 0; background: none; cursor: pointer;
+  font: 600 13px var(--pase-ui); color: var(--pase-tinta-2);
+  text-decoration: underline; text-decoration-color: var(--pase-linea-2); text-underline-offset: 3px;
+}
+.pase-tk-num:hover { color: var(--pase-tinta); text-decoration-color: currentColor; }
+.pase-reloj {
+  flex-shrink: 0; padding: 4px 9px; border-radius: 9px; white-space: nowrap;
+  font: 700 15px/1.25 var(--pase-display); background: color-mix(in srgb, var(--pase-tinta) 6%, var(--pase-papel));
+  color: var(--pase-tinta);
+}
+.pase-reloj[data-nivel="aviso"] { background: var(--pase-cocina-t); color: var(--pase-cocina); }
+.pase-reloj[data-nivel="tarde"] { background: var(--pase-tarde); color: #fff; }
+.pase-edad {
+  height: 4px; margin: 10px 16px 0; border-radius: 4px; overflow: hidden;
+  background: color-mix(in srgb, var(--pase-tinta) 7%, var(--pase-papel));
+}
+.pase-edad i {
+  display: block; height: 100%; border-radius: 4px; background: var(--pase-tinta);
+  transition: width 1s linear, background-color .4s ease;
+}
+.pase-edad[data-nivel="aviso"] i { background: var(--pase-cocina-b); }
+.pase-edad[data-nivel="tarde"] i { background: var(--pase-tarde); }
+.pase-tk-cuerpo {
+  display: flex; flex-direction: column; gap: 10px; padding: 12px 16px 14px; margin-top: 10px;
+  border-top: 1.5px dashed var(--pase-linea);
+}
+.pase-tk[data-tarde] { box-shadow: 0 0 0 1.5px var(--pase-tarde), var(--pase-sombra); }
+.pase-tk-platillos { display: flex; flex-direction: column; gap: 4px; }
+.pase-tk-platillos .pase-cant { font-weight: 700; color: var(--pase-tinta); min-width: 24px; display: inline-block; }
+
+/* El botón con el siguiente paso, del color de su etapa (R3). */
+.pase-go {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  flex: 1; min-height: 44px; padding: 0 14px; border: 0; border-radius: 11px;
+  font: 700 14.5px var(--pase-ui); cursor: pointer;
+  background: var(--pase-tinta); color: var(--pase-papel);
+  transition-property: transform, filter; transition-duration: .16s, .2s; transition-timing-function: var(--pase-curva);
+}
+.pase-go:hover:not(:disabled) { filter: brightness(1.07); }
+.pase-go:active:not(:disabled) { transform: scale(.97); }
+.pase-go:disabled { opacity: .6; cursor: not-allowed; }
+.pase-go[data-etapa="NEW"]     { background: var(--pase-nuevo); color: #fff; }
+.pase-go[data-etapa="PREP"]    { background: var(--pase-cocina-b); color: var(--pase-sobre-cocina); }
+.pase-go[data-etapa="READY"],
+.pase-go[data-etapa="TRANSIT"],
+.pase-go[data-etapa="SERVED"]  { background: var(--pase-listo); color: #fff; }
+
+/* Fila compacta del teléfono: la misma comanda, plegada. */
+html[data-admin-area][data-mundo] .adm-pedido-fila {
+  border: 0; box-shadow: var(--pase-sombra); background: var(--pase-carta); border-radius: var(--pase-r);
+  padding: 10px 10px 10px 14px;
+}
+html[data-admin-area][data-mundo] .adm-pedido-fila-titulo { font: 800 17px/1.2 var(--pase-display); letter-spacing: -.015em; }
+html[data-admin-area][data-mundo] .adm-pedido-fila[data-tarde] { box-shadow: 0 0 0 1.5px var(--pase-tarde), var(--pase-sombra); }
+
+/* Filtros por tipo: pastillas de tinta. */
+html[data-admin-area][data-mundo] [data-pase-filtro] {
+  border-radius: 99px; background: var(--pase-carta); border: 1px solid var(--pase-linea-2);
+  color: var(--pase-tinta); min-height: 40px;
+}
+html[data-admin-area][data-mundo] [data-pase-filtro][aria-pressed="true"] {
+  background: var(--pase-tinta); border-color: var(--pase-tinta); color: var(--pase-papel);
+}
+
+/* Pie: programados y cerrados, en una línea discreta. */
+.pase-cerrados {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px;
+  margin-bottom: 12px; padding: 10px 14px; border: 0; border-radius: var(--pase-r);
+  background: var(--pase-papel-2); color: var(--pase-tinta-2);
+  font: 600 14px var(--pase-ui); cursor: pointer;
+}
+.pase-cerrados strong { color: var(--pase-tinta); }
+.pase-cerrados [data-cobrar] { margin-left: auto; color: var(--pase-tarde); font-weight: 700; }
+
+/* ── Cocina (KDS): su tablero tiene tokens propios (--k-*), se remapean al
+   oscuro del pase sin importar el claro/oscuro que tenga elegido el panel:
+   la cocina es caliente y se mira de lejos (R7). ─────────────────────── */
+html[data-admin-area][data-mundo="pase-noche"] section[data-esquema] {
+  color-scheme: dark;
+  --k-fondo: #16140F;
+  --k-papel: #221F18;
+  --k-banda: #1C1A14;
+  --k-suave-bg: #2D2920;
+  --k-tinta: #F4EFE4;
+  --k-suave: #CFC7B6;
+  --k-terciario: #A9A190;
+  --k-borde: rgba(255, 240, 220, .10);
+  --k-borde-fuerte: rgba(255, 240, 220, .18);
+  --k-inv: #F4EFE4;
+  --k-inv-tinta: #16140F;
+  --k-foco: #9DB0FF;
+  /* El botón principal de cocina es «Listo»: verde del pase, no coral. */
+  --k-acento: #17724A;
+  --k-acento-hover: #1E8A57;
+  --k-acento-ink: #5FD39B;
+  --k-error: #FF8A70; --k-error-bg: #3A1C15; --k-error-bd: #6E3426; --k-error-sol: #BF3420;
+  --k-aviso: #E9B45A; --k-aviso-bg: #33270F; --k-aviso-bd: #6B5122; --k-aviso-sol: #E59A1E;
+  --k-ok: #5FD39B;    --k-ok-bg: #12301F;    --k-ok-bd: #2B6247;    --k-ok-sol: #17724A;
+  --k-info: #9DB0FF;  --k-info-bg: #1E2540;  --k-info-bd: #3A4A88;  --k-info-sol: #2C4FD3;
+  --k-shadow-card: 0 0 0 1px rgba(255, 240, 220, .08);
+  --k-shadow-float: 0 0 0 1px rgba(255, 240, 220, .14), 0 16px 40px rgba(0, 0, 0, .6);
+  font-family: var(--pase-ui);
+}
+html[data-admin-area][data-mundo="pase-noche"] section[data-esquema] :is(h1, h2, h3) {
+  font-family: var(--pase-display);
+}
+
+/* Avanzar de etapa: la comanda viaja (view transitions donde las haya). */
+::view-transition-group(*) { animation-duration: .45s; animation-timing-function: cubic-bezier(.16, 1, .3, 1); }
+
+@media (prefers-reduced-motion: reduce) {
+  .pase-pin, .pase-go, .pase-edad i { transition: none; }
+  ::view-transition-group(*) { animation-duration: 0s; }
+}

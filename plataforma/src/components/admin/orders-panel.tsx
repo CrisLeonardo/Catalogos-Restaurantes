@@ -25,6 +25,7 @@ import styles from './pedidos-en-vivo.module.css';
 import { esDeMesaSinConfirmar } from '@/lib/pedido/mesa-qr';
 import { enEspera, etiquetaDia, faltaPara, hora12 } from '@/lib/programados';
 import { aceptarProgramado } from '@/lib/actions/programados';
+import Riel from '@/components/pase/riel';
 
 /** Tipo de servicio tal como lo guarda la tabla `orders` (no confundir con el
  *  `OrderType` en minúsculas de la configuración del tema). */
@@ -555,7 +556,7 @@ function OrdersPanelInner({
             <div className={`u-noscroll ${styles.tipos}`}>
               {TYPE_FILTERS.map((f) => (
                 <button key={f.id} type="button" className={styles.tipo} onClick={() => setTypeFilter(f.id)}
-                  aria-pressed={typeFilter === f.id}>
+                  aria-pressed={typeFilter === f.id} data-pase-filtro>
                   {f.label}
                   <span>{countByType(f.id)}</span>
                 </button>
@@ -604,6 +605,13 @@ function OrdersPanelInner({
             </details>
           )}
 
+          {/* El riel del tiempo («El pase», R6): quién espera más, sin leer
+              tarjeta por tarjeta. Solo con dos o más pedidos: con uno no hay
+              a quién comparar. */}
+          {enTablero.length > 1 && (
+            <Riel pedidos={enTablero} now={now} amarilloMin={kitchenYellowMin} rojoMin={kitchenRedMin} />
+          )}
+
           {enTablero.length === 0 ? (
             <Card className="mb-7 p-10 text-center" style={{ color: 'var(--u-text-3)', fontSize: 14 }}>
               <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--u-text-2)', marginBottom: 4 }}>Todo al día</div>
@@ -625,9 +633,7 @@ function OrdersPanelInner({
                           cartel en mayúsculas (auditoría 2026-10-02, PED-04/T-10). */}
                       <h2 style={{ fontSize: 15, fontWeight: 600, color: 'var(--u-text)', margin: 0 }}>
                         {stage.title}
-                        <span style={{ marginLeft: 8, fontSize: 13, color: 'var(--u-text-3)', fontFamily: 'var(--ui-font-mono)' }}>
-                          {orders.length}
-                        </span>
+                        <span className="pase-cuenta" data-etapa={stage.id}>{orders.length}</span>
                       </h2>
                       <span className="adm-label">{stage.hint}</span>
                       {stage.id === 'nuevos' && orders.length > 1 && (
@@ -674,21 +680,14 @@ function OrdersPanelInner({
               <button
                 type="button"
                 onClick={() => setShowClosed((v) => !v)}
-                className="press"
-                style={{
-                  display: 'flex', alignItems: 'center', gap: 8, width: '100%',
-                  padding: '10px 14px', marginBottom: 12, borderRadius: 'var(--radius-lg)',
-                  border: '1px solid var(--u-hair)', background: 'color-mix(in srgb, var(--u-text) 3%, transparent)',
-                  color: 'var(--u-text-2)', cursor: 'pointer', fontSize: 13, fontWeight: 600,
-                }}
+                className="press pase-cerrados"
+                aria-expanded={showClosed}
               >
                 <Icon name={showClosed ? 'chevronDown' : 'chevronRight'} size={14} />
                 Cerrados hoy
-                <span className="t-mono" style={{ color: 'var(--u-text-3)' }}>{visibleClosed.length}</span>
+                <strong>{visibleClosed.length}</strong>
                 {cerradosPorCobrar > 0 && (
-                  <span style={{ marginLeft: 'auto', color: 'var(--c-warn)', fontWeight: 600 }}>
-                    {cerradosPorCobrar} por cobrar
-                  </span>
+                  <span data-cobrar="1">{cerradosPorCobrar} por cobrar</span>
                 )}
               </button>
               {showClosed && (

@@ -2,6 +2,9 @@ import type { Metadata } from 'next';
 /* Estilos del área de personal: fuera de globals.css para que el menú del
    comensal no los descargue (ver el encabezado de admin.css). */
 import '../admin.css';
+/* Mundo «El pase»: solo actúa bajo html[data-mundo]. */
+import '../pase.css';
+import MundoDeRuta from '@/components/pase/mundo-de-ruta';
 
 /**
  * Layout raíz del área /admin/.
@@ -14,5 +17,5 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function AdminPublicLayout({ children }: { children: React.ReactNode }) {
-  return <>{children}</>;
+  return <><MundoDeRuta />{children}</>;
 }
