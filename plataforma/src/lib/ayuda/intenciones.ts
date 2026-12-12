@@ -103,7 +103,7 @@ export const INTENCIONES: Intencion[] = [
     id: 'agotar', titulo: 'Marcar un platillo agotado',
     respuesta: 'En Menú apaga el platillo o márcalo agotado: tu carta deja de ofrecerlo y vuelve cuando lo enciendas.',
     ruta: '/admin/menu', accion: 'Ir al Menú', seccion: 'catalogo',
-    sinPermiso: 'Lo agotado lo marca quien maneja el Menú; en Tomar pedidos también se puede si tienes ese permiso.',
+    sinPermiso: 'Lo agotado lo marca quien maneja el Menú; al tomar un pedido en Mesas también se puede si tienes ese permiso.',
     sinonimos: ['agotado', 'se acabo', 'no hay', 'ocultar platillo', 'quitar platillo', 'sin existencias'],
   },
   {

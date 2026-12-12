@@ -437,35 +437,35 @@ export const TUTORIAL_SECTIONS: TutorialSectionDef[] = [
         title: 'La pantalla de pedidos',
         description:
           'Los pedidos aparecen al instante, agrupados por lo que falta: por enviar a cocina, en cocina, listos para entregar y servidos. Arriba puedes filtrar por en local, para llevar o a domicilio.',
-        route: 'Pedidos → En vivo',
+        route: 'Pedidos → Ahora',
       },
       {
         id: 'estados',
         title: 'Avanza cada pedido',
         description:
           'El botón grande de cada tarjeta lo lleva al siguiente paso: «Enviar a cocina», «Marcar listo» y «Entregado al cliente» (o «Servido en mesa»). Tu cliente ve el avance en vivo desde su enlace de seguimiento.',
-        route: 'Pedidos → En vivo → botón de cada tarjeta',
+        route: 'Pedidos → Ahora → botón de cada tarjeta',
       },
       {
         id: 'imprimir',
         title: 'Recibo y comanda',
         description:
           'Cada tarjeta tiene «Recibo» y «Copia de comanda» para imprimir. Si tienes la PC del local configurada, la comanda sale sola en la impresora de cocina.',
-        route: 'Pedidos → En vivo → Recibo / Copia de comanda',
+        route: 'Pedidos → Ahora → Recibo / Copia de comanda',
       },
       {
         id: 'anular',
         title: 'Anula un pedido o un platillo',
         description:
           '«Anular» pide el motivo y, según tus permisos, el PIN de un encargado. Queda anotado en la actividad de Personal.',
-        route: 'Pedidos → En vivo → Anular',
+        route: 'Pedidos → Ahora → Anular',
       },
       {
         id: 'historial',
         title: 'Lo que ya se cerró',
         description:
           'Abajo, «Cerrados hoy» guarda los pedidos terminados del día. Para días anteriores, descarga el Excel o el PDF, o revisa Negocio → Finanzas.',
-        route: 'Pedidos → En vivo → Cerrados hoy',
+        route: 'Pedidos → Ahora → Cerrados hoy',
       },
     ],
   },
@@ -661,7 +661,7 @@ export const TUTORIAL_SECTIONS: TutorialSectionDef[] = [
         title: 'Toma un pedido',
         description:
           'Elige la mesa (o «Pedido para llevar»), agrega los platillos tocándolos o buscándolos por nombre, y toca «Enviar a cocina». Puedes seguir con otra mesa mientras se envía.',
-        route: 'Pedidos → Tomar pedidos',
+        route: 'Pedidos → Mesas',
         tip: 'En la computadora, Ctrl K abre el buscador: escribe el número de mesa o el nombre del platillo.',
       },
       {
@@ -669,7 +669,7 @@ export const TUTORIAL_SECTIONS: TutorialSectionDef[] = [
         title: 'Cobra la mesa',
         description:
           'Cuando la mesa pide la cuenta, toca «Cobrar»: puedes dividirla entre varias personas, cobrar en partes y aplicar un descuento con su motivo.',
-        route: 'Pedidos → Tomar pedidos → mesa → Cobrar',
+        route: 'Pedidos → Mesas → mesa → Cobrar',
       },
     ],
   },
