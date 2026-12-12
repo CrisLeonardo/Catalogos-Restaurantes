@@ -84,6 +84,7 @@ import { causaNoGuardado, getQueuedOrders, saveQueuedOrder, removeQueuedOrder } 
 import { billBreakdown, type BillBreakdown } from '@/lib/bill-split';
 import { remainingQuantity, type OrderWithItems, type TableOccupancy, type TableCall } from '@/lib/db/orders';
 import type { TableSeating } from '@/lib/db/table-sessions';
+import { seatTable } from '@/lib/actions/table-sessions';
 import type { ReservaEnSalon } from '@/lib/db/reservaciones';
 import type { FloorPlan } from '@/lib/theme/defaults';
 import type { Category, OrderStatus, Product } from '@/types';
@@ -1375,6 +1376,19 @@ export default function ServicioPanel({
     });
   }, [sel, restaurantId, cargarMesa]);
 
+  /* Sentar sin pedir: la mesa pasa a «Sin pedir» y se queda en el salón.
+     seatTable ya revalida el salón (revalidarSalon). */
+  const sentar = useCallback((personas: number) => {
+    if (sel.kind !== 'mesa') return;
+    const n = sel.n;
+    startWork(async () => {
+      const res = await seatTable(restaurantId, n, { partySize: personas });
+      if ('error' in res && res.error) { setAviso({ text: res.error, bad: true }); return; }
+      setHoja(null);
+      setAviso({ text: `Mesa ${n} · ${personas} ${personas === 1 ? 'persona' : 'personas'} sin pedir` });
+    });
+  }, [sel, restaurantId]);
+
   const atender = useCallback(() => {
     if (sel.kind !== 'mesa') return;
     const n = sel.n;
@@ -2212,6 +2226,7 @@ export default function ServicioPanel({
             ? () => cambiarEstadoMesa('sin_cobro') : null}
           onArticuloLibre={() => setHoja({ k: 'libre', nombre: '' })}
           onImprimirCuenta={porCobrarReal > 0 ? imprimirCuenta : null}
+          onSentar={sentar}
         />
       )}
 

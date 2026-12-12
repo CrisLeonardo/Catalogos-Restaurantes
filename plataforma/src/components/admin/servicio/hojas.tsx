@@ -2,7 +2,7 @@
 
 /* Las hojas del módulo de servicio que no son la del cobro.
    ------------------------------------------------------------------
-   · HojaMesa   — nombre, mover, juntar y liberar sin cobrar.
+   · HojaMesa   — sentar sin pedir, nombre, mover, juntar y liberar sin cobrar.
    · HojaLlevar — abrir un pedido de mostrador.
    · HojaVoz    — dictar la comanda.
    · HojaAtajos — las teclas, para quien trabaja en PC.
@@ -44,12 +44,15 @@ export interface HojaMesaProps {
   onArticuloLibre: () => void;
   /** Sale solo si la mesa tiene algo: no hay cuenta que imprimir sin pedido. */
   onImprimirCuenta: (() => void) | null;
+  /** Solo en una mesa libre: la ocupa sin pedido (lo que hacía Mesas). */
+  onSentar?: ((personas: number) => void) | null;
 }
 
 export function HojaMesa({
   mesa, libres, ocupadas, money, busy, onClose,
-  onNombre, onAlergia, onMover, onJuntar, onLiberar, onArticuloLibre, onImprimirCuenta,
+  onNombre, onAlergia, onMover, onJuntar, onLiberar, onArticuloLibre, onImprimirCuenta, onSentar,
 }: HojaMesaProps) {
+  const [personas, setPersonas] = useState(mesa.sillas && mesa.sillas > 0 ? Math.min(mesa.sillas, 20) : 2);
   const [nombre, setNombre] = useState(mesa.nombre);
   const [alergia, setAlergia] = useState(mesa.alergia ?? '');
   const [accion, setAccion] = useState<'mover' | 'juntar' | 'liberar' | null>(null);
@@ -70,6 +73,29 @@ export function HojaMesa({
     <Hoja onClose={onClose} label={`Opciones de ${mesa.etiqueta}`}>
       <div className="sv-sheet-pad">
         <HojaHead title={mesa.etiqueta} sub={subtituloDeMesa(mesa)} onClose={onClose} />
+
+        {/* Sentar sin pedir (2026-12-12): Mesas y Servicio se juntaron en
+            una sola pestaña, y esto era lo único que solo Mesas sabía. La
+            mesa queda «Sin pedir» con su reloj hasta que se pida algo. */}
+        {onSentar && mesa.estado === 'libre' && (
+          <Campo label="Llegaron sin pedir todavía">
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }} role="group" aria-label="Personas">
+                <button type="button" className="sv-choice" style={{ minWidth: 44 }} aria-label="Una persona menos"
+                  disabled={personas <= 1} onClick={() => setPersonas((p) => Math.max(1, p - 1))}>−</button>
+                <span aria-live="polite" style={{ minWidth: 88, textAlign: 'center', fontSize: 15, fontWeight: 600, fontVariantNumeric: 'tabular-nums', color: 'var(--u-text)' }}>
+                  {personas} {personas === 1 ? 'persona' : 'personas'}
+                </span>
+                <button type="button" className="sv-choice" style={{ minWidth: 44 }} aria-label="Una persona más"
+                  disabled={personas >= 20} onClick={() => setPersonas((p) => Math.min(20, p + 1))}>+</button>
+              </div>
+              <button type="button" className="sv-cta" style={{ flex: '1 1 160px' }} disabled={busy}
+                onClick={() => onSentar(personas)}>
+                Sentar sin pedir
+              </button>
+            </div>
+          </Campo>
+        )}
 
         <Campo label="Nombre de la mesa">
           <input
