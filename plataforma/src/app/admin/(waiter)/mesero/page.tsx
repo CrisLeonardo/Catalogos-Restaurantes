@@ -157,7 +157,6 @@ export default async function MeseroPage() {
       puedeTomarPedidos={profile?.role === 'SUPER_ADMIN' || can(efectivo.role, efectivo.permissions, 'mesero')}
       puedeCobrarCuentas={profile?.role === 'SUPER_ADMIN' || can(efectivo.role, efectivo.permissions, 'caja.cobrar')}
       pasoLimpieza={resolvedConfig?.pasoLimpieza !== false}
-      revisarEnvioServicio={resolvedConfig?.revisarEnvioServicio === true}
     />
   );
 }

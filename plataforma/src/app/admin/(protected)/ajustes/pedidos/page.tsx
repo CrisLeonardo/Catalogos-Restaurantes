@@ -71,7 +71,6 @@ export default async function AdminPedidosAjustesPage() {
           salonUnacceptedMin: resolved.config.salonUnacceptedMin,
           autoConfirmEnabled: resolved.config.autoConfirmEnabled,
           autoConfirmMinutes: resolved.config.autoConfirmMinutes,
-          revisarEnvioServicio: resolved.config.revisarEnvioServicio === true,
           deliveryFee: resolved.config.deliveryFee,
           deliveryMinOrder: resolved.config.deliveryMinOrder ?? 0,
           pedidoPorWhatsapp: resolved.config.pedidoPorWhatsapp === true,

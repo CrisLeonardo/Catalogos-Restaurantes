@@ -14,8 +14,7 @@
    ============================================================ */
 
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
-import { panelBaseFrom, panelHref } from '@/lib/panel-links';
+import { useRouter } from 'next/navigation';
 
 import Link from '@/components/admin/panel-link';
 import { Icon } from '@/components/icons';
@@ -63,7 +62,6 @@ export default function SalonBoard({
   waiterHref, settingsHref = '/admin/ajustes/salon', floorPlan, turnsToday, umbrales,
 }: Props) {
   const router = useRouter();
-  const base = panelBaseFrom(usePathname());
 
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
@@ -188,8 +186,8 @@ export default function SalonBoard({
     if (n != null) q.set('mesa', String(n));
     if (intent) q.set('ir', intent);
     q.set('volver', 'salon');
-    router.push(panelHref(base, `${waiterHref}?${q.toString()}`));
-  }, [base, waiterHref, router]);
+    router.push(`${waiterHref}?${q.toString()}`);
+  }, [waiterHref, router]);
 
   const deshacerServir = (n: number, ids: string[]) => {
     setPendiente(n);
@@ -398,6 +396,15 @@ export default function SalonBoard({
               <Icon name="settings" size={18} />
             </button>
 
+            <button
+              type="button"
+              onClick={() => irAlMesero(sel)}
+              disabled={!waiterHref}
+              className="press btn-accent salon-cta-desk"
+            >
+              <Icon name="plus" size={17} strokeWidth={2} />
+              {sel != null ? `Tomar pedido · Mesa ${sel}` : 'Tomar pedido'}
+            </button>
           </div>
         </div>
 

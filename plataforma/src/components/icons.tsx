@@ -26,7 +26,6 @@ import {
   Mic01Icon,
   Moon02Icon,
   Notification03Icon,
-  NotificationOff01Icon,
   PencilEdit01Icon,
   PercentIcon,
   Plug01Icon,
@@ -76,7 +75,6 @@ export const ICON_PATHS: Record<string, IconSvgElement> = {
   flask: FlaskConicalIcon,
   smile: SmileIcon,
   bellRing: Notification03Icon,
-  bellOff: NotificationOff01Icon,
   monitor: ComputerIcon,
 };
 

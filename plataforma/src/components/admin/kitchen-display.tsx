@@ -128,6 +128,7 @@ export default function KitchenDisplay({
   const [sonido, setSonido] = useState('');
   const [audioListo, setAudioListo] = useState(true);
   useEffect(() => { setAudioListo(isAudioUnlocked()); }, []);
+  const [mas, setMas] = useState(false);
   const ajustes = useRef(loadSoundSettings());
   const muteKey = 'leogin:cocina:silencio:' + restaurantId;
 
@@ -250,7 +251,6 @@ export default function KitchenDisplay({
 
   function alternarSilencio() {
     setSilencio(!silencio);
-    setSonido('');
     try { localStorage.setItem(muteKey, silencio ? '0' : '1'); } catch { /* preferencia opcional */ }
   }
 
@@ -339,8 +339,9 @@ export default function KitchenDisplay({
       <h1 className="sr-only">Cocina</h1>
 
       <header className={styles.cabeceraBarra}>
-        <div className={styles.filtros}>
-          {porPuesto && (
+        {/* Fila 1: estaciones (si hay) o filtros directos + resumen + sonido + «⋯» */}
+        <div className={styles.fila}>
+          {porPuesto ? (
             <nav className={styles.deslizable} aria-label="Pase y estaciones">
               <button type="button" className={styles.pildora} aria-pressed={estacion === PASE}
                 onClick={() => { setSeleccion(PASE); setFiltro('todas'); }}>
@@ -356,8 +357,7 @@ export default function KitchenDisplay({
                 );
               })}
             </nav>
-          )}
-          {(!porPuesto || etapasVisibles.length > 1) && (
+          ) : (
             <nav className={styles.deslizable} aria-label="Filtrar por etapa">
               {etapasVisibles.map((f) => (
                 <button key={f} type="button" className={styles.pildora} aria-pressed={filtro === f}
@@ -368,54 +368,71 @@ export default function KitchenDisplay({
               ))}
             </nav>
           )}
+
+          <div className={styles.herramientas}>
+            <button
+              type="button"
+              className={styles.iconoBtn}
+              onClick={() => setResumenAbierto(true)}
+              aria-label="Preparaciones agrupadas y demoras"
+            >
+              <Icon name="list" size={16} aria-hidden />
+              <span>Agrupado{totalAgrupado > 0 ? ` · ${totalAgrupado}` : ''}</span>
+            </button>
+            <button
+              type="button"
+              className={styles.iconoBtn}
+              data-alerta={silencio || !audioListo ? '1' : undefined}
+              onClick={() => { if (silencio) alternarSilencio(); else void probarSonido(); }}
+              aria-label={silencio ? 'Reactivar avisos sonoros' : !audioListo ? 'Activar sonido en este aparato' : 'Sonido de cocina'}
+              title={silencio ? 'Avisos silenciados' : !audioListo ? 'Activar sonido' : 'Sonido activo'}
+            >
+              <Icon name="volume" size={17} aria-hidden />
+            </button>
+            <button
+              type="button"
+              className={styles.iconoBtn}
+              aria-expanded={mas}
+              aria-controls="cocina-mas"
+              aria-label="Más opciones de Cocina"
+              onClick={() => setMas(!mas)}
+            >
+              <Icon name="more" size={18} aria-hidden />
+            </button>
+          </div>
         </div>
 
-        <div className={styles.herramientas} role="group" aria-label="Atajos de Cocina">
-          <button
-            type="button"
-            className={styles.iconoBtn}
-            onClick={() => setResumenAbierto(true)}
-            aria-haspopup="dialog"
-            aria-label="Agrupado de preparaciones y demoras"
-            title="Preparaciones agrupadas y demoras"
-          >
-            <Icon name="list" size={16} aria-hidden />
-            <span>Agrupado{totalAgrupado > 0 && <span className={styles.totalAgrupado}> · {totalAgrupado}</span>}</span>
-          </button>
-          <button
-            type="button"
-            className={styles.iconoBtn}
-            data-alerta={!audioListo ? '1' : undefined}
-            onClick={() => void probarSonido()}
-            aria-label="Probar sonido"
-            title="Probar sonido"
-          >
-            <Icon name="volume" size={17} aria-hidden />
-            <span>Probar<span className={styles.etiquetaLarga}> sonido</span></span>
-          </button>
-          <button
-            type="button"
-            className={styles.iconoBtn}
-            aria-label="Silenciar avisos"
-            aria-pressed={silencio}
-            data-alerta={silencio ? '1' : undefined}
-            title={silencio ? 'Reactivar avisos' : 'Silenciar avisos'}
-            onClick={alternarSilencio}
-          >
-            <Icon name="bellOff" size={17} aria-hidden />
-            <span>Silenciar</span>
-          </button>
-          {modo && !modo.active && (
-            <button type="button" className={styles.iconoBtn} aria-label="Modo servicio" title="Modo servicio" onClick={modo.toggle}>
-              <Icon name="maximize" size={17} aria-hidden />
-              <span><span className={styles.etiquetaLarga}>Modo </span>Servicio</span>
-            </button>
-          )}
-        </div>
+        {/* Fila 2 solo si hay estaciones múltiples y más de 1 etapa con pedidos */}
+        {porPuesto && etapasVisibles.length > 1 && (
+          <nav className={styles.deslizable} aria-label="Filtrar por etapa">
+            {etapasVisibles.map((f) => (
+              <button key={f} type="button" className={styles.pildora} aria-pressed={filtro === f}
+                onClick={() => setFiltro(f)}>
+                {etapas[f]}
+                {conteoEtapas[f] > 0 && <span className={styles.cuenta}>{conteoEtapas[f]}</span>}
+              </button>
+            ))}
+          </nav>
+        )}
       </header>
 
+      {mas && (
+        <div id="cocina-mas" className={styles.mas}>
+          <div className={styles.acciones}>
+            <button type="button" className={styles.boton} onClick={() => void probarSonido()}>Probar sonido</button>
+            <button type="button" className={styles.boton} aria-pressed={silencio} onClick={alternarSilencio}>
+              {silencio ? 'Reactivar avisos' : 'Silenciar avisos'}
+            </button>
+            {modo && !modo.active && (
+              <button type="button" className={styles.boton} onClick={modo.toggle}>Modo servicio</button>
+            )}
+          </div>
+          {sonido && <p className={styles.menor} role="status">{sonido}</p>}
+        </div>
+      )}
+
       {(
-        !vivo || !online || silencio || !audioListo || !!sonido || anulaciones.length > 0
+        (online && !vivo) || !online || silencio || !audioListo || (!mas && !!sonido) || anulaciones.length > 0
       ) && (
         <div className={styles.avisos}>
           {!online && (
@@ -438,8 +455,9 @@ export default function KitchenDisplay({
               <strong className={styles.avisoTexto} role="status">{sonido || 'El sonido está apagado en este aparato.'}</strong>
               <button type="button" className={styles.boton} onClick={() => void probarSonido()}>Activar sonido</button>
             </div>
+          ) : (!mas && sonido) ? (
+            <p className={styles.menor} role="status">{sonido}</p>
           ) : null}
-          {sonido && (silencio || audioListo) && <p className={styles.menor} role="status">{sonido}</p>}
 
           {anulaciones.length > 1 && (
             <div className={styles.aviso} data-tono="alerta">

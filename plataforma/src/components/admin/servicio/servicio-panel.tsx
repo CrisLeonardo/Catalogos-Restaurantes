@@ -89,7 +89,6 @@ import type { FloorPlan } from '@/lib/theme/defaults';
 import type { Category, OrderStatus, Product } from '@/types';
 import { assetSrc } from '@/lib/asset-image';
 import { panelBaseFrom, panelHref } from '@/lib/panel-links';
-import { useRouter } from 'next/navigation';
 import { shortOrderNumber } from '@/lib/order-number';
 
 /* ── Borrador del pedido en curso ──────────────────────────────
@@ -200,7 +199,6 @@ export interface ServicioPanelProps {
   /** Ajustes › Salón (MES-03): sin paso de limpieza, la mesa pagada y
       entregada se libera de un toque. */
   pasoLimpieza?: boolean;
-  revisarEnvioServicio?: boolean;
 }
 
 export default function ServicioPanel({
@@ -209,7 +207,7 @@ export default function ServicioPanel({
   occupancy, calls, seatings, reservas, tableCount,
   pickupEnabled, tipEnabled, tipEnabledPickup, currency, floorPlan, hubUrl, hubToken,
   puedeAgotar = false, puedeGestionarCuenta = false,
-  puedeTomarPedidos = true, puedeCobrarCuentas = true, pasoLimpieza = true, revisarEnvioServicio = false,
+  puedeTomarPedidos = true, puedeCobrarCuentas = true, pasoLimpieza = true,
 }: ServicioPanelProps) {
   const servicio = useServiceMode();
   const now = useReloj();
@@ -409,48 +407,25 @@ export default function ServicioPanel({
      vuelve a pedir la página al servidor en cada toque de mesa, y en una
      tablet eso son cientos de viajes por turno para no cambiar un dato. */
   const urlLeida = useRef(false);
-  const [destinoLeido, setDestinoLeido] = useState(false);
-  const [origenSalon, setOrigenSalon] = useState(false);
-  const router = useRouter();
   useEffect(() => {
     if (urlLeida.current) return;
     urlLeida.current = true;
-    setDestinoLeido(true);
     const params = new URLSearchParams(window.location.search);
-    setOrigenSalon(params.get('volver') === 'salon');
     const n = Number(params.get('mesa'));
     if (!Number.isInteger(n) || n < 1) return;
     setSel({ kind: 'mesa', n });
-    const ir = params.get('ir');
-    const abrirCarta = puedeTomarPedidos && !seatings[n]?.limpiezaDesde
-      && (params.get('vista') === 'carta' || ir === 'agregar');
+    const abrirCarta = params.get('vista') === 'carta' && !seatings[n]?.limpiezaDesde;
     setVistaCarta(abrirCarta);
-    if (puedeCobrarCuentas && (ir === 'cobrar' || ir === 'dividir')) setHoja({ k: 'cobrar' });
+    if (params.get('ir') === 'cobrar' || params.get('ir') === 'dividir') setHoja({ k: 'cobrar' });
     setPantalla(abrirCarta ? 'comanda' : 'ticket');
-  }, [puedeCobrarCuentas, puedeTomarPedidos, seatings]);
+  }, [seatings]);
 
   useEffect(() => {
-    if (!destinoLeido) return;
-    const params = new URLSearchParams();
-    if (sel.kind === 'mesa') {
-      params.set('mesa', String(sel.n));
-      if (vistaCarta && pantalla === 'comanda') params.set('vista', 'carta');
-    }
-    if (origenSalon) params.set('volver', 'salon');
-    const q = params.size > 0 ? `?${params}` : '';
+    const q = sel.kind === 'mesa' ? `?mesa=${sel.n}${vistaCarta && pantalla === 'comanda' ? '&vista=carta' : ''}` : '';
     const actual = `${window.location.pathname}${window.location.search}`;
     const siguiente = `${window.location.pathname}${q}`;
-    if (actual !== siguiente) window.history.replaceState(window.history.state, '', siguiente);
-  }, [destinoLeido, origenSalon, sel, vistaCarta, pantalla]);
-
-  const volverAlSalon = useCallback(() => {
-    if (origenSalon) {
-      router.push(panelHref(panelBaseFrom(window.location.pathname), '/admin/mesas'));
-      return;
-    }
-    setVistaCarta(false);
-    setPantalla('sala');
-  }, [origenSalon, router]);
+    if (actual !== siguiente) window.history.replaceState(null, '', siguiente);
+  }, [sel, vistaCarta, pantalla]);
 
   /* ── El borrador ──────────────────────────────────────────── */
   const rescatado = useRef(false);
@@ -876,7 +851,7 @@ export default function ServicioPanel({
 
   /* ── Enviar a cocina ──────────────────────────────────────── */
   const enviar = useCallback(() => {
-    if (!puedeTomarPedidos || sel.kind === 'none' || carrito.length === 0 || enLimpieza) return;
+    if (sel.kind === 'none' || carrito.length === 0 || enLimpieza) return;
     const mesa = sel.kind === 'mesa' ? sel.n : null;
     const alergiaMesa = mesa ? mesas.find((m) => m.n === mesa)?.alergia ?? null : null;
     const k = cartKey(sel);
@@ -1036,7 +1011,7 @@ export default function ServicioPanel({
         contarCola();
       }
     })();
-  }, [sel, carrito, nombreLlevar, llevarMeta, waiterId, restaurantId, tipEnabled, tipEnabledPickup, hubUrl, hubToken, movil, cargarMesa, contarCola, mesas, enLimpieza, puedeTomarPedidos]);
+  }, [sel, carrito, nombreLlevar, llevarMeta, waiterId, restaurantId, tipEnabled, tipEnabledPickup, hubUrl, hubToken, movil, cargarMesa, contarCola, mesas, enLimpieza]);
 
   /* ── Servir ───────────────────────────────────────────────── */
   /* Un plato servido NO saca aviso (EH-03): pasa de «Falta servir» a «En
@@ -1539,7 +1514,7 @@ export default function ServicioPanel({
       if (e.key === 'Escape') {
         if (paleta) { setPaleta(false); return; }
         if (hoja) return;                       // la hoja se cierra sola
-        if (movil && pantalla !== 'sala') { volverAlSalon(); return; }
+        if (movil && pantalla !== 'sala') { setVistaCarta(false); setPantalla('sala'); return; }
         return;
       }
       /* A partir de aquí, nada mientras se escribe: un «3» dentro del
@@ -1576,7 +1551,7 @@ export default function ServicioPanel({
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [paleta, hoja, movil, pantalla, resumen.nNuevas, puedeCobrar, enviar, abiertas, favs, elegir, agregarProducto, volverAlSalon]);
+  }, [paleta, hoja, movil, pantalla, resumen.nNuevas, puedeCobrar, enviar, abiertas, favs, elegir, agregarProducto]);
 
   /* ── Lo que el pie puede hacer ────────────────────────────── */
   const tituloSel = sel.kind === 'mesa'
@@ -1584,10 +1559,6 @@ export default function ServicioPanel({
     : sel.kind === 'llevar' ? `Para llevar${nombreLlevar.trim() ? ` · ${nombreLlevar.trim()}` : ''}`
     : pedidoSel ? `Llevar · ${pedidoSel.customer_name}` : '';
   const programadoSel = sel.kind === 'llevar' ? llevarMeta[sel.id]?.programadoPara ?? null : null;
-  const requiereRevision = revisarEnvioServicio || !!programadoSel || !!mesaSel?.alergia
-    || carrito.some((linea) => linea.open || !!linea.note);
-  const accionEnvio = requiereRevision ? 'Revisar pedido' : 'Enviar a cocina';
-  const prepararEnvio = requiereRevision ? () => setHoja({ k: 'revisar' }) : enviar;
   const subSel = sel.kind === 'mesa' && mesaSel
     ? [subtituloDeMesa(mesaSel), ordersVivos.length ? `Ronda ${ordersVivos.length}` : null, mesaSel.mesero]
       .filter(Boolean).join(' · ')
@@ -1696,10 +1667,10 @@ export default function ServicioPanel({
           onClick={liberarSinLimpieza}>Liberar mesa</button>
       ))}
       {contextoCobro?.saldada && sinEntrega && <div className="sv-foot-note">Pagada · quedan pedidos por entregar.</div>}
-      {puedeTomarPedidos && !enLimpieza && resumen.nNuevas > 0 && (
-        <button type="button" className="sv-cta" onClick={prepararEnvio}>
-          {`${accionEnvio} · ${resumen.nNuevas} · ${money(resumen.totalNuevo)}`}
-          {conTeclado && requiereRevision && <span className="sv-cta-key">{atajo(mod, '⏎')}</span>}
+      {!enLimpieza && resumen.nNuevas > 0 && (
+        <button type="button" className="sv-cta" onClick={() => setHoja({ k: 'revisar' })}>
+          {`Revisar pedido · ${resumen.nNuevas}`}
+          {conTeclado && <span className="sv-cta-key">{atajo(mod, '⏎')}</span>}
         </button>
       )}
       {puedeCobrar && !contextoCobro?.saldada && (
@@ -1853,7 +1824,7 @@ export default function ServicioPanel({
               </div>
 
               {!planoVisible && (
-                <Ghost onClick={volverAlSalon} icon="layout">Volver al salón</Ghost>
+                <Ghost onClick={() => setVistaCarta(false)} icon="layout">Volver al salón</Ghost>
               )}
 
               {aprendiz && (
@@ -1973,7 +1944,7 @@ export default function ServicioPanel({
                   /* Con algo apuntado, atrás es la comanda; sin nada, el salón:
                      nadie quiere pasar por una comanda vacía para salir. */
                   if (sel.kind === 'mesa' && lineas.length > 0) setPantalla('ticket');
-                  else volverAlSalon();
+                  else { setVistaCarta(false); setPantalla('sala'); }
                 }} aria-label={sel.kind === 'mesa' && lineas.length > 0 ? 'Volver a la comanda' : 'Volver al salón'}>
                   <Icon name="chevronLeft" size={20} />
                 </button>
@@ -2014,11 +1985,13 @@ export default function ServicioPanel({
                 «0 por enviar · Q0.00» le quitaba una fila de platos a la carta. */}
             {movil && (leyendo || lineas.length > 0) && (
               <div className="sv-m-foot">
-                {/* La carta tiene una sola acción de envío. La flecha superior
-                    abre la comanda para revisar y editar lo apuntado. */}
+                {/* Con algo por enviar, el pie es UN botón que abre el resumen
+                    (EH-01): «Ver comanda» y «Enviar a cocina» juntos dejaban el
+                    envío a 12 px de los platos que se están tocando. La
+                    comanda sigue a un toque con la flecha de arriba. */}
                 {resumen.nNuevas > 0 ? (
-                  <button type="button" className="sv-cta sv-m-cta" onClick={prepararEnvio}>
-                    {`${accionEnvio} · ${resumen.nNuevas} · ${money(resumen.totalNuevo)}`}
+                  <button type="button" className="sv-cta sv-m-cta" onClick={() => setHoja({ k: 'revisar' })}>
+                    {`Revisar pedido · ${resumen.nNuevas} · ${money(resumen.totalNuevo)}`}
                   </button>
                 ) : <>
                 <button type="button" className="sv-m-resumen" onClick={() => setPantalla('ticket')}>
@@ -2070,7 +2043,9 @@ export default function ServicioPanel({
               <>
                 {movil ? (
                   <div className="sv-m-head">
-                    <button type="button" className="sv-m-back" onClick={volverAlSalon} aria-label="Volver al salón">
+                    <button type="button" className="sv-m-back" onClick={() => {
+                      setVistaCarta(false); setPantalla('sala');
+                    }} aria-label="Volver al salón">
                       <Icon name="chevronLeft" size={20} />
                     </button>
                     <div style={{ flex: 1, minWidth: 0 }}>
