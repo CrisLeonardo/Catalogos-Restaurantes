@@ -90,7 +90,7 @@ export function FormaDeTrabajoCtl({ valor, conMesas, onCambio }: {
           );
         })}
       </div>
-      <p className="mt-2 px-1 text-[12.5px] leading-snug" style={{ color: 'var(--u-text-3)' }} aria-live="polite">
+      <p className="mt-2 px-1 text-[13px] leading-snug" style={{ color: 'var(--u-text-3)' }} aria-live="polite">
         {forma === 'personalizado'
           ? 'Personalizado: tus respuestas de abajo no coinciden con ninguna de las dos. Funciona igual.'
           : 'Puedes ajustar cada respuesta abajo. No se pierde ningún pedido ni reporte al cambiar.'}
