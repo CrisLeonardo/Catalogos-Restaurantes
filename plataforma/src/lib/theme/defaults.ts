@@ -262,6 +262,13 @@ export interface ThemeConfig {
       encendido (como siempre); los restaurantes nuevos nacen con él apagado:
       la mesa pagada y entregada se libera de un toque. */
   pasoLimpieza?: boolean;
+  /** Hay una pantalla de cocina (Pedidos en dos formas de trabajar,
+      2026-12-12). Apagado, la pestaña Cocina no aparece: cocina trabaja con
+      la comanda impresa y «Listo» se marca desde Pedidos. Ausente = sí. */
+  cocinaConPantalla?: boolean;
+  /** Quien prepara también entrega: el pedido pasa de «En cocina» a su
+      entrega sin el paso «Listo» (migración 218). Ausente = no. */
+  entregaQuienPrepara?: boolean;
   /** Tramos de costo de envío en el modo «Por distancia» (auditoría 28-nov,
       ENTREGA-01; lib/envio-por-distancia.ts). Vacío o ausente = la tarifa
       única de siempre (`deliveryFee`). */
@@ -512,6 +519,8 @@ export const DEFAULT_CONFIG: ThemeConfig = {
   // Encendido: así trabajaban todos hasta el 29-nov (MES-03). Los nuevos
   // nacen con `false` guardado (createAnotherRestaurant).
   pasoLimpieza: true,
+  cocinaConPantalla: true,
+  entregaQuienPrepara: false,
   deliveryFeeTiers: null,
   etaRecogerMin: 0,
   etaDomicilioMin: 0,
