@@ -22,6 +22,8 @@ export function menuDelPanel(
   r: RestauranteDelMenu | null | undefined,
   orderTypes: readonly string[] | null | undefined,
   role: string,
+  /** Cómo trabaja el local (tema): por ahora, si la cocina tiene pantalla. */
+  flujo?: { cocinaConPantalla?: boolean } | null,
 ) {
   const planActual = (r?.plan_actual as string | null | undefined) ?? null;
   // El PLAN manda sobre restaurants.modules: si el plan lo incluye, se
@@ -36,6 +38,7 @@ export function menuDelPanel(
   const activo = (k: ActivatableModuleKey) => isModuleActive(mod, ajustes, k);
   return {
     planActual,
+    cocinaConPantalla: flujo?.cocinaConPantalla !== false,
     dineInEnabled: orderTypes?.includes('dine_in') ?? false,
     deliveryEnabled: orderTypes?.includes('delivery') ?? false,
     whatsappReady: whatsappVisiblePara(role),

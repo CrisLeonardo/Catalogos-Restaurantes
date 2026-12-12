@@ -167,12 +167,27 @@ describe('barraMovil (ficha 2.11): la barra del teléfono por rol', () => {
     expect(b.mas.map((d) => d.label)).toEqual(['Clientes', 'Ajustes']);
   });
 
-  it('caja: sus pantallas por nombre, con Hoy y Salón en «Más»', () => {
+  it('caja: el botón ya es su mapa de mesas, y así cabe todo sin «Más»', () => {
+    // Desde 2026-12-12 «Mesas» de Pedidos ES la pantalla de servicio, la
+    // misma del botón: no se repite en la barra y queda sitio para todo.
     const b = barraMovil(buildNav(puesto('caja')));
     expect(b.modo).toBe('trabajo');
-    expect(nombres(b)).toEqual(['Pedidos', 'Mesas', 'Caja']);
-    expect(b.botonEn).toBe(2);
-    expect(b.mas.map((d) => d.label)).toEqual(['Hoy', 'Salón']);
+    expect(nombres(b)).toEqual(['Hoy', 'Pedidos', 'Caja', 'Salón']);
+    expect(b.conBoton).toBe(true);
+    expect(b.mas).toEqual([]);
+  });
+
+  it('Pedidos tiene una sola pestaña de mesas: Ahora · Mesas · Cocina', () => {
+    const pedidos = (ctx: NavContext) => buildNav(ctx).find((g) => g.key === 'pedidos')!.items
+      .map((it) => `${it.label} ${it.href}${it.locked ? ' 🔒' : ''}`);
+    expect(pedidos(CTX_DUEÑO)).toEqual(['Ahora /admin/pedidos', 'Mesas /admin/mesero', 'Cocina /admin/cocina']);
+    // Sin pantalla en la cocina, no hay pestaña Cocina.
+    expect(pedidos({ ...CTX_DUEÑO, cocinaConPantalla: false })).toEqual(['Ahora /admin/pedidos', 'Mesas /admin/mesero']);
+    // Estándar con local: el tablero de mesas y Tomar pedidos con candado.
+    expect(pedidos({ ...CTX_DUEÑO, planActual: 'ESTANDAR' }))
+      .toEqual(['Ahora /admin/pedidos', 'Mesas /admin/mesas', 'Tomar pedidos /admin/mesero 🔒', 'Cocina /admin/cocina']);
+    // Recepción sin permiso de tomar pedidos: el tablero de mesas.
+    expect(pedidos(puesto('recepcion')).filter((t) => t.startsWith('Mesas'))).toEqual(['Mesas /admin/mesas']);
   });
 
   it('recepción: Mesas, Reservas, Espera y Pedidos a un toque', () => {

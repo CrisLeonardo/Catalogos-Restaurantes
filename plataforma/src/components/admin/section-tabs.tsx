@@ -60,7 +60,9 @@ export default function SectionTabs({ group, pathname, preview = false }: Props)
     // `tablist` (que exige hijos `tab` y el lector anunciaba vacío). LZ-12.
     <nav className="admin-tabs" aria-label={group.label} ref={ref}>
       {group.items.map((it) => {
-        const active = isActivePath(pathname, it.href);
+        // «Mesas» lleva a servicio; el tablero de Mesas cuenta como la misma pestaña.
+        const active = isActivePath(pathname, it.href)
+          || (it.href === '/admin/mesero' && isActivePath(pathname, '/admin/mesas'));
         const content = (
           <>
             <span>{it.label}</span>
