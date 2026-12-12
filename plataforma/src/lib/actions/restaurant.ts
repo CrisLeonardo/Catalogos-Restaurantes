@@ -659,6 +659,7 @@ export async function saveOrdersAndCurrency(input: {
     'floorPlan' | 'kdsYellowMin' | 'kdsRedMin' | 'kdsConfirmFirst' |
     'salonReadyMin' | 'salonUnpaidMin' | 'salonUnacceptedMin' |
     'autoConfirmEnabled' | 'autoConfirmMinutes' | 'tipOrderTypes' | 'deliveryFee' | 'deliveryMinOrder' | 'pedidoDeMesa' | 'pedidoPorWhatsapp' | 'etaRecogerMin' | 'etaDomicilioMin' | 'pasoLimpieza'
+    | 'cocinaConPantalla' | 'entregaQuienPrepara'
   >>;
 }): Promise<SaveThemeResult> {
   const supabase = await createClient();
@@ -712,6 +713,8 @@ export async function saveOrdersAndCurrency(input: {
   // esquema del pedido (0 a 10,000) para no guardar un negativo ni un NaN.
   if ('pedidoPorWhatsapp' in input.patch) newConfig.pedidoPorWhatsapp = input.patch.pedidoPorWhatsapp === true;
   if ('pasoLimpieza' in input.patch) newConfig.pasoLimpieza = input.patch.pasoLimpieza !== false;
+  if ('cocinaConPantalla' in input.patch) newConfig.cocinaConPantalla = input.patch.cocinaConPantalla !== false;
+  if ('entregaQuienPrepara' in input.patch) newConfig.entregaQuienPrepara = input.patch.entregaQuienPrepara === true;
   for (const k of ['etaRecogerMin', 'etaDomicilioMin'] as const) {
     if (k in input.patch) {
       const n = Math.round(Number(input.patch[k]));
@@ -762,6 +765,8 @@ export async function saveOrdersAndCurrency(input: {
   revalidatePath('/admin/personalizacion');
   revalidatePath('/admin/mesas');
   revalidatePath('/admin/mesero');
+  revalidatePath('/admin/pedidos');
+  revalidatePath('/admin/cocina');
   revalidatePath('/');
   updateTag(`restaurant:${input.restaurantId}`);
   return { ok: true };
