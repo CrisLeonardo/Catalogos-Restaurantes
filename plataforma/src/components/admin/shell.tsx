@@ -26,7 +26,7 @@ import AdminInstallPrompt from '@/components/admin/install-prompt';
 import LoginWelcomeToast from '@/components/admin/login-welcome-toast';
 import { ToastProvider, Toaster } from '@/components/ui/toast';
 import { isMeseroOnly } from '@/lib/permissions';
-import { buildNav, findGroup, barraMovil, destinoActivo, destinoDeGrupo, RUTA_TOMAR_PEDIDO, type DestinoBarra, type NavGroup } from '@/lib/admin-nav';
+import { buildNav, findGroup, barraMovil, destinoActivo, destinoDeGrupo, type DestinoBarra, type NavGroup } from '@/lib/admin-nav';
 import { HojaOperativa } from '@/components/ui/hoja-operativa';
 import SectionTabs from '@/components/admin/section-tabs';
 import CommandSearch from '@/components/admin/command-search';
@@ -434,13 +434,12 @@ export default function AdminShell({
      no tiene pestañas por diseño) y en la portada de Ajustes se pintaba igual:
      17 px de barra vacía con su línea debajo, que en un teléfono es una banda
      entera de armazón que no dice nada. */
-  const isKitchen = pathname.startsWith('/admin/cocina');
-  const isWaiter = pathname.startsWith('/admin/mesero');
-  const grupoPestanas = conBoton && activeGroup?.key === 'pedidos'
-    ? { ...activeGroup, items: activeGroup.items.filter((item) => item.href !== RUTA_TOMAR_PEDIDO) }
-    : activeGroup;
-  const showTabs = (barra.modo === 'secciones' || isKitchen) && !isWaiter
-    && !!grupoPestanas && !backToIndex && !grupoPestanas.index && grupoPestanas.items.length >= 2;
+  /* En modo «trabajo» la barra ya nombra cada pantalla de la persona: una
+     fila de pestañas encima repetiría los mismos destinos. */
+  /* Tomar pedidos y Cocina son pantallas de trabajo a lo ancho, con su
+     propio layout: nunca llevaron la fila de pestañas y así se aprobaron. */
+  const pantallaDeTrabajo = pathname.startsWith('/admin/mesero') || pathname.startsWith('/admin/cocina');
+  const showTabs = barra.modo === 'secciones' && !pantallaDeTrabajo && !!activeGroup && !backToIndex && !activeGroup.index && activeGroup.items.length >= 2;
   const showSubbar = backToIndex || showTabs;
 
   /* Estando en una pestaña, el título de arriba dice el GRUPO ("Menú") y la
@@ -451,14 +450,16 @@ export default function AdminShell({
      Lo mismo cuando la fila de pestañas NO se pinta (un grupo con una sola
      pestaña visible): el mesero leía «Pedidos» encima de Tomar pedidos y
      ninguna pestaña decía en qué pantalla estaba. */
-  const pestanaActiva = showTabs && grupoPestanas?.items.some((it) => pathname === it.href) ? grupoPestanas : null;
+  const onTab = showTabs && activeGroup.items.some((it) => pathname === it.href);
   const title = pathname === '/admin'
     ? 'Hoy'
-    : pestanaActiva
-    ? pestanaActiva.label
+    : onTab
+    ? activeGroup.label
     : Object.entries(TITLES).find(([p]) => pathname.startsWith(p))?.[1] ?? 'Panel';
 
   const isLive    = pathname.startsWith('/admin/pedidos');
+  const isKitchen = pathname.startsWith('/admin/cocina');
+  const isWaiter  = pathname.startsWith('/admin/mesero');
   /* Las dos pantallas que dibujan el salón entero. Ahí la llamada de una
      mesa ya sale EN la mesa, con su botón «Atender»: la tarjeta flotante
      repetía el hecho y encima tapaba la comanda. */
@@ -543,7 +544,6 @@ export default function AdminShell({
               type="button"
               onClick={toggleKiosk}
               title="Salir del modo servicio"
-              aria-label="Salir del modo servicio"
               className="press"
               style={{
                 display: 'inline-flex', alignItems: 'center', gap: 7, flexShrink: 0,
@@ -573,7 +573,12 @@ export default function AdminShell({
    *  plan no incluye se enseña dentro de su sección, no aquí. */
   function renderGroup(g: NavGroup) {
     const active = activeGroup?.key === g.key;
-    /* Tomar pedido marca su propio acceso en ambas barras. */
+    /* Un solo sitio marcado en la barra del TELÉFONO. En `/admin/mesero` el
+       grupo activo es "Pedidos" (ahí vive esa pantalla), pero allí quien
+       marca es el botón central: dejar los dos en acento decía "estás en dos
+       sitios". Lo cede solo por CSS y solo donde el botón existe (≤820 px):
+       antes se quitaba aquí, en el marcado, y en la barra lateral —donde no
+       hay botón— Tomar pedidos se quedaba sin ningún destino marcado. */
     const cede = active && conBoton && enTomarPedido && g.key === 'pedidos';
     // Una sección de una sola pantalla se llama como ella («Caja», no «Negocio»).
     const d = destinoDeGrupo(g, conBoton);
@@ -588,7 +593,7 @@ export default function AdminShell({
       );
     }
     return (
-      <Link key={g.key} href={enlace(g.href)} className={`admin-navlink press${clase}`} data-active={active && !cede ? '1' : '0'} aria-current={active && !cede ? 'page' : undefined} data-tour-step={g.key}>
+      <Link key={g.key} href={enlace(g.href)} className={`admin-navlink press${clase}`} data-active={active ? '1' : '0'} data-cede={cede ? '1' : undefined} aria-current={active && !cede ? 'page' : undefined} data-tour-step={g.key}>
         <Icon name={d.icon} size={18} />
         <span className="nav-label">{d.label}</span>
         <NavPending />
@@ -632,28 +637,28 @@ export default function AdminShell({
 
   /** Los destinos de la barra, con el botón en el centro real. */
   function renderBarra() {
-    const tomar = conBoton ? [
-      renderTomarPedido(),
-      <Link key="tomar-pc" href={enlace(RUTA_TOMAR_PEDIDO)} className="admin-navlink press nav-solo-pc"
-        data-active={enTomarPedido ? '1' : '0'} aria-current={enTomarPedido ? 'page' : undefined} data-tour-step="servicio">
-        <Icon name="plus" size={18} />
-        <span className="nav-label">Tomar pedido</span>
-        <NavPending />
-      </Link>,
-    ] : [];
     if (barra.modo === 'secciones') {
       let vistos = 0;
       const nodos: React.ReactNode[] = [];
       for (const g of groups) {
         const enLaBarra = !barra.mas.some((m) => m.key === g.key);
-        if (enLaBarra && vistos === barra.botonEn) nodos.push(...tomar);
+        if (enLaBarra && vistos === barra.botonEn) nodos.push(renderTomarPedido());
         nodos.push(renderGroup(g));
         if (enLaBarra) vistos += 1;
       }
-      if (barra.botonEn === vistos) nodos.push(...tomar);
+      if (barra.botonEn === vistos) nodos.push(renderTomarPedido());
       nodos.push(renderMas());
       return nodos;
     }
+    /* Modo «trabajo». En la PC el botón no se pinta (es del teléfono), así
+       que Tomar pedido va como un destino más, en el mismo sitio. */
+    const tomar = conBoton ? [
+      renderTomarPedido(),
+      <Link key="tomar-pc" href={enlace('/admin/mesero')} className="admin-navlink press nav-solo-pc" data-active={enTomarPedido ? '1' : '0'} aria-current={enTomarPedido ? 'page' : undefined}>
+        <Icon name="plus" size={18} />
+        <span className="nav-label">Tomar pedido</span>
+      </Link>,
+    ] : [];
     const nodos: React.ReactNode[] = [];
     barra.principales.forEach((d, i) => {
       if (i === barra.botonEn) nodos.push(...tomar);
@@ -681,7 +686,6 @@ export default function AdminShell({
         aria-current={enTomarPedido ? 'page' : undefined}
         aria-label="Tomar un pedido"
         title="Tomar un pedido"
-        data-tour-step="servicio"
       >
         <span className="admin-fab-dot" aria-hidden>
           <Icon name="plus" size={26} strokeWidth={2.4} />
@@ -851,7 +855,7 @@ export default function AdminShell({
           )}
           {/* Solo escritorio: en el teléfono no hay «pantalla completa» que
               valga y el botón le robaba el sitio al título («Tomar pedid…»). */}
-          {!preview && kioskEligible && !isKitchen && (
+          {!preview && kioskEligible && (
             <span className="adm-desk-only"><button
               type="button"
               onClick={toggleKiosk}
@@ -899,7 +903,7 @@ export default function AdminShell({
                 {activeGroup.label}
               </Link>
             ) : (
-              grupoPestanas && <SectionTabs group={grupoPestanas} pathname={pathname} preview={preview} />
+              <SectionTabs group={activeGroup} pathname={pathname} preview={preview} />
             )}
           </div>
         )}

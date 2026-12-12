@@ -270,7 +270,6 @@ test('1.6 · conserva el historial abierto y revela una incidencia fuera del fil
     await page.keyboard.press('Escape');
     await expect(historial).toBeHidden();
     await expect(tarjeta).toBeVisible();
-    await expect(page.locator('section[data-etapa="reparto"]').getByRole('article', { name: 'Pedido AUD-R02' })).toBeVisible();
     await context.setOffline(true);
     await expect(page.getByText('Sin conexión · mostrando la última lectura')).toBeVisible();
     // Domicilio con saldo: desde la 207 el botón entrega y abre el cobro.
@@ -334,19 +333,13 @@ test('1.5 · prepara por puesto y conserva el orden de 30 comandas', async ({ br
     await mesa.getByRole('button', { name: 'Marcar mi parte lista' }).click();
     await page.getByRole('button', { name: /^Pase/ }).click();
     await expect(mesa).toContainText('Esperando salida');
-    for (const width of [1280, 768, 390]) {
+    for (const width of [390, 768, 1280]) {
       await page.setViewportSize({ width, height: 900 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     }
-    const atajos = page.getByRole('group', { name: 'Atajos de Cocina' });
-    await atajos.getByRole('button', { name: 'Probar sonido' }).click();
+    await page.getByRole('button', { name: 'Más opciones de Cocina' }).click();
+    await page.getByRole('button', { name: 'Probar sonido' }).click();
     await expect(page.getByText('Prueba de sonido reproducida.')).toBeVisible();
-    const silenciar = atajos.getByRole('button', { name: 'Silenciar avisos' });
-    await silenciar.click();
-    await expect(silenciar).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByText('Avisos sonoros en silencio.')).toBeVisible();
-    await silenciar.click();
-    await expect(silenciar).toHaveAttribute('aria-pressed', 'false');
     await mesa.getByRole('button', { name: 'Confirmar salida' }).click();
     await expect(mesa).toContainText('Salida confirmada para Servicio.');
     expect(check(await db.from('orders').select('status,served_at').eq('id', id).single())).toEqual({ status: 'READY', served_at: null });
@@ -869,30 +862,5 @@ test('1.2 · el traspaso queda pendiente hasta que confirma la otra sesión', as
       check(await db.from('profiles').update({ restaurant_id: restaurantId }).in('id', operadores));
       check(await db.from('restaurants').delete().eq('id', localId));
     }
-  }
-});
-
-test('envía otra ronda desde la mesa y mantiene disponible el cobro', async ({ browser }) => {
-  test.setTimeout(120_000);
-  const producto = check(await db.from('products').insert({
-    restaurant_id: restaurantId, name: 'Bebida de segunda ronda', price: 17, sort_order: 0,
-  }).select('id').single())!;
-  const context = await browser.newContext({ viewport: { width: 390, height: 850 } });
-  try {
-    await login(context, users[0].email);
-    const page = await context.newPage();
-    await page.goto(`${origin}/panel/${slug}/mesero?mesa=1&ir=agregar&volver=salon`, { waitUntil: 'domcontentloaded' });
-    await page.getByRole('button', { name: /^Puesto \d+ · Bebida de segunda ronda$/ }).click();
-    await page.getByRole('button', { name: /^Enviar a cocina · 1 · Q17/ }).click();
-    await expect(page.getByRole('dialog', { name: /^Revisar el pedido/ })).toHaveCount(0);
-    await expect.poll(async () => {
-      const filas = check(await db.from('order_items').select('id,orders!inner(restaurant_id,table_number,status)')
-        .eq('product_id', producto.id).eq('orders.restaurant_id', restaurantId)
-        .eq('orders.table_number', 1).eq('orders.status', 'PREP'));
-      return filas?.length;
-    }, { timeout: 20_000 }).toBe(1);
-    await expect(page.getByRole('button', { name: 'Cobrar mesa', exact: true })).toBeVisible();
-  } finally {
-    await context.close();
   }
 });

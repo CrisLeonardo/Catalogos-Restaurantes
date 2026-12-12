@@ -262,7 +262,6 @@ export interface ThemeConfig {
       encendido (como siempre); los restaurantes nuevos nacen con él apagado:
       la mesa pagada y entregada se libera de un toque. */
   pasoLimpieza?: boolean;
-  revisarEnvioServicio?: boolean;
   /** Tramos de costo de envío en el modo «Por distancia» (auditoría 28-nov,
       ENTREGA-01; lib/envio-por-distancia.ts). Vacío o ausente = la tarifa
       única de siempre (`deliveryFee`). */
@@ -513,7 +512,6 @@ export const DEFAULT_CONFIG: ThemeConfig = {
   // Encendido: así trabajaban todos hasta el 29-nov (MES-03). Los nuevos
   // nacen con `false` guardado (createAnotherRestaurant).
   pasoLimpieza: true,
-  revisarEnvioServicio: false,
   deliveryFeeTiers: null,
   etaRecogerMin: 0,
   etaDomicilioMin: 0,

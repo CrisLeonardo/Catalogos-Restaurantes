@@ -109,10 +109,6 @@
   --k-shadow-float: 0 0 0 1px rgba(255, 255, 255, 0.14), 0 16px 40px rgba(0, 0, 0, 0.6);
 }
 
-@media (max-width: 820px) {
-  .cocina { padding-block-start: 6px; }
-}
-
 .cocina :is(h1, h2, h3, p, ul) { margin: 0; }
 .cocina :is(h1, h2, h3) { line-height: 1.18; letter-spacing: -0.02em; overflow-wrap: break-word; }
 .cocina :is(button, summary, textarea):focus-visible {
@@ -132,11 +128,10 @@
   margin-bottom: 14px;
 }
 
-.filtros {
+.fila {
   display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 6px;
+  align-items: center;
+  gap: 8px;
   min-width: 0;
 }
 
@@ -149,6 +144,12 @@
   overflow-x: auto;
   scrollbar-width: none;
   padding: 2px 1px;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent);
+          mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent);
+}
+.deslizable[data-al-fin="1"] {
+  -webkit-mask-image: none;
+          mask-image: none;
 }
 .deslizable::-webkit-scrollbar { display: none; }
 .deslizable > * { flex-shrink: 0; white-space: nowrap; }
@@ -158,34 +159,6 @@
   align-items: center;
   gap: 6px;
   flex-shrink: 0;
-}
-
-@container cocina (min-width: 740px) {
-  .cabeceraBarra {
-    flex-direction: row;
-    align-items: flex-start;
-    gap: 12px;
-  }
-}
-
-@container cocina (width < 740px) {
-  .cabeceraBarra {
-    gap: 6px;
-    margin-bottom: 10px;
-  }
-
-  .herramientas .iconoBtn {
-    flex: 1;
-    flex-direction: column;
-    gap: 3px;
-    min-height: 48px;
-    padding: 3px;
-    font-size: 12px;
-    line-height: 1.2;
-  }
-
-  .etiquetaLarga,
-  .totalAgrupado { display: none; }
 }
 
 /* ── Controles táctiles (píldoras, botones, botón principal) ─────────────── */
@@ -290,6 +263,12 @@
   border-color: var(--k-aviso-bd);
   color: var(--k-aviso);
 }
+.iconoBtn[aria-expanded="true"] {
+  background: var(--k-inv);
+  border-color: var(--k-inv);
+  color: var(--k-inv-tinta);
+}
+
 .boton {
   display: inline-flex;
   align-items: center;
@@ -313,7 +292,7 @@
 @media (hover: hover) {
   .pildora:not([aria-pressed="true"]):not(:disabled):hover,
   .boton:not([aria-pressed="true"]):not(:disabled):hover,
-  .iconoBtn:not([data-alerta="1"]):not(:disabled):hover {
+  .iconoBtn:not([aria-expanded="true"]):not(:disabled):hover {
     background: var(--k-banda);
   }
   .principal:not(:disabled):hover {
@@ -327,6 +306,24 @@
 .lineaBtn:disabled {
   cursor: default;
   opacity: 0.55;
+}
+
+/* Panel desplegable de «Más opciones de Cocina» */
+.mas {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 12px;
+  background: var(--k-papel);
+  border: 1px solid transparent;
+  box-shadow: var(--k-shadow-card);
+  border-radius: 16px;
+}
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 /* ── Avisos críticos (red / anulaciones pendientes) ──────────────────────── */
