@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maqueta · Pedidos en dos formas de trabajar · 2026-12-12</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ──────────────────────────────────────────────────────────────
+   Maqueta de decisión, no código de producto. Mundo visual del
+   rediseño de Cocina (#275): papel cálido, tinta casi negra, acento
+   terracota y semáforo semántico. Sin leogin-diseno, por pedido
+   del dueño (2026-12-12).
+   ────────────────────────────────────────────────────────────── */
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  --pagina: #e9e7e2;
+  --fondo: #f4f3f0;
+  --papel: #ffffff;
+  --banda: #f8f7f4;
+  --suave-bg: #ecebe6;
+  --tinta: #181614;
+  --suave: #57504a;
+  --terciario: #665e55;
+  --borde: rgba(24, 22, 20, 0.09);
+  --borde-fuerte: rgba(24, 22, 20, 0.16);
+  --inv: #1d1a17;
+
+  --acento: #b24124;
+  --acento-hover: #96341b;
+  --acento-tinta: #8f321a;
+  --acento-bg: #fbece6;
+
+  --error: #9e221b;  --error-bg: #fff0ee; --error-bd: #f0b7b2;
+  --aviso: #7c4908;  --aviso-bg: #fff5df; --aviso-bd: #ebd08d;
+  --ok: #195934;     --ok-bg: #eaf6ee;    --ok-bd: #a8d8b9;
+  --info: #1e4b8a;   --info-bg: #edf4ff;  --info-bd: #b5cef2;
+
+  --sombra-tarjeta:
+    0 0 0 1px rgba(24, 22, 20, 0.06),
+    0 1px 2px -1px rgba(24, 22, 20, 0.06),
+    0 4px 10px -3px rgba(24, 22, 20, 0.05);
+  --sombra-aparato:
+    0 0 0 1px rgba(24, 22, 20, 0.10),
+    0 2px 4px -2px rgba(24, 22, 20, 0.10),
+    0 24px 48px -16px rgba(24, 22, 20, 0.28);
+  --sombra-hoja:
+    0 0 0 1px rgba(24, 22, 20, 0.08),
+    0 -12px 32px -8px rgba(24, 22, 20, 0.22);
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--pagina);
+  color: var(--tinta);
+  font-family: Geist, ui-sans-serif, system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  font-feature-settings: "tnum" 0;
+  -webkit-font-smoothing: antialiased;
+}
+::selection { background: #f2c9bb; color: var(--tinta); }
+:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; border-radius: 6px; }
+button { font: inherit; color: inherit; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* ── Documento ─────────────────────────────────────────────── */
+.doc { max-width: 1240px; margin: 0 auto; padding: 48px 24px 96px; }
+.cabeza { max-width: 760px; margin-bottom: 40px; }
+.cabeza h1 {
+  font-size: 2.25rem; line-height: 1.1; letter-spacing: -0.03em;
+  font-weight: 650; margin: 0 0 14px; text-wrap: balance;
+}
+.cabeza p { margin: 0; color: var(--suave); font-size: 1.0625rem; max-width: 66ch; text-wrap: pretty; }
+.cabeza .meta { margin-top: 14px; font-size: 13px; color: var(--terciario); }
+
+section { margin-top: 64px; }
+section > h2 {
+  font-size: 1.375rem; letter-spacing: -0.02em; font-weight: 650;
+  margin: 0 0 6px; text-wrap: balance;
+}
+section > .bajada { margin: 0 0 24px; color: var(--suave); max-width: 70ch; text-wrap: pretty; }
+
+/* ── Recorrido de una mesa ─────────────────────────────────── */
+.recorrido { display: grid; gap: 12px; }
+.ruta {
+  background: var(--papel); border-radius: 16px; box-shadow: var(--sombra-tarjeta);
+  padding: 18px 20px; display: grid; grid-template-columns: 150px 1fr auto; gap: 16px; align-items: center;
+}
+.ruta-nombre b { display: block; font-size: 15px; font-weight: 650; }
+.ruta-nombre span { font-size: 13px; color: var(--terciario); }
+.pasos { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.paso {
+  display: inline-flex; flex-direction: column; gap: 1px;
+  padding: 7px 11px; border-radius: 10px; background: var(--banda);
+  border: 1px solid var(--borde); min-width: 0;
+}
+.paso b { font-size: 13px; font-weight: 600; line-height: 1.25; }
+.paso i { font-style: normal; font-size: 11.5px; color: var(--terciario); line-height: 1.25; }
+.paso.opcional { border-style: dashed; background: transparent; }
+.paso.dup { background: var(--aviso-bg); border-color: var(--aviso-bd); }
+.paso.dup i { color: var(--aviso); }
+.flecha { width: 14px; height: 14px; color: var(--borde-fuerte); flex: none; }
+.cuenta { text-align: right; white-space: nowrap; }
+.cuenta b { display: block; font-size: 1.75rem; line-height: 1; letter-spacing: -0.03em; font-weight: 650; }
+.cuenta span { font-size: 12px; color: var(--terciario); }
+.ruta.directo .cuenta b { color: var(--ok); }
+.leyenda { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 12px; font-size: 13px; color: var(--suave); }
+.leyenda span { display: inline-flex; align-items: center; gap: 6px; }
+.leyenda .m { width: 14px; height: 10px; border-radius: 3px; border: 1px solid var(--borde); background: var(--banda); }
+.leyenda .m.dup { background: var(--aviso-bg); border-color: var(--aviso-bd); }
+.leyenda .m.opc { border-style: dashed; background: transparent; border-color: var(--borde-fuerte); }
+
+/* ── Selector de aparato ───────────────────────────────────── */
+.barra-vista { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+.segmento {
+  display: inline-flex; padding: 3px; border-radius: 12px; background: var(--suave-bg);
+  box-shadow: inset 0 0 0 1px var(--borde);
+}
+.segmento button {
+  border: 0; background: transparent; padding: 7px 14px; border-radius: 9px; cursor: pointer;
+  font-size: 13.5px; font-weight: 550; color: var(--suave); min-height: 34px;
+  transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out), box-shadow 160ms var(--ease-out);
+}
+.segmento button[aria-pressed="true"] { background: var(--papel); color: var(--tinta); box-shadow: var(--sombra-tarjeta); }
+@media (hover: hover) { .segmento button[aria-pressed="false"]:hover { color: var(--tinta); } }
+.segmento button:active { transform: scale(0.97); }
+.pista { font-size: 13px; color: var(--terciario); }
+
+/* ── Escenario: tres aparatos ──────────────────────────────── */
+.escenario { display: grid; gap: 28px; }
+.escenario[data-vista="tel"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.escenario[data-vista="pc"] { grid-template-columns: 1fr; }
+.columna { min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.col-cabeza { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; min-height: 64px; }
+.col-cabeza h3 { margin: 0; font-size: 1.0625rem; font-weight: 650; letter-spacing: -0.01em; }
+.col-cabeza p { margin: 2px 0 0; font-size: 13px; color: var(--suave); text-wrap: pretty; }
+.contador { flex: none; text-align: right; }
+.contador b { display: block; font-size: 1.25rem; font-weight: 650; line-height: 1.1; letter-spacing: -0.02em; }
+.contador span { font-size: 11.5px; color: var(--terciario); }
+.contador button {
+  margin-top: 4px; border: 0; background: none; padding: 2px 0; cursor: pointer;
+  font-size: 12px; color: var(--acento-tinta); text-decoration: underline; text-underline-offset: 3px;
+}
+
+.marco { position: relative; margin: 0 auto; width: 100%; }
+.escenario[data-vista="tel"] .marco { max-width: 380px; }
+.lienzo {
+  position: relative; overflow: hidden; background: var(--fondo);
+  box-shadow: var(--sombra-aparato);
+}
+.escenario[data-vista="tel"] .lienzo { height: 760px; border-radius: 34px; border: 8px solid #1b1917; }
+.escenario[data-vista="pc"] .marco { height: var(--alto-pc, 600px); }
+.escenario[data-vista="pc"] .lienzo {
+  width: 1280px; height: 760px; border-radius: 14px; border: 1px solid var(--borde-fuerte);
+  transform-origin: top left; transform: scale(var(--escala, 0.8));
+}
+
+.notas { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.notas li { display: grid; grid-template-columns: 22px 1fr; gap: 8px; font-size: 13.5px; color: var(--suave); text-wrap: pretty; }
+.notas li b { color: var(--tinta); font-weight: 600; }
+.letra {
+  display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%;
+  background: var(--aviso); color: #fff; font-size: 11px; font-weight: 700; line-height: 1;
+}
+.letra.ok { background: var(--ok); }
+
+/* ── La app dentro del aparato ─────────────────────────────── */
+.app {
+  container-type: inline-size; position: absolute; inset: 0;
+  display: grid; grid-template-rows: auto auto auto minmax(0, 1fr); font-size: 14px;
+}
+.app-lado { display: none; }
+.app-top {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 14px 16px 10px; background: var(--papel); border-bottom: 1px solid var(--borde);
+}
+.app-top h4 { margin: 0; font-size: 19px; font-weight: 650; letter-spacing: -0.02em; }
+.app-top .vivo {
+  display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 550; color: var(--ok);
+  background: var(--ok-bg); border-radius: 999px; padding: 3px 9px;
+}
+.app-top .vivo::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
+.pestanas {
+  display: flex; gap: 2px; padding: 8px 12px; background: var(--papel); border-bottom: 1px solid var(--borde);
+  overflow-x: auto; scrollbar-width: none;
+}
+.pestanas::-webkit-scrollbar { display: none; }
+.pestanas button {
+  position: relative; border: 0; background: transparent; cursor: pointer; white-space: nowrap;
+  padding: 7px 11px; border-radius: 9px; font-size: 13px; font-weight: 550; color: var(--suave); min-height: 34px;
+  transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out);
+}
+.pestanas button[aria-selected="true"] { background: var(--suave-bg); color: var(--tinta); }
+.pestanas button:active { transform: scale(0.97); }
+.pestanas .letra { position: absolute; top: -2px; right: -4px; width: 16px; height: 16px; font-size: 9.5px; }
+.filtros { display: flex; gap: 6px; padding: 10px 12px 0; overflow-x: auto; scrollbar-width: none; }
+.filtros::-webkit-scrollbar { display: none; }
+.filtros span {
+  flex: none; font-size: 12px; font-weight: 550; padding: 5px 10px; border-radius: 999px;
+  background: var(--papel); box-shadow: inset 0 0 0 1px var(--borde); color: var(--suave);
+}
+.filtros span:first-child { background: var(--tinta); color: #fff; box-shadow: none; }
+
+.app-cuerpo { overflow-y: auto; overscroll-behavior: contain; padding: 4px 12px 96px; scrollbar-width: thin; scrollbar-color: var(--borde-fuerte) transparent; }
+.tablero { display: grid; gap: 4px; }
+.etapa h5 {
+  display: flex; align-items: baseline; gap: 8px; margin: 14px 2px 8px;
+  font-size: 13px; font-weight: 650; letter-spacing: -0.005em;
+}
+.etapa h5 small { font-size: 12px; font-weight: 500; color: var(--terciario); }
+.etapa h5 .n { margin-left: auto; font-size: 12px; color: var(--terciario); font-weight: 550; }
+.etapa .vacia { font-size: 12.5px; color: var(--terciario); padding: 10px 12px; border-radius: 12px; border: 1px dashed var(--borde-fuerte); }
+.pila { display: grid; gap: 8px; }
+
+.tarjeta {
+  background: var(--papel); border-radius: 14px; box-shadow: var(--sombra-tarjeta);
+  padding: 12px; display: grid; gap: 8px;
+}
+.tarjeta.entra { animation: entra 280ms var(--ease-out); }
+@keyframes entra { from { opacity: 0; transform: translateY(6px); } }
+.t-linea { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.t-tipo {
+  flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px;
+  background: var(--banda); box-shadow: inset 0 0 0 1px var(--borde); color: var(--suave);
+}
+.t-tipo svg { width: 15px; height: 15px; }
+.t-ref { font-weight: 650; font-size: 14px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.t-min { margin-left: auto; flex: none; font-size: 12px; font-weight: 600; padding: 2px 7px; border-radius: 999px; background: var(--banda); color: var(--suave); }
+.t-min.aviso { background: var(--aviso-bg); color: var(--aviso); }
+.t-min.alerta { background: var(--error-bg); color: var(--error); }
+.t-platos { font-size: 12.5px; color: var(--suave); line-height: 1.45; }
+.t-pie { display: flex; align-items: center; gap: 8px; }
+.t-total { font-weight: 650; font-size: 13.5px; }
+.t-accion {
+  margin-left: auto; border: 0; cursor: pointer; min-height: 38px; padding: 0 14px; border-radius: 10px;
+  background: var(--tinta); color: #fff; font-size: 13px; font-weight: 600; white-space: nowrap;
+  transition: background-color 160ms var(--ease-out), transform 120ms var(--ease-out);
+}
+.t-accion.primaria { background: var(--acento); }
+@media (hover: hover) {
+  .t-accion:hover { background: #2c2824; }
+  .t-accion.primaria:hover { background: var(--acento-hover); }
+}
+.t-accion:active { transform: scale(0.97); }
+.t-accion.muda { background: var(--suave-bg); color: var(--suave); cursor: default; }
+.t-accion.muda:active { transform: none; }
+.t-chip { font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+.t-chip.info { background: var(--info-bg); color: var(--info); }
+.t-chip.ok { background: var(--ok-bg); color: var(--ok); }
+.t-chip.aviso { background: var(--aviso-bg); color: var(--aviso); }
+
+/* Platillos con casilla (Cocina) */
+.casillas { display: grid; gap: 4px; }
+.casilla {
+  display: flex; align-items: center; gap: 8px; border: 0; background: var(--banda); cursor: pointer;
+  border-radius: 9px; padding: 7px 9px; font-size: 12.5px; text-align: left; min-height: 34px;
+  transition: background-color 160ms var(--ease-out);
+}
+.casilla i {
+  flex: none; width: 16px; height: 16px; border-radius: 5px; box-shadow: inset 0 0 0 1.5px var(--borde-fuerte);
+  display: grid; place-items: center; transition: background-color 160ms var(--ease-out);
+}
+.casilla i svg { width: 11px; height: 11px; color: #fff; opacity: 0; transition: opacity 120ms var(--ease-out); }
+.casilla[aria-pressed="true"] { background: var(--ok-bg); color: var(--ok); }
+.casilla[aria-pressed="true"] i { background: var(--ok); box-shadow: none; }
+.casilla[aria-pressed="true"] i svg { opacity: 1; }
+
+/* Salón */
+.salon-res { display: flex; gap: 6px; flex-wrap: wrap; margin: 12px 2px 10px; }
+.salon-res span { font-size: 12px; color: var(--suave); display: inline-flex; align-items: center; gap: 5px; }
+.salon-res i { width: 8px; height: 8px; border-radius: 50%; }
+.mesas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.mesa {
+  border: 0; cursor: pointer; text-align: left; border-radius: 14px; padding: 10px; min-height: 84px;
+  background: var(--papel); box-shadow: var(--sombra-tarjeta); display: flex; flex-direction: column; gap: 2px;
+  transition: transform 120ms var(--ease-out), box-shadow 160ms var(--ease-out);
+}
+.mesa:active { transform: scale(0.97); }
+.mesa b { font-size: 15px; font-weight: 650; letter-spacing: -0.01em; }
+.mesa small { font-size: 11.5px; color: var(--terciario); line-height: 1.3; }
+.mesa em { margin-top: auto; font-style: normal; font-size: 11.5px; font-weight: 600; }
+.mesa[data-e="libre"] { background: transparent; box-shadow: inset 0 0 0 1px var(--borde-fuerte); }
+.mesa[data-e="libre"] em { color: var(--terciario); font-weight: 500; }
+.mesa[data-e="cocina"] em { color: var(--info); }
+.mesa[data-e="listo"] { box-shadow: inset 0 0 0 1.5px var(--ok-bd), var(--sombra-tarjeta); }
+.mesa[data-e="listo"] em { color: var(--ok); }
+.mesa[data-e="cobrar"] { box-shadow: inset 0 0 0 1.5px var(--aviso-bd), var(--sombra-tarjeta); }
+.mesa[data-e="cobrar"] em { color: var(--aviso); }
+.mesa[data-e="limpieza"] { background: var(--banda); }
+.mesa[data-e="limpieza"] em { color: var(--suave); }
+.aviso-dup {
+  display: flex; gap: 8px; align-items: flex-start; margin: 12px 0 0; padding: 10px 12px; border-radius: 12px;
+  background: var(--aviso-bg); color: var(--aviso); font-size: 12.5px; line-height: 1.4;
+}
+.aviso-dup .letra { flex: none; }
+.carta-mini { margin-top: 12px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.carta-mini span { background: var(--papel); border-radius: 12px; box-shadow: var(--sombra-tarjeta); padding: 10px; font-size: 12.5px; font-weight: 550; }
+.carta-mini span small { display: block; color: var(--terciario); font-weight: 500; }
+
+/* Barra inferior con botón central */
+.app-nav {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 68px; background: var(--papel);
+  border-top: 1px solid var(--borde); display: grid; grid-template-columns: repeat(5, 1fr); align-items: center;
+  padding-bottom: 4px;
+}
+.app-nav span { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10.5px; font-weight: 550; color: var(--terciario); }
+.app-nav span svg { width: 19px; height: 19px; }
+.app-nav span.on { color: var(--acento-tinta); }
+.app-nav .fab { position: relative; }
+.app-nav .fab i {
+  position: absolute; top: -34px; display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%;
+  background: var(--acento); color: #fff; box-shadow: 0 6px 16px -4px rgba(178, 65, 36, 0.55);
+}
+.app-nav .fab i svg { width: 22px; height: 22px; }
+.app-nav .fab { padding-top: 22px; }
+.app-nav .fab .letra { position: absolute; top: -40px; right: calc(50% - 34px); width: 16px; height: 16px; font-size: 9.5px; z-index: 1; }
+
+/* Hoja inferior */
+.velo {
+  position: absolute; inset: 0; background: rgba(24, 22, 20, 0.32); opacity: 0; pointer-events: none;
+  transition: opacity 200ms var(--ease-out); z-index: 5;
+}
+.hoja {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; background: var(--papel);
+  border-radius: 20px 20px 0 0; box-shadow: var(--sombra-hoja); padding: 10px 16px 20px;
+  transform: translateY(105%); transition: transform 320ms var(--ease-drawer);
+}
+.app.con-hoja .velo { opacity: 1; pointer-events: auto; }
+.app.con-hoja .hoja { transform: translateY(0); }
+.hoja .asa { width: 36px; height: 4px; border-radius: 999px; background: var(--borde-fuerte); margin: 0 auto 12px; }
+.hoja h6 { margin: 0; font-size: 16px; font-weight: 650; letter-spacing: -0.01em; }
+.hoja p { margin: 2px 0 14px; font-size: 13px; color: var(--suave); }
+.hoja .botones { display: grid; gap: 8px; }
+.hoja .botones button {
+  border: 0; cursor: pointer; min-height: 46px; border-radius: 12px; font-size: 14px; font-weight: 600;
+  background: var(--banda); box-shadow: inset 0 0 0 1px var(--borde); display: flex; align-items: center; justify-content: space-between; padding: 0 14px;
+  transition: background-color 160ms var(--ease-out), transform 120ms var(--ease-out);
+}
+.hoja .botones button.primaria { background: var(--acento); color: #fff; box-shadow: none; }
+.hoja .botones button:active { transform: scale(0.98); }
+.hoja .botones button small { font-weight: 500; opacity: 0.8; }
+
+.brindis {
+  position: absolute; left: 12px; right: 12px; bottom: 80px; z-index: 4; background: var(--inv); color: #fff;
+  border-radius: 12px; padding: 10px 12px; font-size: 12.5px; display: flex; gap: 8px; align-items: center;
+  opacity: 0; transform: translateY(8px); pointer-events: none;
+  transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
+}
+.brindis.ver { opacity: 1; transform: none; }
+.brindis svg { width: 15px; height: 15px; color: #8fd3a8; flex: none; }
+
+/* ── La misma app a lo ancho (PC) ─────────────────────────── */
+@container (min-width: 900px) {
+  .app { grid-template-columns: 220px 1fr; grid-template-rows: auto auto auto 1fr; }
+  .app-lado {
+    display: flex; flex-direction: column; gap: 2px; grid-row: 1 / -1; background: var(--papel);
+    border-right: 1px solid var(--borde); padding: 16px 12px;
+  }
+  .app-lado .marca { display: flex; align-items: center; gap: 10px; padding: 4px 6px 16px; }
+  .app-lado .marca i { width: 30px; height: 30px; border-radius: 9px; background: var(--tinta); color: #fff; display: grid; place-items: center; font-style: normal; font-weight: 700; font-size: 13px; }
+  .app-lado .marca b { font-size: 14px; }
+  .app-lado span { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; font-size: 13.5px; color: var(--suave); font-weight: 550; }
+  .app-lado span svg { width: 17px; height: 17px; }
+  .app-lado span.on { background: var(--acento-bg); color: var(--acento-tinta); }
+  .app-lado span.tomar { margin-top: 10px; background: var(--acento); color: #fff; justify-content: center; }
+  .app-lado span .letra { margin-left: auto; width: 16px; height: 16px; font-size: 9.5px; }
+  .app-top, .pestanas, .filtros, .app-cuerpo { grid-column: 2; }
+  .app-top { padding: 18px 24px 12px; }
+  .pestanas { padding: 8px 20px; }
+  .filtros { padding: 12px 24px 0; }
+  .app-cuerpo { padding: 4px 24px 32px; }
+  .app-nav { display: none; }
+  .tablero { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+  .mesas { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .carta-mini { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .hoja { left: auto; right: 24px; bottom: 24px; width: 360px; border-radius: 18px; transform: translateY(16px) scale(0.98); opacity: 0; pointer-events: none;
+    transition: transform 220ms var(--ease-out), opacity 180ms var(--ease-out); }
+  .app.con-hoja .hoja { transform: none; opacity: 1; pointer-events: auto; }
+  .hoja .asa { display: none; }
+  .brindis { left: auto; right: 24px; bottom: 24px; width: 340px; }
+}
+
+/* ── Lo que cambia por dentro ──────────────────────────────── */
+.tabla-wrap { background: var(--papel); border-radius: 16px; box-shadow: var(--sombra-tarjeta); overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 640px; }
+th, td { text-align: left; padding: 12px 18px; border-bottom: 1px solid var(--borde); vertical-align: top; }
+thead th { font-size: 12.5px; font-weight: 600; color: var(--terciario); background: var(--banda); }
+tbody th { font-weight: 550; width: 34%; }
+tbody tr:last-child > * { border-bottom: 0; }
+td.si { color: var(--ok); }
+.pie-tabla { margin: 12px 2px 0; font-size: 13px; color: var(--suave); max-width: 72ch; }
+
+/* ── Cómo se elige ─────────────────────────────────────────── */
+.eleccion { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+.panel-elegir { background: var(--papel); border-radius: 18px; box-shadow: var(--sombra-tarjeta); padding: 22px; }
+.panel-elegir h3 { margin: 0 0 4px; font-size: 18px; font-weight: 650; letter-spacing: -0.02em; }
+.panel-elegir > p { margin: 0 0 16px; font-size: 13.5px; color: var(--suave); }
+.opcion {
+  width: 100%; border: 0; cursor: pointer; text-align: left; display: grid; grid-template-columns: 20px 1fr; gap: 12px;
+  padding: 14px; border-radius: 14px; background: var(--banda); box-shadow: inset 0 0 0 1px var(--borde); margin-bottom: 8px;
+  transition: box-shadow 160ms var(--ease-out), background-color 160ms var(--ease-out);
+}
+.opcion:active { transform: scale(0.99); }
+.opcion .radio { width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--borde-fuerte); margin-top: 1px; transition: box-shadow 160ms var(--ease-out); }
+.opcion[aria-checked="true"] { background: var(--acento-bg); box-shadow: inset 0 0 0 1.5px var(--acento); }
+.opcion[aria-checked="true"] .radio { box-shadow: inset 0 0 0 6px var(--acento); }
+.opcion b { display: block; font-size: 15px; font-weight: 650; }
+.opcion span { display: block; font-size: 13px; color: var(--suave); margin-top: 2px; text-wrap: pretty; }
+.opcion em { display: block; font-style: normal; font-size: 12px; color: var(--terciario); margin-top: 6px; }
+.panel-elegir .nota { margin: 8px 0 0; font-size: 12.5px; color: var(--terciario); }
+.decisiones { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; }
+.decisiones li { background: var(--papel); border-radius: 14px; box-shadow: var(--sombra-tarjeta); padding: 14px 16px; font-size: 14px; text-wrap: pretty; }
+.decisiones li b { display: block; font-weight: 650; margin-bottom: 2px; }
+.decisiones li span { color: var(--suave); font-size: 13.5px; }
+
+@media (max-width: 1100px) {
+  .escenario[data-vista="tel"] { grid-template-columns: 1fr; }
+  .escenario[data-vista="tel"] .columna { max-width: 420px; margin: 0 auto; width: 100%; }
+  .eleccion { grid-template-columns: 1fr; }
+}
+@media (max-width: 720px) {
+  .doc { padding: 28px 16px 72px; }
+  .cabeza h1 { font-size: 1.75rem; }
+  .ruta { grid-template-columns: 1fr auto; }
+  .ruta .pasos { grid-column: 1 / -1; grid-row: 2; }
+  .flecha { display: none; }
+  .escenario[data-vista="tel"] .lienzo { height: 700px; border-width: 6px; border-radius: 28px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 1ms !important; animation-duration: 1ms !important; }
+}
+</style>
+</head>
+<body>
+<!-- Actualizada al construir (2026-12-12): «Revisar pedido» se mantiene antes de enviar; la pestaña es «Mesas», no «Salón». -->
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-reloj" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+    <symbol id="i-lista" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></symbol>
+    <symbol id="i-mas" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-bolsa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 8h13l-1 12h-11z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></symbol>
+    <symbol id="i-cubiertos" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10"/><path d="M17 3c-1.7 1-3 3.2-3 6v3h3v9"/></symbol>
+    <symbol id="i-moto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M9 17h6l-2.5-6H8M14 6h3l1 5"/></symbol>
+    <symbol id="i-flecha" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-personas" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8.5" r="3.5"/><path d="M3 19.5c.8-3.2 3.2-5 6-5s5.2 1.8 6 5M16 5.5a3.2 3.2 0 0 1 0 6M18 14.8c1.5.7 2.6 2.4 3 4.7"/></symbol>
+    <symbol id="i-grafica" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+    <symbol id="i-ajustes" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h12v17H6z"/><path d="M9 8h6M9 12h6M9 16h3"/></symbol>
+    <symbol id="i-puntos" viewBox="0 0 24 24" fill="currentColor"><circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/></symbol>
+  </defs>
+</svg>
+
+<main class="doc">
+  <header class="cabeza">
+    <h1>Pedidos, en dos formas de trabajar</h1>
+    <p>Hoy las cuatro pestañas de Pedidos le piden a cualquier restaurante el recorrido más largo, sin importar si es una fonda o un comedor con veinte mesas. La propuesta es preguntar una vez cómo trabaja el equipo y quitar de la vista los pasos que ese equipo no da.</p>
+    <p class="meta">Maqueta del 12 de diciembre de 2026 · datos de ejemplo de Rincón 502 · los aparatos de abajo se pueden tocar</p>
+  </header>
+
+  <section aria-labelledby="t-recorrido">
+    <h2 id="t-recorrido">Una mesa, de principio a fin</h2>
+    <p class="bajada">Cada caja es algo que alguien tiene que marcar en el panel. Abajo de cada una, dónde lo marca.</p>
+    <div class="recorrido" id="recorrido"></div>
+    <div class="leyenda">
+      <span><i class="m dup"></i>Se puede hacer en más de una pantalla</span>
+      <span><i class="m opc"></i>Opcional, según cómo esté configurado</span>
+    </div>
+  </section>
+
+  <section aria-labelledby="t-pantallas">
+    <h2 id="t-pantallas">Las pantallas, antes y después</h2>
+    <p class="bajada">Toca los botones como lo haría alguien en pleno servicio. Cada aparato lleva la cuenta de tus toques hasta despachar los pedidos que tiene.</p>
+    <div class="barra-vista">
+      <div class="segmento" role="group" aria-label="Aparato">
+        <button type="button" data-vista="tel" aria-pressed="true">Teléfono</button>
+        <button type="button" data-vista="pc" aria-pressed="false">PC</button>
+      </div>
+      <span class="pista">La misma pantalla se acomoda sola al ancho.</span>
+    </div>
+    <div class="escenario" id="escenario" data-vista="tel"></div>
+  </section>
+
+  <section aria-labelledby="t-dentro">
+    <h2 id="t-dentro">Lo que decide cada modo</h2>
+    <p class="bajada">Casi todo esto ya existe como interruptores sueltos en Ajustes › Pedidos y cobro. El modo los mueve juntos.</p>
+    <div class="tabla-wrap">
+      <table>
+        <thead><tr><th scope="col">Qué pasa</th><th scope="col">Directo</th><th scope="col">Por etapas</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Un pedido en línea llega</th><td>Entra solo a cocina</td><td>Alguien lo acepta, en un solo sitio</td></tr>
+          <tr><th scope="row">Antes de enviar a cocina</th><td>Se revisa siempre en «Revisar pedido» (decisión del dueño, 12-dic)</td><td>Se revisa siempre en «Revisar pedido»</td></tr>
+          <tr><th scope="row">Cocina confirma que vio el pedido</th><td>No</td><td class="si">Sí</td></tr>
+          <tr><th scope="row">Marcar platillo por platillo</th><td>No: un solo «Listo»</td><td class="si">Sí, por estación</td></tr>
+          <tr><th scope="row">«Salió del pase»</th><td>No</td><td>Opcional</td></tr>
+          <tr><th scope="row">Servido en mesa</th><td>Lo marca el cobro</td><td class="si">Lo marca el mesero</td></tr>
+          <tr><th scope="row">Al cobrar una mesa</th><td>Queda libre</td><td>Pasa a limpieza</td></tr>
+          <tr><th scope="row">Pestañas</th><td>Ahora · Mesas (y Cocina si hay pantalla allá)</td><td>Ahora · Mesas · Cocina</td></tr>
+          <tr><th scope="row">Tiempos</th><td>Total del pedido</td><td>Por etapa, con semáforo</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="pie-tabla"><b>Ningún estado desaparece.</b> En Directo, el sistema registra solo los pasos que nadie marca, con la misma hora del paso que sí se marcó. Caja, Finanzas, los tiempos y los puntos al entregar siguen leyendo lo mismo. Si el dueño cambia un interruptor a mano, el modo pasa a decir «Personalizado».</p>
+  </section>
+
+  <section aria-labelledby="t-elegir">
+    <h2 id="t-elegir">Cómo se elige</h2>
+    <p class="bajada">Una pregunta en el alta del restaurante y la misma tarjeta arriba de Ajustes › Pedidos y cobro.</p>
+    <div class="eleccion">
+      <div class="panel-elegir">
+        <h3>¿Cómo trabaja tu equipo?</h3>
+        <p>Puedes cambiarlo cuando quieras. No se pierde ningún pedido ni ningún reporte.</p>
+        <div role="radiogroup" aria-label="Forma de trabajar" id="elegir">
+          <button type="button" class="opcion" role="radio" aria-checked="true">
+            <i class="radio"></i>
+            <div><b>Directo</b><span>Tomas el pedido, cocina lo prepara y cobras. Sin pasos de en medio.</span><em>Fondas, cafeterías, mostrador, equipos de 1 a 4 personas</em></div>
+          </button>
+          <button type="button" class="opcion" role="radio" aria-checked="false">
+            <i class="radio"></i>
+            <div><b>Por etapas</b><span>Cada avance queda registrado: aceptar, preparar por estación, servir, cobrar y limpiar la mesa.</span><em>Restaurantes con salón, varias estaciones o turnos grandes</em></div>
+          </button>
+        </div>
+        <p class="nota">Los detalles se ajustan abajo, uno por uno.</p>
+      </div>
+      <ul class="decisiones">
+        <li><b>Los nombres</b><span>«Directo» y «Por etapas» son de trabajo. Otra opción: «Rápido» y «Completo».</span></li>
+        <li><b>Qué modo trae un restaurante nuevo</b><span>Propuesta: se pregunta en el alta y viene marcado según el plan. Directo para Básico, En línea y Estándar; Por etapas para Premium.</span></li>
+        <li><b>Mesas y Tomar pedidos se vuelven una sola pestaña «Mesas»</b><span>«Salón» ya es la pantalla de Ajustes con el plano y los QR. Un solo mapa del salón. El dueño y el mesero ven el mismo, y cada uno tiene los botones que su permiso le da.</span></li>
+        <li><b>Cocina en Directo</b><span>Solo aparece si en Ajustes hay un aparato marcado como pantalla de cocina. Si no, cocina trabaja con la comanda impresa y «Listo» se marca desde Pedidos.</span></li>
+        <li><b>Restaurantes que ya trabajan hoy</b><span>Se quedan en Por etapas con sus interruptores tal como están, y ven un aviso que les ofrece probar Directo.</span></li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  const svg = (id) => `<svg aria-hidden="true"><use href="#i-${id}"/></svg>`;
+  const $ = (sel, raiz = document) => raiz.querySelector(sel);
+  const dinero = (n) => 'Q' + n.toFixed(2);
+
+  /* ── Recorrido de una mesa ───────────────────────────────── */
+  const rutas = [
+    { clase: 'hoy', nombre: 'Hoy', sub: 'todas las opciones encendidas', cuenta: '9', nota: 'pasos · 3 o 4 pantallas', pasos: [
+      ['Revisar pedido', 'Tomar pedidos'], ['Enviar a cocina', 'Tomar pedidos'],
+      ['Platillo por platillo', 'Cocina', 'opcional'], ['Listo', 'Cocina'], ['Salió del pase', 'Cocina'],
+      ['Servido', 'Mesas o Tomar pedidos', 'dup'], ['Cobrar', 'Mesas, Tomar pedidos o En vivo', 'dup'],
+      ['Liberar mesa', 'Tomar pedidos'], ['Mesa limpia', 'Tomar pedidos'],
+    ] },
+    { clase: 'directo', nombre: 'Directo', sub: 'propuesta', cuenta: '3', nota: 'pasos · 2 pantallas', pasos: [
+      ['Enviar a cocina', 'Tomar pedido'], ['Listo', 'Pedidos o Cocina'], ['Cobrar', 'Pedidos · sirve y libera'],
+    ] },
+    { clase: 'etapas', nombre: 'Por etapas', sub: 'propuesta', cuenta: '5–6', nota: 'pasos · 2 pantallas', pasos: [
+      ['Enviar a cocina', 'Mesas'], ['Listo', 'Cocina'], ['Salió del pase', 'Cocina', 'opcional'],
+      ['Servido', 'Mesas'], ['Cobrar', 'Mesas'], ['Mesa limpia', 'Mesas'],
+    ] },
+  ];
+  $('#recorrido').innerHTML = rutas.map((r) => `
+    <div class="ruta ${r.clase}">
+      <div class="ruta-nombre"><b>${r.nombre}</b><span>${r.sub}</span></div>
+      <div class="pasos">${r.pasos.map(([b, i, k], n) =>
+        `${n ? `<svg class="flecha" aria-hidden="true"><use href="#i-flecha"/></svg>` : ''}<span class="paso${k ? ' ' + k : ''}"><b>${b}</b><i>${i}</i></span>`).join('')}</div>
+      <div class="cuenta"><b class="num">${r.cuenta}</b><span>${r.nota}</span></div>
+    </div>`).join('');
+
+  /* ── Pedidos de ejemplo ──────────────────────────────────── */
+  const base = () => [
+    { id: 'm5', tipo: 'mesa', ref: 'Mesa 5', mesa: 5, platos: ['2× Carbonara', '1× Limonada con menta', '1× Pan de ajo'], total: 186, min: 6, estado: 'cocina' },
+    { id: 'm3', tipo: 'mesa', ref: 'Mesa 3', mesa: 3, platos: ['1× Pollo a la plancha', '2× Horchata'], total: 112, min: 14, estado: 'cocina' },
+    { id: 'm7', tipo: 'mesa', ref: 'Mesa 7', mesa: 7, platos: ['3× Tacos al pastor', '1× Agua de jamaica'], total: 96, min: 22, estado: 'listo' },
+    { id: 'll', tipo: 'llevar', ref: 'Mónica C. · para llevar', platos: ['2× Carbonara', '1× Limonada con menta'], total: 162, min: 4, estado: 'nuevo' },
+    { id: 'dm', tipo: 'domicilio', ref: 'Col. El Centro · domicilio', platos: ['1× Hamburguesa clásica', '1× Papas'], total: 85, min: 2, estado: 'nuevo' },
+  ];
+  const icono = { mesa: 'cubiertos', llevar: 'bolsa', domicilio: 'moto' };
+  const tono = (min) => (min >= 20 ? 'alerta' : min >= 10 ? 'aviso' : '');
+
+  /* ── Una instancia de la app por aparato ────────────────── */
+  function crearApp(raiz, modo) {
+    const st = { pedidos: base(), toques: 0, pestana: null, mesasExtra: {}, hoja: null, checks: {} };
+    const pestanas = {
+      hoy: [['envivo', 'En vivo'], ['cocina', 'Cocina'], ['mesas', 'Mesas', 'B'], ['tomar', 'Tomar pedidos', 'B']],
+      directo: [],
+      etapas: [['ahora', 'Ahora'], ['salon', 'Mesas'], ['cocina', 'Cocina']],
+    }[modo];
+    st.pestana = pestanas[0]?.[0] ?? 'pedidos';
+    if (modo === 'directo') st.pedidos.forEach((p) => { if (p.estado === 'nuevo') p.estado = 'cocina'; });
+    /* Mesas ocupadas sin pedido en el tablero (ya servidas y por cobrar). */
+    st.mesasExtra = { 2: modo === 'directo' ? null : 'cobrar', 8: modo === 'etapas' ? 'limpieza' : null };
+
+    const contador = raiz.closest('.columna').querySelector('[data-toques]');
+    const reiniciar = raiz.closest('.columna').querySelector('[data-reiniciar]');
+    reiniciar.addEventListener('click', () => {
+      Object.assign(st, { pedidos: base(), toques: 0, hoja: null, checks: {} });
+      if (modo === 'directo') st.pedidos.forEach((p) => { if (p.estado === 'nuevo') p.estado = 'cocina'; });
+      st.mesasExtra = { 2: modo === 'directo' ? null : 'cobrar', 8: modo === 'etapas' ? 'limpieza' : null };
+      pintar();
+    });
+    const toque = () => { st.toques += 1; contador.textContent = st.toques; };
+
+    let brindisT;
+    const brindis = (texto) => {
+      const b = $('.brindis', raiz);
+      b.querySelector('span').textContent = texto;
+      b.classList.add('ver');
+      clearTimeout(brindisT);
+      brindisT = setTimeout(() => b.classList.remove('ver'), 1800);
+    };
+
+    /* Qué botón lleva cada pedido, según el modo y la pantalla. */
+    function accion(p, pantalla) {
+      if (modo === 'hoy') {
+        if (pantalla === 'cocina') {
+          if (p.estado === 'nuevo') return ['Aceptar', 'cocina'];
+          if (p.estado === 'cocina') return ['Listo', 'listo'];
+          if (p.estado === 'listo' && !p.salida) return ['Salió del pase', 'salida'];
+          return null;
+        }
+        if (p.estado === 'nuevo') return ['Enviar a cocina', 'cocina'];
+        if (p.estado === 'cocina') return ['Marcar listo', 'listo'];
+        if (p.estado === 'listo') {
+          if (p.tipo === 'mesa') return ['Servido en mesa', 'servido'];
+          if (p.tipo === 'domicilio') return ['Salió a entregar', 'camino'];
+          return ['Entregar y cobrar', 'cobro'];
+        }
+        if (p.estado === 'camino') return ['Entregado', 'fin'];
+        return null;
+      }
+      if (modo === 'directo') {
+        if (p.estado === 'cocina') return ['Listo', 'listo'];
+        if (p.estado === 'listo') {
+          if (p.tipo === 'mesa') return [`Cobrar ${dinero(p.total)}`, 'cobro', true];
+          if (p.tipo === 'domicilio') return ['Salió a entregar', 'camino'];
+          return [`Entregar y cobrar`, 'cobro', true];
+        }
+        if (p.estado === 'camino') return ['Entregado', 'fin'];
+        return null;
+      }
+      /* etapas */
+      if (pantalla === 'cocina') {
+        if (p.estado === 'cocina') return ['Listo', 'listo'];
+        return null;
+      }
+      if (pantalla === 'cocina-listo') return p.salida ? ['Salió', null] : ['Salió del pase', 'salida'];
+      if (p.estado === 'nuevo') return ['Aceptar', 'cocina'];
+      if (p.estado === 'cocina') return ['En cocina', null];
+      if (p.estado === 'listo') {
+        if (p.tipo === 'mesa') return ['Servido', 'servido'];
+        if (p.tipo === 'domicilio') return ['Salió a entregar', 'camino'];
+        return ['Entregar y cobrar', 'cobro', true];
+      }
+      if (p.estado === 'camino') return ['Entregado', 'fin'];
+      return null;
+    }
+
+    function avanzar(id, destino) {
+      const p = st.pedidos.find((x) => x.id === id);
+      if (!p || !destino) return;
+      toque();
+      st.ultimo = id;
+      if (destino === 'cobro') { st.hoja = { k: 'cobro', id }; pintar(); return; }
+      if (destino === 'servido') {
+        p.estado = 'servido';
+        st.mesasExtra[p.mesa] = 'cobrar';
+        st.pedidos = st.pedidos.filter((x) => x.id !== id);
+        brindis(modo === 'hoy' ? `${p.ref} servida. El cobro está en Mesas o Tomar pedidos.` : `${p.ref} servida. Cóbrala desde Mesas.`);
+        pintar(); return;
+      }
+      if (destino === 'salida') { p.salida = true; pintar(); return; }
+      if (destino === 'fin') { st.pedidos = st.pedidos.filter((x) => x.id !== id); brindis(`${p.ref.split(' · ')[0]}: entregado`); pintar(); return; }
+      p.estado = destino;
+      if (destino === 'listo') p.min = Math.max(p.min, 1);
+      pintar();
+    }
+
+    function cobrar(metodo) {
+      const h = st.hoja;
+      toque();
+      if (h.id) {
+        const p = st.pedidos.find((x) => x.id === h.id);
+        st.pedidos = st.pedidos.filter((x) => x.id !== h.id);
+        if (p.tipo === 'mesa') {
+          st.mesasExtra[p.mesa] = modo === 'etapas' ? 'limpieza' : null;
+          brindis(modo === 'directo' ? `${p.ref} cobrada en ${metodo}. Quedó libre.` : `${p.ref} cobrada en ${metodo}.`);
+        } else brindis(`Cobrado en ${metodo}`);
+      } else if (h.mesa) {
+        st.mesasExtra[h.mesa] = modo === 'etapas' ? 'limpieza' : 'liberar';
+        brindis(modo === 'etapas' ? `Mesa ${h.mesa} cobrada. Pasa a limpieza.` : `Mesa ${h.mesa} cobrada. Falta liberarla.`);
+      }
+      st.hoja = null;
+      pintar();
+    }
+
+    /* ── Piezas ─────────────────────────────────────────────── */
+    function tarjeta(p, pantalla) {
+      const a = accion(p, pantalla);
+      const conCasillas = (modo === 'etapas' || modo === 'hoy') && pantalla === 'cocina' && (p.estado === 'cocina');
+      const marcados = st.checks[p.id] ?? [];
+      const listoBloqueado = modo === 'etapas' && conCasillas && marcados.length < p.platos.length;
+      const platos = conCasillas
+        ? `<div class="casillas">${p.platos.map((pl, i) => `<button type="button" class="casilla" data-check="${p.id}:${i}" aria-pressed="${marcados.includes(i)}"><i>${svg('check')}</i>${pl}</button>`).join('')}</div>`
+        : `<div class="t-platos">${p.platos.join(' · ')}</div>`;
+      let boton = '';
+      if (a) {
+        const [texto, destino, primaria] = a;
+        if (!destino) boton = `<span class="t-chip info">${texto}</span>`;
+        else if (listoBloqueado) boton = `<button type="button" class="t-accion muda" disabled>Marca los platillos</button>`;
+        else boton = `<button type="button" class="t-accion${primaria ? ' primaria' : ''}" data-avanzar="${p.id}:${destino}">${texto}</button>`;
+      }
+      return `<article class="tarjeta${p.id === st.ultimo ? ' entra' : ''}">
+        <div class="t-linea"><span class="t-tipo">${svg(icono[p.tipo])}</span><span class="t-ref">${p.ref}</span><span class="t-min num ${tono(p.min)}">${p.min} min</span></div>
+        ${platos}
+        <div class="t-pie"><span class="t-total num">${dinero(p.total)}</span>${boton}</div>
+      </article>`;
+    }
+
+    function etapa(titulo, sub, lista, pantalla) {
+      return `<div class="etapa"><h5>${titulo}${sub ? ` <small>${sub}</small>` : ''}<span class="n num">${lista.length}</span></h5>
+        ${lista.length ? `<div class="pila">${lista.map((p) => tarjeta(p, pantalla)).join('')}</div>` : `<div class="vacia">Nada por ahora</div>`}</div>`;
+    }
+    const en = (...e) => st.pedidos.filter((p) => e.includes(p.estado));
+
+    function vistaSalon(pantalla) {
+      const estadoMesa = (n) => {
+        const p = st.pedidos.find((x) => x.mesa === n);
+        if (p) return p.estado === 'listo' ? ['listo', 'Lista para servir', dinero(p.total)] : ['cocina', 'En cocina', dinero(p.total)];
+        const extra = st.mesasExtra[n];
+        if (extra === 'cobrar') return ['cobrar', 'Por cobrar', 'Q148.00'];
+        if (extra === 'liberar') return ['limpieza', 'Cobrada · liberar', ''];
+        if (extra === 'limpieza') return ['limpieza', 'Limpiando', ''];
+        return ['libre', 'Libre', ''];
+      };
+      const mesas = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => {
+        const [e, txt, monto] = estadoMesa(n);
+        return `<button type="button" class="mesa" data-e="${e}" data-mesa="${n}"><b>${n}</b><small>${monto || '&nbsp;'}</small><em>${txt}</em></button>`;
+      }).join('');
+      let aviso = '';
+      if (modo === 'hoy') {
+        aviso = `<div class="aviso-dup"><span class="letra">B</span><span>${pantalla === 'mesas'
+          ? 'El mismo salón vive también en Tomar pedidos, con otras reglas y otros botones.'
+          : 'El mismo salón que en Mesas. Aquí además se toma el pedido.'}</span></div>`;
+      }
+      const carta = modo === 'hoy' && pantalla === 'tomar'
+        ? `<div class="carta-mini"><span>Carbonara<small>Q72.00</small></span><span>Tacos al pastor<small>Q24.00</small></span><span>Limonada con menta<small>Q18.00</small></span><span>Pollo a la plancha<small>Q64.00</small></span></div>` : '';
+      return `<div class="salon-res">
+          <span><i style="background:var(--info)"></i>En cocina</span><span><i style="background:var(--ok)"></i>Lista</span>
+          <span><i style="background:var(--aviso)"></i>Por cobrar</span><span><i style="background:var(--borde-fuerte)"></i>Libre</span>
+        </div><div class="mesas">${mesas}</div>${aviso}${carta}`;
+    }
+
+    function cuerpo() {
+      const p = st.pestana;
+      if (modo === 'hoy') {
+        if (p === 'envivo') return `<div class="tablero">
+          ${etapa('Por enviar a cocina', '', en('nuevo'), 'envivo')}
+          ${etapa('En cocina', '', en('cocina'), 'envivo')}
+          ${etapa('Listos para entregar', '', en('listo', 'camino'), 'envivo')}</div>`;
+        if (p === 'cocina') return `<div class="aviso-dup"><span class="letra">A</span><span>Los mismos pedidos que En vivo, en las mismas tres columnas, con otros nombres. Y aquí también se pueden aceptar.</span></div>
+          <div class="tablero">
+          ${etapa('Por aceptar', '', en('nuevo'), 'cocina')}
+          ${etapa('En preparación', '', en('cocina'), 'cocina')}
+          ${etapa('Listas para salir', '', en('listo').filter((x) => !x.salida), 'cocina')}</div>`;
+        return vistaSalon(p);
+      }
+      if (modo === 'directo') return `<div class="tablero">
+          ${etapa('En cocina', 'los pedidos en línea entran solos', en('cocina'), 'pedidos')}
+          ${etapa('Listos', 'cobra y se cierra', en('listo', 'camino'), 'pedidos')}</div>`;
+      if (p === 'ahora') return `<div class="tablero">
+          ${etapa('Nuevos', 'por aceptar', en('nuevo'), 'ahora')}
+          ${etapa('En cocina', '', en('cocina'), 'ahora')}
+          ${etapa('Listos', '', en('listo'), 'ahora')}
+          ${etapa('En camino', '', en('camino'), 'ahora')}</div>`;
+      if (p === 'salon') return vistaSalon('salon');
+      return `<div class="tablero">${etapa('En preparación', 'marca cada platillo', en('cocina'), 'cocina')}${etapa('Listas', 'salida opcional', en('listo').filter((x) => !x.salida), 'cocina-listo')}</div>`;
+    }
+
+    function hoja() {
+      const h = st.hoja;
+      if (!h) return '';
+      if (h.k === 'cobro') {
+        const p = st.pedidos.find((x) => x.id === h.id);
+        const monto = p ? p.total : 148;
+        const titulo = p ? p.ref.split(' · ')[0] : `Mesa ${h.mesa}`;
+        const extra = modo === 'directo' && (!p || p.tipo === 'mesa') ? 'Al cobrar, la mesa queda servida y libre.' : 'Elige cómo pagó.';
+        return `<h6>Cobrar ${titulo} · <span class="num">${dinero(monto)}</span></h6><p>${extra}</p>
+          <div class="botones"><button type="button" class="primaria" data-cobrar="efectivo">Efectivo <small class="num">${dinero(monto)}</small></button><button type="button" data-cobrar="tarjeta">Tarjeta</button></div>`;
+      }
+      if (h.k === 'mesa') {
+        const n = h.mesa;
+        const extra = st.mesasExtra[n];
+        const p = st.pedidos.find((x) => x.mesa === n);
+        const botones = [];
+        if (modo === 'hoy' && st.pestana === 'mesas') {
+          if (extra === 'cobrar') botones.push('<button type="button" class="primaria" data-mesa-acc="cobrar">Cobrar <small>Q148.00</small></button>');
+          if (p && p.estado === 'listo') botones.push('<button type="button" class="primaria" data-mesa-acc="servir">Servir lo que está listo</button>');
+          if (extra === 'liberar') botones.push('<button type="button" class="primaria" data-mesa-acc="liberar">Liberar mesa</button>');
+          if (extra === 'limpieza') botones.push('<button type="button" class="primaria" data-mesa-acc="limpia">Mesa limpia</button>');
+          botones.push('<button type="button" data-mesa-acc="tomar">Ir a Tomar pedidos</button>');
+        } else {
+          if (p && p.estado === 'listo') botones.push('<button type="button" class="primaria" data-mesa-acc="servir">Servir lo que está listo</button>');
+          if (extra === 'cobrar') botones.push('<button type="button" class="primaria" data-mesa-acc="cobrar">Cobrar <small>Q148.00</small></button>');
+          if (extra === 'liberar') botones.push('<button type="button" class="primaria" data-mesa-acc="liberar">Liberar mesa</button>');
+          if (extra === 'limpieza') botones.push('<button type="button" class="primaria" data-mesa-acc="limpia">Mesa limpia</button>');
+          botones.push('<button type="button" data-mesa-acc="agregar">Agregar platillos</button>');
+        }
+        return `<h6>Mesa ${n}</h6><p>${p ? p.platos.join(' · ') : extra === 'cobrar' ? '2× Pepián · 2× Refresco · servido hace 18 min' : 'Sin pedido'}</p><div class="botones">${botones.join('')}</div>`;
+      }
+      return '';
+    }
+
+    function pintar() {
+      const app = $('.app', raiz);
+      const navOn = 'Pedidos';
+      app.innerHTML = `
+        <nav class="app-lado" aria-label="Panel">
+          <div class="marca"><i>R</i><b>Rincón 502</b></div>
+          <span>${svg('reloj')}Hoy</span><span class="on">${svg('lista')}Pedidos</span><span>${svg('menu')}Menú</span>
+          <span>${svg('personas')}Clientes</span><span>${svg('grafica')}Negocio</span><span>${svg('ajustes')}Ajustes</span>
+          ${modo === 'hoy' ? '' : `<span class="tomar">${svg('mas')}Tomar pedido</span>`}
+        </nav>
+        <div class="app-top"><h4>Pedidos</h4><span class="vivo">En vivo</span></div>
+        ${pestanas.length ? `<div class="pestanas" role="tablist">${pestanas.map(([k, t, l]) =>
+          `<button type="button" role="tab" data-pestana="${k}" aria-selected="${st.pestana === k}">${t}${l ? `<span class="letra">${l}</span>` : ''}</button>`).join('')}</div>` : '<div></div>'}
+        ${modo === 'directo' || st.pestana === 'envivo' || st.pestana === 'ahora'
+          ? `<div class="filtros"><span>Todos</span><span>Mesas</span><span>Para llevar</span><span>Domicilio</span></div>` : '<div></div>'}
+        <div class="app-cuerpo">${cuerpo()}</div>
+        <div class="app-nav" aria-hidden="true">
+          <span>${svg('reloj')}Hoy</span><span class="on">${svg('lista')}${navOn}</span>
+          <span class="fab"><i>${svg('mas')}</i>${modo === 'hoy' ? '<span class="letra">C</span>' : ''}Tomar pedido</span>
+          <span>${svg('menu')}Menú</span><span>${svg('puntos')}Más</span>
+        </div>
+        <div class="velo" data-cerrar></div>
+        <div class="hoja" role="dialog" aria-modal="true" aria-label="Acciones"><div class="asa"></div>${hoja()}</div>
+        <div class="brindis" role="status">${svg('check')}<span></span></div>`;
+      app.classList.toggle('con-hoja', !!st.hoja);
+      st.ultimo = null;
+    }
+
+    raiz.addEventListener('click', (e) => {
+      const t = e.target.closest('button, [data-cerrar]');
+      if (!t || !raiz.contains(t)) return;
+      if (t.dataset.pestana) { if (st.pestana !== t.dataset.pestana) { toque(); st.pestana = t.dataset.pestana; st.hoja = null; pintar(); } return; }
+      if (t.dataset.avanzar) { const [id, d] = t.dataset.avanzar.split(':'); avanzar(id, d); return; }
+      if (t.dataset.check) {
+        const [id, i] = t.dataset.check.split(':');
+        const lista = st.checks[id] ?? (st.checks[id] = []);
+        const n = Number(i);
+        st.checks[id] = lista.includes(n) ? lista.filter((x) => x !== n) : [...lista, n];
+        toque(); pintar(); return;
+      }
+      if (t.dataset.cobrar) { cobrar(t.dataset.cobrar); return; }
+      if (t.dataset.mesa) { toque(); st.hoja = { k: 'mesa', mesa: Number(t.dataset.mesa) }; pintar(); return; }
+      if (t.dataset.mesaAcc) {
+        const n = st.hoja.mesa; const acc = t.dataset.mesaAcc;
+        if (acc === 'cobrar') { toque(); st.hoja = { k: 'cobro', mesa: n }; pintar(); return; }
+        toque();
+        if (acc === 'servir') {
+          const p = st.pedidos.find((x) => x.mesa === n);
+          st.pedidos = st.pedidos.filter((x) => x !== p); st.mesasExtra[n] = 'cobrar'; brindis(`Mesa ${n} servida`);
+        } else if (acc === 'liberar') { st.mesasExtra[n] = modo === 'hoy' ? 'limpieza' : null; brindis(modo === 'hoy' ? `Mesa ${n}: falta marcarla limpia` : `Mesa ${n} libre`); }
+        else if (acc === 'limpia') { st.mesasExtra[n] = null; brindis(`Mesa ${n} libre`); }
+        else if (acc === 'tomar') { st.pestana = 'tomar'; }
+        else if (acc === 'agregar') { brindis('Abriría la carta de la mesa'); }
+        st.hoja = null; pintar(); return;
+      }
+      if (t.hasAttribute('data-cerrar')) { st.hoja = null; pintar(); }
+    });
+    raiz.addEventListener('keydown', (e) => { if (e.key === 'Escape' && st.hoja) { st.hoja = null; pintar(); } });
+
+    pintar();
+    return { pintar };
+  }
+
+  /* ── Columnas ────────────────────────────────────────────── */
+  const columnas = [
+    { modo: 'hoy', titulo: 'Hoy', bajada: 'Cuatro pestañas y un botón central. Las letras marcan lo repetido.', notas: [
+      ['A', '<b>En vivo y Cocina</b> son el mismo tablero de tres columnas con nombres distintos.'],
+      ['B', '<b>Mesas y Tomar pedidos</b> son dos mapas del mismo salón.'],
+      ['C', '<b>Tomar pedido</b> tiene dos entradas: la pestaña y el botón central.'],
+    ] },
+    { modo: 'directo', titulo: 'Directo', bajada: 'Una sola pantalla. Lo que se ve es lo que falta por hacer.', ok: true, notas: [
+      ['✓', '<b>Sin pestañas.</b> Cocina aparece solo si hay una pantalla allá.'],
+      ['✓', '<b>Cobrar cierra la mesa</b>: la marca servida y libre de una vez.'],
+      ['✓', '<b>Tomar pedido</b> tiene una sola entrada.'],
+    ] },
+    { modo: 'etapas', titulo: 'Por etapas', bajada: 'Todo el control de hoy, sin pantallas repetidas.', ok: true, notas: [
+      ['✓', '<b>Ahora</b> es el único tablero. Cocina tiene su propia pantalla, pensada para la tablet de la cocina.'],
+      ['✓', '<b>Mesas</b> junta Mesas y Tomar pedidos en un solo mapa.'],
+      ['✓', 'En Cocina, <b>Listo</b> se activa cuando están marcados todos los platillos.'],
+    ] },
+  ];
+  const escenario = $('#escenario');
+  escenario.innerHTML = columnas.map((c) => `
+    <div class="columna">
+      <div class="col-cabeza">
+        <div><h3>${c.titulo}</h3><p>${c.bajada}</p></div>
+        <div class="contador"><b class="num" data-toques>0</b><span>toques</span><br><button type="button" data-reiniciar>Empezar de nuevo</button></div>
+      </div>
+      <div class="marco"><div class="lienzo" data-modo="${c.modo}"><div class="app"></div></div></div>
+      <ul class="notas">${c.notas.map(([l, t]) => `<li><span class="letra${c.ok ? ' ok' : ''}">${l === '✓' ? svg('check').replace('<svg', '<svg width="11" height="11"') : l}</span><span>${t}</span></li>`).join('')}</ul>
+    </div>`).join('');
+  escenario.querySelectorAll('.lienzo').forEach((l) => crearApp(l, l.dataset.modo));
+
+  /* ── Teléfono / PC ───────────────────────────────────────── */
+  function escalar() {
+    if (escenario.dataset.vista !== 'pc') return;
+    escenario.querySelectorAll('.marco').forEach((m) => {
+      const s = Math.min(1, m.clientWidth / 1280);
+      m.style.setProperty('--escala', s.toFixed(4));
+      m.style.setProperty('--alto-pc', Math.round(760 * s) + 'px');
+    });
+  }
+  document.querySelectorAll('.segmento [data-vista]').forEach((b) => b.addEventListener('click', () => {
+    escenario.dataset.vista = b.dataset.vista;
+    document.querySelectorAll('.segmento [data-vista]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    escalar();
+  }));
+  new ResizeObserver(escalar).observe(escenario);
+
+  /* ── Tarjeta de elección ─────────────────────────────────── */
+  const opciones = document.querySelectorAll('#elegir .opcion');
+  opciones.forEach((o) => o.addEventListener('click', () => opciones.forEach((x) => x.setAttribute('aria-checked', String(x === o)))));
+})();
+</script>
+</body>
+</html>

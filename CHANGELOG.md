@@ -4,6 +4,16 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
+## Sin publicar · Pedidos en dos formas: Directo y Por etapas
+**Migración 218** (`218_entregar_sin_listo.sql`). Aplícala **antes** de desplegar: sin ella, «Quien prepara también entrega» falla al avanzar un pedido desde «En cocina» («Ese paso no corresponde…»); lo demás funciona. Maqueta: [MAQUETA_PEDIDOS_DOS_MODOS_2026-12-12](docs/diseno/MAQUETA_PEDIDOS_DOS_MODOS_2026-12-12.html). Registro: [REGISTRO_PEDIDOS_DOS_FORMAS_2026-12-12](docs/registros/REGISTRO_PEDIDOS_DOS_FORMAS_2026-12-12.md).
+- **Ajustes › Pedidos y cobro › ¿Cómo trabaja tu equipo?** Dos formas ya armadas, **Directo** (fondas, mostrador) y **Por etapas** (salón con meseros), que mueven juntas cinco respuestas: los pedidos en línea pasan solos a cocina, hay pantalla en la cocina, cocina solo ve lo confirmado, quien prepara también entrega y registrar la limpieza de la mesa. Si se cambia una a mano, dice «Personalizado». El paso de limpieza se mudó aquí desde Ajustes › Salón. Los restaurantes existentes quedan como estaban.
+- **Entregar sin «Listo».** Con «Quien prepara también entrega», la tarjeta en «En cocina» ofrece directamente «Servido en mesa», «Entregar y cobrar» o «Salió a entregar». `ready_at` queda vacío: los tiempos de cocina solo cuentan lo que sí se marcó.
+- **Pedidos: Ahora · Mesas · Cocina.** «En vivo» pasa a «Ahora». Mesas y Tomar pedidos son una sola pestaña «Mesas» (la pantalla de servicio si el plan la trae; si no, el tablero). Cocina desaparece si el local no tiene pantalla allá. Ahora y Cocina usan los mismos nombres de etapa: Nuevos, En cocina y Listos.
+- **Servicio: sentar sin pedir.** Desde la hoja de una mesa libre se anotan las personas y la mesa queda «Sin pedir»: lo único que solo hacía el tablero de Mesas.
+- **«Cerrados hoy» dice cuántos faltan por cobrar.** Lo entregado sin cobrar ya no se queda escondido en la sección plegada.
+- **Arreglo: segunda ronda rápida.** Una ronda enviada en el segundo en que la anterior de la misma mesa se confirmaba se quedaba en el carrito sin aviso. Ahora sale.
+- **Sin cambios:** «Revisar pedido» sigue antes de enviar a cocina (decisión del dueño).
+
 ## Sin publicar · Programación sin recalcular la semana al abrir la carta
 Sin migraciones ni cambios visuales.
 - **Carta y checkout:** comprueban si existe una hora programable y terminan en la primera válida. Antes generaban todas las opciones y etiquetas de siete días solo para decidir si podían mostrar la programación.
