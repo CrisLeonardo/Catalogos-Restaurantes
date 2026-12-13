@@ -4,6 +4,15 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
+## Sin publicar · Pedidos más rápidos (auditoría del 12-dic, bloque 1)
+**Migración 219** (`219_indices_pedidos_vivos.sql`, solo índices). Se puede aplicar antes o después de desplegar. Auditoría: [AUDITORIA_PEDIDOS_PROFESIONAL_2026-12-12](docs/auditorias/AUDITORIA_PEDIDOS_PROFESIONAL_2026-12-12.md).
+- **Ahora responde al instante.** «Marcar listo», «Servido» y los demás avances mueven la comanda en cuanto se tocan (antes, 5 s). «Deshacer» sigue igual: el cambio sale al servidor a los 4 s y, si se deshace antes, no sale nada. La comanda no cambia de diseño.
+- **Menos peticiones.** Un toque en Ahora pasa de 30 peticiones a 1, en Mesas de 29 a 2 y en Cocina de 30 a 3. Los cambios que llegan en vivo se aplican sin volver a leer la pantalla, el eco de la propia acción ya no provoca otra lectura y los enlaces del menú se precargan al acercar el dedo o el puntero, no tras cada cambio.
+- **Canales en vivo por restaurante.** Cada aparato recibe solo los eventos de su local.
+- **La sesión ya no frena los toques.** La renovación de la sesión va por una ruta propia y no hace esperar a los botones.
+- **El costo de los platillos ya no llega a la pantalla del mesero.**
+- **Índices** para los pedidos abiertos, los entregados, las salidas de cocina y los anulados.
+
 ## Sin publicar · «El pase»: colores del panel y arreglos de comanda y riel
 Sin migraciones. Pedidos, Mesas y Cocina se quedan con la forma del rediseño, pero vuelven a los colores y las letras del resto del panel (decisión del dueño).
 - **Colores del panel.** Se quita la paleta de papel crema y tinta negra: el fondo vuelve al del resto del panel, las tarjetas son blancas, «Tomar pedido», los filtros elegidos y la mesa que pidió la cuenta usan el coral del panel, y los estados usan los colores de siempre (azul nuevo, ámbar en cocina, verde listo, rojo tarde). Se quitan también las letras Bricolage Grotesque e Instrument Sans y las pestañas propias. Cocina vuelve a sus propios colores.

@@ -388,7 +388,7 @@ export default function ServicioPanel({
   }, []);
 
   /* El salón cambia aunque nadie toque esta pantalla. */
-  useSalonLive(`servicio-${restaurantId}`);
+  useSalonLive(`servicio-${restaurantId}`, restaurantId, trabajando);
   useEffect(() => { if (hubUrl) warmUpHub(hubUrl); }, [hubUrl]);
 
   /* ── «Mostrar ayuda» (antes «Modo aprendiz»): se recuerda por aparato.

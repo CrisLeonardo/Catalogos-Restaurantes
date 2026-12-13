@@ -70,7 +70,6 @@ export default function SalonBoard({
     return () => clearInterval(id);
   }, []);
 
-  useSalonLive(`salon-${restaurantId}`);
 
   const [view, elegirVista] = useSalonView('leogin:salon-vista', 'fichas');
   const [opcionesAbiertas, setOpcionesAbiertas] = useState(false);
@@ -177,7 +176,8 @@ export default function SalonBoard({
   }, [sel, salon, restaurantId]);
 
   const [pendiente, setPendiente] = useState<number | null>(null);
-  const [, startAction] = useTransition();
+  const [accionEnCurso, startAction] = useTransition();
+  useSalonLive(`salon-${restaurantId}`, restaurantId, accionEnCurso);
   const [aviso, setAviso] = useState<{ text: string; undo?: () => void } | null>(null);
 
   const irAlMesero = useCallback((n: number | null, intent?: 'cobrar' | 'dividir' | 'agregar') => {

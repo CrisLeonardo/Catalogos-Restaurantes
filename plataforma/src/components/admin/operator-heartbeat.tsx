@@ -3,15 +3,15 @@
 /* Renueva la sesión de operador (login por PIN) en cada actividad real de
    la persona — clic, tecla, toque — así la ventana de inactividad (30 min,
    ver isOperatorSessionStale) es deslizante en vez de fija. Throttled para
-   no llamar la Server Action en cada evento. Invisible, no renderiza nada. */
+   no llamar en cada evento. Va por una ruta y no por una Server Action
+   (auditoría 12-dic, P0-3). Invisible, no renderiza nada. */
 
-import { useEffect, useRef, useTransition } from 'react';
-import { touchOperatorSession } from '@/lib/actions/operator';
+import { useEffect, useRef } from 'react';
+import { enviarLatido } from '@/components/admin/latido';
 
 const THROTTLE_MS = 60_000;
 
 export default function OperatorHeartbeat({ profileId }: { profileId: string }) {
-  const [, startTransition] = useTransition();
   const lastTouch = useRef(0);
 
   useEffect(() => {
@@ -22,7 +22,7 @@ export default function OperatorHeartbeat({ profileId }: { profileId: string }) 
       // Sin argumento a propósito: la acción deriva el perfil de la sesión del
       // servidor. Mandarlo desde aquí permitía falsear la marca y anular el
       // cierre por inactividad.
-      startTransition(() => { void touchOperatorSession(); });
+      enviarLatido('operador');
     }
 
     touch();

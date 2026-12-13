@@ -321,6 +321,10 @@ export default function OrderCard({
   onAbrir,
   saltarListo = false,
   cocinaConPantalla = true,
+  espera = null,
+  avanceEnCurso = false,
+  onAvanzar,
+  onDeshacer,
 }: {
   order: OrderWithItems;
   currency: PanelCurrency;
@@ -357,6 +361,12 @@ export default function OrderCard({
   saltarListo?: boolean;
   /** Sin pantalla en la cocina nadie marca estaciones: no se espera por ellas. */
   cocinaConPantalla?: boolean;
+  /** Avance en su ventana de «Deshacer» (lo lleva el panel). */
+  espera?: { destino: OrderStatus; vence: number } | null;
+  /** El avance ya salió y falta que la lectura lo confirme. */
+  avanceEnCurso?: boolean;
+  onAvanzar: (order: OrderWithItems, destino: OrderStatus, intento: IntentoPedido) => void;
+  onDeshacer: (id: string) => void;
 }) {
   const [isPending, start] = useTransition();
   const [mapOpen, setMapOpen] = useState(false);
@@ -452,66 +462,32 @@ export default function OrderCard({
      deja ir hacia adelante (mig. 176) y entregar mueve puntos, existencias y
      factura, así que deshacer DESPUÉS exigiría revertir todo eso. En su
      lugar el cambio espera unos segundos con «Deshacer» y solo entonces
-     sale; deshecho, no llegó a ningún lado. Si la tarjeta desaparece antes
-     (otra pantalla, filtro), se envía en ese momento: era lo que se quiso. */
-  const ESPERA_DESHACER_MS = 4000;
-  const [espera, setEspera] = useState<{ destino: OrderStatus; quedan: number } | null>(null);
-  const pendiente = useRef<{ timer: ReturnType<typeof setTimeout>; destino: OrderStatus; intento: IntentoPedido } | null>(null);
+     sale; deshecho, no llegó a ningún lado.
 
-  function enviarAvance(destino: OrderStatus, intento: IntentoPedido) {
-    enviando.current = true;
-    // La comanda por navegador NO se dispara aquí: la imprime el panel al ver
-    // que el pedido entró a cocina, venga de donde venga (este botón, la
-    // pantalla de cocina, un mesero o la cola offline). Ver OrdersPanel.
-    start(async () => {
-      try {
-        const res = await updateOrderStatus(order.id, destino, intento);
-        if (res.error) onError(res.error);
-      } catch { onError('Se perdió la respuesta. Revisa el estado. Si la acción sigue disponible, vuelve a pulsarla para recuperar el resultado.'); }
-      finally { enviando.current = false; onCambios(); }
-    });
-  }
+     La espera la lleva el PANEL, no la tarjeta (auditoría 12-dic, P0-1): la
+     comanda se pinta YA en su columna nueva —otra tarjeta, otro montaje— y
+     el «Deshacer» viaja con ella. Ver lib/pedido/avances-diferidos.ts. */
+  const [ahoraEspera, setAhoraEspera] = useState(() => Date.now());
+  const quedan = espera ? Math.max(1, Math.ceil((espera.vence - ahoraEspera) / 1000)) : 0;
 
   function handleAdvance() {
-    if (!next || !online || enviando.current || pendiente.current) return;
+    if (!next || !online || enviando.current || espera || avanceEnCurso) return;
     if (next === 'DELIVERED' && pideCobro && !terminaPrueba) { setHojaCobro('entregar'); return; }
-    const intento = intentoActual();
-    const destino = next;
     onError('');
-    const enviar = () => {
-      if (!pendiente.current) return;
-      clearTimeout(pendiente.current.timer);
-      pendiente.current = null;
-      setEspera(null);
-      enviarAvance(destino, intento);
-    };
-    pendiente.current = { timer: setTimeout(enviar, ESPERA_DESHACER_MS), destino, intento };
-    setEspera({ destino, quedan: Math.round(ESPERA_DESHACER_MS / 1000) });
+    onAvanzar(order, next, intentoActual());
   }
 
   function deshacerAvance() {
-    if (!pendiente.current) return;
-    clearTimeout(pendiente.current.timer);
-    pendiente.current = null;
-    setEspera(null);
+    onDeshacer(order.id);
   }
 
   /* La cuenta atrás que se ve, segundo a segundo. */
   useEffect(() => {
     if (!espera) return;
-    const id = setInterval(() => setEspera((e) => (e && e.quedan > 1 ? { ...e, quedan: e.quedan - 1 } : e)), 1000);
-    return () => clearInterval(id);
-  }, [espera?.destino]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  /* Si la tarjeta se va con un cambio en espera, se manda ya. */
-  const idPedido = order.id;
-  useEffect(() => () => {
-    const p = pendiente.current;
-    if (!p) return;
-    clearTimeout(p.timer);
-    pendiente.current = null;
-    void updateOrderStatus(idPedido, p.destino, p.intento).catch(() => {});
-  }, [idPedido]);
+    const t0 = setTimeout(() => setAhoraEspera(Date.now()), 0);
+    const id = setInterval(() => setAhoraEspera(Date.now()), 250);
+    return () => { clearTimeout(t0); clearInterval(id); };
+  }, [espera]);
 
   function handleTerminarPrueba() {
     if (!restaurantId || !online || enviando.current) return;
@@ -581,12 +557,12 @@ export default function OrderCard({
         {espera && (
           <button type="button" onClick={deshacerAvance} aria-live="polite" className="press adm-pedido-fila-accion"
             style={{ background: 'var(--adm-card)', color: 'var(--u-text)', border: '1px solid var(--u-hair-2)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            <Icon name="undo" size={15} /> Deshacer · {espera.quedan} s
+            <Icon name="undo" size={15} /> Deshacer · {quedan} s
           </button>
         )}
         {!isTerminal && next && !esperaEstaciones && !espera && (
           <button type="button" onClick={terminaPrueba ? handleTerminarPrueba : handleAdvance}
-            disabled={isPending || !online} className="pase-go adm-pedido-fila-accion" data-etapa={order.status} style={{ flex: 'none' }}>
+            disabled={isPending || !online || avanceEnCurso} className="pase-go adm-pedido-fila-accion" data-etapa={order.status} style={{ flex: 'none' }}>
             {etiquetaAccion}
           </button>
         )}
@@ -607,6 +583,24 @@ export default function OrderCard({
       </article>
     );
   }
+
+  const botonDeshacer = espera ? (
+    <button
+      type="button"
+      onClick={deshacerAvance}
+      className="press"
+      aria-live="polite"
+      style={{
+        flex: 1, minHeight: 44, padding: '0 12px', borderRadius: 'var(--radius-lg)',
+        fontWeight: 700, fontSize: 14, cursor: 'pointer',
+        background: 'var(--adm-card)', color: 'var(--u-text)', border: '1px solid var(--u-hair-2)',
+        display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+      }}
+    >
+      <Icon name="undo" size={16} />
+      {`Deshacer «${STATUS_LABEL[espera.destino]}» · ${quedan} s`}
+    </button>
+  ) : null;
 
   return (
     <article
@@ -891,28 +885,12 @@ export default function OrderCard({
       {!isTerminal && (
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
           {esperaEstaciones && <a href="./cocina" className={styles.accion}>Completar estaciones en Cocina</a>}
-          {espera && (
-            <button
-              type="button"
-              onClick={deshacerAvance}
-              className="press"
-              aria-live="polite"
-              style={{
-                flex: 1, minHeight: 44, padding: '0 12px', borderRadius: 'var(--radius-lg)',
-                fontWeight: 700, fontSize: 14, cursor: 'pointer',
-                background: 'var(--adm-card)', color: 'var(--u-text)', border: '1px solid var(--u-hair-2)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-              }}
-            >
-              <Icon name="undo" size={16} />
-              {`Deshacer «${STATUS_LABEL[espera.destino]}» · ${espera.quedan} s`}
-            </button>
-          )}
+          {botonDeshacer}
           {next && !esperaEstaciones && !espera && (
             <button
               type="button"
               onClick={terminaPrueba ? handleTerminarPrueba : handleAdvance}
-              disabled={isPending || !online}
+              disabled={isPending || !online || avanceEnCurso}
               className="pase-go"
               data-etapa={order.status}
             >
@@ -994,8 +972,14 @@ export default function OrderCard({
         </div>
       )}
 
+      {/* «Servido» ya es terminal para la tarjeta, pero su «Deshacer» tiene
+          que verse en «Servidos, mesa abierta», adonde acaba de pasar. */}
+      {isTerminal && botonDeshacer && (
+        <div style={{ display: 'flex', gap: 8 }}>{botonDeshacer}</div>
+      )}
+
       {/* Impresión de un pedido ya cerrado (en uno vivo va en el «⋯»). */}
-      {isTerminal && (
+      {isTerminal && !botonDeshacer && (
       <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
         <button
           type="button"

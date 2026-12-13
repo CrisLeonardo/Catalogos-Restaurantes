@@ -5,7 +5,8 @@
    El nav se agrupa en secciones (escritorio) y se filtra por permisos. */
 
 import { Suspense, useCallback, useEffect, useState, useMemo } from 'react';
-import Link, { useLinkStatus } from 'next/link';
+import { useLinkStatus } from 'next/link';
+import Link from '@/components/admin/link-intencion';
 import AssetImage from '@/components/asset-image';
 import { usePathname } from 'next/navigation';
 import { panelBaseFrom, internalPanelPath, panelHref } from '@/lib/panel-links';

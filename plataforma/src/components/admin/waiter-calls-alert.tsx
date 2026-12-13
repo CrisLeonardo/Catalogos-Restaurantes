@@ -187,7 +187,7 @@ export default function WaiterCallsAlert({
 
       channel = supabase
         .channel(`waiter-calls-${restaurantId}-${crypto.randomUUID().slice(0, 8)}`)
-        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'waiter_calls' }, (payload) => {
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'waiter_calls', filter: `restaurant_id=eq.${restaurantId}` }, (payload) => {
           // Respaldo: si el evento DOM ya llegó primero, noteNew/setCalls lo deduplican.
           const c = payload.new as WaiterCall & { restaurant_id: string; resolved_at: string | null };
           if (c.restaurant_id !== restaurantId || c.resolved_at) return;
@@ -196,7 +196,7 @@ export default function WaiterCallsAlert({
             ? prev
             : [...prev, { id: c.id, table_number: c.table_number, created_at: c.created_at }]));
         })
-        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'waiter_calls' }, (payload) => {
+        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'waiter_calls', filter: `restaurant_id=eq.${restaurantId}` }, (payload) => {
           const c = payload.new as { id: string; restaurant_id: string; resolved_at: string | null };
           if (c.restaurant_id !== restaurantId) return;
           if (c.resolved_at) setCalls((prev) => prev.filter((x) => x.id !== c.id));

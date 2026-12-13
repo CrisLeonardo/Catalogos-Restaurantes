@@ -135,7 +135,8 @@ export default function NewOrdersAlert({
   // `internalPanelPath` traduce `/panel/<slug>/pedidos` a `/admin/pedidos`,
   // asi que esta comparacion vale en los dos origenes.
   const rutaInterna = internalPanelPath(pathname);
-  const refrescaSola = ['/admin/pedidos', '/admin/mesas', '/admin/mesero'].some((r) => rutaInterna.startsWith(r));
+  /* Cocina también se lee sola (auditoría 12-dic, P1-7). */
+  const refrescaSola = ['/admin/pedidos', '/admin/mesas', '/admin/mesero', '/admin/cocina'].some((r) => rutaInterna.startsWith(r));
   const refrescaSolaRef = useRef(refrescaSola);
   useEffect(() => { refrescaSolaRef.current = refrescaSola; }, [refrescaSola]);
 
@@ -285,7 +286,7 @@ export default function NewOrdersAlert({
 
       channel = supabase
         .channel(`new-orders-${restaurantId}-${crypto.randomUUID().slice(0, 8)}`)
-        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'orders' }, (payload) => {
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'orders', filter: `restaurant_id=eq.${restaurantId}` }, (payload) => {
           const o = payload.new as Order;
           if (o.restaurant_id !== restaurantId) return;
           // Solo lo que de verdad está SIN ATENDER. Un pedido que nace ya
@@ -312,7 +313,7 @@ export default function NewOrdersAlert({
           }, true);
           refreshSoon();
         })
-        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'orders' }, (payload) => {
+        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'orders', filter: `restaurant_id=eq.${restaurantId}` }, (payload) => {
           const o = payload.new as Order;
           if (o.restaurant_id !== restaurantId) return;
           // Un pedido anulado o ya entregado no tiene nada que avisar. Un

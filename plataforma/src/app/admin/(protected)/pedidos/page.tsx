@@ -4,7 +4,7 @@ import { getStaffUser } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
 import { getAdminContext } from '@/lib/db/admin';
 import { getRestaurantBySlug } from '@/lib/db/restaurants';
-import { getPanelOrders, getOrderStats, orderClosedAt } from '@/lib/db/orders';
+import { getPanelOrders, contarPedidosDeHoy, orderClosedAt } from '@/lib/db/orders';
 import type { TimesData } from '@/components/admin/times-widget';
 import { resolveTheme, type ThemeRow } from '@/lib/theme/resolve';
 import { getFallosDeImpresion } from '@/lib/db/print-stations';
@@ -74,9 +74,9 @@ export default async function PedidosPage() {
   const themeConfig = resolveTheme((themeRow as ThemeRow) ?? null).config;
 
   // Sin `getDayPace`: la gráfica que lo usaba se fue a Hoy (D-3).
-  const [panelOrders, stats, drivers, { data: agent }] = await Promise.all([
+  const [panelOrders, pedidosHoy, drivers, { data: agent }] = await Promise.all([
     getPanelOrders(restaurantId, timezone),
-    getOrderStats(restaurantId, timezone),
+    contarPedidosDeHoy(restaurantId, timezone),
     getDrivers(restaurantId),
     db.from('print_agents').select('kitchen_target, receipt_target').eq('restaurant_id', restaurantId).single(),
   ]);
@@ -148,7 +148,7 @@ export default async function PedidosPage() {
       closedToday={panelOrders.closedToday}
       restaurantId={restaurantId}
       restaurantName={restaurantName}
-      stats={stats}
+      pedidosHoy={pedidosHoy}
       timezone={timezone}
       currency={{
         symbol: themeConfig.currencySymbol,

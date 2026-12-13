@@ -14,7 +14,7 @@ import { formatDocMoney, longDate } from '@/lib/documents/format';
 import type { TicketFormat } from '@/lib/escpos';
 import { Card } from '@/components/ui/card';
 import { useToastManager } from '@/components/ui/toast';
-import type { OrderWithItems, OrderStats } from '@/lib/db/orders';
+import type { OrderWithItems } from '@/lib/db/orders';
 import type { TimesData } from '@/components/admin/times-widget';
 import ExportMenu from '@/components/admin/export-menu';
 import type { Order } from '@/types';
@@ -26,6 +26,19 @@ import { esDeMesaSinConfirmar } from '@/lib/pedido/mesa-qr';
 import { enEspera, etiquetaDia, faltaPara, hora12 } from '@/lib/programados';
 import { aceptarProgramado } from '@/lib/actions/programados';
 import Riel from '@/components/pase/riel';
+import type { IntentoPedido } from '@/lib/actions/orders';
+import type { OrderStatus } from '@/types';
+import {
+  avancesResueltos, conAvances, esSoloCambioDeEstado, ESPERA_DESHACER_MS, type AvanceDiferido,
+} from '@/lib/pedido/avances-diferidos';
+
+/* Lo único que se toma de un evento en vivo que solo cambia el estado: el
+   evento no trae los platos y una columna larga puede llegar sin valor. */
+const CAMPOS_DE_ESTADO = [
+  'status', 'updated_at', 'accepted_at', 'ready_at', 'served_at', 'delivered_at', 'cancelled_at',
+  'cocina_salida_at', 'programado_aceptado_at',
+] as const;
+const CERRADO = new Set<string>(['DELIVERED', 'CANCEL']);
 
 /** Tipo de servicio tal como lo guarda la tabla `orders` (no confundir con el
  *  `OrderType` en minúsculas de la configuración del tema). */
@@ -36,7 +49,8 @@ interface Props {
   closedToday:    OrderWithItems[];
   restaurantId:   string;
   restaurantName: string;
-  stats:          OrderStats;
+  /** Pedidos de hoy (día de negocio). */
+  pedidosHoy:     number;
   /** null cuando hoy no hubo pedidos cerrados suficientes para medir. */
   times?:         TimesData | null;
   /** Con qué comparar el día. null si no hay días iguales anteriores. */
@@ -104,7 +118,7 @@ const TYPE_FILTERS: { id: 'ALL' | ServiceType; label: string; icon: string }[] =
 ];
 
 function OrdersPanelInner({
-  activeOrders: activosNuevos, closedToday: cerradosNuevos, restaurantId, restaurantName, stats, times, currency, timezone,
+  activeOrders: activosNuevos, closedToday: cerradosNuevos, restaurantId, restaurantName, pedidosHoy, times, currency, timezone,
   kitchenYellowMin = 10, kitchenRedMin = 20,
   agentKitchen = false, agentReceipt = false,
   fallosDeImpresion: fallosNuevos,
@@ -124,7 +138,46 @@ function OrdersPanelInner({
     const guardar = setTimeout(() => setUltimaLectura(lectura), 0);
     return () => clearTimeout(guardar);
   }, [lectura, lecturaIncompleta]);
-  const { activeOrders, closedToday, fallosDeImpresion, resumenPorPedido, leidoEn } = lecturaIncompleta ? ultimaLectura : lectura;
+  const { activeOrders: activosLeidos, closedToday: cerradosLeidos, fallosDeImpresion, resumenPorPedido, leidoEn } = lecturaIncompleta ? ultimaLectura : lectura;
+
+  /* Cambios de estado que llegaron en vivo (auditoría 12-dic, P0-2): se
+     aplican sobre la comanda que ya se tiene en lugar de volver a leer la
+     pantalla entera —medido: 30 peticiones por toque—. La lectura del
+     servidor manda en cuanto trae algo igual o más nuevo. */
+  const [parches, setParches] = useState<Record<string, Partial<Order> & { updated_at: string }>>({});
+  const { activeOrders, closedToday } = useMemo(() => {
+    const ids = Object.keys(parches);
+    if (!ids.length) return { activeOrders: activosLeidos, closedToday: cerradosLeidos };
+    const activos: OrderWithItems[] = [];
+    const cerrados: OrderWithItems[] = [];
+    const movidos: OrderWithItems[] = [];
+    const aplicar = (o: OrderWithItems) => {
+      const p = parches[o.id];
+      return p && Date.parse(p.updated_at) > Date.parse(o.updated_at) ? { ...o, ...p } as OrderWithItems : o;
+    };
+    for (const o of activosLeidos) {
+      const v = aplicar(o);
+      if (CERRADO.has(v.status)) movidos.push(v); else activos.push(v);
+    }
+    for (const o of cerradosLeidos) cerrados.push(aplicar(o));
+    return { activeOrders: activos, closedToday: movidos.length ? [...movidos, ...cerrados] : cerrados };
+  }, [activosLeidos, cerradosLeidos, parches]);
+  /* Lo que la lectura ya alcanzó, fuera. */
+  useEffect(() => {
+    const leidos = new Map([...activosLeidos, ...cerradosLeidos].map((o) => [o.id, o.updated_at]));
+    const t = setTimeout(() => setParches((p) => {
+      const viejos = Object.keys(p).filter((id) => { const u = leidos.get(id); return u === undefined || Date.parse(u) >= Date.parse(p[id].updated_at); });
+      if (!viejos.length) return p;
+      const sig = { ...p };
+      for (const id of viejos) delete sig[id];
+      return sig;
+    }), 0);
+    return () => clearTimeout(t);
+  }, [activosLeidos, cerradosLeidos]);
+  const pedidosRef = useRef(new Map<string, OrderWithItems>());
+  useEffect(() => {
+    pedidosRef.current = new Map([...activeOrders, ...closedToday].map((o) => [o.id, o]));
+  }, [activeOrders, closedToday]);
 
   const ticketFormat: TicketFormat = useMemo(
     () => ({ timezone, locale: currency.locale || 'es-GT' }),
@@ -292,6 +345,79 @@ function OrdersPanelInner({
       refreshSoon();
     });
   }
+  /* ── Avances con «Deshacer» (EH-09 + auditoría 12-dic, P0-1) ─────────
+     La comanda se pinta YA en su columna nueva y el servidor se entera a
+     los 4 s; deshecho antes, no salió nada. La espera vive aquí y no en la
+     tarjeta porque al cambiar de columna la tarjeta se vuelve a montar. */
+  const [avances, setAvances] = useState<Record<string, AvanceDiferido>>({});
+  const avancesRef = useRef(avances);
+  useEffect(() => { avancesRef.current = avances; }, [avances]);
+  const colaAvances = useRef(new Map<string, { destino: OrderStatus; intento: IntentoPedido; timer: ReturnType<typeof setTimeout> }>());
+
+  const soltarAvance = useCallback((id: string) => {
+    setAvances((a) => { if (!a[id]) return a; const sig = { ...a }; delete sig[id]; return sig; });
+  }, []);
+
+  const enviarAvance = useCallback((id: string) => {
+    const p = colaAvances.current.get(id);
+    if (!p) return;
+    clearTimeout(p.timer);
+    colaAvances.current.delete(id);
+    setAvances((a) => (a[id] ? { ...a, [id]: { ...a[id], enviadoEn: Date.now() } } : a));
+    // La comanda por navegador NO se dispara aquí: la imprime el efecto de
+    // arriba al ver que el pedido entró a cocina, venga de donde venga.
+    const fallo = (texto: string) => { setConflicto(texto); soltarAvance(id); refreshSoon(); };
+    updateOrderStatus(id, p.destino, p.intento).then((res) => {
+      if (res.error) { fallo(res.error); return; }
+      /* Con el canal vivo, el propio evento confirma el cambio sin volver a
+         leer la pantalla. Sin canal, o si el evento se pierde, una lectura. */
+      if (!enVivoRef.current) refreshSoon();
+      else setTimeout(() => { if (avancesRef.current[id]) refreshSoon(); }, 3000);
+    }).catch(() => fallo('Se perdió la respuesta. Revisa el estado. Si la acción sigue disponible, vuelve a pulsarla para recuperar el resultado.'));
+  }, [refreshSoon, soltarAvance]);
+
+  const avanzar = useCallback((order: OrderWithItems, destino: OrderStatus, intento: IntentoPedido) => {
+    if (colaAvances.current.has(order.id) || avancesRef.current[order.id]) return;
+    const timer = setTimeout(() => enviarAvance(order.id), ESPERA_DESHACER_MS);
+    colaAvances.current.set(order.id, { destino, intento, timer });
+    setAvances((a) => ({ ...a, [order.id]: { desde: order.status, destino, vence: Date.now() + ESPERA_DESHACER_MS, enviadoEn: null } }));
+  }, [enviarAvance]);
+
+  const deshacer = useCallback((id: string) => {
+    const p = colaAvances.current.get(id);
+    if (!p) return;
+    clearTimeout(p.timer);
+    colaAvances.current.delete(id);
+    soltarAvance(id);
+  }, [soltarAvance]);
+
+  /* Si se cierra la pantalla con algo en espera, sale ya: era lo que se quiso. */
+  useEffect(() => {
+    const pendientes = colaAvances.current;
+    const vaciar = () => {
+      pendientes.forEach((p, id) => {
+        clearTimeout(p.timer);
+        void updateOrderStatus(id, p.destino, p.intento).catch(() => {});
+      });
+      pendientes.clear();
+    };
+    window.addEventListener('pagehide', vaciar);
+    return () => { window.removeEventListener('pagehide', vaciar); vaciar(); };
+  }, []);
+
+  /* El avance confirmado (o que otra pantalla adelantó) deja de pintarse. */
+  useEffect(() => {
+    if (!Object.keys(avances).length) return;
+    const estados = new Map([...activeOrders, ...closedToday].map((o) => [o.id, o.status]));
+    const revisar = () => {
+      const listos = avancesResueltos(avancesRef.current, (id) => estados.get(id), Date.now());
+      if (listos.length) setAvances((a) => { const sig = { ...a }; for (const id of listos) delete sig[id]; return sig; });
+    };
+    const t = setTimeout(revisar, 0);
+    const id = setInterval(revisar, 5000);
+    return () => { clearTimeout(t); clearInterval(id); };
+  }, [avances, activeOrders, closedToday]);
+
   const [isExportingXls, startExportXls] = useTransition();
   const [isExportingPdf, startExportPdf] = useTransition();
 
@@ -324,9 +450,9 @@ function OrdersPanelInner({
         .channel(`orders-${restaurantId}-${crypto.randomUUID().slice(0, 8)}`)
         .on(
           'postgres_changes',
-          // Sin filter server-side (ver admin/notifications.tsx): RLS limita
-          // por usuario y el restaurante se verifica en el handler.
-          { event: 'INSERT', schema: 'public', table: 'orders' },
+          // Filtrado por restaurante en el servidor (auditoría 12-dic, P1-4);
+          // el handler lo vuelve a comprobar.
+          { event: 'INSERT', schema: 'public', table: 'orders', filter: `restaurant_id=eq.${restaurantId}` },
           (payload) => {
             const newOrder = payload.new as Order;
             if (newOrder.restaurant_id !== restaurantId) return;
@@ -338,12 +464,19 @@ function OrdersPanelInner({
         )
         .on(
           'postgres_changes',
-          { event: 'UPDATE', schema: 'public', table: 'orders' },
+          { event: 'UPDATE', schema: 'public', table: 'orders', filter: `restaurant_id=eq.${restaurantId}` },
           (payload) => {
             const updated = payload.new as Order;
             if (updated.restaurant_id !== restaurantId) return;
             // Si el pedido ya no está en NEW, cancelar su timer de auto-confirm.
             if (updated.status !== 'NEW') cancelAutoConfirm(updated.id);
+            const local = pedidosRef.current.get(updated.id);
+            if (local && updated.updated_at && esSoloCambioDeEstado(local, updated)) {
+              const parche: Partial<Order> & { updated_at: string } = { updated_at: updated.updated_at };
+              for (const k of CAMPOS_DE_ESTADO) if (k in updated) (parche as Record<string, unknown>)[k] = updated[k];
+              setParches((p) => ({ ...p, [updated.id]: parche }));
+              return;
+            }
             refreshSoon();
           },
         )
@@ -426,9 +559,10 @@ function OrdersPanelInner({
     });
   }
 
+  const mostrados = conAvances(activeOrders, avances);
   const visibleActive = typeFilter === 'ALL'
-    ? activeOrders
-    : activeOrders.filter((o) => o.order_type === typeFilter);
+    ? mostrados
+    : mostrados.filter((o) => o.order_type === typeFilter);
   /* Programados que esperan su hora (209): fuera del tablero, en su propio
      grupo arriba. A su hora pasan solos al tablero (el reloj vuelve a
      pintar; el paso a cocina lo hace el panel o la PC del local). */
@@ -473,9 +607,17 @@ function OrdersPanelInner({
     resumenPorPedido,
     onHistorial: setPedidoAbierto,
     onCambios: refreshSoon,
+    onAvanzar: avanzar,
+    onDeshacer: deshacer,
     onError: setConflicto,
     online: online && !lecturaIncompleta,
     saltarListo, cocinaConPantalla,
+  };
+
+  const avanceDe = (id: string) => {
+    const a = avances[id];
+    if (!a) return {};
+    return a.enviadoEn == null ? { espera: { destino: a.destino, vence: a.vence } } : { avanceEnCurso: true };
   };
 
   const todos = [...activeOrders, ...closedToday];
@@ -535,7 +677,7 @@ function OrdersPanelInner({
       {/* Lo único que queda de las cifras: un renglón. «En curso» ya lo dicen
           los contadores de los filtros y los listos suben arriba del tablero. */}
       <p className={styles.dato}>
-        <span><strong>{stats.todayOrders}</strong> {stats.todayOrders === 1 ? 'pedido hoy' : 'pedidos hoy'}</span>
+        <span><strong>{pedidosHoy}</strong> {pedidosHoy === 1 ? 'pedido hoy' : 'pedidos hoy'}</span>
         {times && <span><strong>{times.avgTotal} min</strong> a la mesa</span>}
         {times && times.slow > 0 && <span data-aviso="1"><strong>{times.slow}</strong> pasaron de 30 min</span>}
         <span className={styles.datoHora}>{horaLectura}</span>
@@ -649,7 +791,7 @@ function OrdersPanelInner({
                       ? <div className="orders-col-empty">Nada por aquí</div>
                       : (
                         <div className="orders-col-cards">
-                          {orders.map((order) => <OrderCard key={order.id} order={order} {...cardProps} abierto={pedidoDesplegado === order.id} />)}
+                          {orders.map((order) => <OrderCard key={order.id} order={order} {...cardProps} {...avanceDe(order.id)} abierto={pedidoDesplegado === order.id} />)}
                         </div>
                       )}
                   </section>
@@ -670,7 +812,7 @@ function OrdersPanelInner({
                 <span className="adm-label">Se cierran al liberar la mesa</span>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 290px), 1fr))', gap: 12 }}>
-                {servedOpen.map((order) => <OrderCard key={order.id} order={order} {...cardProps} abierto={pedidoDesplegado === order.id} />)}
+                {servedOpen.map((order) => <OrderCard key={order.id} order={order} {...cardProps} {...avanceDe(order.id)} abierto={pedidoDesplegado === order.id} />)}
               </div>
             </section>
           )}
@@ -692,7 +834,7 @@ function OrdersPanelInner({
               </button>
               {showClosed && (
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 290px), 1fr))', gap: 12 }}>
-                  {visibleClosed.map((order) => <OrderCard key={order.id} order={order} {...cardProps} abierto={pedidoDesplegado === order.id} />)}
+                  {visibleClosed.map((order) => <OrderCard key={order.id} order={order} {...cardProps} {...avanceDe(order.id)} abierto={pedidoDesplegado === order.id} />)}
                 </div>
               )}
             </section>

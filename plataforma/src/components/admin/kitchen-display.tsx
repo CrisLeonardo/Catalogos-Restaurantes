@@ -126,6 +126,9 @@ function useEsquemaDelPanel(inicial: 'light' | 'dark'): 'light' | 'dark' {
   return esquema;
 }
 
+/** Cuánto se considera eco propio un evento en vivo de un pedido recién tocado. */
+const ECO_PROPIO_MS = 4000;
+
 export default function KitchenDisplay({
   restaurantId, initialOrders, estaciones, fallos, rondas, yellowMin, redMin, confirmFirst, scheme: schemeInicial,
 }: Props) {
@@ -188,6 +191,8 @@ export default function KitchenDisplay({
 
   const refreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const ultimaLectura = useRef(0);
+  /* Pedidos que esta pantalla acaba de tocar, con la hora del toque. */
+  const propios = useRef(new Map<string, number>());
   const refreshSoon = useCallback(() => {
     if (refreshTimer.current) return;
     refreshTimer.current = setTimeout(() => {
@@ -243,7 +248,11 @@ export default function KitchenDisplay({
       if (terminado) return;
       canal = supabase.channel('cocina-' + restaurantId + '-' + crypto.randomUUID().slice(0, 8))
         .on('postgres_changes', { event: '*', schema: 'public', table: 'orders', filter: 'restaurant_id=eq.' + restaurantId }, (evento) => {
-          refreshSoon();
+          /* El eco de lo que esta pantalla acaba de tocar no pide otra
+             lectura: ya la pidió la acción (auditoría 12-dic, P0-2). */
+          const id = (evento.new as { id?: string } | null)?.id ?? (evento.old as { id?: string } | null)?.id;
+          const propio = id ? propios.current.get(id) : undefined;
+          if (!(propio && Date.now() - propio < ECO_PROPIO_MS)) refreshSoon();
           if (evento.eventType === 'DELETE') return;
           const o = evento.new as OrderWithItems;
           const reciente = Date.parse(evento.commit_timestamp) >= conectadoDesde - 2000;
@@ -287,6 +296,7 @@ export default function KitchenDisplay({
   async function actuar({ pedido, accion, lineas = [], marca = null }: Comando) {
     if (!online || enCurso.current.has(pedido.id)) return;
     enCurso.current.add(pedido.id);
+    propios.current.set(pedido.id, Date.now());
     setPendientes((antes) => [...antes, pedido.id]);
     try {
       const r = await transicionCocina(restaurantId, pedido.id, accion, lineas, marca);
