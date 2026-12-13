@@ -206,6 +206,23 @@ create index concurrently if not exists orders_anulados_idx
   on public.orders (restaurant_id, cancelled_at) where status = 'CANCEL';
 ```
 
+### Avance
+
+**Bloque 1 · parte 1** (rama `fix/pedidos-rendimiento`, 2026-12-12). Medido en local con `next start`, igual que la auditoría:
+
+| Qué | Antes | Ahora |
+|---|---|---|
+| «Marcar listo» en Ahora: la comanda cambia de columna | 5.015 ms | **34 ms** (el servidor se entera a los 4 s, como antes) |
+| Peticiones por ese toque | 30 | **1** (la acción, 182 ms; antes 927 ms) |
+| «Deshacer» | Antes de que saliera | Igual: deshecho, **0 peticiones** |
+| Un toque en Cocina | 30 peticiones, 323 ms | **10** peticiones, 183 ms |
+| Latido de sesión | Server Action en la fila de los toques | Ruta `POST /api/sesion/latido` (204) |
+| Costo del platillo en la página del mesero | Sí | No |
+| Pedidos activos en Postgres | 3.049 filas leídas | **Índice**: 6 filas (migración 219) |
+
+Hecho: P0-1, P0-2 (Ahora y Cocina), P0-3, P1-6 (costo) e índices (§4).
+Queda del bloque 1: los refrescos dobles de Mesas y Tomar pedido (37 acciones llaman a `revalidarSalon()`), 1c (`getUser` una vez y acceso en la RPC), 1d (un canal por pestaña, filtrado), 1e (lecturas ligeras) y 1f (`getPanelContext`). Las 8 peticiones que quedan en Cocina son la precarga del menú tras su única lectura.
+
 ---
 
 ## 7. Decisiones que necesito de ti
