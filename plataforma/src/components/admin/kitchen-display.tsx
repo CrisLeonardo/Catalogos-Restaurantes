@@ -108,9 +108,28 @@ function nombrePedido(o: OrderWithItems) {
   return o.order_type === 'PICKUP' ? 'Para llevar' : 'A domicilio';
 }
 
+/* El esquema del tablero sigue al interruptor claro/oscuro del panel EN
+   VIVO. El servidor lo manda al cargar, pero el interruptor solo cambia
+   <html data-scheme>: sin esto, al cambiar de tema estando en Cocina el
+   tablero se quedaba con las reglas del esquema anterior sobre la paleta
+   nueva hasta recargar. */
+function useEsquemaDelPanel(inicial: 'light' | 'dark'): 'light' | 'dark' {
+  const [esquema, setEsquema] = useState(inicial);
+  useEffect(() => {
+    const html = document.documentElement;
+    const leer = () => setEsquema(html.dataset.scheme === 'dark' ? 'dark' : 'light');
+    leer();
+    const mo = new MutationObserver(leer);
+    mo.observe(html, { attributes: true, attributeFilter: ['data-scheme'] });
+    return () => mo.disconnect();
+  }, []);
+  return esquema;
+}
+
 export default function KitchenDisplay({
-  restaurantId, initialOrders, estaciones, fallos, rondas, yellowMin, redMin, confirmFirst, scheme,
+  restaurantId, initialOrders, estaciones, fallos, rondas, yellowMin, redMin, confirmFirst, scheme: schemeInicial,
 }: Props) {
+  const scheme = useEsquemaDelPanel(schemeInicial);
   const router = useRouter();
   const modo = useServiceMode();
   const [seleccion, setSeleccion] = useState(PASE);

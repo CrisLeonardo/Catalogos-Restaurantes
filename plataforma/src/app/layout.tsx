@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Geist, Unbounded, Anton, Instrument_Serif, JetBrains_Mono, Bricolage_Grotesque, Instrument_Sans } from 'next/font/google';
+import { Geist, Unbounded, Anton, Instrument_Serif, JetBrains_Mono } from 'next/font/google';
 import { mundoDeRuta } from '@/lib/mundo-pase';
 import { CATALOG_FONT_VARS } from './catalog-fonts';
 import { analiticaConfig } from '@/lib/analytics';
@@ -76,15 +76,6 @@ const brandMono = JetBrains_Mono({ variable: '--font-jetbrains-mono', subsets: [
 const BRAND_FONT_VARS = `${brandDisplay.variable} ${brandPoster.variable} ${brandSerif.variable} ${brandMono.variable}`;
 
 /**
- * Letras del mundo «El pase» (rediseño de Pedidos, 2026-12-12). Solo se
- * declaran en la rama del área de personal: el menú del comensal no las
- * descarga. Sin preload: el resto del panel todavía no las usa.
- */
-const paseDisplay = Bricolage_Grotesque({ variable: '--font-pase-display', subsets: ['latin'], weight: ['500', '700', '800'], preload: false });
-const paseUi = Instrument_Sans({ variable: '--font-pase-ui', subsets: ['latin'], weight: ['400', '500', '600', '700'], preload: false });
-const PASE_FONT_VARS = `${paseDisplay.variable} ${paseUi.variable}`;
-
-/**
  * Tema del ÁREA DE PERSONAL (admin, panel de grupo, super admin).
  *
  * El panel ya no hereda la personalización del restaurante: usa 2 paletas
@@ -147,9 +138,8 @@ export async function generateViewport(): Promise<Viewport> {
   const headersList = await headers();
   if (headersList.get('x-admin-area')) {
     const scheme = await getAdminScheme();
-    const mundo = mundoDeRuta(headersList.get('x-pathname'));
     return {
-      themeColor: mundo === 'pase' ? '#F3EFE6' : mundo === 'pase-noche' ? '#16140F' : scheme === 'light' ? '#f4f4f6' : '#0b0b0c',
+      themeColor: scheme === 'light' ? '#f4f4f6' : '#0b0b0c',
       width: 'device-width',
       initialScale: 1,
       maximumScale: 5,
@@ -197,8 +187,8 @@ export default async function RootLayout({
         data-scheme={adminScheme}
         data-mundo={mundo}
         data-glass="translucido"
-        className={`${geistSans.variable} ${BRAND_FONT_VARS} ${PASE_FONT_VARS} ${CATALOG_FONT_VARS} h-full antialiased`}
-        style={{ colorScheme: mundo === 'pase' ? 'light' : mundo === 'pase-noche' ? 'dark' : adminScheme }}
+        className={`${geistSans.variable} ${BRAND_FONT_VARS} ${CATALOG_FONT_VARS} h-full antialiased`}
+        style={{ colorScheme: adminScheme }}
       >
         <body className="min-h-full flex flex-col">{children}</body>
       </html>

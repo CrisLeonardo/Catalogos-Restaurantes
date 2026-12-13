@@ -4,13 +4,23 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
+## Sin publicar · «El pase»: colores del panel y arreglos de comanda y riel
+Sin migraciones. Pedidos, Mesas y Cocina se quedan con la forma del rediseño, pero vuelven a los colores y las letras del resto del panel (decisión del dueño).
+- **Colores del panel.** Se quita la paleta de papel crema y tinta negra: el fondo vuelve al del resto del panel, las tarjetas son blancas, «Tomar pedido», los filtros elegidos y la mesa que pidió la cuenta usan el coral del panel, y los estados usan los colores de siempre (azul nuevo, ámbar en cocina, verde listo, rojo tarde). Se quitan también las letras Bricolage Grotesque e Instrument Sans y las pestañas propias. Cocina vuelve a sus propios colores.
+- **Tema oscuro.** Todo sigue el interruptor claro/oscuro. Antes Pedidos salía en papel con las reglas del tema oscuro encima, y Cocina en claro salía oscura: la mezcla de colores. Cocina cambia en vivo, sin recargar.
+- **Texto sobre rellenos.** Los rellenos con texto blanco (reloj y marcas en rojo o azul, botón de etapa) pasan AA en los dos temas.
+- **La comanda.** Las muescas caen en la línea punteada (estaban a 62 px fijos y mordían el título) y vuelven la sombra y el aro rojo de «pasado de tiempo», que la máscara recortaba.
+- **El riel.** Las marcas ya no se enciman: con nueve pedidos pasados del doble se veían tres. En el teléfono la pista es más alta para que los puntos no se pisen.
+- **Mesas.** La mesa que pidió la cuenta muestra su número, y la mesa libre del plano se distingue en oscuro.
+- Al navegar, la pantalla ya no sale un instante con el aspecto de la anterior.
+
 ## Sin publicar · Pedidos con «El pase» (piloto del rediseño)
 Sin migraciones. Maqueta: [MAQUETA_PEDIDOS_REDISENO_2026-12-12](docs/diseno/MAQUETA_PEDIDOS_REDISENO_2026-12-12.html). Ignora a propósito el sistema visual de `leogin-diseno` (decisión del dueño); el plan para el resto de Leogin va aparte (PR #279).
-- **Papel y tinta, un color por etapa.** Ahora, Mesas y Tomar pedidos pasan a papel cálido y tinta; cobalto = Nuevos, azafrán = En cocina, verde = Listos, tomate = pasado de tiempo. Letras Bricolage Grotesque e Instrument Sans, solo en el área de personal.
+- **Papel y tinta, un color por etapa** (los colores se retiraron en los arreglos de arriba; queda un color por etapa). Ahora, Mesas y Tomar pedidos pasan a papel cálido y tinta; cobalto = Nuevos, azafrán = En cocina, verde = Listos, tomate = pasado de tiempo. Letras Bricolage Grotesque e Instrument Sans, solo en el área de personal.
 - **El riel del tiempo.** Arriba del tablero, cada pedido es una marca: más a la izquierda, más pasado del límite de su etapa. Tocar una marca lleva a su comanda. En el teléfono va en puntos.
 - **La comanda.** Nombre grande («Mesa 4», «Para llevar · Carlos», «A domicilio · Zona 10»), reloj que se pone azafrán y luego tomate, barra de edad y un solo botón del color de su etapa. El número del pedido sigue abriendo el historial.
 - **Mesas con un color por lo que le falta.** Libre punteada, por atender en cobalto, esperando comida en azafrán, comiendo en blanco y «Pidió la cuenta» en negro, lo más urgente del salón. Vale en la lista, las fichas y el plano, con una leyenda corta de los estados que hay en ese momento. Los montos van en la letra del mundo.
-- **Cocina en oscuro**, siempre: se mira de lejos y con calor. El botón principal es verde «Listo».
+- **Cocina en oscuro**: se mira de lejos y con calor. El botón principal es verde «Listo». (Desde los arreglos de arriba sigue el interruptor claro/oscuro y vuelve a sus colores.)
 - **Cómo se aísla:** `lib/mundo-pase.ts` dice qué rutas usan el mundo nuevo; el atributo va en `<html data-mundo>` para que hojas y diálogos también cambien. El resto del panel no cambia.
 
 ## Sin publicar · Pedidos en dos formas: Directo y Por etapas
