@@ -42,8 +42,18 @@ const COALESCE_MS = 2500;
     mecanismo (antes ESTE temporizador era el único que había, a 60 s). */
 const FALLBACK_MS = 5 * 60_000;
 
-export function useSalonLive(canal: string) {
+/**
+ * `ocupado`: hay una acción de esta pantalla en curso (su transición).
+ * Las acciones del salón llaman a `revalidarSalon()`, así que su respuesta
+ * ya trae la pantalla al día; el eco en vivo de ese mismo cambio llega
+ * mientras tanto y pedía OTRA lectura completa, con su ronda de precargas
+ * del menú (auditoría 12-dic, P0-2). Lo que llega con una acción en curso
+ * lo cubre la respuesta de esa acción.
+ */
+export function useSalonLive(canal: string, restaurantId: string, ocupado = false) {
   const router = useRouter();
+  const ocupadoRef = useRef(ocupado);
+  useEffect(() => { ocupadoRef.current = ocupado; }, [ocupado]);
 
   /* Freno de ráfagas: el primer evento programa el refresco y los
      siguientes caen dentro de la misma ventana. El último evento de una
@@ -52,6 +62,7 @@ export function useSalonLive(canal: string) {
   const last = useRef(0);
   const refreshSoon = useCallback(() => {
     if (timer.current) return;
+    if (ocupadoRef.current) return;
     const wait = Math.max(0, COALESCE_MS - (Date.now() - last.current));
     timer.current = setTimeout(() => {
       timer.current = null;
@@ -82,8 +93,11 @@ export function useSalonLive(canal: string) {
       let ch = supabase.channel(`${canal}-${crypto.randomUUID().slice(0, 8)}`);
       for (const table of TABLAS) {
         ch = ch
-          .on('postgres_changes', { event: 'INSERT', schema: 'public', table }, refreshSoon)
-          .on('postgres_changes', { event: 'UPDATE', schema: 'public', table }, refreshSoon);
+          /* Filtrado por restaurante en el servidor (auditoría 12-dic,
+             P1-4): sin filtro, cada aparato recibía y descartaba los
+             eventos de todos los locales que su sesión podía ver. */
+          .on('postgres_changes', { event: 'INSERT', schema: 'public', table, filter: `restaurant_id=eq.${restaurantId}` }, refreshSoon)
+          .on('postgres_changes', { event: 'UPDATE', schema: 'public', table, filter: `restaurant_id=eq.${restaurantId}` }, refreshSoon);
       }
 
       ch.subscribe((status) => {
@@ -122,5 +136,5 @@ export function useSalonLive(canal: string) {
       if (channel) supabase.removeChannel(channel);
       stopAuthSync();
     };
-  }, [canal, refreshSoon, router]);
+  }, [canal, restaurantId, refreshSoon, router]);
 }

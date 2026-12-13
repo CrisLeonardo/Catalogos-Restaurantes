@@ -102,7 +102,7 @@ export default function CashClose({ restaurantId, operador, state, dateLabel, ca
   /* CAJA-01: un cobro hecho desde Tomar pedidos (otra pestaña, otro
      aparato) no movía el «esperado» hasta recargar. Caja escucha los mismos
      cambios que el salón y se repinta al volver a la pestaña. */
-  useSalonLive('caja');
+  useSalonLive('caja', restaurantId);
 
   const abierto = !!state.shift?.openedAt;
   const turno = { desde: state.periodStart, id: state.shift?.id ?? null };

@@ -14,7 +14,7 @@ import { formatDocMoney, longDate } from '@/lib/documents/format';
 import type { TicketFormat } from '@/lib/escpos';
 import { Card } from '@/components/ui/card';
 import { useToastManager } from '@/components/ui/toast';
-import type { OrderWithItems, OrderStats } from '@/lib/db/orders';
+import type { OrderWithItems } from '@/lib/db/orders';
 import type { TimesData } from '@/components/admin/times-widget';
 import ExportMenu from '@/components/admin/export-menu';
 import type { Order } from '@/types';
@@ -49,7 +49,8 @@ interface Props {
   closedToday:    OrderWithItems[];
   restaurantId:   string;
   restaurantName: string;
-  stats:          OrderStats;
+  /** Pedidos de hoy (día de negocio). */
+  pedidosHoy:     number;
   /** null cuando hoy no hubo pedidos cerrados suficientes para medir. */
   times?:         TimesData | null;
   /** Con qué comparar el día. null si no hay días iguales anteriores. */
@@ -117,7 +118,7 @@ const TYPE_FILTERS: { id: 'ALL' | ServiceType; label: string; icon: string }[] =
 ];
 
 function OrdersPanelInner({
-  activeOrders: activosNuevos, closedToday: cerradosNuevos, restaurantId, restaurantName, stats, times, currency, timezone,
+  activeOrders: activosNuevos, closedToday: cerradosNuevos, restaurantId, restaurantName, pedidosHoy, times, currency, timezone,
   kitchenYellowMin = 10, kitchenRedMin = 20,
   agentKitchen = false, agentReceipt = false,
   fallosDeImpresion: fallosNuevos,
@@ -449,9 +450,9 @@ function OrdersPanelInner({
         .channel(`orders-${restaurantId}-${crypto.randomUUID().slice(0, 8)}`)
         .on(
           'postgres_changes',
-          // Sin filter server-side (ver admin/notifications.tsx): RLS limita
-          // por usuario y el restaurante se verifica en el handler.
-          { event: 'INSERT', schema: 'public', table: 'orders' },
+          // Filtrado por restaurante en el servidor (auditoría 12-dic, P1-4);
+          // el handler lo vuelve a comprobar.
+          { event: 'INSERT', schema: 'public', table: 'orders', filter: `restaurant_id=eq.${restaurantId}` },
           (payload) => {
             const newOrder = payload.new as Order;
             if (newOrder.restaurant_id !== restaurantId) return;
@@ -463,7 +464,7 @@ function OrdersPanelInner({
         )
         .on(
           'postgres_changes',
-          { event: 'UPDATE', schema: 'public', table: 'orders' },
+          { event: 'UPDATE', schema: 'public', table: 'orders', filter: `restaurant_id=eq.${restaurantId}` },
           (payload) => {
             const updated = payload.new as Order;
             if (updated.restaurant_id !== restaurantId) return;
@@ -676,7 +677,7 @@ function OrdersPanelInner({
       {/* Lo único que queda de las cifras: un renglón. «En curso» ya lo dicen
           los contadores de los filtros y los listos suben arriba del tablero. */}
       <p className={styles.dato}>
-        <span><strong>{stats.todayOrders}</strong> {stats.todayOrders === 1 ? 'pedido hoy' : 'pedidos hoy'}</span>
+        <span><strong>{pedidosHoy}</strong> {pedidosHoy === 1 ? 'pedido hoy' : 'pedidos hoy'}</span>
         {times && <span><strong>{times.avgTotal} min</strong> a la mesa</span>}
         {times && times.slow > 0 && <span data-aviso="1"><strong>{times.slow}</strong> pasaron de 30 min</span>}
         <span className={styles.datoHora}>{horaLectura}</span>

@@ -303,7 +303,7 @@ export default function AdminNotifications({
         .channel(`orders-notify-${restaurantId}-${crypto.randomUUID().slice(0, 8)}`)
 
         /* ── Pedido nuevo ── */
-        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'orders' }, (payload) => {
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'orders', filter: `restaurant_id=eq.${restaurantId}` }, (payload) => {
           const order = payload.new as Order;
           if (order.restaurant_id !== restaurantId) return;
           /* Un pedido con mesero lo tomó una persona del local y ya salió a
@@ -337,7 +337,7 @@ export default function AdminNotifications({
         })
 
         /* ── Llamada al mesero ── */
-        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'waiter_calls' }, (payload) => {
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'waiter_calls', filter: `restaurant_id=eq.${restaurantId}` }, (payload) => {
           const call = payload.new as {
             id: string; restaurant_id: string; table_number: number | null;
             created_at: string; resolved_at: string | null;
