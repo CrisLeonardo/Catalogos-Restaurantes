@@ -226,12 +226,15 @@ export function getWaiterCatalogCached(restaurantId: string): Promise<Omit<MenuD
           .order('sort_order', { ascending: true }),
       ]);
 
+      /* El costo (margen del dueño) no viaja al navegador del mesero
+         (auditoría 12-dic, P1-6): la pantalla nunca lo usa y la carta
+         completa se serializa entera en la página. */
       return {
         categories: (categories as Category[]) ?? [],
-        products: (products as Product[]) ?? [],
+        products: ((products as Product[]) ?? []).map((p) => ({ ...p, cost: null })),
       };
     },
-    ['waiter-catalog', restaurantId],
+    ['waiter-catalog-sin-costo', restaurantId],
     { revalidate: 60, tags: [`menu:${restaurantId}`] },
   )();
 }
