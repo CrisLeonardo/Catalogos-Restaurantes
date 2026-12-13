@@ -1469,7 +1469,12 @@ export async function updateOrderStatus(
     if ('error' in acceso) return { error: 'Pedido no disponible.' };
     const resultado = await operarPedido(db, pedido.restaurant_id, orderId, acceso.actor.userId, intento, status);
     if (resultado.cambio) await efectosEstadoPedido(pedido.restaurant_id, orderId, status);
-    revalidarSalon();
+    /* Sin `revalidarSalon()` a propósito (auditoría 12-dic, P0-2). Esta vía
+       solo la usa Pedidos ahora, que pinta el cambio por su cuenta y lo
+       confirma con el evento en vivo. Invalidar aquí hacía que la respuesta
+       trajera la pantalla entera de nuevo y que el navegador volviera a
+       precargar las 9 rutas del menú: medido, 30 peticiones por toque. Las
+       demás pantallas son dinámicas y se enteran por su canal en vivo. */
     return resultado.error ? { error: resultado.error } : {};
   }
 
