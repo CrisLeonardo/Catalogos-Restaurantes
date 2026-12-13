@@ -36,7 +36,10 @@ export async function transicionCocina(
   if (resultado.cambio && resultado.estado === 'READY' && (accion === 'preparar' || accion === 'anulacion')) {
     after(() => notifyOrderStatus(pedido, 'READY'));
   }
-  revalidarSalon();
+  /* Sin `revalidarSalon()` (auditoría 12-dic, P0-2): solo la llama la
+     pantalla de Cocina, que vuelve a leer por su cuenta una vez. Invalidar
+     aquí hacía que la respuesta trajera la pantalla entera y que el
+     navegador volviera a precargar las rutas del menú. */
   return resultado;
 }
 
