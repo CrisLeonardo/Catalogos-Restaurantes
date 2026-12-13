@@ -452,6 +452,31 @@ export interface OrderStats {
 }
 
 /**
+ * Cuántos pedidos van hoy (día de negocio del restaurante), sin la serie de
+ * 14 días ni los platillos que trae `getOrderStats`: Pedidos ahora solo
+ * enseña esta cifra (auditoría 12-dic, P1-5). Se leen las últimas 36 h,
+ * que cubren cualquier corte de día, y solo la hora de cada pedido.
+ */
+export async function contarPedidosDeHoy(
+  restaurantId: string,
+  timezone: string = 'America/Guatemala',
+): Promise<number> {
+  const db = createServiceClient();
+  const desde = new Date(Date.now() - 36 * 60 * 60_000);
+  const [{ data }, corte] = await Promise.all([
+    db.from('orders')
+      .select('created_at')
+      .eq('restaurant_id', restaurantId)
+      .neq('status', 'CANCEL')
+      .eq('es_prueba', false)
+      .gte('created_at', desde.toISOString()),
+    corteDelRestaurante(restaurantId),
+  ]);
+  const hoy = diaDeNegocio(new Date(), timezone, corte);
+  return (data ?? []).filter((o) => diaDeNegocio(new Date(o.created_at as string), timezone, corte) === hoy).length;
+}
+
+/**
  * Estadísticas de ventas. TODOS los cortes de día usan la zona horaria del
  * restaurante: un pedido de las 7 p.m. en Guatemala cuenta para ese día,
  * aunque en UTC ya sea el siguiente.

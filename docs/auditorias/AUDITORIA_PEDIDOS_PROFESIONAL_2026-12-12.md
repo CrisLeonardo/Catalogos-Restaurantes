@@ -220,8 +220,22 @@ create index concurrently if not exists orders_anulados_idx
 | Costo del platillo en la página del mesero | Sí | No |
 | Pedidos activos en Postgres | 3.049 filas leídas | **Índice**: 6 filas (migración 219) |
 
-Hecho: P0-1, P0-2 (Ahora y Cocina), P0-3, P1-6 (costo) e índices (§4).
-Queda del bloque 1: los refrescos dobles de Mesas y Tomar pedido (37 acciones llaman a `revalidarSalon()`), 1c (`getUser` una vez y acceso en la RPC), 1d (un canal por pestaña, filtrado), 1e (lecturas ligeras) y 1f (`getPanelContext`). Las 8 peticiones que quedan en Cocina son la precarga del menú tras su única lectura.
+**Bloque 1 · parte 2** (misma rama, 2026-12-13):
+
+| Qué | Antes | Ahora |
+|---|---|---|
+| «Llevar a la mesa» en Mesas | 29 peticiones | **2** |
+| Un toque en Cocina | 10 peticiones | **3** |
+| Precargas del menú al abrir una pantalla | 9 | **0** (se precarga al acercar el dedo o el puntero) |
+
+- Los enlaces del menú y de las pestañas precargan por intención (`components/admin/link-intencion.tsx`), no tras cada refresco.
+- Mesas y Tomar pedido no releen la pantalla con el eco en vivo que llega mientras su acción está en curso: la respuesta de la acción ya la trae.
+- Todas las suscripciones en vivo van filtradas por restaurante en el servidor.
+- Ahora cuenta «pedidos hoy» con una lectura ligera, en vez de 14 días de pedidos y los platillos de hoy.
+- La alerta de pedidos nuevos ya no refresca Cocina, que se lee sola.
+
+Hecho: P0-1, P0-2, P0-3, P1-4 (filtro), P1-5 (cifra de hoy), P1-6 (costo), P1-7 (doble refresco en Cocina) e índices (§4).
+Queda, de menor impacto con Render y Supabase en la misma región: un solo canal por pestaña, `getUser` una vez por acción con el acceso dentro de la RPC, `getPanelContext` compartido, columnas explícitas en `ORDER_SELECT` y los cerrados bajo demanda. En Mesas queda un refresco cuando el eco en vivo llega después de la respuesta.
 
 ---
 
@@ -237,3 +251,9 @@ Queda del bloque 1: los refrescos dobles de Mesas y Tomar pedido (37 acciones ll
 - Se empieza por el bloque 1 (rendimiento).
 - **La comanda de Ahora se queda como está**, en diseño y en funcionamiento: columnas Nuevos · En cocina · Listos, tarjeta, botón de etapa, «⋯» y «Deshacer». La lámina 1 de la maqueta no se aplica a la tarjeta; el bloque 5a se replantea antes de tocarla.
 - «Deshacer» conserva su regla (EH-09: deshecho, no salió nada), pero ya no bloquea: la comanda pasa a su columna al instante con el botón puesto y el servidor se entera a los 4 s. Así un «Deshacer» nunca deja una comanda impresa, un WhatsApp o una factura sin vuelta.
+
+**Segunda ronda (2026-12-13):** pediste aplicar lo recomendado en lo pendiente.
+- **Colores (5):** se quedan los del panel. El fondo blanco te gusta, y el coral o naranja («Más», los botones de acción) es el distintivo de Leogin. Cambiar la paleta aquí obligaría a cambiar todo Leogin. No se propone otra.
+- **Región (3):** Render ya está en **Virginia**, junto a Supabase. P0-4 no aplica. Los ≈ 65 ms medidos entre `/api/health/deep` y `/api/health` salen de otra parte (más de una consulta, o la conexión en frío) y hay que volver a medirlos después de desplegar.
+- **Pestañas en Cocina (2), lo recomendado:** las pestañas Ahora · Mesas · Cocina vuelven fuera de pantalla completa, y en pantalla completa queda «← Pedidos» de 48 px. Va en el bloque 3.
+- **Modo POS (4), lo recomendado:** en los mismos planes que ya traen Tomar pedido (`hasWaiterPanel`). Cobrar antes de enviar a cocina es opcional y solo en «Para llevar», con el cobro que ya existe (`cobrarPedidoParaLlevar`). Cobrar no cierra ni entrega el pedido, así que no choca con «entregar ≠ cobrar». Va en el bloque 5d, con maqueta antes.
