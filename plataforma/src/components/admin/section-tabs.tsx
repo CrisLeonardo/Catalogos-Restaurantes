@@ -4,7 +4,7 @@ import { usePathname as useRealPathname } from 'next/navigation';
 import { panelBaseFrom, panelHref } from '@/lib/panel-links';
 
 import { useEffect, useRef } from 'react';
-import Link from 'next/link';
+import Link from '@/components/admin/link-intencion';
 
 import { Icon } from '@/components/icons';
 import { isActivePath, type NavGroup } from '@/lib/admin-nav';
