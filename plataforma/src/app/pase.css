@@ -1,239 +1,61 @@
 /* ============================================================
-   MUNDO «EL PASE» — rediseño de Pedidos (2026-12-12)
+   MUNDO «EL PASE» — Pedidos, Mesas y Cocina (2026-12-12)
    ------------------------------------------------------------
    Maqueta aprobada: docs/diseno/MAQUETA_PEDIDOS_REDISENO_2026-12-12.html
-   Plan para el resto de Leogin: docs/planes/PLAN_REDISENO_EL_PASE_2026-12-12.md
 
-   Ignora a propósito el sistema visual de `leogin-diseno` (decisión del
-   dueño). Solo actúa bajo <html data-mundo="pase|pase-cocina">, que pone
+   Solo actúa bajo <html data-mundo="pase|pase-cocina">, que pone
    lib/mundo-pase.ts. Fuera de esas rutas este archivo no cambia nada.
 
-   Dos capas:
-   1. Tokens. Los propios (--pase-*) y el REMAPEO de los viejos (--adm-*,
-      --u-*, --c-*, --brand-*), para que las piezas compartidas del panel
-      (hojas, diálogos, chips, avisos) salgan en papel y tinta sin tocarlas.
-   2. Piezas. Comanda, riel, botón de siguiente paso, columnas.
+   Lo que queda del rediseño es la FORMA: la comanda, el riel del tiempo,
+   el botón con el siguiente paso y el salón pintado por estado. Los
+   COLORES y la letra son los del resto del panel (decisión del dueño,
+   2026-12-12): la paleta de papel crema y tinta negra que repintaba el
+   panel entero se quitó, porque estas pantallas dejaban de parecerse a las
+   demás (fondo crema, «Tomar pedidos» en negro, pestañas distintas).
 
-   Reglas del mundo:
-   - El color es un estado, nunca adorno: cobalto = nuevo, azafrán = en
-     cocina, verde = listo, tomate = tarde.
-   - La acción principal es de tinta; el botón de una comanda toma el color
-     de SU etapa. El coral de la marca queda en el logo.
-   - Especificidad: los bloques viejos son html[data-admin-area][data-scheme]
-     (0,2,1); estos van con un atributo más (0,3,1) y no dependen del orden.
-   - `animation-name` explícito: LightningCSS pierde el fill-mode del atajo.
+   Así que los --pase-* de abajo NO son colores propios: son alias de los
+   tokens del panel (--adm-*, --u-*, --c-*), que ya cambian con el
+   interruptor claro/oscuro. Cada estado toma el color de estado del panel:
+   info = nuevo, aviso = en cocina, ok = listo, peligro = tarde.
+
+   `animation-name` explícito: LightningCSS pierde el fill-mode del atajo.
    ============================================================ */
 
-/* ── 1. Tokens: papel y tinta ─────────────────────────────── */
+/* ── 1. Alias de los tokens del panel ─────────────────────── */
 html[data-admin-area][data-mundo][data-scheme] {
-  --pase-display: var(--font-pase-display), var(--font-pase-ui), system-ui, sans-serif;
-  --pase-ui:      var(--font-pase-ui), system-ui, sans-serif;
+  --pase-display: var(--ui-font-sans);
+  --pase-ui:      var(--ui-font-sans);
   --pase-curva:   cubic-bezier(.16, 1, .3, 1);
   --pase-r:       14px;
   --pase-r-s:     10px;
 
-  --ui-font-sans:     var(--pase-ui);
-  /* Cifras en la letra del mundo con números tabulares, no en monoespaciada:
-     antes solo Mesas lo hacía y Ahora seguía con montos de máquina de escribir. */
-  --ui-font-mono:     var(--pase-ui);
-  --admin-panel-font: var(--pase-ui);
-  --font-sans:        var(--pase-ui);
+  --pase-papel:   var(--adm-bg);
+  --pase-papel-2: var(--wp-side);
+  --pase-carta:   var(--adm-card);
+  --pase-tinta:   var(--u-text);
+  --pase-tinta-2: var(--u-text-2);
+  --pase-tinta-3: var(--u-text-3);
+  --pase-trazo:   color-mix(in srgb, var(--u-text) 42%, transparent);
+  --pase-linea:   var(--adm-border);
+  --pase-linea-2: var(--adm-border-2);
+  --pase-sombra:  var(--adm-shadow-sm);
+  /* El acento del panel (coral) para la acción principal y lo elegido. */
+  --pase-acento:      var(--adm-accent-fill);
+  --pase-sobre-acento: #fff;
+
+  /* -t = tinte de fondo; sin sufijo = tinta para texto; -b = relleno vivo
+     (lleva --pase-sobre-* encima); -f = relleno con texto blanco encima. */
+  --pase-nuevo:   var(--c-info);   --pase-nuevo-t:  var(--c-info-bg);  --pase-nuevo-f: var(--c-info-fill);
+  --pase-cocina:  var(--c-warn);   --pase-cocina-b: var(--c-warn-solid); --pase-cocina-t: var(--c-warn-bg);
+  --pase-listo:   var(--c-ok);     --pase-listo-b:  var(--c-ok-solid); --pase-listo-t: var(--c-ok-bg); --pase-listo-f: var(--c-ok-fill);
+  /* El --c-danger-solid oscuro (#ef4444) da 3,8:1 con blanco: el relleno
+     de «tarde» lleva un rojo -700 fijo (6,5:1) en los dos esquemas. */
+  --pase-tarde:   var(--c-danger); --pase-tarde-t:  var(--c-danger-bg); --pase-tarde-f: #b91c1c;
+  --pase-sobre-cocina: #2a1a00;
+  --pase-sobre-listo:  #04200f;
 }
-
-/* La paleta la decide el interruptor claro/oscuro del panel, no la ruta.
-   Antes «pase» era siempre papel y «pase-noche» siempre oscuro: con el
-   panel en oscuro, Pedidos salía en papel con todas las reglas del tema
-   oscuro encima (superficies blancas sobre papel, tintas claras, sombras de
-   noche), y Cocina en claro salía oscura con las reglas del claro. Ahora el
-   esquema y la paleta van siempre juntos. */
-html[data-admin-area][data-mundo][data-scheme="light"] {
-  --pase-papel:   #F3EFE6;
-  --pase-papel-2: #EBE5D8;
-  --pase-carta:   #FFFDF8;
-  --pase-tinta:   #1C1A16;
-  /* Medidos sobre el papel: -2 6,35:1; -3 5,0:1. El --pase-tinta-4 de la
-     maqueta (#8A8478, 3,24:1) queda solo para trazos, nunca para texto. */
-  --pase-tinta-2: #5B564C;
-  --pase-tinta-3: #665F53;
-  --pase-trazo:   #8A8478;
-  --pase-linea:   #E3DCCD;
-  --pase-linea-2: #D3CBB9;
-  --pase-sombra-rgb: 40, 30, 10;
-  --pase-sombra:  0 1px 2px rgba(40, 30, 10, .06), 0 6px 18px -8px rgba(40, 30, 10, .18);
-
-  /* -t = tinte de fondo; sin sufijo = tinta para texto sobre papel o tinte;
-     -b = relleno vivo (lleva --pase-sobre-* encima); -f = relleno con
-     texto blanco encima. */
-  --pase-nuevo:    #2C4FD3; --pase-nuevo-t:  #E6EBFB; --pase-nuevo-f: #2C4FD3;
-  /* Azafrán: el texto va un paso más oscuro que en la maqueta (#A35F00 sobre
-     su tinte daba 4,40:1); el relleno vivo lleva tinta encima, no blanco. */
-  --pase-cocina:   #8F5200; --pase-cocina-b: #E59A1E; --pase-cocina-t: #FBEFD9;
-  --pase-listo:    #17724A; --pase-listo-b:  #24A36A; --pase-listo-t:  #DEF2E7; --pase-listo-f: #17724A;
-  --pase-tarde:    #BF3420; --pase-tarde-t:  #FBE4DF; --pase-tarde-f: #BF3420;
-  --pase-sobre-cocina: #2A1A00;
-  --pase-sobre-listo:  #062615;
-}
-
-/* Noche: la misma gramática en oscuro (Cocina lo pedía en R7; ahora es lo
-   que ve cualquiera que tenga el panel en oscuro). */
-html[data-admin-area][data-mundo][data-scheme="dark"] {
-  --pase-papel:   #16140F;
-  --pase-papel-2: #1D1A14;
-  --pase-carta:   #24211A;
-  --pase-tinta:   #F4EFE4;
-  --pase-tinta-2: #CFC7B6;
-  --pase-tinta-3: #ADA594;
-  --pase-trazo:   #8C8472;
-  --pase-linea:   #312D24;
-  --pase-linea-2: #433E32;
-  --pase-sombra-rgb: 0, 0, 0;
-  --pase-sombra:  0 0 0 1px rgba(255, 240, 220, .06), 0 8px 22px -10px rgba(0, 0, 0, .7);
-
-  --pase-nuevo:    #A9BAFF; --pase-nuevo-t:  #1E2540; --pase-nuevo-f: #3557E0;
-  --pase-cocina:   #EDBB62; --pase-cocina-b: #E59A1E; --pase-cocina-t: #33270F;
-  --pase-listo:    #6BD9A4; --pase-listo-b:  #2FB477; --pase-listo-t:  #12301F; --pase-listo-f: #1A7D51;
-  --pase-tarde:    #FF9277; --pase-tarde-t:  #3A1C15; --pase-tarde-f: #C93A25;
-  --pase-sobre-cocina: #2A1A00;
-  --pase-sobre-listo:  #04200F;
-}
-
-/* El remapeo: el panel viejo, vestido de papel y tinta. */
-html[data-admin-area][data-mundo][data-scheme] {
-  --brand-bg:        var(--pase-papel);
-  --brand-bg-2:      var(--pase-papel-2);
-  --brand-text:      var(--pase-tinta);
-  --brand-accent:    var(--pase-tinta);
-  --brand-accent-ink: var(--pase-tinta);
-  --brand-on-accent: var(--pase-papel);
-
-  --u-text:   var(--pase-tinta);
-  --u-text-2: var(--pase-tinta-2);
-  --u-text-3: var(--pase-tinta-3);
-  --u-text-4: var(--pase-tinta-3);
-  --u-hair:   color-mix(in srgb, var(--pase-tinta) 13%, transparent);
-  --u-hair-2: color-mix(in srgb, var(--pase-tinta) 22%, transparent);
-
-  --admin-panel-bg:     var(--pase-papel-2);
-  --admin-panel-accent: var(--pase-tinta);
-  --admin-panel-text:   var(--pase-tinta);
-  --admin-panel-text-2: var(--pase-tinta-2);
-  --admin-panel-text-3: var(--pase-tinta-3);
-  --admin-panel-text-4: var(--pase-tinta-3);
-  --admin-panel-hair:   var(--u-hair);
-  --admin-panel-hair-2: var(--u-hair-2);
-  --admin-panel-card:   var(--pase-carta);
-  --admin-panel-btn:    var(--pase-tinta);
-  --admin-panel-btn-text: var(--pase-papel);
-
-  --admin-content-text:   var(--pase-tinta);
-  --admin-content-text-2: var(--pase-tinta-2);
-  --admin-content-text-3: var(--pase-tinta-3);
-  --admin-content-text-4: var(--pase-tinta-3);
-  --admin-content-hair:   var(--u-hair);
-  --admin-content-hair-2: var(--u-hair-2);
-  --admin-content-bg-solid: var(--pase-papel);
-
-  --adm-bg:         var(--pase-papel);
-  --adm-bg-2:       var(--pase-papel-2);
-  --adm-card:       var(--pase-carta);
-  --adm-card-hover: color-mix(in srgb, var(--pase-carta) 92%, var(--pase-tinta));
-  --adm-overlay:    var(--pase-carta);
-  --wp-side:        var(--pase-papel-2);
-  --adm-border:     color-mix(in srgb, var(--pase-tinta) 12%, transparent);
-  --adm-border-2:   color-mix(in srgb, var(--pase-tinta) 20%, transparent);
-  --adm-switch-off-bg:     var(--pase-linea);
-  --adm-switch-off-border: var(--pase-linea-2);
-  --adm-shadow-xs: 0 1px 2px rgba(var(--pase-sombra-rgb), .07);
-  --adm-shadow-sm: var(--pase-sombra);
-  --adm-shadow-md: 0 2px 4px rgba(var(--pase-sombra-rgb), .06), 0 12px 28px -10px rgba(var(--pase-sombra-rgb), .28);
-  --adm-shadow-lg: 0 4px 8px rgba(var(--pase-sombra-rgb), .06), 0 22px 48px -16px rgba(var(--pase-sombra-rgb), .36);
-  --adm-shadow-xl: 0 6px 12px rgba(var(--pase-sombra-rgb), .07), 0 30px 60px -20px rgba(var(--pase-sombra-rgb), .42);
-  --adm-shadow-accent: var(--adm-shadow-md);
-
-  /* El acento ya no es coral: es tinta (R3). */
-  --adm-accent-50:  color-mix(in srgb, var(--pase-tinta) 6%, var(--pase-papel));
-  --adm-accent-100: color-mix(in srgb, var(--pase-tinta) 10%, var(--pase-papel));
-  --adm-accent-200: var(--pase-linea-2);
-  --adm-accent-300: var(--pase-trazo);
-  --adm-accent-400: var(--pase-tinta-2);
-  --adm-accent-500: var(--pase-tinta);
-  --adm-accent-600: var(--pase-tinta);
-  --adm-accent-700: var(--pase-tinta);
-  --adm-accent-800: var(--pase-tinta);
-  --adm-accent-900: var(--pase-tinta);
-  --adm-accent-fill: var(--pase-tinta);
-  --adm-accent-fill-hover: color-mix(in srgb, var(--pase-tinta) 85%, #000);
-  --adm-info:       var(--pase-nuevo);
-  --adm-info-solid: var(--pase-nuevo-f);
-
-  /* Estados: los cuatro del pase y nada más. */
-  --c-ok:       var(--pase-listo);
-  --c-ok-solid: var(--pase-listo-f);
-  --c-ok-fill:  var(--pase-listo-f);
-  --c-warn:     var(--pase-cocina);
-  /* Relleno con texto blanco encima (--c-on-solid): el azafrán vivo daba
-     2,3:1; este da 4,76:1. El vivo queda para el riel y el botón de etapa. */
-  --c-warn-solid: #A86200;
-  --c-danger:   var(--pase-tarde);
-  --c-danger-solid: var(--pase-tarde-f);
-  --c-info:     var(--pase-nuevo);
-  --c-info-solid: var(--pase-nuevo-f);
-  --c-info-fill: var(--pase-nuevo-f);
-  --c-ok-bg:       var(--pase-listo-t);
-  --c-ok-line:     color-mix(in srgb, var(--pase-listo) 30%, transparent);
-  --c-warn-bg:     var(--pase-cocina-t);
-  --c-warn-line:   color-mix(in srgb, var(--pase-cocina-b) 45%, transparent);
-  --c-danger-bg:   var(--pase-tarde-t);
-  --c-danger-line: color-mix(in srgb, var(--pase-tarde) 32%, transparent);
-  --c-info-bg:     var(--pase-nuevo-t);
-  --c-info-line:   color-mix(in srgb, var(--pase-nuevo) 30%, transparent);
-
-  --chart-hi: var(--pase-tinta);
-
-  /* Sin vidrio: todo es sólido. */
-  --glass-solid-from: var(--pase-carta);
-  --glass-solid-to:   var(--pase-carta);
-  --glass-solid-hi:   transparent;
-
-  background: var(--pase-papel);
-}
-
-html[data-admin-area][data-mundo] body {
-  font-family: var(--pase-ui);
-  font-variant-numeric: tabular-nums;
-  background: var(--pase-papel);
-}
-html[data-admin-area][data-mundo] ::selection { background: var(--pase-tinta); color: var(--pase-papel); }
-html[data-admin-area][data-mundo] :focus-visible { outline-color: var(--pase-nuevo); }
-html[data-admin-area][data-mundo] h1,
-html[data-admin-area][data-mundo] h2 { font-family: var(--pase-display); letter-spacing: -.015em; }
-
-/* Pestañas de la sección: un control segmentado, no subrayados. */
-html[data-admin-area][data-mundo] .admin-tabs {
-  gap: 2px; padding: 3px; border-radius: 12px; border: 0;
-  background: color-mix(in srgb, var(--pase-tinta) 7%, var(--pase-papel));
-  width: max-content; max-width: 100%;
-}
-html[data-admin-area][data-mundo] .admin-tab {
-  border-radius: 9px; border: 0; box-shadow: none; padding-inline: 16px;
-  color: var(--pase-tinta-2); font-weight: 600;
-}
-html[data-admin-area][data-mundo] .admin-tab::after { display: none; }
-html[data-admin-area][data-mundo] .admin-tab[data-active="1"] {
-  background: var(--pase-carta); color: var(--pase-tinta);
-  box-shadow: 0 1px 2px rgba(var(--pase-sombra-rgb), .12);
-}
-
-/* Piezas compartidas con texto BLANCO fijo sobre el acento. El acento del
-   pase es la tinta: oscura en claro, pero CLARA en noche, y ahí el blanco
-   desaparecía (el botón principal, la insignia sólida, la bolita del
-   interruptor encendido). En noche ese texto toma el papel. */
-html[data-admin-area][data-mundo][data-scheme="dark"] [class*="bg-adm-accent-"].text-white {
-  color: var(--pase-papel);
-}
-html[data-admin-area][data-mundo][data-scheme="dark"] [data-slot="switch"][data-checked] > * {
-  background: var(--pase-papel);
-}
+html[data-admin-area][data-mundo][data-scheme="light"] { --pase-sombra-rgb: 28, 22, 16; }
+html[data-admin-area][data-mundo][data-scheme="dark"]  { --pase-sombra-rgb: 0, 0, 0; }
 
 /* ── 2. Piezas ────────────────────────────────────────────── */
 
@@ -364,7 +186,7 @@ html[data-admin-area][data-mundo] .orders-col-head h2 { font: 700 18px/1.2 var(-
   display: inline-flex; align-items: center; justify-content: center; gap: 7px;
   flex: 1; min-height: 44px; padding: 0 14px; border: 0; border-radius: 11px;
   font: 700 14.5px var(--pase-ui); cursor: pointer;
-  background: var(--pase-tinta); color: var(--pase-papel);
+  background: var(--pase-acento); color: var(--pase-sobre-acento);
   transition-property: transform, filter; transition-duration: .16s, .2s; transition-timing-function: var(--pase-curva);
 }
 .pase-go:hover:not(:disabled) { filter: brightness(1.07); }
@@ -384,13 +206,13 @@ html[data-admin-area][data-mundo] .adm-pedido-fila {
 html[data-admin-area][data-mundo] .adm-pedido-fila-titulo { font: 800 17px/1.2 var(--pase-display); letter-spacing: -.015em; }
 html[data-admin-area][data-mundo] .adm-pedido-fila[data-tarde] { box-shadow: 0 0 0 1.5px var(--pase-tarde), var(--pase-sombra); }
 
-/* Filtros por tipo: pastillas de tinta. */
+/* Filtros por tipo: pastillas; la elegida, en el acento del panel. */
 html[data-admin-area][data-mundo] [data-pase-filtro] {
   border-radius: 99px; background: var(--pase-carta); border: 1px solid var(--pase-linea-2);
   color: var(--pase-tinta); min-height: 40px;
 }
 html[data-admin-area][data-mundo] [data-pase-filtro][aria-pressed="true"] {
-  background: var(--pase-tinta); border-color: var(--pase-tinta); color: var(--pase-papel);
+  background: var(--pase-acento); border-color: var(--pase-acento); color: var(--pase-sobre-acento);
 }
 
 /* Pie: programados y cerrados, en una línea discreta. */
@@ -402,44 +224,6 @@ html[data-admin-area][data-mundo] [data-pase-filtro][aria-pressed="true"] {
 }
 .pase-cerrados strong { color: var(--pase-tinta); }
 .pase-cerrados [data-cobrar] { margin-left: auto; color: var(--pase-tarde); font-weight: 700; }
-
-/* ── Cocina (KDS): su tablero tiene tokens propios (--k-*). Se remapean a
-   la paleta del pase según el esquema del panel: papel en claro, noche en
-   oscuro. El tablero ya pone data-esquema con el mismo interruptor, así que
-   sus propias reglas de oscuro (pastillas, avisos) coinciden con la paleta.
-   ───────────────────────────────────────────────────────────────────── */
-html[data-admin-area][data-mundo] section[data-esquema] {
-  --k-fondo: var(--pase-papel);
-  --k-papel: var(--pase-carta);
-  --k-banda: var(--pase-papel-2);
-  --k-suave-bg: color-mix(in srgb, var(--pase-tinta) 8%, var(--pase-carta));
-  --k-tinta: var(--pase-tinta);
-  --k-suave: var(--pase-tinta-2);
-  --k-terciario: var(--pase-tinta-3);
-  --k-borde: color-mix(in srgb, var(--pase-tinta) 11%, transparent);
-  --k-borde-fuerte: color-mix(in srgb, var(--pase-tinta) 19%, transparent);
-  --k-inv: var(--pase-tinta);
-  --k-inv-tinta: var(--pase-papel);
-  --k-foco: var(--pase-nuevo);
-  /* El botón principal de cocina es «Listo»: verde del pase, no coral. */
-  --k-acento: var(--pase-listo-f);
-  --k-acento-hover: color-mix(in srgb, var(--pase-listo-f) 86%, #000);
-  --k-acento-ink: var(--pase-listo);
-  --k-error: var(--pase-tarde); --k-error-bg: var(--pase-tarde-t); --k-error-sol: var(--pase-tarde-f);
-  --k-error-bd: color-mix(in srgb, var(--pase-tarde) 40%, transparent);
-  --k-aviso: var(--pase-cocina); --k-aviso-bg: var(--pase-cocina-t); --k-aviso-sol: #A86200;
-  --k-aviso-bd: color-mix(in srgb, var(--pase-cocina-b) 50%, transparent);
-  --k-ok: var(--pase-listo); --k-ok-bg: var(--pase-listo-t); --k-ok-sol: var(--pase-listo-f);
-  --k-ok-bd: color-mix(in srgb, var(--pase-listo) 40%, transparent);
-  --k-info: var(--pase-nuevo); --k-info-bg: var(--pase-nuevo-t); --k-info-sol: var(--pase-nuevo-f);
-  --k-info-bd: color-mix(in srgb, var(--pase-nuevo) 40%, transparent);
-  --k-shadow-card: var(--pase-sombra);
-  --k-shadow-float: 0 0 0 1px color-mix(in srgb, var(--pase-tinta) 12%, transparent), 0 16px 40px -8px rgba(var(--pase-sombra-rgb), .45);
-  font-family: var(--pase-ui);
-}
-html[data-admin-area][data-mundo] section[data-esquema] :is(h1, h2, h3) {
-  font-family: var(--pase-display);
-}
 
 /* Avanzar de etapa: la comanda viaja (view transitions donde las haya). */
 ::view-transition-group(*) { animation-duration: .45s; animation-timing-function: cubic-bezier(.16, 1, .3, 1); }
@@ -453,11 +237,11 @@ html[data-admin-area][data-mundo] section[data-esquema] :is(h1, h2, h3) {
    MESAS — el salón en «El pase» (2026-12-12)
    Un color por lo que le falta a la mesa, igual que en Ahora:
      libre            → punteada, sin relleno: no hay nada que hacer
-     sin enviar/pedir → cobalto: hay que atenderla
-     falta servir     → azafrán: esperando comida
-     comiendo/pagada  → carta blanca: tranquila
-     pidió la cuenta  → tinta llena: lo más urgente del salón
-     por limpiar      → papel oscuro rayado
+     sin enviar/pedir → azul (info): hay que atenderla
+     falta servir     → ámbar (aviso): esperando comida
+     comiendo/pagada  → tarjeta normal: tranquila
+     pidió la cuenta  → relleno del acento: lo más urgente del salón
+     por limpiar      → fondo rayado
    Los colores viven en `--sv-*`, que ya usan la lista, las fichas, el
    plano y los chips: basta con redefinirlos dentro del mundo.
    ══════════════════════════════════════════════════════════════ */
@@ -495,18 +279,18 @@ html[data-mundo="pase"] :is(.sv-card, .sv-plano-mesa)[data-st="libre"]:not([data
 /* Ocupadas: un poco de cuerpo, como la comanda. */
 html[data-mundo="pase"] :is(.sv-card, .sv-plano-mesa):not([data-st="libre"]) { box-shadow: var(--pase-sombra); }
 
-/* Pidió la cuenta: tinta llena, gana a cualquier otro color. */
+/* Pidió la cuenta: relleno del acento, gana a cualquier otro color. */
 html[data-mundo="pase"] :is(.sv-card, .sv-mesa, .sv-plano-mesa)[data-atencion="cuenta"] {
-  --sv-bg: var(--pase-tinta); --sv-line: var(--pase-tinta); --sv-ink: var(--pase-papel);
-  background: var(--pase-tinta); border-color: var(--pase-tinta); color: var(--pase-papel);
+  --sv-bg: var(--pase-acento); --sv-line: var(--pase-acento); --sv-ink: var(--pase-sobre-acento);
+  background: var(--pase-acento); border-color: var(--pase-acento); color: var(--pase-sobre-acento);
 }
 html[data-mundo="pase"] :is(.sv-card, .sv-mesa, .sv-plano-mesa)[data-atencion="cuenta"] :is(.sv-card-sub, .sv-mesa-sub, .sv-plano-sub, .sv-plano-total, .sv-card-name) {
-  color: color-mix(in srgb, var(--pase-papel) 78%, transparent);
+  color: color-mix(in srgb, var(--pase-sobre-acento) 86%, transparent);
 }
 /* El número también: una mesa libre que pide la cuenta (cuenta de barra o
-   ya cobrada) se quedaba con el gris de «libre» sobre la tinta. */
+   ya cobrada) se quedaba con el gris de «libre» sobre el relleno. */
 html[data-mundo="pase"] :is(.sv-card, .sv-mesa, .sv-plano-mesa)[data-atencion="cuenta"] :is(.sv-card-n, .sv-plano-n) {
-  color: var(--pase-papel);
+  color: var(--pase-sobre-acento);
 }
 html[data-mundo="pase"] :is(.sv-card, .sv-plano-mesa)[data-atencion="cuenta"] { border-style: solid; }
 /* Te llaman: borde de tomate, sin cambiar el color de su estado. */
@@ -525,9 +309,9 @@ html[data-mundo="pase"] .sv-mesa-n {
 html[data-mundo="pase"] :is(.sv-card, .sv-plano-mesa) { border-radius: var(--pase-r); }
 html[data-mundo="pase"] .sv-plano-mesa[data-shape="circle"] { border-radius: 50%; }
 html[data-mundo="pase"] :is(.sv-card, .sv-plano-mesa)[data-on="1"] {
-  outline: 2.5px solid var(--pase-tinta); outline-offset: 3px;
+  outline: 2.5px solid var(--pase-acento); outline-offset: 3px;
 }
-html[data-mundo="pase"] .sv-mesa[data-on="1"] { background: var(--pase-tinta); border-color: var(--pase-tinta); color: var(--pase-papel); }
+html[data-mundo="pase"] .sv-mesa[data-on="1"] { background: var(--pase-acento); border-color: var(--pase-acento); color: var(--pase-sobre-acento); }
 
 /* La leyenda: un renglón con los mismos cuadros. */
 .pase-leyenda {
@@ -541,7 +325,7 @@ html[data-mundo="pase"] .sv-mesa[data-on="1"] { background: var(--pase-tinta); b
   background: var(--sv-bg); border: 1.5px solid var(--sv-line);
 }
 .pase-leyenda-muestra[data-st="libre"] { border-style: dashed; }
-.pase-leyenda-muestra[data-atencion="cuenta"] { background: var(--pase-tinta); border-color: var(--pase-tinta); }
+.pase-leyenda-muestra[data-atencion="cuenta"] { background: var(--pase-acento); border-color: var(--pase-acento); }
 html:not([data-mundo]) .pase-leyenda { display: none; }
 /* La mesa libre ya lo dice con la línea punteada y la leyenda. */
 html[data-mundo="pase"] .sv-card[data-st="libre"] .sv-chip[data-st="libre"] { display: none; }
