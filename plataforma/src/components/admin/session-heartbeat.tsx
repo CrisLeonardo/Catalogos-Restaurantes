@@ -6,16 +6,16 @@
    de fija. Corre en TODAS las sesiones
    del panel (no solo las de PIN, a diferencia de OperatorHeartbeat) porque
    es justo la sesión de dueño/gerente la que antes no expiraba nunca.
-   Throttled para no llamar la Server Action en cada evento. Invisible, no
-   renderiza nada. */
+   Throttled para no llamar en cada evento. Va por una ruta y no por una
+   Server Action (auditoría 12-dic, P0-3): ver app/api/sesion/latido.
+   Invisible, no renderiza nada. */
 
-import { useEffect, useRef, useTransition } from 'react';
-import { touchSessionActivity } from '@/lib/actions/session-activity';
+import { useEffect, useRef } from 'react';
+import { enviarLatido } from '@/components/admin/latido';
 
 const THROTTLE_MS = 60_000;
 
 export default function SessionHeartbeat() {
-  const [, startTransition] = useTransition();
   const lastTouch = useRef(0);
 
   useEffect(() => {
@@ -23,10 +23,9 @@ export default function SessionHeartbeat() {
       const now = Date.now();
       if (now - lastTouch.current < THROTTLE_MS) return;
       lastTouch.current = now;
-      // Sin argumento a propósito: la acción deriva el usuario de la sesión
-      // del servidor — igual que touchOperatorSession().
-      // Sin red no hay nada que marcar: el siguiente toque lo intenta otra vez.
-      startTransition(() => { void touchSessionActivity().catch(() => {}); });
+      // Sin datos a propósito: la ruta deriva el usuario de la sesión del
+      // servidor.
+      enviarLatido();
     }
 
     touch();
