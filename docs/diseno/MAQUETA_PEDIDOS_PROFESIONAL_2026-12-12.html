@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maqueta · Pedidos profesional (Ahora, Mesas, Cocina, Tomar pedido) · 2026-12-12</title>
+<style>
+  /* Colores y letra del panel actual (decisión del dueño del 12-dic: Pedidos se ve igual que el resto del panel).
+     Cambia la FORMA, no la paleta. */
+  :root{
+    --bg:#f3f1ed; --sup:#ffffff; --sup-2:#f8f7f4; --tx:#1a1714; --tx-2:#4a453f; --tx-3:#6b655d;
+    --hair:#e4e0d9; --hair-2:#d3cec5; --coral:#c2542f; --coral-700:#9e3f20; --coral-50:#fbefe9;
+    --ok:#1f7a45; --ok-50:#e8f4ec; --aviso:#9a6500; --aviso-50:#fdf3dd; --alarma:#b42318; --alarma-50:#fdecea;
+    --azul:#1d4ed8; --azul-50:#eaf0fe;
+    --r-s:8px; --r-m:12px; --r-l:16px;
+    --sombra:0 1px 2px rgba(26,23,20,.06),0 4px 14px rgba(26,23,20,.05);
+    font-family: ui-sans-serif, "Inter", "Segoe UI", system-ui, sans-serif;
+    color:var(--tx); background:#e9e6e0;
+  }
+  *{box-sizing:border-box} body{margin:0;padding:28px 24px 80px}
+  h1{font-size:28px;margin:0 0 4px;letter-spacing:-.02em} .lead{color:var(--tx-2);max-width:880px;margin:0 0 20px;line-height:1.5}
+  .selector{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 22px;position:sticky;top:0;background:#e9e6e0;padding:10px 0;z-index:5}
+  .selector button{font:inherit;font-weight:600;border:1px solid var(--hair-2);background:var(--sup);border-radius:999px;padding:10px 16px;min-height:44px;cursor:pointer}
+  .selector button[aria-pressed=true]{background:var(--tx);color:#fff;border-color:var(--tx)}
+  section.lamina{display:none} section.lamina.on{display:block}
+  .antes{background:var(--sup);border:1px solid var(--hair);border-radius:var(--r-l);padding:16px 18px;margin:0 0 18px;max-width:1100px}
+  .antes h3{margin:0 0 8px;font-size:14px;text-transform:uppercase;letter-spacing:.06em;color:var(--tx-3)}
+  .antes ul{margin:0;padding-left:18px;line-height:1.55;color:var(--tx-2);font-size:14px}
+  .etiqueta{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--tx-3);margin:6px 0 8px}
+  .marco{background:var(--bg);border:1px solid var(--hair-2);border-radius:14px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.12)}
+  .por-que{max-width:1100px;margin:14px 0 30px;font-size:14px;color:var(--tx-2);line-height:1.55}
+  .por-que b{color:var(--tx)}
+
+  /* ---------- Armazón común ---------- */
+  .app{display:grid;grid-template-columns:72px 1fr;min-height:100%}
+  .rail{background:var(--sup);border-right:1px solid var(--hair);display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 0}
+  .rail i{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;font-style:normal;font-size:11px;color:var(--tx-3)}
+  .rail i.on{background:var(--coral-50);color:var(--coral);font-weight:700}
+  .top{display:flex;align-items:center;gap:12px;padding:12px 20px;background:var(--sup);border-bottom:1px solid var(--hair);position:sticky;top:0}
+  .seg{display:inline-flex;background:var(--sup-2);border:1px solid var(--hair);border-radius:12px;padding:3px;gap:2px}
+  .seg a{display:inline-flex;align-items:center;gap:6px;padding:0 14px;min-height:40px;border-radius:9px;font-weight:600;font-size:14px;color:var(--tx-2);text-decoration:none}
+  .seg a.on{background:var(--sup);color:var(--tx);box-shadow:var(--sombra)}
+  .seg .n{font-size:12px;background:var(--hair);border-radius:999px;padding:1px 7px;color:var(--tx-2)}
+  .seg a.on .n{background:var(--coral);color:#fff}
+  .vivo{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--tx-3)}
+  .vivo::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px var(--ok-50)}
+  .sp{flex:1}
+  .btn{font:inherit;font-weight:650;font-size:14px;border-radius:10px;min-height:44px;padding:0 16px;border:1px solid var(--hair-2);background:var(--sup);color:var(--tx);display:inline-flex;align-items:center;gap:8px;cursor:pointer;transition:transform .09s ease, background .15s}
+  .btn:active{transform:scale(.97)}
+  .btn.pri{background:var(--coral);border-color:var(--coral);color:#fff}
+  .btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+  .kbd{font:600 11px/1 ui-monospace,monospace;border:1px solid var(--hair-2);border-bottom-width:2px;border-radius:5px;padding:3px 5px;color:var(--tx-3);background:var(--sup)}
+  .btn.pri .kbd{color:#fff;border-color:rgba(255,255,255,.5);background:transparent}
+  .chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:650;border:1px solid var(--hair-2);background:var(--sup)}
+  .chip.tarde{background:var(--alarma-50);border-color:#f3c4bf;color:var(--alarma)}
+
+  /* ---------- AHORA (PC) ---------- */
+  .tablero{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding:16px 20px 90px}
+  .col h2{display:flex;align-items:baseline;gap:8px;font-size:15px;margin:2px 4px 10px}
+  .col h2 .n{font-size:13px;color:var(--tx-3);font-weight:600}
+  .col h2 small{margin-left:auto;font-weight:500;color:var(--tx-3);font-size:12px}
+  .tk{background:var(--sup);border:1px solid var(--hair);border-radius:var(--r-m);padding:12px 14px;margin:0 0 10px;box-shadow:var(--sombra);position:relative}
+  .tk.tarde{border-color:#f0b8b1;box-shadow:inset 4px 0 0 var(--alarma),var(--sombra)}
+  .tk-h{display:flex;align-items:center;gap:8px}
+  .tk-h b{font-size:17px;letter-spacing:-.01em}
+  .tk-h .t{margin-left:auto;font:700 14px/1 ui-monospace,monospace;color:var(--tx-2)}
+  .tk.tarde .tk-h .t{color:var(--alarma)}
+  .tk-m{font-size:13px;color:var(--tx-3);margin:3px 0 8px}
+  .tk ul{list-style:none;margin:0 0 10px;padding:0;font-size:14.5px;line-height:1.5}
+  .tk li b{display:inline-block;min-width:24px}
+  .tk .nota{display:block;font-size:13.5px;color:var(--coral-700);font-weight:600;padding-left:24px}
+  .tk .acc{display:flex;gap:8px;align-items:center}
+  .tk .acc .btn{flex:1;justify-content:center}
+  .tk.viaja{opacity:.0;transform:translateX(30px);transition:all .25s}
+  .dinero{font-size:13px;color:var(--tx-2);display:flex;justify-content:space-between;margin:-2px 0 10px}
+  .franja{position:absolute;left:92px;right:20px;bottom:16px;display:flex;align-items:center;gap:12px;background:var(--tx);color:#fff;border-radius:12px;padding:10px 12px 10px 16px;box-shadow:0 12px 30px rgba(0,0,0,.25);font-size:14px}
+  .franja .btn{background:transparent;color:#fff;border-color:rgba(255,255,255,.35);min-height:36px}
+  .franja .barra{flex:1;height:3px;background:rgba(255,255,255,.2);border-radius:2px;overflow:hidden}
+  .franja .barra i{display:block;height:100%;width:60%;background:#fff}
+
+  /* ---------- POS ---------- */
+  .pos{display:grid;grid-template-columns:200px 1fr 380px;height:640px}
+  .cats{background:var(--sup);border-right:1px solid var(--hair);padding:12px 10px;display:flex;flex-direction:column;gap:4px}
+  .dest{border:1px solid var(--hair-2);border-radius:10px;padding:10px;margin:0 0 10px;font-size:13px}
+  .dest b{display:block;font-size:15px}
+  .cat{display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:0 10px;border-radius:9px;font-weight:600;font-size:14px;color:var(--tx-2)}
+  .cat.on{background:var(--coral-50);color:var(--coral-700)}
+  .centro{padding:14px 16px;overflow:hidden}
+  .buscar{display:flex;align-items:center;gap:10px;background:var(--sup);border:2px solid var(--coral);border-radius:12px;padding:0 14px;min-height:52px;font-size:16px;box-shadow:0 0 0 4px var(--coral-50)}
+  .buscar span{flex:1;color:var(--tx)} .buscar em{color:var(--tx-3);font-style:normal}
+  .favs{display:flex;gap:8px;margin:12px 0}
+  .favs div{flex:1;min-height:44px;border-radius:10px;background:var(--sup);border:1px solid var(--hair);display:flex;align-items:center;gap:8px;padding:0 10px;font-size:13px;font-weight:600}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .pl{background:var(--sup);border:1px solid var(--hair);border-radius:12px;padding:12px;min-height:92px;display:flex;flex-direction:column;justify-content:space-between;font-size:14px;font-weight:650}
+  .pl small{font-weight:500;color:var(--tx-3)}
+  .pl.res{border:2px solid var(--coral);box-shadow:0 0 0 4px var(--coral-50)}
+  .pl.ago{opacity:.45}
+  .ticket{background:var(--sup);border-left:1px solid var(--hair);display:flex;flex-direction:column}
+  .ticket header{padding:14px 16px;border-bottom:1px solid var(--hair);display:flex;align-items:center;gap:8px}
+  .ticket header b{font-size:17px}
+  .lin{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--hair);font-size:14.5px}
+  .lin.sel{background:var(--coral-50);box-shadow:inset 3px 0 0 var(--coral)}
+  .lin .q{display:inline-flex;align-items:center;border:1px solid var(--hair-2);border-radius:9px;overflow:hidden}
+  .lin .q span{width:34px;height:34px;display:grid;place-items:center;font-weight:700}
+  .lin small{display:block;color:var(--coral-700);font-weight:600;font-size:12.5px}
+  .ticket footer{margin-top:auto;padding:14px 16px;border-top:1px solid var(--hair)}
+  .tot{display:flex;justify-content:space-between;font-size:20px;font-weight:750;margin-bottom:12px}
+  .ticket footer .btn{width:100%;justify-content:center;min-height:52px;font-size:15px;margin-top:8px}
+  .atajos{display:flex;flex-wrap:wrap;gap:10px 16px;font-size:12.5px;color:var(--tx-3);padding:10px 16px;border-top:1px solid var(--hair);background:var(--sup-2)}
+
+  /* ---------- COCINA ---------- */
+  .kds{background:#fff;height:620px;display:flex;flex-direction:column}
+  .kds-top{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--hair)}
+  .kds-top .btn{min-height:48px}
+  .kds-cols{display:grid;grid-template-columns:1fr 1fr 1fr 220px;gap:0;flex:1;min-height:0}
+  .kcol{border-right:1px solid var(--hair);padding:12px;overflow:hidden}
+  .kcol h3{margin:0 0 10px;font-size:14px;text-transform:uppercase;letter-spacing:.05em;color:var(--tx-3);display:flex;justify-content:space-between}
+  .kt{border:1px solid var(--hair-2);border-radius:12px;overflow:hidden;margin:0 0 12px}
+  .kt-h{display:flex;align-items:center;padding:8px 12px;color:#fff;background:#3b3631}
+  .kt-h b{font-size:20px} .kt-h span{margin-left:auto;font:800 24px/1 ui-monospace,monospace}
+  .kt.amarillo .kt-h{background:#8a5a00} .kt.rojo .kt-h{background:#a3241a}
+  .kt ul{list-style:none;margin:0;padding:10px 12px;font-size:20px;line-height:1.45;font-weight:600}
+  .kt li b{font-size:22px;min-width:34px;display:inline-block}
+  .kt .mod{display:block;font-size:16px;font-weight:700;color:var(--coral-700);padding-left:34px}
+  .kt .alergia{margin:0 12px 10px;background:var(--alarma);color:#fff;font-weight:800;font-size:15px;padding:6px 10px;border-radius:8px}
+  .kt .tocar{display:block;text-align:center;font-weight:800;font-size:16px;padding:14px;border-top:1px solid var(--hair);color:var(--tx-2);background:var(--sup-2)}
+  .allday{background:var(--sup-2);padding:12px}
+  .allday h3{margin:0 0 10px;font-size:14px;text-transform:uppercase;letter-spacing:.05em;color:var(--tx-3)}
+  .allday div{display:flex;justify-content:space-between;font-size:17px;font-weight:650;padding:7px 0;border-bottom:1px solid var(--hair)}
+  .allday b{font-size:20px}
+
+  /* ---------- MÓVIL ---------- */
+  .tel-fila{display:flex;gap:28px;flex-wrap:wrap}
+  .tel{width:390px;height:780px;background:var(--bg);border:10px solid #1a1714;border-radius:42px;overflow:hidden;display:flex;flex-direction:column;position:relative}
+  .tel .cab{background:var(--sup);padding:14px 16px 10px;border-bottom:1px solid var(--hair)}
+  .tel .cab-1{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+  .tel .cab-1 b{font-size:22px;letter-spacing:-.02em}
+  .tel .seg{display:flex}.tel .seg a{flex:1;justify-content:center;min-height:44px}
+  .tel .cuerpo{flex:1;overflow:hidden;padding:12px}
+  .fila{background:var(--sup);border:1px solid var(--hair);border-radius:12px;display:flex;align-items:center;gap:10px;padding:10px 10px 10px 14px;margin:0 0 8px;min-height:64px}
+  .fila .q{flex:1;min-width:0} .fila .q b{display:block;font-size:16px} .fila .q small{color:var(--tx-3);font-size:13px}
+  .fila .btn{min-height:48px}
+  .fila.tarde{box-shadow:inset 4px 0 0 var(--alarma)}
+  .grupo{font-size:13px;font-weight:700;color:var(--tx-3);text-transform:uppercase;letter-spacing:.05em;margin:12px 4px 8px;display:flex;justify-content:space-between}
+  .nav{display:grid;grid-template-columns:repeat(5,1fr);background:var(--sup);border-top:1px solid var(--hair);padding:6px 4px 18px;text-align:center;font-size:11px;color:var(--tx-3)}
+  .nav span{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:48px;justify-content:center}
+  .nav span.on{color:var(--coral);font-weight:700}
+  .nav .mas{width:50px;height:50px;border-radius:50%;background:var(--coral);color:#fff;font-size:28px;display:grid;place-items:center;margin-top:-22px;box-shadow:0 6px 16px rgba(194,84,47,.4)}
+  .toast{position:absolute;left:12px;right:12px;bottom:92px;background:var(--tx);color:#fff;border-radius:12px;padding:12px 12px 12px 14px;display:flex;align-items:center;gap:10px;font-size:14px}
+  .toast .btn{min-height:36px;background:transparent;color:#fff;border-color:rgba(255,255,255,.4)}
+  .hoja{position:absolute;inset:auto 0 0 0;background:var(--sup);border-radius:20px 20px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.18);padding:10px 16px 24px}
+  .hoja .asa{width:40px;height:5px;border-radius:3px;background:var(--hair-2);margin:0 auto 12px}
+  .hoja h4{margin:0 0 4px;font-size:20px} .hoja p{margin:0 0 14px;color:var(--tx-3);font-size:14px}
+  .gente{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 14px}
+  .gente span{min-height:52px;border:1px solid var(--hair-2);border-radius:12px;display:grid;place-items:center;font-size:18px;font-weight:700}
+  .gente span.on{background:var(--tx);color:#fff;border-color:var(--tx)}
+  .anot{font-size:13px;color:var(--tx-2);max-width:300px;line-height:1.5}
+  .anot b{color:var(--tx)}
+  @media (prefers-reduced-motion:reduce){.btn{transition:none}.btn:active{transform:none}}
+</style>
+</head>
+<body>
+<h1>Pedidos que se sienten profesionales</h1>
+<p class="lead">Propuesta para Ahora, Mesas, Cocina y Tomar pedido, salida de la auditoría del 12-dic-2026 (<code>docs/auditorias/AUDITORIA_PEDIDOS_PROFESIONAL_2026-12-12.md</code>). Se mantienen los colores y la letra del panel, como decidiste el 12-dic: cambian la forma, el orden y la velocidad. Cada lámina pone primero lo que se midió hoy y luego la propuesta.</p>
+
+<div class="selector" role="group" aria-label="Lámina">
+  <button aria-pressed="true" data-l="ahora">1 · Ahora (PC 1440)</button>
+  <button aria-pressed="false" data-l="pos">2 · Tomar pedido: modo POS (PC)</button>
+  <button aria-pressed="false" data-l="cocina">3 · Cocina (tablet 1024 horizontal)</button>
+  <button aria-pressed="false" data-l="movil">4 · Teléfono 390: Ahora y Mesas</button>
+</div>
+
+<!-- ================= 1 · AHORA ================= -->
+<section class="lamina on" id="ahora">
+  <div class="antes"><h3>Hoy (medido en local, copia de main 84cceabe)</h3><ul>
+    <li>Tocar «Marcar listo» cambia el botón a los <b>27 ms</b>, pero la acción no se envía hasta los <b>4,03 s</b> (espera fija del «Deshacer»). La comanda cambia de columna a los <b>5,0 s</b>.</li>
+    <li>Ese único toque generó <b>30 peticiones</b>: la acción (927 ms aun con la base local), dos refrescos de la página y dos precargas de las 9 rutas del menú lateral.</li>
+    <li>Al cargar: el estado dice «Actualización de respaldo» y «Sin incidencias», y un segundo después «4 pedidos requieren atención». Salto de diseño de 0,083 en <code>orders-grid</code>.</li>
+    <li>Las pestañas Ahora · Mesas · Cocina desaparecen al entrar a Mesas o a Cocina.</li>
+  </ul></div>
+  <span class="etiqueta">Propuesta · PC 1440</span>
+  <div class="marco" style="position:relative">
+    <div class="app">
+      <nav class="rail" aria-label="Panel"><i>Hoy</i><i class="on">Pedidos</i><i>Menú</i><i>Clientes</i><i>Negocio</i><i>Ajustes</i></nav>
+      <div>
+        <div class="top">
+          <div class="seg" role="tablist"><a class="on">Ahora <span class="n">6</span></a><a>Mesas <span class="n">4</span></a><a>Cocina <span class="n">3</span></a></div>
+          <span class="vivo">En vivo · hace 2 s</span>
+          <span class="sp"></span>
+          <span class="chip tarde">3 tarde</span>
+          <span class="chip">Todos 6</span><span class="chip">En local 6</span><span class="chip">Llevar 0</span><span class="chip">Domicilio 0</span>
+          <button class="btn pri">+ Nuevo pedido <span class="kbd">N</span></button>
+        </div>
+        <div class="tablero">
+          <div class="col"><h2>Nuevos <span class="n">1</span><small>Revísalos y mándalos</small></h2>
+            <article class="tk tarde"><div class="tk-h"><b>Mesa 7</b><span class="t">6:37</span></div>
+              <div class="tk-m">Comer en local · Andrea Cruz · V-6</div>
+              <ul><li><b>2×</b> Alitas Buffalo 12 u</li><li><b>1×</b> Gaseosa</li><li><b>1×</b> Brownie con helado<span class="nota">Sin nueces</span></li></ul>
+              <div class="dinero"><span>Total</span><b>Q138</b></div>
+              <div class="acc"><button class="btn pri">Enviar a cocina</button><button class="btn" aria-label="Más">⋯</button></div></article>
+          </div>
+          <div class="col"><h2>En cocina <span class="n">2</span><small>Solo platos y notas</small></h2>
+            <article class="tk tarde"><div class="tk-h"><b>Mesa 5</b><span class="t">6:38</span></div>
+              <div class="tk-m">Parrilla 4/6 · Barra 2/3</div>
+              <ul><li><b>1×</b> Limonada con menta</li><li><b>1×</b> Pollo crispy sándwich</li><li><b>2×</b> Rincón Clásica<span class="nota">Término medio · sin cebolla</span></li></ul>
+              <div class="acc"><button class="btn">Marcar listo</button></div></article>
+            <article class="tk"><div class="tk-h"><b>Mesa 4</b><span class="t">0:12</span></div>
+              <div class="tk-m">Ronda 2</div><ul><li><b>1×</b> Gaseosa</li></ul>
+              <div class="acc"><button class="btn">Marcar listo</button></div></article>
+          </div>
+          <div class="col"><h2>Listos <span class="n">1</span><small>Sácalos ya</small></h2>
+            <article class="tk"><div class="tk-h"><b>Mesa 4</b><span class="t">0:00</span></div>
+              <div class="tk-m">Dueño Rincón 502 · 4 personas</div><ul><li><b>1×</b> Gaseosa</li></ul>
+              <div class="acc"><button class="btn ok">Servido en mesa</button></div></article>
+            <h2 style="margin-top:18px">Mesas abiertas <span class="n">2</span><small>Servidas, falta cobrar</small></h2>
+            <article class="tk"><div class="tk-h"><b>Mesa 3</b><span class="t">Q209</span></div>
+              <div class="tk-m">Kevin Orellana · 6 platillos</div>
+              <div class="acc"><button class="btn pri">Cobrar mesa 3</button></div></article>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="franja" role="status"><span>Mesa 4 · <b>servida</b></span><span class="barra"><i></i></span><button class="btn">Deshacer <span class="kbd" style="color:#fff">Ctrl Z</span></button></div>
+  </div>
+  <p class="por-que"><b>Por qué.</b> La comanda se mueve <b>al tocar</b> (en menos de 100 ms) y el «Deshacer» de 4 s pasa a una franja que no bloquea: se conserva la red de seguridad de EH-09 sin la espera. Cada etapa muestra solo lo que necesita: en cocina no hay dinero, en Listos se ve a quién y dónde. Un solo aviso de urgencia («3 tarde»), que además filtra. Las pestañas Ahora · Mesas · Cocina quedan fijas en las tres pantallas, y «Nuevo pedido» con la tecla N lleva al modo POS. Los servidos dejan de ser un callejón sin salida: «Cobrar mesa 3» aparece en la tarjeta.</p>
+</section>
+
+<!-- ================= 2 · POS ================= -->
+<section class="lamina" id="pos">
+  <div class="antes"><h3>Hoy</h3><ul>
+    <li>En PC el dueño no tiene ningún «Tomar pedido»: el botón central se esconde por encima de 820 px (<code>admin.css:218</code>) y la única entrada es la pestaña «Mesas».</li>
+    <li>La pantalla abre en el plano: hasta elegir una mesa no hay carta. Cada «para llevar» pasa otra vez por una hoja aparte.</li>
+    <li>Ya existen el buscador «2 pepián ⏎», los favoritos 1–9 y Ctrl K, pero no hay flechas, ni cantidad o nota por teclado, y «2pep» sin espacio no se entiende.</li>
+  </ul></div>
+  <span class="etiqueta">Propuesta · PC 1440 · «Mostrador» por omisión</span>
+  <div class="marco">
+    <div class="pos">
+      <aside class="cats">
+        <div class="dest">Destino<b>Mostrador · para llevar</b><span style="color:var(--tx-3)">Cambiar a mesa <span class="kbd">Alt M</span></span></div>
+        <div class="cat on">Todas <span class="kbd">Alt 0</span></div>
+        <div class="cat">Hamburguesas <span class="kbd">Alt 1</span></div>
+        <div class="cat">Pollo <span class="kbd">Alt 2</span></div>
+        <div class="cat">Entradas <span class="kbd">Alt 3</span></div>
+        <div class="cat">Bebidas <span class="kbd">Alt 4</span></div>
+        <div class="cat">Postres <span class="kbd">Alt 5</span></div>
+      </aside>
+      <main class="centro">
+        <div class="buscar">🔎 <span>2 rin<em>|</em></span><span class="kbd">/</span></div>
+        <div class="favs"><div><span class="kbd">1</span>Rincón Clásica</div><div><span class="kbd">2</span>Papas con queso</div><div><span class="kbd">3</span>Gaseosa</div><div><span class="kbd">4</span>Limonada</div></div>
+        <div class="grid">
+          <div class="pl res">Rincón Clásica<small>Q52 · ⏎ agrega 2</small></div>
+          <div class="pl">Rincón BBQ<small>Q58</small></div>
+          <div class="pl">Rincón Doble<small>Q68 · opciones</small></div>
+          <div class="pl ago">Rincón Veggie<small>Agotado</small></div>
+        </div>
+        <p style="font-size:13px;color:var(--tx-3);margin:14px 2px">Escribir en cualquier parte busca. ↑ ↓ ← → mueven la selección, ⏎ agrega y Shift ⏎ abre opciones y nota.</p>
+      </main>
+      <aside class="ticket">
+        <header><b>Ticket 14</b><span style="color:var(--tx-3);font-size:13px">Mostrador</span><span class="sp"></span><button class="btn" style="min-height:36px">Nuevo <span class="kbd">Alt L</span></button></header>
+        <div class="lin"><span class="q"><span>−</span><span>1</span><span>+</span></span><div>Papas con queso</div><b>Q35</b></div>
+        <div class="lin sel"><span class="q"><span>−</span><span>2</span><span>+</span></span><div>Rincón Clásica<small>Sin cebolla · Alt N</small></div><b>Q104</b></div>
+        <div class="lin"><span class="q"><span>−</span><span>2</span><span>+</span></span><div>Gaseosa</div><b>Q24</b></div>
+        <footer>
+          <div class="tot"><span>Total</span><span>Q163</span></div>
+          <button class="btn pri">Revisar y enviar <span class="kbd">Ctrl ⏎</span></button>
+          <button class="btn">Cobrar <span class="kbd">Alt C</span></button>
+        </footer>
+        <div class="atajos"><span><span class="kbd">+</span> <span class="kbd">−</span> cantidad</span><span><span class="kbd">Supr</span> quitar</span><span><span class="kbd">Esc</span> limpiar, nunca borra el ticket</span><span><span class="kbd">?</span> atajos</span></div>
+      </aside>
+    </div>
+  </div>
+  <p class="por-que"><b>Por qué.</b> Funciona como un POS de mostrador profesional: el buscador está siempre listo y el ticket siempre a la vista, y después de enviar se abre solo un ticket nuevo. Un pedido para llevar de 2 platos baja de <b>7 clics a 4 teclas</b>. Usa la misma ruta y las mismas acciones de servidor que hoy (cola, hub, cobro) con una tercera vista «Salón | Mostrador», sin duplicar lógica. Sin teclas F: el navegador ya usa varias. Se conserva la hoja «Revisar pedido», porque rechazaste el envío en un toque.</p>
+</section>
+
+<!-- ================= 3 · COCINA ================= -->
+<section class="lamina" id="cocina">
+  <div class="antes"><h3>Hoy</h3><ul>
+    <li>En una tablet de 1024 la barra lateral ocupa 244 px y caben 2 columnas de comandas; no hay pestañas ni botón para volver a Pedidos.</li>
+    <li>Plato y cantidad a 16 px, notas y alergias a 12 px, «Deshacer» de 36 px. El reloj se reinicia en cada etapa y en «Listos» nunca se pone rojo.</li>
+    <li>Si cae la conexión en vivo, el pedido llega por el respaldo de 25 s <b>sin sonido</b>. La pantalla se apaga porque no se pide Wake Lock.</li>
+    <li>Un toque en «Confirmar salida» generó 30 peticiones en 2,6 s. El segundo toque en la misma comanda se ignora mientras el primero está en camino.</li>
+  </ul></div>
+  <span class="etiqueta">Propuesta · tablet 1024 × 768 horizontal, modo cocina sin barra lateral</span>
+  <div class="marco">
+    <div class="kds">
+      <div class="kds-top">
+        <button class="btn">← Pedidos</button>
+        <div class="seg"><a class="on">Parrilla <span class="n">4</span></a><a>Barra <span class="n">2</span></a><a>Pase <span class="n">3</span></a></div>
+        <span class="vivo">En vivo</span><span class="sp"></span>
+        <span class="chip">Pantalla encendida</span><button class="btn">Grande / Normal</button>
+      </div>
+      <div class="kds-cols">
+        <div class="kcol"><h3>Nuevos <span>1</span></h3>
+          <div class="kt rojo"><div class="kt-h"><b>Mesa 7</b><span>12:40</span></div>
+            <ul><li><b>2</b>Alitas Buffalo</li><li><b>1</b>Brownie<span class="mod">SIN nueces</span></li></ul>
+            <div class="alergia">⚠ ALERGIA · nueces</div><span class="tocar">Tocar para empezar</span></div>
+        </div>
+        <div class="kcol"><h3>En preparación <span>2</span></h3>
+          <div class="kt amarillo"><div class="kt-h"><b>Mesa 5</b><span>08:15</span></div>
+            <ul><li><b>2</b>Rincón Clásica<span class="mod">½ término · SIN cebolla</span></li><li><b>1</b>Pollo crispy</li></ul><span class="tocar">Tocar: listo</span></div>
+          <div class="kt"><div class="kt-h"><b>Llevar 14</b><span>02:05</span></div><ul><li><b>1</b>Papas con queso</li></ul><span class="tocar">Tocar: listo</span></div>
+        </div>
+        <div class="kcol"><h3>Listos <span>1</span></h3>
+          <div class="kt"><div class="kt-h"><b>Mesa 4</b><span>00:40</span></div><ul><li><b>1</b>Gaseosa</li></ul><span class="tocar">Recuperar</span></div>
+        </div>
+        <aside class="allday"><h3>Faltan hoy</h3>
+          <div><span>Rincón Clásica</span><b>5</b></div><div><span>Alitas Buffalo</span><b>2</b></div><div><span>Pollo crispy</span><b>2</b></div><div><span>Papas con queso</span><b>1</b></div></aside>
+      </div>
+    </div>
+  </div>
+  <p class="por-que"><b>Por qué.</b> Como en los KDS profesionales (Toast, Square, Fresh KDS): columnas por etapa, la comanda más vieja primero y la tarjeta entera se toca para avanzar, con «Recuperar» para corregir. La cabecera de cada comanda lleva el color de la urgencia, visible a 2 m; las alergias van en banda roja; la letra se lee a distancia (cantidad 22 px, reloj 24 px). La tablet recuerda su estación, mantiene la pantalla encendida y avisa con sonido venga el pedido por donde venga. «← Pedidos» de 48 px siempre visible. Respeta el interruptor claro/oscuro del panel.</p>
+</section>
+
+<!-- ================= 4 · MÓVIL ================= -->
+<section class="lamina" id="movil">
+  <div class="antes"><h3>Hoy (390 px)</h3><ul>
+    <li>Antes del primer pedido hay unos 470 px de cabeceras: título, pestañas, miga, tarjeta de estado, cifras, filtros y riel.</li>
+    <li><b>30 de 66</b> controles miden menos de 44 px. Entre ellos, «Anular» a <b>22 × 22 px</b> (es una acción destructiva), los puntos del riel a 14 px y las pestañas a 32 px de alto.</li>
+    <li>La misma mesa dice «Servida» en Mesas y «Por cobrar» en Tomar pedido: hay dos reglas de estado.</li>
+    <li>Sentar 4 personas con mesero cuesta 9 toques, y cada «+» del contador espera al servidor.</li>
+  </ul></div>
+  <span class="etiqueta">Propuesta · teléfono 390 × 844</span>
+  <div class="tel-fila">
+    <div class="tel">
+      <div class="cab"><div class="cab-1"><b>Pedidos</b><span class="sp"></span><span class="vivo">En vivo</span></div>
+        <div class="seg"><a class="on">Ahora <span class="n">6</span></a><a>Mesas</a><a>Cocina</a></div></div>
+      <div class="cuerpo">
+        <div style="display:flex;gap:6px;overflow:hidden"><span class="chip tarde">3 tarde</span><span class="chip">Todos 6</span><span class="chip">En local</span><span class="chip">Llevar</span></div>
+        <div class="grupo"><span>Listos · 1</span><span>Sácalos ya</span></div>
+        <div class="fila"><div class="q"><b>Mesa 4</b><small>1 platillo · 0 min</small></div><button class="btn ok">Servido</button></div>
+        <div class="grupo"><span>Nuevos · 1</span></div>
+        <div class="fila tarde"><div class="q"><b>Mesa 7</b><small>4 platillos · 6 h 37 · Q138</small></div><button class="btn pri">A cocina</button></div>
+        <div class="grupo"><span>En cocina · 2</span></div>
+        <div class="fila tarde"><div class="q"><b>Mesa 5</b><small>Parrilla 4/6 · Barra 2/3</small></div><button class="btn">Listo</button></div>
+        <div class="fila"><div class="q"><b>Mesa 4 · ronda 2</b><small>1 platillo · 0:12</small></div><button class="btn">Listo</button></div>
+      </div>
+      <div class="toast" role="status">Mesa 4 servida<span class="sp"></span><button class="btn">Deshacer</button></div>
+      <div class="nav"><span>Hoy</span><span class="on">Pedidos</span><span><i class="mas">+</i></span><span>Menú</span><span>Más</span></div>
+    </div>
+    <div class="tel">
+      <div class="cab"><div class="cab-1"><b>Mesas</b><span class="sp"></span><span class="vivo">En vivo</span></div>
+        <div class="seg"><a>Ahora</a><a class="on">Mesas</a><a>Cocina</a></div></div>
+      <div class="cuerpo" style="opacity:.35">
+        <div class="fila"><div class="q"><b>3 · Por cobrar</b><small>Q209</small></div></div>
+        <div class="fila"><div class="q"><b>4 · Falta servir</b><small>Q24</small></div></div>
+      </div>
+      <div class="hoja" role="dialog" aria-label="Sentar en mesa 6"><div class="asa"></div>
+        <h4>Mesa 6</h4><p>¿Cuántas personas?</p>
+        <div class="gente"><span>1</span><span>2</span><span>3</span><span class="on">4</span><span>5</span><span>6</span><span>7</span><span>8+</span></div>
+        <p style="margin-bottom:8px">Mesero</p>
+        <div style="display:flex;gap:8px;margin-bottom:16px"><span class="chip" style="background:var(--tx);color:#fff;border-color:var(--tx);min-height:44px">Yo</span><span class="chip" style="min-height:44px">Kevin</span><span class="chip" style="min-height:44px">Andrea</span></div>
+        <button class="btn pri" style="width:100%;justify-content:center;min-height:52px">Sentar 4 en mesa 6</button>
+      </div>
+      <div class="nav"><span>Hoy</span><span class="on">Pedidos</span><span><i class="mas">+</i></span><span>Menú</span><span>Más</span></div>
+    </div>
+    <div class="anot"><p><b>Ahora en el teléfono:</b> el primer pedido aparece arriba, sin el riel ni la tarjeta de estado: la conexión es un punto junto al título. Cada fila es de un toque, el botón está al alcance del pulgar y mide ≥ 48 px. El «Deshacer» es un aviso.</p><p><b>Sentar:</b> de 9 toques a 4 (mesa, «4», mesero, Sentar). El cambio se ve al instante y la hoja se cierra sola.</p><p><b>Atrás de Android:</b> cierra la hoja, no la pantalla.</p></div>
+  </div>
+</section>
+
+<script>
+  document.querySelectorAll('.selector button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.selector button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    document.querySelectorAll('.lamina').forEach(s => s.classList.toggle('on', s.id === b.dataset.l));
+  }));
+</script>
+</body>
+</html>
