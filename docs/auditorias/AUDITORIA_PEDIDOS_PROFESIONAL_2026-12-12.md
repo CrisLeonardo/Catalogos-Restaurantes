@@ -260,8 +260,12 @@ Hecho: P0-6, P0-7, P0-8, P0-9, P1-10 y P1-11 (salón, Cocina y Tomar pedido). As
 | «Agregar» desde una mesa del tablero | abría el salón de Tomar pedido (`ir=agregar` lo ignoraba) | abre la **carta de esa mesa** (`vista=carta`) |
 | `volver=salon` | nadie lo leía y se borraba de la URL | Tomar pedido lo conserva y muestra «← Mesas» |
 | Atrás con una hoja abierta (Mesas en el teléfono, «Para llevar», «Más») | salía de la pantalla | **cierra la hoja** y se queda |
+| Entrar a Tomar pedido desde Ahora en la PC | no había entrada | «+ Nuevo pedido» con la tecla **N** (llega en 124 ms); oculto en el teléfono, donde está el «+» |
+| Ctrl K «nuevo pedido» | el alias apuntaba a una clave que no existe | encuentra Tomar pedido |
 
 Con las pestañas a la vista, Cocina no repite «← Pedidos»: solo aparece a pantalla completa. En el teléfono, con «← Mesas» delante, «Para llevar» se acorta a «Llevar» para que la fila quepa (se salía 27 px). `replaceState` de Tomar pedido conserva el estado de la entrada (el de Next y la marca de la hoja).
+
+Hecho: P0-10 y la entrada de P0-11. «Nuevo pedido» lleva a Tomar pedido hasta que exista el modo POS de escritorio (bloque 5d). La tecla N no actúa mientras se escribe ni con una hoja abierta, y el botón solo aparece con el plan que trae Tomar pedido y el permiso `servicio`.
 
 ---
 

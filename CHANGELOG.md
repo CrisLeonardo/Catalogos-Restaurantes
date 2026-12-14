@@ -9,6 +9,7 @@ Sin migraciones.
 - **Ahora · Mesas · Cocina en las tres pantallas.** Tomar pedido y Cocina ya no se quedan sin pestañas; a pantalla completa, Cocina lleva «← Pedidos» (48 px), que además sale de ese modo.
 - **«← Mesas» en Tomar pedido** cuando se llegó desde el tablero de Mesas, y «Agregar» abre directamente la carta de esa mesa.
 - **Atrás cierra la hoja abierta** (Mesas en el teléfono, Tomar pedido y «Más») en vez de salir de la pantalla.
+- **«+ Nuevo pedido» en la PC (tecla N)**, a la derecha de los filtros de Ahora, para quien puede tomar pedidos. En el teléfono sigue el «+» de abajo. Ctrl K encuentra «nuevo pedido» y «para llevar».
 
 ## Sin publicar · Pedidos más sólidos (auditoría del 12-dic, bloque 2)
 Sin migraciones.

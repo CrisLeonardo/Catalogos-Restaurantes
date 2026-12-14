@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { syncRealtimeAuth } from '@/lib/supabase/realtime-auth';
 import OrderCard, { printKitchenTicket, type PanelCurrency } from '@/components/admin/order-card';
@@ -51,6 +52,8 @@ interface Props {
   restaurantName: string;
   /** Pedidos de hoy (día de negocio). */
   pedidosHoy:     number;
+  /** «Nuevo pedido»: Tomar pedido, o null si esta persona no puede abrirlo. */
+  nuevoPedidoHref?: string | null;
   /** null cuando hoy no hubo pedidos cerrados suficientes para medir. */
   times?:         TimesData | null;
   /** Con qué comparar el día. null si no hay días iguales anteriores. */
@@ -118,7 +121,7 @@ const TYPE_FILTERS: { id: 'ALL' | ServiceType; label: string; icon: string }[] =
 ];
 
 function OrdersPanelInner({
-  activeOrders: activosNuevos, closedToday: cerradosNuevos, restaurantId, restaurantName, pedidosHoy, times, currency, timezone,
+  activeOrders: activosNuevos, closedToday: cerradosNuevos, restaurantId, restaurantName, pedidosHoy, nuevoPedidoHref = null, times, currency, timezone,
   kitchenYellowMin = 10, kitchenRedMin = 20,
   agentKitchen = false, agentReceipt = false,
   fallosDeImpresion: fallosNuevos,
@@ -128,6 +131,22 @@ function OrdersPanelInner({
   saltarListo = false, cocinaConPantalla = true,
 }: Props) {
   const router = useRouter();
+  /* Tecla N: «Nuevo pedido», salvo escribiendo o con una hoja abierta. */
+  useEffect(() => {
+    if (!nuevoPedidoHref) return;
+    const destino = nuevoPedidoHref;
+    function onKey(e: KeyboardEvent) {
+      if (e.key !== 'n' && e.key !== 'N') return;
+      if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+      if (document.querySelector('dialog[open]')) return;
+      e.preventDefault();
+      router.push(destino);
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [nuevoPedidoHref, router]);
   const toastManager = useToastManager();
   const lectura = useMemo(() => ({ activeOrders: activosNuevos, closedToday: cerradosNuevos,
     fallosDeImpresion: fallosNuevos, resumenPorPedido: resumenNuevo, leidoEn: nuevaHora,
@@ -708,6 +727,15 @@ function OrdersPanelInner({
                 queda como icono al final de la fila; en el teléfono baja al
                 pie de la lista. */}
             <div className="max-md:hidden">{exportar}</div>
+            {/* En la PC no había entrada a Tomar pedido (el botón «+» es del
+                teléfono): maqueta aprobada del 12-dic, lámina 1. */}
+            {nuevoPedidoHref && (
+              <Link href={nuevoPedidoHref} className={`press btn-accent ${styles.nuevo}`} aria-keyshortcuts="N">
+                <Icon name="plus" size={16} strokeWidth={2.4} aria-hidden />
+                Nuevo pedido
+                <kbd className={styles.tecla}>N</kbd>
+              </Link>
+            )}
           </div>
 
           {programados.length > 0 && (
