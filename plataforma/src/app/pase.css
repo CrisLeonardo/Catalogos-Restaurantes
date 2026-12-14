@@ -111,7 +111,8 @@ html[data-admin-area][data-mundo] .orders-col-head h2 { font: 700 18px/1.2 var(-
 .pase-cuenta[data-etapa="nuevos"] { background: var(--pase-nuevo-t); color: var(--pase-nuevo); }
 .pase-cuenta[data-etapa="cocina"] { background: var(--pase-cocina-t); color: var(--pase-cocina); }
 .pase-cuenta[data-etapa="listos"] { background: var(--pase-listo-t); color: var(--pase-listo); }
-@media (min-width: 1280px) {
+/* Mismo corte que el tablero (admin.css): por el ancho del tablero, no de la ventana. */
+@container pedidos (inline-size >= 960px) {
   html[data-admin-area][data-mundo] .orders-col,
   html[data-admin-area][data-mundo] .orders-col[data-empty="1"] { background: transparent; padding: 0; }
   html[data-admin-area][data-mundo] .orders-col-empty {
