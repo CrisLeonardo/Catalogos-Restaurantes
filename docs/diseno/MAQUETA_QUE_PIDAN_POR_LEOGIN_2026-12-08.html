@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maqueta · Que pidan por Leogin (2026-12-08)</title>
+<style>
+  :root{
+    --bg:#F2F1EE;--card:#FFFFFF;--bd:#E4E1DB;--bd2:#D6D2CA;--t1:#17161A;--t2:#4A4740;--t3:#77736A;
+    --coral:#C2542F;--coral-ink:#A8441F;--ok:#2E7D4F;--warn:#A86A00;--sh:0 1px 2px rgba(0,0,0,.06),0 4px 14px rgba(0,0,0,.06);
+  }
+  [data-tema=oscuro]{--bg:#0C0B0A;--card:#1A1917;--bd:#2B2926;--bd2:#3A3733;--t1:#F5F3EF;--t2:#CFCAC1;--t3:#9A958B;--coral-ink:#F08A64;--sh:none}
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.45 "Geist",system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--t1)}
+  header.top{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--bd);padding:12px 24px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+  header.top b{font-size:16px}
+  header.top nav{display:flex;gap:6px;flex-wrap:wrap}
+  header.top a,header.top button{font:600 13px/1 inherit;color:var(--t2);text-decoration:none;padding:8px 12px;border-radius:999px;border:1px solid var(--bd);background:var(--card);cursor:pointer}
+  main{max-width:1240px;margin:0 auto;padding:24px}
+  section.bloque{margin:0 0 56px}
+  h2{font-size:22px;margin:0 0 4px}
+  h3{font-size:15px;margin:0 0 10px;color:var(--t2)}
+  p.nota{color:var(--t2);max-width:760px;margin:0 0 16px}
+  .par{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}
+  @media (max-width:860px){.par{grid-template-columns:1fr}}
+  .etq{display:inline-block;font:700 11px/1 inherit;letter-spacing:.04em;text-transform:uppercase;padding:5px 8px;border-radius:6px;margin-bottom:8px}
+  .etq.antes{background:#F6E3DC;color:#8A3415}.etq.prop{background:#DDEFE3;color:#1F5C38}
+  [data-tema=oscuro] .etq.antes{background:#3A2219;color:#F3B49B}[data-tema=oscuro] .etq.prop{background:#183323;color:#9AD8B1}
+  .problemas{margin:8px 0 0;padding-left:18px;color:var(--t2)} .problemas li{margin:3px 0}
+
+  /* teléfono */
+  .tel{width:390px;max-width:100%;background:var(--bg);border:10px solid #1d1c1a;border-radius:38px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.18)}
+  .tel .barra{background:var(--card);border-bottom:1px solid var(--bd);padding:14px 16px;font-weight:700;font-size:16px;display:flex;justify-content:space-between;align-items:center}
+  .tel .cuerpo{padding:14px 16px 18px;min-height:640px;position:relative}
+  .seg{display:flex;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:3px;gap:3px}
+  .seg span{flex:1;text-align:center;padding:9px 6px;border-radius:9px;font-weight:600;font-size:13px;color:var(--t2)}
+  .seg span.on{background:var(--t1);color:var(--bg)}
+  .chips{display:flex;gap:6px;overflow:auto;margin:12px 0;scrollbar-width:none}
+  .chips span{white-space:nowrap;padding:7px 12px;border-radius:999px;border:1px solid var(--bd2);font-weight:600;font-size:13px;color:var(--t2);background:var(--card)}
+  .chips span.on{border-color:var(--t1);background:var(--t1);color:var(--bg)}
+  .chips span small{font-weight:500;opacity:.7;margin-left:4px}
+  .btn{display:block;width:100%;height:48px;border-radius:12px;border:0;font:700 15px/48px inherit;text-align:center}
+  .btn.p{background:var(--coral);color:#fff}.btn.s{background:var(--card);color:var(--t1);border:1px solid var(--bd2)}
+  .btn.act{height:56px;line-height:56px}
+  .dos{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .fila{display:flex;justify-content:space-between;align-items:center;margin:12px 0 8px;font-weight:600;color:var(--t2)}
+  .link{color:var(--coral-ink);font-weight:700}
+
+  /* piezas (estado 9:16) */
+  .pieza{aspect-ratio:9/16;border-radius:12px;overflow:hidden;position:relative;color:#fff;display:flex;flex-direction:column;justify-content:flex-end;padding:10px;font-size:10px;line-height:1.25}
+  .pieza .foto{position:absolute;inset:0;background-size:cover;background-position:center}
+  .pieza .velo{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 35%,rgba(0,0,0,.78))}
+  .pieza > *:not(.foto):not(.velo):not(.marca):not(.sug){position:relative}
+  .pieza .ante{font-weight:700;opacity:.85;text-transform:uppercase;letter-spacing:.04em;font-size:8px}
+  .pieza .tit{font-weight:800;font-size:15px;line-height:1.05;margin:3px 0}
+  .pieza .pre{display:inline-block;background:#fff;color:#17161A;border-radius:6px;padding:2px 6px;font-weight:800;font-size:11px;margin-top:3px}
+  .pieza .pie{margin-top:6px;font-size:7.5px;opacity:.85;border-top:1px solid rgba(255,255,255,.3);padding-top:4px}
+  .pieza.sol{background:#C2542F}.pieza.sol2{background:#1E3A34}.pieza.sol3{background:#2B2A6B}.pieza.crema{background:#F4E9D8;color:#2B2116}
+  .pieza.crema .pie{border-color:rgba(0,0,0,.15)}
+  .pieza .marca{position:absolute;top:8px;left:8px;font-weight:800;font-size:9px;background:rgba(255,255,255,.92);color:#17161A;border-radius:6px;padding:3px 6px}
+  .pieza .sug{position:absolute;top:8px;right:8px;background:#FFD166;color:#3B2A00;font-weight:800;font-size:8px;border-radius:999px;padding:3px 6px}
+  .pieza .barrap{height:6px;border-radius:99px;background:rgba(255,255,255,.3);margin:5px 0 2px;overflow:hidden}.pieza .barrap i{display:block;height:100%;width:70%;background:#fff}
+  .galeria{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .galeria .sel{outline:3px solid var(--coral);outline-offset:2px}
+  .grande{width:62%;margin:0 auto 12px}
+  .grande .pieza{font-size:12px;padding:14px}.grande .pieza .tit{font-size:22px}.grande .pieza .ante{font-size:10px}.grande .pieza .pie{font-size:9px}.grande .pieza .pre{font-size:14px}
+
+  /* fotos de comida (degradados para no depender de archivos) */
+  .f1{background-image:radial-gradient(circle at 40% 40%,#E9B44C 0 18%,#B5651D 19% 30%,#6B3E1F 31% 45%,#2C1D12 46%)}
+  .f2{background-image:radial-gradient(circle at 55% 45%,#F2D0A4 0 15%,#C0392B 16% 28%,#7A2E1A 29% 42%,#241712 43%)}
+  .f3{background-image:radial-gradient(circle at 50% 50%,#F7E7CE 0 20%,#D9A066 21% 33%,#5E3B22 34% 46%,#1F1713 47%)}
+  .f4{background-image:radial-gradient(circle at 45% 50%,#9BC53D 0 14%,#E8C547 15% 26%,#8E4A1C 27% 40%,#201812 41%)}
+  .f5{background-image:radial-gradient(circle at 50% 45%,#FFF3E0 0 16%,#C8A27A 17% 30%,#6D4C41 31% 44%,#1E1612 45%)}
+  .f6{background-image:radial-gradient(circle at 50% 50%,#E3C9A8 0 22%,#B08968 23% 34%,#3E2A1E 35%)}
+
+  /* hoja */
+  .hoja{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-radius:20px 20px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.25);padding:10px 16px 16px}
+  .hoja .asa{width:40px;height:5px;border-radius:9px;background:var(--bd2);margin:0 auto 10px}
+  .hoja h4{margin:0 0 10px;font-size:16px;display:flex;justify-content:space-between}
+  .campo{display:block;margin:0 0 10px;font-weight:600;font-size:13px;color:var(--t2)}
+  .campo .in{display:block;margin-top:5px;border:1px solid var(--bd2);border-radius:10px;padding:10px 12px;font-weight:500;font-size:15px;color:var(--t1);background:var(--card)}
+  .estilos{display:flex;gap:8px;margin:6px 0 10px}
+  .estilos span{flex:1;border:1px solid var(--bd2);border-radius:10px;padding:8px 4px;text-align:center;font-weight:600;font-size:12px;color:var(--t2)}
+  .estilos span.on{border:2px solid var(--t1);color:var(--t1)}
+  .colores{display:flex;gap:10px;margin:6px 0 10px}
+  .colores i{width:30px;height:30px;border-radius:50%;display:block;border:2px solid var(--card);box-shadow:0 0 0 1px var(--bd2)}
+  .colores i.on{box-shadow:0 0 0 2px var(--t1)}
+  .sw{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-top:1px solid var(--bd);font-weight:600;font-size:14px}
+  .sw em{width:40px;height:24px;border-radius:99px;background:var(--ok);position:relative;display:block}
+  .sw em:after{content:"";position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff}
+  .sw em.off{background:var(--bd2)}.sw em.off:after{left:3px;right:auto}
+
+  /* PC */
+  .pc{background:var(--bg);border:1px solid var(--bd2);border-radius:14px;overflow:hidden;box-shadow:var(--sh)}
+  .pc .barra{background:var(--card);border-bottom:1px solid var(--bd);padding:12px 18px;font-weight:700}
+  .pc .cuerpo{display:grid;grid-template-columns:1.35fr 1fr;gap:20px;padding:18px}
+  .pc .galeria{grid-template-columns:repeat(5,1fr)}
+  .tarj{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:14px;box-shadow:var(--sh)}
+
+  /* lista premios */
+  .lista{background:var(--card);border:1px solid var(--bd);border-radius:18px;overflow:hidden}
+  .lista .r{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--bd)}
+  .lista .r:first-child{border-top:0}
+  .lista .mini{width:48px;height:48px;border-radius:10px;flex:none;background-size:cover}
+  .lista .mini.vacio{background:var(--bg);border:1px dashed var(--bd2);display:grid;place-items:center;color:var(--t3);font-size:18px}
+  .lista .tx{flex:1;min-width:0}.lista .tx b{display:block;font-size:15px}.lista .tx span{font-size:12px;color:var(--t3)}
+  .lista .pts{font-weight:800;font-size:16px;font-variant-numeric:tabular-nums}.lista .pts small{font-size:11px;color:var(--t3);margin-left:2px}
+  .resumen{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+  .resumen div{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:10px}
+  .resumen b{display:block;font-size:20px;font-variant-numeric:tabular-nums}.resumen span{font-size:12px;color:var(--t3)}
+  .platos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 12px}
+  .platos div{border:1px solid var(--bd);border-radius:12px;overflow:hidden;font-size:12px;font-weight:600;background:var(--card)}
+  .platos div i{display:block;aspect-ratio:4/3;background-size:cover}
+  .platos div span{display:block;padding:5px 6px}
+  .platos div small{display:block;color:var(--t3);font-weight:500}
+  .platos .sel{outline:3px solid var(--coral);outline-offset:-3px}
+  .tipo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+  .tipo span{border:1px solid var(--bd2);border-radius:12px;padding:10px;font-weight:700;font-size:13px;text-align:center;color:var(--t2)}
+  .tipo span.on{border:2px solid var(--t1);color:var(--t1)}
+  .sugerido{display:flex;align-items:center;justify-content:space-between;background:var(--bg);border-radius:10px;padding:8px 10px;font-size:13px;color:var(--t2);margin-top:-4px;margin-bottom:10px}
+  .asi{background:var(--bg);border-radius:12px;padding:8px;display:flex;gap:10px;align-items:center;margin-bottom:10px}
+  .asi i{width:64px;height:64px;border-radius:10px;background-size:cover;flex:none}
+  .asi b{display:block}.asi small{color:var(--t3)}
+  .vacio-box{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:18px;text-align:center}
+  .vacio-box .tres{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+
+  /* carta del comensal (marca del restaurante: Rincón 502, oscura con coral) */
+  .carta{--cb:#141210;--cs:#1F1C19;--ct:#F5EFE6;--ct2:#BDB4A7;--ca:#E2673C;--cl:#2E2A25}
+  .carta .cuerpo{background:var(--cb);color:var(--ct)}
+  .carta .barra{background:var(--cs);color:var(--ct);border-color:var(--cl)}
+  .ccab{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+  .ccab i{width:40px;height:40px;border-radius:50%;background:var(--ca);display:grid;place-items:center;color:#fff;font-style:normal;font-weight:800}
+  .ccab b{font-size:17px}.ccab small{display:block;color:var(--ct2);font-size:12px}
+  .regalo{display:flex;gap:12px;align-items:center;background:var(--cs);border:1px solid var(--cl);border-radius:16px;padding:12px;margin-bottom:12px}
+  .regalo .ico{width:40px;height:40px;border-radius:12px;background:var(--ca);color:#fff;display:grid;place-items:center;font-size:20px;flex:none}
+  .regalo b{display:block;font-size:14px}.regalo span{display:block;font-size:12px;color:var(--ct2)}
+  .regalo .g{margin-left:auto;flex:none;background:#fff;color:#1F1F1F;border-radius:999px;padding:8px 12px;font-weight:700;font-size:12px;display:flex;gap:6px;align-items:center}
+  .regalo .x{color:var(--ct2);font-size:16px;margin-left:2px}
+  .gg{display:inline-block;width:14px;height:14px;border-radius:50%;background:conic-gradient(#EA4335 0 25%,#FBBC05 0 50%,#34A853 0 75%,#4285F4 0)}
+  .cplatos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .cplatos div{background:var(--cs);border-radius:14px;overflow:hidden;font-size:13px;font-weight:600}
+  .cplatos div i{display:block;aspect-ratio:4/3;background-size:cover}
+  .cplatos div span{display:block;padding:7px 8px}
+  .cplatos small{display:block;color:var(--ct2);font-weight:500}
+  .cpts{display:inline-block;margin-left:4px;color:var(--ca);font-weight:700;font-size:11px}
+  .cbtn{display:block;width:100%;height:52px;border-radius:14px;background:var(--ca);color:#fff;font-weight:700;font-size:15px;line-height:52px;text-align:center;margin-top:12px}
+  .cfila{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid var(--cl);font-size:14px}
+  .ccaja{background:var(--cs);border:1px solid var(--cl);border-radius:16px;padding:12px;margin:12px 0}
+  .ccaja b{display:block;font-size:14px}.ccaja span{display:block;font-size:12px;color:var(--ct2);margin:2px 0 10px}
+  .ccaja .gbtn{display:flex;gap:8px;justify-content:center;align-items:center;background:#fff;color:#1F1F1F;border-radius:999px;height:44px;font-weight:700}
+  .saldo{display:inline-flex;gap:6px;align-items:center;background:var(--cs);border:1px solid var(--cl);border-radius:999px;padding:6px 10px;font-size:12px;font-weight:700;margin-left:auto}
+  .saldo em{font-style:normal;color:var(--ca)}
+  .vacio-antes{border:1px dashed var(--cl);border-radius:14px;padding:12px;color:var(--ct2);font-size:12px;margin-bottom:12px;text-align:center}
+
+  /* tipos de publicación */
+  .tipos{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .tipos .t{background:var(--card);border:1px solid var(--bd);border-radius:16px;overflow:hidden;box-shadow:var(--sh)}
+  .tipos .t .pieza{border-radius:0;aspect-ratio:4/5;font-size:9px}
+  .tipos .t .pieza .tit{font-size:13px}
+  .tipos .t > span{display:block;padding:8px 10px;font-weight:700;font-size:13px}
+  .tipos .t > span small{display:block;font-weight:500;color:var(--t3);font-size:12px}
+  .buscar{display:flex;align-items:center;gap:8px;border:1px solid var(--bd2);border-radius:10px;padding:10px 12px;color:var(--t3);font-size:15px;background:var(--card);margin-bottom:10px}
+  .grupo{font:700 12px/1 inherit;color:var(--t3);text-transform:uppercase;letter-spacing:.04em;margin:12px 0 8px}
+  .elegido{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:8px 10px;margin-bottom:10px}
+  .elegido i{width:44px;height:44px;border-radius:10px;background-size:cover;flex:none}
+  .elegido b{display:block;font-size:14px}.elegido small{color:var(--t3)}
+  .elegido .link{margin-left:auto}
+
+  /* panel: listas */
+  .pedido{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:14px;box-shadow:var(--sh)}
+  .pedido .cab{display:flex;justify-content:space-between;font-weight:700;margin-bottom:6px}
+  .pedido .cab small{color:var(--t3);font-weight:500}
+  .ok{background:#E3F1E8;color:#1F5C38;border-radius:12px;padding:10px 12px;font-size:13px;margin:10px 0}
+  [data-tema=oscuro] .ok{background:#183323;color:#9AD8B1}
+  .wa{display:flex;gap:8px;justify-content:center;align-items:center;height:48px;border-radius:12px;background:#25D366;color:#073B1C;font-weight:800}
+  .msj{background:var(--bg);border-radius:12px;padding:10px 12px;font-size:13px;color:var(--t2);white-space:pre-wrap;margin:8px 0}
+  .cli .r{display:flex;align-items:center;gap:10px;padding:11px 14px;border-top:1px solid var(--bd)}
+  .cli .r:first-child{border-top:0}
+  .cli .av{width:36px;height:36px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-weight:800;color:var(--t2);flex:none}
+  .cli .tx{flex:1;min-width:0}.cli .tx b{display:block;font-size:14px}.cli .tx span{font-size:12px;color:var(--t3)}
+  .cli .wab{width:40px;height:40px;border-radius:10px;background:#25D366;display:grid;place-items:center;color:#073B1C;font-weight:900;flex:none}
+  .casillas .r{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--bd)}
+  .casillas .r:first-child{border-top:0}
+  .casillas .ck{width:24px;height:24px;border-radius:7px;border:2px solid var(--bd2);flex:none;display:grid;place-items:center;font-weight:900;color:#fff}
+  .casillas .ck.on{background:var(--ok);border-color:var(--ok)}
+  .casillas .tx{flex:1}.casillas .tx b{display:block}.casillas .tx span{font-size:12px;color:var(--t3)}
+  .regla{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;margin-top:10px;font-size:13px;color:var(--t2)}
+  .regla b{color:var(--t1)}
+  table.dec{border-collapse:collapse;width:100%;background:var(--card);border:1px solid var(--bd);border-radius:14px;overflow:hidden;font-size:13px}
+  table.dec th,table.dec td{text-align:left;padding:10px 12px;border-top:1px solid var(--bd);vertical-align:top}
+  table.dec th{background:var(--bg);color:var(--t2);font-size:12px;border-top:0}
+</style>
+</head>
+<body>
+<header class="top">
+  <b>Maqueta · Que los clientes pidan por Leogin</b>
+  <nav>
+    <a href="#c1">1 · El regalo en la carta</a>
+    <a href="#c2">2 · Al pagar</a>
+    <a href="#a1">3 · Elegir qué publicar</a>
+    <a href="#i1">4 · Mandar la carta (I1)</a>
+    <a href="#i2">5 · Te extrañamos (I2)</a>
+    <a href="#i3">6 · Tu enlace (I3)</a>
+    <a href="#i4">7 · Invita a un amigo (I4)</a>
+    <a href="#d">Decisiones</a>
+  </nav>
+  <button onclick="document.body.dataset.tema=document.body.dataset.tema==='oscuro'?'':'oscuro'">Claro / oscuro</button>
+</header>
+<main>
+
+<p class="nota" style="max-width:900px"><b>Lo que ya existe y nadie ve.</b> Lealtad ya tiene <b>puntos de bienvenida</b> (Lealtad › Reglas › «de bienvenida»: se dan una sola vez en el primer pedido hecho con la sesión de Google) y <b>«el primer pedido suma el doble»</b> (encendido de fábrica). El problema: en la carta el comensal no lo sabe hasta <i>después</i> de pedir, cuando la confirmación le dice «con tu cuenta, este pedido te daba 9 puntos». Para entonces ya pidió sin cuenta. Las pantallas 1 y 2 lo dicen <b>antes</b>, con los números que puso el restaurante, y solo si los tiene encendidos.</p>
+
+<!-- ───────────── 1 ───────────── -->
+<section class="bloque" id="c1">
+  <h2>1 · El regalo, arriba de la carta</h2>
+  <p class="nota">Una sola tarjeta debajo del nombre del restaurante, para quien todavía no ha entrado. Dice lo que gana y tiene el botón de Google ahí mismo. Con la «×» se va por 7 días en ese teléfono. Al entrar, la tarjeta se convierte en la pastilla de su saldo. Cambia según lo que el restaurante tenga: «20 puntos de regalo», «tu primer pedido suma el doble» o las dos cosas. Si solo hay puntos normales, dice «Gana puntos en cada pedido y canjéalos por premios». Sin Lealtad o sin pedidos en línea, no sale nada.</p>
+  <div class="par">
+    <div>
+      <span class="etq antes">Antes</span>
+      <div class="tel carta"><div class="barra">Rincón 502</div><div class="cuerpo" style="min-height:560px">
+        <div class="ccab"><i>R</i><div><b>Rincón 502</b><small>Abierto · hasta 9 p. m.</small></div></div>
+        <div class="vacio-antes">Nada habla del regalo. Hay «+5 pts» junto a los precios, pero no se dice cómo ganarlos ni que el primer pedido da más.</div>
+        <div class="cplatos">
+          <div><i class="f1"></i><span>Rincón Clásica <span class="cpts">★ +5 pts</span><small>Q52.00</small></span></div>
+          <div><i class="f2"></i><span>Pepperoni <span class="cpts">★ +7 pts</span><small>Q75.00</small></span></div>
+          <div><i class="f3"></i><span>Alitas BBQ <span class="cpts">★ +6 pts</span><small>Q65.00</small></span></div>
+          <div><i class="f4"></i><span>Limonada <span class="cpts">★ +2 pts</span><small>Q18.00</small></span></div>
+        </div>
+      </div></div>
+    </div>
+    <div>
+      <span class="etq prop">Propuesta</span>
+      <div class="tel carta"><div class="barra">Rincón 502</div><div class="cuerpo" style="min-height:560px">
+        <div class="ccab"><i>R</i><div><b>Rincón 502</b><small>Abierto · hasta 9 p. m.</small></div></div>
+        <div class="regalo">
+          <div class="ico">🎁</div>
+          <div><b>20 puntos de regalo</b><span>Entra y tu primer pedido suma el doble</span></div>
+          <span class="g"><i class="gg"></i>Entrar</span><span class="x">×</span>
+        </div>
+        <div class="cplatos">
+          <div><i class="f1"></i><span>Rincón Clásica <span class="cpts">★ +5 pts</span><small>Q52.00</small></span></div>
+          <div><i class="f2"></i><span>Pepperoni <span class="cpts">★ +7 pts</span><small>Q75.00</small></span></div>
+          <div><i class="f3"></i><span>Alitas BBQ <span class="cpts">★ +6 pts</span><small>Q65.00</small></span></div>
+          <div><i class="f4"></i><span>Limonada <span class="cpts">★ +2 pts</span><small>Q18.00</small></span></div>
+        </div>
+      </div></div>
+      <h3 style="margin-top:16px">Ya entró</h3>
+      <div class="tel carta" style="border-width:6px;border-radius:24px"><div class="cuerpo" style="min-height:0">
+        <div class="ccab"><i>R</i><div><b>Rincón 502</b><small>Abierto · hasta 9 p. m.</small></div><span class="saldo">★ <em>20</em> puntos</span></div>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────── 2 ───────────── -->
+<section class="bloque" id="c2">
+  <h2>2 · Justo antes de pedir</h2>
+  <p class="nota">En el pago, encima del botón, para quien no ha entrado: cuántos puntos le daría <b>este</b> pedido con su cuenta (con el doble y el regalo ya sumados) y el botón de Google. Al volver de Google sigue en el mismo pago con su carrito. Si ya entró, una sola línea «Este pedido te da 38 puntos». Ya no hace falta esperar a la confirmación para enterarse.</p>
+  <div class="par">
+    <div>
+      <span class="etq antes">Antes</span>
+      <div class="tel carta"><div class="barra">Hacer pedido</div><div class="cuerpo" style="min-height:420px">
+        <div class="cfila" style="border:0"><span>Rincón Clásica × 2</span><b>Q104.00</b></div>
+        <div class="cfila"><span>Limonada</span><b>Q18.00</b></div>
+        <div class="cfila"><span>Envío</span><b>Q15.00</b></div>
+        <div class="cfila"><b>Total</b><b>Q137.00</b></div>
+        <span class="cbtn">Enviar pedido · Q137.00</span>
+        <p style="color:var(--ct2);font-size:12px;margin-top:12px">Solo después, en la confirmación: «Con tu cuenta, este pedido te daba 12 puntos».</p>
+      </div></div>
+    </div>
+    <div>
+      <span class="etq prop">Propuesta</span>
+      <div class="tel carta"><div class="barra">Hacer pedido</div><div class="cuerpo" style="min-height:420px">
+        <div class="cfila" style="border:0"><span>Rincón Clásica × 2</span><b>Q104.00</b></div>
+        <div class="cfila"><span>Limonada</span><b>Q18.00</b></div>
+        <div class="cfila"><span>Envío</span><b>Q15.00</b></div>
+        <div class="cfila"><b>Total</b><b>Q137.00</b></div>
+        <div class="ccaja">
+          <b>Con tu cuenta, este pedido te da 44 puntos</b>
+          <span>12 por el pedido, el doble por ser el primero y 20 de regalo. Te faltan 56 para tu horchata.</span>
+          <div class="gbtn"><i class="gg"></i>Continuar con Google</div>
+        </div>
+        <span class="cbtn">Enviar pedido · Q137.00</span>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────── 3 ───────────── -->
+<section class="bloque" id="a1">
+  <h2>3 · Atrae clientes: primero qué publicar, luego el platillo</h2>
+  <p class="nota">Hoy la galería enseña los 37 platillos revueltos con los avisos. Propuesta: Redes abre con <b>los tipos de publicación</b>, cada uno con su muestra. Al tocar <b>Platillo</b> sale «¿Cuál platillo?», con buscador, la sugerencia de hoy y los más pedidos arriba. Al elegirlo se abre la pieza, igual que ahora, con «Cambiar» para poner otro sin volver atrás. Los tipos que no son de platillo (Premio si hay uno solo, Bienvenida, Pide sin llamar, Horario) abren directo. Si hay varios premios, sale «¿Cuál premio?» con la misma hoja.</p>
+  <div class="par">
+    <div>
+      <span class="etq prop">Paso 1 · Qué publicar</span>
+      <div class="tel"><div class="barra">Atrae clientes</div><div class="cuerpo">
+        <div class="seg"><span class="on">Redes</span><span>Imprimir</span><span>Mensaje</span></div>
+        <div class="fila"><span>¿Qué quieres publicar?</span></div>
+        <div class="tipos">
+          <div class="t"><div class="pieza"><div class="foto f1"></div><div class="velo"></div><span class="sug">Hoy</span><span class="ante">El más pedido</span><span class="tit">Un platillo</span></div><span>Platillo<small>37 en tu carta</small></span></div>
+          <div class="t"><div class="pieza sol"><span class="ante">Tu premio te espera</span><span class="tit">Horchata gratis</span></div><span>Premio<small>Con puntos</small></span></div>
+          <div class="t"><div class="pieza sol2"><span class="ante">Si es tu primera vez</span><span class="tit">20 puntos de regalo</span></div><span>Bienvenida<small>Para gente nueva</small></span></div>
+          <div class="t"><div class="pieza crema"><span class="ante">Rincón 502 en línea</span><span class="tit">Sin esperar a que contesten</span></div><span>Pide sin llamar<small>Cualquier día</small></span></div>
+          <div class="t"><div class="pieza sol3"><span class="ante">Hoy abrimos</span><span class="tit">De 11 a. m. a 9 p. m.</span></div><span>Horario de hoy<small>Solo si hoy abres</small></span></div>
+        </div>
+      </div></div>
+    </div>
+    <div>
+      <span class="etq prop">Paso 2 · ¿Cuál platillo?</span>
+      <div class="tel"><div class="barra">Atrae clientes</div><div class="cuerpo">
+        <div class="fila" style="margin-top:0"><span>‹ Qué publicar</span></div>
+        <b style="font-size:18px;display:block;margin-bottom:10px">¿Cuál platillo?</b>
+        <div class="buscar">⌕ Busca en tu carta</div>
+        <div class="grupo">Sugerido hoy</div>
+        <div class="platos" style="margin:0"><div class="sel"><i class="f1"></i><span>Rincón Clásica<small>El más pedido</small></span></div></div>
+        <div class="grupo">Los más pedidos</div>
+        <div class="platos" style="margin:0">
+          <div><i class="f2"></i><span>Pepperoni<small>Q75.00</small></span></div>
+          <div><i class="f3"></i><span>Alitas BBQ<small>Q65.00</small></span></div>
+          <div><i class="f4"></i><span>Limonada<small>Q18.00</small></span></div>
+        </div>
+        <div class="grupo">Toda la carta</div>
+        <div class="platos" style="margin:0">
+          <div><i class="f5"></i><span>Malteada<small>Q28.00 · Nuevo</small></span></div>
+          <div><i class="f6"></i><span>Nachos<small>Q45.00</small></span></div>
+          <div><i class="f3"></i><span>Lasaña<small>Q75.00</small></span></div>
+        </div>
+      </div></div>
+      <h3 style="margin-top:16px">Paso 3 · La pieza, con «Cambiar»</h3>
+      <div class="tel" style="border-width:6px;border-radius:24px"><div class="cuerpo" style="min-height:0">
+        <div class="elegido"><i class="f1"></i><div><b>Rincón Clásica</b><small>Platillo · Q52.00</small></div><span class="link">Cambiar</span></div>
+        <div class="dos"><span class="btn s">Editar</span><span class="btn p">Compartir</span></div>
+      </div></div>
+    </div>
+  </div>
+  <p class="nota" style="margin-top:14px">En la PC, la misma idea en dos columnas: a la izquierda los tipos y, al elegir Platillo, la lista con buscador; a la derecha la pieza, fija.</p>
+</section>
+
+<!-- ───────────── I1 ───────────── -->
+<section class="bloque" id="i1">
+  <h2>4 · I1 · «Mándale la carta» después de un pedido por teléfono</h2>
+  <p class="nota">Cuando el cajero o el mesero registra un pedido para llevar o a domicilio con número de teléfono, y ese cliente nunca ha pedido en línea, en el aviso de «pedido enviado» sale un botón verde. Abre WhatsApp con el número y el mensaje listo: el enlace (con <code>?o=mensaje</code>) y los puntos que se habría ganado. El cajero solo toca enviar. Una sola vez por cliente; no se manda nada solo.</p>
+  <div class="par">
+    <div>
+      <span class="etq prop">Propuesta · al enviar el pedido</span>
+      <div class="tel"><div class="barra">Tomar pedido</div><div class="cuerpo" style="min-height:420px">
+        <div class="ok">✓ Pedido #148 enviado a cocina · Para llevar · Q96.00</div>
+        <div class="pedido">
+          <div class="cab"><span>María López</span><small>5512 3344</small></div>
+          <p style="margin:0 0 10px;color:var(--t2);font-size:13px">Es su primer pedido y no ha pedido en línea. La próxima vez puede pedir sola y juntar puntos.</p>
+          <div class="wa">Mandarle la carta por WhatsApp</div>
+          <p style="margin:10px 0 0;text-align:center;font-size:13px"><span class="link" style="color:var(--t3)">Ahora no</span></p>
+        </div>
+      </div></div>
+    </div>
+    <div>
+      <span class="etq prop">Lo que recibe el cliente</span>
+      <div class="msj">¡Hola, María! Gracias por tu pedido en Rincón 502 🙌
+La próxima vez pide aquí, sin llamar: rincon502.distleogin.com
+Con tu cuenta, este pedido te habría dado 9 puntos, y en tu primer pedido en línea te regalamos 20.</div>
+      <p class="nota" style="font-size:13px">Sin Lealtad, el mensaje solo lleva el enlace. El número sale del pedido; Leogin no guarda nada nuevo.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────── I2 ───────────── -->
+<section class="bloque" id="i2">
+  <h2>5 · I2 · «Te extrañamos»: los que tienen puntos y dejaron de pedir</h2>
+  <p class="nota">En Clientes, una lista corta y aparte: quienes tienen puntos y no piden desde hace 30 días o más, ordenados por cuántos puntos tienen. Cada uno con un botón de WhatsApp y un mensaje que dice <b>su saldo real</b> y cuánto le falta para el premio más cercano. Se manda uno por uno, desde el teléfono del restaurante. Al mandarlo, sale de la lista por 30 días.</p>
+  <div class="par">
+    <div>
+      <span class="etq prop">Propuesta · Clientes › Te extrañamos</span>
+      <div class="tel"><div class="barra">Clientes</div><div class="cuerpo" style="min-height:440px">
+        <div class="seg"><span>Todos</span><span class="on">Te extrañamos <small>6</small></span></div>
+        <p style="color:var(--t2);font-size:13px;margin:12px 0">Tienen puntos y no piden desde hace un mes.</p>
+        <div class="lista cli">
+          <div class="r"><span class="av">JP</span><div class="tx"><b>Juan Pérez</b><span>80 puntos · hace 34 días</span></div><span class="wab">✆</span></div>
+          <div class="r"><span class="av">AM</span><div class="tx"><b>Ana Morales</b><span>65 puntos · hace 41 días</span></div><span class="wab">✆</span></div>
+          <div class="r"><span class="av">CR</span><div class="tx"><b>Carlos Ruiz</b><span>40 puntos · hace 52 días</span></div><span class="wab">✆</span></div>
+        </div>
+      </div></div>
+    </div>
+    <div>
+      <span class="etq prop">El mensaje</span>
+      <div class="msj">¡Hola, Juan! Te extrañamos en Rincón 502.
+Tienes 80 puntos: te faltan 20 para tu horchata gratis 🎁
+Pide aquí: rincon502.distleogin.com</div>
+      <p class="nota" style="font-size:13px">Solo clientes con teléfono. Nada se manda solo: WhatsApp prohíbe los envíos masivos desde un número normal y el restaurante cuida su número.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────── I3 ───────────── -->
+<section class="bloque" id="i3">
+  <h2>6 · I3 · «Pon tu enlace donde te buscan»</h2>
+  <p class="nota">Una guía de una sola vez, en Atrae clientes › Mensaje (debajo de la respuesta rápida): tres casillas con el enlace listo para copiar y cómo ponerlo. Cada enlace lleva su origen, así se ve cuántos pedidos trae Google, Instagram o Facebook. La casilla se marca a mano.</p>
+  <span class="etq prop">Propuesta</span>
+  <div class="tel"><div class="barra">Atrae clientes</div><div class="cuerpo" style="min-height:0">
+    <b style="display:block;margin-bottom:8px">Pon tu enlace donde te buscan</b>
+    <div class="lista casillas">
+      <div class="r"><span class="ck on">✓</span><div class="tx"><b>Google Maps</b><span>Perfil de empresa › Editar › «Pedidos en línea»</span></div><span class="link">Copiar</span></div>
+      <div class="r"><span class="ck"></span><div class="tx"><b>Instagram</b><span>Editar perfil › Enlaces › Añadir enlace</span></div><span class="link">Copiar</span></div>
+      <div class="r"><span class="ck"></span><div class="tx"><b>Facebook</b><span>Tu página › Agregar botón › «Pedir comida»</span></div><span class="link">Copiar</span></div>
+    </div>
+  </div></div>
+</section>
+
+<!-- ───────────── I4 ───────────── -->
+<section class="bloque" id="i4">
+  <h2>7 · I4 · «Invita a un amigo» (para después)</h2>
+  <p class="nota">El cliente con cuenta tiene, en su saldo, «Invita a un amigo»: comparte su enlace y, cuando el amigo hace su <b>primer pedido entregado</b>, los dos ganan puntos. Es lo que más crece, pero es lo más fácil de abusar (cuentas falsas). Necesita una migración (quién invitó a quién) y reglas: límite de invitados por mes, que el pedido se entregue y que el teléfono sea distinto. <b>Propongo dejarlo para el final</b>, después de ver cómo rinden 1, 2, I1 e I2.</p>
+  <div class="tel carta" style="border-width:6px;border-radius:24px"><div class="cuerpo" style="min-height:0">
+    <div class="ccaja" style="margin:0"><b>Invita a un amigo</b><span>Cuando haga su primer pedido, los dos ganan 30 puntos. Hasta 5 amigos al mes.</span><span class="cbtn" style="margin:0;height:44px;line-height:44px">Compartir mi enlace</span></div>
+  </div></div>
+  <div class="regla"><b>Regla en Lealtad › Reglas:</b> «Invitar a un amigo» apagado de fábrica · puntos para cada uno · máximo por mes.</div>
+</section>
+
+<!-- ───────────── decisiones ───────────── -->
+<section class="bloque" id="d">
+  <h2>Decisiones para el dueño</h2>
+  <table class="dec">
+    <tr><th>#</th><th>Pregunta</th><th>Propuesta</th></tr>
+    <tr><td>E1</td><td>¿La tarjeta del regalo (1) se puede cerrar?</td><td>Sí, con «×», y vuelve a los 7 días. Siempre vive en el apartado de Puntos.</td></tr>
+    <tr><td>E2</td><td>¿El dueño puede apagar la tarjeta?</td><td>Sí: en Lealtad › Reglas, junto a «Mostrar en la carta cuántos puntos da cada platillo». Viene encendida.</td></tr>
+    <tr><td>E3</td><td>¿Orden de construcción?</td><td>1 y 2 (carta) → 3 (Atrae en dos pasos) → I1 → I2 → I3. I4 al final, con su propio plan y migración.</td></tr>
+    <tr><td>E4</td><td>I1: ¿también en pedidos de mostrador sin teléfono?</td><td>No: sin número no hay a quién mandarlo. Solo se ofrece si el pedido trae teléfono.</td></tr>
+  </table>
+</section>
+
+</main>
+</body>
+</html>
