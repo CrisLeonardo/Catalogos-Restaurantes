@@ -271,7 +271,7 @@ test('1.6 · conserva el historial abierto y revela una incidencia fuera del fil
     await expect(historial).toBeHidden();
     await expect(tarjeta).toBeVisible();
     await context.setOffline(true);
-    await expect(page.getByText('Sin conexión · mostrando la última lectura')).toBeVisible();
+    await expect(page.getByText('Sin conexión · última lectura')).toBeVisible();
     // Domicilio con saldo: desde la 207 el botón entrega y abre el cobro.
     await expect(tarjeta.getByRole('button', { name: 'Entregar y cobrar', exact: true })).toBeDisabled();
     await context.setOffline(false);
