@@ -4,6 +4,7 @@ import { getStaffUser } from '@/lib/supabase/server';
 import { accesoAlPanel } from '@/lib/auth/panel-destino';
 import { getAdminContext, myOrganizationId } from '@/lib/db/admin';
 import { getRestaurantBySlug } from '@/lib/db/restaurants';
+import { preferenciasDelAparato } from '@/lib/preferencias-aparato-server';
 import AdminShell from '@/components/admin/shell';
 import { PlanPricingProvider } from '@/components/plan-pricing-context';
 import { getEffectivePlanPricing } from '@/lib/db/billing';
@@ -189,6 +190,7 @@ export default async function AdminProtectedLayout({
     <PlanPricingProvider pricing={pricing}>
     <AdminShell
       aparato={aparato}
+      preferencias={await preferenciasDelAparato()}
       restaurantName={restaurantName}
       restaurantId={currentRestaurant?.id ?? null}
       {...menuDelPanel(currentRestaurant, tenantData?.resolved.config.orderTypes ?? null, profile.role, tenantData?.resolved.config)}

@@ -622,7 +622,7 @@ export default function OrderCard({
           <p className="pase-tk-sub">
             <span><Icon name={type.icon} size={13} />{type.text}</span>
             <span><Icon name={origin.icon} size={13} />{origin.text}</span>
-            <button type="button" className="pase-tk-num" onClick={() => onHistorial(order.id)}
+            <button type="button" className="pase-tk-num tap44" onClick={() => onHistorial(order.id)}
               aria-label={`Historial de ${shortOrderNumber(order.order_number)}`}>{shortOrderNumber(order.order_number)}</button>
             {/* La columna ya dice la etapa: el estado solo se escribe donde no
                 hay columna (servidos, cerrados, la mesa). */}
@@ -968,7 +968,7 @@ export default function OrderCard({
           type="button"
           onClick={handlePrintReceipt}
           disabled={printing !== null}
-          className="press"
+          className="press tap44"
           style={{
             flex: 1, padding: '8px 10px',
             borderRadius: 'var(--radius-lg)',

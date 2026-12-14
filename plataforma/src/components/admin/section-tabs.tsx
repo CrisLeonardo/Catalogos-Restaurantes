@@ -5,6 +5,16 @@ import { panelBaseFrom, panelHref } from '@/lib/panel-links';
 
 import { useEffect, useRef } from 'react';
 import Link from '@/components/admin/link-intencion';
+import { useLinkStatus } from 'next/link';
+
+/* Mientras abre la pestaña tocada, una raya bajo su nombre. Cambiar de
+   Ahora a Tomar pedido o a Cocina cambia de armazón y puede tardar: sin
+   esto el toque no respondía nada (auditoría 12-dic, P1-12). Ocupa siempre
+   su sitio, solo cambia la opacidad: no mueve el texto. */
+function PestanaPendiente() {
+  const { pending } = useLinkStatus();
+  return <span aria-hidden className="admin-tab-pending" data-pending={pending ? '1' : '0'} />;
+}
 
 import { Icon } from '@/components/icons';
 import { isActivePath, type NavGroup } from '@/lib/admin-nav';
@@ -88,6 +98,7 @@ export default function SectionTabs({ group, pathname, preview = false }: Props)
             title={it.locked ? `${it.label} no está en tu plan — mira qué incluye` : undefined}
           >
             {content}
+            <PestanaPendiente />
           </Link>
         );
       })}

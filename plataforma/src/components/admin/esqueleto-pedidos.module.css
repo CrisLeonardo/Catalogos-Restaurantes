@@ -1,0 +1,37 @@
+/* Esqueletos con la forma real de Ahora, Mesas, Tomar pedido y Cocina.
+   Los cortes siguen a los de cada pantalla para que nada cambie de sitio
+   al llegar el contenido. */
+.raiz { display: flex; flex-direction: column; gap: 14px; container-type: inline-size; }
+.barra { display: block; flex-shrink: 0; }
+.empuje { flex: 1; }
+.fila { display: flex; align-items: center; gap: 8px; overflow: hidden; }
+.dato { display: flex; align-items: center; gap: 14px; }
+
+/* Ahora: en el teléfono una lista; desde que caben, tres columnas. */
+.tablero { display: flex; flex-direction: column; gap: 12px; }
+.columna { display: flex; flex-direction: column; gap: 10px; }
+.comanda { display: block; height: 220px; border-radius: var(--radius-lg, 16px); }
+@container (inline-size >= 960px) {
+  .tablero { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
+  .columna {
+    padding: 12px; border-radius: var(--radius-xl, 20px);
+    background: color-mix(in srgb, var(--u-text) 3.5%, transparent);
+  }
+}
+
+/* Mesas y la sala de Tomar pedido: fichas de mesa. */
+.mesas { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.mesa { display: block; height: 104px; border-radius: 14px; }
+
+/* Tomar pedido: sala y, en la PC, el carril de la comanda a la derecha. */
+.servicio { display: grid; gap: 16px; }
+.sala { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.carril { display: none; border-radius: var(--radius-lg, 16px); }
+@container (inline-size >= 900px) {
+  .servicio { grid-template-columns: minmax(0, 1fr) 340px; }
+  .carril { display: block; min-height: 480px; }
+}
+
+/* Cocina: comandas en columnas, como el tablero. */
+.comandas { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+.comandaCocina { display: block; height: 340px; border-radius: 18px; }

@@ -35,7 +35,7 @@ export default function ExportMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        className={cn(buttonVariants({ variant: 'secondary' }), 'shrink-0 rounded-adm-full', compact && 'max-md:size-10 max-md:px-0')}
+        className={cn(buttonVariants({ variant: 'secondary' }), 'shrink-0 rounded-adm-full', compact && 'max-md:size-11 max-md:px-0')}
         disabled={busy !== null}
         aria-label={etiqueta}
       >

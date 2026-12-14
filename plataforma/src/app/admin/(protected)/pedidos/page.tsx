@@ -12,6 +12,7 @@ import OrdersPanel from '@/components/admin/orders-panel';
 import { getDrivers } from '@/lib/db/drivers';
 import { mesaDeFila, direccionDeMesa } from '@/lib/mesa';
 import { panelLink } from '@/lib/panel-links-server';
+import { preferenciasDelAparato } from '@/lib/preferencias-aparato-server';
 import { resolveEffectiveRole } from '@/lib/db/membership';
 import { can } from '@/lib/permissions';
 import { PLANS, type PlanCode } from '@/lib/plans';
@@ -162,6 +163,7 @@ export default async function PedidosPage() {
       restaurantName={restaurantName}
       pedidosHoy={pedidosHoy}
       nuevoPedidoHref={nuevoPedidoHref}
+      anchoInicial={(await preferenciasDelAparato()).ancho}
       timezone={timezone}
       currency={{
         symbol: themeConfig.currencySymbol,

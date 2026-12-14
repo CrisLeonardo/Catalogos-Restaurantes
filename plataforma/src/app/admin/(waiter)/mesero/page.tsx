@@ -11,6 +11,8 @@
    resuelto. El panel anterior (`components/admin/waiter-panel.tsx`)
    sigue en el árbol, sin usar, mientras el rediseño está a prueba. */
 
+import { preferenciasDelAparato } from '@/lib/preferencias-aparato-server';
+import { anchoDelModulo } from '@/lib/preferencias-aparato';
 import { headers } from 'next/headers';
 import { getStaffUser } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
@@ -29,6 +31,9 @@ import { getAgentHubInfo } from '@/lib/print-agent';
 import ServicioPanel from '@/components/admin/servicio/servicio-panel';
 import { tipAppliesToType } from '@/lib/theme/resolve';
 import type { ThemeConfig } from '@/lib/theme/defaults';
+
+/* Fuera del componente: la regla de pureza no deja leer el reloj al pintar. */
+const horaDelServidor = () => Date.now();
 
 export const metadata = { title: 'Tomar pedidos – Panel admin' };
 
@@ -118,8 +123,15 @@ export default async function MeseroPage() {
   );
   const puedeAgotar = profile?.role === 'SUPER_ADMIN' || can(efectivo.role, efectivo.permissions, 'catalogo');
 
+  const aparato = await preferenciasDelAparato();
+
   return (
     <ServicioPanel
+      anchoInicial={anchoDelModulo(aparato.ancho, aparato.anchoServicio)}
+      vistaGuardada={aparato.servicioVista}
+      punteroFinoInicial={aparato.punteroFino}
+      teclaModInicial={aparato.teclaMod}
+      ahoraInicial={horaDelServidor()}
       waiterId={user.id}
       waiterName={(profile?.full_name as string | null) ?? 'Mesero'}
       restaurantId={restaurantId}

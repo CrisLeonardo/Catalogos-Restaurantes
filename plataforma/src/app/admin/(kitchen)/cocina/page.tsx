@@ -11,6 +11,9 @@ import { resolveTheme, type ThemeRow } from '@/lib/theme/resolve';
 import KitchenDisplay from '@/components/admin/kitchen-display';
 import { panelLink } from '@/lib/panel-links-server';
 
+/* Fuera del componente: la regla de pureza no deja leer el reloj al pintar. */
+const horaDelServidor = () => Date.now();
+
 export const metadata = { title: 'Cocina' };
 
 export default async function CocinaPage() {
@@ -73,6 +76,7 @@ export default async function CocinaPage() {
       confirmFirst={cfg.kdsConfirmFirst}
       scheme={scheme}
       pedidosHref={await panelLink('/admin/pedidos')}
+      ahoraInicial={horaDelServidor()}
     />
   );
 }

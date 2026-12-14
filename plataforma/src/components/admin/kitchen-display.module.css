@@ -918,3 +918,12 @@
   padding: 0 14px 0 10px;
   text-decoration: none;
 }
+
+/* Con el dedo, en Cocina todo mide 48 px: se toca con prisa y con las
+   manos ocupadas (auditoría 12-dic, P1-13). Con ratón no cambia. */
+@media (pointer: coarse) {
+  .pildora { min-height: 48px; }
+  .boton, .iconoBtn { min-height: 48px; }
+  .iconoBtn { min-width: 48px; }
+  .toastBtn { min-height: 48px; min-width: 48px; }
+}

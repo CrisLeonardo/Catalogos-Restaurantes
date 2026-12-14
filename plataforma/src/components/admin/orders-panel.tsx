@@ -73,6 +73,8 @@ interface Props {
    *  restaurante no usa reparto propio y no se muestra el selector. */
   drivers?: { id: string; nombre: string }[];
   resumenPorPedido: Record<string, ResumenPedidoVivo>;
+  /** Ancho de ventana de este aparato (cookie), para pintar ya plegado o no. */
+  anchoInicial?: number;
   /** Quien prepara también entrega (Ajustes › Pedidos y cobro). */
   saltarListo?: boolean;
   /** Hay pantalla en la cocina (Ajustes › Pedidos y cobro). */
@@ -128,7 +130,7 @@ function OrdersPanelInner({
   autoConfirmEnabled = false, autoConfirmMinutes = 1,
   drivers = [],
   resumenPorPedido: resumenNuevo, leidoEn: nuevaHora, lecturaIncompleta,
-  saltarListo = false, cocinaConPantalla = true,
+  saltarListo = false, cocinaConPantalla = true, anchoInicial = 1440,
 }: Props) {
   const router = useRouter();
   /* Tecla N: «Nuevo pedido», salvo escribiendo o con una hoja abierta. */
@@ -204,8 +206,11 @@ function OrdersPanelInner({
   );
 
   // Reloj compartido: UN intervalo para todas las tarjetas (no uno por tarjeta).
-  // Arranca en null para que servidor y primer render pinten lo mismo.
-  const [now, setNow] = useState<number | null>(null);
+  // Arranca con la hora de la lectura del servidor: servidor y primer render
+  // pintan lo mismo y el riel, la barra de edad y las incidencias ya están
+  // en el primer pintado (antes aparecían después y empujaban el tablero,
+  // auditoría 12-dic, P0-5).
+  const [now, setNow] = useState<number | null>(() => Date.parse(nuevaHora));
   useEffect(() => {
     const t0 = setTimeout(() => setNow(Date.now()), 0);
     const id = setInterval(() => setNow(Date.now()), 15_000);
@@ -216,10 +221,18 @@ function OrdersPanelInner({
   const [showClosed, setShowClosed] = useState(false);
   const [pedidoAbierto, setPedidoAbierto] = useState<string | null>(null);
   const [online, setOnline] = useState(true);
-  const [enVivo, setEnVivo] = useState(false);
+  /* «Conectando» no pinta nada: antes arrancaba en «Actualización de
+     respaldo · Sin incidencias» y al segundo cambiaba (P0-5). */
+  const [conexion, setConexion] = useState<'conectando' | 'viva' | 'respaldo'>('conectando');
+  const enVivo = conexion === 'viva';
+  useEffect(() => {
+    const t = setTimeout(() => setConexion((c) => (c === 'conectando' ? 'respaldo' : c)), 10_000);
+    return () => clearTimeout(t);
+  }, []);
   const enVivoRef = useRef(false);
   useEffect(() => { enVivoRef.current = enVivo; }, [enVivo]);
   const [conflicto, setConflicto] = useState('');
+  const [aceptando, setAceptando] = useState<ReadonlySet<string>>(() => new Set());
 
   // Coalescer de router.refresh() (mismo patrón que admin/notifications.tsx):
   // en una ráfaga (15 pedidos sincronizando de golpe al volver la señal, o
@@ -501,12 +514,12 @@ function OrdersPanelInner({
         )
         .subscribe((status) => {
           if (cancelled || closing) return;
-          if (status === 'SUBSCRIBED') { retryDelay = 2000; setEnVivo(true); refreshSoon(); return; }
+          if (status === 'SUBSCRIBED') { retryDelay = 2000; setConexion('viva'); refreshSoon(); return; }
           // Sin reintento el canal puede quedar muerto en silencio (red
           // inestable, laptop en suspensión) hasta recargar la página
           // (ver admin/notifications.tsx). Backoff exponencial, máx 30s.
           if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
-            setEnVivo(false);
+            setConexion('respaldo');
             closing = true;
             supabase.removeChannel(ch);
             retryTimer = setTimeout(() => { if (!cancelled) connect(); }, retryDelay);
@@ -606,7 +619,10 @@ function OrdersPanelInner({
   /* PED-02 (maqueta del 29-nov): en teléfono y tablet, un renglón por
      pedido con su acción a la mano; al tocarlo se abre entero, uno a la vez.
      En la PC (1024 px o más) el tablero de tres columnas no cambia. */
-  const [compacto, setCompacto] = useState(false);
+  /* Empieza con el ancho que el servidor ya conoce (cookie del aparato):
+     antes empezaba en «PC» y en el teléfono las tarjetas se plegaban
+     después de pintar (P0-5). */
+  const [compacto, setCompacto] = useState(anchoInicial < 1024);
   const [pedidoDesplegado, setPedidoDesplegado] = useState<string | null>(null);
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 1023.98px)');
@@ -649,8 +665,10 @@ function OrdersPanelInner({
   const ocultas = incidencias.filter(({ o }) => (typeFilter !== 'ALL' && o.order_type !== typeFilter)
     || (!showClosed && (o.status === 'CANCEL' || o.status === 'DELIVERED'))).length;
 
-  const conexionViva = online && enVivo && !lecturaIncompleta;
-  const todoBien = conexionViva && incidencias.length === 0;
+  const estadoConexion: 'viva' | 'conectando' | 'aviso' = !online || lecturaIncompleta || conexion === 'respaldo'
+    ? 'aviso' : conexion;
+  const textoConexion = !online ? 'Sin conexión · última lectura' : lecturaIncompleta ? 'Lectura incompleta'
+    : conexion === 'respaldo' ? 'Actualización de respaldo' : 'En vivo';
   const horaLectura = new Intl.DateTimeFormat(currency.locale || 'es-GT', {
     timeZone: timezone, hour: '2-digit', minute: '2-digit',
   }).format(new Date(leidoEn));
@@ -666,20 +684,13 @@ function OrdersPanelInner({
   return (
     <>
       {/* NADA SATURADO (2026-11-10): cuando todo va bien esta pantalla no lo
-          anuncia —una tarjeta «En línea · sin incidencias» antes del primer
-          pedido era un bloque entero para decir «nada»—. El estado solo toma
-          sitio cuando hay algo que atender: sin conexión, lectura a medias o
-          un pedido con incidencia. El título lo dice la barra del panel. */}
-      <section className={styles.operacion} data-calma={todoBien ? '1' : undefined} aria-label="Estado de Pedidos en vivo">
-        <div className={styles.conexion}>
-          <h1>Pedidos ahora</h1>
-          <p role="status" data-conexion={conexionViva ? 'viva' : 'aviso'}>
-            {!online ? 'Sin conexión · mostrando la última lectura' : lecturaIncompleta ? 'Lectura incompleta · esperando actualización'
-              : enVivo ? 'En línea' : 'Actualización de respaldo'}
-          </p>
-          <span className={styles.ultima}>Datos de las {horaLectura}</span>
-        </div>
-        {incidencias.length > 0 ? <details className={styles.incidencias}>
+          anuncia. La conexión es un punto en el renglón de datos (maqueta
+          del 12-dic) y este bloque solo existe si un pedido necesita
+          atención; el servidor ya lo sabe, así que no aparece ni se va
+          después de pintar. El título lo dice la barra del panel. */}
+      <h1 className="sr-only">Pedidos ahora</h1>
+      {incidencias.length > 0 && <section className={styles.operacion} aria-label="Pedidos que requieren atención">
+        <details className={styles.incidencias}>
           <summary><strong>{incidencias.length} {incidencias.length === 1 ? 'pedido requiere atención' : 'pedidos requieren atención'}</strong>
             {ocultas > 0 && <span>{ocultas} fuera de la vista actual</span>}
           </summary>
@@ -691,15 +702,18 @@ function OrdersPanelInner({
             }}>{shortOrderNumber(o.order_number)} · {o.customer_name}</button>
             <span>{motivos.join(' · ')}</span>
           </li>)}</ul>
-        </details> : <p className={styles.ultima}>Sin incidencias que requieran atención.</p>}
-      </section>
+        </details>
+      </section>}
       {/* Lo único que queda de las cifras: un renglón. «En curso» ya lo dicen
           los contadores de los filtros y los listos suben arriba del tablero. */}
       <p className={styles.dato}>
         <span><strong>{pedidosHoy}</strong> {pedidosHoy === 1 ? 'pedido hoy' : 'pedidos hoy'}</span>
         {times && <span><strong>{times.avgTotal} min</strong> a la mesa</span>}
         {times && times.slow > 0 && <span data-aviso="1"><strong>{times.slow}</strong> pasaron de 30 min</span>}
-        <span className={styles.datoHora}>{horaLectura}</span>
+        <span className={styles.datoHora}>
+          <span className={styles.vivo} data-estado={estadoConexion} role="status">{textoConexion}</span>
+          <span>{horaLectura}</span>
+        </span>
       </p>
       {conflicto && <div className="note note-warn mb-4" role="status">
         <span>{conflicto}</span><button type="button" className={styles.accion} onClick={() => setConflicto('')}>Cerrar aviso</button>
@@ -761,12 +775,21 @@ function OrdersPanelInner({
                     {o.programado_aceptado_at
                       ? <span className={styles.progAceptado}>Aceptado</span>
                       : (
-                        <button type="button" className={styles.progAceptar} disabled={!online}
+                        /* Bloqueado mientras se guarda: dos toques ya no mandan
+                           dos aceptaciones (auditoría 12-dic, P1-12). El texto
+                           cambia sin cambiar el ancho del botón. */
+                        <button type="button" className={`press ${styles.progAceptar}`}
+                          disabled={!online || aceptando.has(o.id)} aria-busy={aceptando.has(o.id) || undefined}
                           onClick={async () => {
-                            const r = await aceptarProgramado(o.id);
-                            if (r.error) showToast(r.error, 'error'); else refreshSoon();
+                            setAceptando((a) => new Set(a).add(o.id));
+                            try {
+                              const r = await aceptarProgramado(o.id);
+                              if (r.error) showToast(r.error, 'error'); else refreshSoon();
+                            } finally {
+                              setAceptando((a) => { const b = new Set(a); b.delete(o.id); return b; });
+                            }
                           }}>
-                          Aceptar
+                          <span className={styles.progAceptarTexto} data-ocupado={aceptando.has(o.id) ? '1' : undefined}>Aceptar</span>
                         </button>
                       )}
                   </li>

@@ -100,6 +100,9 @@ html[data-admin-area][data-mundo][data-scheme="dark"]  { --pase-sombra-rgb: 0, 0
   .pase-riel-pista { height: 54px; }
   .pase-pin { width: 14px; height: 14px; min-height: 0; padding: 0; border-radius: 50%; font-size: 0; border: 2px solid var(--pase-papel-2); }
   .pase-pin[data-tarde] { outline-offset: 1px; }
+  /* El punto se ve de 14 px pero se toca de 44 (auditoría 12-dic, P1-13). */
+  .pase-pin { overflow: visible; }
+  .pase-pin::after { content: ''; position: absolute; inset: -15px; }
 }
 
 /* Columnas del tablero. */
@@ -111,7 +114,8 @@ html[data-admin-area][data-mundo] .orders-col-head h2 { font: 700 18px/1.2 var(-
 .pase-cuenta[data-etapa="nuevos"] { background: var(--pase-nuevo-t); color: var(--pase-nuevo); }
 .pase-cuenta[data-etapa="cocina"] { background: var(--pase-cocina-t); color: var(--pase-cocina); }
 .pase-cuenta[data-etapa="listos"] { background: var(--pase-listo-t); color: var(--pase-listo); }
-@media (min-width: 1280px) {
+/* Mismo corte que el tablero (admin.css): por el ancho del tablero, no de la ventana. */
+@container pedidos (inline-size >= 960px) {
   html[data-admin-area][data-mundo] .orders-col,
   html[data-admin-area][data-mundo] .orders-col[data-empty="1"] { background: transparent; padding: 0; }
   html[data-admin-area][data-mundo] .orders-col-empty {
@@ -210,6 +214,9 @@ html[data-admin-area][data-mundo] .adm-pedido-fila[data-tarde] { box-shadow: 0 0
 html[data-admin-area][data-mundo] [data-pase-filtro] {
   border-radius: 99px; background: var(--pase-carta); border: 1px solid var(--pase-linea-2);
   color: var(--pase-tinta); min-height: 40px;
+}
+@media (pointer: coarse) {
+  html[data-admin-area][data-mundo] [data-pase-filtro] { min-height: 44px; }
 }
 html[data-admin-area][data-mundo] [data-pase-filtro][aria-pressed="true"] {
   background: var(--pase-acento); border-color: var(--pase-acento); color: var(--pase-sobre-acento);

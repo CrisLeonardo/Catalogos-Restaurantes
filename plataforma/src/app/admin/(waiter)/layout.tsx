@@ -12,6 +12,7 @@ import { CAMBIO_OBLIGATORIO, debeCambiarContrasena } from '@/lib/auth/password-c
 import { decideTenantAccess } from '@/lib/auth/tenant-guard';
 import { resolveEffectiveRole } from '@/lib/db/membership';
 import { authPathFor } from '@/lib/tenant';
+import { preferenciasDelAparato } from '@/lib/preferencias-aparato-server';
 import AdminShell from '@/components/admin/shell';
 import OperatorHeartbeat from '@/components/admin/operator-heartbeat';
 import SessionHeartbeat from '@/components/admin/session-heartbeat';
@@ -131,6 +132,7 @@ export default async function WaiterLayout({ children }: { children: React.React
   return (
     <AdminShell
       aparato={await getEsteAparato(restaurantId)}
+      preferencias={await preferenciasDelAparato()}
       restaurantName={restaurantName}
       restaurantId={restaurantId}
       {...menuDelPanel(menuDe, tenantData?.resolved.config.orderTypes ?? null, profile.role, tenantData?.resolved.config)}

@@ -63,7 +63,17 @@
 }
 .dato strong { color: var(--u-text-2); font-weight: 600; }
 .dato [data-aviso] , .dato [data-aviso] strong { color: var(--c-warn); }
-.datoHora { margin-left: auto; }
+.datoHora { margin-left: auto; display: inline-flex; align-items: baseline; gap: 10px; }
+/* La conexión, un punto junto a la hora (maqueta del 12-dic). Mientras
+   conecta ocupa su sitio sin verse: al llegar no mueve nada. */
+.vivo { display: inline-flex; align-items: center; gap: 6px; color: var(--u-text-3); }
+.vivo::before {
+  content: ''; width: 8px; height: 8px; border-radius: 50%; align-self: center;
+  background: var(--c-ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-ok) 22%, transparent);
+}
+.vivo[data-estado='conectando'] { visibility: hidden; }
+.vivo[data-estado='aviso'] { color: var(--c-warn); }
+.vivo[data-estado='aviso']::before { background: var(--c-warn); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-warn) 22%, transparent); }
 .filtros { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
 .tipos { display: flex; gap: 8px; overflow-x: auto; flex: 1; min-width: 0; }
 .tipo {
@@ -180,7 +190,7 @@
 }
 
 .progAceptar {
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 14px;
   border-radius: 10px;
   border: 0;
@@ -214,3 +224,16 @@
   border-radius: 5px; font: inherit; font-size: 11px; font-weight: 700;
   background: color-mix(in srgb, currentColor 18%, transparent);
 }
+
+/* «Aceptar» en curso: el texto se apaga y aparece un punto que late, en el
+   mismo ancho (antes cambiaba a «…» y el botón se encogía). */
+.progAceptarTexto { position: relative; }
+.progAceptarTexto[data-ocupado='1'] { color: transparent; }
+.progAceptarTexto[data-ocupado='1']::after {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px;
+  border-radius: 50%; background: currentColor; color: var(--u-text-2);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .progAceptarTexto[data-ocupado='1']::after { animation: progLatido 900ms ease-in-out infinite; }
+}
+@keyframes progLatido { 50% { opacity: .3; } }

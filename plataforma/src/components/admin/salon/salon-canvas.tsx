@@ -23,6 +23,7 @@
    la cuenta al lado, el mesero entra en el ciclo de la mesa.
    ============================================================ */
 
+import { guardarPreferencia } from '@/lib/preferencias-aparato';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 /* `Link` es aqui `PanelLink`: traduce las rutas del panel al origen desde el
    que se sirve la pagina. Lo que no es del panel pasa de largo sin tocarse.
@@ -51,22 +52,27 @@ function esVista(v: unknown): v is SalonView {
  * Con una sola clave, elegir «Lista» en el PC dejaba al mesero con la
  * vista de escritorio en la mano. Por eso cada pantalla trae la suya.
  *
- * Arranca SIEMPRE en `inicial` y aplica lo guardado después de montar:
- * leer localStorage durante el render daría un HTML de servidor distinto
- * al del cliente.
+ * Va en una cookie que el servidor lee (`guardada`), así la pantalla sale
+ * ya en la vista elegida. Antes se leía de localStorage después de pintar
+ * y el tablero saltaba (auditoría 12-dic, P0-5). Lo guardado en
+ * localStorage por versiones anteriores se pasa a la cookie una vez.
  */
-export function useSalonView(key: string, inicial: SalonView = 'fichas'): [SalonView, (v: SalonView) => void] {
-  const [view, setView] = useState<SalonView>(inicial);
+export function useSalonView(
+  key: string, guardada: string | null, cookie: string, inicial: SalonView = 'fichas',
+): [SalonView, (v: SalonView) => void] {
+  const [view, setView] = useState<SalonView>(esVista(guardada) ? guardada : inicial);
 
   useEffect(() => {
+    if (guardada != null) return;
     try {
       const v = localStorage.getItem(key);
-      if (esVista(v)) setView(v);
+      if (esVista(v)) { setView(v); guardarPreferencia(cookie, v); }
     } catch { /* navegador sin almacenamiento: se queda con la inicial */ }
-  }, [key]);
+  }, [key, guardada, cookie]);
 
   const elegir = (v: SalonView) => {
     setView(v);
+    guardarPreferencia(cookie, v);
     try { localStorage.setItem(key, v); } catch { /* no-op */ }
   };
 

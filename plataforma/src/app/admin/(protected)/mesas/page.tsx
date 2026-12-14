@@ -2,11 +2,15 @@
    El tablero usa la misma regla que el mesero (lib/table-state.ts):
    si una mesa sale en acento aquí, sale en acento en su teléfono. */
 
+import { preferenciasDelAparato } from '@/lib/preferencias-aparato-server';
 import SalonBoard from '@/components/admin/salon-board';
 import PlanLockedScreen from '@/components/admin/plan-locked-screen';
 import { getActiveTableNumbers, getPendingTableCalls, getTableTurnsToday } from '@/lib/db/orders';
 import { getOpenTableSessions, getWaiterRoster } from '@/lib/db/table-sessions';
 import { getSalonData } from './salon-data';
+
+/* Fuera del componente: la regla de pureza no deja leer el reloj al pintar. */
+const horaDelServidor = () => Date.now();
 
 export const metadata = { title: 'Mesas – Panel admin' };
 
@@ -31,12 +35,13 @@ export default async function MesasPage() {
     );
   }
 
-  const [occupancy, calls, turnsToday, seatings, waiters] = await Promise.all([
+  const [occupancy, calls, turnsToday, seatings, waiters, aparato] = await Promise.all([
     getActiveTableNumbers(restaurantId),
     getPendingTableCalls(restaurantId),
     getTableTurnsToday(restaurantId, timezone),
     getOpenTableSessions(restaurantId),
     getWaiterRoster(restaurantId),
+    preferenciasDelAparato(),
   ]);
 
   return (
@@ -48,6 +53,10 @@ export default async function MesasPage() {
       waiters={waiters}
       restaurantId={restaurantId}
       turnsToday={turnsToday}
+      vistaGuardada={aparato.salonVista}
+      metricaGuardada={aparato.salonMetrica}
+      anchoInicial={aparato.ancho}
+      ahoraInicial={horaDelServidor()}
       floorPlan={config.floorPlan ?? null}
       umbrales={{
         readyMin: config.salonReadyMin,

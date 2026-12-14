@@ -92,6 +92,7 @@ import { assetSrc } from '@/lib/asset-image';
 import { panelBaseFrom, panelHref } from '@/lib/panel-links';
 import { useRouter } from 'next/navigation';
 import { useHojaEnHistorial } from '@/components/menu/use-hoja-en-historial';
+import { COOKIE_ANCHO_SERVICIO, COOKIE_PUNTERO, COOKIE_SERVICIO_VISTA, guardarPreferencia } from '@/lib/preferencias-aparato';
 import { shortOrderNumber } from '@/lib/order-number';
 
 /* ── Borrador del pedido en curso ──────────────────────────────
@@ -202,6 +203,15 @@ export interface ServicioPanelProps {
   /** Ajustes › Salón (MES-03): sin paso de limpieza, la mesa pagada y
       entregada se libera de un toque. */
   pasoLimpieza?: boolean;
+  /** Ancho del módulo que este aparato recuerda (o estimado) y su vista del
+      salón (cookies), más la hora de la lectura: la pantalla sale ya en su
+      forma, sin saltos (auditoría 12-dic, P0-5). */
+  anchoInicial?: number;
+  vistaGuardada?: string | null;
+  ahoraInicial?: number;
+  /** Ratón o dedo y la tecla modificadora, deducidos en el servidor. */
+  punteroFinoInicial?: boolean;
+  teclaModInicial?: string;
 }
 
 export default function ServicioPanel({
@@ -211,10 +221,11 @@ export default function ServicioPanel({
   pickupEnabled, tipEnabled, tipEnabledPickup, currency, floorPlan, hubUrl, hubToken,
   puedeAgotar = false, puedeGestionarCuenta = false,
   puedeTomarPedidos = true, puedeCobrarCuentas = true, pasoLimpieza = true,
+  anchoInicial, vistaGuardada = null, ahoraInicial, punteroFinoInicial = false, teclaModInicial,
 }: ServicioPanelProps) {
   const servicio = useServiceMode();
-  const now = useReloj();
-  const mod = useTeclaMod();
+  const now = useReloj(30_000, ahoraInicial ?? null);
+  const mod = useTeclaMod(teclaModInicial);
 
   /* ── La carta, con lo que se agotó en ESTE aparato ──────────
      Marcar agotado se ve al instante aquí; la respuesta de la acción
@@ -263,15 +274,18 @@ export default function ServicioPanel({
   /* PLANO o MESAS, a gusto de quien toma el pedido y recordado en el
      aparato. Sin elección previa, el teléfono abre en mesas (caben todas y
      no hay que encuadrar nada) y la tablet o la PC en el plano. */
-  const [vistaElegida, setVistaElegida] = useState<VistaSalon | null>(null);
+  const [vistaElegida, setVistaElegida] = useState<VistaSalon | null>(
+    vistaGuardada === 'plano' || vistaGuardada === 'mesas' ? vistaGuardada : null);
   useEffect(() => {
+    if (vistaGuardada != null) return;
     try {
       const v = localStorage.getItem('leogin:servicio-vista');
-      if (v === 'plano' || v === 'mesas') setVistaElegida(v);
+      if (v === 'plano' || v === 'mesas') { setVistaElegida(v); guardarPreferencia(COOKIE_SERVICIO_VISTA, v); }
     } catch { /* sin almacenamiento */ }
-  }, []);
+  }, [vistaGuardada]);
   const elegirVista = useCallback((v: VistaSalon) => {
     setVistaElegida(v);
+    guardarPreferencia(COOKIE_SERVICIO_VISTA, v);
     try { localStorage.setItem('leogin:servicio-vista', v); } catch { /* sin almacenamiento */ }
   }, []);
 
@@ -349,10 +363,12 @@ export default function ServicioPanel({
 
      `conTeclado` sí va por PUNTERO y no por ancho: una tablet de 1.280 px
      sigue siendo un dedo, y las pistas de ⌘K no llevan a ningún sitio
-     ahí. */
-  const [conTeclado, setConTeclado] = useState(false);
+     ahí. Sale del servidor (cookie o navegador) y se confirma al montar:
+     antes arrancaba en «no» y en la PC las pistas y los favoritos
+     aparecían un instante después, moviendo la pantalla (P0-5). */
+  const [conTeclado, setConTeclado] = useState(punteroFinoInicial);
   const [hayVoz, setHayVoz] = useState(false);
-  const [anchoServicio, setAnchoServicio] = useState(Infinity);
+  const [anchoServicio, setAnchoServicio] = useState(anchoInicial ?? Infinity);
   const movil = anchoServicio <= (vistaCarta ? 680 : 620);
   const estrecho = anchoServicio <= 1099;
   /* Se observa la RAÍZ y no el armazón: un elemento con `container-type`
@@ -364,7 +380,10 @@ export default function ServicioPanel({
 
   useEffect(() => {
     const fino = window.matchMedia('(pointer: fine)');
-    const aplicarPuntero = () => setConTeclado(fino.matches);
+    const aplicarPuntero = () => {
+      setConTeclado(fino.matches);
+      guardarPreferencia(COOKIE_PUNTERO, fino.matches ? 'fino' : 'grueso');
+    };
     aplicarPuntero();
     fino.addEventListener('change', aplicarPuntero);
     setHayVoz(reconocimientoDisponible());
@@ -378,7 +397,10 @@ export default function ServicioPanel({
          primer fotograma de una PC. */
       if (ancho <= 0) return;
       setAnchoServicio(ancho);
+      clearTimeout(guardarAncho);
+      guardarAncho = setTimeout(() => guardarPreferencia(COOKIE_ANCHO_SERVICIO, `${window.innerWidth}x${Math.round(ancho)}`), 300);
     };
+    let guardarAncho: ReturnType<typeof setTimeout> | undefined;
     medir(el.clientWidth);
     const ro = new ResizeObserver((entradas) => {
       for (const e of entradas) medir(e.contentRect.width);
@@ -395,6 +417,7 @@ export default function ServicioPanel({
     return () => {
       fino.removeEventListener('change', aplicarPuntero);
       window.removeEventListener('resize', alRedimensionar);
+      clearTimeout(guardarAncho);
       ro.disconnect();
     };
   }, []);
