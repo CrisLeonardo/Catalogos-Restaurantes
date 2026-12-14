@@ -13,7 +13,7 @@
      · Aviso flotante inferior con «Deshacer» (cero layout shift).
    ============================================================ */
 
-import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
+import { useCallback, useEffect, useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 
 import Link from '@/components/admin/panel-link';
@@ -146,39 +146,65 @@ export default function SalonBoard({
   const [bill, setBill] = useState<BillData | null>(null);
   const [billLoading, setBillLoading] = useState(false);
   const [billError, setBillError] = useState<string | null>(null);
-  const billFor = useRef<number | null>(null);
 
   const elegida = sel != null ? salon.find((s) => s.n === sel) ?? null : null;
 
-  useEffect(() => {
-    if (sel == null) { billFor.current = null; setBill(null); setBillError(null); return; }
-    const mesa = salon.find((s) => s.n === sel);
-    if (!mesa || !mesa.occ) { setBill(null); setBillError(null); return; }
-    if (billFor.current === sel) return;
+  /* La cuenta se pide por mesa Y por versión: si cambia el total, los platos
+     o el estado, se vuelve a pedir. Antes se pedía una sola vez por mesa y
+     un tic del reloj descartaba la respuesta: la hoja se quedaba en
+     «Cargando la cuenta…» o cobraba con un total viejo (auditoría 12-dic, P0-8). */
+  const versionCuenta = elegida?.occ
+    ? `${elegida.n}:${elegida.occ.total}:${elegida.occ.itemCount}:${elegida.occ.status}`
+    : null;
 
-    billFor.current = sel;
+  useEffect(() => {
+    if (sel == null || versionCuenta == null) {
+      setBill(null);
+      setBillError(null);
+      setBillLoading(false);
+      return;
+    }
     let vivo = true;
     setBillLoading(true);
     setBillError(null);
     getTableBill(restaurantId, sel).then((res) => {
       if (!vivo) return;
-      setBillLoading(false);
       if ('error' in res) { setBillError(res.error); setBill(null); return; }
       setBill({ lines: buildBillLines(res.orders), breakdown: billBreakdown(res.orders) });
     }).catch(() => {
       if (!vivo) return;
-      setBillLoading(false);
       setBillError('No se pudo traer la cuenta. Revisa la conexión y vuelve a tocar la mesa.');
       setBill(null);
-      billFor.current = null;
+    }).finally(() => {
+      if (vivo) setBillLoading(false);
     });
     return () => { vivo = false; };
-  }, [sel, salon, restaurantId]);
+  }, [sel, versionCuenta, restaurantId]);
 
-  const [pendiente, setPendiente] = useState<number | null>(null);
+  /* Cada mesa lleva su propio «en curso»: tocar una no bloquea las demás y
+     un doble toque en la misma no envía dos veces (auditoría 12-dic, P0-9). */
+  const [ocupadas, setOcupadas] = useState<ReadonlySet<number>>(() => new Set());
   const [accionEnCurso, startAction] = useTransition();
   useSalonLive(`salon-${restaurantId}`, restaurantId, accionEnCurso);
   const [aviso, setAviso] = useState<{ text: string; undo?: () => void } | null>(null);
+
+  const enMesa = (n: number, trabajo: () => Promise<void>) => {
+    if (ocupadas.has(n)) return;
+    setOcupadas((antes) => new Set(antes).add(n));
+    startAction(async () => {
+      try {
+        await trabajo();
+      } catch {
+        setAviso({ text: `Mesa ${n}: no se pudo guardar. Revisa la conexión e inténtalo otra vez.` });
+      } finally {
+        setOcupadas((antes) => {
+          const quedan = new Set(antes);
+          quedan.delete(n);
+          return quedan;
+        });
+      }
+    });
+  };
 
   const irAlMesero = useCallback((n: number | null, intent?: 'cobrar' | 'dividir' | 'agregar') => {
     if (!waiterHref) return;
@@ -190,28 +216,22 @@ export default function SalonBoard({
   }, [waiterHref, router]);
 
   const deshacerServir = (n: number, ids: string[]) => {
-    setPendiente(n);
-    startAction(async () => {
+    enMesa(n, async () => {
       const res = await undoServeTable(restaurantId, ids);
-      setPendiente(null);
       setAviso({ text: res.error ?? `Mesa ${n}: deshecho. La comida vuelve a estar lista.` });
     });
   };
 
   const deshacerAtender = (n: number, ids: string[]) => {
-    setPendiente(n);
-    startAction(async () => {
+    enMesa(n, async () => {
       const res = await undoResolveTableCalls(restaurantId, ids);
-      setPendiente(null);
       setAviso({ text: res.error ?? `Mesa ${n}: deshecho. Vuelve a estar llamando.` });
     });
   };
 
   const conMesa = (n: number, fn: () => Promise<{ error?: string }>, hecho: string) => {
-    setPendiente(n);
-    startAction(async () => {
+    enMesa(n, async () => {
       const res = await fn();
-      setPendiente(null);
       setAviso({ text: res.error ?? hecho });
     });
   };
@@ -226,10 +246,8 @@ export default function SalonBoard({
   };
 
   const sentarYPedir = (n: number, pax: number | null, waiterId: string | null) => {
-    setPendiente(n);
-    startAction(async () => {
+    enMesa(n, async () => {
       const res = await seatTable(restaurantId, n, { partySize: pax, waiterId });
-      setPendiente(null);
       if (res.error) { setAviso({ text: res.error }); return; }
       irAlMesero(n, 'agregar');
     });
@@ -260,10 +278,8 @@ export default function SalonBoard({
   const hacer = (t: SalonTable) => {
     switch (t.action.kind) {
       case 'llevar':
-        setPendiente(t.n);
-        startAction(async () => {
+        enMesa(t.n, async () => {
           const res = await serveTableReady(restaurantId, t.n);
-          setPendiente(null);
           if (res.error) { setAviso({ text: res.error }); return; }
           const ids = res.ids ?? [];
           setAviso({
@@ -273,10 +289,8 @@ export default function SalonBoard({
         });
         return;
       case 'atender':
-        setPendiente(t.n);
-        startAction(async () => {
+        enMesa(t.n, async () => {
           const res = await resolveTableCalls(restaurantId, t.n);
-          setPendiente(null);
           if (res.error) { setAviso({ text: res.error }); return; }
           const ids = res.ids ?? [];
           setAviso({
@@ -343,7 +357,7 @@ export default function SalonBoard({
     sentados: sentadosDe(elegida),
     canWaiter: !!waiterHref,
     waiters,
-    busy: pendiente === elegida.n,
+    busy: ocupadas.has(elegida.n),
     onClose: () => setSel(null),
     onCobrar: () => irAlMesero(elegida.n, 'cobrar'),
     onDividir: () => irAlMesero(elegida.n, 'dividir'),
@@ -505,7 +519,7 @@ export default function SalonBoard({
           onOpen={setSel}
           onAction={hacer}
           actionDisabled={accionDeshabilitada}
-          busyTable={pendiente}
+          busyTables={ocupadas}
           aside={panelEscritorio}
         />
       )}

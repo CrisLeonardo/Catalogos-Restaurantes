@@ -185,7 +185,7 @@ export default function BillPanel({
                 Sentados y todavía sin pedir. La cuenta empieza en cuanto alguien
                 les apunte el primer platillo.
               </p>
-            ) : loading ? (
+            ) : loading && !data ? (
               <p style={{ margin: 0, fontSize: 13, color: 'var(--u-text-3)' }}>Cargando la cuenta…</p>
             ) : error ? (
               <p style={{ margin: 0, fontSize: 13, color: 'var(--c-danger)', lineHeight: 1.5 }}>{error}</p>
@@ -282,7 +282,7 @@ export default function BillPanel({
             }}
           >
             <Icon name={sinPedido ? 'plus' : 'creditCard'} size={18} />
-            {sinPedido ? 'Tomar el pedido' : total > 0 ? `Cobrar ${money(total)}` : 'Cobrar'}
+            {sinPedido ? 'Tomar el pedido' : total > 0 && !loading ? `Cobrar ${money(total)}` : 'Cobrar'}
           </button>
         )}
 

@@ -181,13 +181,13 @@ interface Props {
   /** Cuándo esa acción no lleva a ninguna parte (plan sin panel de mesero). */
   actionDisabled?: (t: SalonTable) => boolean;
   /** La mesa cuya acción está en marcha ahora mismo. */
-  busyTable?: number | null;
+  busyTables?: ReadonlySet<number>;
   /** Lo que va al lado del plano en escritorio (la cuenta de la mesa). */
   aside?: React.ReactNode;
 }
 
 export default function SalonCanvas({
-  view, tables, floorPlan, selected, onOpen, onAction, actionDisabled, busyTable, aside,
+  view, tables, floorPlan, selected, onOpen, onAction, actionDisabled, busyTables, aside,
 }: Props) {
   const planEnabled = !!floorPlan?.enabled && (floorPlan?.levels.length ?? 0) > 0;
   const levels = useMemo(() => floorPlan?.levels ?? [], [floorPlan]);
@@ -249,7 +249,7 @@ export default function SalonCanvas({
                       onOpen={() => onOpen(t.n)}
                       onAction={() => onAction(t)}
                       disabled={disabled(t)}
-                      busy={busyTable === t.n}
+                      busy={busyTables?.has(t.n) ?? false}
                     />
                   </Fragment>
                 );
@@ -270,7 +270,7 @@ export default function SalonCanvas({
                   onOpen={() => onOpen(t.n)}
                   onAction={() => onAction(t)}
                   disabled={disabled(t)}
-                  busy={busyTable === t.n}
+                  busy={busyTables?.has(t.n) ?? false}
                 />
             ))}
             </div>
