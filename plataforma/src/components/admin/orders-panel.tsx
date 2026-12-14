@@ -232,6 +232,7 @@ function OrdersPanelInner({
   const enVivoRef = useRef(false);
   useEffect(() => { enVivoRef.current = enVivo; }, [enVivo]);
   const [conflicto, setConflicto] = useState('');
+  const [aceptando, setAceptando] = useState<ReadonlySet<string>>(() => new Set());
 
   // Coalescer de router.refresh() (mismo patrón que admin/notifications.tsx):
   // en una ráfaga (15 pedidos sincronizando de golpe al volver la señal, o
@@ -774,12 +775,21 @@ function OrdersPanelInner({
                     {o.programado_aceptado_at
                       ? <span className={styles.progAceptado}>Aceptado</span>
                       : (
-                        <button type="button" className={styles.progAceptar} disabled={!online}
+                        /* Bloqueado mientras se guarda: dos toques ya no mandan
+                           dos aceptaciones (auditoría 12-dic, P1-12). El texto
+                           cambia sin cambiar el ancho del botón. */
+                        <button type="button" className={`press ${styles.progAceptar}`}
+                          disabled={!online || aceptando.has(o.id)} aria-busy={aceptando.has(o.id) || undefined}
                           onClick={async () => {
-                            const r = await aceptarProgramado(o.id);
-                            if (r.error) showToast(r.error, 'error'); else refreshSoon();
+                            setAceptando((a) => new Set(a).add(o.id));
+                            try {
+                              const r = await aceptarProgramado(o.id);
+                              if (r.error) showToast(r.error, 'error'); else refreshSoon();
+                            } finally {
+                              setAceptando((a) => { const b = new Set(a); b.delete(o.id); return b; });
+                            }
                           }}>
-                          Aceptar
+                          <span className={styles.progAceptarTexto} data-ocupado={aceptando.has(o.id) ? '1' : undefined}>Aceptar</span>
                         </button>
                       )}
                   </li>

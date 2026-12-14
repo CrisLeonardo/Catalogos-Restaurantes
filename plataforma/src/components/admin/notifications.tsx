@@ -556,7 +556,7 @@ export default function AdminNotifications({
         type="button"
         onClick={handleBell}
         disabled={state === 'busy'}
-        className="glass-quiet press"
+        className="glass-quiet press tap44"
         title={tooltip}
         style={{
           ...btnBase, position: 'relative',
@@ -576,7 +576,7 @@ export default function AdminNotifications({
       <button
         type="button"
         onClick={() => { primeAudio(); setAudioBlocked(!isAudioUnlocked()); setShowSoundPanel(v => !v); }}
-        className="glass-quiet press"
+        className="glass-quiet press tap44"
         title={audioBlocked ? 'El sonido está bloqueado por el navegador — toca aquí para activarlo' : 'Configurar sonidos de notificación'}
         style={{
           ...btnBase, position: 'relative',

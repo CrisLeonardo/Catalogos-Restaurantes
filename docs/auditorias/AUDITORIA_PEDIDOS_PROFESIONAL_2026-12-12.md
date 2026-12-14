@@ -267,6 +267,35 @@ Con las pestañas a la vista, Cocina no repite «← Pedidos»: solo aparece a p
 
 Hecho: P0-10 y la entrada de P0-11. «Nuevo pedido» lleva a Tomar pedido hasta que exista el modo POS de escritorio (bloque 5d). La tecla N no actúa mientras se escribe ni con una hoja abierta, y el botón solo aparece con el plan que trae Tomar pedido y el permiso `servicio`.
 
+**Bloque 4 · estabilidad visual** (rama `fix/pedidos-estabilidad`, 2026-12-14). Medido en local con `next start`, con un pedido activo con incidencia. CLS de la carga, medido con `PerformanceObserver` 4 s después de abrir:
+
+| Pantalla | 1440 antes → ahora | 1024 | 768 | 390 antes → ahora |
+|---|---|---|---|---|
+| Ahora | 0,0002 → **0,0001** | **0** | 0,0008 | 0 → **0** |
+| Mesas | 0 → **0** | **0** | 0,0008 | 0 → **0** |
+| Tomar pedido | 0,0017 → **0** | **0** | **0** | 0 → **0** |
+| Cocina | **0,022 → 0** | **0** | **0** | 0 → **0** |
+| Cocina en modo cocina guardado | 0,0287 → **0** | | | |
+
+Lo que queda (0,0001–0,0008) es la barra lateral o la de abajo, que se completa al montar; no es de Pedidos.
+
+| Qué | Antes | Ahora |
+|---|---|---|
+| Aviso de conexión | bloque «Actualización de respaldo» que desaparecía al conectar y movía el tablero 54 px | punto «En vivo» junto a la hora; «conectando» no muestra nada y el aviso sale solo pasados 10 s sin conexión |
+| Reloj, edad y riel | vacíos en el HTML del servidor; aparecían al montar | salen con la hora del servidor |
+| Forma compacta de Ahora, vista y cifra de Mesas, vista y ancho de Tomar pedido, modo cocina | se leían de localStorage después de pintar | cookies del aparato leídas en el servidor (`lib/preferencias-aparato*.ts`); la primera visita se deduce del navegador |
+| Ancho de Tomar pedido guardado en otro tamaño de ventana | CLS **0,18** al abrir a 1024 px tras usarlo en el teléfono | se guarda como «ventana x módulo» y solo se usa con la misma ventana |
+| Atajos de teclado y favoritos de Tomar pedido en la PC | aparecían al montar («Ctrl K» ensanchaba el buscador) | el servidor sabe si hay ratón y si la tecla es ⌘ o Ctrl |
+| Esqueleto al cambiar de pantalla | 3 tarjetas genéricas; Cocina y Tomar pedido sin esqueleto | la forma real de cada una (`esqueleto-pedidos.tsx`), 93 ms después del toque |
+| Columnas del tablero de Ahora | `@media (min-width: 1280px)` sobre la ventana | `@container pedidos (inline-size >= 960px)` sobre el ancho del tablero |
+| Controles de menos de 44 px a 390 px con el dedo | Ahora 12, Mesas 10, Tomar pedido 8, Cocina 19 bajo 48 | **0** en las cuatro (48 px en Cocina) |
+| Respuesta al presionar | 3 reglas `:active` en Tomar pedido | Tomar pedido y Mesas encogen un 3 % al presionar y quitan la espera del doble toque; las pestañas muestran una raya mientras abren |
+| «Aceptar» de un programado | dos toques mandaban dos aceptaciones | bloqueado mientras se guarda, sin cambiar de ancho |
+
+Los tamaños de dedo van solo con puntero táctil (`pointer: coarse`): con ratón el panel conserva su densidad. La comanda de Ahora no cambia de aspecto: «Anular» y los puntos del riel crecen con un área de toque invisible (`tap44`, `::after`).
+
+Hecho: P0-5, P1-9 (esqueletos; el layout compartido queda para el bloque 5), P1-12, P1-13 («Anular» no pasa detrás de «⋯»: la comanda de Ahora no se toca; crece su área de toque) y P1-16 en el tablero de Ahora. Queda para el bloque 5c el modo sin barra lateral de Cocina en tableta y el `@container` del salón y de Cocina.
+
 ---
 
 ## 7. Decisiones que necesito de ti

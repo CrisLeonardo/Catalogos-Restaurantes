@@ -4,6 +4,14 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
+## Sin publicar · Pedidos estables al cargar (auditoría del 12-dic, bloque 4)
+Sin migraciones.
+- **Las pantallas ya no saltan al abrir.** Ahora, Mesas, Tomar pedido y Cocina llegan del servidor en su forma: la vista elegida, el ancho, el modo cocina y la hora ya vienen puestos. Cocina pasa de 0,022 de desplazamiento a 0, y Tomar pedido de 0,18 a 0 al cambiar de tamaño de ventana.
+- **La conexión es un punto, no un bloque.** «En vivo» va junto a la hora; mientras conecta no se muestra nada, y el aviso de respaldo solo sale si pasan 10 s sin conexión.
+- **Esqueletos con la forma de cada pantalla**, también en Cocina y Tomar pedido, que antes no tenían.
+- **Todo se toca con el dedo.** En el teléfono y la tableta, cada control de Pedidos mide al menos 44 px, y 48 en Cocina. Con ratón, el panel conserva su tamaño. La comanda de Ahora no cambia de aspecto.
+- **Los toques responden.** Los botones de Tomar pedido y Mesas se notan al presionar, las pestañas muestran que están abriendo y «Aceptar» de un programado ya no acepta dos veces.
+
 ## Sin publicar · Pedidos con camino de vuelta (auditoría del 12-dic, bloque 3)
 Sin migraciones.
 - **Ahora · Mesas · Cocina en las tres pantallas.** Tomar pedido y Cocina ya no se quedan sin pestañas; a pantalla completa, Cocina lleva «← Pedidos» (48 px), que además sale de ese modo.
