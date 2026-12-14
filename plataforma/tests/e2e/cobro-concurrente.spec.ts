@@ -243,7 +243,7 @@ test('1.6 · conserva el historial abierto y revela una incidencia fuera del fil
     const page = await context.newPage();
     await expect(async () => {
       await page.goto(`${origin}/panel/${slug}/pedidos`, { waitUntil: 'domcontentloaded' });
-      await expect(page.getByRole('region', { name: 'Estado de Pedidos en vivo' })
+      await expect(page.getByRole('region', { name: 'Pedidos que requieren atención' })
         .getByText('1 pedido requiere atención', { exact: true })).toBeVisible();
     }).toPass({ timeout: 60_000 });
     const tarjeta = page.getByRole('article', { name: 'Pedido AUD-R02' });
