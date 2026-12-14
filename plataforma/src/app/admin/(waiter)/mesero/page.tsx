@@ -127,7 +127,7 @@ export default async function MeseroPage() {
 
   return (
     <ServicioPanel
-      anchoInicial={anchoDelModulo(aparato.ancho, aparato.anchoServicio)}
+      anchoInicial={anchoDelModulo(aparato.ancho, aparato.anchoServicio, aparato.barraPlegada)}
       vistaGuardada={aparato.servicioVista}
       punteroFinoInicial={aparato.punteroFino}
       teclaModInicial={aparato.teclaMod}
