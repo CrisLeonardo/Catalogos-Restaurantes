@@ -904,3 +904,9 @@
   letter-spacing: 0.04em;
   color: var(--k-terciario);
 }
+
+/* Plato recién tocado: ya se ve marcado mientras llega la confirmación. */
+.lineaBtn[data-enviando='1']:disabled {
+  cursor: progress;
+  opacity: 1;
+}
