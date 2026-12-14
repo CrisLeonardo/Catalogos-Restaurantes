@@ -133,7 +133,8 @@ export async function getOpenTableSessions(
   if (error && faltaLaColumna(error)) ({ data, error } = await pedir(', allergies'));
   if (error && faltaLaColumna(error)) ({ data, error } = await pedir(''));
 
-  if (error) return {};
+  /* Igual que la ocupación: una lectura fallida no pinta el salón vacío. */
+  if (error) throw new Error('No se pudieron leer las mesas sentadas: ' + error.message);
 
   const out: Record<number, TableSeating> = {};
   for (const row of (data ?? []) as unknown as Record<string, unknown>[]) {

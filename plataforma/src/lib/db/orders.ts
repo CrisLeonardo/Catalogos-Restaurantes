@@ -250,10 +250,14 @@ export async function getActiveTableNumbers(restaurantId: string): Promise<Recor
      se reintenta sin ella y las personas quedan en null, que es justo lo que
      la ficha sabe omitir. (Mismo patrón que `reason` en las llamadas.) */
   const conPax = await pedir(`${BASE}${MESA}, party_size`);
-  const { error } = conPax;
-  const data = error && faltaLaColumna(error) && /party_size/i.test(error.message ?? '')
-    ? (await pedir(`${BASE}${MESA}`)).data
-    : conPax.data;
+  const sinPax = conPax.error && faltaLaColumna(conPax.error) && /party_size/i.test(conPax.error.message ?? '')
+    ? await pedir(`${BASE}${MESA}`)
+    : conPax;
+  /* Si la lectura falla, se dice. Devolver vacío pintaba TODAS las mesas
+     libres y se podía sentar a alguien en una mesa con cuenta abierta
+     (auditoría 12-dic, P1-11). La pantalla muestra «Intentar de nuevo». */
+  if (sinPax.error) throw new Error('No se pudieron leer las mesas ocupadas: ' + sinPax.error.message);
+  const data = sinPax.data;
 
   const result: Record<number, TableOccupancy> = {};
   /** Mesas donde algún pedido NO está servido: no pueden reportar servedAt. */

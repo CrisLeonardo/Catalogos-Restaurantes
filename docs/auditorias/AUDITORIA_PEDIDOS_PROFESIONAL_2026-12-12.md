@@ -237,6 +237,20 @@ create index concurrently if not exists orders_anulados_idx
 Hecho: P0-1, P0-2, P0-3, P1-4 (filtro), P1-5 (cifra de hoy), P1-6 (costo), P1-7 (doble refresco en Cocina) e índices (§4).
 Queda, de menor impacto con Render y Supabase en la misma región: un solo canal por pestaña, `getUser` una vez por acción con el acceso dentro de la RPC, `getPanelContext` compartido, columnas explícitas en `ORDER_SELECT` y los cerrados bajo demanda. En Mesas queda un refresco cuando el eco en vivo llega después de la respuesta.
 
+**Bloque 2 · robustez** (rama `fix/pedidos-robustez`, 2026-12-14). Comprobado en local con `next start`:
+
+| Qué | Antes | Ahora |
+|---|---|---|
+| Tres platos tocados seguidos en Cocina (en 120 ms) | se guardaba el primero; los otros dos se perdían sin aviso | **los tres** se ven marcados al instante y se guardan en orden |
+| Comanda nueva con el canal en vivo caído | llegaba a los 25 s **sin sonar** | suena y avisa al llegar (15 s en la prueba) |
+| Comanda nueva que nadie acepta | un solo aviso | se recuerda cada 45 s pasado el primer minuto |
+| Cuenta de Mesas cuando cambia el total | se quedaba con el total viejo o en «Cargando la cuenta…» | se vuelve a pedir (Q24 → Q36 en 1 s) |
+| Acción de Mesas sin red | botón en «Un momento…» o pantalla caída; un solo «en curso» para todo el salón | aviso «no se pudo guardar», botón libre; «en curso» por mesa |
+| Dos envíos del mismo pedido del mesero | error crudo, la comanda volvía al carrito y al reenviarla salía duplicada | el segundo devuelve el pedido que ya existe |
+| Falla la lectura de mesas | salón vacío, todas las mesas libres | «No se pudo abrir esta pantalla · Intentar de nuevo»; Cocina y Tomar pedido tienen su pantalla de error |
+
+Hecho: P0-6, P0-7, P0-8, P0-9, P1-10 y P1-11 (salón, Cocina y Tomar pedido). Queda: `assignDriver` sigue sin decir si falló (toca la tarjeta de Ahora, que no se rediseña) y `navigator.locks` en la cola del aparato, que ya no hace falta porque el servidor es idempotente por `client_id`.
+
 ---
 
 ## 7. Decisiones que necesito de ti

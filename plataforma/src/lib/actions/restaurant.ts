@@ -746,7 +746,9 @@ export async function saveOrdersAndCurrency(input: {
   const mesasDespues = Number(newConfig.dineInTableCount ?? mesasAntes);
   if ('dineInTableCount' in input.patch && mesasDespues < mesasAntes) {
     const { getActiveTableNumbers } = await import('@/lib/db/orders');
-    const fuera = Object.keys(await getActiveTableNumbers(input.restaurantId)).map(Number).filter((n) => n > mesasDespues);
+    const ocupadas = await getActiveTableNumbers(input.restaurantId).catch(() => null);
+    if (!ocupadas) return { error: 'No se pudo comprobar qué mesas siguen abiertas. Inténtalo otra vez.' };
+    const fuera = Object.keys(ocupadas).map(Number).filter((n) => n > mesasDespues);
     if (fuera.length) return { error: `La mesa ${fuera.join(', ')} tiene una cuenta abierta: ciérrala antes de quitarla.` };
   }
 
