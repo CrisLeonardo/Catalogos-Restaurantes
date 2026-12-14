@@ -22,11 +22,15 @@
   --k-inv: #1d1a17;
   --k-inv-tinta: #ffffff;
 
-  /* Acento y foco */
+  /* Acento y foco. Acento neutro (2026-12-14): la acción principal va en
+     tinta; el coral de Leogin queda en el foco y en las casillas de la
+     lista de platos (`--k-marca`), que el dueño pidió conservar en coral. */
   --k-foco: #b24124;
-  --k-acento: #b24124;
-  --k-acento-hover: #96341b;
-  --k-acento-ink: #8f321a;
+  --k-acento: #181614;
+  --k-acento-hover: #2e2a26;
+  --k-acento-ink: #181614;
+  --k-sobre-acento: #ffffff;
+  --k-marca: #c2542f;
 
   /* Semáforo semántico (hue separado > 15° en OKLCH) */
   --k-error: #9e221b;
@@ -81,9 +85,11 @@
   --k-inv-tinta: #171512;
 
   --k-foco: #ffb997;
-  --k-acento: #c85233;
-  --k-acento-hover: #da6344;
-  --k-acento-ink: #ffaa8c;
+  --k-acento: #f5f2ed;
+  --k-acento-hover: #ffffff;
+  --k-acento-ink: #f5f2ed;
+  --k-sobre-acento: #171512;
+  --k-marca: #d65e3a;
 
   --k-error: #ffb0a6;
   --k-error-bg: #361d1a;
@@ -571,8 +577,8 @@
   transition: background-color 150ms var(--k-ease-out), border-color 150ms var(--k-ease-out), color 150ms var(--k-ease-out);
 }
 .lineaBtn[data-lista="1"] .checkCaja {
-  background: var(--k-ok-sol);
-  border-color: var(--k-ok-sol);
+  background: var(--k-marca);
+  border-color: var(--k-marca);
   color: #ffffff;
 }
 
@@ -712,7 +718,7 @@
   border-radius: 10px; /* concéntrico: 20 - 10 */
   border: 0;
   background: var(--k-acento);
-  color: #ffffff;
+  color: var(--k-sobre-acento);
   font-size: 15px;
   font-weight: 700;
   display: inline-flex;
@@ -722,6 +728,7 @@
 }
 .principal[data-variante="ok"] {
   background: var(--k-ok-sol);
+  color: #ffffff;
 }
 .principal[data-variante="info"] {
   background: var(--k-inv);
@@ -750,52 +757,6 @@
 }
 .vacio strong { font-size: 16px; color: var(--k-tinta); }
 .vacio p { font-size: 14px; color: var(--k-suave); max-width: 42ch; }
-
-/* ── Toast flotante inferior (sin desplazar el tablero) ──────────────────── */
-.toastFlotante {
-  position: fixed;
-  left: 50%;
-  bottom: calc(var(--adm-nav-h, 0px) + 16px + env(safe-area-inset-bottom, 0px));
-  transform: translateX(-50%);
-  z-index: 650;
-  width: min(calc(100% - 24px), 460px);
-  padding: 10px 10px 10px 15px;
-  border-radius: 15px;
-  background: var(--k-inv);
-  color: var(--k-inv-tinta);
-  box-shadow: var(--k-shadow-float);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  font-size: 13.5px;
-  font-weight: 500;
-}
-.toastFlotante[data-tono="alerta"] {
-  background: var(--k-error-sol);
-  color: #ffffff;
-}
-.toastAcciones {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
-}
-.toastBtn {
-  min-height: 36px;
-  padding: 0 12px;
-  border-radius: 9px;
-  border: 0;
-  background: rgba(255, 255, 255, 0.18);
-  color: inherit;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-}
-.cocina[data-esquema="dark"] .toastFlotante:not([data-tono="alerta"]) .toastBtn {
-  background: rgba(0, 0, 0, 0.14);
-}
 
 /* ── Diálogos nativos (Copia de impresión y Resumen agrupado) ────────────── */
 .dialogo {
@@ -925,5 +886,4 @@
   .pildora { min-height: 48px; }
   .boton, .iconoBtn { min-height: 48px; }
   .iconoBtn { min-width: 48px; }
-  .toastBtn { min-height: 48px; min-width: 48px; }
 }

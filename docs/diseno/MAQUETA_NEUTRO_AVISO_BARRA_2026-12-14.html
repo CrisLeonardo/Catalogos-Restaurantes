@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="es" data-scheme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maqueta · Acento neutro, aviso y barra lateral · 2026-12-14</title>
+<style>
+  /* ── Tokens reales del panel (globals.css) ─────────────────────────── */
+  html[data-scheme="light"] {
+    --bg: #f2f1ee; --bg2: #ffffff; --card: #ffffff; --card-h: #faf9f7; --side: #ffffff;
+    --t1: #17161a; --t2: rgba(23,22,26,.82); --t3: rgba(23,22,26,.72); --t4: rgba(23,22,26,.64);
+    --b1: rgba(28,22,16,.12); --b2: rgba(28,22,16,.20);
+    --sh-xs: 0 1px 2px rgba(28,22,16,.08);
+    --sh-sm: 0 1px 2px rgba(28,22,16,.07), 0 3px 10px rgba(28,22,16,.06);
+    --sh-lg: 0 4px 8px rgba(28,22,16,.06), 0 18px 44px rgba(28,22,16,.13);
+    --ok: #15803d; --ok-bg: #dcfce7; --warn: #a16207; --danger: #b91c1c;
+    --seg: #e9e7e3; --switch-off: #e4e2de;
+    /* Antes: coral */
+    --a-fill: #c2542f; --a-fill-h: #a8461f; --a-on: #ffffff; --a-ink: #933f23; --a-tint: rgba(194,84,47,.13);
+    /* Propuesta: tinta + coral solo en detalles */
+    --p-fill: #17161a; --p-fill-h: #2c2b30; --p-on: #ffffff; --p-ink: #17161a; --p-tint: rgba(23,22,26,.07);
+    --marca: #c2542f;
+    /* Aviso invertido */
+    --inv: #17161a; --inv-t: #ffffff; --inv-t2: rgba(255,255,255,.72); --inv-b: rgba(255,255,255,.22);
+    --page: #e7e5e0; --page-t: #17161a;
+  }
+  html[data-scheme="dark"] {
+    --bg: #0c0b0a; --bg2: #141311; --card: #1a1917; --card-h: #211f1c; --side: #141311;
+    --t1: #f5f3ef; --t2: rgba(245,243,239,.74); --t3: rgba(245,243,239,.60); --t4: rgba(245,243,239,.53);
+    --b1: rgba(255,245,235,.11); --b2: rgba(255,245,235,.18);
+    --sh-xs: inset 0 1px 0 rgba(255,245,235,.04), 0 1px 2px rgba(0,0,0,.4);
+    --sh-sm: inset 0 1px 0 rgba(255,245,235,.05), 0 1px 2px rgba(0,0,0,.4), 0 4px 12px rgba(0,0,0,.3);
+    --sh-lg: 0 20px 52px rgba(0,0,0,.52);
+    --ok: #4ade80; --ok-bg: rgba(74,222,128,.14); --warn: #facc15; --danger: #f87171;
+    --seg: #211f1c; --switch-off: #211f1c;
+    --a-fill: #c2542f; --a-fill-h: #a8461f; --a-on: #ffffff; --a-ink: #e58a5f; --a-tint: rgba(194,84,47,.18);
+    --p-fill: #f5f3ef; --p-fill-h: #ffffff; --p-on: #17161a; --p-ink: #f5f3ef; --p-tint: rgba(245,243,239,.09);
+    --marca: #e0714a;
+    --inv: #f5f3ef; --inv-t: #17161a; --inv-t2: rgba(23,22,26,.70); --inv-b: rgba(23,22,26,.20);
+    --page: #050505; --page-t: #f5f3ef;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Geist, "Segoe UI", system-ui, sans-serif; background: var(--page); color: var(--page-t); -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  svg.i { width: 20px; height: 20px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* ── Página de la maqueta ─────────────────────────────────────────── */
+  .doc { max-width: 1340px; margin: 0 auto; padding: 32px 24px 96px; }
+  .doc-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 28px; }
+  .doc-head h1 { font-size: 28px; font-weight: 800; letter-spacing: -.02em; }
+  .doc-head p { font-size: 15px; opacity: .75; margin-top: 6px; max-width: 720px; line-height: 1.45; }
+  .tema { display: inline-flex; padding: 4px; border-radius: 12px; background: rgba(127,127,127,.18); gap: 4px; }
+  .tema button { padding: 8px 14px; border-radius: 9px; font-size: 14px; font-weight: 600; opacity: .7; }
+  .tema button[aria-pressed="true"] { background: var(--card); color: var(--t1); opacity: 1; box-shadow: var(--sh-xs); }
+  .lamina { margin-top: 44px; }
+  .lamina > h2 { font-size: 22px; font-weight: 800; letter-spacing: -.01em; }
+  .lamina > .sub { font-size: 15px; opacity: .75; margin: 6px 0 18px; max-width: 860px; line-height: 1.45; }
+  .par { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 24px; align-items: start; }
+  .col > .etq { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 10px; }
+  .etq .pt { width: 8px; height: 8px; border-radius: 50%; }
+  .etq.antes .pt { background: #9a9a9a; } .etq.prop .pt { background: #c2542f; }
+  .notas { margin-top: 14px; font-size: 14px; line-height: 1.5; opacity: .85; padding-left: 18px; }
+  .notas li + li { margin-top: 4px; }
+  .fila-mocks { display: flex; flex-wrap: wrap; gap: 18px; align-items: start; }
+
+  /* ── Teléfono ─────────────────────────────────────────────────────── */
+  .tel { width: 360px; height: 740px; border-radius: 34px; background: var(--bg); border: 8px solid #111; overflow: hidden; position: relative; color: var(--t1); display: flex; flex-direction: column; box-shadow: 0 18px 50px rgba(0,0,0,.25); }
+  .tel-top { display: flex; align-items: center; gap: 8px; padding: 14px 14px 10px; background: var(--bg2); border-bottom: 1px solid var(--b1); }
+  .tel-top h3 { flex: 1; font-size: 24px; font-weight: 800; letter-spacing: -.02em; }
+  .ib { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: var(--card); border: 1px solid var(--b1); box-shadow: var(--sh-xs); position: relative; }
+  .ib .dot { position: absolute; top: 9px; right: 10px; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+  .seg { margin: 10px 14px 0; display: flex; padding: 4px; background: var(--seg); border-radius: 12px; }
+  .seg span { flex: 1; text-align: center; padding: 9px 0; font-size: 15px; font-weight: 500; color: var(--t2); border-radius: 9px; }
+  .seg span.on { background: var(--card); color: var(--t1); font-weight: 600; box-shadow: var(--sh-xs); }
+  .tel-body { flex: 1; overflow: hidden; padding: 14px; position: relative; }
+  .chips { display: flex; gap: 8px; margin-bottom: 12px; }
+  .chip { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--b2); font-size: 14px; font-weight: 600; color: var(--t2); background: var(--card); display: inline-flex; gap: 8px; align-items: center; }
+  .chip b { font-size: 12px; min-width: 20px; height: 20px; border-radius: 999px; display: grid; place-items: center; background: var(--seg); color: var(--t2); }
+  .chip.on { background: var(--t1); color: var(--bg2); border-color: var(--t1); }
+  .chip.on b { background: rgba(127,127,127,.35); color: inherit; }
+
+  .com { background: var(--card); border: 1px solid var(--b1); border-radius: 18px; box-shadow: var(--sh-sm); overflow: hidden; }
+  .com-h { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--b1); font-size: 14px; font-weight: 600; color: var(--t2); }
+  .com-h .tm { margin-left: auto; font-size: 18px; font-weight: 800; color: var(--t1); font-variant-numeric: tabular-nums; }
+  .com-b { padding: 12px 14px 14px; }
+  .com-b h4 { font-size: 22px; font-weight: 800; letter-spacing: -.02em; }
+  .com-b .meta { font-size: 14px; color: var(--t3); margin-top: 2px; }
+  .ln { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--b1); font-size: 15px; }
+  .ln:last-of-type { border-bottom: 0; }
+  .ln .q { font-weight: 800; font-variant-numeric: tabular-nums; width: 24px; }
+  .ln .ck { margin-left: auto; width: 24px; height: 24px; border-radius: 7px; border: 1.5px solid var(--b2); display: grid; place-items: center; }
+  .ln.hecho { color: var(--t4); } .ln.hecho span:not(.ck):not(.q) { text-decoration: line-through; }
+  .ln.hecho .ck { border-color: transparent; }
+  .btnp { width: 100%; margin-top: 12px; min-height: 48px; border-radius: 12px; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .btns { min-height: 40px; padding: 0 14px; border-radius: 11px; font-size: 14px; font-weight: 600; border: 1px solid var(--b2); background: var(--card); display: inline-flex; align-items: center; gap: 8px; }
+
+  .nav { height: 84px; flex: none; background: var(--card); border-top: 1px solid var(--b1); display: flex; align-items: flex-start; padding-top: 10px; position: relative; }
+  .nav a { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; font-weight: 500; color: var(--t3); text-decoration: none; position: relative; }
+  .nav a.on { font-weight: 700; }
+  .nav .fab { flex: 0 0 86px; justify-content: flex-end; color: var(--t2); font-weight: 600; padding-top: 36px; }
+  .nav .fab i { position: absolute; top: -38px; width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; }
+  .nav .fab i svg { width: 26px; height: 26px; stroke-width: 2.2; }
+
+  /* Variantes de color: .antes / .prop ponen el acento */
+  .antes { --fill: var(--a-fill); --fill-h: var(--a-fill-h); --on: var(--a-on); --ink: var(--a-ink); --tint: var(--a-tint); }
+  .prop  { --fill: var(--p-fill); --fill-h: var(--p-fill-h); --on: var(--p-on); --ink: var(--p-ink); --tint: var(--p-tint); }
+  .btnp { background: var(--fill); color: var(--on); }
+  .nav .fab i { background: var(--fill); color: var(--on); box-shadow: 0 8px 20px -6px rgba(0,0,0,.35); }
+  .nav a.on { color: var(--ink); }
+  .antes .ln .ck.si { background: var(--fill); color: var(--on); }
+  .prop  .ln .ck.si { background: var(--fill); color: var(--on); }
+  /* Detalle de marca en la propuesta: rayita coral sobre el destino activo */
+  .prop .nav a.on::before { content: ""; position: absolute; top: -10px; width: 22px; height: 3px; border-radius: 0 0 3px 3px; background: var(--marca); }
+
+  /* ── PC (1280 escalada) ───────────────────────────────────────────── */
+  .pc-wrap { width: 100%; max-width: 640px; aspect-ratio: 1280 / 760; position: relative; border-radius: 14px; overflow: hidden; box-shadow: 0 18px 50px rgba(0,0,0,.25); border: 6px solid #111; background: var(--bg); }
+  .pc { position: absolute; top: 0; left: 0; width: 1280px; height: 760px; transform-origin: 0 0; display: flex; color: var(--t1); background: var(--bg); }
+  .side { width: 244px; flex: none; background: var(--side); border-right: 1px solid var(--b1); padding: 18px 12px; display: flex; flex-direction: column; gap: 4px; transition: width 220ms cubic-bezier(.22,1,.36,1); overflow: hidden; }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 4px 6px 14px; min-height: 52px; }
+  .brand .mk { width: 32px; height: 32px; border-radius: 9px; background: #c2542f; color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 18px; flex: none; }
+  .brand .nm { flex: 1; min-width: 0; white-space: nowrap; }
+  .brand .nm b { display: block; font-size: 15px; font-weight: 700; }
+  .brand .nm small { font-size: 11px; color: var(--t3); letter-spacing: .06em; text-transform: uppercase; font-weight: 700; }
+  .plegar { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; color: var(--t3); flex: none; }
+  .plegar:hover { background: var(--card-h); color: var(--t1); }
+  .buscar { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 11px; border: 1px solid var(--b1); color: var(--t3); font-size: 14px; margin-bottom: 10px; white-space: nowrap; }
+  .buscar kbd { margin-left: auto; font: inherit; font-size: 11px; padding: 2px 6px; border-radius: 6px; border: 1px solid var(--b1); }
+  .nl { position: relative; display: flex; align-items: center; gap: 11px; padding: 10px 12px; border-radius: 11px; color: var(--t3); font-size: 14px; font-weight: 500; white-space: nowrap; }
+  .nl .cnt { margin-left: auto; font-size: 12px; font-weight: 700; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; display: grid; place-items: center; background: var(--seg); color: var(--t2); }
+  .nl.on { color: var(--ink); background: var(--tint); font-weight: 600; }
+  .antes .nl.on { box-shadow: inset 2.5px 0 0 var(--a-fill); }
+  .prop .nl.on::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 0 3px 3px 0; background: var(--marca); }
+  .tambien { padding: 14px 12px 4px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--t3); white-space: nowrap; }
+  .user { margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 14px; background: var(--seg); white-space: nowrap; }
+  .user .av { width: 34px; height: 34px; border-radius: 50%; background: var(--card); display: grid; place-items: center; font-weight: 700; font-size: 13px; flex: none; }
+  .user b { font-size: 13px; display: block; } .user small { font-size: 12px; color: var(--t3); }
+
+  /* Barra plegada: 72 px, solo iconos */
+  .side.plegada { width: 72px; padding: 18px 12px; overflow: visible; position: relative; z-index: 3; }
+  .side.plegada .brand { flex-direction: column; padding: 4px 0 10px; gap: 10px; }
+  .side.plegada .brand .nm, .side.plegada .buscar span, .side.plegada .buscar kbd,
+  .side.plegada .nl span, .side.plegada .user > div { display: none; }
+  .side.plegada .buscar { justify-content: center; padding: 10px 0; }
+  .side.plegada .nl { justify-content: center; padding: 12px 0; }
+  .side.plegada .nl .cnt { display: grid; position: absolute; top: 4px; right: 4px; min-width: 18px; height: 18px; font-size: 11px; padding: 0 4px; margin: 0; background: var(--t1); color: var(--bg2); }
+  .side.plegada .tambien { font-size: 0; padding: 8px 6px; } .side.plegada .tambien::after { content: ""; display: block; height: 1px; background: var(--b1); }
+  .side.plegada .user { justify-content: center; padding: 6px; background: transparent; }
+  .tip { position: absolute; left: 62px; top: 50%; transform: translateY(-50%); background: var(--inv); color: var(--inv-t); font-size: 13px; font-weight: 600; padding: 6px 10px; border-radius: 8px; white-space: nowrap; box-shadow: var(--sh-lg); z-index: 5; display: none; }
+  .tip::before { content: ""; position: absolute; left: -4px; top: 50%; width: 8px; height: 8px; background: inherit; transform: translateY(-50%) rotate(45deg); }
+  [data-plegada] .side.plegada .nl.con-tip .tip, .side.plegada .nl:hover .tip { display: block; }
+
+  .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .topbar { height: 64px; display: flex; align-items: center; gap: 12px; padding: 0 28px; border-bottom: 1px solid var(--b1); background: var(--bg2); }
+  .topbar h3 { flex: 1; font-size: 22px; font-weight: 800; letter-spacing: -.02em; }
+  .vivo { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 999px; background: var(--ok-bg); color: var(--ok); }
+  .vivo::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .content { padding: 28px; display: grid; gap: 20px; grid-template-columns: repeat(3, 1fr); align-content: start; }
+  .stat { background: var(--card); border: 1px solid var(--b1); border-radius: 18px; padding: 18px 20px; box-shadow: var(--sh-sm); }
+  .stat small { font-size: 13px; color: var(--t3); font-weight: 600; }
+  .stat div { font-size: 28px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; margin-top: 6px; }
+  .stat em { font-style: normal; font-size: 13px; color: var(--ok); font-weight: 600; }
+  .panel { grid-column: 1 / -1; background: var(--card); border: 1px solid var(--b1); border-radius: 18px; box-shadow: var(--sh-sm); padding: 20px; }
+  .panel-h { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .panel-h h4 { flex: 1; font-size: 18px; font-weight: 700; }
+  .btnpc { min-height: 40px; padding: 0 16px; border-radius: 11px; font-size: 14px; font-weight: 700; display: inline-flex; align-items: center; gap: 8px; background: var(--fill); color: var(--on); }
+  .segpc { display: inline-flex; padding: 3px; border-radius: 10px; background: var(--seg); }
+  .segpc span { padding: 6px 12px; font-size: 13px; font-weight: 600; color: var(--t3); border-radius: 8px; }
+  .segpc span.on { background: var(--card); color: var(--t1); box-shadow: var(--sh-xs); }
+  .row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--b1); font-size: 14px; }
+  .row b { font-weight: 700; } .row .mo { margin-left: auto; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .estado { font-size: 12px; font-weight: 700; padding: 4px 9px; border-radius: 999px; }
+  .estado.prep { background: rgba(161,98,7,.12); color: var(--warn); } .estado.ok { background: var(--ok-bg); color: var(--ok); }
+  .lnk { color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; font-size: 14px; }
+  .sw { width: 44px; height: 26px; border-radius: 999px; background: var(--fill); position: relative; flex: none; }
+  .sw::after { content: ""; position: absolute; top: 3px; right: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--on); }
+  .foco { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .prop .foco { outline-color: var(--marca); }
+
+  /* ── Avisos ───────────────────────────────────────────────────────── */
+  .av-viejo { position: absolute; left: 6px; right: 6px; top: 238px; padding: 12px 10px 12px 14px; border-radius: 15px; background: #1d1a17; display: flex; gap: 10px; align-items: center; box-shadow: 0 16px 40px rgba(0,0,0,.4); }
+  .av-viejo span { flex: 1; color: #2f6b3e; font-size: 13.5px; line-height: 1.45; }
+  .av-viejo button { min-height: 44px; padding: 0 10px; border-radius: 9px; background: rgba(255,255,255,.18); color: #2f6b3e; font-size: 13px; font-weight: 700; opacity: .5; }
+
+  .aviso { position: absolute; left: 12px; right: 12px; bottom: 134px; background: var(--inv); color: var(--inv-t); border-radius: 16px; box-shadow: 0 2px 6px rgba(0,0,0,.18), 0 16px 40px rgba(0,0,0,.28); overflow: hidden; z-index: 4; }
+  .aviso-in { display: flex; align-items: center; gap: 12px; padding: 12px 10px 12px 14px; min-height: 64px; }
+  .aviso .ic { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; flex: none; }
+  .aviso .ic svg { width: 16px; height: 16px; stroke-width: 2.6; }
+  .aviso .ic.ok { background: #16a34a; color: #fff; } .aviso .ic.mal { background: #dc2626; color: #fff; } .aviso .ic.info { background: var(--inv-b); color: var(--inv-t); }
+  .aviso .tx { flex: 1; min-width: 0; }
+  .aviso .tx b { display: block; font-size: 15px; font-weight: 700; line-height: 1.3; }
+  .aviso .tx small { display: block; font-size: 13px; color: var(--inv-t2); line-height: 1.35; margin-top: 1px; }
+  .aviso .acc { min-height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--inv-b); font-size: 14px; font-weight: 700; color: var(--inv-t); display: inline-flex; align-items: center; gap: 6px; flex: none; }
+  .aviso .acc svg { width: 16px; height: 16px; }
+  .aviso .cerrar { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; color: var(--inv-t2); flex: none; }
+  .aviso .cerrar svg { width: 18px; height: 18px; }
+  .aviso .barra { height: 3px; background: var(--marca); transform-origin: left; }
+  .aviso.corre .barra { animation: cuenta 6s linear forwards; }
+  .aviso.entra { animation: entra 220ms cubic-bezier(.22,1,.36,1); }
+  @keyframes cuenta { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+  @keyframes entra { from { transform: translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .aviso.entra { animation: none; } }
+  .aviso.estatico { position: relative; left: auto; right: auto; bottom: auto; width: 100%; max-width: 440px; }
+  .variantes { display: grid; gap: 12px; }
+  .variantes .cap { font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; opacity: .7; margin-top: 4px; }
+  .probar { margin-top: 12px; min-height: 40px; padding: 0 14px; border-radius: 11px; font-size: 14px; font-weight: 700; background: var(--page-t); color: var(--page); }
+
+  @media (max-width: 520px) {
+    .doc { padding: 20px 10px 64px; }
+    .par { grid-template-columns: minmax(0, 1fr); }
+    .dos { grid-template-columns: minmax(0, 1fr); }
+    .tel { width: 100%; max-width: 360px; }
+  }
+  .caja { background: rgba(127,127,127,.10); border-radius: 16px; padding: 18px 20px; font-size: 14px; line-height: 1.55; }
+  .caja h3 { font-size: 15px; font-weight: 800; margin-bottom: 6px; }
+  .caja ul { padding-left: 18px; } .caja li + li { margin-top: 3px; }
+  .dos { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-top: 20px; }
+  .pregunta { border: 2px solid #c2542f; background: rgba(194,84,47,.08); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="list" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="bag" viewBox="0 0 24 24"><path d="M6 8h12l-1 12H7L6 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></symbol>
+  <symbol id="dots" viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="18" cy="12" r="1.3" fill="currentColor"/></symbol>
+  <symbol id="bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15L6 16Z"/><path d="M10 20a2 2 0 0 0 4 0"/></symbol>
+  <symbol id="vol" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10H4Z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></symbol>
+  <symbol id="users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></symbol>
+  <symbol id="chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></symbol>
+  <symbol id="gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+  <symbol id="tray" viewBox="0 0 24 24"><path d="M4 13h4l1.5 2.5h5L16 13h4"/><path d="M4 13 6.5 5h11L20 13v6H4v-6Z"/></symbol>
+  <symbol id="panel" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path d="m15.5 10-2 2 2 2"/></symbol>
+  <symbol id="panelr" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path d="m13.5 10 2 2-2 2"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+  <symbol id="alert" viewBox="0 0 24 24"><path d="M12 7v6M12 16.5v.5"/></symbol>
+  <symbol id="table" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></symbol>
+</svg>
+
+<template id="t-tel-cocina">
+  <div class="tel">
+    <div class="tel-top"><h3>Pedidos</h3>
+      <span class="ib"><svg class="i"><use href="#bell"/></svg><span class="dot"></span></span>
+      <span class="ib"><svg class="i"><use href="#vol"/></svg></span>
+      <span class="ib"><svg class="i"><use href="#dots"/></svg></span></div>
+    <div class="seg"><span>Ahora</span><span>Mesas</span><span class="on">Cocina</span></div>
+    <div class="tel-body">
+      <div class="chips"><span class="chip on">Todas <b>2</b></span><span class="chip">En cocina <b>2</b></span></div>
+      <div class="com">
+        <div class="com-h"><svg class="i" style="width:18px;height:18px"><use href="#clock"/></svg>En preparación<span class="tm">2:27</span></div>
+        <div class="com-b"><h4>Mesa 1</h4><div class="meta">#181 · Leonardo</div>
+          <div class="ln hecho"><span class="q">2</span><span>Pepián de pollo</span><span class="ck si"><svg class="i" style="width:15px;height:15px;stroke-width:2.6"><use href="#check"/></svg></span></div>
+          <div class="ln"><span class="q">1</span><span>Hilachas</span><span class="ck"></span></div>
+          <div class="ln"><span class="q">3</span><span>Tortillas extra</span><span class="ck"></span></div>
+          <button class="btnp"><svg class="i"><use href="#check"/></svg>Marcar todo listo</button>
+        </div>
+      </div>
+    </div>
+    <div class="nav">
+      <a><svg class="i"><use href="#clock"/></svg>Hoy</a>
+      <a class="on"><svg class="i"><use href="#list"/></svg>Pedidos</a>
+      <a class="fab"><i><svg class="i"><use href="#plus"/></svg></i>Tomar pedido</a>
+      <a><svg class="i"><use href="#bag"/></svg>Menú</a>
+      <a><svg class="i"><use href="#dots"/></svg>Más</a>
+    </div>
+  </div>
+</template>
+
+<template id="t-pc">
+  <div class="pc-wrap"><div class="pc">
+    <aside class="side">
+      <div class="brand"><span class="mk">L</span><span class="nm"><b>Rincón 502</b><small>Panel · Dueño</small></span>
+        <button class="plegar" title="Ocultar barra (Ctrl+B)" aria-label="Ocultar barra lateral"><svg class="i"><use href="#panel"/></svg></button></div>
+      <div class="buscar"><svg class="i" style="width:18px;height:18px"><use href="#search"/></svg><span>Buscar</span><kbd>Ctrl K</kbd></div>
+      <div class="nl on"><svg class="i"><use href="#clock"/></svg><span>Hoy</span><em class="tip">Hoy</em></div>
+      <div class="nl con-tip"><svg class="i"><use href="#list"/></svg><span>Pedidos</span><b class="cnt">3</b><em class="tip">Pedidos · 3 activos</em></div>
+      <div class="nl"><svg class="i"><use href="#tray"/></svg><span>Tomar pedido</span><em class="tip">Tomar pedido</em></div>
+      <div class="nl"><svg class="i"><use href="#bag"/></svg><span>Menú</span><em class="tip">Menú</em></div>
+      <div class="nl"><svg class="i"><use href="#users"/></svg><span>Clientes</span><em class="tip">Clientes</em></div>
+      <div class="nl"><svg class="i"><use href="#chart"/></svg><span>Negocio</span><em class="tip">Negocio</em></div>
+      <div class="tambien">También</div>
+      <div class="nl"><svg class="i"><use href="#table"/></svg><span>Mesas</span><em class="tip">Mesas</em></div>
+      <div class="nl"><svg class="i"><use href="#gear"/></svg><span>Ajustes</span><em class="tip">Ajustes</em></div>
+      <div class="user"><span class="av">CL</span><div><b>Carlos López</b><small>Dueño</small></div></div>
+    </aside>
+    <div class="main">
+      <div class="topbar"><h3>Hoy</h3><span class="vivo">En vivo</span>
+        <span class="ib"><svg class="i"><use href="#bell"/></svg></span></div>
+      <div class="content">
+        <div class="stat"><small>Ventas de hoy</small><div>Q3,480.50</div><em>+12 % que el lunes pasado</em></div>
+        <div class="stat"><small>Pedidos</small><div>42</div><em>3 en curso</em></div>
+        <div class="stat"><small>Ticket promedio</small><div>Q82.86</div><em>+Q4.10</em></div>
+        <div class="panel">
+          <div class="panel-h"><h4>En curso</h4><span class="segpc"><span class="on">Todos</span><span>Mesas</span><span>Llevar</span></span>
+            <button class="btns">Ver todos</button><button class="btnpc foco"><svg class="i" style="width:18px;height:18px"><use href="#plus"/></svg>Nuevo pedido</button></div>
+          <div class="row"><b>Mesa 1</b><span class="estado prep">En preparación</span><span class="mo">Q186.00</span></div>
+          <div class="row"><b>Para llevar · Ana</b><span class="estado ok">Listo</span><span class="mo">Q64.50</span></div>
+          <div class="row"><b>Mesa 4</b><span class="estado prep">En preparación</span><span class="mo">Q312.00</span></div>
+          <div class="row" style="justify-content:space-between"><span style="display:flex;align-items:center;gap:10px"><span class="sw"></span>Recibir pedidos en línea</span><a class="lnk">Ver el resumen del día</a></div>
+        </div>
+      </div>
+    </div>
+  </div></div>
+</template>
+
+<main class="doc">
+  <div class="doc-head">
+    <div>
+      <h1>Acento neutro, aviso y barra lateral</h1>
+      <p>Maqueta para aprobar antes de construir. Tres cambios para todo el panel de Leogin: la acción principal pasa a tinta, el aviso de abajo se rehace, y la barra lateral de la PC y la tableta se puede plegar dejando los iconos. Datos de Rincón 502.</p>
+    </div>
+    <div class="tema" role="group" aria-label="Tema">
+      <button aria-pressed="true" data-tema="light">Claro</button>
+      <button aria-pressed="false" data-tema="dark">Oscuro</button>
+    </div>
+  </div>
+
+  <!-- ═════════════ LÁMINA 1 ═════════════ -->
+  <section class="lamina">
+    <h2>1 · La acción principal en tinta y el coral solo en detalles</h2>
+    <p class="sub">Hoy el coral pinta el botón principal, el círculo de «Tomar pedido», el destino activo, los interruptores y los enlaces. En la propuesta todo eso pasa a tinta: negro en claro y blanco hueso en oscuro, con la letra invertida. El coral se queda en el logo, en una rayita que marca dónde estás y en el contorno del foco del teclado.</p>
+    <div class="par">
+      <div class="col antes"><div class="etq antes"><span class="pt"></span>Antes · coral</div>
+        <div class="fila-mocks" data-tel="cocina"></div></div>
+      <div class="col prop"><div class="etq prop"><span class="pt"></span>Propuesta · tinta</div>
+        <div class="fila-mocks" data-tel="cocina"></div></div>
+    </div>
+    <div class="par" style="margin-top:24px">
+      <div class="col antes"><div class="etq antes"><span class="pt"></span>Antes · PC 1280 px</div><div data-pc></div></div>
+      <div class="col prop"><div class="etq prop"><span class="pt"></span>Propuesta · PC 1280 px</div><div data-pc></div></div>
+    </div>
+    <div class="dos">
+      <div class="caja"><h3>Pasa a tinta</h3><ul>
+        <li>Botones principales («Marcar todo listo», «Nuevo pedido», «Cobrar», «Enviar a cocina»).</li>
+        <li>El círculo de «Tomar pedido» de la barra de abajo.</li>
+        <li>Destino activo de la barra lateral y de la de abajo (texto e icono).</li>
+        <li>Interruptores encendidos, casillas marcadas y enlaces.</li>
+      </ul></div>
+      <div class="caja"><h3>Se queda en coral</h3><ul>
+        <li>El logo «La Comanda».</li>
+        <li>La rayita de 3 px que marca el destino activo.</li>
+        <li>El contorno del foco con teclado.</li>
+        <li>La cuenta atrás del aviso (lámina 2).</li>
+      </ul>
+      <p style="margin-top:8px">Verde, ámbar y rojo siguen diciendo listo, atención y error. Nada cambia de tamaño ni de sitio, solo de color.</p></div>
+    </div>
+    <div class="dos">
+      <div class="caja pregunta"><h3>Alcance que propongo</h3><ul>
+        <li><b>Sí cambian:</b> el panel del restaurante (Hoy, Pedidos, Mesas, Cocina, Tomar pedido, Menú, Clientes, Negocio, Ajustes), Superadmin, Mi cuenta y el ingreso o registro.</li>
+        <li><b>No cambia:</b> la carta del comensal. Lleva los colores de cada restaurante, no los de Leogin.</li>
+        <li><b>Por decidir:</b> la web pública (distleogin.com). Es la vitrina de la marca y ahí el coral vende. Propongo dejarla como está.</li>
+        <li>El color de botón que el dueño elige en «Personalizar el panel» se sigue respetando.</li>
+      </ul></div>
+    </div>
+  </section>
+
+  <!-- ═════════════ LÁMINA 2 ═════════════ -->
+  <section class="lamina">
+    <h2>2 · El aviso de abajo, rehecho</h2>
+    <p class="sub">El de hoy sale a media pantalla, tapa la comanda, tiene letra verde oscuro sobre negro que casi no se lee y un «Deshacer marcado» apagado. La propuesta es una sola pieza para todo Leogin. Va pegada abajo, encima de la barra, y el mensaje es corto. «Deshacer» se lee y se toca bien, y la línea coral marca el tiempo que queda.</p>
+    <div class="par">
+      <div class="col"><div class="etq antes"><span class="pt"></span>Antes · Cocina, teléfono</div>
+        <div class="fila-mocks" id="tel-aviso-antes"></div></div>
+      <div class="col prop"><div class="etq prop"><span class="pt"></span>Propuesta · Cocina, teléfono</div>
+        <div class="fila-mocks" id="tel-aviso-prop"></div>
+        <button class="probar" id="probar">Probar el aviso otra vez</button></div>
+    </div>
+    <div class="par" style="margin-top:24px">
+      <div class="col"><div class="etq prop"><span class="pt"></span>Los tres tipos (teléfono y PC)</div>
+        <div class="variantes">
+          <div class="cap">Hecho, con deshacer · 6 s, se pausa al tocarlo</div>
+          <div class="aviso estatico"><div class="aviso-in"><span class="ic ok"><svg class="i"><use href="#check"/></svg></span>
+            <span class="tx"><b>Mesa 1 · parte lista</b><small>2 líneas siguen en cocina</small></span>
+            <button class="acc">Deshacer</button></div><div class="barra" style="transform:scaleX(.62)"></div></div>
+          <div class="cap">Información · 4 s</div>
+          <div class="aviso estatico"><div class="aviso-in"><span class="ic info"><svg class="i"><use href="#bell"/></svg></span>
+            <span class="tx"><b>Comanda nueva · Mesa 4</b><small>#182 · 3 platos</small></span>
+            <button class="cerrar" aria-label="Cerrar aviso"><svg class="i"><use href="#x"/></svg></button></div></div>
+          <div class="cap">Error · se queda hasta cerrarlo</div>
+          <div class="aviso estatico"><div class="aviso-in"><span class="ic mal"><svg class="i"><use href="#alert"/></svg></span>
+            <span class="tx"><b>No se pudo marcar</b><small>Se perdió la conexión. Revisa la comanda antes de volver a marcarla.</small></span>
+            <button class="cerrar" aria-label="Cerrar aviso"><svg class="i"><use href="#x"/></svg></button></div></div>
+        </div></div>
+      <div class="col"><div class="caja"><h3>Cómo se porta</h3><ul>
+        <li><b>Sitio fijo:</b> abajo y al centro, encima de la barra y del círculo de «Tomar pedido» en el teléfono; abajo al centro del contenido en la PC, de 440 px como mucho. Nunca tapa la acción principal.</li>
+        <li><b>Uno a la vez:</b> si llega otro, reemplaza al anterior. No se apilan.</li>
+        <li><b>Superficie invertida y sólida:</b> tinta en claro, blanco hueso en oscuro. Contraste de 15:1, sin transparencias.</li>
+        <li><b>El color no va solo:</b> el ícono redondo dice si salió bien, si es información o si falló.</li>
+        <li><b>Texto corto:</b> qué pasó en negrita y el detalle debajo. Dice «Mesa 1 · parte lista», no repite «Mesa 1 · Parte lista. Otras líneas siguen pendientes.» en un renglón largo.</li>
+        <li><b>Deshacer:</b> botón de 40 px (48 en pantalla táctil). Si hay que esperar, dice «Deshaciendo…».</li>
+        <li><b>Se cierra solo</b> salvo el error. El de «Deshacer» no lleva ×, para que el texto quepa en un renglón; se cierra con Esc o deslizándolo hacia abajo. Los demás sí la llevan. Entra en 220 ms y respeta «reducir movimiento».</li>
+        <li><b>El arreglo de fondo:</b> se monta en la raíz de la página. Así deja de salir a media pantalla cuando la vista tiene una animación de entrada.</li>
+        <li>Lectores de pantalla: «status» para hecho e información, «alert» para el error.</li>
+      </ul></div></div>
+    </div>
+  </section>
+
+  <!-- ═════════════ LÁMINA 3 ═════════════ -->
+  <section class="lamina">
+    <h2>3 · Barra lateral plegable en PC y tableta</h2>
+    <p class="sub">Un botón junto al nombre del restaurante (o Ctrl + B) pliega la barra a 72 px. Se quedan los iconos para seguir navegando. Al pasar el mouse o el foco por un icono sale su nombre, y las cuentas («3 pedidos») se ven en una burbuja sobre el icono. Cada aparato recuerda cómo la dejaste, sin salto al cargar.</p>
+    <div class="par">
+      <div class="col prop"><div class="etq prop"><span class="pt"></span>Abierta · 244 px</div><div data-pc data-abierta></div></div>
+      <div class="col prop"><div class="etq prop"><span class="pt"></span>Plegada · 72 px (puntero sobre «Pedidos»)</div><div data-pc data-plegada></div></div>
+    </div>
+    <div class="dos">
+      <div class="caja"><h3>Pruébala</h3><p>El botón <svg class="i" style="width:16px;height:16px;vertical-align:-3px"><use href="#panel"/></svg> de la maqueta «Abierta» pliega y abre la barra de verdad, con la misma curva de 220 ms del panel.</p></div>
+      <div class="caja"><h3>Detalles</h3><ul>
+        <li>Plegada, el logo queda arriba y el botón para abrir, debajo. La búsqueda queda como lupa y «También», como una raya.</li>
+        <li>Abrirla no tapa el contenido: lo empuja. Tomar pedido recalcula su ancho.</li>
+        <li>No se abre sola al pasar el mouse. Eso hace que todo brinque.</li>
+        <li>En el teléfono no cambia nada: sigue la barra de abajo.</li>
+        <li>Con lector de pantalla: el botón dice «Ocultar barra lateral» o «Mostrar barra lateral» y cada icono conserva su nombre.</li>
+      </ul></div>
+    </div>
+  </section>
+</main>
+
+<script>
+  // Teléfonos
+  const tTel = document.getElementById('t-tel-cocina');
+  document.querySelectorAll('[data-tel="cocina"]').forEach((el) => el.append(tTel.content.cloneNode(true)));
+  // PCs: escala al ancho del contenedor
+  const tPc = document.getElementById('t-pc');
+  document.querySelectorAll('[data-pc]').forEach((el) => {
+    const n = tPc.content.cloneNode(true);
+    if (el.hasAttribute('data-plegada')) {
+      n.querySelector('.side').classList.add('plegada');
+      const b = n.querySelector('.plegar'); b.setAttribute('aria-label', 'Mostrar barra lateral'); b.querySelector('use').setAttribute('href', '#panelr');
+    }
+    if (!el.closest('.lamina').querySelector('h2').textContent.startsWith('3')) n.querySelector('.plegar').remove();
+    el.append(n);
+  });
+  // Lámina 3: las PCs van con la clase prop (la columna ya la tiene)
+  function escalar() {
+    document.querySelectorAll('.pc-wrap').forEach((w) => { w.querySelector('.pc').style.transform = 'scale(' + (w.clientWidth / 1280) + ')'; });
+  }
+  addEventListener('resize', escalar); escalar();
+  // Plegar en vivo
+  document.querySelectorAll('[data-abierta] .plegar').forEach((b) => b.addEventListener('click', () => {
+    const s = b.closest('.side'); const p = s.classList.toggle('plegada');
+    b.setAttribute('aria-label', p ? 'Mostrar barra lateral' : 'Ocultar barra lateral');
+    b.querySelector('use').setAttribute('href', p ? '#panelr' : '#panel');
+  }));
+  // Lámina 2: avisos sobre los teléfonos
+  const antes = document.getElementById('tel-aviso-antes'); antes.append(tTel.content.cloneNode(true)); antes.classList.add('antes');
+  antes.querySelector('.tel-body').insertAdjacentHTML('beforeend',
+    '<div class="av-viejo" role="status"><span>Mesa 1 · Parte lista. Otras líneas siguen pendientes.</span><button>Deshacer marcado</button><button aria-label="Cerrar aviso">×</button></div>');
+  const prop = document.getElementById('tel-aviso-prop'); prop.append(tTel.content.cloneNode(true));
+  const AVISO = '<div class="aviso entra corre" role="status"><div class="aviso-in"><span class="ic ok"><svg class="i"><use href="#check"/></svg></span>' +
+    '<span class="tx"><b>Mesa 1 · parte lista</b><small>2 líneas siguen en cocina</small></span>' +
+    '<button class="acc">Deshacer</button></div><div class="barra"></div></div>';
+  function mostrar() { const t = prop.querySelector('.tel'); t.querySelector('.aviso')?.remove(); t.insertAdjacentHTML('beforeend', AVISO);
+  }
+  mostrar(); document.getElementById('probar').onclick = mostrar;
+  // Tema
+  document.querySelectorAll('[data-tema]').forEach((b) => b.addEventListener('click', () => {
+    document.documentElement.dataset.scheme = b.dataset.tema;
+    document.querySelectorAll('[data-tema]').forEach((x) => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+  }));
+</script>
+</body>
+</html>

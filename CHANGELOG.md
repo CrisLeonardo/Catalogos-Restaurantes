@@ -4,6 +4,12 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
+## Sin publicar · Acento neutro, aviso nuevo y barra plegable
+Sin migraciones. Maqueta aprobada: [MAQUETA_NEUTRO_AVISO_BARRA_2026-12-14](docs/diseno/MAQUETA_NEUTRO_AVISO_BARRA_2026-12-14.html).
+- **Negro como color principal en todo Leogin.** Botones, pestañas activas y el «+» pasan a tinta (negro en claro, hueso en oscuro). El coral se queda en los detalles: la rayita de la sección activa, puntos, foco y todas las casillas. La carta del comensal y la web pública no cambian.
+- **Un aviso que se lee.** El aviso de Cocina salía a media pantalla con letra verde oscura ilegible. Ahora todos los avisos del panel salen abajo, encima de la barra, en colores invertidos, con título, detalle y «Deshacer» grande; se pausan al pasar el puntero y se cierran con Escape o deslizando hacia abajo.
+- **Barra lateral plegable en PC y tableta.** Se pliega a solo iconos con el botón junto al nombre o Ctrl/⌘+B; cada icono dice su nombre al pasar el puntero. Se recuerda en cada aparato y Tomar pedido aprovecha el espacio.
+
 ## Sin publicar · Pedidos estables al cargar (auditoría del 12-dic, bloque 4)
 Sin migraciones.
 - **Las pantallas ya no saltan al abrir.** Ahora, Mesas, Tomar pedido y Cocina llegan del servidor en su forma: la vista elegida, el ancho, el modo cocina y la hora ya vienen puestos. Cocina pasa de 0,022 de desplazamiento a 0, y Tomar pedido de 0,18 a 0 al cambiar de tamaño de ventana.

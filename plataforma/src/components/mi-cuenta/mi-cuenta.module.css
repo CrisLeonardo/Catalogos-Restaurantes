@@ -15,9 +15,16 @@
   --adm-border: rgba(28, 22, 16, 0.12);
   --adm-border-2: rgba(28, 22, 16, 0.20);
   --adm-shadow-xs: 0 1px 2px rgba(28, 22, 16, 0.08);
-  --adm-accent-fill: #c2542f;
-  --adm-accent-fill-hover: #a8461f;
-  --chart-hi: #c2542f;
+  /* Acento neutro (2026-12-14), igual que el panel. */
+  --adm-accent-fill: #17161a;
+  --adm-accent-fill-hover: #2c2b30;
+  --adm-on-accent: #ffffff;
+  --adm-accent-500: #17161a;
+  --brand-accent-ink: #17161a;
+  --adm-marca: #c2542f;
+  --adm-marca-fill: #c2542f;
+  --adm-on-marca: #ffffff;
+  --chart-hi: #17161a;
   --chart-base: color-mix(in srgb, var(--u-text) 15%, transparent);
 }
 

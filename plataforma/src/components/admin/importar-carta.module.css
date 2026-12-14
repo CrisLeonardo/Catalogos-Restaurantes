@@ -54,7 +54,7 @@
 }
 .encabezado + .fila { border-top: 0; }
 .cCheck { grid-area: check; display: grid; place-items: center; }
-.cCheck input { width: 20px; height: 20px; accent-color: var(--adm-accent-fill, var(--brand-accent)); }
+.cCheck input { width: 20px; height: 20px; accent-color: var(--adm-marca-fill, #c2542f); }
 .cCategoria { display: none; }
 .cNombre { grid-area: nombre; min-width: 0; }
 .cPrecio { grid-area: precio; }

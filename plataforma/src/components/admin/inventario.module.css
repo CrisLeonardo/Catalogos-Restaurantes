@@ -73,7 +73,7 @@ button.abrir:focus-visible { outline: 2px solid var(--brand-accent-ink); outline
 /* ── Sin contar: la fila entera marca la casilla ────────────── */
 .elegir { display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 8px 16px; cursor: pointer; }
 .elegir:focus-within { outline: 2px solid var(--brand-accent-ink); outline-offset: -2px; border-radius: 18px; }
-.marca { width: 22px; height: 22px; margin: 0; flex-shrink: 0; accent-color: var(--adm-accent-fill); cursor: pointer; }
+.marca { width: 22px; height: 22px; margin: 0; flex-shrink: 0; accent-color: var(--adm-marca-fill, #c2542f); cursor: pointer; }
 .enlace {
   align-self: flex-start; min-height: 44px; padding: 0 4px; border: 0; background: transparent;
   color: var(--brand-accent-ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;

@@ -322,7 +322,7 @@ test('1.5 · prepara por puesto y conserva el orden de 30 comandas', async ({ br
     await expect(mesa).toContainText('Contiene lácteos');
     await mesa.getByRole('button', { name: 'Marcar mi parte lista' }).click();
     await expect(mesa).toContainText('Parte lista. Pase coordina la salida.');
-    await page.getByRole('button', { name: 'Deshacer marcado' }).click();
+    await page.getByRole('button', { name: 'Deshacer', exact: true }).click();
     await expect(mesa.getByRole('button', { name: 'Marcar mi parte lista' })).toBeVisible();
     await mesa.getByRole('button', { name: 'Marcar mi parte lista' }).click();
     await expect(mesa).toContainText('Parte lista. Pase coordina la salida.');

@@ -16,6 +16,7 @@ import { shortOrderNumber } from '@/lib/order-number';
 import { enEspera } from '@/lib/programados';
 import { useServiceMode } from '@/components/admin/service-mode';
 import { Icon } from '@/components/icons';
+import { AvisoFlotante, type TonoAviso } from '@/components/ui/aviso-flotante';
 import {
   PASE, GENERAL, etapaDe, estacionDe, lineasVivas, ultimaAnulacion, opcionesDe, alergenosDe,
   agruparPreparaciones, type Etapa, type EstacionCocina,
@@ -47,7 +48,7 @@ type Filtro = keyof typeof etapas;
 type Comando = {
   pedido: OrderWithItems; accion: AccionCocina; lineas?: string[]; marca?: string | null;
 };
-type Aviso = { texto: string; error?: boolean; deshacer?: Comando };
+type Aviso = { tono: TonoAviso; titulo: string; detalle?: string; deshacer?: Comando };
 type Copia = { pedido: OrderWithItems; fallo: FalloDeImpresion };
 
 function minutos(ms: number): string {
@@ -274,7 +275,7 @@ export default function KitchenDisplay({
     if (anunciadas.current.has(o.id)) return;
     anunciadas.current.add(o.id);
     if (!reciente) return;
-    setAviso({ texto: 'Comanda nueva · ' + nombrePedido(o) + ' · ' + shortOrderNumber(o.order_number) });
+    setAviso({ tono: 'info', titulo: 'Comanda nueva · ' + nombrePedido(o), detalle: shortOrderNumber(o.order_number) });
     sonar();
   }, [sonar]);
 
@@ -383,26 +384,31 @@ export default function KitchenDisplay({
       const r = await transicionCocina(restaurantId, pedido.id, accion, lineas, marca);
       if ('error' in r) {
         if (porLinea) soltarLineas();
-        setAviso({ texto: r.error, error: true });
+        setAviso({ tono: 'error', titulo: 'No se pudo marcar', detalle: r.error });
         refreshSoon();
         return;
       }
-      const mensajes = {
-        aceptar: 'Comanda aceptada. Comenzó el tiempo de preparación.',
-        preparar: r.estado === 'READY' ? 'Pedido listo para salir.' : 'Parte lista. Otras líneas siguen pendientes.',
-        reabrir: 'Se reabrió la preparación.',
-        salida: 'Salida confirmada para Servicio.',
-        anulacion: r.estado === 'READY' ? 'Anulación confirmada. Pedido listo para salir.' : 'Anulación confirmada.',
+      /* Qué pasó en el título (corto) y el detalle debajo: maqueta del
+         aviso, 2026-12-14. */
+      const mensajes: Record<AccionCocina, [string, string?]> = {
+        aceptar: ['aceptada', 'Comenzó el tiempo de preparación.'],
+        preparar: r.estado === 'READY' ? ['lista para salir'] : ['parte lista', 'Las demás líneas siguen en cocina.'],
+        reabrir: ['preparación reabierta'],
+        salida: ['salida confirmada', 'Servicio ya la puede llevar.'],
+        anulacion: r.estado === 'READY' ? ['anulación confirmada', 'El pedido está listo para salir.'] : ['anulación confirmada'],
       };
+      const [que, detalle] = mensajes[accion];
       setAviso({
-        texto: nombrePedido(pedido) + ' · ' + mensajes[accion],
+        tono: 'ok',
+        titulo: nombrePedido(pedido) + ' · ' + que,
+        detalle,
         deshacer: accion === 'preparar' && r.marca && r.lineas?.length
           ? { pedido, accion: 'reabrir', lineas: r.lineas, marca: r.marca } : undefined,
       });
       refreshSoon();
     } catch {
       if (porLinea) soltarLineas();
-      setAviso({ texto: 'Se perdió la conexión. Revisa la comanda antes de volver a marcarla.', error: true });
+      setAviso({ tono: 'error', titulo: 'Se perdió la conexión', detalle: 'Revisa la comanda antes de volver a marcarla.' });
       refreshSoon();
     } finally {
       if (porLinea) {
@@ -664,24 +670,21 @@ export default function KitchenDisplay({
       )}
 
       {aviso && (
-        <div className={styles.toastFlotante} data-tono={aviso.error ? 'alerta' : 'ok'} role="status">
-          <span>{aviso.texto}</span>
-          <div className={styles.toastAcciones}>
-            {aviso.deshacer && (
-              <button
-                type="button"
-                className={styles.toastBtn}
-                disabled={!online || pendientes.includes(aviso.deshacer.pedido.id)}
-                onClick={() => { if (aviso.deshacer) void actuar(aviso.deshacer); }}
-              >
-                Deshacer marcado
-              </button>
-            )}
-            <button type="button" className={styles.toastBtn} onClick={() => setAviso(null)} aria-label="Cerrar aviso">
-              <Icon name="x" size={14} aria-hidden />
-            </button>
-          </div>
-        </div>
+        <AvisoFlotante
+          tono={aviso.tono}
+          titulo={aviso.titulo}
+          detalle={aviso.detalle}
+          onCerrar={() => setAviso(null)}
+          accion={aviso.deshacer ? {
+            etiqueta: 'Deshacer',
+            deshabilitada: !online || pendientes.includes(aviso.deshacer.pedido.id),
+            onClick: () => {
+              const cmd = aviso.deshacer;
+              setAviso(null);
+              if (cmd) void actuar(cmd);
+            },
+          } : undefined}
+        />
       )}
 
       {resumenAbierto && (
@@ -701,7 +704,7 @@ export default function KitchenDisplay({
           onClose={() => setCopia(null)}
           onEncolada={() => {
             setCopia(null);
-            setAviso({ texto: 'Copia en cola. Falta confirmación de la impresora.' });
+            setAviso({ tono: 'info', titulo: 'Copia en cola', detalle: 'Falta la confirmación de la impresora.' });
             refreshSoon();
           }}
         />

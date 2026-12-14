@@ -23,6 +23,12 @@ export const COOKIE_SALON_VISTA = 'leogin-salon-vista';
 export const COOKIE_SALON_METRICA = 'leogin-salon-metrica';
 /** Vista del salón en Tomar pedido: mesas o plano. */
 export const COOKIE_SERVICIO_VISTA = 'leogin-servicio-vista';
+/** Barra lateral de la PC y la tableta: «1» = plegada (solo iconos). */
+export const COOKIE_BARRA = 'leogin-barra-plegada';
+
+/** Ancho de la barra lateral abierta y plegada, en px (ver admin.css). */
+export const ANCHO_BARRA = 244;
+export const ANCHO_BARRA_PLEGADA = 72;
 
 export type PantallaKiosk = 'cocina' | 'mesero' | 'caja';
 /** Pantalla completa por pantalla: `leogin-kiosk-cocina`, `-mesero`, `-caja`. */
@@ -37,6 +43,8 @@ export interface PreferenciasAparato {
   salonMetrica: string | null;
   servicioVista: string | null;
   kiosk: Record<PantallaKiosk, boolean>;
+  /** La barra lateral está plegada a iconos (solo por encima de 820 px). */
+  barraPlegada: boolean;
   /** Con ratón y teclado: medido o, la primera vez, deducido del navegador. */
   punteroFino: boolean;
   /** «⌘» en Apple, «Ctrl» en lo demás. */
@@ -47,6 +55,7 @@ export interface PreferenciasAparato {
 export const PREFERENCIAS_POR_DEFECTO: PreferenciasAparato = {
   ancho: 1440, anchoServicio: null, salonVista: null, salonMetrica: null, servicioVista: null,
   kiosk: { cocina: false, mesero: false, caja: false },
+  barraPlegada: false,
   punteroFino: true, teclaMod: 'Ctrl',
 };
 
@@ -90,14 +99,15 @@ export function leerPreferencia(nombre: string): string | null {
 }
 
 /** Sin medida del módulo de Tomar pedido, se calcula desde la ventana: por
-    encima de 820 px le quita la barra lateral (244 px); por debajo ocupa la
-    ventana entera. Medido el 14-dic: 375→375, 768→768, 1024→780, 1440→1196. */
-export function anchoEstimadoDelModulo(ancho: number): number {
-  return ancho > 820 ? ancho - 244 : ancho;
+    encima de 820 px le quita la barra lateral (244 px, o 72 si está
+    plegada); por debajo ocupa la ventana entera. Medido el 14-dic:
+    375→375, 768→768, 1024→780, 1440→1196. */
+export function anchoEstimadoDelModulo(ancho: number, barraPlegada = false): number {
+  return ancho > 820 ? ancho - (barraPlegada ? ANCHO_BARRA_PLEGADA : ANCHO_BARRA) : ancho;
 }
 
 /** La medida guardada del módulo, si se tomó con esta misma ventana. */
-export function anchoDelModulo(ancho: number, guardado: string | null): number {
+export function anchoDelModulo(ancho: number, guardado: string | null, barraPlegada = false): number {
   const [ventana, modulo] = (guardado ?? '').split('x').map(Number);
-  return ventana === ancho && modulo > 0 ? modulo : anchoEstimadoDelModulo(ancho);
+  return ventana === ancho && modulo > 0 ? modulo : anchoEstimadoDelModulo(ancho, barraPlegada);
 }

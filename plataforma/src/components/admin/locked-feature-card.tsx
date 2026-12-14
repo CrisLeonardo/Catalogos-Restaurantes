@@ -196,7 +196,7 @@ export default function LockedFeatureSection({ restaurantName, planActual = 'BAS
             display: 'inline-flex', alignItems: 'center', gap: 8,
             padding: '11px 20px', borderRadius: 'var(--radius-full)',
             fontWeight: 700, fontSize: 13, textDecoration: 'none',
-            background: 'var(--brand-accent)', color: '#fff',
+            background: 'var(--brand-accent)', color: 'var(--brand-on-accent, #fff)',
           }}
         >
           <Icon name="sparkle" size={14} />
@@ -306,7 +306,7 @@ export default function LockedFeatureSection({ restaurantName, planActual = 'BAS
               style={{
                 display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
                 textDecoration: 'none', padding: '13px 0', borderRadius: 'var(--radius-lg)',
-                fontWeight: 700, fontSize: 14, background: 'var(--brand-accent)', color: '#fff',
+                fontWeight: 700, fontSize: 14, background: 'var(--brand-accent)', color: 'var(--brand-on-accent, #fff)',
               }}
             >
               <Icon name="sparkle" size={14} />

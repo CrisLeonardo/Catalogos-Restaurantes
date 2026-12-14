@@ -78,7 +78,7 @@
 }
 .opciones legend + label, .opciones label:first-of-type { border-top: 0; }
 .opciones label:hover { background: var(--adm-card-hover); }
-.opciones input { width: 20px; height: 20px; flex-shrink: 0; margin: 0; accent-color: var(--adm-accent-fill); }
+.opciones input { width: 20px; height: 20px; flex-shrink: 0; margin: 0; accent-color: var(--adm-marca-fill, #c2542f); }
 .opciones input:focus-visible { outline: 2px solid var(--brand-accent-ink); outline-offset: 2px; }
 .opciones b { display: block; font-size: 14px; font-weight: 600; color: var(--u-text); }
 .opciones small { display: block; margin-top: 2px; font-size: 12px; color: var(--u-text-3); }

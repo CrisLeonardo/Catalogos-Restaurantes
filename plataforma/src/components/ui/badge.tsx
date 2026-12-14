@@ -18,7 +18,7 @@ const badgeVariants = cva(
         danger: 'bg-adm-danger/15 text-adm-danger border-adm-danger/35',
         warn: 'bg-adm-warn/15 text-adm-warn border-adm-warn/40',
         info: 'bg-adm-info/15 text-adm-info border-adm-info/35',
-        solid: 'bg-adm-accent-fill text-white border-transparent',
+        solid: 'bg-adm-accent-fill text-adm-on-accent border-transparent',
       },
     },
     defaultVariants: { variant: 'neutral' },

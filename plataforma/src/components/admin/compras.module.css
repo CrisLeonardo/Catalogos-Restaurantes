@@ -60,7 +60,8 @@
   display: grid; place-items: center; color: var(--adm-card);
   transition: background 150ms cubic-bezier(.22, 1, .36, 1), border-color 150ms cubic-bezier(.22, 1, .36, 1);
 }
-.marcar[aria-pressed='true'] .circulo { background: var(--c-ok); border-color: var(--c-ok); }
+/* Casillas en coral (dueño, 2026-12-14): la marca vive en los detalles. */
+.marcar[aria-pressed='true'] .circulo { background: var(--adm-marca-fill, #c2542f); border-color: var(--adm-marca-fill, #c2542f); color: var(--adm-on-marca, #fff); }
 @media (prefers-reduced-motion: reduce) { .circulo { transition: none; } }
 
 .abrir {

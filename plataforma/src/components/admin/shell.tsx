@@ -4,7 +4,8 @@
    se convierte en una barra inferior fija tipo app. Envuelve /admin/*.
    El nav se agrupa en secciones (escritorio) y se filtra por permisos. */
 
-import { Suspense, useCallback, useEffect, useState, useMemo } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { useLinkStatus } from 'next/link';
 import { useHojaEnHistorial } from '@/components/menu/use-hoja-en-historial';
 import Link from '@/components/admin/link-intencion';
@@ -37,7 +38,7 @@ import { PLAN_COLOR_VAR } from '@/lib/plans';
 import { AvisoAparatoListo, HojaAparato, InicioDelAparato } from '@/components/admin/aparato/este-aparato';
 import { USOS, type UsoAparato } from '@/lib/aparato';
 import {
-  COOKIE_ANCHO, PREFERENCIAS_POR_DEFECTO, cookieKiosk, guardarPreferencia, leerPreferencia,
+  COOKIE_ANCHO, COOKIE_BARRA, PREFERENCIAS_POR_DEFECTO, cookieKiosk, guardarPreferencia, leerPreferencia,
   type PantallaKiosk, type PreferenciasAparato,
 } from '@/lib/preferencias-aparato';
 
@@ -366,6 +367,47 @@ export default function AdminShell({
      queda de cuenta (cambiar de usuario, sonido, ayuda) sigue en la barra
      de arriba. Ver `[data-sin-barra]` en admin.css. */
   const sinBarra = barra.sinBarra;
+
+  /* Barra lateral plegable (dueño, 2026-12-14; maqueta
+     docs/diseno/MAQUETA_NEUTRO_AVISO_BARRA_2026-12-14.html). Por encima de
+     820 px se pliega a 72 px y deja los iconos; el nombre sale en una
+     etiqueta al pasar el puntero o el foco. Cada aparato lo recuerda en una
+     cookie que el servidor lee: la barra se pinta ya en su forma. */
+  const [plegada, setPlegada] = useState(preferencias.barraPlegada);
+  const alternarBarra = useCallback(() => {
+    setPlegada((antes) => {
+      guardarPreferencia(COOKIE_BARRA, antes ? '0' : '1');
+      return !antes;
+    });
+  }, []);
+  useEffect(() => {
+    const tecla = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== 'b') return;
+      if (window.innerWidth <= 820) return;
+      const el = e.target as HTMLElement | null;
+      if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+      e.preventDefault();
+      alternarBarra();
+    };
+    window.addEventListener('keydown', tecla);
+    return () => window.removeEventListener('keydown', tecla);
+  }, [alternarBarra]);
+  const [etiquetaBarra, setEtiquetaBarra] = useState<{ texto: string; top: number; left: number } | null>(null);
+  const barraRef = useRef<HTMLElement>(null);
+  useEffect(() => { if (!plegada) setEtiquetaBarra(null); }, [plegada]);
+  /** Con la barra plegada, el nombre de lo que está bajo el puntero o el foco. */
+  const mostrarEtiqueta = (destino: EventTarget | null) => {
+    if (!plegada || window.innerWidth <= 820) return;
+    const el = (destino as HTMLElement | null)?.closest?.<HTMLElement>('[data-etiqueta], .admin-navlink, .admin-switch-restaurant');
+    if (!el || !barraRef.current?.contains(el)) { setEtiquetaBarra(null); return; }
+    const texto = el.dataset.etiqueta
+      ?? el.querySelector('.nav-label')?.textContent
+      ?? el.querySelector('span')?.textContent
+      ?? '';
+    if (!texto.trim()) { setEtiquetaBarra(null); return; }
+    const r = el.getBoundingClientRect();
+    setEtiquetaBarra({ texto: texto.trim(), top: r.top + r.height / 2, left: r.right + 10 });
+  };
 
   /* "Aquí estás", no "aquí no estoy". El botón se APARTABA en
      `/admin/mesero` y `/admin/caja` —`visibility: hidden`— y lo que se veía
@@ -743,9 +785,16 @@ export default function AdminShell({
 
   return (
     <ToastProvider>
-    <div className="admin-shell" data-sin-barra={sinBarra ? '1' : undefined}>
+    <div className="admin-shell" data-sin-barra={sinBarra ? '1' : undefined} data-barra={plegada ? 'plegada' : undefined}>
       <OfflineSupport />
-      <aside className="admin-sidebar">
+      <aside
+        className="admin-sidebar"
+        ref={barraRef}
+        onPointerOver={(e) => { if (e.pointerType === 'mouse') mostrarEtiqueta(e.target); }}
+        onPointerLeave={() => setEtiquetaBarra(null)}
+        onFocus={(e) => mostrarEtiqueta(e.target)}
+        onBlur={() => setEtiquetaBarra(null)}
+      >
         {(() => {
           const brandInner = (
             <>
@@ -769,9 +818,25 @@ export default function AdminShell({
           return preview ? (
             <div className="admin-brand" style={brandStyle}>{brandInner}</div>
           ) : (
-            <Link href={enlace('/admin')} className="admin-brand press" style={{ ...brandStyle, textDecoration: 'none', color: 'inherit' }} title="Ir al inicio">{brandInner}</Link>
+            <Link href={enlace('/admin')} className="admin-brand press" style={{ ...brandStyle, textDecoration: 'none', color: 'inherit' }} title={plegada ? undefined : 'Ir al inicio'} data-etiqueta={`${restaurantName} · Ir al inicio`}>{brandInner}</Link>
           );
         })()}
+
+        {/* Plegar o abrir la barra (solo PC y tableta; en el teléfono la
+            barra es la de abajo y este botón no se pinta). */}
+        {!preview && (
+          <button
+            type="button"
+            className="admin-barra-plegar press"
+            onClick={alternarBarra}
+            aria-expanded={!plegada}
+            aria-label={plegada ? 'Mostrar barra lateral' : 'Ocultar barra lateral'}
+            title={plegada ? undefined : `Ocultar barra (${preferencias.teclaMod}+B)`}
+            data-etiqueta={`Mostrar barra (${preferencias.teclaMod}+B)`}
+          >
+            <Icon name="sidebar" size={18} />
+          </button>
+        )}
 
         {/* Buscar: con seis destinos y treinta pantallas, escribir el nombre es
             más rápido que recordar en qué sección quedó. Se abre también con
@@ -781,7 +846,8 @@ export default function AdminShell({
             type="button"
             className="admin-search press"
             onClick={() => window.dispatchEvent(new Event('admin:search'))}
-            title="Buscar en el panel (Ctrl+K)"
+            title={plegada ? undefined : 'Buscar en el panel (Ctrl+K)'}
+            data-etiqueta={`Buscar (${preferencias.teclaMod} K)`}
           >
             <Icon name="search" size={15} />
             <span className="admin-search-label">Buscar</span>
@@ -800,7 +866,7 @@ export default function AdminShell({
         {planActual && !preview && (
           <Link
             href={enlace('/admin/suscripcion')}
-            className="admin-navlink press"
+            className="admin-navlink admin-navplan press"
             data-active="0"
             style={{ gap: 8, marginBottom: 4 }}
           >
@@ -853,7 +919,7 @@ export default function AdminShell({
         )}
 
         <div className="glass-quiet admin-usercard" style={{ borderRadius: 'var(--radius-lg)', padding: 12 }}>
-          <div className="admin-usericon" style={{ width: 34, height: 34, borderRadius: 'var(--radius-full)', background: 'color-mix(in srgb, var(--u-text) 10%, transparent)', display: 'grid', placeItems: 'center', color: 'var(--u-text)', flexShrink: 0 }}>
+          <div className="admin-usericon" data-etiqueta={roleLabel} style={{ width: 34, height: 34, borderRadius: 'var(--radius-full)', background: 'color-mix(in srgb, var(--u-text) 10%, transparent)', display: 'grid', placeItems: 'center', color: 'var(--u-text)', flexShrink: 0 }}>
             <Icon name="user" size={17} />
           </div>
           <div className="admin-usermeta" style={{ flex: 1, minWidth: 0 }}>
@@ -872,6 +938,12 @@ export default function AdminShell({
           {!preview && <LogoutButton isOperatorSession={isOperatorSession} />}
         </div>
       </aside>
+      {etiquetaBarra && createPortal(
+        <span className="admin-barra-etiqueta" role="tooltip" style={{ top: etiquetaBarra.top, left: etiquetaBarra.left }}>
+          {etiquetaBarra.texto}
+        </span>,
+        document.body,
+      )}
 
       <div className="admin-main">
         <div className="admin-topbar">
