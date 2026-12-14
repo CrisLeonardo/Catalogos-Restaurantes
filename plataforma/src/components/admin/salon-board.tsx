@@ -37,6 +37,7 @@ import { fmtMin, METRICA_LABEL, METRICA_POR_PUESTO, type SalonUmbrales, type Sal
 import type { TableOccupancy, TableCall } from '@/lib/db/orders';
 import type { TableSeating, WaiterOption } from '@/lib/db/table-sessions';
 import type { FloorPlan } from '@/lib/theme/defaults';
+import { useHojaEnHistorial } from '@/components/menu/use-hoja-en-historial';
 
 interface Props {
   tableCount: number;
@@ -143,6 +144,13 @@ export default function SalonBoard({
   }, [salon, filtro]);
 
   const [sel, setSel] = useState<number | null>(null);
+  /* En el teléfono la mesa se abre en una hoja: «Atrás» la cierra en vez de
+     salir de Mesas (auditoría 12-dic, P0-10). */
+  useHojaEnHistorial({
+    hoja: comoHoja && sel != null ? 'mesa' : null,
+    cerrarTodo: () => setSel(null),
+    cerrarArriba: () => setSel(null),
+  });
   const [bill, setBill] = useState<BillData | null>(null);
   const [billLoading, setBillLoading] = useState(false);
   const [billError, setBillError] = useState<string | null>(null);
@@ -210,7 +218,10 @@ export default function SalonBoard({
     if (!waiterHref) return;
     const q = new URLSearchParams();
     if (n != null) q.set('mesa', String(n));
-    if (intent) q.set('ir', intent);
+    /* «Agregar» abre la carta de esa mesa; «cobrar» y «dividir», la hoja de
+       cobro. `ir=agregar` no lo leía nadie (auditoría 12-dic, P0-10). */
+    if (intent === 'agregar') q.set('vista', 'carta');
+    else if (intent) q.set('ir', intent);
     q.set('volver', 'salon');
     router.push(`${waiterHref}?${q.toString()}`);
   }, [waiterHref, router]);

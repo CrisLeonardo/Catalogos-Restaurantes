@@ -4,6 +4,12 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
+## Sin publicar · Pedidos con camino de vuelta (auditoría del 12-dic, bloque 3)
+Sin migraciones.
+- **Ahora · Mesas · Cocina en las tres pantallas.** Tomar pedido y Cocina ya no se quedan sin pestañas; a pantalla completa, Cocina lleva «← Pedidos» (48 px), que además sale de ese modo.
+- **«← Mesas» en Tomar pedido** cuando se llegó desde el tablero de Mesas, y «Agregar» abre directamente la carta de esa mesa.
+- **Atrás cierra la hoja abierta** (Mesas en el teléfono, Tomar pedido y «Más») en vez de salir de la pantalla.
+
 ## Sin publicar · Pedidos más sólidos (auditoría del 12-dic, bloque 2)
 Sin migraciones.
 - **Cocina no se queda callada.** Una comanda nueva suena aunque se haya caído la conexión en vivo, y la que nadie acepta se recuerda cada 45 s pasado el primer minuto.

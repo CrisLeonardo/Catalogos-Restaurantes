@@ -9,6 +9,7 @@ import { getKitchenOrders } from '@/lib/db/orders';
 import { getPrintStations, getFallosDeImpresion } from '@/lib/db/print-stations';
 import { resolveTheme, type ThemeRow } from '@/lib/theme/resolve';
 import KitchenDisplay from '@/components/admin/kitchen-display';
+import { panelLink } from '@/lib/panel-links-server';
 
 export const metadata = { title: 'Cocina' };
 
@@ -71,6 +72,7 @@ export default async function CocinaPage() {
       redMin={cfg.kdsRedMin}
       confirmFirst={cfg.kdsConfirmFirst}
       scheme={scheme}
+      pedidosHref={await panelLink('/admin/pedidos')}
     />
   );
 }

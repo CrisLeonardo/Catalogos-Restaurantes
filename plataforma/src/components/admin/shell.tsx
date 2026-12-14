@@ -6,6 +6,7 @@
 
 import { Suspense, useCallback, useEffect, useState, useMemo } from 'react';
 import { useLinkStatus } from 'next/link';
+import { useHojaEnHistorial } from '@/components/menu/use-hoja-en-historial';
 import Link from '@/components/admin/link-intencion';
 import AssetImage from '@/components/asset-image';
 import { usePathname } from 'next/navigation';
@@ -328,6 +329,8 @@ export default function AdminShell({
   const activoBarra = destinoActivo(barra, pathname);
   const enMas = barra.mas.some((d) => d.key === activoBarra);
   const [hojaMas, setHojaMas] = useState(false);
+  /* «Atrás» de Android cierra la hoja «Más» en vez de salir del panel. */
+  useHojaEnHistorial({ hoja: hojaMas ? 'mas' : null, cerrarTodo: () => setHojaMas(false), cerrarArriba: () => setHojaMas(false) });
 
   /* Una barra con un solo sitio no es navegación. Le pasaba al mesero puro:
      «Pedidos» y el botón llevaban los dos a Tomar pedidos (y antes «Hoy»
@@ -440,10 +443,11 @@ export default function AdminShell({
      entera de armazón que no dice nada. */
   /* En modo «trabajo» la barra ya nombra cada pantalla de la persona: una
      fila de pestañas encima repetiría los mismos destinos. */
-  /* Tomar pedidos y Cocina son pantallas de trabajo a lo ancho, con su
-     propio layout: nunca llevaron la fila de pestañas y así se aprobaron. */
-  const pantallaDeTrabajo = pathname.startsWith('/admin/mesero') || pathname.startsWith('/admin/cocina');
-  const showTabs = barra.modo === 'secciones' && !pantallaDeTrabajo && !!activeGroup && !backToIndex && !activeGroup.index && activeGroup.items.length >= 2;
+  /* Ahora · Mesas · Cocina llevan las pestañas en las TRES pantallas. Antes
+     Tomar pedido y Cocina no las tenían: al entrar no había forma de volver
+     (auditoría 12-dic, P0-10). En pantalla completa el armazón no se pinta,
+     y Cocina lleva su propio «← Pedidos». */
+  const showTabs = barra.modo === 'secciones' && !!activeGroup && !backToIndex && !activeGroup.index && activeGroup.items.length >= 2;
   const showSubbar = backToIndex || showTabs;
 
   /* Estando en una pestaña, el título de arriba dice el GRUPO ("Menú") y la
@@ -475,9 +479,9 @@ export default function AdminShell({
      panel de mesero enciende ESTE estado. Se memoriza para no re-montar
      todo el arbol de contenido en cada render del armazon. */
   const servicio = useMemo(
-    () => ({ active: kiosk && kioskEligible, toggle: toggleKiosk }),
+    () => ({ active: kiosk && kioskEligible, toggle: toggleKiosk, conPestanas: showTabs && !(kiosk && kioskEligible) }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [kiosk, kioskEligible],
+    [kiosk, kioskEligible, showTabs],
   );
   /* Los dos avisos que no se pueden perder, montados en las DOS ramas.
      Antes solo existían con el chrome del panel puesto: en pantalla completa

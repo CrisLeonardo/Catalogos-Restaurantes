@@ -251,6 +251,18 @@ Queda, de menor impacto con Render y Supabase en la misma región: un solo canal
 
 Hecho: P0-6, P0-7, P0-8, P0-9, P1-10 y P1-11 (salón, Cocina y Tomar pedido). Asignar repartidor ahora dice si no se guardó y vuelve al repartidor anterior, sin cambiar el aspecto de la tarjeta. Queda `navigator.locks` en la cola del aparato, que ya no hace falta porque el servidor es idempotente por `client_id`.
 
+**Bloque 3 · navegación** (misma rama y PR #285, 2026-12-14). Comprobado en local con `next start` a 1280 px y a 375 px:
+
+| Qué | Antes | Ahora |
+|---|---|---|
+| Pestañas Ahora · Mesas · Cocina en Tomar pedido y Cocina | no estaban | **están**, y Tomar pedido sigue cabiendo en pantalla sin desplazarse |
+| Salir de Cocina a pantalla completa | no había botón | «← Pedidos» de 48 px, primero de la barra; sale del modo servicio y abre Ahora |
+| «Agregar» desde una mesa del tablero | abría el salón de Tomar pedido (`ir=agregar` lo ignoraba) | abre la **carta de esa mesa** (`vista=carta`) |
+| `volver=salon` | nadie lo leía y se borraba de la URL | Tomar pedido lo conserva y muestra «← Mesas» |
+| Atrás con una hoja abierta (Mesas en el teléfono, «Para llevar», «Más») | salía de la pantalla | **cierra la hoja** y se queda |
+
+Con las pestañas a la vista, Cocina no repite «← Pedidos»: solo aparece a pantalla completa. En el teléfono, con «← Mesas» delante, «Para llevar» se acorta a «Llevar» para que la fila quepa (se salía 27 px). `replaceState` de Tomar pedido conserva el estado de la entrada (el de Next y la marca de la hoja).
+
 ---
 
 ## 7. Decisiones que necesito de ti

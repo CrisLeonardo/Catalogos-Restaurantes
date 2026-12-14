@@ -2,6 +2,7 @@
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { syncRealtimeAuth } from '@/lib/supabase/realtime-auth';
 import { transicionCocina, reimprimirCopiaCocina, type AccionCocina } from '@/lib/actions/cocina';
@@ -34,6 +35,8 @@ type Props = {
   redMin: number;
   confirmFirst: boolean;
   scheme: 'light' | 'dark';
+  /** A dónde lleva «← Pedidos». */
+  pedidosHref: string;
 };
 
 /* Los mismos nombres que Pedidos › Ahora (2026-12-12): un pedido se llama igual en las dos pantallas. */
@@ -137,7 +140,7 @@ const horaDelToque = () => Date.now();
 const ECO_PROPIO_MS = 4000;
 
 export default function KitchenDisplay({
-  restaurantId, initialOrders, estaciones, fallos, rondas, yellowMin, redMin, confirmFirst, scheme: schemeInicial,
+  restaurantId, initialOrders, estaciones, fallos, rondas, yellowMin, redMin, confirmFirst, scheme: schemeInicial, pedidosHref,
 }: Props) {
   const scheme = useEsquemaDelPanel(schemeInicial);
   const router = useRouter();
@@ -449,6 +452,18 @@ export default function KitchenDisplay({
       <header className={styles.cabeceraBarra}>
         {/* Fila 1: estaciones (si hay) o filtros directos + resumen + sonido + «⋯» */}
         <div className={styles.fila}>
+          {/* El camino de vuelta cuando no hay pestañas encima (pantalla
+              completa, aparato de cocina): antes no había forma de salir de
+              Cocina (auditoría 12-dic, P0-10). Con las pestañas a la vista
+              sería un segundo camino al mismo sitio. */}
+          {!modo?.conPestanas && <Link
+            href={pedidosHref}
+            className={`${styles.boton} ${styles.volver}`}
+            onClick={() => { if (modo?.active) modo.toggle(); }}
+          >
+            <Icon name="chevronLeft" size={17} aria-hidden />
+            Pedidos
+          </Link>}
           {porPuesto ? (
             <nav className={styles.deslizable} aria-label="Pase y estaciones">
               <button type="button" className={styles.pildora} aria-pressed={estacion === PASE}
