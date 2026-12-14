@@ -18,6 +18,10 @@ export default function PedidoHistorial({ pedido, restaurante, resumen, moneda, 
   const [error, setError] = useState('');
   const [recarga, setRecarga] = useState(0);
   const id = pedido.id;
+  /* También cuando cambia el propio pedido: un cambio de estado que llega
+     en vivo se aplica sin releer la pantalla (bloque 1), y el historial
+     abierto se quedaba sin el hito nuevo («Salió a entregar»). */
+  const cambio = pedido.updated_at;
   useEffect(() => {
     let vigente = true;
     leerHistorialPedido(restaurante, id).then((resultado) => {
@@ -26,7 +30,7 @@ export default function PedidoHistorial({ pedido, restaurante, resumen, moneda, 
       else { setHitos(resultado.hitos); setError(''); }
     }).catch(() => { if (vigente) setError('Se perdió la conexión al cargar el historial.'); });
     return () => { vigente = false; };
-  }, [restaurante, id, leidoEn, recarga]);
+  }, [restaurante, id, leidoEn, recarga, cambio]);
 
   const horaLocal = new Intl.DateTimeFormat(moneda.locale || 'es-GT', { timeZone: zona, dateStyle: 'short', timeStyle: 'short' });
   return (
