@@ -1020,6 +1020,20 @@ export async function createWaiterOrder(rawInput: unknown): Promise<WaiterOrderR
 
   const order = placed as { id: string; order_number: string; public_token: string } | null;
   if (orderError || !order) {
+    /* Dos envíos del mismo pedido a la vez (el reintento automático, la
+       cola del aparato o el hub) chocan en el `client_id` único. El que
+       pierde NO es un error: el pedido ya existe. Antes llegaba el 23505
+       crudo, la comanda volvía al carrito y al reenviarla salía con otro
+       `client_id`: pedido duplicado en cocina (auditoría 12-dic, P1-10). */
+    if (orderError?.code === '23505' && clientId) {
+      const { data: mismo } = await db
+        .from('orders')
+        .select('id, order_number')
+        .eq('restaurant_id', restaurantId)
+        .eq('client_id', clientId)
+        .maybeSingle();
+      if (mismo) return { success: true, orderId: mismo.id as string, orderNumber: mismo.order_number as string };
+    }
     return { error: orderError?.message ?? 'Error al crear el pedido.' };
   }
 
