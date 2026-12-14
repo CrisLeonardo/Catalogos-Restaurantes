@@ -67,7 +67,8 @@ export interface HoyWidgets {
 
 /** Mesas ocupadas ahora y cuál lleva más tiempo abierta. */
 async function loadTables(restaurantId: string, total: number): Promise<HouseData['tables']> {
-  const activas = await getActiveTableNumbers(restaurantId);
+  /* Hoy sigue abriendo aunque falle esta pieza: solo se queda sin mesas. */
+  const activas = await getActiveTableNumbers(restaurantId).catch(() => ({}) as Awaited<ReturnType<typeof getActiveTableNumbers>>);
   const numeros = Object.keys(activas).map(Number);
   if (numeros.length === 0) return null;
 

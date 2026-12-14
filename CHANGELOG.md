@@ -4,6 +4,23 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
+## Sin publicar · Pedidos con camino de vuelta (auditoría del 12-dic, bloque 3)
+Sin migraciones.
+- **Ahora · Mesas · Cocina en las tres pantallas.** Tomar pedido y Cocina ya no se quedan sin pestañas; a pantalla completa, Cocina lleva «← Pedidos» (48 px), que además sale de ese modo.
+- **«← Mesas» en Tomar pedido** cuando se llegó desde el tablero de Mesas, y «Agregar» abre directamente la carta de esa mesa.
+- **Atrás cierra la hoja abierta** (Mesas en el teléfono, Tomar pedido y «Más») en vez de salir de la pantalla.
+- **«+ Nuevo pedido» en la PC (tecla N)**, a la derecha de los filtros de Ahora, para quien puede tomar pedidos. En el teléfono sigue el «+» de abajo. Ctrl K encuentra «nuevo pedido» y «para llevar».
+
+## Sin publicar · Pedidos más sólidos (auditoría del 12-dic, bloque 2)
+Sin migraciones.
+- **Cocina no se queda callada.** Una comanda nueva suena aunque se haya caído la conexión en vivo, y la que nadie acepta se recuerda cada 45 s pasado el primer minuto.
+- **Cocina no pierde toques.** Cada plato tocado se ve marcado al instante y se guarda en orden; la comanda ya no se bloquea entera mientras responde el servidor.
+- **La cuenta de Mesas está al día.** Se vuelve a pedir cuando cambia el total o los platos, y ya no se queda en «Cargando la cuenta…».
+- **Mesas aguanta la red caída.** Cada mesa lleva su propio «en curso» y, si una acción falla, avisa y libera el botón.
+- **Asignar repartidor avisa si falla.** Si no se guarda, la tarjeta lo dice y vuelve al repartidor que tenía; antes se quedaba mostrando uno que no se había guardado.
+- **Sin pedidos duplicados del mesero.** Si el mismo pedido llega dos veces, el segundo devuelve el que ya existe.
+- **Los errores se ven.** Si no se pueden leer las mesas, la pantalla lo dice con «Intentar de nuevo» en vez de pintar el salón vacío; Cocina y Tomar pedido tienen su propia pantalla de error.
+
 ## Sin publicar · Pedidos más rápidos (auditoría del 12-dic, bloque 1)
 **Migración 219** (`219_indices_pedidos_vivos.sql`, solo índices). Se puede aplicar antes o después de desplegar. Auditoría: [AUDITORIA_PEDIDOS_PROFESIONAL_2026-12-12](docs/auditorias/AUDITORIA_PEDIDOS_PROFESIONAL_2026-12-12.md).
 - **Ahora responde al instante.** «Marcar listo», «Servido» y los demás avances mueven la comanda en cuanto se tocan (antes, 5 s). «Deshacer» sigue igual: el cambio sale al servidor a los 4 s y, si se deshace antes, no sale nada. La comanda no cambia de diseño.

@@ -33,7 +33,7 @@ const ALIAS: Record<string, string> = {
   pedidos: 'ordenes comandas ventas en vivo',
   cocina: 'kds comanda chef preparacion',
   mesas: 'salon comer en local qr mesa',
-  mesero: 'tomar pedido salon mesero',
+  servicio: 'tomar pedido nuevo pedido para llevar salon mesero comanda',
   catalogo: 'platillos productos menu comida precios fotos',
   categorias: 'secciones grupos entradas bebidas postres',
   ingredientes: 'recetas insumos costos',

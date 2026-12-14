@@ -12,6 +12,9 @@ import OrdersPanel from '@/components/admin/orders-panel';
 import { getDrivers } from '@/lib/db/drivers';
 import { mesaDeFila, direccionDeMesa } from '@/lib/mesa';
 import { panelLink } from '@/lib/panel-links-server';
+import { resolveEffectiveRole } from '@/lib/db/membership';
+import { can } from '@/lib/permissions';
+import { PLANS, type PlanCode } from '@/lib/plans';
 import type { ResumenPedidoVivo } from '@/lib/pedidos-en-vivo';
 
 /* Sin título propio la pestaña heredaba el del menú público: «Menú en
@@ -74,12 +77,21 @@ export default async function PedidosPage() {
   const themeConfig = resolveTheme((themeRow as ThemeRow) ?? null).config;
 
   // Sin `getDayPace`: la gráfica que lo usaba se fue a Hoy (D-3).
-  const [panelOrders, pedidosHoy, drivers, { data: agent }] = await Promise.all([
+  const [panelOrders, pedidosHoy, drivers, { data: agent }, efectivo] = await Promise.all([
     getPanelOrders(restaurantId, timezone),
     contarPedidosDeHoy(restaurantId, timezone),
     getDrivers(restaurantId),
     db.from('print_agents').select('kitchen_target, receipt_target').eq('restaurant_id', restaurantId).single(),
+    resolveEffectiveRole(
+      { role: (profile.role as string) ?? '', permissions: (profile.permissions as string[] | null) ?? null },
+      restaurantId,
+    ),
   ]);
+  /* «Nuevo pedido» (tecla N) solo para quien puede abrir Tomar pedido: la
+     misma regla que la pestaña Mesas del menú (lib/admin-nav.ts). */
+  const conMesero = PLANS[((restaurant as { plan_actual?: string | null } | null)?.plan_actual ?? 'BASICO') as PlanCode]?.hasWaiterPanel ?? false;
+  const puedeTomarPedido = profile.role === 'SUPER_ADMIN' || (conMesero && can(efectivo.role, efectivo.permissions, 'servicio'));
+  const nuevoPedidoHref = puedeTomarPedido ? await panelLink('/admin/mesero') : null;
   const agentKitchen = !!(agent?.kitchen_target);
   const agentReceipt = !!(agent?.receipt_target);
 
@@ -149,6 +161,7 @@ export default async function PedidosPage() {
       restaurantId={restaurantId}
       restaurantName={restaurantName}
       pedidosHoy={pedidosHoy}
+      nuevoPedidoHref={nuevoPedidoHref}
       timezone={timezone}
       currency={{
         symbol: themeConfig.currencySymbol,

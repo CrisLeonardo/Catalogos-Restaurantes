@@ -16,7 +16,7 @@ import {
   stageClock, fmtElapsed,
 } from '@/lib/order-status';
 import { sourceBadge } from '@/lib/order-source';
-import { assignDriver } from '@/lib/actions/drivers';
+import AsignarRepartidor from '@/components/admin/asignar-repartidor';
 import { esHoy } from '@/lib/dates';
 import { shortOrderNumber } from '@/lib/order-number';
 import {
@@ -674,30 +674,13 @@ export default function OrderCard({
               el pedido sigue vivo y solo si el restaurante tiene repartidores. */}
           {drivers.length > 0 && restaurantId && order.order_type === 'DELIVERY'
             && order.status !== 'DELIVERED' && order.status !== 'CANCEL' && (
-            <form action={assignDriver} style={{ marginTop: 8 }}>
-              <input type="hidden" name="restaurantId" value={restaurantId} />
-              <input type="hidden" name="orderId" value={order.id} />
-              <label
-                htmlFor={`drv-${order.id}`}
-                style={{ fontSize: 11, color: 'var(--u-text-4)', display: 'block', marginBottom: 4 }}
-              >
-                Repartidor
-              </label>
-              <select
-                id={`drv-${order.id}`}
-                name="driverId"
-                defaultValue={order.driver_id ?? ''}
-                disabled={!online}
-                onChange={(e) => e.currentTarget.form?.requestSubmit()}
-                className="adm-field adm-field-sm adm-field-auto"
-                style={{ maxWidth: '100%' }}
-              >
-                <option value="">Sin asignar</option>
-                {drivers.map((d) => (
-                  <option key={d.id} value={d.id}>{d.nombre}</option>
-                ))}
-              </select>
-            </form>
+            <AsignarRepartidor
+              restaurantId={restaurantId}
+              orderId={order.id}
+              driverId={order.driver_id ?? null}
+              drivers={drivers}
+              online={online}
+            />
           )}
         </div>
       )}

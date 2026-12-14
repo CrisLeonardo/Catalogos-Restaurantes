@@ -2,11 +2,13 @@
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { syncRealtimeAuth } from '@/lib/supabase/realtime-auth';
 import { transicionCocina, reimprimirCopiaCocina, type AccionCocina } from '@/lib/actions/cocina';
 import { isAudioUnlocked, loadSoundSettings, playKitchenSound, playWaiterSound, primeAudio } from '@/lib/sounds';
 import { remainingQuantity, type OrderWithItems } from '@/lib/db/orders';
+import type { OrderItem } from '@/types';
 import { esDeMesaSinConfirmar } from '@/lib/pedido/mesa-qr';
 import type { FalloDeImpresion } from '@/lib/db/print-stations';
 import { etiquetaDeMesa } from '@/lib/mesa';
@@ -18,6 +20,9 @@ import {
   PASE, GENERAL, etapaDe, estacionDe, lineasVivas, ultimaAnulacion, opcionesDe, alergenosDe,
   agruparPreparaciones, type Etapa, type EstacionCocina,
 } from '@/lib/cocina/tablero';
+import {
+  hayComandaOlvidada, lineasResueltas, PLAZO_LINEA_MS, RECORDATORIO_MS, type LineaEnCamino,
+} from '@/lib/cocina/toques';
 import styles from './kitchen-display.module.css';
 
 type Props = {
@@ -30,6 +35,8 @@ type Props = {
   redMin: number;
   confirmFirst: boolean;
   scheme: 'light' | 'dark';
+  /** A dónde lleva «← Pedidos». */
+  pedidosHref: string;
 };
 
 /* Los mismos nombres que Pedidos › Ahora (2026-12-12): un pedido se llama igual en las dos pantallas. */
@@ -126,11 +133,14 @@ function useEsquemaDelPanel(inicial: 'light' | 'dark'): 'light' | 'dark' {
   return esquema;
 }
 
+/** Hora de un toque. Solo se llama desde manejadores de eventos. */
+const horaDelToque = () => Date.now();
+
 /** Cuánto se considera eco propio un evento en vivo de un pedido recién tocado. */
 const ECO_PROPIO_MS = 4000;
 
 export default function KitchenDisplay({
-  restaurantId, initialOrders, estaciones, fallos, rondas, yellowMin, redMin, confirmFirst, scheme: schemeInicial,
+  restaurantId, initialOrders, estaciones, fallos, rondas, yellowMin, redMin, confirmFirst, scheme: schemeInicial, pedidosHref,
 }: Props) {
   const scheme = useEsquemaDelPanel(schemeInicial);
   const router = useRouter();
@@ -142,7 +152,10 @@ export default function KitchenDisplay({
   const [copia, setCopia] = useState<Copia | null>(null);
   const [resumenAbierto, setResumenAbierto] = useState(false);
   const [pendientes, setPendientes] = useState<string[]>([]);
-  const enCurso = useRef(new Set<string>());
+  /* Cada pedido tiene su cola: un toque seguido espera al anterior en vez
+     de perderse (auditoría 12-dic, P0-7). */
+  const colas = useRef(new Map<string, Promise<void>>());
+  const [lineasEnCamino, setLineasEnCamino] = useState<ReadonlyMap<string, LineaEnCamino>>(() => new Map());
   const [online, setOnline] = useState(true);
   const [vivo, setVivo] = useState(false);
   const vivoRef = useRef(false);
@@ -188,6 +201,8 @@ export default function KitchenDisplay({
     const vistos = new Set(ordenFijo);
     return [...ordenFijo.flatMap((id) => mapa.get(id) ?? []), ...[...mapa.values()].filter((o) => !vistos.has(o.id))];
   }, [initialOrders, ordenFijo, relojProgramados]);
+
+  useEffect(() => { ordenesRef.current = ordenes; }, [ordenes]);
 
   const refreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const ultimaLectura = useRef(0);
@@ -237,6 +252,40 @@ export default function KitchenDisplay({
     else playKitchenSound(kitchenVolume, kitchenRepeat);
   }, []);
 
+  /* Una comanda nueva suena venga por donde venga: el canal en vivo o la
+     lectura de respaldo cuando el canal se cayó (auditoría 12-dic, P0-6). */
+  const confirmFirstRef = useRef(confirmFirst);
+  useEffect(() => { confirmFirstRef.current = confirmFirst; }, [confirmFirst]);
+  const anunciar = useCallback((o: OrderWithItems, reciente: boolean) => {
+    if (o.status !== 'PREP' && (confirmFirstRef.current || o.status !== 'NEW')) return;
+    if (esDeMesaSinConfirmar(o)) return;
+    if (anunciadas.current.has(o.id)) return;
+    anunciadas.current.add(o.id);
+    if (!reciente) return;
+    setAviso({ texto: 'Comanda nueva · ' + nombrePedido(o) + ' · ' + shortOrderNumber(o.order_number) });
+    sonar();
+  }, [sonar]);
+
+  useEffect(() => {
+    const ahora = new Date();
+    for (const o of initialOrders) if (!enEspera(o, ahora)) anunciar(o, true);
+  }, [initialOrders, anunciar]);
+
+  /* Mientras una comanda nueva siga sin aceptar pasado un minuto, se
+     recuerda cada 45 s: la que llegó sin que nadie la viera no se queda ahí. */
+  const ordenesRef = useRef<OrderWithItems[]>([]);
+  useEffect(() => {
+    const id = setInterval(() => {
+      if (hayComandaOlvidada(ordenesRef.current, Date.now())) sonar(true);
+    }, RECORDATORIO_MS);
+    return () => clearInterval(id);
+  }, [sonar]);
+
+  /* Un plato tocado deja de estar «en camino» cuando la lectura lo confirma. */
+  useEffect(() => {
+    setLineasEnCamino((antes) => lineasResueltas(antes, initialOrders, Date.now()));
+  }, [initialOrders]);
+
   useEffect(() => {
     if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) return;
     const supabase = createClient();
@@ -260,14 +309,7 @@ export default function KitchenDisplay({
             canceladas.current.add(o.id);
             if (reciente) sonar(true);
           }
-          if (o.status !== 'PREP' && (confirmFirst || o.status !== 'NEW')) return;
-          if (esDeMesaSinConfirmar(o)) return;
-          if (anunciadas.current.has(o.id)) return;
-          anunciadas.current.add(o.id);
-          if (reciente) {
-            setAviso({ texto: 'Comanda nueva · ' + nombrePedido(o) + ' · ' + shortOrderNumber(o.order_number) });
-            sonar();
-          }
+          anunciar(o, reciente);
         })
         .subscribe((estado) => {
           conectadoDesde = estado === 'SUBSCRIBED' ? Date.now() : Infinity;
@@ -276,7 +318,7 @@ export default function KitchenDisplay({
         });
     });
     return () => { terminado = true; if (canal) void supabase.removeChannel(canal); stopAuth(); };
-  }, [restaurantId, confirmFirst, refreshSoon, sonar]);
+  }, [restaurantId, refreshSoon, sonar, anunciar]);
 
   function alternarSilencio() {
     setSilencio(!silencio);
@@ -293,14 +335,46 @@ export default function KitchenDisplay({
     setSonido('Prueba de sonido reproducida.');
   }
 
-  async function actuar({ pedido, accion, lineas = [], marca = null }: Comando) {
-    if (!online || enCurso.current.has(pedido.id)) return;
-    enCurso.current.add(pedido.id);
-    propios.current.set(pedido.id, Date.now());
-    setPendientes((antes) => [...antes, pedido.id]);
+  async function actuar(cmd: Comando): Promise<void> {
+    if (!online) return;
+    const { pedido, accion, lineas = [] } = cmd;
+    /* Marcar o reabrir platos cambia la línea al instante y no bloquea la
+       comanda; aceptar, dar salida o confirmar anulaciones sí la bloquean. */
+    const porLinea = (accion === 'preparar' || accion === 'reabrir') && lineas.length > 0;
+    const desde = horaDelToque();
+    propios.current.set(pedido.id, desde);
+    if (porLinea) {
+      setLineasEnCamino((antes) => {
+        const siguiente = new Map(antes);
+        for (const id of lineas) siguiente.set(id, { lista: accion === 'preparar', desde });
+        return siguiente;
+      });
+    } else {
+      setPendientes((antes) => [...antes, pedido.id]);
+    }
+    const previa = colas.current.get(pedido.id) ?? Promise.resolve();
+    const esta = previa.then(() => enviarComando(cmd, porLinea));
+    colas.current.set(pedido.id, esta);
+    try { await esta; } finally {
+      if (colas.current.get(pedido.id) === esta) colas.current.delete(pedido.id);
+    }
+  }
+
+  async function enviarComando({ pedido, accion, lineas = [], marca = null }: Comando, porLinea: boolean) {
+    const soltarLineas = () => setLineasEnCamino((antes) => {
+      const siguiente = new Map(antes);
+      for (const id of lineas) siguiente.delete(id);
+      return siguiente;
+    });
     try {
+      propios.current.set(pedido.id, Date.now());
       const r = await transicionCocina(restaurantId, pedido.id, accion, lineas, marca);
-      if ('error' in r) { setAviso({ texto: r.error, error: true }); refreshSoon(); return; }
+      if ('error' in r) {
+        if (porLinea) soltarLineas();
+        setAviso({ texto: r.error, error: true });
+        refreshSoon();
+        return;
+      }
       const mensajes = {
         aceptar: 'Comanda aceptada. Comenzó el tiempo de preparación.',
         preparar: r.estado === 'READY' ? 'Pedido listo para salir.' : 'Parte lista. Otras líneas siguen pendientes.',
@@ -315,11 +389,18 @@ export default function KitchenDisplay({
       });
       refreshSoon();
     } catch {
+      if (porLinea) soltarLineas();
       setAviso({ texto: 'Se perdió la conexión. Revisa la comanda antes de volver a marcarla.', error: true });
       refreshSoon();
     } finally {
-      enCurso.current.delete(pedido.id);
-      setPendientes((antes) => antes.filter((id) => id !== pedido.id));
+      if (porLinea) {
+        setTimeout(() => setLineasEnCamino((antes) => lineasResueltas(antes, ordenesRef.current, Date.now())), PLAZO_LINEA_MS + 100);
+      } else {
+        setPendientes((antes) => {
+          const i = antes.indexOf(pedido.id);
+          return i < 0 ? antes : [...antes.slice(0, i), ...antes.slice(i + 1)];
+        });
+      }
     }
   }
 
@@ -371,6 +452,18 @@ export default function KitchenDisplay({
       <header className={styles.cabeceraBarra}>
         {/* Fila 1: estaciones (si hay) o filtros directos + resumen + sonido + «⋯» */}
         <div className={styles.fila}>
+          {/* El camino de vuelta cuando no hay pestañas encima (pantalla
+              completa, aparato de cocina): antes no había forma de salir de
+              Cocina (auditoría 12-dic, P0-10). Con las pestañas a la vista
+              sería un segundo camino al mismo sitio. */}
+          {!modo?.conPestanas && <Link
+            href={pedidosHref}
+            className={`${styles.boton} ${styles.volver}`}
+            onClick={() => { if (modo?.active) modo.toggle(); }}
+          >
+            <Icon name="chevronLeft" size={17} aria-hidden />
+            Pedidos
+          </Link>}
           {porPuesto ? (
             <nav className={styles.deslizable} aria-label="Pase y estaciones">
               <button type="button" className={styles.pildora} aria-pressed={estacion === PASE}
@@ -550,6 +643,7 @@ export default function KitchenDisplay({
               fallos={fallos[o.id]}
               onCopia={(fallo) => setCopia({ pedido: o, fallo })}
               bloqueado={!online || pendientes.includes(o.id)}
+              enCamino={lineasEnCamino}
               actuar={actuar}
             />
           ))}
@@ -604,16 +698,18 @@ export default function KitchenDisplay({
 }
 
 function TarjetaCocina({
-  pedido, estacion, nombres, porPuesto, ronda, amarillo, rojo, bloqueado, anulacionPendiente, fallos, onCopia, actuar,
+  pedido, estacion, nombres, porPuesto, ronda, amarillo, rojo, bloqueado, enCamino, anulacionPendiente, fallos, onCopia, actuar,
 }: {
   pedido: OrderWithItems; estacion: string; nombres: Map<string, string>; porPuesto: boolean; ronda?: number;
-  amarillo: number; rojo: number; bloqueado: boolean; anulacionPendiente: boolean;
+  amarillo: number; rojo: number; bloqueado: boolean; enCamino: ReadonlyMap<string, LineaEnCamino>; anulacionPendiente: boolean;
   fallos?: FalloDeImpresion[]; onCopia: (f: FalloDeImpresion) => void; actuar: (c: Comando) => Promise<void>;
 }) {
   const etapa = etapaDe(pedido);
   const lineas = pedido.items.filter((l) => estacion === PASE || estacionDe(l) === estacion);
   const vivas = lineasVivas(pedido, estacion);
-  const porHacer = vivas.filter((l) => !l.cocina_preparada_at);
+  /* Lo tocado en esta pantalla cuenta ya, antes de que llegue la lectura. */
+  const preparada = (l: OrderItem) => enCamino.get(l.id)?.lista ?? Boolean(l.cocina_preparada_at);
+  const porHacer = vivas.filter((l) => !preparada(l));
   const hechas = vivas.length - porHacer.length;
   const partes = [...new Set(lineasVivas(pedido).map(estacionDe))];
   const desde = etapa === 'pase' ? pedido.ready_at : etapa === 'espera' ? pedido.created_at : pedido.accepted_at;
@@ -667,11 +763,12 @@ function TarjetaCocina({
         {lineas.map((l) => {
           const cantidad = remainingQuantity(l, pedido.voids);
           const baja = etapa === 'cancelada' || cantidad === 0;
-          const lista = Boolean(l.cocina_preparada_at || etapa === 'pase' || etapa === 'salida');
+          const lista = preparada(l) || etapa === 'pase' || etapa === 'salida';
+          const enviando = enCamino.has(l.id);
           const opciones = opcionesDe(l);
           const alergias = alergenosDe(l);
           const puedeMarcar = hayAccion && !baja && !lista;
-          const puedeReabrir = puedeAlternarLinea && !baja && Boolean(l.cocina_preparada_at) && !l.served_at;
+          const puedeReabrir = puedeAlternarLinea && !baja && (enviando ? lista : Boolean(l.cocina_preparada_at)) && !l.served_at;
           const interactiva = puedeMarcar || puedeReabrir;
 
           const contenido = (
@@ -719,7 +816,9 @@ function TarjetaCocina({
                   className={styles.lineaBtn}
                   data-lista={lista ? '1' : '0'}
                   aria-pressed={lista}
-                  disabled={bloqueado}
+                  aria-busy={enviando || undefined}
+                  data-enviando={enviando ? '1' : undefined}
+                  disabled={bloqueado || enviando}
                   aria-label={puedeMarcar ? `Marcar ${l.name_snapshot} listo` : `Reabrir ${l.name_snapshot}`}
                   onClick={() => {
                     if (puedeMarcar) ejecutar('preparar', [l.id]);
@@ -743,7 +842,7 @@ function TarjetaCocina({
       {estacion === PASE && porPuesto && !cerrada && partes.length > 0 && (
         <ul className={styles.partes}>
           {partes.map((id) => {
-            const lista = lineasVivas(pedido, id).every((l) => l.cocina_preparada_at || etapa === 'pase');
+            const lista = lineasVivas(pedido, id).every((l) => preparada(l) || etapa === 'pase');
             return (
               <li key={id} data-tono={lista ? 'ok' : undefined}>
                 <Icon name={lista ? 'check' : 'clock'} size={13} aria-hidden />

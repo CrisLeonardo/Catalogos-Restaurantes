@@ -23,6 +23,9 @@ export interface ServiceMode {
   active: boolean;
   /** Entra o sale. */
   toggle: () => void;
+  /** El armazón pinta las pestañas Ahora · Mesas · Cocina: la pantalla no
+      necesita su propio «← Pedidos». */
+  conPestanas?: boolean;
 }
 
 export const ServiceModeContext = createContext<ServiceMode | null>(null);

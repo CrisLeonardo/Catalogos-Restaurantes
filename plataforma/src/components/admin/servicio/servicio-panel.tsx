@@ -90,6 +90,8 @@ import type { FloorPlan } from '@/lib/theme/defaults';
 import type { Category, OrderStatus, Product } from '@/types';
 import { assetSrc } from '@/lib/asset-image';
 import { panelBaseFrom, panelHref } from '@/lib/panel-links';
+import { useRouter } from 'next/navigation';
+import { useHojaEnHistorial } from '@/components/menu/use-hoja-en-historial';
 import { shortOrderNumber } from '@/lib/order-number';
 
 /* ── Borrador del pedido en curso ──────────────────────────────
@@ -282,6 +284,16 @@ export default function ServicioPanel({
   const [q, setQ] = useState('');
   const [cat, setCat] = useState<string | null>(null);
   const [hoja, setHoja] = useState<Hoja>(null);
+  /* «Atrás» de Android cierra la hoja abierta en vez de salir de Tomar
+     pedido (auditoría 12-dic, P0-10). Esc ya la cerraba el propio diálogo. */
+  useHojaEnHistorial({
+    hoja: hoja?.k ?? null,
+    cerrarTodo: () => setHoja(null),
+    cerrarArriba: () => setHoja((h) => (h?.k === 'mods' && h.volver ? { k: h.volver } : null)),
+  });
+  /* Se llegó desde el tablero de Mesas (`?volver=salon`): se ofrece volver. */
+  const router = useRouter();
+  const [volverASalon, setVolverASalon] = useState(false);
   const cerrarHoja = useCallback(() => setHoja(null), []);
   const [aviso, setAviso] = useState<Aviso | null>(null);
   /* Los platillos que ya van camino a cocina. Frena el doble toque (el mismo
@@ -417,6 +429,7 @@ export default function ServicioPanel({
     if (urlLeida.current) return;
     urlLeida.current = true;
     const params = new URLSearchParams(window.location.search);
+    if (params.get('volver') === 'salon') setVolverASalon(true);
     const n = Number(params.get('mesa'));
     if (!Number.isInteger(n) || n < 1) return;
     setSel({ kind: 'mesa', n });
@@ -427,11 +440,19 @@ export default function ServicioPanel({
   }, [seatings]);
 
   useEffect(() => {
-    const q = sel.kind === 'mesa' ? `?mesa=${sel.n}${vistaCarta && pantalla === 'comanda' ? '&vista=carta' : ''}` : '';
+    const p = new URLSearchParams();
+    if (sel.kind === 'mesa') {
+      p.set('mesa', String(sel.n));
+      if (vistaCarta && pantalla === 'comanda') p.set('vista', 'carta');
+    }
+    if (volverASalon) p.set('volver', 'salon');
+    const q = p.size ? `?${p.toString()}` : '';
     const actual = `${window.location.pathname}${window.location.search}`;
     const siguiente = `${window.location.pathname}${q}`;
-    if (actual !== siguiente) window.history.replaceState(null, '', siguiente);
-  }, [sel, vistaCarta, pantalla]);
+    /* Se conserva el estado de la entrada: el de Next y la marca de la hoja
+       abierta. Con `null` se perdían los dos. */
+    if (actual !== siguiente) window.history.replaceState(window.history.state, '', siguiente);
+  }, [sel, vistaCarta, pantalla, volverASalon]);
 
   /* ── El borrador ──────────────────────────────────────────── */
   const rescatado = useRef(false);
@@ -1803,6 +1824,13 @@ export default function ServicioPanel({
                 barra del panel; aprendiz y modo servicio viven en la búsqueda. */}
             <div className="sv-rail-head" data-movil={movil ? '1' : undefined}>
               <div className="sv-sala-bar">
+                {volverASalon && (
+                  <button type="button" className="sv-ghost" data-icon={movil ? '1' : undefined} aria-label="Volver al tablero de Mesas"
+                    onClick={() => router.push(panelHref(panelBaseFrom(window.location.pathname), '/admin/mesas'))}>
+                    <Icon name="chevronLeft" size={17} />
+                    {!movil && <span>Mesas</span>}
+                  </button>
+                )}
                 {eligeVista ? (
                   <div className="sv-seg" role="group" aria-label="Cómo ver el salón">
                     {(['mesas', 'plano'] as const).map((v) => (
@@ -1822,7 +1850,9 @@ export default function ServicioPanel({
                 {pickupEnabled && (
                   <button type="button" className="sv-ghost sv-llevar-b" aria-label="Para llevar" onClick={() => setHoja({ k: 'llevar' })}>
                     <Icon name="bag" size={17} />
-                    <span>Para llevar</span>
+                    {/* Con «← Mesas» delante, en el teléfono no cabe la frase
+                        entera (se salía 27 px a 375 de ancho). */}
+                    <span>{movil && volverASalon ? 'Llevar' : 'Para llevar'}</span>
                   </button>
                 )}
               </div>

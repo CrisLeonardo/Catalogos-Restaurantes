@@ -237,6 +237,36 @@ create index concurrently if not exists orders_anulados_idx
 Hecho: P0-1, P0-2, P0-3, P1-4 (filtro), P1-5 (cifra de hoy), P1-6 (costo), P1-7 (doble refresco en Cocina) e índices (§4).
 Queda, de menor impacto con Render y Supabase en la misma región: un solo canal por pestaña, `getUser` una vez por acción con el acceso dentro de la RPC, `getPanelContext` compartido, columnas explícitas en `ORDER_SELECT` y los cerrados bajo demanda. En Mesas queda un refresco cuando el eco en vivo llega después de la respuesta.
 
+**Bloque 2 · robustez** (rama `fix/pedidos-robustez`, 2026-12-14). Comprobado en local con `next start`:
+
+| Qué | Antes | Ahora |
+|---|---|---|
+| Tres platos tocados seguidos en Cocina (en 120 ms) | se guardaba el primero; los otros dos se perdían sin aviso | **los tres** se ven marcados al instante y se guardan en orden |
+| Comanda nueva con el canal en vivo caído | llegaba a los 25 s **sin sonar** | suena y avisa al llegar (15 s en la prueba) |
+| Comanda nueva que nadie acepta | un solo aviso | se recuerda cada 45 s pasado el primer minuto |
+| Cuenta de Mesas cuando cambia el total | se quedaba con el total viejo o en «Cargando la cuenta…» | se vuelve a pedir (Q24 → Q36 en 1 s) |
+| Acción de Mesas sin red | botón en «Un momento…» o pantalla caída; un solo «en curso» para todo el salón | aviso «no se pudo guardar», botón libre; «en curso» por mesa |
+| Dos envíos del mismo pedido del mesero | error crudo, la comanda volvía al carrito y al reenviarla salía duplicada | el segundo devuelve el pedido que ya existe |
+| Falla la lectura de mesas | salón vacío, todas las mesas libres | «No se pudo abrir esta pantalla · Intentar de nuevo»; Cocina y Tomar pedido tienen su pantalla de error |
+
+Hecho: P0-6, P0-7, P0-8, P0-9, P1-10 y P1-11 (salón, Cocina y Tomar pedido). Asignar repartidor ahora dice si no se guardó y vuelve al repartidor anterior, sin cambiar el aspecto de la tarjeta. Queda `navigator.locks` en la cola del aparato, que ya no hace falta porque el servidor es idempotente por `client_id`.
+
+**Bloque 3 · navegación** (misma rama y PR #285, 2026-12-14). Comprobado en local con `next start` a 1280 px y a 375 px:
+
+| Qué | Antes | Ahora |
+|---|---|---|
+| Pestañas Ahora · Mesas · Cocina en Tomar pedido y Cocina | no estaban | **están**, y Tomar pedido sigue cabiendo en pantalla sin desplazarse |
+| Salir de Cocina a pantalla completa | no había botón | «← Pedidos» de 48 px, primero de la barra; sale del modo servicio y abre Ahora |
+| «Agregar» desde una mesa del tablero | abría el salón de Tomar pedido (`ir=agregar` lo ignoraba) | abre la **carta de esa mesa** (`vista=carta`) |
+| `volver=salon` | nadie lo leía y se borraba de la URL | Tomar pedido lo conserva y muestra «← Mesas» |
+| Atrás con una hoja abierta (Mesas en el teléfono, «Para llevar», «Más») | salía de la pantalla | **cierra la hoja** y se queda |
+| Entrar a Tomar pedido desde Ahora en la PC | no había entrada | «+ Nuevo pedido» con la tecla **N** (llega en 124 ms); oculto en el teléfono, donde está el «+» |
+| Ctrl K «nuevo pedido» | el alias apuntaba a una clave que no existe | encuentra Tomar pedido |
+
+Con las pestañas a la vista, Cocina no repite «← Pedidos»: solo aparece a pantalla completa. En el teléfono, con «← Mesas» delante, «Para llevar» se acorta a «Llevar» para que la fila quepa (se salía 27 px). `replaceState` de Tomar pedido conserva el estado de la entrada (el de Next y la marca de la hoja).
+
+Hecho: P0-10 y la entrada de P0-11. «Nuevo pedido» lleva a Tomar pedido hasta que exista el modo POS de escritorio (bloque 5d). La tecla N no actúa mientras se escribe ni con una hoja abierta, y el botón solo aparece con el plan que trae Tomar pedido y el permiso `servicio`.
+
 ---
 
 ## 7. Decisiones que necesito de ti

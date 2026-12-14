@@ -199,3 +199,18 @@
   .programados li { grid-template-columns: minmax(0, 1fr) auto; }
   .progQuien { grid-column: 1 / -1; grid-row: 2; }
 }
+
+/* «Nuevo pedido» en la fila de filtros (PC). */
+.nuevo {
+  display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; white-space: nowrap;
+  min-height: 44px; padding: 0 12px 0 14px; border-radius: var(--radius-md);
+  font-size: 14px; font-weight: 600; text-decoration: none;
+}
+/* En el teléfono ya está el «+» de la barra de abajo. Aquí y no con
+   `max-md:hidden`: el `display` de arriba le gana a la utilidad. */
+@media (max-width: 767.98px) { .nuevo { display: none; } }
+.tecla {
+  display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px;
+  border-radius: 5px; font: inherit; font-size: 11px; font-weight: 700;
+  background: color-mix(in srgb, currentColor 18%, transparent);
+}

@@ -904,3 +904,17 @@
   letter-spacing: 0.04em;
   color: var(--k-terciario);
 }
+
+/* Plato recién tocado: ya se ve marcado mientras llega la confirmación. */
+.lineaBtn[data-enviando='1']:disabled {
+  cursor: progress;
+  opacity: 1;
+}
+
+/* «← Pedidos»: 48 px, como pide la maqueta aprobada, y sin encogerse. */
+.volver {
+  min-height: 48px;
+  flex-shrink: 0;
+  padding: 0 14px 0 10px;
+  text-decoration: none;
+}
