@@ -82,7 +82,7 @@ export default function GlobalError({
           padding: '11px 24px',
           borderRadius: 'var(--radius-full)',
           background: 'var(--brand-accent)',
-          color: '#fff',
+          color: 'var(--brand-on-accent, #fff)',
           fontWeight: 600,
           fontSize: 14,
           border: 'none',

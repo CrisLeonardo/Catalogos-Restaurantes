@@ -133,7 +133,7 @@
   border: 0;
   border-radius: 12px;
   background: var(--adm-accent-fill);
-  color: #ffffff;
+  color: var(--adm-on-accent, #ffffff);
   font: inherit;
   font-size: 13px;
   font-weight: 600;

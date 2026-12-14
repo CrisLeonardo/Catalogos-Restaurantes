@@ -18,7 +18,7 @@
 .linea b { color: var(--u-text); font-variant-numeric: tabular-nums; }
 .anotar {
   flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; padding: 0 16px;
-  border: 0; border-radius: 14px; background: var(--adm-accent-fill); color: #fff;
+  border: 0; border-radius: 14px; background: var(--adm-accent-fill); color: var(--adm-on-accent, #fff);
   font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; box-shadow: var(--adm-shadow-accent);
 }
 .anotar:hover { background: var(--adm-accent-fill-hover); }
@@ -211,7 +211,7 @@ button.plato:focus-visible { outline: 2px solid var(--brand-accent-ink); outline
 .platoTexto small { font-size: 12px; font-weight: 400; color: var(--u-text-3); font-variant-numeric: tabular-nums; }
 .platoMarca {
   position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 22px; height: 22px;
-  border-radius: 999px; background: var(--adm-accent-fill); color: #fff;
+  border-radius: 999px; background: var(--adm-marca-fill, #c2542f); color: var(--adm-on-marca, #fff);
 }
 .sugerencia {
   display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -6px 0 0; padding: 4px 4px 4px 12px;

@@ -192,7 +192,7 @@ export default function PlanEditor({
                 ) : meta.badge && (
                   <span style={{
                     position: 'absolute', top: -8, left: '50%', transform: 'translateX(-50%)',
-                    background: 'var(--brand-accent)', color: '#fff',
+                    background: 'var(--brand-accent)', color: 'var(--brand-on-accent, #fff)',
                     fontSize: 11, fontWeight: 700, letterSpacing: '0.05em',
                     padding: '2px 6px', borderRadius: 'var(--radius-full)', whiteSpace: 'nowrap',
                   }}>

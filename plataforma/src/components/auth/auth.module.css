@@ -10,17 +10,20 @@
    ============================================================ */
 
 .shell {
-  --adm-accent-500: #c2542f;
+  /* Acento neutro (2026-12-14): la acción principal en tinta; el coral
+     queda en los adornos de marca. */
+  --adm-accent-500: #17161a;
+  --auth-on-accent: #ffffff;
   --auth-bg: var(--adm-bg, #f2f1ee);
   --auth-bg-2: var(--adm-bg-2, #eae8e4);
   --auth-card: var(--adm-card, #ffffff);
   --auth-card-hover: var(--adm-card-hover, #f7f6f3);
   --auth-border: var(--adm-border, rgba(23, 22, 26, 0.11));
   --auth-border-2: var(--adm-border-2, rgba(23, 22, 26, 0.18));
-  --auth-accent: var(--adm-accent-fill, #c2542f);
-  --auth-accent-hover: var(--adm-accent-fill-hover, #a8461f);
+  --auth-accent: #17161a;
+  --auth-accent-hover: #2c2b30;
   --auth-shadow-sm: var(--adm-shadow-sm, 0 1px 2px rgba(23, 22, 26, 0.05), 0 8px 24px rgba(23, 22, 26, 0.06));
-  --auth-shadow-accent: var(--adm-shadow-accent, 0 10px 24px -10px rgba(194, 84, 47, 0.55));
+  --auth-shadow-accent: var(--adm-shadow-accent, 0 1px 2px rgba(28, 22, 16, 0.10), 0 6px 16px rgba(28, 22, 16, 0.14));
   min-height: 100svh;
   display: flex;
   flex-direction: column;
@@ -29,7 +32,10 @@
 }
 
 :global(html[data-scheme='dark']) .shell {
-  --adm-accent-500: #d97757;
+  --adm-accent-500: #f5f3ef;
+  --auth-accent: #f5f3ef;
+  --auth-accent-hover: #ffffff;
+  --auth-on-accent: #17161a;
   --u-text: #f5f3ef;
   --u-text-2: rgba(245, 243, 239, 0.84);
   --u-text-3: rgba(245, 243, 239, 0.68);
@@ -624,7 +630,7 @@
   border-radius: 12px;
   border: 0;
   background: var(--auth-accent);
-  color: #ffffff;
+  color: var(--auth-on-accent, #ffffff);
   font: inherit;
   font-size: 15px;
   font-weight: 600;
@@ -659,8 +665,8 @@
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.35);
-  border-top-color: #ffffff;
+  border: 2px solid color-mix(in srgb, var(--auth-on-accent, #ffffff) 35%, transparent);
+  border-top-color: var(--auth-on-accent, #ffffff);
   animation: auth-gira 700ms linear infinite;
 }
 

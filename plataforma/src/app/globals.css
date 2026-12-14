@@ -43,6 +43,8 @@
   --color-adm-accent:     var(--adm-accent-500);
   /* Acento COMO TEXTO (se oscurece solo en modo claro) — ver --brand-accent-ink. */
   --color-adm-accent-ink: var(--brand-accent-ink);
+  --color-adm-on-accent: var(--adm-on-accent, #ffffff);
+  --color-adm-marca: var(--adm-marca, #c2542f);
 
   --color-adm-text:   var(--u-text);
   --color-adm-text-2: var(--u-text-2);
@@ -407,8 +409,16 @@ html[data-admin-area] {
   --brand-bg:     #0b0b0c;
   --brand-bg-2:   #141416;
   --brand-text:   #F5F3EF;
-  --brand-accent: #D97757;
-  --brand-on-accent: #ffffff;
+  /* Acento NEUTRO (dueño, 2026-12-14): la acción principal va en tinta
+     —blanco hueso en oscuro, con letra negra— y el coral de Leogin queda
+     para detalles: logo, la rayita del destino activo, el foco y las
+     casillas (`--adm-marca`). Maqueta:
+     docs/diseno/MAQUETA_NEUTRO_AVISO_BARRA_2026-12-14.html */
+  --brand-accent: #F5F3EF;
+  --brand-on-accent: #17161a;
+  --brand-accent-ink: #F5F3EF;
+  --admin-panel-accent: #F5F3EF;
+  --admin-panel-btn-text: #17161a;
 
   --admin-panel-card: rgba(255, 255, 255, 0.06);
 
@@ -430,23 +440,32 @@ html[data-admin-area] {
      chocar con `--surface-1/2/3` del menú del tenant, que ya existen con
      otro significado). Rampa de acento + 3 niveles de elevación real en vez
      de negro plano repetido en sidebar/topbar/contenido. ──────────────── */
-  --adm-accent-50:  #fdf1ec;
-  --adm-accent-100: #fbe1d5;
-  --adm-accent-200: #f6c3ab;
-  --adm-accent-300: #eea17c;
-  --adm-accent-400: #e58a5f;
-  --adm-accent-500: #D97757;
-  --adm-accent-600: #c2603f;
+  /* Rampa del acento, ahora en tinta (2026-12-14). Los tonos claros son
+     los tintes que se usaban de fondo; el -500 es el acento como texto. */
+  --adm-accent-50:  #1c1b19;
+  --adm-accent-100: #24221f;
+  --adm-accent-200: #3a3733;
+  --adm-accent-300: #8a857e;
+  --adm-accent-400: #d6d2cb;
+  --adm-accent-500: #F5F3EF;
+  --adm-accent-600: #ffffff;
   /* RELLENO con texto blanco encima (D-4, auditoría 2026-10-02). El coral
      de arriba (#D97757) con blanco da 3.1:1 —no pasa—; #c2542f da 4.56:1 y
      sobre el fondo oscuro sigue viéndose (4.3:1). El coral claro se queda
      para lo que va SOBRE el fondo: textos, iconos, bordes. */
-  --adm-accent-fill: #c2542f;
-  --adm-accent-fill-hover: #a8461f;
-  --admin-panel-btn: #c2542f;
-  --adm-accent-700: #a04a30;
-  --adm-accent-800: #7c3a27;
-  --adm-accent-900: #5c2c1f;
+  --adm-accent-fill: #F5F3EF;
+  --adm-accent-fill-hover: #ffffff;
+  /* Texto sobre --adm-accent-fill: se invierte con el tema. */
+  --adm-on-accent: #17161a;
+  --admin-panel-btn: #F5F3EF;
+  --adm-accent-700: #ffffff;
+  --adm-accent-800: #ffffff;
+  --adm-accent-900: #ffffff;
+  /* El coral de Leogin, solo para detalles. Un punto más claro que el de
+     la marca para que se lea sobre el fondo oscuro (4.9:1 sobre #0c0b0a). */
+  --adm-marca: #e0714a;
+  --adm-marca-fill: #c2542f;
+  --adm-on-marca: #ffffff;
 
   /* Neutros CÁLIDOS (2026-10-09). Antes eran grises con un punto de azul
      (#0a0a0d, #17171c) debajo de una tinta cálida (#F5F3EF) y un acento
@@ -482,7 +501,7 @@ html[data-admin-area] {
   --adm-shadow-md: 0 10px 28px rgba(0, 0, 0, 0.44);
   --adm-shadow-lg: 0 20px 52px rgba(0, 0, 0, 0.52);
   --adm-shadow-xl: 0 32px 80px rgba(0, 0, 0, 0.60);
-  --adm-shadow-accent: 0 10px 28px color-mix(in srgb, var(--adm-accent-500) 38%, transparent);
+  --adm-shadow-accent: 0 1px 2px rgba(0, 0, 0, 0.40), 0 6px 16px rgba(0, 0, 0, 0.34);
 
   --adm-info:       #7dd3fc;
   --adm-info-solid: #38bdf8;
@@ -501,8 +520,9 @@ html[data-admin-area][data-scheme="light"] {
   --brand-bg:     #f2f1ee;
   --brand-bg-2:   #e9e7e3;
   --brand-text:   #17161a;
-  --brand-accent: #c2542f;
+  --brand-accent: #17161a;
   --brand-on-accent: #ffffff;
+  --brand-accent-ink: #17161a;
 
   /* Mismas opacidades que el bloque html[data-scheme="light"] de arriba: en
      claro la tinta secundaria necesita MÁS opacidad para el mismo contraste
@@ -514,7 +534,7 @@ html[data-admin-area][data-scheme="light"] {
   --u-text-4: rgba(23, 22, 26, 0.64);
 
   --admin-panel-bg:      #ffffff;
-  --admin-panel-accent:  #c2542f;
+  --admin-panel-accent:  #17161a;
   --admin-panel-text:    #17161a;
   --admin-panel-text-2:  rgba(23, 22, 26, 0.82);
   --admin-panel-text-3:  rgba(23, 22, 26, 0.72);
@@ -522,7 +542,7 @@ html[data-admin-area][data-scheme="light"] {
   --admin-panel-hair:    rgba(28, 22, 16, 0.12);
   --admin-panel-hair-2:  rgba(28, 22, 16, 0.19);
   --admin-panel-card:    rgba(0, 0, 0, 0.045);
-  --admin-panel-btn:     #c2542f;
+  --admin-panel-btn:     #17161a;
   --admin-panel-btn-text: #ffffff;
 
   --admin-content-text:   #17161a;
@@ -539,18 +559,22 @@ html[data-admin-area][data-scheme="light"] {
   /* ── Rediseño 2026-07-12 — mismo namespace `--adm-*` que el modo oscuro.
      Base #f4f4f6/#17161a ya auditada por WCAG, no se toca: solo se añaden
      capas de superficie/sombra encima. ──────────────────────────────── */
-  --adm-accent-50:  #fdf1ec;
-  --adm-accent-100: #fbe1d5;
-  --adm-accent-200: #f6c3ab;
-  --adm-accent-300: #eea17c;
-  --adm-accent-400: #d97757;
-  --adm-accent-500: #c2542f;
-  --adm-accent-600: #a8461f;
-  --adm-accent-fill: #c2542f;
-  --adm-accent-fill-hover: #a8461f;
-  --adm-accent-700: #8a3818;
-  --adm-accent-800: #6b2b13;
-  --adm-accent-900: #4d1f0d;
+  --adm-accent-50:  #f4f3f1;
+  --adm-accent-100: #e9e7e3;
+  --adm-accent-200: #d6d3ce;
+  --adm-accent-300: #a8a49e;
+  --adm-accent-400: #57545a;
+  --adm-accent-500: #17161a;
+  --adm-accent-600: #000000;
+  --adm-accent-fill: #17161a;
+  --adm-accent-fill-hover: #2c2b30;
+  --adm-on-accent: #ffffff;
+  --adm-accent-700: #000000;
+  --adm-accent-800: #000000;
+  --adm-accent-900: #000000;
+  --adm-marca: #c2542f;
+  --adm-marca-fill: #c2542f;
+  --adm-on-marca: #ffffff;
 
   /* Fondo un punto más cálido y más hondo (antes #f4f4f6, gris frío): la
      tarjeta blanca necesita algo de qué separarse para leerse sólida, y el
@@ -582,7 +606,7 @@ html[data-admin-area][data-scheme="light"] {
   --adm-shadow-md: 0 2px 4px rgba(28, 22, 16, 0.06), 0 10px 24px rgba(28, 22, 16, 0.10);
   --adm-shadow-lg: 0 4px 8px rgba(28, 22, 16, 0.06), 0 18px 44px rgba(28, 22, 16, 0.13);
   --adm-shadow-xl: 0 6px 12px rgba(28, 22, 16, 0.07), 0 28px 64px rgba(28, 22, 16, 0.16);
-  --adm-shadow-accent: 0 8px 20px color-mix(in srgb, var(--adm-accent-500) 22%, transparent);
+  --adm-shadow-accent: 0 1px 2px rgba(28, 22, 16, 0.10), 0 6px 16px rgba(28, 22, 16, 0.14);
 
   --adm-info:       #0369a1;
   --adm-info-solid: #0284c7;

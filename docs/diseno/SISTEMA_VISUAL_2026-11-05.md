@@ -75,3 +75,12 @@ El dueño rechazó la cápsula gris en el menú en línea («de mala calidad, na
 
 Pendiente de la misma revisión, con maqueta antes de tocar: cabecera de «Pedidos en vivo» (tarjeta de estado + tira de cifras + filtros), filtros del catálogo (cuatro filas antes del primer platillo) y la lista de pendientes de «Hoy».
 
+## Corrección del 2026-12-14: acento neutro, aviso flotante y barra plegable
+
+Decisión del dueño, aprobada con la [maqueta](MAQUETA_NEUTRO_AVISO_BARRA_2026-12-14.html):
+
+- **La acción principal es tinta en todo el producto de trabajo** (panel, superadmin, Mi cuenta, inicio de sesión): `#17161A` en claro y `#F5F3EF` en oscuro. El texto encima usa `--adm-on-accent` (blanco en claro, tinta en oscuro). La rampa `--adm-accent-*` es neutra.
+- **El coral `#C2542F` queda para detalles**: `--adm-marca` en la rayita de la sección activa, puntos, foco y la barra de tiempo del aviso; `--adm-marca-fill` + `--adm-on-marca` en **todas las casillas** (pedido del dueño al aprobar).
+- La carta del comensal (`--brand-*` del restaurante) y la web pública conservan su color.
+- **Aviso flotante único**: `components/ui/aviso-flotante.tsx`, abajo al centro sobre la barra inferior, colores invertidos, «Deshacer» con borde de 40 px (48 con dedo), 6 s con acción, 4 s sin ella y fijo si es error.
+- **Barra lateral plegable** en más de 820 px: 244 → 72 px, Ctrl/⌘+B, nombre al pasar el puntero, recordada por aparato.

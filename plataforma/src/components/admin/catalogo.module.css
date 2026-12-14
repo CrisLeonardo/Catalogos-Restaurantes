@@ -203,7 +203,7 @@
 @media (max-width: 767px) { .cuadro { width: 48px; padding-inline: 0; } }
 .punto {
   position: absolute; top: 8px; right: 8px; width: 8px; height: 8px; border-radius: 50%;
-  background: var(--adm-accent-fill, var(--brand-accent)); border: 2px solid var(--adm-card);
+  background: var(--adm-marca, var(--brand-accent)); border: 2px solid var(--adm-card);
 }
 .categorias { display: flex; gap: 8px; overflow-x: auto; align-items: center; }
 .pill {

@@ -157,10 +157,10 @@ export default function EstadosDelDia({
                           onClick={() => usarFotoDe(p)}
                           className="press flex w-[76px] flex-col items-center gap-1 rounded-[12px] border-0 bg-transparent p-1 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adm-accent-ink"
                         >
-                          <span className={`relative block h-[64px] w-[64px] overflow-hidden rounded-[12px] border-2 ${elegido ? 'border-[var(--adm-accent-fill)]' : 'border-[var(--adm-border)]'}`}>
+                          <span className={`relative block h-[64px] w-[64px] overflow-hidden rounded-[12px] border-2 ${elegido ? 'border-[var(--adm-marca-fill)]' : 'border-[var(--adm-border)]'}`}>
                             <AssetImage src={p.foto!} alt="" fill sizes="64px" style={{ objectFit: 'cover' }} />
                             {elegido && (
-                              <span aria-hidden className="absolute right-1 top-1 grid h-5 w-5 place-items-center rounded-full bg-adm-accent-fill text-white">
+                              <span aria-hidden className="absolute right-1 top-1 grid h-5 w-5 place-items-center rounded-full bg-[var(--adm-marca-fill)] text-[var(--adm-on-marca)]">
                                 <Icon name="check" size={12} />
                               </span>
                             )}

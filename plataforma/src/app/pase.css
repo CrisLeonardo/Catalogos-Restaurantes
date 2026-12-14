@@ -39,9 +39,10 @@ html[data-admin-area][data-mundo][data-scheme] {
   --pase-linea:   var(--adm-border);
   --pase-linea-2: var(--adm-border-2);
   --pase-sombra:  var(--adm-shadow-sm);
-  /* El acento del panel (coral) para la acción principal y lo elegido. */
+  /* El acento del panel (tinta desde 2026-12-14) para la acción principal
+     y lo elegido; la letra se invierte con el tema. */
   --pase-acento:      var(--adm-accent-fill);
-  --pase-sobre-acento: #fff;
+  --pase-sobre-acento: var(--adm-on-accent, #fff);
 
   /* -t = tinte de fondo; sin sufijo = tinta para texto; -b = relleno vivo
      (lleva --pase-sobre-* encima); -f = relleno con texto blanco encima. */
