@@ -10,6 +10,7 @@ Sin migraciones.
 - **Cocina no pierde toques.** Cada plato tocado se ve marcado al instante y se guarda en orden; la comanda ya no se bloquea entera mientras responde el servidor.
 - **La cuenta de Mesas está al día.** Se vuelve a pedir cuando cambia el total o los platos, y ya no se queda en «Cargando la cuenta…».
 - **Mesas aguanta la red caída.** Cada mesa lleva su propio «en curso» y, si una acción falla, avisa y libera el botón.
+- **Asignar repartidor avisa si falla.** Si no se guarda, la tarjeta lo dice y vuelve al repartidor que tenía; antes se quedaba mostrando uno que no se había guardado.
 - **Sin pedidos duplicados del mesero.** Si el mismo pedido llega dos veces, el segundo devuelve el que ya existe.
 - **Los errores se ven.** Si no se pueden leer las mesas, la pantalla lo dice con «Intentar de nuevo» en vez de pintar el salón vacío; Cocina y Tomar pedido tienen su propia pantalla de error.
 

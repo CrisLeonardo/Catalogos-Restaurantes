@@ -137,24 +137,32 @@ export async function toggleDriverActive(formData: FormData): Promise<void> {
   revalidatePath('/admin/repartidores');
 }
 
-/** Asigna (o quita, con driverId vacío) el repartidor de un pedido. */
-export async function assignDriver(formData: FormData): Promise<void> {
+/** Resultado de asignar repartidor: la tarjeta lo muestra si falló. */
+export type AsignacionRepartidor = { error?: string; driverId?: string | null } | null;
+
+/** Asigna (o quita, con driverId vacío) el repartidor de un pedido.
+    Antes devolvía `void`: si la escritura fallaba, la tarjeta seguía
+    mostrando el repartidor elegido sin que nadie supiera que no se guardó
+    (auditoría 12-dic, P1-11). */
+export async function assignDriver(_antes: AsignacionRepartidor, formData: FormData): Promise<AsignacionRepartidor> {
   const ctx = await adminContext(formData);
-  if (!ctx) return;
+  if (!ctx) return { error: 'No autorizado.' };
 
   const orderId = formData.get('orderId') as string;
   const driverId = (formData.get('driverId') as string)?.trim() || null;
-  if (!orderId) return;
+  if (!orderId) return { error: 'Falta el pedido.' };
 
   // El pedido tiene que ser de este restaurante: el id viene de un form.
-  await ctx.db
+  const { data, error } = await ctx.db
     .from('orders')
     .update({
       driver_id: driverId,
       assigned_at: driverId ? new Date().toISOString() : null,
     })
     .eq('id', orderId)
-    .eq('restaurant_id', ctx.restaurantId);
+    .eq('restaurant_id', ctx.restaurantId)
+    .select('id');
+  if (error || !data?.length) return { error: 'No se guardó el repartidor. Inténtalo otra vez.' };
 
   logActivity({
     restaurantId: ctx.restaurantId,
@@ -166,6 +174,7 @@ export async function assignDriver(formData: FormData): Promise<void> {
 
   revalidatePath('/admin/pedidos');
   revalidatePath('/repartidor');
+  return { driverId };
 }
 
 /* ── Operación (repartidor) ──────────────────────────────── */

@@ -249,7 +249,7 @@ Queda, de menor impacto con Render y Supabase en la misma región: un solo canal
 | Dos envíos del mismo pedido del mesero | error crudo, la comanda volvía al carrito y al reenviarla salía duplicada | el segundo devuelve el pedido que ya existe |
 | Falla la lectura de mesas | salón vacío, todas las mesas libres | «No se pudo abrir esta pantalla · Intentar de nuevo»; Cocina y Tomar pedido tienen su pantalla de error |
 
-Hecho: P0-6, P0-7, P0-8, P0-9, P1-10 y P1-11 (salón, Cocina y Tomar pedido). Queda: `assignDriver` sigue sin decir si falló (toca la tarjeta de Ahora, que no se rediseña) y `navigator.locks` en la cola del aparato, que ya no hace falta porque el servidor es idempotente por `client_id`.
+Hecho: P0-6, P0-7, P0-8, P0-9, P1-10 y P1-11 (salón, Cocina y Tomar pedido). Asignar repartidor ahora dice si no se guardó y vuelve al repartidor anterior, sin cambiar el aspecto de la tarjeta. Queda `navigator.locks` en la cola del aparato, que ya no hace falta porque el servidor es idempotente por `client_id`.
 
 ---
 
