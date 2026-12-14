@@ -38,6 +38,9 @@ import type { TableOccupancy, TableCall } from '@/lib/db/orders';
 import type { TableSeating, WaiterOption } from '@/lib/db/table-sessions';
 import type { FloorPlan } from '@/lib/theme/defaults';
 import { useHojaEnHistorial } from '@/components/menu/use-hoja-en-historial';
+import { COOKIE_SALON_METRICA, COOKIE_SALON_VISTA, guardarPreferencia } from '@/lib/preferencias-aparato';
+
+const esMetrica = (v: unknown): v is SalonMetrica => v === 'total' || v === 'tiempo' || v === 'pax' || v === 'etapa';
 
 interface Props {
   tableCount: number;
@@ -52,6 +55,12 @@ interface Props {
   floorPlan: FloorPlan | null;
   turnsToday: number;
   umbrales?: SalonUmbrales;
+  /** Lo que este aparato recuerda (cookies) y la hora de la lectura: la
+      pantalla sale ya en su forma, sin saltos (auditoría 12-dic, P0-5). */
+  vistaGuardada?: string | null;
+  metricaGuardada?: string | null;
+  anchoInicial?: number;
+  ahoraInicial?: number;
 }
 
 function debe(t: { occ?: { total: number; paid?: number } | null }): number {
@@ -61,10 +70,11 @@ function debe(t: { occ?: { total: number; paid?: number } | null }): number {
 export default function SalonBoard({
   tableCount, occupancy, calls, seatings, waiters, currency, restaurantId,
   waiterHref, settingsHref = '/admin/ajustes/salon', floorPlan, turnsToday, umbrales,
+  vistaGuardada = null, metricaGuardada = null, anchoInicial = 1440, ahoraInicial,
 }: Props) {
   const router = useRouter();
 
-  const [now, setNow] = useState<number | null>(null);
+  const [now, setNow] = useState<number | null>(ahoraInicial ?? null);
   useEffect(() => {
     setNow(Date.now());
     const id = setInterval(() => setNow(Date.now()), 30_000);
@@ -72,22 +82,25 @@ export default function SalonBoard({
   }, []);
 
 
-  const [view, elegirVista] = useSalonView('leogin:salon-vista', 'fichas');
+  const [view, elegirVista] = useSalonView('leogin:salon-vista', vistaGuardada, COOKIE_SALON_VISTA, 'fichas');
   const [opcionesAbiertas, setOpcionesAbiertas] = useState(false);
 
-  const [metrica, setMetrica] = useState<SalonMetrica>(METRICA_POR_PUESTO.mando);
+  const [metrica, setMetrica] = useState<SalonMetrica>(
+    esMetrica(metricaGuardada) ? metricaGuardada : METRICA_POR_PUESTO.mando);
   useEffect(() => {
+    if (metricaGuardada != null) return;
     try {
       const v = localStorage.getItem('leogin:salon-metrica');
-      if (v === 'total' || v === 'tiempo' || v === 'pax' || v === 'etapa') setMetrica(v);
+      if (esMetrica(v)) { setMetrica(v); guardarPreferencia(COOKIE_SALON_METRICA, v); }
     } catch { /* preferencia opcional */ }
-  }, []);
+  }, [metricaGuardada]);
   const elegirMetrica = useCallback((m: SalonMetrica) => {
     setMetrica(m);
+    guardarPreferencia(COOKIE_SALON_METRICA, m);
     try { localStorage.setItem('leogin:salon-metrica', m); } catch { /* no-op */ }
   }, []);
 
-  const [comoHoja, setComoHoja] = useState(false);
+  const [comoHoja, setComoHoja] = useState(anchoInicial <= 1180);
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 1180px)');
     const apply = () => setComoHoja(mq.matches);

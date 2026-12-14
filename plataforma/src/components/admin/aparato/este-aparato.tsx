@@ -22,6 +22,7 @@ import { useToastManager } from '@/components/ui/toast';
 import { guardarUsoDelAparato } from '@/lib/actions/aparato';
 import { sendTestPrint } from '@/lib/actions/print-agent';
 import { destinoDelAparato, MARCA_INICIO, ORDEN_USOS, USOS, type UsoAparato } from '@/lib/aparato';
+import { cookieKiosk, guardarPreferencia } from '@/lib/preferencias-aparato';
 import { playKitchenSound, playOrderSound, primeAudio } from '@/lib/sounds';
 import s from './este-aparato.module.css';
 
@@ -31,6 +32,7 @@ const NOMBRE_SUGERIDO: Record<UsoAparato | 'panel', string> = {
 
 function marcarPantallaCompleta(uso: UsoAparato) {
   try { localStorage.setItem(USOS[uso].kioskKey, '1'); } catch { /* sin almacenamiento */ }
+  guardarPreferencia(cookieKiosk(uso), '1');
 }
 
 /* ── La hoja ─────────────────────────────────────────────────── */

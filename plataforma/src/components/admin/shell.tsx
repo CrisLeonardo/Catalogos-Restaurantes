@@ -36,6 +36,10 @@ import AdminMoreMenu from '@/components/admin/admin-more-menu';
 import { PLAN_COLOR_VAR } from '@/lib/plans';
 import { AvisoAparatoListo, HojaAparato, InicioDelAparato } from '@/components/admin/aparato/este-aparato';
 import { USOS, type UsoAparato } from '@/lib/aparato';
+import {
+  COOKIE_ANCHO, PREFERENCIAS_POR_DEFECTO, cookieKiosk, guardarPreferencia, leerPreferencia,
+  type PantallaKiosk, type PreferenciasAparato,
+} from '@/lib/preferencias-aparato';
 
 
 
@@ -118,6 +122,8 @@ interface Props {
   isOperatorSession?: boolean;
   /** Para qué es este aparato (ficha 2.6, migración 184). */
   aparato?: { uso: UsoAparato | null; nombre: string | null };
+  /** Lo que este aparato recuerda (cookies): para pintar ya en su forma. */
+  preferencias?: PreferenciasAparato;
   children: React.ReactNode;
 }
 
@@ -136,7 +142,7 @@ export default function AdminShell({
   llamadaMeseroActive = false,
   logoUrl, logoBg, zone, role, permissions, userName, canManageStaff, hasMultipleRestaurants = false,
   tourEnEspera = false, planActual, dineInEnabled = false, cocinaConPantalla = true, deliveryEnabled = false, whatsappReady = false, preview = false,
-  isOperatorSession = false, aparato, children,
+  isOperatorSession = false, aparato, preferencias = PREFERENCIAS_POR_DEFECTO, children,
 }: Props) {
   const realPathname = usePathname();
 
@@ -168,29 +174,48 @@ export default function AdminShell({
      panel cada vez que el mesero iba a Cocina y regresaba, o cada vez que
      el navegador se reiniciaba. Encenderlo una vez y que se quede es la
      mitad de lo que lo hace útil. */
-  const [kiosk, setKiosk] = useState(false);
-
   /** La preferencia es de esta pantalla: Cocina y Mesero se usan en
       aparatos distintos y no tienen por qué ir a la par. */
-  const kioskKey = pathname.startsWith('/admin/cocina')
-    ? 'leogin:modo-servicio:cocina'
+  const pantallaKiosk: PantallaKiosk | null = pathname.startsWith('/admin/cocina')
+    ? 'cocina'
     : pathname.startsWith('/admin/mesero')
-      ? 'leogin:modo-servicio:mesero'
+      ? 'mesero'
       /* Caja también (ficha 2.6): el aparato de caja abre a pantalla completa. */
       : pathname.startsWith('/admin/caja')
-        ? 'leogin:modo-servicio:caja'
+        ? 'caja'
         : null;
+  const kioskKey = pantallaKiosk ? USOS[pantallaKiosk].kioskKey : null;
+  /* Se pinta YA en su forma: el servidor leyó la cookie. Antes arrancaba
+     apagado y lo encendía después de pintar, así que la tablet de Cocina
+     dibujaba el panel entero y luego lo quitaba en cada carga (auditoría
+     12-dic, P0-5). */
+  const [kiosk, setKiosk] = useState(() => (pantallaKiosk ? preferencias.kiosk[pantallaKiosk] : false));
 
   /* Al entrar en una pantalla con modo servicio se aplica lo que este
      aparato tuviera guardado; al salir a cualquier otra sección se apaga
      —nadie quiere que "pantalla completa" persiga al resto del panel—,
-     pero la preferencia se queda para la próxima vez. */
+     pero la preferencia se queda para la próxima vez. La cookie manda; el
+     localStorage de antes solo se lee una vez para pasarlo a la cookie. */
   useEffect(() => {
-    if (!kioskKey) { setKiosk(false); return; }
-    let guardado = false;
-    try { guardado = localStorage.getItem(kioskKey) === '1'; } catch { /* sin almacenamiento */ }
-    setKiosk(guardado);
-  }, [kioskKey]);
+    if (!pantallaKiosk || !kioskKey) { setKiosk(false); return; }
+    let guardado = leerPreferencia(cookieKiosk(pantallaKiosk));
+    if (guardado == null) {
+      try { guardado = localStorage.getItem(kioskKey); } catch { /* sin almacenamiento */ }
+      if (guardado != null) guardarPreferencia(cookieKiosk(pantallaKiosk), guardado === '1' ? '1' : '0');
+    }
+    setKiosk(guardado === '1');
+  }, [pantallaKiosk, kioskKey]);
+
+  /* El ancho de la ventana, para que la próxima carga ya sepa si es
+     teléfono, tablet o PC (Ahora pliega las tarjetas, Mesas usa hoja). */
+  useEffect(() => {
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const guardar = () => guardarPreferencia(COOKIE_ANCHO, window.innerWidth);
+    guardar();
+    const alCambiar = () => { clearTimeout(t); t = setTimeout(guardar, 300); };
+    window.addEventListener('resize', alCambiar);
+    return () => { clearTimeout(t); window.removeEventListener('resize', alCambiar); };
+  }, []);
 
   // El navegador puede salir de pantalla completa por su cuenta (Esc, gesto
   // del sistema): sin este listener el panel se quedaba "atascado" sin
@@ -202,13 +227,14 @@ export default function AdminShell({
       /* Salirse por Esc o por gesto del sistema ES apagarlo: si solo se
          apagara la pantalla y no la preferencia, volvería solo la próxima
          vez y parecería que no obedece. */
-      if (kioskKey) {
+      if (kioskKey && pantallaKiosk) {
         try { localStorage.setItem(kioskKey, '0'); } catch { /* sin almacenamiento */ }
+        guardarPreferencia(cookieKiosk(pantallaKiosk), '0');
       }
     };
     document.addEventListener('fullscreenchange', onFsChange);
     return () => document.removeEventListener('fullscreenchange', onFsChange);
-  }, [kioskKey]);
+  }, [kioskKey, pantallaKiosk]);
 
   /* Esc sale del modo servicio, que es lo que anuncia su propia barra.
      Cuando el navegador SÍ concedió pantalla completa esto ya pasaba solo
@@ -257,8 +283,9 @@ export default function AdminShell({
     /* Se recuerda en el aparato, no en la cuenta: el modo servicio es una
        propiedad de ESTA tablet sobre el mostrador, no del mesero que la
        esté usando esta noche. */
-    if (kioskKey) {
+    if (kioskKey && pantallaKiosk) {
       try { localStorage.setItem(kioskKey, encender ? '1' : '0'); } catch { /* sin almacenamiento */ }
+      guardarPreferencia(cookieKiosk(pantallaKiosk), encender ? '1' : '0');
     }
   }
 

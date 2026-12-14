@@ -37,6 +37,8 @@ type Props = {
   scheme: 'light' | 'dark';
   /** A dónde lleva «← Pedidos». */
   pedidosHref: string;
+  /** Hora del servidor al leer: el reloj de cada comanda sale ya puesto. */
+  ahoraInicial: number;
 };
 
 /* Los mismos nombres que Pedidos › Ahora (2026-12-12): un pedido se llama igual en las dos pantallas. */
@@ -56,8 +58,10 @@ function minutos(ms: number): string {
   return (h > 0 ? h + ':' + String(m).padStart(2, '0') : String(m)) + ':' + String(s % 60).padStart(2, '0');
 }
 
-function useRelojCocina(desde: string | null, etapa: Etapa, amarillo: number, rojo: number) {
-  const [ahora, setAhora] = useState<number | null>(null);
+function useRelojCocina(desde: string | null, etapa: Etapa, amarillo: number, rojo: number, ahoraInicial: number) {
+  /* Arranca con la hora del servidor: así el tiempo ya está en el primer
+     pintado y no pasa de «—» a «12:03» cambiando de ancho (P0-5). */
+  const [ahora, setAhora] = useState<number | null>(ahoraInicial);
   useEffect(() => {
     if (!desde) return;
     const primero = setTimeout(() => setAhora(Date.now()), 0);
@@ -78,12 +82,12 @@ function useRelojCocina(desde: string | null, etapa: Etapa, amarillo: number, ro
 }
 
 const BandaEstado = memo(function BandaEstado({
-  desde, etapa, amarillo, rojo, onTono,
+  desde, etapa, amarillo, rojo, ahoraInicial, onTono,
 }: {
-  desde: string | null; etapa: Etapa; amarillo: number; rojo: number;
+  desde: string | null; etapa: Etapa; amarillo: number; rojo: number; ahoraInicial: number;
   onTono?: (tono: 'alerta' | 'aviso' | 'pase' | 'espera' | 'preparacion') => void;
 }) {
-  const { transcurrido, tono, etiqueta } = useRelojCocina(desde, etapa, amarillo, rojo);
+  const { transcurrido, tono, etiqueta } = useRelojCocina(desde, etapa, amarillo, rojo, ahoraInicial);
   useEffect(() => {
     if (!onTono) return;
     if (etapa === 'pase') onTono('pase');
@@ -140,7 +144,7 @@ const horaDelToque = () => Date.now();
 const ECO_PROPIO_MS = 4000;
 
 export default function KitchenDisplay({
-  restaurantId, initialOrders, estaciones, fallos, rondas, yellowMin, redMin, confirmFirst, scheme: schemeInicial, pedidosHref,
+  restaurantId, initialOrders, estaciones, fallos, rondas, yellowMin, redMin, confirmFirst, scheme: schemeInicial, pedidosHref, ahoraInicial,
 }: Props) {
   const scheme = useEsquemaDelPanel(schemeInicial);
   const router = useRouter();
@@ -157,7 +161,15 @@ export default function KitchenDisplay({
   const colas = useRef(new Map<string, Promise<void>>());
   const [lineasEnCamino, setLineasEnCamino] = useState<ReadonlyMap<string, LineaEnCamino>>(() => new Map());
   const [online, setOnline] = useState(true);
-  const [vivo, setVivo] = useState(false);
+  /* Tres estados y no dos: «conectando» no pinta nada. Antes arrancaba en
+     «no en vivo», el servidor pintaba el aviso de respaldo y al conectar
+     desaparecía, y el tablero subía 54 px (auditoría 12-dic, P0-5). */
+  const [conexion, setConexion] = useState<'conectando' | 'viva' | 'respaldo'>('conectando');
+  const vivo = conexion === 'viva';
+  useEffect(() => {
+    const t = setTimeout(() => setConexion((c) => (c === 'conectando' ? 'respaldo' : c)), 10_000);
+    return () => clearTimeout(t);
+  }, []);
   const vivoRef = useRef(false);
   useEffect(() => { vivoRef.current = vivo; }, [vivo]);
   const [silencio, setSilencio] = useState(false);
@@ -313,7 +325,7 @@ export default function KitchenDisplay({
         })
         .subscribe((estado) => {
           conectadoDesde = estado === 'SUBSCRIBED' ? Date.now() : Infinity;
-          setVivo(estado === 'SUBSCRIBED');
+          setConexion(estado === 'SUBSCRIBED' ? 'viva' : 'respaldo');
           if (estado === 'SUBSCRIBED') refreshSoon();
         });
     });
@@ -555,7 +567,7 @@ export default function KitchenDisplay({
       )}
 
       {(
-        (online && !vivo) || !online || silencio || !audioListo || (!mas && !!sonido) || anulaciones.length > 0
+        (online && conexion === 'respaldo') || !online || silencio || !audioListo || (!mas && !!sonido) || anulaciones.length > 0
       ) && (
         <div className={styles.avisos}>
           {!online && (
@@ -563,7 +575,7 @@ export default function KitchenDisplay({
               <span className={styles.avisoTexto}>Última vista conservada. Reconecta para actualizar el tablero.</span>
             </div>
           )}
-          {online && !vivo && (
+          {online && conexion === 'respaldo' && (
             <div className={styles.aviso} data-tono="aviso" role="status">
               <span className={styles.avisoTexto}>Actualización de respaldo: las comandas pueden tardar unos segundos más.</span>
             </div>
@@ -639,6 +651,7 @@ export default function KitchenDisplay({
               ronda={rondas[o.id]}
               amarillo={yellowMin}
               rojo={redMin}
+              ahoraInicial={ahoraInicial}
               anulacionPendiente={anulaciones.some(({ o: pendiente }) => pendiente.id === o.id)}
               fallos={fallos[o.id]}
               onCopia={(fallo) => setCopia({ pedido: o, fallo })}
@@ -698,9 +711,9 @@ export default function KitchenDisplay({
 }
 
 function TarjetaCocina({
-  pedido, estacion, nombres, porPuesto, ronda, amarillo, rojo, bloqueado, enCamino, anulacionPendiente, fallos, onCopia, actuar,
+  pedido, estacion, nombres, porPuesto, ronda, amarillo, rojo, ahoraInicial, bloqueado, enCamino, anulacionPendiente, fallos, onCopia, actuar,
 }: {
-  pedido: OrderWithItems; estacion: string; nombres: Map<string, string>; porPuesto: boolean; ronda?: number;
+  pedido: OrderWithItems; estacion: string; nombres: Map<string, string>; porPuesto: boolean; ronda?: number; ahoraInicial: number;
   amarillo: number; rojo: number; bloqueado: boolean; enCamino: ReadonlyMap<string, LineaEnCamino>; anulacionPendiente: boolean;
   fallos?: FalloDeImpresion[]; onCopia: (f: FalloDeImpresion) => void; actuar: (c: Comando) => Promise<void>;
 }) {
@@ -739,7 +752,7 @@ function TarjetaCocina({
           </span>
         </div>
       ) : (
-        <BandaEstado desde={desde} etapa={etapa} amarillo={amarillo} rojo={rojo} onTono={setEstadoVisual} />
+        <BandaEstado desde={desde} etapa={etapa} amarillo={amarillo} rojo={rojo} ahoraInicial={ahoraInicial} onTono={setEstadoVisual} />
       )}
 
       <header className={styles.cabecera}>

@@ -11,6 +11,7 @@ import { isSessionStale, SESSION_SEEN_COOKIE } from '@/lib/auth/session-activity
 import { CAMBIO_OBLIGATORIO, debeCambiarContrasena } from '@/lib/auth/password-change-rules';
 import { decideTenantAccess } from '@/lib/auth/tenant-guard';
 import { resolveEffectiveRole } from '@/lib/db/membership';
+import { preferenciasDelAparato } from '@/lib/preferencias-aparato-server';
 import AdminShell from '@/components/admin/shell';
 import OfflineSupport from '@/components/offline-support';
 import OperatorHeartbeat from '@/components/admin/operator-heartbeat';
@@ -121,6 +122,7 @@ export default async function KitchenLayout({ children }: { children: React.Reac
   return (
     <AdminShell
       aparato={await getEsteAparato(restaurantId)}
+      preferencias={await preferenciasDelAparato()}
       restaurantName={restaurantName}
       restaurantId={restaurantId}
       {...menuDelPanel(menuDe, tenant?.resolved.config.orderTypes ?? null, profile.role, tenant?.resolved.config)}

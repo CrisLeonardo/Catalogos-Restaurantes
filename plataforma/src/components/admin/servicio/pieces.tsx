@@ -125,16 +125,16 @@ export function Key({ children }: { children: ReactNode }) {
  * Las pistas decían «⌘K» y «⌘⏎» en todas partes, y los locales trabajan
  * con PCs Windows: una tecla que no existe en el teclado que se tiene
  * delante no es una pista. El propio buscador del panel ya decía «Ctrl K»
- * en la misma pantalla. Arranca en «Ctrl» y se corrige al montar: las
- * pistas solo se pintan con teclado de verdad, que también se sabe al
- * montar, así que el HTML del servidor nunca las lleva.
+ * en la misma pantalla. El servidor la deduce del navegador
+ * (`teclaModPorAgente`) para que la pista salga ya escrita, y al montar se
+ * confirma con la plataforma real (auditoría 12-dic, P0-5).
  */
-export function useTeclaMod(): string {
-  const [mod, setMod] = useState('Ctrl');
+export function useTeclaMod(inicial = 'Ctrl'): string {
+  const [mod, setMod] = useState(inicial);
   useEffect(() => {
     const plataforma = (navigator as Navigator & { userAgentData?: { platform?: string } })
       .userAgentData?.platform ?? navigator.platform ?? '';
-    if (/mac|iphone|ipad|ipod/i.test(plataforma)) setMod('⌘');
+    setMod(/mac|iphone|ipad|ipod/i.test(plataforma) ? '⌘' : 'Ctrl');
   }, []);
   return mod;
 }
@@ -317,8 +317,10 @@ export function Toast({ aviso, onClose, arriba = false }: { aviso: Aviso; onClos
  * coincidirían y React se quejaría. Arranca en null —sin relojes— y
  * entra en cuanto el componente vive.
  */
-export function useReloj(cadaMs = 30_000): number | null {
-  const [now, setNow] = useState<number | null>(null);
+export function useReloj(cadaMs = 30_000, inicial: number | null = null): number | null {
+  /* Con `inicial` (la hora del servidor) los tiempos ya salen en el primer
+     pintado en vez de aparecer después (auditoría 12-dic, P0-5). */
+  const [now, setNow] = useState<number | null>(inicial);
   useEffect(() => {
     setNow(Date.now());
     const id = setInterval(() => setNow(Date.now()), cadaMs);
