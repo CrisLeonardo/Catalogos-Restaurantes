@@ -20,6 +20,7 @@ import { getQueuedOrders, pedidoParaRetomar, removeQueuedOrder, saveQueuedOrder,
 import { leerBorrador, guardarBorrador, borrarBorrador } from '@/lib/checkout-borrador';
 import { tryHubOrder, warmUpHub } from '@/lib/hub-fallback';
 import { problemaDeTelefono } from '@/lib/schemas';
+import { precargarEnviado } from '@/lib/sonido-enviado';
 import { getScannedTable, clearScannedTable, watchScannedTable } from '@/lib/table-session';
 import { isKioskMode } from '@/lib/kiosk';
 import { guardarUltimoPedido, pedidoRecienteIgual } from '@/lib/menu/lo-de-siempre';
@@ -175,6 +176,10 @@ export default function CheckoutForm({
   useEffect(() => {
     warmUpHub(hubUrl);
   }, [hubUrl]);
+
+  // Trae el «pop» de pedido enviado mientras llena el formulario: al enviar
+  // ya está en memoria (y sin señal, con el SW, también).
+  useEffect(() => { precargarEnviado(); }, []);
 
   const [step, setStep] = useState<Step>('form');
   /* Si la cola del aparato NO pudo guardar el pedido (memoria llena,

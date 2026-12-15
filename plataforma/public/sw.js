@@ -38,6 +38,12 @@ const PRECACHE_ASSETS = [
   '/icon-512.png',
   '/badge.svg',
   '/logo-mark.svg',
+  /* Las grabaciones de los avisos: con ellas ya guardadas, el comensal oye su
+     «pedido enviado» y el panel sus avisos aunque se corte la señal. */
+  '/sonidos/pedido-nuevo.mp3',
+  '/sonidos/llamar-mesero.mp3',
+  '/sonidos/cocina.mp3',
+  '/sonidos/pedido-enviado.mp3',
   OFFLINE_URL,
 ];
 
@@ -136,6 +142,14 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+
+  /* Las grabaciones de los avisos son estáticas y no llevan datos: se sirven
+     de la caché también en el panel (antes del candado de abajo), que es
+     donde más importa que suenen sin señal. */
+  if (url.pathname.startsWith('/sonidos/')) {
+    event.respondWith(staleWhileRevalidate(req));
+    return;
+  }
 
   if (isBackofficePath(url.pathname)) return; // sin caché ni fallback aquí
 

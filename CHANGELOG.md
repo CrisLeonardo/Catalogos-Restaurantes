@@ -4,6 +4,13 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
+## Sin publicar · Sonidos profesionales
+Sin migraciones. Elegidos por el dueño en una audición a ciegas con ruido de local simulado: [MAQUETA_SONIDOS_PILOTO_2026-12-14](docs/diseno/MAQUETA_SONIDOS_PILOTO_2026-12-14.html).
+- **Los cuatro avisos suenan a grabación, no a oscilador.** Pedido nuevo (marimba), llamar al mesero (glockenspiel), cocina (pluck grave) y «pedido enviado» del comensal (pop corto) son grabaciones hechas con ElevenLabs, niveladas a mano y en mono (`plataforma/public/sonidos/`). Cada aviso conserva su registro propio para distinguirse sin mirar la pantalla.
+- **Todo lo demás sigue igual:** volumen, repeticiones, cola, aviso insistente cada 22 s y antiduplicado entre pestañas pasan por el mismo bus con limitador.
+- **Nunca se queda mudo.** Si una grabación aún no cargó o no se pudo cargar, suena el tono sintetizado de antes. Se precargan al abrir el panel y el formulario del pedido, y el Service Worker las guarda para que suenen también sin señal.
+- Pendiente fuera del código: confirmar que el plan de ElevenLabs permite uso comercial de efectos de sonido.
+
 ## Sin publicar · Acento neutro, aviso nuevo y barra plegable
 Sin migraciones. Maqueta aprobada: [MAQUETA_NEUTRO_AVISO_BARRA_2026-12-14](docs/diseno/MAQUETA_NEUTRO_AVISO_BARRA_2026-12-14.html).
 - **Negro como color principal en todo Leogin.** Botones, pestañas activas y el «+» pasan a tinta (negro en claro, hueso en oscuro). El coral se queda en los detalles: la rayita de la sección activa, puntos, foco y todas las casillas. La carta del comensal y la web pública no cambian.

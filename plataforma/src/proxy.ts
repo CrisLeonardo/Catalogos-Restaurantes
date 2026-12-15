@@ -1017,7 +1017,10 @@ export const config = {
   // de refresco de sesión a Supabase de balde.
   matcher: [
     /* `ocr/`: el lector de fotos de la carta (scripts/copiar-ocr.mjs) corre
-       en un trabajador con WebAssembly; no lleva la CSP de las páginas. */
-    "/((?!_next/static|_next/image|ocr/|favicon.ico|sw\\.js|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+       en un trabajador con WebAssembly; no lleva la CSP de las páginas.
+       `sonidos/`: las grabaciones de los avisos (.mp3). Sin esta salida, en
+       el subdominio del panel el proxy las reescribía a /admin/sonidos/… y
+       daban 404. */
+    "/((?!_next/static|_next/image|ocr/|sonidos/|favicon.ico|sw\\.js|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };

@@ -15,7 +15,17 @@
    por defecto y 1.333 con el slider al 100%, con 3.6 ms de onda
    recortada por ráfaga — distorsión audible. Con el limitador el pico
    se queda en 0.92 y no se recorta nada.
+
+   LOS SONIDOS son grabaciones (public/sonidos/*.mp3, hechas con ElevenLabs
+   y niveladas a mano): un cuadro de marimba para el pedido, un glockenspiel
+   para el mesero y un pluck grave para la cocina. Se cargan una vez
+   (muestras-sonido.ts) y pasan por el mismo bus, limitador, cola, volumen y
+   repetición de siempre. Los tonos sintetizados de abajo quedan de RESPALDO:
+   suenan solo si la grabación aún no cargó o no se pudo cargar, para que el
+   aviso nunca se quede mudo.
    ============================================================ */
+
+import { cargarMuestra, muestraLista } from './muestras-sonido';
 
 /* ── Singleton AudioContext ──────────────────────────────────────────── */
 let _ctx: AudioContext | null = null;
@@ -23,7 +33,12 @@ let _ctx: AudioContext | null = null;
 function getCtx(): AudioContext | null {
   if (typeof window === 'undefined') return null;
   try {
-    if (!_ctx || _ctx.state === 'closed') _ctx = new AudioContext();
+    if (!_ctx || _ctx.state === 'closed') {
+      _ctx = new AudioContext();
+      // Primera vez en esta pestaña: se traen las grabaciones ya, para que
+      // estén listas cuando suene el primer aviso.
+      precargarSonidos();
+    }
     // Chrome (sobre todo en móvil) auto-suspende el AudioContext tras un
     // rato sin actividad para ahorrar batería. Si un evento Realtime llega
     // después de esa siesta, el contexto sigue "desbloqueado" pero
@@ -197,7 +212,55 @@ export function claimSoundEvent(kind: SoundKind, eventId: string): boolean {
   } catch { return true; }
 }
 
-/* ── Sonidos distintivos por tipo de evento ──────────────────────────── */
+/* ── Grabaciones ─────────────────────────────────────────────────────── */
+
+const MUESTRA_URL: Record<SoundKind, string> = {
+  order:   '/sonidos/pedido-nuevo.mp3',
+  waiter:  '/sonidos/llamar-mesero.mp3',
+  kitchen: '/sonidos/cocina.mp3',
+};
+
+/* Silencio entre una repetición y la siguiente. Las grabaciones ya traen su
+   propia cola de resonancia; este hueco hace que se oiga «tin-tin … tin-tin»
+   como UN aviso insistente y no como un solo sonido largo. */
+const MUESTRA_HUECO = 0.4;
+
+/** Trae y decodifica las tres grabaciones (no hace nada si ya están). */
+export function precargarSonidos(): void {
+  (Object.keys(MUESTRA_URL) as SoundKind[]).forEach((k) => { void cargarMuestra(MUESTRA_URL[k]); });
+}
+
+/**
+ * Toca la grabación de `kind` si ya está lista. Devuelve false si no lo está
+ * (y deja la carga en marcha): quien llama toca entonces el respaldo
+ * sintetizado. Respeta la cola, el volumen y la repetición como el sintetizado.
+ */
+function tocarGrabacion(
+  ctx: AudioContext, kind: SoundKind, volume: number, reps: number, force?: boolean,
+): boolean {
+  const buf = muestraLista(MUESTRA_URL[kind]);
+  if (!buf) { precargarSonidos(); return false; }
+
+  const burst = buf.duration + MUESTRA_HUECO;
+  const dur   = (reps - 1) * burst + buf.duration;
+  const base  = force ? ctx.currentTime : claimSlot(kind, ctx, dur);
+  if (base == null) return true; // cola llena: se descarta, como siempre
+
+  const bus  = getBus(ctx);
+  const nivel = Math.max(0, Math.min(1, volume));
+  for (let r = 0; r < reps; r++) {
+    const src  = ctx.createBufferSource();
+    const gain = ctx.createGain();
+    src.buffer = buf;
+    gain.gain.value = nivel;
+    src.connect(gain);
+    gain.connect(bus);
+    src.start(base + r * burst);
+  }
+  return true;
+}
+
+/* ── Sonidos distintivos por tipo de evento (respaldo sintetizado) ───── */
 
 /**
  * Un solo "golpe de campana": oscilador fundamental + un parcial armónico
@@ -289,6 +352,7 @@ export function playOrderSound(volume = 0.6, repeat = 1, opts?: { force?: boolea
   const ctx = getCtx();
   if (!ctx) return;
   const reps = Math.max(1, Math.min(3, Math.round(repeat)));
+  if (tocarGrabacion(ctx, 'order', volume, reps, opts?.force)) return;
   const dur  = spanOf(ORDER_NOTES.length, ORDER_STEP, ORDER_DUR, ORDER_BURST, reps);
   const base = opts?.force ? ctx.currentTime : claimSlot('order', ctx, dur);
   if (base == null) return;
@@ -319,6 +383,7 @@ export function playWaiterSound(volume = 0.75, repeat = 3, opts?: { force?: bool
   const ctx = getCtx();
   if (!ctx) return;
   const reps = Math.max(1, Math.min(3, Math.round(repeat)));
+  if (tocarGrabacion(ctx, 'waiter', volume, reps, opts?.force)) return;
   const dur  = spanOf(WAITER_NOTES.length, WAITER_STEP, WAITER_DUR, WAITER_BURST, reps);
   const base = opts?.force ? ctx.currentTime : claimSlot('waiter', ctx, dur);
   if (base == null) return;
@@ -344,6 +409,7 @@ export function playKitchenSound(volume = 0.5, repeat = 1, opts?: { force?: bool
   const ctx = getCtx();
   if (!ctx) return;
   const reps = Math.max(1, Math.min(2, Math.round(repeat)));
+  if (tocarGrabacion(ctx, 'kitchen', volume, reps, opts?.force)) return;
   const dur  = spanOf(KITCHEN_NOTES.length, KITCHEN_STEP, KITCHEN_DUR, KITCHEN_BURST, reps);
   const base = opts?.force ? ctx.currentTime : claimSlot('kitchen', ctx, dur);
   if (base == null) return;
