@@ -4,6 +4,12 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
+## Sin publicar · Programar pedido con rueda en la carta
+Sin migraciones. Maqueta aprobada (versión B3): [MAQUETA_PROGRAMAR_PEDIDO_2026-12-15](docs/diseno/MAQUETA_PROGRAMAR_PEDIDO_2026-12-15.html).
+- **Adiós a la sopa de horas.** «Programar» en el checkout ya no muestra pastillas de día que se salen de la pantalla ni hasta 54 casillas de hora en una caja con scroll propio. Ahora hay atajos de un toque («En 1 hora», «Cena de hoy», «Almuerzo mañana»), la semana en 7 columnas con los días cerrados tachados y una rueda compacta de hora y minutos.
+- **El momento del día a la par de la hora.** Junto a la rueda dice 🌅 Desayuno, ☀️ Mediodía, ☕ Tarde o 🌙 Noche, y cambia solo al girar.
+- **Sin pasos de más.** Al elegir «Programar» la rueda ya marca la primera hora libre; al cambiar de día se conserva la hora si existe, y los minutos que no se pueden pedir se saltan solos. Las horas siguen saliendo del horario del local y el servidor las vuelve a validar.
+
 ## Sin publicar · Sonidos de Leogin grabados
 Sin migraciones. Maqueta para oír antes y después: [MAQUETA_SONIDOS_LEOGIN_OPUS_2026-12-14](docs/diseno/MAQUETA_SONIDOS_LEOGIN_OPUS_2026-12-14.html).
 - **Una familia sonora propia.** Los avisos dejan de ser pitidos sintetizados: marimba, celesta, campana, taza y bloque de madera grabados con ElevenLabs y afinados en do mayor sobre el motivo de Leogin (do·sol·la). Pedido nuevo, llamar al mesero, comanda en cocina y pedido enviado del comensal suenan distintos entre sí pero de la misma casa.
