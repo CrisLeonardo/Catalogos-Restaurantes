@@ -134,6 +134,38 @@ export function franjasProgramables(input: ConfigProgramacion): DiaProgramable[]
   return [...porDia.values()];
 }
 
+/* ── Selector de rueda del checkout (maqueta 2026-12-15) ──
+   docs/diseno/MAQUETA_PROGRAMAR_PEDIDO_2026-12-15.html, versión B3. */
+
+export interface DiaSemana { clave: string; corto: string; num: string }
+
+/** Los 7 días del calendario, abiertos o no: «Hoy», «Mañ», «jue»… El
+ * checkout tacha los que no traen horas en `franjasProgramables`. */
+export function semanaProgramable(ahora: Date, timezone: string, dias = DIAS_PROGRAMABLES): DiaSemana[] {
+  const out: DiaSemana[] = [];
+  for (let i = 0; i < dias; i++) {
+    const fecha = new Date(ahora.getTime() + i * 24 * 60 * MIN);
+    const p = partes(fecha, timezone);
+    out.push({ clave: localDateKey(fecha, timezone), corto: i === 0 ? 'Hoy' : i === 1 ? 'Mañ' : p.dia, num: p.num });
+  }
+  return out;
+}
+
+/** Momento del día de una hora local (0-23), para decir la hora en palabras. */
+export function momentoDelDia(hora: number): { nombre: 'Desayuno' | 'Mediodía' | 'Tarde' | 'Noche'; emoji: string } {
+  if (hora < 12) return { nombre: 'Desayuno', emoji: '🌅' };
+  if (hora < 15) return { nombre: 'Mediodía', emoji: '☀️' };
+  if (hora < 19) return { nombre: 'Tarde', emoji: '☕' };
+  return { nombre: 'Noche', emoji: '🌙' };
+}
+
+/** El minuto disponible más cercano al deseado (empate: el anterior). */
+export function minutoCercano(disponibles: number[], deseado: number): number | null {
+  let mejor: number | null = null;
+  for (const m of disponibles) if (mejor === null || Math.abs(m - deseado) < Math.abs(mejor - deseado)) mejor = m;
+  return mejor;
+}
+
 /** ¿Es `iso` una de las horas que se ofrecen ahora? (validación del servidor) */
 export function esHoraProgramable(iso: string, franjas: DiaProgramable[]): boolean {
   const t = new Date(iso).getTime();

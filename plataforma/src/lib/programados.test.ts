@@ -4,6 +4,7 @@ import {
   anticipoDe, cuandoLargo, enEspera, fraseProgramado, esHoraProgramable, faltaPara, franjasProgramables, hora12,
   horaDeMostradorValida, horaDesdeAhora, prepararDesde,
   hayHorasProgramables, esHoraProgramableAhora, type ConfigProgramacion,
+  semanaProgramable, momentoDelDia, minutoCercano,
 } from './programados';
 
 const TZ = 'America/Guatemala'; // UTC-6, sin horario de verano
@@ -142,5 +143,24 @@ describe('comprobaciones de programación sin generar la semana', () => {
       expect(hayHorasProgramables(casos[0].input)).toBe(true);
       expect(espia.mock.calls.length).toBeLessThanOrEqual(4);
     } finally { espia.mockRestore(); }
+  });
+
+  it('la semana del selector trae 7 días seguidos, abiertos o no', () => {
+    const semana = semanaProgramable(gt('2026-12-05T21:30:00'), TZ); // sábado
+    expect(semana.map((d) => d.corto)).toEqual(['Hoy', 'Mañ', 'lun', 'mar', 'mié', 'jue', 'vie']);
+    expect(semana.map((d) => d.num)).toEqual(['5', '6', '7', '8', '9', '10', '11']);
+    expect(semana[1].clave).toBe('2026-12-06');
+  });
+
+  it('el momento del día cambia con la hora', () => {
+    expect([8, 11, 12, 14, 15, 18, 19, 21].map((h) => momentoDelDia(h).nombre))
+      .toEqual(['Desayuno', 'Desayuno', 'Mediodía', 'Mediodía', 'Tarde', 'Tarde', 'Noche', 'Noche']);
+  });
+
+  it('la rueda de minutos se queda en el disponible más cercano', () => {
+    expect(minutoCercano([30, 45], 0)).toBe(30);
+    expect(minutoCercano([0, 15, 30, 45], 30)).toBe(30);
+    expect(minutoCercano([0, 30], 15)).toBe(0);
+    expect(minutoCercano([], 15)).toBeNull();
   });
 });

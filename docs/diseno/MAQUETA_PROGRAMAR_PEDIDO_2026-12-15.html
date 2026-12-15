@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maqueta · Programar pedido en la carta · 2026-12-15</title>
+<style>
+  :root{
+    --bg:#f3efe9; --card:#fff; --ink:#1d1a17; --ink-2:#55504a; --ink-3:#8b847c; --hair:#e6e0d8;
+    --acc:#1d1a17; --acc-t:#fff; --soft:#f6f3ee; --ok:#2f7d4f;
+    font-family: system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink)}
+  header.doc{max-width:1240px;margin:0 auto;padding:32px 20px 8px}
+  header.doc h1{margin:0 0 6px;font-size:26px}
+  header.doc p{margin:0;color:var(--ink-2);max-width:760px;line-height:1.5}
+  .fila{max-width:1240px;margin:0 auto;padding:20px;display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start;justify-content:center}
+  .col{width:375px;display:flex;flex-direction:column;gap:12px}
+  .col h2{margin:0;font-size:15px;letter-spacing:.02em}
+  .col .nota{font-size:13px;color:var(--ink-2);line-height:1.5;margin:0}
+  .toques{font-size:12px;font-weight:600;background:#fff;border:1px solid var(--hair);border-radius:999px;padding:4px 10px;align-self:flex-start}
+  .tel{width:375px;height:740px;background:var(--card);border-radius:36px;border:10px solid #111;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 18px 40px rgba(0,0,0,.12)}
+  .tel .bar{padding:14px 18px 10px;border-bottom:1px solid var(--hair);font-weight:700;display:flex;justify-content:space-between;align-items:center}
+  .tel .bar small{font-weight:500;color:var(--ink-3)}
+  .tel .cuerpo{flex:1;overflow-y:auto;padding:16px 16px 24px;display:flex;flex-direction:column;gap:14px}
+  .tel .cuerpo>*{flex-shrink:0}
+  .tel .pie{padding:12px 16px 18px;border-top:1px solid var(--hair)}
+  .btn-enviar{width:100%;height:52px;border-radius:14px;border:0;background:var(--acc);color:var(--acc-t);font:inherit;font-weight:700;font-size:15px}
+  .btn-enviar[disabled]{opacity:.35}
+  .kicker{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+  .seg{display:flex;gap:8px}
+  .seg button{flex:1;text-align:left;padding:10px 12px;min-height:56px;border-radius:12px;border:1px solid var(--hair);background:#fff;font:inherit;cursor:pointer;color:var(--ink)}
+  .seg button b{display:block;font-size:14px}
+  .seg button span{display:block;font-size:12px;opacity:.75;margin-top:2px}
+  .seg button.on{background:var(--acc);color:var(--acc-t);border-color:transparent}
+  .relleno{height:44px;border-radius:10px;background:var(--soft);border:1px dashed var(--hair);display:flex;align-items:center;padding:0 12px;font-size:13px;color:var(--ink-3)}
+
+  /* ── ANTES ── */
+  .a-dias{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+  .a-dias button,.a-horas button{flex:none;min-height:40px;padding:0 12px;border-radius:999px;border:1px solid var(--hair);background:#fff;font:inherit;font-weight:600;font-size:13px;color:var(--ink-2);cursor:pointer}
+  .a-horas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;max-height:188px;overflow-y:auto}
+  .a-horas button{border-radius:8px;padding:0 4px;font-variant-numeric:tabular-nums}
+  .a-dias button.on,.a-horas button.on{background:var(--acc);color:var(--acc-t);border-color:transparent}
+  .a-nota{margin:0;font-size:12px;color:var(--ink-3)}
+
+  /* ── PROPUESTA ── */
+  .atajos{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+  .atajo{flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:9px 14px;border-radius:14px;border:1px solid var(--hair);background:#fff;font:inherit;cursor:pointer;color:var(--ink);transition:transform .12s}
+  .atajo:active{transform:scale(.97)}
+  .atajo b{font-size:14px;font-variant-numeric:tabular-nums}
+  .atajo span{font-size:11.5px;color:var(--ink-3)}
+  .atajo.on{background:var(--acc);color:var(--acc-t);border-color:transparent}
+  .atajo.on span{color:rgba(255,255,255,.7)}
+
+  .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+  .cal button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:58px;border-radius:12px;border:1px solid transparent;background:var(--soft);font:inherit;cursor:pointer;color:var(--ink)}
+  .cal button small{font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-3);font-weight:600}
+  .cal button b{font-size:18px;font-variant-numeric:tabular-nums}
+  .cal button.on{background:var(--acc);color:var(--acc-t)}
+  .cal button.on small{color:rgba(255,255,255,.7)}
+  .cal button[disabled]{background:transparent;color:#c9c2b9;cursor:default;text-decoration:line-through}
+  .cal button[disabled] small{color:#c9c2b9}
+
+  .reloj{border-radius:18px;background:var(--soft);padding:14px 0 10px;display:flex;flex-direction:column;align-items:center;gap:6px;position:relative}
+  .lectura{display:flex;align-items:center;gap:14px}
+  .lectura .num{font-size:40px;font-weight:750;letter-spacing:-.02em;font-variant-numeric:tabular-nums;min-width:170px;text-align:center;line-height:1}
+  .lectura .num small{font-size:16px;font-weight:600;color:var(--ink-3);margin-left:4px}
+  .paso{width:44px;height:44px;border-radius:50%;border:1px solid var(--hair);background:#fff;font-size:22px;line-height:1;cursor:pointer;color:var(--ink)}
+  .paso[disabled]{opacity:.3}
+  .momento{font-size:12px;color:var(--ink-3);font-weight:600;height:16px}
+  .regla-wrap{position:relative;width:100%}
+  .regla{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px calc(50% - 7px) 0;scrollbar-width:none;cursor:grab;touch-action:pan-x}
+  .regla::-webkit-scrollbar{display:none}
+  .tick{flex:none;width:14px;height:54px;scroll-snap-align:center;position:relative}
+  .tick i{position:absolute;left:6.5px;top:6px;width:1px;height:12px;background:#cbc3b9}
+  .tick.h i{height:22px;width:2px;left:6px;background:var(--ink-2)}
+  .tick em{position:absolute;top:32px;left:50%;transform:translateX(-50%);font-style:normal;font-size:11px;color:var(--ink-3);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .aguja{position:absolute;left:50%;top:0;width:3px;height:30px;margin-left:-1.5px;border-radius:2px;background:#d4572f;pointer-events:none}
+  .aguja::before{content:"";position:absolute;top:-6px;left:-4.5px;border:6px solid transparent;border-top-color:#d4572f}
+  .bordes{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,var(--soft),transparent 18%,transparent 82%,var(--soft))}
+  .pista{font-size:11.5px;color:var(--ink-3)}
+
+  .resumen{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;border:1px solid var(--hair);background:#fff}
+  .resumen .ic{width:40px;height:40px;border-radius:12px;background:var(--soft);display:grid;place-items:center;font-size:19px;flex:none}
+  .resumen b{display:block;font-size:15px}
+  .resumen span{display:block;font-size:12px;color:var(--ink-3)}
+  .resumen button{margin-left:auto;border:0;background:none;font:inherit;font-weight:700;font-size:13px;text-decoration:underline;cursor:pointer;color:var(--ink)}
+
+  /* B: momentos del día */
+  .franjas{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .franja{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px;border-radius:14px;border:1px solid var(--hair);background:#fff;font:inherit;cursor:pointer;color:var(--ink)}
+  .franja .em{font-size:20px}
+  .franja b{font-size:13px}
+  .franja span{font-size:11px;color:var(--ink-3)}
+  .franja.on{background:var(--acc);color:var(--acc-t);border-color:transparent}
+  .franja.on span{color:rgba(255,255,255,.7)}
+  .franja[disabled]{opacity:.35;cursor:default}
+  .chips{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .chips button{height:44px;border-radius:12px;border:1px solid var(--hair);background:#fff;font:inherit;font-weight:650;font-size:14px;font-variant-numeric:tabular-nums;cursor:pointer;color:var(--ink)}
+  .chips button.on{background:var(--acc);color:var(--acc-t);border-color:transparent}
+
+  .tabla{max-width:1100px;margin:10px auto 60px;padding:0 20px}
+  .tabla table{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;overflow:hidden;font-size:14px}
+  .tabla th,.tabla td{padding:11px 14px;border-bottom:1px solid var(--hair);text-align:left;vertical-align:top}
+  .tabla th{background:var(--soft);font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-2)}
+  /* B1: rueda */
+  .rueda{position:relative;display:flex;justify-content:center;align-items:center;gap:2px;background:var(--soft);border-radius:18px;padding:4px 12px}
+  .rueda .banda{position:absolute;left:12px;right:12px;top:50%;height:46px;margin-top:-23px;background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .tambor{position:relative;z-index:1;height:184px;width:84px;overflow-y:auto;scroll-snap-type:y mandatory;padding:69px 0;scrollbar-width:none;touch-action:pan-y;outline:none;
+    -webkit-mask-image:linear-gradient(transparent,#000 35%,#000 65%,transparent);mask-image:linear-gradient(transparent,#000 35%,#000 65%,transparent)}
+  .tambor::-webkit-scrollbar{display:none}
+  .tambor div{height:46px;scroll-snap-align:center;display:grid;place-items:center;font-size:24px;font-weight:650;color:var(--ink-3);font-variant-numeric:tabular-nums;cursor:pointer;transition:color .15s}
+  .tambor div.on{color:var(--ink)}
+  .tambor div.no{color:#d8d1c8}
+  .rueda .dos{position:relative;z-index:1;font-size:24px;font-weight:700;color:var(--ink)}
+  .rueda .suf{position:relative;z-index:1;width:56px;font-size:15px;font-weight:650;color:var(--ink-2);padding-left:6px}
+  /* B3: rueda compacta con el momento al lado */
+  .rueda.compacta{padding:0 10px;gap:0}
+  .rueda.compacta .banda{height:42px;margin-top:-21px;left:8px;right:8px}
+  .rueda.compacta .tambor{height:126px;width:52px;padding:42px 0}
+  .rueda.compacta .tambor div{height:42px;font-size:22px}
+  .rueda.compacta .dos{font-size:22px}
+  .rueda.compacta .suf{width:40px;font-size:14px;padding-left:4px}
+  .mom{position:relative;z-index:1;margin-left:auto;display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:var(--soft);font-size:13.5px;font-weight:650;color:var(--ink);white-space:nowrap}
+  .mom i{font-style:normal;font-size:15px}
+  .mom.cambio{animation:mom .28s cubic-bezier(.2,.8,.2,1)}
+  @keyframes mom{from{opacity:0;transform:translateY(6px) scale(.96)}to{opacity:1;transform:none}}
+  /* B2: hora y minutos */
+  .hm{display:flex;flex-direction:column;gap:8px;background:var(--soft);border-radius:18px;padding:12px}
+  .hm .et{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+  .hm .row{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
+  .hm .row button{height:54px;border-radius:12px;border:1px solid var(--hair);background:#fff;font:inherit;cursor:pointer;color:var(--ink);font-variant-numeric:tabular-nums;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05}
+  .hm .row button b{font-size:21px}
+  .hm .row button small{font-size:10.5px;color:var(--ink-3);font-weight:600}
+  .hm .row.min button{height:46px;font-weight:650;font-size:16px}
+  .hm .row button.on{background:var(--acc);color:var(--acc-t);border-color:transparent}
+  .hm .row button.on small{color:rgba(255,255,255,.7)}
+  .hm .row button[disabled]{opacity:.3;cursor:default}
+  .fade{animation:fade .22s ease-out}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<header class="doc">
+  <h1>Programar pedido en la carta: antes y propuesta</h1>
+  <p>Checkout del comensal, bloque «¿Cuándo lo quieres?». Datos de prueba: hoy es martes 15 a la 1:10 p.m., el local abre de 8:00 a 22:00 (domingo de 12:00 a 20:00, miércoles cerrado) y el pedido necesita 20 minutos de anticipo. Todo es tocable: prueba cada teléfono.</p>
+</header>
+
+<div class="fila">
+  <!-- ANTES -->
+  <section class="col">
+    <h2>Antes · como está hoy</h2>
+    <span class="toques">Mínimo 3 toques · hasta 54 casillas de hora en una caja con scroll</span>
+    <div class="tel">
+      <div class="bar">Tu pedido <small>Q 145.00</small></div>
+      <div class="cuerpo">
+        <div class="relleno">A domicilio · Para llevar</div>
+        <div class="kicker">¿Cuándo lo quieres?</div>
+        <div class="seg">
+          <button id="a-ya"><b>Lo antes posible</b><span>25 a 35 min</span></button>
+          <button id="a-prog" class="on"><b>Programar</b><span>Elige día y hora</span></button>
+        </div>
+        <div id="a-zona" style="display:flex;flex-direction:column;gap:10px">
+          <div class="a-dias" id="a-dias"></div>
+          <div class="a-horas" id="a-horas"></div>
+          <p class="a-nota">Solo horas en las que el local está abierto.</p>
+        </div>
+        <div class="relleno">Nombre</div>
+        <div class="relleno">Teléfono</div>
+      </div>
+      <div class="pie"><button class="btn-enviar" id="a-enviar" disabled>Elige una hora</button></div>
+    </div>
+    <p class="nota">Problemas: «Hoy · jue 17 · vie 18…» en pastillas que se salen de la pantalla; las horas son una sopa de 4 columnas iguales donde la 1:30 y las 9:45 pesan lo mismo; la caja de 188 px tiene su propio scroll dentro del scroll de la página; no hay sentido de «almuerzo» o «cena»; al elegir, nada confirma en lenguaje humano qué pediste.</p>
+  </section>
+
+  <!-- PROPUESTA A -->
+  <section class="col">
+    <h2>Propuesta A · atajos + regla deslizable (recomendada)</h2>
+    <span class="toques">2 toques con un atajo · 3 con día + deslizar</span>
+    <div class="tel">
+      <div class="bar">Tu pedido <small>Q 145.00</small></div>
+      <div class="cuerpo">
+        <div class="relleno">A domicilio · Para llevar</div>
+        <div class="kicker">¿Cuándo lo quieres?</div>
+        <div class="seg">
+          <button id="p-ya"><b>Lo antes posible</b><span>25 a 35 min</span></button>
+          <button id="p-prog" class="on"><b>Programar</b><span>Tú eliges</span></button>
+        </div>
+        <div id="p-zona" style="display:flex;flex-direction:column;gap:12px">
+          <div class="atajos" id="p-atajos"></div>
+          <div class="cal" id="p-cal"></div>
+          <div class="reloj">
+            <div class="lectura">
+              <button class="paso" id="p-menos" aria-label="15 minutos antes">−</button>
+              <div class="num" id="p-num" aria-live="polite">—</div>
+              <button class="paso" id="p-mas" aria-label="15 minutos después">+</button>
+            </div>
+            <div class="momento" id="p-momento"></div>
+            <div class="regla-wrap">
+              <div class="regla" id="p-regla" role="slider" tabindex="0" aria-label="Hora"></div>
+              <div class="aguja"></div>
+              <div class="bordes"></div>
+            </div>
+            <div class="pista">Desliza la regla o usa − y +</div>
+          </div>
+        </div>
+        <div id="p-res"></div>
+        <div class="relleno">Nombre</div>
+        <div class="relleno">Teléfono</div>
+      </div>
+      <div class="pie"><button class="btn-enviar" id="p-enviar">Enviar pedido</button></div>
+    </div>
+    <p class="nota"><b>Atajos</b> con lo que la gente realmente pide («en 1 hora», «almuerzo mañana», «cena hoy») resuelven la mayoría en un toque. <b>Semana completa</b> en 7 columnas que caben sin scroll, con los días cerrados tachados. <b>Una sola hora grande</b> y una regla que se arrastra con el pulgar, con salto de 15 min y − / + para afinar. El botón de enviar dice el día y la hora: «Programar para jue 17 · 7:30 p.m.».</p>
+  </section>
+
+  <!-- PROPUESTA B -->
+  <section class="col">
+    <h2>Propuesta B · momentos del día</h2>
+    <span class="toques">2 toques con un atajo · 4 con día + momento + hora</span>
+    <div class="tel">
+      <div class="bar">Tu pedido <small>Q 145.00</small></div>
+      <div class="cuerpo">
+        <div class="relleno">A domicilio · Para llevar</div>
+        <div class="kicker">¿Cuándo lo quieres?</div>
+        <div class="seg">
+          <button id="b-ya"><b>Lo antes posible</b><span>25 a 35 min</span></button>
+          <button id="b-prog" class="on"><b>Programar</b><span>Tú eliges</span></button>
+        </div>
+        <div id="b-zona" style="display:flex;flex-direction:column;gap:12px">
+          <div class="atajos" id="b-atajos"></div>
+          <div class="cal" id="b-cal"></div>
+          <div class="franjas" id="b-franjas"></div>
+          <div class="chips fade" id="b-chips"></div>
+        </div>
+        <div id="b-res"></div>
+        <div class="relleno">Nombre</div>
+        <div class="relleno">Teléfono</div>
+      </div>
+      <div class="pie"><button class="btn-enviar" id="b-enviar" disabled>Elige una hora</button></div>
+    </div>
+    <p class="nota">Más clásico y sin gesto de arrastre: primero el momento (mediodía, tarde, noche) y luego solo las 8 a 16 horas de ese momento en casillas grandes, sin caja con scroll propio. Un toque más que A, pero todo se ve de un vistazo.</p>
+  </section>
+</div>
+
+<header class="doc" style="padding-top:12px">
+  <h1>B con selector de hora (pedido del dueño, 15-dic)</h1>
+  <p>Misma B (atajos, semana, momento del día), pero sin el montón de casillas sueltas: dentro del momento elegido la hora se escoge con un selector. Dos formas para comparar.</p>
+</header>
+<div class="fila">
+  <section class="col">
+    <h2>B1 · rueda de hora y minutos</h2>
+    <span class="toques">Programar + día + momento + girar la rueda</span>
+    <div class="tel" id="b1"></div>
+    <p class="nota">Como el reloj del teléfono: dos ruedas, hora y minutos (:00 :15 :30 :45). Al cambiar de momento la rueda salta a la primera hora libre. Los minutos que ya pasaron o que caen después del cierre se ven apagados y la rueda no se queda en ellos.</p>
+  </section>
+  <section class="col">
+    <h2>B2 · hora y minutos en dos filas</h2>
+    <span class="toques">Programar + día + momento + hora + minutos</span>
+    <div class="tel" id="b2"></div>
+    <p class="nota">Sin gestos: una fila con las 3 o 4 horas del momento y otra con los 4 minutos. Máximo 8 botones a la vista, todos grandes. Un toque más que la rueda, pero no hay nada que aprender.</p>
+  </section>
+</div>
+
+<header class="doc" style="padding-top:12px">
+  <h1>B3 · rueda compacta con el momento al lado (APROBADA e implementada, 15-dic)</h1>
+  <p>Sin tarjetas de Mediodía/Tarde/Noche: una sola rueda con todas las horas del día y, a la par, el momento que cambia solo según la hora (antes de 12 «Desayuno», de 12 a 2 «Mediodía», de 3 a 6 «Tarde», desde las 7 «Noche»). La rueda muestra 3 filas en vez de 4 y ocupa unos 130 px en lugar de unos 360 px (tarjetas + rueda + frase). Para que se vea «Desayuno», en estos datos de prueba el local abre a las 8:00.</p>
+</header>
+<div class="fila">
+  <section class="col">
+    <h2>B3 · compacta (nueva)</h2>
+    <span class="toques">Programar + día + girar la rueda</span>
+    <div class="tel" id="b3"></div>
+    <p class="nota">Gira la hora y mira cómo cambia el momento a la derecha. El botón de enviar sigue diciendo el día y la hora completos, así que se quitó la frase de debajo.</p>
+  </section>
+</div>
+
+<div class="tabla">
+  <table>
+    <tr><th>Qué</th><th>Antes</th><th>A · regla</th><th>B · momentos</th></tr>
+    <tr><td>Caso común («a la hora de la cena»)</td><td>3 toques + buscar en la sopa</td><td>2 toques (Programar + atajo)</td><td>2 toques (Programar + atajo)</td></tr>
+    <tr><td>Otro día y hora libre</td><td>3 toques + scroll interno</td><td>2 toques + 1 arrastre</td><td>4 toques</td></tr>
+    <tr><td>Scroll dentro de scroll</td><td>Sí (días y horas)</td><td>No</td><td>No</td></tr>
+    <tr><td>Confirmación en palabras</td><td>No</td><td>Sí, en la tarjeta y en el botón</td><td>Sí, en la tarjeta y en el botón</td></tr>
+    <tr><td>Cambia el servidor</td><td colspan="3">Nada: las tres usan las mismas franjas de <code>lib/programados</code> (cada 15 min, 7 días, anticipo, horario y excepciones). Solo cambia <code>cuando-pedido.tsx</code> y el texto del botón de enviar.</td></tr>
+  </table>
+</div>
+
+<script>
+/* ── Datos de prueba, como los daría franjasProgramables ── */
+const HOY = new Date(2026, 11, 15, 13, 10);
+const ANTICIPO = 20, PASO = 15;
+const DIAS_C = ['dom','lun','mar','mié','jue','vie','sáb'];
+const DIAS_L = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+function horario(d){ const w=d.getDay(); if(w===3) return null; if(w===0) return [12*60,20*60]; return [8*60,22*60]; }
+function h12(min){ let h=Math.floor(min/60), m=min%60; const s=h>=12?'p.m.':'a.m.'; h=h%12||12; return {t:`${h}:${String(m).padStart(2,'0')}`, s}; }
+function etq(min){ const x=h12(min); return `${x.t} ${x.s}`; }
+const dias = [];
+for(let i=0;i<7;i++){
+  const d=new Date(HOY); d.setDate(HOY.getDate()+i); d.setHours(0,0,0,0);
+  const r=horario(d); let horas=[];
+  if(r){
+    let desde=r[0]+ANTICIPO;
+    if(i===0){ const ya=HOY.getHours()*60+HOY.getMinutes()+ANTICIPO; desde=Math.max(desde, Math.ceil(ya/PASO)*PASO); }
+    for(let m=Math.ceil(desde/PASO)*PASO;m<r[1];m+=PASO) horas.push(m);
+  }
+  dias.push({i, fecha:d, corto: i===0?'Hoy':i===1?'Mañ':DIAS_C[d.getDay()], num:d.getDate(), largo: i===0?'hoy':i===1?'mañana':`${DIAS_L[d.getDay()]} ${d.getDate()}`, horas});
+}
+function momento(min){ return min<14*60?'Mediodía':min<18*60?'Tarde':'Noche'; }
+function frase(di,min){ const d=dias[di]; return `${d.i<2?d.largo[0].toUpperCase()+d.largo.slice(1):d.largo[0].toUpperCase()+d.largo.slice(1)} a las ${etq(min)}`; }
+function atajos(){
+  const out=[]; const ahora=HOY.getHours()*60+HOY.getMinutes();
+  const en1=Math.ceil((ahora+60)/PASO)*PASO;
+  if(dias[0].horas.includes(en1)) out.push({di:0,min:en1,t:'En 1 hora',s:etq(en1)});
+  if(dias[0].horas.includes(19*60+30)) out.push({di:0,min:19*60+30,t:'Cena de hoy',s:'7:30 p.m.'});
+  if(dias[1].horas.includes(12*60+30)) out.push({di:1,min:12*60+30,t:'Almuerzo mañana',s:'12:30 p.m.'});
+  if(dias[1].horas.includes(19*60+30)) out.push({di:1,min:19*60+30,t:'Cena mañana',s:'7:30 p.m.'});
+  return out;
+}
+const $=id=>document.getElementById(id);
+
+/* ── ANTES ── */
+(()=>{
+  let dia=0, hora=null, prog=true;
+  function pinta(){
+    $('a-ya').classList.toggle('on',!prog); $('a-prog').classList.toggle('on',prog);
+    $('a-zona').style.display=prog?'flex':'none';
+    $('a-dias').innerHTML=dias.filter(d=>d.horas.length).map(d=>`<button data-d="${d.i}" class="${d.i===dia?'on':''}">${d.i===0?'Hoy':d.i===1?'Mañana':DIAS_C[d.fecha.getDay()]+' '+d.num}</button>`).join('');
+    $('a-horas').innerHTML=dias[dia].horas.map(m=>`<button data-m="${m}" class="${m===hora?'on':''}">${h12(m).t}</button>`).join('');
+    const ok=!prog||hora!=null; $('a-enviar').disabled=!ok; $('a-enviar').textContent=ok?'Enviar pedido':'Elige una hora';
+  }
+  $('a-ya').onclick=()=>{prog=false;hora=null;pinta()}; $('a-prog').onclick=()=>{prog=true;pinta()};
+  $('a-dias').onclick=e=>{const b=e.target.closest('button'); if(b){dia=+b.dataset.d;hora=null;pinta()}};
+  $('a-horas').onclick=e=>{const b=e.target.closest('button'); if(b){hora=+b.dataset.m;pinta()}};
+  pinta();
+})();
+
+/* ── PROPUESTA A ── */
+(()=>{
+  let prog=true, dia=0, idx=0, abierto=true, atajo=null;
+  const regla=$('p-regla'), W=14;
+  function resumen(){
+    const d=dias[dia], m=d.horas[idx];
+    return `<div class="resumen fade"><div class="ic">🕖</div><div><b>${frase(dia,m)}</b><span>Te avisamos cuando empecemos a prepararlo</span></div><button id="p-cambiar">Cambiar</button></div>`;
+  }
+  function pintaRegla(){
+    const hs=dias[dia].horas;
+    regla.innerHTML=hs.map(m=>{const h=m%60===0; const x=h12(m); return `<div class="tick ${h?'h':''}"><i></i>${h?`<em>${x.t.split(':')[0]} ${x.s}</em>`:''}</div>`}).join('');
+  }
+  function lectura(){
+    const hs=dias[dia].horas, m=hs[idx], x=h12(m);
+    $('p-num').innerHTML=`${x.t}<small>${x.s}</small>`;
+    $('p-momento').textContent=`${momento(m)} · ${dias[dia].largo}`;
+    $('p-menos').disabled=idx===0; $('p-mas').disabled=idx===hs.length-1;
+    regla.setAttribute('aria-valuetext', frase(dia,m));
+    $('p-enviar').textContent=prog?`Programar para ${dias[dia].i<2?dias[dia].largo:DIAS_C[dias[dia].fecha.getDay()]+' '+dias[dia].num} · ${etq(m)}`:'Enviar pedido';
+    document.querySelectorAll('#p-atajos .atajo').forEach(b=>b.classList.toggle('on',+b.dataset.d===dia&&+b.dataset.m===m));
+  }
+  function ir(i,suave=true){ idx=Math.max(0,Math.min(dias[dia].horas.length-1,i)); regla.scrollTo({left:idx*W,behavior:suave?'smooth':'auto'}); lectura(); }
+  function ponDia(d,min){
+    const antes=dias[dia].horas[idx]; dia=d; pintaRegla(); pintaCal();
+    const hs=dias[dia].horas; let i=hs.indexOf(min??antes); if(i<0) i=hs.findIndex(m=>m>=(min??antes)); if(i<0) i=hs.length-1;
+    requestAnimationFrame(()=>ir(i,false));
+  }
+  function pintaCal(){
+    $('p-cal').innerHTML=dias.map(d=>`<button data-d="${d.i}" class="${d.i===dia?'on':''}" ${d.horas.length?'':'disabled title="Cerrado"'}><small>${d.corto}</small><b>${d.num}</b></button>`).join('');
+  }
+  function pinta(){
+    $('p-ya').classList.toggle('on',!prog); $('p-prog').classList.toggle('on',prog);
+    $('p-zona').style.display=prog&&abierto?'flex':'none';
+    $('p-res').innerHTML=prog&&!abierto?resumen():'';
+    if($('p-cambiar')) $('p-cambiar').onclick=()=>{abierto=true;pinta();ir(idx,false)};
+    if(!prog) $('p-enviar').textContent='Enviar pedido'; else lectura();
+  }
+  $('p-atajos').innerHTML=atajos().map(a=>`<button class="atajo" data-d="${a.di}" data-m="${a.min}"><b>${a.t}</b><span>${a.s}</span></button>`).join('');
+  $('p-atajos').onclick=e=>{const b=e.target.closest('.atajo'); if(!b) return; ponDia(+b.dataset.d,+b.dataset.m); setTimeout(()=>{abierto=false;pinta()},380)};
+  $('p-cal').onclick=e=>{const b=e.target.closest('button'); if(b&&!b.disabled) ponDia(+b.dataset.d)};
+  $('p-ya').onclick=()=>{prog=false;pinta()}; $('p-prog').onclick=()=>{prog=true;abierto=true;pinta();ir(idx,false)};
+  $('p-menos').onclick=()=>ir(idx-1); $('p-mas').onclick=()=>ir(idx+1);
+  let t; regla.addEventListener('scroll',()=>{ const i=Math.round(regla.scrollLeft/W); if(i!==idx){idx=Math.max(0,Math.min(dias[dia].horas.length-1,i)); lectura();} clearTimeout(t); });
+  regla.addEventListener('keydown',e=>{ if(e.key==='ArrowRight'){ir(idx+1);e.preventDefault()} if(e.key==='ArrowLeft'){ir(idx-1);e.preventDefault()} });
+  /* Arrastre con ratón (en el teléfono es scroll nativo). */
+  let x0=null,s0=0; regla.addEventListener('mousedown',e=>{x0=e.clientX;s0=regla.scrollLeft;regla.style.scrollSnapType='none'});
+  addEventListener('mousemove',e=>{if(x0!=null) regla.scrollLeft=s0-(e.clientX-x0)});
+  addEventListener('mouseup',()=>{if(x0!=null){x0=null;regla.style.scrollSnapType='';ir(Math.round(regla.scrollLeft/W))}});
+  pintaCal(); pintaRegla(); pinta();
+  const ini=dias[0].horas.indexOf(19*60); requestAnimationFrame(()=>ir(ini<0?0:ini,false));
+})();
+
+/* ── PROPUESTA B ── */
+(()=>{
+  let prog=true, dia=0, franja=null, hora=null, abierto=true;
+  const F=[{k:'Mediodía',em:'🌤️',a:0,b:14*60},{k:'Tarde',em:'☕',a:14*60,b:18*60},{k:'Noche',em:'🌙',a:18*60,b:24*60}];
+  function enF(f){return dias[dia].horas.filter(m=>m>=f.a&&m<f.b)}
+  function pinta(){
+    $('b-ya').classList.toggle('on',!prog); $('b-prog').classList.toggle('on',prog);
+    $('b-zona').style.display=prog&&abierto?'flex':'none';
+    $('b-cal').innerHTML=dias.map(d=>`<button data-d="${d.i}" class="${d.i===dia?'on':''}" ${d.horas.length?'':'disabled'}><small>${d.corto}</small><b>${d.num}</b></button>`).join('');
+    $('b-franjas').innerHTML=F.map((f,i)=>{const hs=enF(f); return `<button class="franja ${franja===i?'on':''}" data-f="${i}" ${hs.length?'':'disabled'}><span class="em">${f.em}</span><b>${f.k}</b><span>${hs.length?'desde '+h12(hs[0]).t.replace(' ',' ')+'':'Sin horas'}</span></button>`}).join('');
+    const c=$('b-chips'); c.style.display=franja==null?'none':'grid';
+    if(franja!=null){ c.innerHTML=enF(F[franja]).map(m=>`<button data-m="${m}" class="${m===hora?'on':''}">${h12(m).t}</button>`).join(''); }
+    document.querySelectorAll('#b-atajos .atajo').forEach(b=>b.classList.toggle('on',+b.dataset.d===dia&&+b.dataset.m===hora));
+    $('b-res').innerHTML=prog&&!abierto&&hora!=null?`<div class="resumen fade"><div class="ic">🕖</div><div><b>${frase(dia,hora)}</b><span>Te avisamos cuando empecemos a prepararlo</span></div><button id="b-cambiar">Cambiar</button></div>`:'';
+    if($('b-cambiar')) $('b-cambiar').onclick=()=>{abierto=true;pinta()};
+    const ok=!prog||hora!=null; $('b-enviar').disabled=!ok;
+    $('b-enviar').textContent=!prog?'Enviar pedido':hora==null?'Elige una hora':`Programar para ${dias[dia].i<2?dias[dia].largo:DIAS_C[dias[dia].fecha.getDay()]+' '+dias[dia].num} · ${etq(hora)}`;
+  }
+  $('b-atajos').innerHTML=atajos().map(a=>`<button class="atajo" data-d="${a.di}" data-m="${a.min}"><b>${a.t}</b><span>${a.s}</span></button>`).join('');
+  $('b-atajos').onclick=e=>{const b=e.target.closest('.atajo'); if(!b) return; dia=+b.dataset.d; hora=+b.dataset.m; franja=F.findIndex(f=>hora>=f.a&&hora<f.b); pinta(); setTimeout(()=>{abierto=false;pinta()},380)};
+  $('b-cal').onclick=e=>{const b=e.target.closest('button'); if(b&&!b.disabled){dia=+b.dataset.d;franja=null;hora=null;pinta()}};
+  $('b-franjas').onclick=e=>{const b=e.target.closest('button'); if(b&&!b.disabled){franja=+b.dataset.f;hora=null;pinta()}};
+  $('b-chips').onclick=e=>{const b=e.target.closest('button'); if(b){hora=+b.dataset.m;pinta();setTimeout(()=>{abierto=false;pinta()},380)}};
+  $('b-ya').onclick=()=>{prog=false;pinta()}; $('b-prog').onclick=()=>{prog=true;abierto=true;pinta()};
+  pinta();
+})();
+
+/* ── B1 y B2: B con selector de hora ── */
+function momentoDe(min){ const h=Math.floor(min/60);
+  if(h<12) return {k:'Desayuno',em:'🌅'}; if(h<15) return {k:'Mediodía',em:'☀️'}; if(h<19) return {k:'Tarde',em:'☕'}; return {k:'Noche',em:'🌙'}; }
+function crearB(id, modo){
+  const R=document.getElementById(id), q=s=>R.querySelector(s);
+  const F=[{k:'Mediodía',em:'🌤️',a:0,b:14*60},{k:'Tarde',em:'☕',a:14*60,b:18*60},{k:'Noche',em:'🌙',a:18*60,b:24*60}];
+  if(modo==='compacta') F.splice(0,F.length,{k:'Todo',em:'',a:0,b:24*60});
+  const MIN=[0,15,30,45], H=modo==='compacta'?42:46;
+  let prog=true, dia=0, franja=null, hora=null, abierto=true;
+  R.innerHTML=`<div class="bar">Tu pedido <small>Q 145.00</small></div>
+    <div class="cuerpo">
+      <div class="relleno">A domicilio · Para llevar</div>
+      <div class="kicker">¿Cuándo lo quieres?</div>
+      <div class="seg"><button data-ya><b>Lo antes posible</b><span>25 a 35 min</span></button><button data-prog class="on"><b>Programar</b><span>Tú eliges</span></button></div>
+      <div data-zona style="display:flex;flex-direction:column;gap:12px">
+        <div class="atajos" data-atajos></div>
+        <div class="cal" data-cal></div>
+        <div class="franjas" data-franjas></div>
+        <div data-sel></div>
+        <div class="momento" data-frase style="text-align:center;font-size:13px;color:var(--ink-2)"></div>
+      </div>
+      <div data-res></div>
+      <div class="relleno">Nombre</div><div class="relleno">Teléfono</div>
+    </div>
+    <div class="pie"><button class="btn-enviar" data-enviar>Enviar pedido</button></div>`;
+  const enF=f=>dias[dia].horas.filter(m=>m>=f.a&&m<f.b);
+  const horasDe=f=>[...new Set(enF(f).map(m=>Math.floor(m/60)))];
+  const libre=m=>dias[dia].horas.includes(m);
+  function cercano(h,mm){ /* minuto libre más cercano dentro de la hora h */
+    const ok=MIN.filter(x=>libre(h*60+x)); return ok.reduce((a,b)=>Math.abs(b-mm)<Math.abs(a-mm)?b:a, ok[0]);
+  }
+  function eligeFranja(i){ franja=i; const hs=enF(F[i]); if(hora==null||!hs.includes(hora)) hora=hs[0]; pintaSel(); }
+  function defecto(){ const i=[2,0,1].filter(i=>i<F.length).find(i=>enF(F[i]).length); i==null?(franja=null,hora=null):eligeFranja(i); }
+
+  /* Selector */
+  function pintaSel(){
+    const s=q('[data-sel]');
+    if(franja==null){ s.innerHTML=''; return; }
+    const hs=horasDe(F[franja]);
+    if(modo!=='filas'){
+      s.innerHTML=`<div class="rueda ${modo==='compacta'?'compacta':''}"><div class="banda"></div>
+        <div class="tambor" data-th tabindex="0" role="listbox" aria-label="Hora">${hs.map(h=>`<div data-h="${h}">${h12(h*60).t.split(':')[0]}</div>`).join('')}</div>
+        <span class="dos">:</span>
+        <div class="tambor" data-tm tabindex="0" role="listbox" aria-label="Minutos">${MIN.map(m=>`<div data-m="${m}">${String(m).padStart(2,'0')}</div>`).join('')}</div>
+        <span class="suf" data-suf></span>${modo==='compacta'?'<span class="mom" data-mom aria-live="polite"></span>':''}</div>`;
+      const th=q('[data-th]'), tm=q('[data-tm]');
+      const hIdx=()=>hs.indexOf(Math.floor(hora/60)), mIdx=()=>MIN.indexOf(hora%60);
+      requestAnimationFrame(()=>{ th.scrollTop=hIdx()*H; tm.scrollTop=mIdx()*H; });
+      const fin=(el,fn)=>{let t; el.addEventListener('scroll',()=>{clearTimeout(t); t=setTimeout(fn,110)})};
+      fin(th,()=>{ const h=hs[Math.max(0,Math.min(hs.length-1,Math.round(th.scrollTop/H)))]; const mm=cercano(h,hora%60); hora=h*60+mm; tm.scrollTo({top:MIN.indexOf(mm)*H,behavior:'smooth'}); marca(); });
+      fin(tm,()=>{ const h=Math.floor(hora/60), want=MIN[Math.max(0,Math.min(3,Math.round(tm.scrollTop/H)))]; const mm=cercano(h,want); hora=h*60+mm; if(mm!==want) tm.scrollTo({top:MIN.indexOf(mm)*H,behavior:'smooth'}); marca(); });
+      th.onclick=e=>{const d=e.target.closest('[data-h]'); if(d) th.scrollTo({top:hs.indexOf(+d.dataset.h)*H,behavior:'smooth'})};
+      tm.onclick=e=>{const d=e.target.closest('[data-m]'); if(d) tm.scrollTo({top:MIN.indexOf(+d.dataset.m)*H,behavior:'smooth'})};
+      th.onkeydown=e=>{ if(e.key==='ArrowDown'||e.key==='ArrowUp'){ th.scrollBy({top:e.key==='ArrowDown'?H:-H,behavior:'smooth'}); e.preventDefault(); } };
+      tm.onkeydown=e=>{ if(e.key==='ArrowDown'||e.key==='ArrowUp'){ tm.scrollBy({top:e.key==='ArrowDown'?H:-H,behavior:'smooth'}); e.preventDefault(); } };
+    } else {
+      s.innerHTML=`<div class="hm fade"><span class="et">Hora</span>
+        <div class="row" data-rh>${hs.map(h=>{const x=h12(h*60); return `<button data-h="${h}"><b>${x.t.split(':')[0]}</b><small>${x.s}</small></button>`}).join('')}</div>
+        <span class="et">Minutos</span>
+        <div class="row min" data-rm>${MIN.map(m=>`<button data-m="${m}">:${String(m).padStart(2,'0')}</button>`).join('')}</div></div>`;
+      q('[data-rh]').onclick=e=>{const b=e.target.closest('button'); if(b){ const h=+b.dataset.h; hora=h*60+cercano(h,hora%60); marca(); }};
+      q('[data-rm]').onclick=e=>{const b=e.target.closest('button'); if(b&&!b.disabled){ hora=Math.floor(hora/60)*60+(+b.dataset.m); marca(); }};
+    }
+    marca();
+  }
+  function marca(){
+    if(franja==null||hora==null) return pintaTexto();
+    const h=Math.floor(hora/60), mm=hora%60;
+    if(modo!=='filas'){
+      R.querySelectorAll('[data-th] div').forEach(d=>d.classList.toggle('on',+d.dataset.h===h));
+      R.querySelectorAll('[data-tm] div').forEach(d=>{d.classList.toggle('on',+d.dataset.m===mm); d.classList.toggle('no',!libre(h*60+ +d.dataset.m));});
+      q('[data-suf]').textContent=h12(hora).s;
+      const m=q('[data-mom]'); if(m){ const t=momentoDe(hora); if(m.dataset.k!==t.k){ m.dataset.k=t.k; m.innerHTML=`<i>${t.em}</i>${t.k}`; m.classList.remove('cambio'); void m.offsetWidth; m.classList.add('cambio'); } }
+    } else {
+      R.querySelectorAll('[data-rh] button').forEach(b=>b.classList.toggle('on',+b.dataset.h===h));
+      R.querySelectorAll('[data-rm] button').forEach(b=>{const m=+b.dataset.m; b.classList.toggle('on',m===mm); b.disabled=!libre(h*60+m);});
+    }
+    pintaTexto();
+  }
+  function corto(){ const d=dias[dia]; return d.i<2?d.largo:DIAS_C[d.fecha.getDay()]+' '+d.num; }
+  function pintaTexto(){
+    q('[data-frase]').textContent=prog&&hora!=null&&modo!=='compacta'?frase(dia,hora):'';
+    R.querySelectorAll('[data-atajos] .atajo').forEach(b=>b.classList.toggle('on',+b.dataset.d===dia&&+b.dataset.m===hora));
+    const e=q('[data-enviar]'); e.disabled=prog&&hora==null;
+    e.textContent=!prog?'Enviar pedido':hora==null?'Elige una hora':`Programar para ${corto()} · ${etq(hora)}`;
+  }
+  function pinta(){
+    q('[data-ya]').classList.toggle('on',!prog); q('[data-prog]').classList.toggle('on',prog);
+    q('[data-zona]').style.display=prog&&abierto?'flex':'none';
+    q('[data-cal]').innerHTML=dias.map(d=>`<button data-d="${d.i}" class="${d.i===dia?'on':''}" ${d.horas.length?'':'disabled'}><small>${d.corto}</small><b>${d.num}</b></button>`).join('');
+    q('[data-franjas]').style.display=modo==='compacta'?'none':'';
+    q('[data-frase]').style.display=modo==='compacta'?'none':'';
+    q('[data-franjas]').innerHTML=F.map((f,i)=>{const hs=enF(f); return `<button class="franja ${franja===i?'on':''}" data-f="${i}" ${hs.length?'':'disabled'}><span class="em">${f.em}</span><b>${f.k}</b><span>${hs.length?'desde '+h12(hs[0]).t:'Sin horas'}</span></button>`}).join('');
+    q('[data-res]').innerHTML=prog&&!abierto&&hora!=null?`<div class="resumen fade"><div class="ic">🕖</div><div><b>${frase(dia,hora)}</b><span>Te avisamos cuando empecemos a prepararlo</span></div><button data-cambiar>Cambiar</button></div>`:'';
+    const c=q('[data-cambiar]'); if(c) c.onclick=()=>{abierto=true;pinta();pintaSel()};
+    pintaTexto();
+  }
+  q('[data-atajos]').innerHTML=atajos().map(a=>`<button class="atajo" data-d="${a.di}" data-m="${a.min}"><b>${a.t}</b><span>${a.s}</span></button>`).join('');
+  q('[data-atajos]').onclick=e=>{const b=e.target.closest('.atajo'); if(!b) return; dia=+b.dataset.d; hora=+b.dataset.m; franja=F.findIndex(f=>hora>=f.a&&hora<f.b); pinta(); pintaSel(); setTimeout(()=>{abierto=false;pinta()},380)};
+  q('[data-cal]').onclick=e=>{const b=e.target.closest('button'); if(!b||b.disabled) return; const antes=hora; dia=+b.dataset.d;
+    hora=antes!=null&&libre(antes)?antes:null; if(hora==null) defecto(); else franja=F.findIndex(f=>hora>=f.a&&hora<f.b); pinta(); pintaSel(); };
+  q('[data-franjas]').onclick=e=>{const b=e.target.closest('button'); if(b&&!b.disabled){ eligeFranja(+b.dataset.f); pinta(); pintaSel(); }};
+  q('[data-ya]').onclick=()=>{prog=false;pinta()}; q('[data-prog]').onclick=()=>{prog=true;abierto=true;pinta();pintaSel()};
+  defecto(); pinta(); pintaSel();
+}
+crearB('b1','rueda'); crearB('b2','filas'); crearB('b3','compacta');
+</script>
+</body>
+</html>
