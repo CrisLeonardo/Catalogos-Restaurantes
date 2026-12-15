@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { syncRealtimeAuth } from '@/lib/supabase/realtime-auth';
 import { transicionCocina, reimprimirCopiaCocina, type AccionCocina } from '@/lib/actions/cocina';
-import { isAudioUnlocked, loadSoundSettings, playKitchenSound, playWaiterSound, primeAudio } from '@/lib/sounds';
+import { isAudioUnlocked, loadSoundSettings, playKitchenAttentionSound, playKitchenSound, primeAudio } from '@/lib/sounds';
 import { remainingQuantity, type OrderWithItems } from '@/lib/db/orders';
 import type { OrderItem } from '@/types';
 import { esDeMesaSinConfirmar } from '@/lib/pedido/mesa-qr';
@@ -261,7 +261,7 @@ export default function KitchenDisplay({
     const { kitchenVolume, kitchenRepeat } = ajustes.current;
     if (silencioRef.current || kitchenVolume === 0) return;
     if (!isAudioUnlocked()) { setAudioListo(false); return; }
-    if (atencion) playWaiterSound(kitchenVolume, 1);
+    if (atencion) playKitchenAttentionSound(kitchenVolume);
     else playKitchenSound(kitchenVolume, kitchenRepeat);
   }, []);
 

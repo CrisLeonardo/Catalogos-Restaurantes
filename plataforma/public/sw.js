@@ -82,7 +82,7 @@ function isBackofficePath(pathname) {
 }
 
 function isStaticAsset(pathname) {
-  return pathname.startsWith('/_next/static/') || /\.(png|jpe?g|webp|gif|svg|ico|woff2?|ttf)$/.test(pathname);
+  return pathname.startsWith('/_next/static/') || /\.(png|jpe?g|webp|gif|svg|ico|woff2?|ttf|mp3)$/.test(pathname);
 }
 
 async function networkFirstPage(request) {

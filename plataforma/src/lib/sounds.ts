@@ -15,6 +15,9 @@
    por defecto y 1.333 con el slider al 100%, con 3.6 ms de onda
    recortada por ráfaga — distorsión audible. Con el limitador el pico
    se queda en 0.92 y no se recorta nada.
+
+   Los avisos son grabaciones (public/sonidos/, ver «Grabaciones de la
+   familia sonora de Leogin» más abajo) con la síntesis como respaldo.
    ============================================================ */
 
 /* ── Singleton AudioContext ──────────────────────────────────────────── */
@@ -23,7 +26,12 @@ let _ctx: AudioContext | null = null;
 function getCtx(): AudioContext | null {
   if (typeof window === 'undefined') return null;
   try {
-    if (!_ctx || _ctx.state === 'closed') _ctx = new AudioContext();
+    if (!_ctx || _ctx.state === 'closed') {
+      _ctx = new AudioContext();
+      // Las grabaciones se bajan y decodifican ya (no hace falta gesto para
+      // eso): cuando llegue el primer aviso estarán listas.
+      void cargarGrabaciones(_ctx);
+    }
     // Chrome (sobre todo en móvil) auto-suspende el AudioContext tras un
     // rato sin actividad para ahorrar batería. Si un evento Realtime llega
     // después de esa siesta, el contexto sigue "desbloqueado" pero
@@ -125,7 +133,7 @@ export async function tryAutoUnlockAudio(): Promise<boolean> {
 
 /* ── Cola de reproducción por tipo de evento ─────────────────────────── */
 
-export type SoundKind = 'order' | 'waiter' | 'kitchen';
+export type SoundKind = 'order' | 'waiter' | 'kitchen' | 'attention';
 
 /* Momento (en el reloj del AudioContext) en que termina lo último que se
    programó de cada tipo. Un aviso nuevo se encola DESPUÉS de ese momento en
@@ -135,7 +143,7 @@ export type SoundKind = 'order' | 'waiter' | 'kitchen';
    solo el instante de inicio contra un hueco fijo (2.5 s para pedidos) más
    corto que la duración real del sonido (hasta 2.98 s con repetición 3), así
    que se solapaban de todas formas. */
-const scheduledUntil: Record<SoundKind, number> = { order: 0, waiter: 0, kitchen: 0 };
+const scheduledUntil: Record<SoundKind, number> = { order: 0, waiter: 0, kitchen: 0, attention: 0 };
 
 /* Separación mínima entre el final de un aviso y el inicio del siguiente:
    sin este silencio se oirían como un solo sonido continuo. */
@@ -197,16 +205,113 @@ export function claimSoundEvent(kind: SoundKind, eventId: string): boolean {
   } catch { return true; }
 }
 
-/* ── Sonidos distintivos por tipo de evento ──────────────────────────── */
+/* ── Grabaciones de la familia sonora de Leogin ─────────────────────────
+
+   Los avisos son grabaciones reales (marimba, celesta, campanilla de bronce,
+   bloque de madera) generadas con ElevenLabs y afinadas todas en do mayor por
+   scripts/sonidos/componer.py. Comparten un motivo propio, do · sol · la:
+     · pedido nuevo     → el motivo completo, rápido (llegó algo)
+     · llamar al mesero → la campanilla de mostrador, ding-ding (alguien llama)
+     · comanda (cocina) → do → sol, más lento y con cuerpo (entra trabajo)
+     · atención cocina  → toc-toc y el motivo bajando (algo cambió, mira)
+   Se descargan una vez (≈80 KB entre todas) al crear el AudioContext y se
+   decodifican a AudioBuffer; reproducirlas no vuelve a tocar la red. Si la
+   descarga falla o tarda, suena la versión sintetizada de siempre: un aviso
+   nunca se queda mudo por culpa de un archivo. */
+
+interface Grabacion {
+  url: string;
+  /** Segundos entre el inicio de una repetición y la siguiente. */
+  cada: number;
+  /** Lo que ocupa en la cola: el golpe y lo principal de la cola, no el último eco. */
+  audible: number;
+}
+
+const GRABACIONES: Record<SoundKind, Grabacion> = {
+  order:     { url: '/sonidos/pedido-nuevo.mp3',    cada: 1.3,  audible: 1.0 },
+  waiter:    { url: '/sonidos/llamar-mesero.mp3',   cada: 0.95, audible: 0.75 },
+  kitchen:   { url: '/sonidos/comanda-cocina.mp3',  cada: 1.55, audible: 1.2 },
+  attention: { url: '/sonidos/atencion-cocina.mp3', cada: 1.4,  audible: 1.0 },
+};
+
+/* Tiempo máximo que un aviso espera a que terminen de bajar las grabaciones
+   (solo pasa con el primer aviso tras abrir la página). Pasado esto suena la
+   versión sintetizada y la descarga sigue para los siguientes. */
+const ESPERA_CARGA_MS = 1200;
+
+let _buffers: Partial<Record<SoundKind, AudioBuffer>> = {};
+let _buffersCtx: AudioContext | null = null;
+let _carga: Promise<void> | null = null;
+
+function cargarGrabaciones(ctx: AudioContext): Promise<void> {
+  if (_carga && _buffersCtx === ctx) return _carga;
+  _buffersCtx = ctx;
+  _buffers = {};
+  _carga = Promise.all(
+    (Object.keys(GRABACIONES) as SoundKind[]).map(async (kind) => {
+      try {
+        const res = await fetch(GRABACIONES[kind].url);
+        if (!res.ok) return;
+        const buf = await ctx.decodeAudioData(await res.arrayBuffer());
+        if (_buffersCtx === ctx) _buffers[kind] = buf;
+      } catch { /* queda la versión sintetizada */ }
+    }),
+  ).then(() => undefined);
+  return _carga;
+}
+
+function grabacionLista(ctx: AudioContext, kind: SoundKind): AudioBuffer | null {
+  return _buffersCtx === ctx ? (_buffers[kind] ?? null) : null;
+}
+
+function tocarBuffer(ctx: AudioContext, buf: AudioBuffer, t: number, volume: number): void {
+  const src  = ctx.createBufferSource();
+  const gain = ctx.createGain();
+  src.buffer = buf;
+  gain.gain.value = volume;
+  src.connect(gain);
+  gain.connect(getBus(ctx));
+  src.start(t);
+}
+
+type Sintesis = (ctx: AudioContext, base: number, reps: number, volume: number) => void;
+
+/**
+ * Reproduce `kind` con su grabación; si aún no bajó, la espera un momento y,
+ * si no llega, usa `sintesis`. Reserva el hueco de la cola justo antes de
+ * sonar, con la duración de lo que de verdad va a sonar.
+ */
+function reproducir(
+  kind: SoundKind, volume: number, reps: number, force: boolean,
+  sintesis: Sintesis, spanSintesis: number,
+): void {
+  const ctx = getCtx();
+  if (!ctx) return;
+
+  const tocar = () => {
+    const buf = grabacionLista(ctx, kind);
+    const g   = GRABACIONES[kind];
+    const dur = buf ? (reps - 1) * g.cada + g.audible : spanSintesis;
+    const base = force ? ctx.currentTime : claimSlot(kind, ctx, dur);
+    if (base == null) return;
+    if (buf) for (let r = 0; r < reps; r++) tocarBuffer(ctx, buf, base + r * g.cada, volume);
+    else sintesis(ctx, base, reps, volume);
+  };
+
+  if (grabacionLista(ctx, kind)) { tocar(); return; }
+  let hecho = false;
+  const una = () => { if (!hecho) { hecho = true; tocar(); } };
+  cargarGrabaciones(ctx).then(una);
+  setTimeout(una, ESPERA_CARGA_MS);
+}
+
+/* ── Versión sintetizada (respaldo sin red) ──────────────────────────── */
 
 /**
  * Un solo "golpe de campana": oscilador fundamental + un parcial armónico
  * breve (relación inarmónica ~2.4×, típica de campanas y carrillones reales)
- * que decae más rápido que el fundamental. Ese segundo tono es lo que da el
- * brillo metálico corto del golpe — con un solo oscilador de onda cruda
- * (triangle/sawtooth) suena a "beep" de electrodoméstico barato en vez de a
- * campana. Se reutiliza en los tres avisos para que suenen a la misma familia
- * "profesional" pero con timbre/registro distintos entre sí.
+ * que decae más rápido que el fundamental. Solo suena si las grabaciones no
+ * pudieron bajar (sin red la primera vez, archivo bloqueado…).
  */
 function bellStrike(
   ctx: AudioContext,
@@ -246,116 +351,102 @@ function bellStrike(
   osc2.stop(t + duration * 0.42);
 }
 
-/* Geometría de cada aviso, en un solo lugar: sirve para tocarlo Y para
-   calcular su duración real (la cola necesita saber cuánto ocupa).
+/* Geometría del respaldo sintetizado: sirve para tocarlo Y para calcular su
+   duración real (la cola necesita saber cuánto ocupa). Sigue el mismo motivo
+   que las grabaciones (do · sol · la) para que el respaldo no suene a otro
+   producto. */
+const ORDER_NOTES     = [523, 784, 880];          // do5 → sol5 → la5
+const ORDER_STEP      = 0.105;
+const ORDER_DUR       = 0.55;
+const ORDER_BURST     = 1.3;
 
-   El hueco entre repeticiones (*_BURST menos lo que ocupa una ráfaga) importa
-   tanto como el timbre. Con la repetición 3× del mesero, las ráfagas iban cada
-   0.6 s y cada una ocupaba 0.57 s: 6 golpes de campana casi pegados, que se
-   oyen como varias notificaciones llegando encimadas en vez de como UN aviso
-   insistente. Ahora hay ~0.3 s de silencio real entre repeticiones, así que se
-   percibe el patrón "ding-ding … ding-ding … ding-ding": un solo evento. */
-const ORDER_NOTES   = [523, 659, 784];            // C5 → E5 → G5
-const ORDER_STEP    = 0.15;
-const ORDER_DUR     = 0.55;
-const ORDER_BURST   = 1.15;
+const WAITER_NOTES    = [1047, 1047];             // do6, dos golpes de campanilla
+const WAITER_STEP     = 0.165;
+const WAITER_DUR      = 0.45;
+const WAITER_BURST    = 0.95;
 
-const WAITER_NOTES  = [784, 1047];                // G5 → C6
-const WAITER_STEP   = 0.17;
-const WAITER_DUR    = 0.4;
-const WAITER_BURST  = 0.9;
+const KITCHEN_NOTES   = [523, 784];               // do5 → sol5
+const KITCHEN_STEP    = 0.2;
+const KITCHEN_DUR     = 0.7;
+const KITCHEN_BURST   = 1.55;
 
-const KITCHEN_NOTES = [698, 523];                 // F5 → C5
-const KITCHEN_STEP  = 0.4;
-const KITCHEN_DUR   = 0.65;
-const KITCHEN_BURST = 1.45;
+const ATTENTION_NOTES = [880, 659];               // la5 → mi5, bajando
+const ATTENTION_STEP  = 0.14;
+const ATTENTION_DUR   = 0.6;
 
 function spanOf(notes: number, step: number, dur: number, burst: number, repeat: number): number {
   return (repeat - 1) * burst + (notes - 1) * step + dur;
 }
 
+function rafagas(
+  notes: number[], step: number, burst: number,
+  strike: { duration: number; partial: number; partialGain: number; wave: OscillatorType },
+): Sintesis {
+  return (ctx, base, reps, volume) => {
+    for (let r = 0; r < reps; r++) {
+      const t0 = base + r * burst;
+      notes.forEach((freq, i) => bellStrike(ctx, freq, t0 + i * step, volume, strike));
+    }
+  };
+}
+
+const sintetizarPedido   = rafagas(ORDER_NOTES, ORDER_STEP, ORDER_BURST,
+  { duration: ORDER_DUR, partial: 2.42, partialGain: 0.3, wave: 'sine' });
+const sintetizarMesero   = rafagas(WAITER_NOTES, WAITER_STEP, WAITER_BURST,
+  { duration: WAITER_DUR, partial: 2.42, partialGain: 0.38, wave: 'sine' });
+const sintetizarCocina   = rafagas(KITCHEN_NOTES, KITCHEN_STEP, KITCHEN_BURST,
+  { duration: KITCHEN_DUR, partial: 2.0, partialGain: 0.25, wave: 'triangle' });
+const sintetizarAtencion = rafagas(ATTENTION_NOTES, ATTENTION_STEP, 1,
+  { duration: ATTENTION_DUR, partial: 2.0, partialGain: 0.25, wave: 'triangle' });
+
+/* ── Avisos ──────────────────────────────────────────────────────────── */
+
 /**
- * 🛎 Pedido nuevo
- * Carrillón ascendente do-mi-sol (523→659→784 Hz) con timbre de campana.
- * Antes eran tres senoides crudas cuyo pico real era volume*0.55 (0.275 con el
- * volumen que traía por defecto) — el más flojo de los tres avisos con
- * diferencia y el más fácil de perder en un local con ruido, justo el que NO se
- * puede perder. Ahora usa bellStrike (cuerpo y brillo reales) y aprovecha el
- * margen completo: medido, es el aviso con más presencia de los tres.
+ * 🛎 Pedido nuevo — la firma de Leogin: do · sol · la en marimba doblada por
+ * celesta. Sube una quinta (llegó algo) y da un paso más, en vez del arpegio
+ * do-mi-sol que suena en cualquier aparato.
  * `force` salta la cola — para el botón "Probar" del panel de sonidos: sin
  * esto, el segundo clic seguido caía en el hueco de la cola y parecía roto.
  */
 export function playOrderSound(volume = 0.6, repeat = 1, opts?: { force?: boolean }): void {
-  const ctx = getCtx();
-  if (!ctx) return;
   const reps = Math.max(1, Math.min(3, Math.round(repeat)));
-  const dur  = spanOf(ORDER_NOTES.length, ORDER_STEP, ORDER_DUR, ORDER_BURST, reps);
-  const base = opts?.force ? ctx.currentTime : claimSlot('order', ctx, dur);
-  if (base == null) return;
-
-  for (let r = 0; r < reps; r++) {
-    const t0 = base + r * ORDER_BURST;
-    ORDER_NOTES.forEach((freq, i) => {
-      bellStrike(ctx, freq, t0 + i * ORDER_STEP, volume, {
-        duration: ORDER_DUR, partial: 2.42, partialGain: 0.3, wave: 'sine',
-      });
-    });
-  }
+  reproducir('order', volume, reps, !!opts?.force, sintetizarPedido,
+    spanOf(ORDER_NOTES.length, ORDER_STEP, ORDER_DUR, ORDER_BURST, reps));
 }
 
 /**
- * 🔔 Llamar al mesero
- * Campanilla de recepción: dos golpes brillantes ascendentes (sol5→do6,
- * 784→1047 Hz) por ráfaga. Registro agudo y tempo rápido para que se sienta
- * urgente e insistente, pero reconocible como una campana real.
- * Los dos golpes de cada ráfaga se solapan 0.23 s a propósito y su suma se iba
- * por encima del máximo de la salida (ver cabecera del archivo): ahora pasa por
- * el limitador del bus, que deja el pico en 0.92 sin recortar nada.
- * Las repeticiones van cada 0.9 s en vez de 0.6 s: con 0.6 s quedaban 0.03 s de
- * silencio entre una y otra, o sea 6 campanadas casi pegadas que se oyen como
- * varias llamadas llegando a la vez en vez de como UNA llamada insistente.
+ * 🔔 Llamar al mesero — la campanilla de bronce de mostrador, ding-ding: el
+ * objeto que el comensal tocaría si lo tuviera en la mesa. Agudo y metálico,
+ * inconfundible con los avisos de marimba. Repetida hasta 3 veces con casi
+ * un segundo entre ráfagas para que se oiga UNA llamada insistente y no
+ * varias llamadas encimadas.
  */
 export function playWaiterSound(volume = 0.75, repeat = 3, opts?: { force?: boolean }): void {
-  const ctx = getCtx();
-  if (!ctx) return;
   const reps = Math.max(1, Math.min(3, Math.round(repeat)));
-  const dur  = spanOf(WAITER_NOTES.length, WAITER_STEP, WAITER_DUR, WAITER_BURST, reps);
-  const base = opts?.force ? ctx.currentTime : claimSlot('waiter', ctx, dur);
-  if (base == null) return;
-
-  for (let r = 0; r < reps; r++) {
-    const t0 = base + r * WAITER_BURST;
-    WAITER_NOTES.forEach((freq, i) => {
-      bellStrike(ctx, freq, t0 + i * WAITER_STEP, volume, {
-        duration: WAITER_DUR, partial: 2.42, partialGain: 0.38, wave: 'sine',
-      });
-    });
-  }
+  reproducir('waiter', volume, reps, !!opts?.force, sintetizarMesero,
+    spanOf(WAITER_NOTES.length, WAITER_STEP, WAITER_DUR, WAITER_BURST, reps));
 }
 
 /**
- * 👨‍🍳 Cocina — nuevo pedido en pantalla de cocina
- * "Ding-dong" de timbre cálido y grave (fa5→do5, 698→523 Hz) con fundamental
- * triangle (más redondo/cálido que sine) + parcial de campana, tempo pausado.
- * Registro más grave y contorno más lento que el de mesero para que ambos
- * sean inconfundibles entre sí incluso a volumen bajo o de oído.
+ * 👨‍🍳 Comanda nueva en la pantalla de cocina — el comienzo de la firma
+ * (do → sol), más lento, en octavas y con un filo de campanilla por debajo:
+ * más cuerpo y más brillo para atravesar el extractor y la plancha.
  */
 export function playKitchenSound(volume = 0.5, repeat = 1, opts?: { force?: boolean }): void {
-  const ctx = getCtx();
-  if (!ctx) return;
   const reps = Math.max(1, Math.min(2, Math.round(repeat)));
-  const dur  = spanOf(KITCHEN_NOTES.length, KITCHEN_STEP, KITCHEN_DUR, KITCHEN_BURST, reps);
-  const base = opts?.force ? ctx.currentTime : claimSlot('kitchen', ctx, dur);
-  if (base == null) return;
+  reproducir('kitchen', volume, reps, !!opts?.force, sintetizarCocina,
+    spanOf(KITCHEN_NOTES.length, KITCHEN_STEP, KITCHEN_DUR, KITCHEN_BURST, reps));
+}
 
-  for (let r = 0; r < reps; r++) {
-    const t0 = base + r * KITCHEN_BURST;
-    KITCHEN_NOTES.forEach((freq, i) => {
-      bellStrike(ctx, freq, t0 + i * KITCHEN_STEP, volume, {
-        duration: KITCHEN_DUR, partial: 2.0, partialGain: 0.25, wave: 'triangle',
-      });
-    });
-  }
+/**
+ * ⚠ Atención en cocina — una comanda aceptada se canceló, o una nueva lleva
+ * más de un minuto sin que nadie la vea. Toc-toc de madera y la firma
+ * bajando (la → mi): «algo cambió, mira la pantalla». Antes se usaba la
+ * campanilla del mesero, que en cocina se confundía con una llamada de mesa.
+ */
+export function playKitchenAttentionSound(volume = 0.5, opts?: { force?: boolean }): void {
+  reproducir('attention', volume, 1, !!opts?.force, sintetizarAtencion,
+    spanOf(ATTENTION_NOTES.length, ATTENTION_STEP, ATTENTION_DUR, 1, 1));
 }
 
 /* ── Recordatorio insistente de pedido sin atender ───────────────────── */
