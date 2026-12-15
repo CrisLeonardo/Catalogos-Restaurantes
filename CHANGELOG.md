@@ -4,6 +4,12 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
+## Sin publicar · Sonidos de Leogin grabados
+Sin migraciones. Maqueta para oír antes y después: [MAQUETA_SONIDOS_LEOGIN_OPUS_2026-12-14](docs/diseno/MAQUETA_SONIDOS_LEOGIN_OPUS_2026-12-14.html).
+- **Una familia sonora propia.** Los avisos dejan de ser pitidos sintetizados: marimba, celesta, campana, taza y bloque de madera grabados con ElevenLabs y afinados en do mayor sobre el motivo de Leogin (do·sol·la). Pedido nuevo, llamar al mesero, comanda en cocina y pedido enviado del comensal suenan distintos entre sí pero de la misma casa.
+- **Cocina distingue lo urgente.** Una comanda cancelada u olvidada tiene su propio aviso (bloque de madera y dos notas que bajan) en vez de reutilizar el del mesero.
+- **Nunca se queda callado.** Si el archivo no carga a tiempo, suena la versión sintetizada con las mismas notas; los cinco archivos pesan unos 89 KB en total y el service worker los guarda.
+
 ## Sin publicar · Acento neutro, aviso nuevo y barra plegable
 Sin migraciones. Maqueta aprobada: [MAQUETA_NEUTRO_AVISO_BARRA_2026-12-14](docs/diseno/MAQUETA_NEUTRO_AVISO_BARRA_2026-12-14.html).
 - **Negro como color principal en todo Leogin.** Botones, pestañas activas y el «+» pasan a tinta (negro en claro, hueso en oscuro). El coral se queda en los detalles: la rayita de la sección activa, puntos, foco y todas las casillas. La carta del comensal y la web pública no cambian.
