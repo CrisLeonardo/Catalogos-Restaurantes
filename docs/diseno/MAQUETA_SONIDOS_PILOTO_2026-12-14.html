@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maqueta · Sonidos de Leogin (piloto ElevenLabs, ronda 2) · 2026-12-14</title>
+<style>
+/* Página de audición, no código de producto. Audios en sonidos-piloto/:
+   norm/ (ronda 1 + «hoy») y norm2/ (ronda 2), todos nivelados al mismo
+   volumen para comparar timbre y no fuerza. */
+:root {
+  --pagina: #e9e7e2;
+  --papel: #ffffff;
+  --banda: #f8f7f4;
+  --tinta: #181614;
+  --suave: #57504a;
+  --terciario: #665e55;
+  --borde: rgba(24, 22, 20, 0.12);
+  --borde-fuerte: rgba(24, 22, 20, 0.28);
+  --acento: #b24124;
+  --acento-bg: #f6e6e0;
+  --aviso: #8a5a00;
+  --aviso-bg: #fbf0d9;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--pagina); color: var(--tinta);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+main { max-width: 960px; margin: 0 auto; padding: 28px 16px 120px; }
+h1 { font-size: 26px; line-height: 1.2; margin: 0 0 6px; letter-spacing: -0.01em; }
+h2 { font-size: 19px; margin: 0 0 2px; }
+h3 { font-size: 15px; margin: 0; }
+p { margin: 0; }
+.lead { color: var(--suave); max-width: 62ch; }
+
+.barra {
+  position: sticky; top: 0; z-index: 5; margin: 18px -16px 0; padding: 10px 16px;
+  background: color-mix(in srgb, var(--pagina) 94%, transparent);
+  border-bottom: 1px solid var(--borde);
+  display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center;
+}
+.barra .etq { font-size: 14px; color: var(--suave); }
+.seg { display: inline-flex; border: 1px solid var(--borde-fuerte); border-radius: 10px; overflow: hidden; background: var(--papel); }
+.seg button {
+  font: inherit; font-size: 14px; border: 0; background: transparent; color: var(--tinta);
+  padding: 0 14px; min-height: 40px; cursor: pointer;
+}
+.seg button + button { border-left: 1px solid var(--borde); }
+.seg button[aria-pressed="true"] { background: var(--tinta); color: #fff; }
+
+section.aviso {
+  background: var(--papel); border: 1px solid var(--borde); border-radius: 16px;
+  padding: 18px 16px 16px; margin-top: 18px;
+}
+section.aviso .uso { color: var(--suave); font-size: 14px; margin-bottom: 14px; }
+.nota-eleccion { font-size: 14px; color: var(--acento); font-weight: 600; margin-bottom: 10px; }
+
+.hoyfila { max-width: 240px; margin-bottom: 12px; }
+.grupos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 640px) { .grupos { grid-template-columns: minmax(0, 1fr); } }
+.grupo { border: 1px solid var(--borde); border-radius: 14px; padding: 10px; background: var(--banda); }
+.grupo.ancho { grid-column: 1 / -1; }
+.grupo .desc { color: var(--terciario); font-size: 13px; margin: 2px 0 10px; }
+.par { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; }
+
+.toma {
+  display: flex; flex-direction: column; gap: 6px;
+  border: 1px solid var(--borde); border-radius: 12px; padding: 8px; background: var(--papel);
+}
+.toma.hoy { border-style: dashed; border-color: var(--borde-fuerte); }
+.toma.elegida { border-color: var(--acento); box-shadow: 0 0 0 1px var(--acento); background: var(--acento-bg); }
+.play {
+  font: inherit; display: flex; align-items: center; gap: 10px; width: 100%;
+  min-height: 52px; padding: 6px 10px; border-radius: 9px; cursor: pointer;
+  border: 1px solid var(--borde-fuerte); background: var(--papel); color: var(--tinta); text-align: left;
+  transition: transform 140ms var(--ease-out), background-color 140ms var(--ease-out);
+}
+.play:active { transform: scale(0.97); }
+.play .ico { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--tinta); display: grid; place-items: center; }
+.play .ico svg { width: 12px; height: 12px; fill: #fff; }
+.play[aria-pressed="true"] .ico { background: var(--acento); }
+.play b { display: block; font-size: 15px; line-height: 1.2; }
+.play small { color: var(--terciario); font-size: 12px; }
+.alerta { font-size: 12px; line-height: 1.35; color: var(--aviso); background: var(--aviso-bg); border-radius: 7px; padding: 4px 7px; }
+.elegir { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 4px; font-size: 14px; cursor: pointer; }
+.elegir input { width: 18px; height: 18px; accent-color: var(--acento); }
+
+:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+
+.juntos { background: var(--tinta); color: #fff; border-radius: 16px; padding: 18px 16px; margin-top: 18px; }
+.juntos p { color: #d6d1ca; font-size: 14px; margin-top: 2px; max-width: 60ch; }
+.juntos .fila { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px; }
+.btn {
+  font: inherit; font-weight: 600; min-height: 44px; padding: 0 18px; border-radius: 10px; cursor: pointer;
+  border: 0; background: #fff; color: var(--tinta); transition: transform 140ms var(--ease-out);
+}
+.btn:active { transform: scale(0.97); }
+.btn.sec { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.4); font-weight: 500; }
+.resumen { font-size: 14px; color: #fff; }
+.pie { color: var(--suave); font-size: 13px; margin-top: 18px; max-width: 70ch; }
+@media (prefers-reduced-motion: reduce) { .play, .btn { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Sonidos de Leogin · ronda 2</h1>
+  <p class="lead">Pedido nuevo ya tiene tu toma 3. Para mesero y cocina probé familias de sonido distintas (no campanas), y para pedido enviado sumé ideas nuevas. Cada idea trae dos tomas, A y B. Todo está al mismo volumen.</p>
+
+  <div class="barra" role="group" aria-label="Ruido de fondo para probar">
+    <span class="etq">Escuchar con ruido de local (simulado):</span>
+    <div class="seg" id="ruido">
+      <button type="button" data-n="0" aria-pressed="true">Sin ruido</button>
+      <button type="button" data-n="1" aria-pressed="false">Local normal</button>
+      <button type="button" data-n="2" aria-pressed="false">Local ruidoso</button>
+    </div>
+  </div>
+
+  <div id="avisos"></div>
+
+  <div class="juntos">
+    <h2>Los tres avisos juntos</h2>
+    <p>Pedido nuevo → llamar al mesero → cocina, con tu elección. Si no los distingues sin mirar la pantalla, hay que cambiar uno.</p>
+    <div class="fila">
+      <button class="btn" type="button" id="seguidos">Escuchar los tres</button>
+      <button class="btn sec" type="button" id="copiar">Copiar mi elección</button>
+      <span class="resumen" id="resumen" aria-live="polite"></span>
+    </div>
+  </div>
+
+  <p class="pie">Los audios nuevos se generaron con ElevenLabs (efectos de sonido v3). El «hoy» reproduce la matemática de <code>sounds.ts</code> y <code>sonido-enviado.ts</code> con una sola ráfaga (en la app se repite). El ruido de local es ruido rosa filtrado, solo para tener una idea.</p>
+</main>
+
+<script>
+/* src: carpeta bajo sonidos-piloto/. «n» = ronda 1 y hoy, «n2» = ronda 2. */
+const T = (id, nombre, dur, src, alerta) => ({ id, nombre, dur, src, alerta });
+const AVISOS = [
+  { id: 'pedido', titulo: 'Pedido nuevo', hoyDur: '1.1 s',
+    uso: 'Panel del restaurante cuando entra un pedido. Hoy: tres notas que suben (do-mi-sol) y se repite cada 22 s si nadie lo atiende.',
+    elegida: 'Elegiste la toma 3.',
+    grupos: [ { nombre: 'Ronda 1', desc: 'La que elegiste.', tomas: [ T('pedido-3', 'Toma 3', '1.6 s', 'n') ] } ] },
+  { id: 'mesero', titulo: 'Llamar al mesero', hoyDur: '0.9 s',
+    uso: 'Alerta flotante cuando una mesa llama. Tiene que cortar el ruido del local y sentirse urgente sin ser una alarma.',
+    grupos: [
+      { nombre: 'Marimba', desc: 'Dos notas de madera, secas, que suben.', tomas: [ T('mesero-marimba-a', 'A', '1.2 s', 'n2'), T('mesero-marimba-b', 'B', '1.2 s', 'n2') ] },
+      { nombre: 'Ping digital', desc: 'Como la notificación de una app moderna.', tomas: [ T('mesero-ping-a', 'A', '1.2 s', 'n2'), T('mesero-ping-b', 'B', '1.2 s', 'n2') ] },
+      { nombre: 'Glockenspiel', desc: 'Tres golpecitos agudos y brillantes que suben.', tomas: [ T('mesero-glock-a', 'A', '1.2 s', 'n2'), T('mesero-glock-b', 'B', '1.2 s', 'n2') ] },
+      { nombre: 'Pitido doble', desc: 'Dos pitidos suaves, como el aviso de una tienda.', tomas: [ T('mesero-pitido-a', 'A', '1.0 s', 'n2'), T('mesero-pitido-b', 'B', '1.0 s', 'n2') ] },
+    ] },
+  { id: 'cocina', titulo: 'Cocina', hoyDur: '1.3 s',
+    uso: 'Pantalla de cocina cuando llega una comanda. Más grave y calmado que el del mesero, para distinguirlos sin mirar.',
+    grupos: [
+      { nombre: 'Campana de pase', desc: 'Un golpe en la campana de acero del pase de cocina.', tomas: [ T('cocina-campana-a', 'A', '1.8 s', 'n2'), T('cocina-campana-b', 'B', '1.8 s', 'n2', 'Muy picuda: se dejó un poco más baja que el resto.') ] },
+      { nombre: 'Marimba grave', desc: 'Dos notas graves de madera que bajan.', tomas: [ T('cocina-marimba-a', 'A', '1.8 s', 'n2'), T('cocina-marimba-b', 'B', '1.8 s', 'n2') ] },
+      { nombre: 'Impresora de comanda', desc: 'El ruido de la impresora sacando el ticket.', tomas: [ T('cocina-impresora-a', 'A', '1.6 s', 'n2'), T('cocina-impresora-b', 'B', '1.6 s', 'n2', 'Muy picuda: se dejó más baja que el resto.') ] },
+      { nombre: 'Pluck grave', desc: 'Dos notas suaves y redondas que bajan.', tomas: [ T('cocina-pluck-a', 'A', '1.6 s', 'n2'), T('cocina-pluck-b', 'B', '1.6 s', 'n2') ] },
+    ] },
+  { id: 'enviado', titulo: 'Pedido enviado', hoyDur: '0.4 s',
+    uso: 'Lo oye el comensal en su celular al enviar el pedido. Tiene que ser discreto, no una alarma.',
+    grupos: [
+      { nombre: 'Ronda 1 · las que ya te gustaron', desc: 'Pop suave con un destello que sube.', ancho: true,
+        tomas: [ T('enviado-1', 'Toma 1', '0.8 s', 'n'), T('enviado-2', 'Toma 2', '0.8 s', 'n'), T('enviado-3', 'Toma 3', '0.8 s', 'n'), T('enviado-4', 'Toma 4', '0.8 s', 'n') ] },
+      { nombre: 'Gota', desc: 'Una gotita con un brillo que sube.', tomas: [ T('enviado-gota-a', 'A', '0.9 s', 'n2'), T('enviado-gota-b', 'B', '0.9 s', 'n2') ] },
+      { nombre: 'Marimba suave', desc: 'Dos toquecitos de madera que suben.', tomas: [ T('enviado-marimba-a', 'A', '0.9 s', 'n2'), T('enviado-marimba-b', 'B', '0.9 s', 'n2') ] },
+      { nombre: 'Check', desc: 'Un tic seco y un ping de cristal.', tomas: [ T('enviado-check-a', 'A', '0.9 s', 'n2'), T('enviado-check-b', 'B', '0.9 s', 'n2') ] },
+      { nombre: 'Kalimba', desc: 'Una nota de kalimba que sube.', tomas: [ T('enviado-kalimba-a', 'A', '0.9 s', 'n2', 'Salió muy bajita; al subirla puede oírse un poco de soplido.'), T('enviado-kalimba-b', 'B', '0.9 s', 'n2') ] },
+    ] },
+];
+
+const CARPETA = { n: 'sonidos-piloto/norm/', n2: 'sonidos-piloto/norm2/' };
+const KEY = 'sonidos-piloto-eleccion-ronda2-2026-12-14';
+const eleccion = Object.assign({ pedido: 'pedido-3', mesero: 'hoy', cocina: 'hoy', enviado: 'hoy' },
+  JSON.parse(localStorage.getItem(KEY) || '{}'));
+
+const info = {};       // id -> { src, etiqueta }
+const audios = {};     // id -> HTMLAudioElement
+const botones = {};    // id -> button
+let sonando = null, cola = [], colaTimer = null;
+
+const ICO_PLAY = '<svg viewBox="0 0 12 12"><path d="M2 1l9 5-9 5z"/></svg>';
+const ICO_STOP = '<svg viewBox="0 0 12 12"><rect x="2" y="2" width="8" height="8" rx="1"/></svg>';
+
+function audioDe(id) {
+  if (!audios[id]) {
+    const a = new Audio(CARPETA[info[id].src] + id + '.mp3');
+    a.preload = 'auto';
+    a.addEventListener('ended', () => { if (sonando === id) marcar(null); });
+    audios[id] = a;
+  }
+  return audios[id];
+}
+function marcar(id) {
+  sonando = id;
+  for (const k in botones) {
+    const on = k === id;
+    botones[k].setAttribute('aria-pressed', on ? 'true' : 'false');
+    botones[k].querySelector('.ico').innerHTML = on ? ICO_STOP : ICO_PLAY;
+  }
+}
+function parar() {
+  clearTimeout(colaTimer); cola = [];
+  for (const k in audios) { audios[k].onended = null; audios[k].pause(); audios[k].currentTime = 0; }
+  marcar(null);
+}
+function tocar(id) {
+  if (sonando === id) { parar(); return; }
+  parar(); ruidoOn();
+  const a = audioDe(id);
+  marcar(id);
+  a.play().catch(() => marcar(null));
+}
+
+/* ── Ruido de local simulado (ruido rosa filtrado) ── */
+let ctx = null, ruidoGain = null, nivel = 0;
+const NIVEL = [0, 0.25, 0.63];   // 0 / ~-32 dBFS / ~-24 dBFS
+function ruidoInit() {
+  if (ctx) return;
+  ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const len = ctx.sampleRate * 6;
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0, ss = 0;
+  for (let i = 0; i < len; i++) {           // ruido rosa (Paul Kellet)
+    const w = Math.random() * 2 - 1;
+    b0 = 0.99886 * b0 + w * 0.0555179; b1 = 0.99332 * b1 + w * 0.0750759;
+    b2 = 0.96900 * b2 + w * 0.1538520; b3 = 0.86650 * b3 + w * 0.3104856;
+    b4 = 0.55000 * b4 + w * 0.5329522; b5 = -0.7616 * b5 - w * 0.0168980;
+    d[i] = b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362; b6 = w * 0.115926;
+    ss += d[i] * d[i];
+  }
+  const k = 0.1 / Math.sqrt(ss / len);       // RMS = -20 dBFS
+  for (let i = 0; i < len; i++) d[i] *= k;
+  const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+  const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 120;
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 5000;
+  ruidoGain = ctx.createGain(); ruidoGain.gain.value = 0;
+  src.connect(hp); hp.connect(lp); lp.connect(ruidoGain); ruidoGain.connect(ctx.destination);
+  src.start();
+}
+function ruidoOn() {
+  if (nivel === 0) return;
+  ruidoInit();
+  if (ctx.state === 'suspended') ctx.resume();
+  ruidoGain.gain.setTargetAtTime(NIVEL[nivel], ctx.currentTime, 0.05);
+}
+document.querySelectorAll('#ruido button').forEach((b) => {
+  b.addEventListener('click', () => {
+    nivel = Number(b.dataset.n);
+    document.querySelectorAll('#ruido button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    if (nivel === 0) { if (ruidoGain) ruidoGain.gain.setTargetAtTime(0, ctx.currentTime, 0.05); }
+    else ruidoOn();
+  });
+});
+
+/* ── Construcción de la página ── */
+function tarjeta(av, it, etiquetaCompleta, hoy) {
+  info[it.id] = { src: it.src, etiqueta: etiquetaCompleta };
+  const card = document.createElement('div');
+  card.className = 'toma' + (hoy ? ' hoy' : '');
+  card.dataset.aviso = av.id; card.dataset.valor = hoy ? 'hoy' : it.id;
+  card.innerHTML =
+    '<button type="button" class="play" aria-pressed="false" aria-label="Escuchar ' + av.titulo + ' · ' + etiquetaCompleta + '">' +
+    '<span class="ico">' + ICO_PLAY + '</span><span><b>' + it.nombre + '</b><small>' + it.dur + '</small></span></button>' +
+    (it.alerta ? '<p class="alerta">' + it.alerta + '</p>' : '') +
+    '<label class="elegir"><input type="radio" name="el-' + av.id + '" value="' + card.dataset.valor + '"> Elegir</label>';
+  botones[it.id] = card.querySelector('.play');
+  botones[it.id].addEventListener('click', () => tocar(it.id));
+  const radio = card.querySelector('input');
+  radio.checked = eleccion[av.id] === card.dataset.valor;
+  radio.addEventListener('change', () => { eleccion[av.id] = card.dataset.valor; guardar(); });
+  return card;
+}
+const cont = document.getElementById('avisos');
+AVISOS.forEach((av) => {
+  const sec = document.createElement('section');
+  sec.className = 'aviso';
+  sec.setAttribute('aria-labelledby', 'h-' + av.id);
+  sec.innerHTML = '<h2 id="h-' + av.id + '">' + av.titulo + '</h2><p class="uso">' + av.uso + '</p>' +
+    (av.elegida ? '<p class="nota-eleccion">' + av.elegida + '</p>' : '');
+  const fila = document.createElement('div');
+  fila.className = 'hoyfila';
+  fila.appendChild(tarjeta(av, { id: 'actual-' + av.id, nombre: 'Hoy', dur: av.hoyDur, src: 'n' }, 'Hoy', true));
+  sec.appendChild(fila);
+  const gr = document.createElement('div');
+  gr.className = 'grupos';
+  av.grupos.forEach((g) => {
+    const box = document.createElement('div');
+    box.className = 'grupo' + (g.ancho ? ' ancho' : '');
+    box.innerHTML = '<h3>' + g.nombre + '</h3><p class="desc">' + g.desc + '</p>';
+    const par = document.createElement('div');
+    par.className = 'par';
+    g.tomas.forEach((it) => par.appendChild(tarjeta(av, it, g.nombre + ' ' + it.nombre, false)));
+    box.appendChild(par);
+    gr.appendChild(box);
+  });
+  sec.appendChild(gr);
+  cont.appendChild(sec);
+});
+
+function idDe(avisoId) { return eleccion[avisoId] === 'hoy' ? 'actual-' + avisoId : eleccion[avisoId]; }
+function nombreDe(avisoId) { return eleccion[avisoId] === 'hoy' ? 'hoy' : info[eleccion[avisoId]].etiqueta.toLowerCase(); }
+function guardar() {
+  localStorage.setItem(KEY, JSON.stringify(eleccion));
+  document.querySelectorAll('.toma').forEach((c) => c.classList.toggle('elegida', eleccion[c.dataset.aviso] === c.dataset.valor));
+  document.getElementById('resumen').textContent =
+    'Pedido: ' + nombreDe('pedido') + ' · Mesero: ' + nombreDe('mesero') + ' · Cocina: ' + nombreDe('cocina') + ' · Enviado: ' + nombreDe('enviado');
+}
+guardar();
+
+document.getElementById('seguidos').addEventListener('click', () => {
+  parar(); ruidoOn();
+  cola = ['pedido', 'mesero', 'cocina'].map(idDe);
+  (function siguiente() {
+    const id = cola.shift();
+    if (!id) { marcar(null); return; }
+    const a = audioDe(id);
+    marcar(id);
+    a.onended = () => { marcar(null); colaTimer = setTimeout(siguiente, 900); };
+    a.play().catch(() => marcar(null));
+  })();
+});
+document.getElementById('copiar').addEventListener('click', async (e) => {
+  const t = document.getElementById('resumen').textContent;
+  try { await navigator.clipboard.writeText(t); e.target.textContent = 'Copiado'; }
+  catch { e.target.textContent = 'Cópialo a mano ↑'; }
+  setTimeout(() => { e.target.textContent = 'Copiar mi elección'; }, 1800);
+});
+</script>
+</body>
+</html>
