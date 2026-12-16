@@ -5,7 +5,7 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { Icon } from '@/components/icons';
 import { Field, PrimaryButton } from '@/components/menu/ui';
-import { useCart } from '@/lib/cart-context';
+import { leerCarritoGuardado, useCart } from '@/lib/cart-context';
 import { useThemeConfig, useThemeContent, useText } from '@/lib/theme/context';
 import { formatPrice, shadowCss, tipAppliesToType } from '@/lib/theme/resolve';
 import { costoPorDistancia } from '@/lib/envio-por-distancia';
@@ -16,7 +16,7 @@ import { useAvisoCanje } from '@/components/menu/use-aviso-canje';
 import { getMyCheckoutProfile } from '@/lib/actions/loyalty';
 import { addLocalOrder, getLocalProfile, saveLocalProfile, getServiceMode, saveServiceMode } from '@/lib/customer-local';
 import type { OrderType as ConfigOrderType } from '@/lib/theme/defaults';
-import { getQueuedOrders, pedidoParaRetomar, removeQueuedOrder, saveQueuedOrder, type MotivoNoGuardado } from '@/lib/order-queue';
+import { esElMismoCarrito, getQueuedOrders, pedidoParaRetomar, removeQueuedOrder, saveQueuedOrder, type MotivoNoGuardado } from '@/lib/order-queue';
 import { leerBorrador, guardarBorrador, borrarBorrador } from '@/lib/checkout-borrador';
 import { tryHubOrder, warmUpHub } from '@/lib/hub-fallback';
 import { problemaDeTelefono } from '@/lib/schemas';
@@ -652,9 +652,16 @@ export default function CheckoutForm({
   // pedir dos veces (LZ-02). En el kiosko no: el aparato es de todos y el
   // pedido sería de otra persona. Los demás (y los de antes, sin resumen)
   // siguen en segundo plano; si se confirman, quedan en «Mis pedidos».
+  // Excepción en el kiosko (H113): si el carrito guardado es el mismo de ese
+  // pedido, es de quien sigue frente a la pantalla y se retoma igual; si no,
+  // reenviarlo a escondidas y dejar el carrito lleno permitía confirmarlo
+  // otra vez con otra clave (dos pedidos por una sola sopa).
   useEffect(() => {
     const cola = getQueuedOrders(restaurantId);
-    const retomar = isKioskMode() ? null : pedidoParaRetomar(cola);
+    const candidato = pedidoParaRetomar(cola);
+    const carritoGuardado = leerCarritoGuardado(restaurantId);
+    const retomar = !isKioskMode() ? candidato
+      : candidato && esElMismoCarrito(candidato.payload, carritoGuardado) ? candidato : null;
     if (retomar) {
       const p = retomar.payload as {
         paymentMethod?: 'CASH' | 'CARD';
@@ -696,6 +703,9 @@ export default function CheckoutForm({
           const result = await createOrder(q.payload);
           if (result.success) {
             removeQueuedOrder(restaurantId, q.clientId);
+            // Si lo que queda en el carrito es justo ese pedido, ya entró:
+            // se vacía para que nadie lo confirme dos veces (H113).
+            if (esElMismoCarrito(q.payload, leerCarritoGuardado(restaurantId))) clearCart();
             if (result.publicToken) {
               addLocalOrder(restaurantId, {
                 token: result.publicToken,

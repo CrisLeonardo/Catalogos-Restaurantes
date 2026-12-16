@@ -3,6 +3,7 @@
  * la aritmética, PostgREST ni las respuestas de Postgres. No certifica RLS/UI. */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { randomUUID } from 'node:crypto';
+import { cookies } from 'next/headers';
 import {
   db, sql, state, actor, currentActor, cajaContext, checked, createRestaurant,
   order, ledger, net, controlledFetch, deferred, bounded, waitForBlockedPayment,
@@ -36,7 +37,7 @@ vi.mock('@/lib/actions/fel', () => ({ emitirFacturaAutomatica: vi.fn() }));
 vi.mock('@/lib/whatsapp/notify', () => ({ notifyOrderStatus: vi.fn() }));
 
 import {
-  cobrarParteDeMesa, cobradoDeMesa, ejecutarAbonoMesa, guardarPartesMesa, leerContextoCobroMesa, transicionDeMesa,
+  cobrarParteDeMesa, cobradoDeMesa, cobrarPedidoParaLlevar, ejecutarAbonoMesa, guardarPartesMesa, leerContextoCobroMesa, transicionDeMesa,
 } from '@/lib/actions/servicio';
 import { freeTable, moveTableOrders, updateOrderStatus } from '@/lib/actions/orders';
 import { sentarDesdeRecepcion } from '@/lib/actions/table-sessions';
@@ -656,6 +657,43 @@ describe('1.2 · traspaso entre responsables', () => {
       has_function_privilege('anon', oid, 'execute') as anon, has_function_privilege('service_role', oid, 'execute') as servicio
       from pg_proc where proname in ('leogin_receptores_caja', 'leogin_solicitar_traspaso_caja', 'leogin_confirmar_traspaso_caja')`);
     expect(rows).toEqual(Array.from({ length: 3 }, () => ({ auth: false, anon: false, servicio: true })));
+  });
+});
+
+describe('H99 · cobrar un pedido para llevar desde Servicio', () => {
+  async function paraLlevar(total: number) {
+    return checked(await db.from('orders').insert({
+      restaurant_id: rid(), order_number: `AUD-${randomUUID()}`, customer_name: 'AUD Llevar', customer_phone: '00000000',
+      order_type: 'PICKUP', status: 'READY', subtotal: total, total, tip: 0, discount: 0,
+    }).select('*').single())!;
+  }
+  // La entrega (`updateOrderStatus`) no tiene aquí sesión de personal y
+  // responde «No autorizado»: es justo el caso del hallazgo, «el pago se
+  // guardó y la entrega falló». Lo que se mide es el dinero. El almacén de
+  // cookies vacío evita que la sesión falle fuera de la prueba.
+  beforeEach(() => {
+    vi.mocked(cookies).mockResolvedValue({ getAll: () => [], set: () => {} } as unknown as Awaited<ReturnType<typeof cookies>>);
+  });
+  afterEach(() => { vi.mocked(cookies).mockReset(); });
+  const cobrar = (id: string) => cobrarPedidoParaLlevar(rid(), id, { method: 'CARD', amount: 75 })
+    .catch((e: Error) => ({ error: e.message }));
+
+  it('repetir el cobro tras fallar la entrega no anota un segundo pago', async () => {
+    const o = await paraLlevar(75);
+    await cobrar(o.id);
+    expect(net(await ledger(o.id))).toBe(7500);
+    await cobrar(o.id);
+    const filas = await ledger(o.id);
+    expect(filas, 'Una venta de Q75 no puede quedar con Q150 cobrados').toHaveLength(1);
+    expect(net(filas)).toBe(7500);
+  });
+
+  it('dos toques a la vez cobran Q75 una sola vez', async () => {
+    const o = await paraLlevar(75);
+    await Promise.all([actor(0, () => cobrar(o.id)), actor(1, () => cobrar(o.id))]);
+    const filas = await ledger(o.id);
+    expect(filas).toHaveLength(1);
+    expect(net(filas)).toBe(7500);
   });
 });
 

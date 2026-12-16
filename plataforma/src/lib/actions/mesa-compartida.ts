@@ -15,6 +15,7 @@
    comensal, anónimo, con el QR de su mesa en la mano.
    ============================================================ */
 
+import { createHash } from 'node:crypto';
 import { headers } from 'next/headers';
 import { createServiceClient } from '@/lib/supabase/service';
 import { getRestaurantByIdCached } from '@/lib/db/restaurants';
@@ -104,8 +105,21 @@ export async function estadoMesa(restaurantId: string, mesa: number, visitorId: 
   return { estado: 'vacia' };
 }
 
+/** Id de cada línea derivado del intento: el mismo intento da los mismos
+    ids, así que repetirlo no vuelve a sumar (H50, auditoría externa
+    16-dic-2026). Sin intento (un teléfono con la versión anterior), al azar
+    como siempre. */
+function idDeLinea(intentoId: string | undefined, i: number): string | undefined {
+  if (!intentoId) return undefined;
+  const h = createHash('sha256').update(`mesa-linea:${intentoId}:${i}`).digest('hex');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20, 32)}`;
+}
+
 export async function sumarAMesa(input: {
   restaurantId: string; mesa: number; visitorId: string; persona: string; items: ItemParaMesa[];
+  /** Identidad de este intento de sumar: si se pierde la respuesta y el
+      teléfono repite con el mismo carrito, manda el mismo id. */
+  intentoId?: string;
 }): Promise<{ ok: true } | { ok: false; error: string }> {
   const { restaurantId, mesa, visitorId } = input;
   const persona = (input.persona ?? '').trim().slice(0, 24);
@@ -133,7 +147,11 @@ export async function sumarAMesa(input: {
   }
   if (!cuentaId) return { ok: false, error: 'No se pudo abrir el pedido de la mesa. Intenta de nuevo.' };
 
-  const { error } = await db.from('mesa_cuenta_lineas').insert(items.map((i) => ({
+  const intentoId = typeof input.intentoId === 'string' && UUID.test(input.intentoId) ? input.intentoId : undefined;
+  // Las líneas que ya entraron en un intento anterior se ignoran (ON CONFLICT
+  // DO NOTHING sobre la clave primaria): la mesa no suma dos veces la sopa.
+  const { error } = await db.from('mesa_cuenta_lineas').upsert(items.map((i, n) => ({
+    ...(intentoId ? { id: idDeLinea(intentoId, n) } : {}),
     cuenta_id: cuentaId,
     visitor_id: visitorId,
     persona,
@@ -142,7 +160,7 @@ export async function sumarAMesa(input: {
     precio: Math.max(0, Number(i.price) || 0),
     quantity: i.quantity,
     options: i.options?.length ? i.options : null,
-  })));
+  })), { onConflict: 'id', ignoreDuplicates: true });
   if (error) return { ok: false, error: 'No se pudo sumar a la mesa. Intenta de nuevo.' };
   return { ok: true };
 }

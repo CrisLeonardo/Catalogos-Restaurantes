@@ -35,8 +35,8 @@ import {
 import { createServiceClient } from '@/lib/supabase/service';
 import { assertTableAccess } from '@/lib/auth/table-access';
 import { revalidarSalon } from '@/lib/salon-cache';
-import { hayTurnosDeMesa, hayPagosDeMesa } from '@/lib/db/table-sessions';
-import { faltaLaColumna, faltaLaTabla, faltaLaFuncion } from '@/lib/db/migracion-ausente';
+import { hayTurnosDeMesa } from '@/lib/db/table-sessions';
+import { faltaLaColumna, faltaLaFuncion } from '@/lib/db/migracion-ausente';
 import { isPaymentMethod } from '@/lib/payment-method';
 import { updateOrderStatus } from '@/lib/actions/orders';
 import { emitirFacturaAutomatica } from '@/lib/actions/fel';
@@ -511,37 +511,26 @@ export async function cobrarPedidoParaLlevar(
     return { error: 'Ese pedido ya está cerrado.' };
   }
 
-  const total = Number(pedido.total ?? 0);
-  const cobrado = Math.min(
-    Math.round((pago.amount || total) * 100) / 100,
-    total,
-  );
-
-  const recibido = pago.method === 'CASH' && pago.cashReceived != null && pago.cashReceived >= cobrado
-    ? pago.cashReceived
+  /* Una sola vez, aunque se repita (H99, auditoría externa 16-dic-2026).
+     Antes se insertaba el pago y DESPUÉS se intentaba entregar: si la
+     entrega fallaba, la hoja seguía abierta y el segundo toque anotaba
+     otro pago (Q150 por una venta de Q75); dos toques simultáneos, igual.
+     `leogin_cobrar_pedido` (migración 207, la misma de Pedidos) bloquea la
+     fila y cobra solo el saldo que falte: el reintento ya no escribe nada
+     y solo termina de entregar. */
+  const recibido = pago.method === 'CASH' && pago.cashReceived != null && Number.isFinite(pago.cashReceived) && pago.cashReceived > 0
+    ? Math.round(pago.cashReceived * 100) / 100
     : null;
-
-  /* `cash_amount` (no `cash_received`): en `orders` la columna se llama
-     así desde siempre; `cash_received` es la de `order_payments`. Escribir
-     la equivocada no fallaría en voz alta — PostgREST devolvería
-     PGRST204— pero el vuelto no quedaría por escrito en el ticket. */
-  await db
-    .from('orders')
-    .update({ payment_method: pago.method, cash_amount: recibido })
-    .eq('id', orderId);
-
-  if (cobrado > 0 && (await hayPagosDeMesa())) {
-    const { error } = await db.from('order_payments').insert({
-      restaurant_id: restaurantId,
-      order_id: orderId,
-      method: pago.method,
-      amount: cobrado,
-      cash_received: recibido,
-      taken_by: acceso.actor.userId,
-    });
-    // Sin la 129 el cobro sigue valiendo: `orders.payment_method` es lo que
-    // el arqueo leía desde siempre y acaba de quedar escrito.
-    if (error && !faltaLaTabla(error)) return { error: error.message };
+  const { error: errCobro } = await db.rpc('leogin_cobrar_pedido', {
+    p_restaurante: restaurantId,
+    p_pedido: orderId,
+    p_actor: acceso.actor.userId,
+    p_metodo: pago.method,
+    p_recibido: recibido,
+  });
+  if (errCobro) {
+    if (faltaLaFuncion(errCobro)) return { error: 'Falta aplicar la migración 207 para cobrar pedidos para llevar.' };
+    return { error: errCobro.code === 'LGD01' ? errCobro.message : 'No se pudo registrar el cobro. Revisa el pedido antes de intentarlo de nuevo.' };
   }
 
   const cerrado = await updateOrderStatus(orderId, 'DELIVERED');

@@ -4,6 +4,12 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
+## Sin publicar · Un cobro, una vez (auditoría externa H99, H113 y H50)
+Sin migraciones: usa la función de cobro único de la 207, ya aplicada en producción.
+- **Servicio ya no cobra dos veces un pedido para llevar.** Si se guardaba el pago y fallaba la entrega, volver a tocar «Cobrar» anotaba otro pago (Q150 por una venta de Q75); dos toques a la vez, igual. Ahora cobra con la misma función que Pedidos: bloquea el pedido y solo cobra lo que falte.
+- **El kiosko no deja confirmar dos veces el mismo pedido.** Tras un corte, el pedido pendiente se reenviaba a escondidas y el carrito seguía lleno, listo para confirmarlo otra vez. Si el carrito es justo el de ese pedido, ahora se retoma en pantalla («Aún no se envía» y luego la confirmación con su número), como en la carta.
+- **La mesa compartida no suma dos veces la misma sopa.** Repetir «Sumar lo mío a la mesa» tras perder la respuesta duplicaba la línea. Cada intento lleva su identidad y el servidor ignora lo que ya entró; pedir otra sopa a propósito sigue funcionando.
+
 ## Sin publicar · Agente 0.8.1: la cola sin conexión ya no se pierde
 Sin migraciones. Solo el agente de impresión (`agent-v0.8.1`); hay que publicarlo para que llegue a las PC. Corrige los dos P0 de la auditoría externa del 16-dic (H1 y H84).
 - **Una lectura fallida ya no borra los pedidos pendientes.** Si el antivirus o un respaldo tenían ocupado el archivo del hub un instante, el agente lo leía como vacío y al refrescar la carta guardaba una cola vacía. Ahora reintenta la lectura y, si sigue fallando, no escribe nada.
