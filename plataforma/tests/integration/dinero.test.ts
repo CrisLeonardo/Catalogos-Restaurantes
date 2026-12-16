@@ -3,6 +3,7 @@
  * la aritmética, PostgREST ni las respuestas de Postgres. No certifica RLS/UI. */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { randomUUID } from 'node:crypto';
+import { cookies } from 'next/headers';
 import {
   db, sql, state, actor, currentActor, cajaContext, checked, createRestaurant,
   order, ledger, net, controlledFetch, deferred, bounded, waitForBlockedPayment,
@@ -666,9 +667,14 @@ describe('H99 · cobrar un pedido para llevar desde Servicio', () => {
       order_type: 'PICKUP', status: 'READY', subtotal: total, total, tip: 0, discount: 0,
     }).select('*').single())!;
   }
-  // En este entorno la entrega (`updateOrderStatus` sin sesión de Next)
-  // no se completa: es justo el caso del hallazgo, «el pago se guardó y la
-  // entrega falló». Lo que se mide es el dinero, no el estado final.
+  // La entrega (`updateOrderStatus`) no tiene aquí sesión de personal y
+  // responde «No autorizado»: es justo el caso del hallazgo, «el pago se
+  // guardó y la entrega falló». Lo que se mide es el dinero. El almacén de
+  // cookies vacío evita que la sesión falle fuera de la prueba.
+  beforeEach(() => {
+    vi.mocked(cookies).mockResolvedValue({ getAll: () => [], set: () => {} } as unknown as Awaited<ReturnType<typeof cookies>>);
+  });
+  afterEach(() => { vi.mocked(cookies).mockReset(); });
   const cobrar = (id: string) => cobrarPedidoParaLlevar(rid(), id, { method: 'CARD', amount: 75 })
     .catch((e: Error) => ({ error: e.message }));
 
