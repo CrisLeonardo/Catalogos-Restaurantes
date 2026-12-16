@@ -34,3 +34,12 @@ export function setKioskMode(on: boolean): void {
     else sessionStorage.removeItem(KEY);
   } catch { /* no-op */ }
 }
+
+/** Al confirmar un pedido desde la hoja del carrito, ¿se salta solo a
+    «Pedidos» para seguirlo? En el kiosko no: el aparato no guarda pedidos
+    (son de otras personas), así que «Pedidos» saldría vacío y el cliente
+    nunca vería su número. Ahí se queda la confirmación con el número y el
+    regreso solo al menú. */
+export function saltaASeguimientoAlConfirmar(): boolean {
+  return !isKioskMode();
+}

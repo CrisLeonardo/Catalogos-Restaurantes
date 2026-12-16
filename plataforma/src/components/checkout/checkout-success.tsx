@@ -71,9 +71,16 @@ export default function CheckoutSuccess({
   /* «Aceptar y enviar a cocina» es el botón del panel (CHK-10). */
   /* Programado (209): la hora va en la frase, que es lo que el cliente
      necesita recordar. Zona del aparato: el comensal está en el país del local. */
-  const subtitle = done.programadoPara
-    ? `${fraseProgramado(done.programadoPara, new Date(), Intl.DateTimeFormat().resolvedOptions().timeZone)} ${config.brandName} lo recibió; en tu seguimiento verás cuándo empiezan a prepararlo.`
-    : `${config.brandName} lo recibió. Te avisamos aquí cuando lo acepte y pase a cocina.`;
+  /* Kiosko: no hay seguimiento en el aparato (vuelve solo al menú); el aviso
+     es el llamado al mostrador, que va más abajo. */
+  const programado = done.programadoPara
+    ? fraseProgramado(done.programadoPara, new Date(), Intl.DateTimeFormat().resolvedOptions().timeZone)
+    : null;
+  const subtitle = kiosk
+    ? `${programado ? `${programado} ` : ''}${config.brandName} lo recibió.`
+    : programado
+      ? `${programado} ${config.brandName} lo recibió; en tu seguimiento verás cuándo empiezan a prepararlo.`
+      : `${config.brandName} lo recibió. Te avisamos aquí cuando lo acepte y pase a cocina.`;
   const typeLabel = done.orderType === 'DINE_IN'
     ? `Mesa ${done.tableNumber ?? '?'}`
     : done.orderType === 'PICKUP'
@@ -173,7 +180,9 @@ export default function CheckoutSuccess({
 
         {kiosk ? (
           <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'center' }}>
-            <PrimaryButton href={tp('/')} full iconRight="arrowRight">
+            {/* Recarga completa, como el regreso automático: un enlace a la
+                misma página dejaba la confirmación abierta. */}
+            <PrimaryButton onClick={() => { window.location.href = tp('/'); }} full iconRight="arrowRight">
               Hacer otro pedido
             </PrimaryButton>
             <p className="t-mute" style={{ fontSize: 'var(--m-fs-xs)', margin: 0 }}>
