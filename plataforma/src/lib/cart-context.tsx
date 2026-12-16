@@ -100,6 +100,18 @@ export function carritoGuardadoTieneAlgo(restaurantId: string): boolean {
   }
 }
 
+/** El carrito guardado tal cual (con notas), sin esperar a que el proveedor
+    se rehidrate: el pago lo compara al montar con el pedido en espera, y a
+    esa altura `items` todavía es [] (H113). */
+export function leerCarritoGuardado(restaurantId: string): Array<Record<string, unknown>> {
+  try {
+    const stored = JSON.parse(localStorage.getItem(cartKey(restaurantId)) ?? '[]');
+    return Array.isArray(stored) ? stored.filter((i) => i && typeof i === 'object') : [];
+  } catch {
+    return [];
+  }
+}
+
 export function CartProvider({
   children,
   restaurantId,

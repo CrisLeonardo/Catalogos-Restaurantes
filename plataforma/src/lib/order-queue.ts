@@ -39,6 +39,42 @@ export function pedidoParaRetomar(list: QueuedOrder[]): QueuedOrder | null {
   return conResumen.reduce((a, b) => (Date.parse(b.queuedAt) > Date.parse(a.queuedAt) ? b : a));
 }
 
+/* ── ¿El pedido en espera es el carrito que sigue en el aparato? (H113) ──
+   En el kiosko el pedido en espera no se retomaba en pantalla («el aparato
+   es de todos»): se reenviaba a escondidas y, si entraba, el carrito
+   seguía lleno, listo para confirmarlo OTRA vez con otra clave (dos
+   pedidos por Q80 de una sola sopa). Si el carrito guardado es justo el
+   de ese pedido, es de la misma persona: se retoma como en la carta. */
+interface LineaComparable {
+  productId?: unknown;
+  quantity?: unknown;
+  options?: unknown;
+  note?: unknown;
+  rewardId?: unknown;
+}
+
+function firmaDeLineas(lineas: readonly LineaComparable[]): string {
+  return JSON.stringify(lineas.map((l) => {
+    const opciones = (Array.isArray(l.options) ? l.options : [])
+      .map((o: { groupId?: unknown; choiceId?: unknown; variantId?: unknown } | null) =>
+        `${String(o?.groupId ?? '')}:${String(o?.choiceId ?? '')}:${String(o?.variantId ?? '')}`)
+      .sort()
+      .join('|');
+    const nota = typeof l.note === 'string' ? l.note.trim().slice(0, 140) : '';
+    return `${String(l.productId ?? '')}#${Number(l.quantity) || 0}#${opciones}#${nota}`;
+  }).sort());
+}
+
+/** ¿Las líneas del pedido en espera son las mismas que las del carrito?
+    Solo cuentan los platillos (las recompensas viajan aparte). */
+export function esElMismoCarrito(payload: unknown, carrito: readonly LineaComparable[]): boolean {
+  const lineas = (payload as { items?: unknown } | null)?.items;
+  if (!Array.isArray(lineas) || lineas.length === 0) return false;
+  const propios = carrito.filter((l) => !l.rewardId);
+  if (propios.length === 0) return false;
+  return firmaDeLineas(lineas as LineaComparable[]) === firmaDeLineas(propios);
+}
+
 /** 'waiter' usa una clave de localStorage separada de 'customer' — el panel
     de mesero vive en el mismo origen que el catálogo (mismo subdominio), así
     que sin esto su cola podría chocar con la del comensal en un dispositivo

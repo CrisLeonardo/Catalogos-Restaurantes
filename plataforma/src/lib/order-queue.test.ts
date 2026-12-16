@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { causaNoGuardado, getQueuedOrders, pedidoParaRetomar, removeQueuedOrder, saveQueuedOrder } from './order-queue';
+import { causaNoGuardado, esElMismoCarrito, getQueuedOrders, pedidoParaRetomar, removeQueuedOrder, saveQueuedOrder } from './order-queue';
 import { noSeEnvio } from '@/components/checkout/checkout-model';
 
 /** localStorage de mentira: guarda en memoria y puede fallar a voluntad. */
@@ -92,5 +92,37 @@ describe('pedido en espera al volver (LZ-02)', () => {
     expect(noSeEnvio('Los pedidos están pausados por el momento. Intenta más tarde.'))
       .toBe('Tu pedido no se envió: los pedidos están pausados por el momento. Intenta más tarde.');
     expect(noSeEnvio('')).toBe('Tu pedido no se envió.');
+  });
+});
+
+describe('¿el pedido en espera es el carrito que sigue en el aparato? (H113)', () => {
+  const opcion = { groupId: 'g1', groupName: 'Tamaño', choiceId: 'c-grande', choiceName: 'Grande', priceDelta: 5 };
+  const carrito = [
+    { lineId: 'x', productId: 'p-sopa', name: 'Sopa', price: 40, quantity: 1, note: 'Sin sal' },
+    { lineId: 'y', productId: 'p-cafe', name: 'Café', price: 15, quantity: 2, options: [opcion] },
+  ];
+  const payload = {
+    items: [
+      { productId: 'p-cafe', name: 'Café', price: 15, quantity: 2, options: [{ groupId: 'g1', choiceId: 'c-grande' }] },
+      { productId: 'p-sopa', name: 'Sopa', price: 40, quantity: 1, note: 'Sin sal' },
+    ],
+  };
+
+  it('el mismo contenido, en cualquier orden, es el mismo carrito', () => {
+    expect(esElMismoCarrito(payload, carrito)).toBe(true);
+  });
+
+  it('otra cantidad, otra opción u otra nota ya es otro carrito', () => {
+    expect(esElMismoCarrito(payload, [carrito[0], { ...carrito[1], quantity: 3 }])).toBe(false);
+    expect(esElMismoCarrito(payload, [carrito[0], { ...carrito[1], options: [{ ...opcion, choiceId: 'c-chico' }] }])).toBe(false);
+    expect(esElMismoCarrito(payload, [{ ...carrito[0], note: 'Con sal' }, carrito[1]])).toBe(false);
+    expect(esElMismoCarrito(payload, [carrito[0]])).toBe(false);
+  });
+
+  it('las recompensas del carrito no cuentan y un carrito vacío nunca coincide', () => {
+    expect(esElMismoCarrito(payload, [...carrito, { productId: 'p-postre', quantity: 1, rewardId: 'r1' }])).toBe(true);
+    expect(esElMismoCarrito(payload, [])).toBe(false);
+    expect(esElMismoCarrito({ items: [] }, carrito)).toBe(false);
+    expect(esElMismoCarrito(null, carrito)).toBe(false);
   });
 });
