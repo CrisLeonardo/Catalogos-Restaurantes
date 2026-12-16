@@ -4,6 +4,13 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
+## Sin publicar · Agente 0.8.1: la cola sin conexión ya no se pierde
+Sin migraciones. Solo el agente de impresión (`agent-v0.8.1`); hay que publicarlo para que llegue a las PC. Corrige los dos P0 de la auditoría externa del 16-dic (H1 y H84).
+- **Una lectura fallida ya no borra los pedidos pendientes.** Si el antivirus o un respaldo tenían ocupado el archivo del hub un instante, el agente lo leía como vacío y al refrescar la carta guardaba una cola vacía. Ahora reintenta la lectura y, si sigue fallando, no escribe nada.
+- **El hub ya no confirma un pedido que no guardó.** Si no puede guardarlo, responde «no se pudo» sin imprimir, y el teléfono del mesero o del comensal lo conserva en su propia cola para reintentarlo.
+- **Archivo dañado.** Si el archivo del hub no se puede interpretar, se aparta una copia íntegra para recuperarla a mano y el hub sigue funcionando.
+- `npm test` del agente suma 8 comprobaciones que repiten ambos fallos.
+
 ## Sin publicar · Programar pedido con rueda en la carta
 Sin migraciones. Maqueta aprobada (versión B3): [MAQUETA_PROGRAMAR_PEDIDO_2026-12-15](docs/diseno/MAQUETA_PROGRAMAR_PEDIDO_2026-12-15.html).
 - **Adiós a la sopa de horas.** «Programar» en el checkout ya no muestra pastillas de día que se salen de la pantalla ni hasta 54 casillas de hora en una caja con scroll propio. Ahora hay atajos de un toque («En 1 hora», «Cena de hoy», «Almuerzo mañana»), la semana en 7 columnas con los días cerrados tachados y una rueda compacta de hora y minutos.

@@ -7,7 +7,7 @@
 // así el cliente no necesita casos especiales para hablarle al hub o a la
 // nube.
 
-import { getMenuSnapshot, getPendingOrders, enqueuePendingOrder, type MenuProduct, type PendingOrder } from './store.ts';
+import { getMenuSnapshot, getPendingOrders, enqueuePendingOrder, StoreUnavailableError, type MenuProduct, type PendingOrder } from './store.ts';
 import { buildLocalKitchenTicket, type LocalKitchenItem } from './escpos.ts';
 import { repartirComandaLocal } from './routing.ts';
 import { parseTarget, printRaw } from './printer/index.ts';
@@ -70,7 +70,28 @@ function localOrderNumber(): string {
   return `L-${Date.now().toString(36).toUpperCase()}`;
 }
 
+/** Respuesta cuando esta PC no puede leer o guardar su almacén: el pedido
+    NO se confirma ni se imprime, y el navegador (checkout o Servicio) lo
+    conserva en su propia cola para reintentarlo (H1 y H84). */
+const NO_GUARDADO: OrderIntakeResult = {
+  ok: false,
+  status: 503,
+  error: 'Esta computadora no pudo guardar el pedido. Se conserva en el dispositivo para reintentarlo.',
+};
+
 export async function acceptOfflineOrder(rawBody: unknown): Promise<OrderIntakeResult> {
+  try {
+    return await acceptOfflineOrderInner(rawBody);
+  } catch (e) {
+    if (e instanceof StoreUnavailableError) {
+      logger.error('Pedido sin conexión rechazado: no se pudo guardar en esta PC.', e.message);
+      return NO_GUARDADO;
+    }
+    throw e;
+  }
+}
+
+async function acceptOfflineOrderInner(rawBody: unknown): Promise<OrderIntakeResult> {
   const snapshot = getMenuSnapshot();
   if (!snapshot) {
     return { ok: false, status: 503, error: 'El hub todavía no tiene un menú cacheado — espera a que sincronice con conexión.' };
@@ -165,6 +186,9 @@ export async function acceptOfflineOrder(rawBody: unknown): Promise<OrderIntakeR
       items: verified.map((i) => ({ name: i.name, quantity: i.quantity, options: i.options })),
     },
   };
+  // Si no queda guardado, enqueuePendingOrder LANZA y no se imprime ni se
+  // confirma nada: una comanda impresa sin copia en la cola sería un pedido
+  // que nunca llega a la nube ni a la caja.
   enqueuePendingOrder(pending);
 
   // Imprimir al instante: es lo que de verdad importa durante un corte —

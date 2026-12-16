@@ -12,7 +12,7 @@
     "list": "node src/index.ts list",
     "build:exe": "node build-exe.mjs",
     "release": "node scripts/publish-release.mjs",
-    "test": "node scripts/check-routing.ts"
+    "test": "node scripts/check-routing.ts && node scripts/check-store.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

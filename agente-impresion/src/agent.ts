@@ -113,12 +113,12 @@ let lastCertFetch = 0;
     martillar si la descarga falla. */
 async function syncHubTls(cfg: AgentConfig, ad: HubTlsAd | null): Promise<void> {
   if (!ad) return;
-  const current = getHubTls();
-  if (current?.certSha256 === ad.certSha256 && current?.hostname === ad.hostname) return;
-  if (Date.now() - lastCertFetch < 60_000) return;
-  lastCertFetch = Date.now();
-
   try {
+    const current = getHubTls();
+    if (current?.certSha256 === ad.certSha256 && current?.hostname === ad.hostname) return;
+    if (Date.now() - lastCertFetch < 60_000) return;
+    lastCertFetch = Date.now();
+
     const res = await fetch(`${cfg.apiUrl}/api/agent/hub-cert`, {
       headers: { authorization: `Bearer ${cfg.token}` },
     });

@@ -5,7 +5,7 @@
 // nativo (better-sqlite3) o depender de una flag experimental (node:sqlite)
 // dentro del .exe armado con Node SEA (ver build-exe.mjs).
 
-import { readFileSync, writeFileSync, renameSync, mkdirSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, renameSync, mkdirSync, existsSync, copyFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { installDir } from './setup.ts';
@@ -120,7 +120,32 @@ interface StoreData {
   staffPins: CachedStaffPin[];
 }
 
-const EMPTY: StoreData = { menu: null, menuSyncedAt: null, pendingOrders: [], hubOrderToken: null, tls: null, staffPins: [] };
+function empty(): StoreData {
+  return { menu: null, menuSyncedAt: null, pendingOrders: [], hubOrderToken: null, tls: null, staffPins: [] };
+}
+
+/** El almacén no se pudo leer o escribir. Se LANZA en vez de callarse:
+    tratar un fallo de lectura como «archivo vacío» hacía que la siguiente
+    escritura (refrescar la carta, generar el token) guardara una cola
+    vacía y se perdieran en bloque los pedidos pendientes (auditoría
+    externa H84, 2026-12-16); y tragarse un fallo de escritura hacía que
+    el hub confirmara un pedido que no había guardado (H1). Quien recibe
+    este error responde «no se pudo» y el navegador conserva su copia. */
+export class StoreUnavailableError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'StoreUnavailableError';
+  }
+}
+
+/** En Windows el antivirus o un respaldo pueden tener el archivo ocupado
+    unos milisegundos (EBUSY/EPERM): se reintenta antes de rendirse. */
+const READ_ATTEMPTS = 4;
+const READ_RETRY_MS = 50;
+
+function pauseSync(ms: number): void {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+}
 
 function storeDir(): string {
   const dir = installDir();
@@ -132,21 +157,65 @@ function storePath(): string {
   return join(storeDir(), 'hub-store.json');
 }
 
+function parse(raw: string): StoreData {
+  const parsed = JSON.parse(raw) as Partial<StoreData>;
+  return {
+    menu: parsed.menu ?? null,
+    menuSyncedAt: parsed.menuSyncedAt ?? null,
+    pendingOrders: Array.isArray(parsed.pendingOrders) ? parsed.pendingOrders : [],
+    hubOrderToken: parsed.hubOrderToken ?? null,
+    tls: parsed.tls ?? null,
+    staffPins: Array.isArray(parsed.staffPins) ? parsed.staffPins : [],
+  };
+}
+
+/** Solo «el archivo no existe» equivale a un almacén vacío (primera vez).
+    Un archivo ocupado o ilegible NO: se reintenta y, si sigue, se lanza
+    StoreUnavailableError para que nadie escriba encima una cola vacía. */
 function load(): StoreData {
-  try {
-    const raw = readFileSync(storePath(), 'utf8');
-    const parsed = JSON.parse(raw) as Partial<StoreData>;
-    return {
-      menu: parsed.menu ?? null,
-      menuSyncedAt: parsed.menuSyncedAt ?? null,
-      pendingOrders: Array.isArray(parsed.pendingOrders) ? parsed.pendingOrders : [],
-      hubOrderToken: parsed.hubOrderToken ?? null,
-      tls: parsed.tls ?? null,
-      staffPins: Array.isArray(parsed.staffPins) ? parsed.staffPins : [],
-    };
-  } catch {
-    return { ...EMPTY };
+  const path = storePath();
+  let lastError: unknown = null;
+  let raw: string | null = null;
+  for (let attempt = 0; attempt < READ_ATTEMPTS; attempt++) {
+    if (attempt > 0) pauseSync(READ_RETRY_MS);
+    try {
+      raw = readFileSync(path, 'utf8');
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === 'ENOENT') return empty();
+      lastError = e;
+      continue;
+    }
+    try {
+      return parse(raw);
+    } catch (e) {
+      // Puede ser una lectura cruzada con el reemplazo del archivo:
+      // se vuelve a leer antes de darlo por dañado.
+      lastError = e;
+    }
   }
+
+  if (raw === null) {
+    const motivo = (lastError as Error | null)?.message ?? 'error desconocido';
+    logger.warn('No se pudo leer el almacén del hub:', motivo);
+    throw new StoreUnavailableError(`No se pudo leer el almacén del hub: ${motivo}`);
+  }
+
+  // El archivo se lee pero no es JSON válido (disco dañado o editado a
+  // mano). Bloquear el hub para siempre sería peor: se aparta una copia
+  // íntegra para recuperarla a mano y se arranca de cero. Si ni siquiera
+  // la copia se puede hacer, se lanza: no se pisa nada sin respaldo.
+  const copia = `${path}.danado-${new Date().toISOString().replace(/[:.]/g, '-')}`;
+  try {
+    copyFileSync(path, copia);
+  } catch (e) {
+    throw new StoreUnavailableError(`Almacén del hub dañado y sin copia posible: ${(e as Error).message}`);
+  }
+  logger.error(`El almacén del hub estaba dañado; copia apartada en ${copia}. Se empieza de cero.`);
+  // Se deja ya un almacén limpio: si no, cada lectura (la cocina de respaldo
+  // consulta cada pocos segundos) apartaría otra copia del mismo archivo.
+  const limpio = empty();
+  save(limpio);
+  return limpio;
 }
 
 /** Los pedidos sincronizados/fallidos se conservan un tiempo para el KDS
@@ -163,7 +232,8 @@ function prune(orders: PendingOrder[]): PendingOrder[] {
   });
 }
 
-/** Escritura atómica: a .tmp y luego rename — evita dejar el archivo a medias. */
+/** Escritura atómica: a .tmp y luego rename — evita dejar el archivo a medias.
+    Si falla, LANZA: quien llama decide (ver StoreUnavailableError). */
 function save(data: StoreData): void {
   const path = storePath();
   const tmp = `${path}.tmp`;
@@ -172,7 +242,9 @@ function save(data: StoreData): void {
     writeFileSync(tmp, JSON.stringify(data), 'utf8');
     renameSync(tmp, path);
   } catch (e) {
-    logger.warn('No se pudo guardar el store del hub:', (e as Error).message);
+    const motivo = (e as Error).message;
+    logger.warn('No se pudo guardar el store del hub:', motivo);
+    throw new StoreUnavailableError(`No se pudo guardar el almacén del hub: ${motivo}`);
   }
 }
 
