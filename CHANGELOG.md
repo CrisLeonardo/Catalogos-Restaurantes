@@ -4,6 +4,12 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
+## Sin publicar · El kiosko muestra el número de pedido
+Sin migraciones.
+- **Al confirmar en el kiosko se ve el número de pedido.** Desde el rediseño de la carta (9-dic) la hoja se cerraba sola y saltaba a «Pedidos», que en el kiosko sale vacío («Aún no tienes pedidos»): el cliente no veía su número y la pantalla no volvía sola al menú. Ahora se queda la confirmación con el número y el aviso de que lo llaman al mostrador; a los 45 s vuelve sola al menú.
+- **«Hacer otro pedido» deja el kiosko limpio.** Era un enlace a la misma página y no hacía nada; ahora recarga, como el regreso automático.
+- En el kiosko la confirmación ya no dice «Te avisamos aquí»: ese aparato no sigue el pedido.
+
 ## Sin publicar · Un cobro, una vez (auditoría externa H99, H113 y H50)
 Sin migraciones: usa la función de cobro único de la 207, ya aplicada en producción.
 - **Servicio ya no cobra dos veces un pedido para llevar.** Si se guardaba el pago y fallaba la entrega, volver a tocar «Cobrar» anotaba otro pago (Q150 por una venta de Q75); dos toques a la vez, igual. Ahora cobra con la misma función que Pedidos: bloquea el pedido y solo cobra lo que falte.

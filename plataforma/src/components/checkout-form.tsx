@@ -21,7 +21,7 @@ import { leerBorrador, guardarBorrador, borrarBorrador } from '@/lib/checkout-bo
 import { tryHubOrder, warmUpHub } from '@/lib/hub-fallback';
 import { problemaDeTelefono } from '@/lib/schemas';
 import { getScannedTable, clearScannedTable, watchScannedTable } from '@/lib/table-session';
-import { isKioskMode } from '@/lib/kiosk';
+import { isKioskMode, saltaASeguimientoAlConfirmar } from '@/lib/kiosk';
 import { guardarUltimoPedido, pedidoRecienteIgual } from '@/lib/menu/lo-de-siempre';
 import { contarPaso } from '@/lib/menu/embudo';
 import { useStableLinkPrefix } from '@/lib/tenant-client';
@@ -547,7 +547,9 @@ export default function CheckoutForm({
     contarPaso(restaurantId, 'pedido');
     clearCart();
     setStep('success');
-    if (enHoja) onPedidoConfirmado?.(doneObj);
+    // En el kiosko la confirmación se queda a la vista: «Pedidos» saldría
+    // vacío y el cliente no vería su número (ni correría el regreso al menú).
+    if (enHoja && saltaASeguimientoAlConfirmar()) onPedidoConfirmado?.(doneObj);
   }
 
   /** Antes de encolar en el dispositivo, intenta el hub local del restaurante
