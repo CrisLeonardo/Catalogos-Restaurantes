@@ -25,7 +25,7 @@ import http from 'node:http';
 import https from 'node:https';
 import { parseTarget, printRaw } from './printer/index.ts';
 import { acceptOfflineOrder } from './order-intake.ts';
-import { getHubOrderToken, getHubTls } from './store.ts';
+import { getHubOrderToken, getHubTls, StoreUnavailableError } from './store.ts';
 import { listCachedStaff, verifyPinOffline } from './staff-pin.ts';
 import { kdsOrdersPayload, kdsMarkDone, sendKdsPage } from './kds.ts';
 import { loadConfig } from './config.ts';
@@ -206,9 +206,29 @@ async function handlePinVerify(req: http.IncomingMessage, res: http.ServerRespon
   res.end(JSON.stringify({ profileId: result.profileId, fullName: result.fullName, permissions: result.permissions }));
 }
 
+/** Si el almacén no se puede leer (archivo ocupado, disco con problemas),
+    se responde 503 en vez de dejar la petición colgada: el navegador
+    entiende «no se pudo» y conserva su copia del pedido (H1 y H84). */
+function responderFallo(res: http.ServerResponse, e: unknown): void {
+  const almacen = e instanceof StoreUnavailableError;
+  if (!almacen) logger.error('Error en el hub local:', (e as Error)?.stack ?? e);
+  if (res.headersSent || res.writableEnded) return;
+  res.statusCode = almacen ? 503 : 500;
+  res.setHeader('content-type', 'application/json');
+  res.end(JSON.stringify({ error: almacen ? 'El hub no puede leer sus datos en este momento.' : 'Error interno del hub.' }));
+}
+
 /** Handler compartido por el servidor HTTP (:47100) y el HTTPS (:47443) —
     mismas rutas, misma seguridad; solo cambia el transporte. */
 function handleRequest(req: http.IncomingMessage, res: http.ServerResponse): void {
+  try {
+    routeRequest(req, res);
+  } catch (e) {
+    responderFallo(res, e);
+  }
+}
+
+function routeRequest(req: http.IncomingMessage, res: http.ServerResponse): void {
   // CORS: /orders lo llama el navegador del comensal desde el origen del
   // catálogo (otro puerto/dominio), no desde este servidor — sin esto el
   // navegador bloquea la respuesta aunque el pedido ya se haya procesado.
@@ -271,7 +291,8 @@ function handleRequest(req: http.IncomingMessage, res: http.ServerResponse): voi
           const { clientId } = JSON.parse((await readBody(req)) || '{}') as { clientId?: unknown };
           res.setHeader('content-type', 'application/json');
           res.end(JSON.stringify({ ok: kdsMarkDone(clientId) }));
-        } catch {
+        } catch (e) {
+          if (e instanceof StoreUnavailableError) { responderFallo(res, e); return; }
           res.statusCode = 400;
           res.end(JSON.stringify({ error: 'JSON inválido.' }));
         }
@@ -280,11 +301,11 @@ function handleRequest(req: http.IncomingMessage, res: http.ServerResponse): voi
     }
   }
   if (req.method === 'POST' && req.url === '/print') {
-    void handlePrint(req, res);
+    handlePrint(req, res).catch((e) => responderFallo(res, e));
     return;
   }
   if (req.method === 'POST' && req.url === '/orders') {
-    void handleOrder(req, res);
+    handleOrder(req, res).catch((e) => responderFallo(res, e));
     return;
   }
   if (req.method === 'GET' && req.url === '/pin/staff') {
@@ -292,7 +313,7 @@ function handleRequest(req: http.IncomingMessage, res: http.ServerResponse): voi
     return;
   }
   if (req.method === 'POST' && req.url === '/pin/verify') {
-    void handlePinVerify(req, res);
+    handlePinVerify(req, res).catch((e) => responderFallo(res, e));
     return;
   }
   res.statusCode = 404;
@@ -305,7 +326,15 @@ function handleRequest(req: http.IncomingMessage, res: http.ServerResponse): voi
 let tlsServer: https.Server | null = null;
 
 export function startTlsServer(): void {
-  const tls = getHubTls();
+  let tls: ReturnType<typeof getHubTls>;
+  try {
+    tls = getHubTls();
+  } catch (e) {
+    // Sin poder leer el certificado no se arranca el HTTPS; el siguiente
+    // ciclo del agente lo vuelve a intentar al sincronizar el certificado.
+    logger.warn('No se pudo leer el certificado del hub:', (e as Error).message);
+    return;
+  }
   if (!tls) return;
   stopTlsServer();
   try {
