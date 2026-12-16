@@ -12,7 +12,7 @@
    funcionando igual que siempre, con el botón de abajo.
    ============================================================ */
 
-import { useCallback, useEffect, useState, useTransition } from 'react';
+import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { Icon } from '@/components/icons-carta';
 import { useCart } from '@/lib/cart-context';
@@ -35,6 +35,7 @@ export default function MesaCompartida({ restaurantId, mesa }: { restaurantId: s
   const [vista, setVista] = useState<'persona' | 'iguales'>('persona');
   const [error, setError] = useState<string | null>(null);
   const [confirmar, setConfirmar] = useState(false);
+  const intento = useRef<{ firma: string; id: string } | null>(null);
   const [pendiente, start] = useTransition();
   const visitorId = typeof window !== 'undefined' ? getVisitorId() : null;
   const seguir = useTenantPrefix('/pedido/');
@@ -79,12 +80,23 @@ export default function MesaCompartida({ restaurantId, mesa }: { restaurantId: s
     if (!visitorId || propios.length === 0) return;
     setError(null);
     try { localStorage.setItem(CLAVE_PERSONA, nombre); } catch { /* sin almacenamiento */ }
+    const enviar = propios.map((i) => ({ productId: i.productId, name: i.name, price: i.price, quantity: i.quantity, options: i.options }));
+    /* Mismo carrito → mismo intento (H50): si la respuesta se perdió y se
+       vuelve a tocar «Sumar», el servidor reconoce lo que ya entró y la mesa
+       no queda con la sopa dos veces. Si el carrito cambió, es otro intento. */
+    const firma = JSON.stringify(enviar);
+    if (intento.current?.firma !== firma) intento.current = { firma, id: crypto.randomUUID() };
+    const intentoId = intento.current.id;
     start(async () => {
-      const r = await sumarAMesa({
-        restaurantId, mesa, visitorId, persona: nombre,
-        items: propios.map((i) => ({ productId: i.productId, name: i.name, price: i.price, quantity: i.quantity, options: i.options })),
-      });
+      let r: Awaited<ReturnType<typeof sumarAMesa>>;
+      try {
+        r = await sumarAMesa({ restaurantId, mesa, visitorId, persona: nombre, items: enviar, intentoId });
+      } catch {
+        setError('No se pudo confirmar si se sumó. Vuelve a tocar «Sumar lo mío a la mesa»: no se repetirá.');
+        return;
+      }
       if (!r.ok) { setError(r.error); return; }
+      intento.current = null;
       for (const i of propios) removeItem(i.lineId);
       await leer();
     });
