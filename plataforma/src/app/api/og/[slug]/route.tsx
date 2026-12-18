@@ -7,6 +7,10 @@ import { buildThemeVars, formatPriceCarta } from '@/lib/theme/resolve';
 import { resolverPlatillo, valorPlatillo } from '@/lib/menu/enlace-platillo';
 import { platilloEstrella } from '@/lib/menu/estrella';
 
+// Evita que libvips acumule buffers en RAM o dispare hilos extra en Render (512 MB).
+sharp.cache(false);
+sharp.concurrency(1);
+
 /**
  * IMAGEN DE VISTA PREVIA DE LA CARTA (auditoría «La carta que vende»)
  * ------------------------------------------------------------
@@ -19,8 +23,47 @@ import { platilloEstrella } from '@/lib/menu/estrella';
  * next/og no decodifica WebP (las fotos lo son), así que la foto se pasa
  * antes por sharp a JPEG.
  *
- * GET /api/og/[slug][?platillo=<id>]
+ * GET / HEAD /api/og/[slug][?platillo=<id>]
  */
+
+const CACHE_CONTROL = 'public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400';
+const CACHE_TTL_MS = 15 * 60 * 1000;
+const CACHE_MAX = 32;
+
+type EntradaCache = { bytes: Uint8Array; expira: number };
+const cachePortadas = new Map<string, EntradaCache>();
+const enVuelo = new Map<string, Promise<Uint8Array | null>>();
+let colaRender: Promise<unknown> = Promise.resolve();
+
+/** Serializa los renders pesados (Satori + sharp) para no disparar picos de RAM. */
+function encolarRender<T>(tarea: () => Promise<T>): Promise<T> {
+  const siguiente = colaRender.then(tarea, tarea);
+  colaRender = siguiente.catch(() => {});
+  return siguiente;
+}
+
+function leerCache(clave: string): Uint8Array | null {
+  const hit = cachePortadas.get(clave);
+  if (!hit) return null;
+  if (Date.now() > hit.expira) {
+    cachePortadas.delete(clave);
+    return null;
+  }
+  // Renueva posición LRU
+  cachePortadas.delete(clave);
+  cachePortadas.set(clave, hit);
+  return hit.bytes;
+}
+
+function guardarCache(clave: string, bytes: Uint8Array) {
+  cachePortadas.delete(clave);
+  cachePortadas.set(clave, { bytes, expira: Date.now() + CACHE_TTL_MS });
+  while (cachePortadas.size > CACHE_MAX) {
+    const masVieja = cachePortadas.keys().next().value;
+    if (masVieja === undefined) break;
+    cachePortadas.delete(masVieja);
+  }
+}
 
 /** La foto como data URL JPEG, o null si no se pudo leer. */
 async function fotoJpeg(src: string, origen: string): Promise<string | null> {
@@ -36,7 +79,7 @@ async function fotoJpeg(src: string, origen: string): Promise<string | null> {
     const res = await fetch(url, { signal: AbortSignal.timeout(6000), next: { revalidate: 3600 } });
     if (!res.ok) return null;
     const bytes = Buffer.from(await res.arrayBuffer());
-    const jpg = await sharp(bytes).rotate().resize(630, 630, { fit: 'cover' }).jpeg({ quality: 82 }).toBuffer();
+    const jpg = await sharp(bytes).rotate().resize(540, 630, { fit: 'cover' }).jpeg({ quality: 78 }).toBuffer();
     return `data:image/jpeg;base64,${jpg.toString('base64')}`;
   } catch {
     return null;
@@ -46,29 +89,17 @@ async function fotoJpeg(src: string, origen: string): Promise<string | null> {
 /**
  * Convierte el PNG sin compresión de next/og a JPEG liviano (<150 KB).
  * WhatsApp descarta en silencio las portadas og:image que pasan de ~300 KB
- * (una tarjeta 1200×630 con foto en PNG pesa 600–950 KB) y agradece
- * Content-Length explícito.
+ * (una tarjeta 1200×630 con foto en PNG pesa 600–950 KB).
  */
-async function respuestaJpeg(
-  imagen: ImageResponse,
-  cacheControl: string,
-): Promise<Response> {
+async function renderizarJpeg(imagen: ImageResponse): Promise<Uint8Array> {
   const png = Buffer.from(await imagen.arrayBuffer());
-  const jpg = await sharp(png).jpeg({ quality: 82, mozjpeg: true }).toBuffer();
-  return new Response(new Uint8Array(jpg), {
-    status: 200,
-    headers: {
-      'Content-Type': 'image/jpeg',
-      'Content-Length': String(jpg.byteLength),
-      'Cache-Control': cacheControl,
-    },
-  });
+  const jpg = await sharp(png).jpeg({ quality: 80 }).toBuffer();
+  return new Uint8Array(jpg);
 }
 
-export async function GET(req: Request, { params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
+async function generarPortada(slug: string, platoId: string | null, reqUrl: string): Promise<Uint8Array | null> {
   const data = await getRestaurantBySlugCached(slug).catch(() => null);
-  if (!data) return new Response('No encontrado', { status: 404 });
+  if (!data) return null;
 
   const cfg = data.resolved.config;
   const vars = buildThemeVars(cfg);
@@ -77,15 +108,13 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   const acento = cfg.colorAccent;
   const sobreAcento = cfg.onAccent;
   const nombre = data.restaurant.name;
-  const cacheControl = 'public, max-age=3600, stale-while-revalidate=86400';
 
   /* ── Un platillo ── */
-  const platoId = valorPlatillo(new URL(req.url).searchParams.get('platillo'));
   if (platoId) {
     const menu = await getMenuDataCached(data.restaurant.id).catch(() => null);
     const plato = resolverPlatillo(platoId, menu?.products ?? []);
     if (plato) {
-      const foto = plato.image_url ? await fotoJpeg(plato.image_url, req.url) : null;
+      const foto = plato.image_url ? await fotoJpeg(plato.image_url, reqUrl) : null;
       const precio = formatPriceCarta(Number(plato.price), cfg);
       const tam = plato.name.length > 30 ? 56 : plato.name.length > 18 ? 68 : 84;
       const img = new ImageResponse(
@@ -108,13 +137,13 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
             </div>
             {foto && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={foto} width={630} height={630} alt="" style={{ width: 530, height: 630, objectFit: 'cover' }} />
+              <img src={foto} width={530} height={630} alt="" style={{ width: 530, height: 630, objectFit: 'cover' }} />
             )}
           </div>
         ),
         { width: 1200, height: 630 },
       );
-      return respuestaJpeg(img, cacheControl);
+      return renderizarJpeg(img);
     }
   }
 
@@ -123,7 +152,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   const largo = nombre.length;
   // Con foto del platillo estrella (F4-9) el texto ocupa la mitad izquierda.
   const estrella = await platilloEstrella(data.restaurant.id).catch(() => null);
-  const fotoEstrella = estrella ? await fotoJpeg(estrella.image_url, req.url) : null;
+  const fotoEstrella = estrella ? await fotoJpeg(estrella.image_url, reqUrl) : null;
   const tamNombre = fotoEstrella
     ? (largo > 22 ? 56 : largo > 14 ? 68 : 84)
     : (largo > 28 ? 64 : largo > 18 ? 80 : 104);
@@ -131,46 +160,94 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   const img = new ImageResponse(
     (
       <div style={{ width: '100%', height: '100%', display: 'flex', background: fondo, color: tinta }}>
-      <div
-        style={{
-          flex: 1, display: 'flex', flexDirection: 'column',
-          justifyContent: 'space-between', padding: fotoEstrella ? '64px 56px 64px 72px' : '72px 80px',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14, fontSize: 28, opacity: 0.72 }}>
-          <div style={{ width: 14, height: 14, borderRadius: 999, background: acento }} />
-          Menú en línea
-        </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-          <div style={{ fontSize: tamNombre, fontWeight: 700, lineHeight: 1.02, letterSpacing: -2 }}>{nombre}</div>
-          {frase && <div style={{ fontSize: 36, lineHeight: 1.3, opacity: 0.78, maxWidth: 960 }}>{frase}</div>}
-        </div>
-        <div style={{ display: 'flex' }}>
-          <div
-            style={{
-              display: 'flex', alignItems: 'center', padding: '18px 34px', borderRadius: 999,
-              background: acento, color: sobreAcento, fontSize: 32, fontWeight: 700,
-            }}
-          >
-            Ver el menú →
+        <div
+          style={{
+            flex: 1, display: 'flex', flexDirection: 'column',
+            justifyContent: 'space-between', padding: fotoEstrella ? '64px 56px 64px 72px' : '72px 80px',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14, fontSize: 28, opacity: 0.72 }}>
+            <div style={{ width: 14, height: 14, borderRadius: 999, background: acento }} />
+            Menú en línea
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+            <div style={{ fontSize: tamNombre, fontWeight: 700, lineHeight: 1.02, letterSpacing: -2 }}>{nombre}</div>
+            {frase && <div style={{ fontSize: 36, lineHeight: 1.3, opacity: 0.78, maxWidth: 960 }}>{frase}</div>}
+          </div>
+          <div style={{ display: 'flex' }}>
+            <div
+              style={{
+                display: 'flex', alignItems: 'center', padding: '18px 34px', borderRadius: 999,
+                background: acento, color: sobreAcento, fontSize: 32, fontWeight: 700,
+              }}
+            >
+              Ver el menú →
+            </div>
           </div>
         </div>
-      </div>
-      {fotoEstrella && estrella && (
-        <div style={{ width: 520, height: 630, display: 'flex', position: 'relative' }}>
-          {/* eslint-disable-next-line @next/next/no-img-element -- next/og dibuja <img>, no next/image */}
-          <img src={fotoEstrella} alt="" width={520} height={630} style={{ width: 520, height: 630, objectFit: 'cover' }} />
-          <div style={{
-            position: 'absolute', left: 24, bottom: 24, display: 'flex', padding: '10px 18px', borderRadius: 999,
-            background: fondo, color: tinta, fontSize: 24, fontWeight: 700, maxWidth: 472,
-          }}>
-            {estrella.name}
+        {fotoEstrella && estrella && (
+          <div style={{ width: 520, height: 630, display: 'flex', position: 'relative' }}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- next/og dibuja <img>, no next/image */}
+            <img src={fotoEstrella} alt="" width={520} height={630} style={{ width: 520, height: 630, objectFit: 'cover' }} />
+            <div style={{
+              position: 'absolute', left: 24, bottom: 24, display: 'flex', padding: '10px 18px', borderRadius: 999,
+              background: fondo, color: tinta, fontSize: 24, fontWeight: 700, maxWidth: 472,
+            }}>
+              {estrella.name}
+            </div>
           </div>
-        </div>
-      )}
+        )}
       </div>
     ),
     { width: 1200, height: 630 },
   );
-  return respuestaJpeg(img, cacheControl);
+  return renderizarJpeg(img);
+}
+
+async function obtenerPortada(slug: string, platoId: string | null, reqUrl: string): Promise<Uint8Array | null> {
+  const clave = `${slug}:${platoId ?? ''}`;
+  const enCache = leerCache(clave);
+  if (enCache) return enCache;
+
+  const pendiente = enVuelo.get(clave);
+  if (pendiente) return pendiente;
+
+  const promesa = encolarRender(() => generarPortada(slug, platoId, reqUrl))
+    .then((bytes) => {
+      if (bytes) guardarCache(clave, bytes);
+      return bytes;
+    })
+    .finally(() => {
+      enVuelo.delete(clave);
+    });
+
+  enVuelo.set(clave, promesa);
+  return promesa;
+}
+
+function respuestaBytes(bytes: Uint8Array, soloCabeceras: boolean): Response {
+  return new Response(soloCabeceras ? null : new Uint8Array(bytes), {
+    status: 200,
+    headers: {
+      'Content-Type': 'image/jpeg',
+      'Content-Length': String(bytes.byteLength),
+      'Cache-Control': CACHE_CONTROL,
+    },
+  });
+}
+
+export async function GET(req: Request, { params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const platoId = valorPlatillo(new URL(req.url).searchParams.get('platillo'));
+  const bytes = await obtenerPortada(slug, platoId, req.url);
+  if (!bytes) return new Response('No encontrado', { status: 404 });
+  return respuestaBytes(bytes, false);
+}
+
+export async function HEAD(req: Request, { params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const platoId = valorPlatillo(new URL(req.url).searchParams.get('platillo'));
+  const bytes = await obtenerPortada(slug, platoId, req.url);
+  if (!bytes) return new Response(null, { status: 404 });
+  return respuestaBytes(bytes, true);
 }
