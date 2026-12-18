@@ -43,6 +43,28 @@ async function fotoJpeg(src: string, origen: string): Promise<string | null> {
   }
 }
 
+/**
+ * Convierte el PNG sin compresión de next/og a JPEG liviano (<150 KB).
+ * WhatsApp descarta en silencio las portadas og:image que pasan de ~300 KB
+ * (una tarjeta 1200×630 con foto en PNG pesa 600–950 KB) y agradece
+ * Content-Length explícito.
+ */
+async function respuestaJpeg(
+  imagen: ImageResponse,
+  cacheControl: string,
+): Promise<Response> {
+  const png = Buffer.from(await imagen.arrayBuffer());
+  const jpg = await sharp(png).jpeg({ quality: 82, mozjpeg: true }).toBuffer();
+  return new Response(new Uint8Array(jpg), {
+    status: 200,
+    headers: {
+      'Content-Type': 'image/jpeg',
+      'Content-Length': String(jpg.byteLength),
+      'Cache-Control': cacheControl,
+    },
+  });
+}
+
 export async function GET(req: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const data = await getRestaurantBySlugCached(slug).catch(() => null);
@@ -55,7 +77,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   const acento = cfg.colorAccent;
   const sobreAcento = cfg.onAccent;
   const nombre = data.restaurant.name;
-  const headers = { 'Cache-Control': 'public, max-age=3600, stale-while-revalidate=86400' };
+  const cacheControl = 'public, max-age=3600, stale-while-revalidate=86400';
 
   /* ── Un platillo ── */
   const platoId = valorPlatillo(new URL(req.url).searchParams.get('platillo'));
@@ -66,7 +88,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
       const foto = plato.image_url ? await fotoJpeg(plato.image_url, req.url) : null;
       const precio = formatPriceCarta(Number(plato.price), cfg);
       const tam = plato.name.length > 30 ? 56 : plato.name.length > 18 ? 68 : 84;
-      return new ImageResponse(
+      const img = new ImageResponse(
         (
           <div style={{ width: '100%', height: '100%', display: 'flex', background: fondo, color: tinta }}>
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: '64px 56px 64px 72px' }}>
@@ -90,8 +112,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
             )}
           </div>
         ),
-        { width: 1200, height: 630, headers },
+        { width: 1200, height: 630 },
       );
+      return respuestaJpeg(img, cacheControl);
     }
   }
 
@@ -105,7 +128,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
     ? (largo > 22 ? 56 : largo > 14 ? 68 : 84)
     : (largo > 28 ? 64 : largo > 18 ? 80 : 104);
 
-  return new ImageResponse(
+  const img = new ImageResponse(
     (
       <div style={{ width: '100%', height: '100%', display: 'flex', background: fondo, color: tinta }}>
       <div
@@ -147,6 +170,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
       )}
       </div>
     ),
-    { width: 1200, height: 630, headers },
+    { width: 1200, height: 630 },
   );
+  return respuestaJpeg(img, cacheControl);
 }

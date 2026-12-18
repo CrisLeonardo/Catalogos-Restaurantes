@@ -109,7 +109,7 @@ export async function generateMetadata({
         openGraph: {
           title: titulo, description: desc, url: `${menuUrl}/?platillo=${platoId}`,
           siteName: name, locale: 'es_GT', type: 'website',
-          images: [{ url: img, width: 1200, height: 630, alt: plato.name }],
+          images: [{ url: img, width: 1200, height: 630, type: 'image/jpeg', alt: plato.name }],
         },
         twitter: { card: 'summary_large_image', title: titulo, description: desc, images: [img] },
         robots: { index: false, follow: false },
@@ -136,7 +136,7 @@ export async function generateMetadata({
       type: 'website',
       // Sin logo, una tarjeta con el nombre y la paleta (CV-04): un enlace
       // sin imagen en WhatsApp se ve como texto pelado.
-      images: usarTarjeta ? [{ url: ogTarjeta, width: 1200, height: 630, alt: name }] : [{ url: logo! }],
+      images: usarTarjeta ? [{ url: ogTarjeta, width: 1200, height: 630, type: 'image/jpeg', alt: name }] : [{ url: logo! }],
     },
     twitter: usarTarjeta
       ? { card: 'summary_large_image', title: `${name} — Menú`, description, images: [ogTarjeta] }
