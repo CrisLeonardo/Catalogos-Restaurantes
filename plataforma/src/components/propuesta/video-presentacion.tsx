@@ -35,17 +35,19 @@ const CAPITULOS: Capitulo[] = [
   { tiempo: '2:35', segundo: 155, titulo: 'Analítica, sin internet y 0 %' },
 ];
 
-export function VideoPresentacion() {
+export function VideoPresentacion({ abrirAlEntrar = false }: { abrirAlEntrar?: boolean } = {}) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const previewRef = useRef<HTMLVideoElement>(null);
   const playerRef = useRef<HTMLVideoElement>(null);
   const inicioPendiente = useRef<number>(0);
+  const autoAbiertoRef = useRef(false);
 
   const [src, setSrc] = useState<string | null>(null);
   const [enVertical, setEnVertical] = useState(false);
   const [capituloActivo, setCapituloActivo] = useState(0);
   const [enMovimiento, setEnMovimiento] = useState(false);
   const [pausado, setPausado] = useState<boolean | null>(null);
+  const [necesitaToque, setNecesitaToque] = useState(false);
   const pausadoRef = useRef(false);
   const empezarRef = useRef<() => void>(() => {});
 
@@ -100,7 +102,11 @@ export function VideoPresentacion() {
 
     const onClose = () => {
       setSrc(null);
+      setNecesitaToque(false);
       inicioPendiente.current = 0;
+      if (window.location.pathname === '/video') {
+        window.history.replaceState(null, '', '/');
+      }
     };
     dialog.addEventListener('close', onClose);
 
@@ -124,13 +130,30 @@ export function VideoPresentacion() {
     const vertical = window.matchMedia('(max-aspect-ratio: 4/5)').matches;
     inicioPendiente.current = segundo;
     setEnVertical(vertical);
+    setNecesitaToque(false);
     setCapituloActivo(CAPITULOS.reduce((acc, c, i) => (segundo >= c.segundo ? i : acc), 0));
     setSrc(`/${RUTA}/${vertical ? 'vertical' : 'horizontal'}.mp4`);
-    dialogRef.current?.showModal();
+    const dialog = dialogRef.current;
+    if (dialog && !dialog.open) dialog.showModal();
   }, []);
+
+  useEffect(() => {
+    if (!abrirAlEntrar || autoAbiertoRef.current) return;
+    autoAbiertoRef.current = true;
+    abrir(0);
+  }, [abrirAlEntrar, abrir]);
 
   const cerrar = useCallback(() => {
     dialogRef.current?.close();
+  }, []);
+
+  const reproducirConSonido = useCallback(() => {
+    const v = playerRef.current;
+    if (!v) return;
+    v.muted = false;
+    v.play()
+      .then(() => setNecesitaToque(false))
+      .catch(() => {});
   }, []);
 
   const saltarEnModal = useCallback((segundo: number, idx: number) => {
@@ -138,7 +161,9 @@ export function VideoPresentacion() {
     const v = playerRef.current;
     if (!v) return;
     v.currentTime = segundo;
-    v.play().catch(() => {});
+    v.play()
+      .then(() => setNecesitaToque(false))
+      .catch(() => setNecesitaToque(true));
   }, []);
 
   const alCargarMeta = useCallback(() => {
@@ -148,7 +173,9 @@ export function VideoPresentacion() {
       v.currentTime = inicioPendiente.current;
       inicioPendiente.current = 0;
     }
-    v.play().catch(() => {});
+    v.play()
+      .then(() => setNecesitaToque(false))
+      .catch(() => setNecesitaToque(true));
   }, []);
 
   const alAvanzar = useCallback(() => {
@@ -312,18 +339,35 @@ export function VideoPresentacion() {
           </header>
 
           {src && (
-            <video
-              ref={playerRef}
-              key={src}
-              src={src}
-              className="pr-vid-player"
-              controls
-              autoPlay
-              playsInline
-              onLoadedMetadata={alCargarMeta}
-              onTimeUpdate={alAvanzar}
-              aria-label={ALT}
-            />
+            <div className="pr-vid-player-wrap">
+              <video
+                ref={playerRef}
+                key={src}
+                src={src}
+                poster={`/${RUTA}/${enVertical ? 'portada-cuadrada' : 'portada'}.jpg`}
+                className="pr-vid-player"
+                controls
+                autoPlay
+                playsInline
+                onLoadedMetadata={alCargarMeta}
+                onPlay={() => setNecesitaToque(false)}
+                onTimeUpdate={alAvanzar}
+                aria-label={ALT}
+              />
+              {necesitaToque && (
+                <button
+                  type="button"
+                  className="pr-vid-auto-play"
+                  onClick={reproducirConSonido}
+                  aria-label="Reproducir presentación de Leogin con sonido"
+                >
+                  <span className="pr-vid-play" aria-hidden>
+                    <svg viewBox="0 0 24 24" width="28" height="28"><path d="M8 5.5v13l11-6.5z" fill="currentColor" /></svg>
+                  </span>
+                  <span className="pr-vid-play-txt">Toca para reproducir con sonido</span>
+                </button>
+              )}
+            </div>
           )}
 
           {!enVertical && (

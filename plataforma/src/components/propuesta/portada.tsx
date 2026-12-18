@@ -57,7 +57,7 @@ function planesDeLaWeb(pricing: PlanPricing): PlanFila[] {
   });
 }
 
-export default async function Portada() {
+export async function PortadaContenido({ abrirVideoAlEntrar = false }: { abrirVideoAlEntrar?: boolean } = {}) {
   const [pricing, proof] = await Promise.all([getEffectivePlanPricing(), getLandingProof()]);
   const demoUrl = subdomainUrl(DEMO_SLUG);
   const ctaHref = contactHref();
@@ -132,7 +132,7 @@ export default async function Portada() {
         </section>
 
         {/* ── 2 · Video de presentación («Todo Leogin», 3:43) ── */}
-        <VideoPresentacion />
+        <VideoPresentacion abrirAlEntrar={abrirVideoAlEntrar} />
 
         {/* ── 3 · Qué es Leogin, en palabras de todos los días ── */}
         <QueEs />
@@ -339,4 +339,8 @@ export default async function Portada() {
       <SiteFooter home />
     </div>
   );
+}
+
+export default function Portada() {
+  return <PortadaContenido />;
 }
