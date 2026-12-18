@@ -907,12 +907,21 @@
   background: #232128; color: var(--pr-paper); display: grid; place-items: center; cursor: pointer;
 }
 .pr-vid-cerrar:hover { background: #2e2c34; }
+.pr-vid-player-wrap {
+  position: relative; background: #000;
+}
 .pr-vid-player {
   display: block; width: 100%; aspect-ratio: 16 / 9; max-height: 72dvh; background: #000;
 }
 .pr-vid-dialog.is-vertical .pr-vid-player {
   aspect-ratio: 9 / 16; max-height: calc(92dvh - 64px);
 }
+.pr-vid-auto-play {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  border: 0; background: rgba(12, 11, 14, 0.56); color: var(--pr-paper); cursor: pointer;
+}
+.pr-vid-auto-play:hover .pr-vid-play { transform: scale(1.06); }
 .pr-vid-modal-caps {
   display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px;
   padding: 10px 12px; background: #1a191e; border-top: 1px solid rgba(245, 240, 230, 0.12);
