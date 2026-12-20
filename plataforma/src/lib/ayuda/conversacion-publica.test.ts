@@ -56,11 +56,11 @@ describe('Leo guía a quien llega sin una pregunta específica', () => {
 describe('Leo conserva solo el tema y el plan públicos durante la conversación', () => {
   it.each([
     ['Solo quiero el QR', 'caso-carta', 'plan-basico'],
-    ['Vendo por WhatsApp', 'caso-llevar', 'plan-estandar'],
-    ['No tengo mesas, solo a domicilio', 'caso-llevar', 'plan-estandar'],
-    ['Atiendo en mostrador', 'caso-mostrador', 'plan-estandar'],
-    ['Tengo un restaurante con mesas y meseros', 'caso-mesas', 'plan-premium'],
-    ['Que plan me conviene para llevar', 'caso-llevar', 'plan-estandar'],
+    ['Vendo por WhatsApp', 'caso-llevar', 'plan-en_linea'],
+    ['No tengo mesas, solo a domicilio', 'caso-llevar', 'plan-en_linea'],
+    ['Atiendo en mostrador', 'caso-mostrador', 'plan-en_linea'],
+    ['Tengo un restaurante con mesas y meseros', 'caso-mesas', 'plan-estandar'],
+    ['Que plan me conviene para llevar', 'caso-llevar', 'plan-en_linea'],
   ])('recomienda por tipo de atención y responde el precio de %s', (q, tipo, plan) => {
     const primero = preguntar('quiero mas info');
     const segundo = preguntar(q, primero.contexto);
@@ -73,8 +73,8 @@ describe('Leo conserva solo el tema y el plan públicos durante la conversación
     const local = preguntar('Atiendo en mostrador');
     const soloCarta = preguntar('Solo quiero el QR', local.contexto);
     expect(ids(soloCarta)).toEqual(['caso-carta']);
-    expect(preguntar('¿Y puedo imprimir comandas?', local.contexto).temas[0].a).toContain('Estándar sí incluye');
-    expect(preguntar('¿Y puedo imprimir comandas?', soloCarta.contexto).temas[0].a).toContain('Básico no incluye');
+    expect(preguntar('¿Y puedo imprimir comandas?', local.contexto).temas[0].a).toContain('Emprendedor no incluye');
+    expect(preguntar('¿Y puedo imprimir comandas?', soloCarta.contexto).temas[0].a).toContain('Gratis no incluye');
     expect(ids(preguntar('¿Cuánto cuesta Leogin?', soloCarta.contexto))).toEqual(['planes']);
   });
 

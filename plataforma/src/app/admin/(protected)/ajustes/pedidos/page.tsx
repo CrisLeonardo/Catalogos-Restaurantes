@@ -6,6 +6,7 @@ import { createServiceClient } from '@/lib/supabase/service';
 import { resolveTheme, type ThemeRow } from '@/lib/theme/resolve';
 import OrdersCurrencyEditor from '@/components/admin/orders-currency-editor';
 import AjusteProgramados from '@/components/admin/ajuste-programados';
+import { validPlanCode } from '@/lib/plans';
 
 export const metadata = { title: 'Pedidos y cobro – Panel admin' };
 
@@ -33,13 +34,12 @@ export default async function AdminPedidosAjustesPage() {
   if (!restaurantId) redirect('/admin/login');
 
   const db = createServiceClient();
-  const { data: themeRow } = await db
-    .from('restaurant_themes')
-    .select('*')
-    .eq('restaurant_id', restaurantId)
-    .maybeSingle();
-
-  const resolved = resolveTheme((themeRow as ThemeRow) ?? null);
+  const [{ data: themeRow }, { data: local }] = await Promise.all([
+    db.from('restaurant_themes').select('*').eq('restaurant_id', restaurantId).maybeSingle(),
+    db.from('restaurants').select('plan_actual').eq('id', restaurantId).maybeSingle(),
+  ]);
+  const plan = validPlanCode(local?.plan_actual);
+  const resolved = resolveTheme((themeRow as ThemeRow) ?? null, undefined, { plan });
 
   /* Pedidos programados (209). Consulta aparte y tolerante: sin la
      migración la tarjeta no aparece. */

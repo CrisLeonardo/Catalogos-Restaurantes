@@ -19,6 +19,8 @@ import PieReciboAjuste from '@/components/admin/mi-pc/pie-recibo';
 import { isModuleActive, type ModuleSettings, type ModulesMap } from '@/lib/modules';
 import { premioMasFacil } from '@/lib/db/loyalty';
 import { enFrase, pieReciboEncendido, premioGratis } from '@/lib/atrae-clientes';
+import { PLANS, validPlanCode } from '@/lib/plans';
+import { panelLink } from '@/lib/panel-links-server';
 
 export const metadata = { title: 'Mi PC del local – Panel admin' };
 
@@ -81,8 +83,11 @@ export default async function AdminMiPcPage() {
   const db = createServiceClient();
   const [salud, { data: r }] = await Promise.all([
     leerSaludDelLocal(restaurantId),
-    db.from('restaurants').select('timezone, modules, module_settings').eq('id', restaurantId).maybeSingle(),
+    db.from('restaurants').select('timezone, modules, module_settings, plan_actual').eq('id', restaurantId).maybeSingle(),
   ]);
+  if (ctx.profile.role !== 'SUPER_ADMIN' && !PLANS[validPlanCode(r?.plan_actual)].hasPrinting) {
+    redirect(await panelLink('/admin/suscripcion'));
+  }
   /* Pie del recibo (Atrae clientes, fase 3): solo con Lealtad encendida. */
   const conLealtad = !!r && isModuleActive(r.modules as ModulesMap, r.module_settings as ModuleSettings, 'loyalty');
   const premio = conLealtad ? await premioMasFacil(restaurantId).catch(() => null) : null;

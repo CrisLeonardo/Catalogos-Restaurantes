@@ -31,7 +31,7 @@ export default function PruebaDePlan({ restaurantId, plan, amount, endsAt, confi
       title: acepta ? `Contratar ${nombre}` : 'Retirar contratación',
       description: acepta
         ? `Tu primera mensualidad de ${importe} vence el ${fecha}. Hasta entonces puedes retirar la contratación aquí mismo.`
-        : `La prueba sigue hasta el ${fecha}. Al vencer, tu carta pasa a Básico y se conservan tus datos.`,
+        : `La prueba sigue hasta el ${fecha}. Al vencer, tu carta pasa al plan Gratis y se conservan tus datos.`,
       confirmLabel: acepta ? `Contratar por ${importe} al mes` : 'Retirar contratación',
       cancelLabel: 'Volver',
     });

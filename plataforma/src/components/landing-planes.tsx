@@ -17,7 +17,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { conEvento, EVENTOS } from '@/lib/analytics';
-import { enlaceDeAlta, planParaTuCaso, type CasoDeLaWeb, type PlanAlta } from '@/lib/alta';
+import { CASO_DEL_PLAN, enlaceDeAlta, planParaTuCaso, type CasoDeLaWeb, type PlanAlta } from '@/lib/alta';
 import { guardarPerfil } from '@/lib/perfil-negocio';
 import s from './landing-planes.module.css';
 
@@ -35,10 +35,6 @@ export type PlanDeLaWeb = {
 
 /* El caso con el que llega al alta quien toca un plan sin contestar la
    pregunta: el que ese plan resuelve. */
-const CASO_DEL_PLAN: Record<PlanAlta, CasoDeLaWeb> = {
-  BASICO: 'carta', ESTANDAR: 'mostrador', PREMIUM: 'mesas',
-};
-
 const CASOS: { valor: CasoDeLaWeb; texto: string }[] = [
   { valor: 'carta', texto: 'Solo quiero mi carta' },
   { valor: 'llevar', texto: 'Para llevar o a domicilio' },

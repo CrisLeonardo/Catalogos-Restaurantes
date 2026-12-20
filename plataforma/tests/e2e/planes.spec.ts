@@ -5,7 +5,7 @@ import { createServerClient } from '@supabase/ssr';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHmac } from 'node:crypto';
-import { defaultPlanPricing, planPresentation, formatPlanAmount, PUBLIC_PLANS, type PlanCode } from '../../src/lib/plans';
+import { defaultPlanPricing, planPresentation, formatPlanAmount, esPlanPublico, type PlanCode } from '../../src/lib/plans';
 
 try {
   for (const line of readFileSync(join(__dirname, '../../.env.local'), 'utf8').split('\n')) {
@@ -23,7 +23,7 @@ const suffix = Math.random().toString(36).slice(2, 10);
 const cases: { tag: string; plan: PlanCode; manual?: boolean; modes: ('dine_in' | 'pickup' | 'delivery')[] }[] = [
   { tag: 'estandar', plan: 'ESTANDAR', modes: ['dine_in', 'delivery'] },
   { tag: 'premium', plan: 'PREMIUM', modes: ['pickup'] },
-  { tag: 'en-linea', plan: 'EN_LINEA', modes: ['pickup', 'delivery'] },
+  { tag: 'emprendedor', plan: 'EN_LINEA', modes: ['dine_in', 'pickup'] },
   { tag: 'excepcion', plan: 'PREMIUM', manual: true, modes: ['pickup', 'delivery', 'dine_in'] },
 ];
 type Fixture = typeof cases[number] & { id: string; slug: string; email: string; amount: number; invoiceId?: string };
@@ -128,11 +128,27 @@ test.describe('Auditoría 0.2 — cinco superficies del contrato', () => {
     if (errors.length) throw new AggregateError(errors, 'Limpieza de fixtures de planes');
   });
 
+  test('la web conserva las tarjetas de pago, la franja Gratis y la comparativa abierta', async ({ page }) => {
+    await page.goto(`${origin}/planes`);
+    await expect(page.locator('.pr-plan-grid > li')).toHaveCount(3);
+    await expect(page.locator('.pr-plan-grid .pr-pcard-nombre')).toHaveText(['Emprendedor', 'Estándar', 'Premium']);
+    await expect(page.locator('.pr-pcard-prem')).toContainText('Más popular');
+    await expect(page.locator('.pr-plan-gratis a')).toHaveAttribute('href', '/registro?plan=BASICO&caso=carta');
+    await page.getByRole('button', { name: 'En mesas con mesero' }).click();
+    await expect(page.locator('.pr-plan-grid [data-elegido] .pr-pcard-nombre')).toHaveText('Estándar');
+    const tabla = page.getByRole('table');
+    await expect(tabla.locator('thead th')).toHaveCount(5);
+    await expect(tabla.locator('.pr-cmp-grp')).toHaveCount(4);
+    await expect(tabla.getByRole('row', { name: /^Mesas/ }).getByRole('cell')).toHaveText(['—', '5', '10', 'Ilimitadas']);
+    await expect(tabla.getByRole('row', { name: /^Recetas, costos y lista de compras/ }).getByRole('cell'))
+      .toHaveText(['No incluido', 'No incluido', 'No incluido', 'Incluido']);
+  });
+
   for (const example of cases) {
     test(`${example.tag}: web, comparación, Hoy, Suscripción y Super coinciden sin alterar el acuerdo`, async ({ page, context, browser }) => {
       const fixture = fixtures.find((item) => item.tag === example.tag)!;
       const contract = planPresentation({ plan: fixture.plan, pricing, billing: { auto_price: !fixture.manual, monthly_fee: fixture.amount, currency: 'GTQ' }, computedFee: pricing.prices[fixture.plan], orderTypes: fixture.modes });
-      const esPublico = PUBLIC_PLANS.includes(fixture.plan);
+      const esPublico = esPlanPublico(fixture.plan);
       if (esPublico) {
         await visit(page, '/', async () => {
           await expect(page.locator('#planes').getByText(formatPlanAmount(contract.publicAmount), { exact: true }).first()).toBeVisible();
@@ -148,6 +164,12 @@ test.describe('Auditoría 0.2 — cinco superficies del contrato', () => {
         });
       }
       await login(context, fixture.email);
+      if (fixture.plan === 'EN_LINEA' || fixture.plan === 'ESTANDAR') {
+        await visit(page, `/panel/${fixture.slug}/ajustes/salon`, async () => {
+          await expect(page.getByRole('button', { name: 'Agregar una mesa' })).toBeDisabled();
+          await expect(page.getByText(`Tu plan incluye hasta ${fixture.plan === 'EN_LINEA' ? 5 : 10} mesas con QR`)).toBeVisible();
+        });
+      }
       // Hoy ya no repite el plan al pie (nada saturado, 2026-11-10): vive en
       // Suscripción. Aquí basta con que abra y no diga nada que lo contradiga.
       await visit(page, `/panel/${fixture.slug}`, async () => {

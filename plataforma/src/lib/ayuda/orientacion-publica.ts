@@ -56,7 +56,7 @@ export function primerosPasosPublicosLeo(demoUrl: string): PreguntaPublica[] {
     },
     {
       id: 'orientacion-negocio', q: '¿Qué se ajusta a mi negocio?', etiqueta: 'Según mi negocio',
-      a: 'Si solo muestras el menú, puedes empezar con Básico. Para llevar, a domicilio o en mostrador con caja y cocina, Estándar. Y si los meseros atienden en las mesas, Premium. ¿Cuál de esas formas se parece más a la tuya?',
+      a: 'Si solo publicas la carta, elige Gratis. Para recibir pedidos y llevar la caja si operas solo, Emprendedor. Para coordinar meseros y cocina, Estándar. Para controlar compras y costos o usar lealtad y reservas, Premium. ¿Cuál se parece más a tu negocio?',
       frases: ['que plan me conviene', 'cual me conviene', 'recomiendame un plan', 'que recomiendas para mi negocio', 'que necesito para mi negocio', 'sirve para mi negocio', 'me sirve leogin', 'para que negocios sirve'],
       siguientes: ['caso-llevar', 'caso-mesas'], enlace: opciones,
     },
@@ -92,7 +92,7 @@ export function primerosPasosPublicosLeo(demoUrl: string): PreguntaPublica[] {
     },
     {
       id: 'negocio-no-abierto', q: '¿Puedo probar antes de abrir mi negocio?',
-      a: 'Puedes explorar la demo o preparar tu carta con Básico antes de abrir el local. Si luego vas a recibir pedidos, configura el horario y las formas de entrega antes de compartir el enlace con tus clientes.',
+      a: 'Puedes explorar la demo o preparar tu carta con el plan Gratis antes de abrir el local. Si luego vas a recibir pedidos, configura el horario y las formas de entrega antes de compartir el enlace con tus clientes.',
       frases: ['todavia no he abierto', 'mi negocio aun no abre', 'restaurante por abrir', 'puedo probar sin tener local', 'voy a abrir mi negocio'],
       siguientes: ['demo', 'empezar-desde-cero'], enlace: { href: demoUrl, texto: 'Ver Rincón 502' },
     },

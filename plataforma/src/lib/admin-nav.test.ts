@@ -160,7 +160,7 @@ describe('barraMovil (ficha 2.11): la barra del teléfono por rol', () => {
   });
 
   it('dueño sin Tomar pedidos en el plan: Negocio ocupa esa casilla', () => {
-    const b = barraMovil(buildNav({ ...CTX_DUEÑO, planActual: 'ESTANDAR' }));
+    const b = barraMovil(buildNav({ ...CTX_DUEÑO, planActual: 'EN_LINEA', dineInEnabled: false }));
     expect(b.conBoton).toBe(false);
     expect(b.botonEn).toBe(-1);
     expect(nombres(b)).toEqual(['Hoy', 'Pedidos', 'Menú', 'Negocio']);
@@ -183,9 +183,9 @@ describe('barraMovil (ficha 2.11): la barra del teléfono por rol', () => {
     expect(pedidos(CTX_DUEÑO)).toEqual(['Ahora /admin/pedidos', 'Mesas /admin/mesero', 'Cocina /admin/cocina']);
     // Sin pantalla en la cocina, no hay pestaña Cocina.
     expect(pedidos({ ...CTX_DUEÑO, cocinaConPantalla: false })).toEqual(['Ahora /admin/pedidos', 'Mesas /admin/mesero']);
-    // Estándar con local: el tablero de mesas y Tomar pedidos con candado.
+    // El equipo de Estándar entra directamente a Servicio.
     expect(pedidos({ ...CTX_DUEÑO, planActual: 'ESTANDAR' }))
-      .toEqual(['Ahora /admin/pedidos', 'Mesas /admin/mesas', 'Tomar pedidos /admin/mesero 🔒', 'Cocina /admin/cocina']);
+      .toEqual(['Ahora /admin/pedidos', 'Mesas /admin/mesero', 'Cocina /admin/cocina']);
     // Recepción sin permiso de tomar pedidos: el tablero de mesas.
     expect(pedidos(puesto('recepcion')).filter((t) => t.startsWith('Mesas'))).toEqual(['Mesas /admin/mesas']);
   });
@@ -259,17 +259,17 @@ describe('quien vende solo en línea no ve el salón con candado', () => {
   const hrefs = (ctx: NavContext) => buildNav(ctx).flatMap((g) => g.items.map((it) => `${it.href}${it.locked ? ' 🔒' : ''}`));
   const SALON = ['/admin/mesas', '/admin/mesero', '/admin/ajustes/salon'];
 
-  it('Estándar con recoger y domicilio: sin Mesas, Tomar pedidos ni Salón', () => {
-    const vistos = hrefs({ ...CTX_DUEÑO, planActual: 'ESTANDAR', dineInEnabled: false });
+  it('Emprendedor con recoger y domicilio: sin Mesas, Tomar pedidos ni Salón', () => {
+    const vistos = hrefs({ ...CTX_DUEÑO, planActual: 'EN_LINEA', dineInEnabled: false });
     for (const r of SALON) expect(vistos.some((h) => h.startsWith(r)), r).toBe(false);
     expect(vistos).toContain('/admin/pedidos');
   });
 
-  it('Estándar con comer en local: Mesas y Salón abiertos, Tomar pedidos con candado (eso sí se vende)', () => {
+  it('Estándar con comer en local: Servicio, Salón y Cocina abiertos', () => {
     const vistos = hrefs({ ...CTX_DUEÑO, planActual: 'ESTANDAR', dineInEnabled: true });
-    expect(vistos).toContain('/admin/mesas');
+    expect(vistos).toContain('/admin/cocina');
     expect(vistos).toContain('/admin/ajustes/salon');
-    expect(vistos).toContain('/admin/mesero 🔒');
+    expect(vistos).toContain('/admin/mesero');
   });
 
   it('Básico sin pedidos sigue viendo el Salón con candado: puede tener local', () => {
@@ -278,7 +278,7 @@ describe('quien vende solo en línea no ve el salón con candado', () => {
   });
 
   it('en la vista previa del súper admin se enseña todo', () => {
-    const vistos = hrefs({ ...CTX_DUEÑO, planActual: 'ESTANDAR', dineInEnabled: false, preview: true });
+    const vistos = hrefs({ ...CTX_DUEÑO, planActual: 'EN_LINEA', dineInEnabled: false, preview: true });
     for (const r of SALON) expect(vistos.some((h) => h.startsWith(r)), r).toBe(true);
   });
 });

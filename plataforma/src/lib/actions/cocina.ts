@@ -8,6 +8,7 @@ import { enqueueKitchenForOrder } from '@/lib/print-agent';
 import { notifyOrderStatus } from '@/lib/whatsapp/notify';
 import { logActivity } from '@/lib/activity';
 import { revalidarSalon } from '@/lib/salon-cache';
+import { PLANS, validPlanCode } from '@/lib/plans';
 
 export type AccionCocina = 'aceptar' | 'preparar' | 'reabrir' | 'salida' | 'anulacion';
 type CambioCocina = { estado: string; cambio: boolean; marca?: string; lineas?: string[] };
@@ -22,7 +23,10 @@ export async function transicionCocina(
   }
   const acceso = await assertTableAccess(restaurante, ['cocina']);
   if ('error' in acceso) return acceso;
-  const { data, error } = await createServiceClient().rpc('leogin_transicion_cocina', {
+  const db = createServiceClient();
+  const { data: local } = await db.from('restaurants').select('plan_actual').eq('id', restaurante).maybeSingle();
+  if (!local || !PLANS[validPlanCode(local.plan_actual)].hasKitchen) return { error: 'La pantalla de cocina está incluida desde Estándar.' };
+  const { data, error } = await db.rpc('leogin_transicion_cocina', {
     p_restaurante: restaurante, p_pedido: pedido, p_accion: accion, p_actor: acceso.actor.userId,
     p_lineas: lineas, p_marca: marca,
   });

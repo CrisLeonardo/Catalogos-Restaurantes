@@ -143,7 +143,7 @@ export function Incluye() {
         </p>
         <IncluyeTabs />
         <p className="pr-soloqr">
-          ¿Quieres comparar los tres planes función por función?{' '}
+          ¿Quieres comparar los cuatro planes función por función?{' '}
           <Link href="/planes#comparativa">Mira la comparativa completa</Link>.
         </p>
       </div>

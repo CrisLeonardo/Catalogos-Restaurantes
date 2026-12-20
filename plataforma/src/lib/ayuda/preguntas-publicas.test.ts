@@ -65,10 +65,10 @@ describe('preguntas públicas de Leo', () => {
     const personalizados = preguntasPublicas(pricing, 'https://demo.example.test');
     expect(responderPreguntaPublica('precio del plan premium', personalizados)?.a).toContain('Q399');
     expect(buscar('impresora térmica')?.a).toContain('Estándar y Premium');
-    expect(buscar('¿Es un botón para llamar mesero?')?.a).toContain('Premium');
+    expect(buscar('¿Es un botón para llamar mesero?')?.a).toContain('Estándar');
     expect(new Set(temas.map(t => t.id)).size).toBe(temas.length);
     if (!PLAN_EN_LINEA_HABILITADO) {
-      expect(temas.some(t => t.id === 'plan-en_linea')).toBe(false);
+      expect(temas.some(t => t.id === 'plan-en_linea')).toBe(true);
     }
   });
 });

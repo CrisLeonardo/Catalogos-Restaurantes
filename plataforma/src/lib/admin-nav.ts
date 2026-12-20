@@ -1,4 +1,4 @@
-import { PLANS, type PlanCode } from '@/lib/plans';
+import { PLANS, planPermiteTomarPedido, type PlanCode } from '@/lib/plans';
 import { can, isMeseroOnly } from '@/lib/permissions';
 
 /* ============================================================
@@ -105,7 +105,6 @@ export function buildNav(ctx: NavContext): NavGroup[] {
   const on = (flag: boolean) => ctx.preview || flag;
   const plan = PLANS[(ctx.planActual ?? 'BASICO') as PlanCode] ?? PLANS.BASICO;
 
-  // BASICO, EN_LINEA y ESTANDAR no incluyen el panel de mesero (lo dice el plan).
   const hasWaiterPanel = plan.hasWaiterPanel;
   // Mesas se habilita también si el restaurante ya tiene "comer en local"
   // activo (ESTANDAR puede elegirlo entre sus dos modos), no solo por plan.
@@ -128,14 +127,15 @@ export function buildNav(ctx: NavContext): NavGroup[] {
      vivas: solo cambia el menú. Tomar pedidos con candado sigue a la vista
      de quien no lo tiene en su plan: eso sí se vende. */
   const puedeServicio = ctx.preview || can(ctx.role ?? 'RESTAURANT_OWNER', ctx.permissions ?? null, 'servicio');
-  const pestanaSalon: NavItem[] = hasWaiterPanel && puedeServicio
+  const puedeTomar = planPermiteTomarPedido(ctx.planActual, ctx.role ?? 'RESTAURANT_OWNER');
+  const pestanaSalon: NavItem[] = puedeTomar && puedeServicio && mesasAccessible
     ? salon(true, true, { href: '/admin/mesero', label: 'Mesas', key: 'servicio' })
     : [
         ...salon(mesasAccessible, mesasAccessible, { href: '/admin/mesas', label: 'Mesas', key: 'mesas' }),
-        ...salon(hasWaiterPanel, hasWaiterPanel, { href: '/admin/mesero', label: 'Tomar pedidos', key: 'servicio' }),
+        ...salon(puedeTomar, puedeTomar, { href: '/admin/mesero', label: 'Tomar pedidos', key: 'servicio' }),
       ];
   // Sin pantalla en la cocina, la pestaña Cocina no tiene a quién servir.
-  const conCocina = ctx.preview || ctx.cocinaConPantalla !== false;
+  const conCocina = ctx.preview || (plan.hasKitchen && ctx.cocinaConPantalla !== false);
 
   const groups: NavGroup[] = [
     {
@@ -258,9 +258,9 @@ export function buildNav(ctx: NavContext): NavGroup[] {
           ? [{ href: '/admin/whatsapp', label: 'WhatsApp', key: 'whatsapp' }]
           : []),
         { href: '/admin/personalizacion', label: 'Personalizar el sitio', key: 'personalizar' },
-        ...(on(ctx.ordersEnabled) ? [{ href: '/admin/mi-pc', label: 'La PC del local', key: 'impresion' }] : []),
+        ...(on(ctx.ordersEnabled) && plan.hasPrinting ? [{ href: '/admin/mi-pc', label: 'La PC del local', key: 'impresion' }] : []),
         ...(ctx.showStaff
-          ? lockable(ctx, ctx.personalEnabled, plan.hasAnalytics, { href: '/admin/personal', label: 'Personal y permisos', key: 'personal' })
+          ? lockable(ctx, ctx.personalEnabled, plan.hasTeam, { href: '/admin/personal', label: 'Personal y permisos', key: 'personal' })
           : []),
         { href: '/admin/suscripcion', label: 'Mi suscripción', key: 'suscripcion' },
         ...(ctx.showStaff ? [{ href: '/admin/modulos', label: 'Funciones', key: 'modulos' }] : []),

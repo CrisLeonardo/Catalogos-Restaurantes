@@ -18,6 +18,7 @@
  */
 import { createServiceClient } from '@/lib/supabase/service';
 import { faltaLaTabla } from '@/lib/db/migracion-ausente';
+import { PLANS, validPlanCode } from '@/lib/plans';
 
 /** Una estación tal y como la configuró el local. */
 export interface PrintStation {
@@ -82,18 +83,25 @@ export async function getPrintStations(restaurantId: string): Promise<PrintStati
   const db = createServiceClient();
   const { data } = await db
     .from('print_stations')
-    .select('id, name, target, sort_order, is_default')
+    .select('id, name, target, sort_order, is_default, restaurants!inner(plan_actual)')
     .eq('restaurant_id', restaurantId)
     .order('sort_order')
     .order('name');
 
-  return (data ?? []).map((r) => ({
+  if (!data?.length) return [];
+  const restaurante = data[0].restaurants as unknown as { plan_actual: string };
+  const plan = PLANS[validPlanCode(restaurante.plan_actual)];
+  if (!plan.hasPrinting) return [];
+  const estaciones = data.map((r) => ({
     id: r.id as string,
     name: r.name as string,
     target: (r.target as string | null) ?? null,
     sortOrder: (r.sort_order as number) ?? 0,
     isDefault: (r.is_default as boolean) === true,
   }));
+  if (plan.hasPrintStations) return estaciones;
+  const principal = estaciones.find((e) => e.isDefault) ?? estaciones[0];
+  return [{ ...principal, isDefault: true }];
 }
 
 /**

@@ -92,7 +92,7 @@ export default function LockedFeatureSection({ restaurantName, planActual = 'BAS
   const isEnLinea = planActual === 'EN_LINEA';
   const currentPrice = formatPlanAmount(contract.monthlyAmount, contract.currency);
   const currentPlanLabel = contract.name;
-  const fromPlanLabel = isEstandar ? 'de Estándar' : isEnLinea ? 'En línea' : 'de Básico';
+  const fromPlanLabel = contract.name;
 
   const keys: Record<string, string> = {
     'Panel de mesero y mapa de mesas': 'waiter',

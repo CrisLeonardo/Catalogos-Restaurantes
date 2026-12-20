@@ -20,9 +20,9 @@ begin
   insert into restaurants (name, slug, status, plan_actual) values ('QA Beto 2', 'qa-205-beto-2', 'active', 'BASICO') returning id into r5;
 
   -- 1. Ana empieza su prueba en el primer local.
-  perform leogin_iniciar_prueba_de_plan(r1, ana, 'EN_LINEA', 'En línea',
+  perform leogin_iniciar_prueba_de_plan(r1, ana, 'EN_LINEA', 'Emprendedor',
     (select modules from restaurants where id = r1), leogin_plan_module_floor('EN_LINEA'),
-    null, '["pickup","delivery"]', 75);
+    null, '["pickup","delivery"]', 99);
   select trial_ends_at into vence from restaurant_billing where restaurant_id = r1;
 
   -- 2. No puede abrir otra prueba mientras esa sigue.
@@ -30,9 +30,9 @@ begin
     raise exception 'No detectó la prueba en curso del dueño';
   end if;
   begin
-    perform leogin_iniciar_prueba_de_plan(r2, ana, 'EN_LINEA', 'En línea',
+    perform leogin_iniciar_prueba_de_plan(r2, ana, 'EN_LINEA', 'Emprendedor',
       (select modules from restaurants where id = r2), leogin_plan_module_floor('EN_LINEA'),
-      null, '["pickup","delivery"]', 75);
+      null, '["pickup","delivery"]', 99);
     raise exception 'Abrió dos pruebas a la vez para el mismo dueño';
   exception when sqlstate 'LGP01' then null;
   end;
@@ -41,7 +41,7 @@ begin
   end if;
 
   -- 3. Durante la prueba cambia a Premium: misma fecha, nuevo precio, sin confirmación.
-  perform leogin_confirmar_prueba_de_plan(r1, ana, 'EN_LINEA', 75, vence, true);
+  perform leogin_confirmar_prueba_de_plan(r1, ana, 'EN_LINEA', 99, vence, true);
   select config->'orderTypes' into modos from restaurant_themes where restaurant_id = r1;
   begin
     perform leogin_cambiar_plan_en_prueba(r1, ana, 'EN_LINEA', 'PREMIUM', 'Premium',
@@ -95,14 +95,14 @@ begin
   begin
     insert into restaurant_billing (restaurant_id, monthly_fee, currency, billing_day, started_at, active,
                                     trial_started_at, trial_started_by, trial_plan, trial_ends_at)
-      values (r3, 75, 'GTQ', 1, current_date, false, now(), ana, 'EN_LINEA', now() + interval '14 days');
+      values (r3, 99, 'GTQ', 1, current_date, false, now(), ana, 'EN_LINEA', now() + interval '14 days');
     raise exception 'El alta abrió otra prueba al mismo dueño';
   exception when sqlstate 'LGP01' then null;
   end;
   begin
     insert into restaurant_billing (restaurant_id, monthly_fee, currency, billing_day, started_at, active,
                                     trial_started_at, trial_plan, trial_ends_at)
-      values (r3, 75, 'GTQ', 1, current_date, false, now(), 'EN_LINEA', now() + interval '14 days');
+      values (r3, 99, 'GTQ', 1, current_date, false, now(), 'EN_LINEA', now() + interval '14 days');
     raise exception 'Abrió una prueba sin dueño';
   exception when sqlstate 'LGP01' then null;
   end;
@@ -121,9 +121,9 @@ begin
   if leogin_motivo_sin_prueba(beto, r5) is not null then
     raise exception 'Negó la prueba a quien sí contrató';
   end if;
-  perform leogin_iniciar_prueba_de_plan(r5, beto, 'EN_LINEA', 'En línea',
+  perform leogin_iniciar_prueba_de_plan(r5, beto, 'EN_LINEA', 'Emprendedor',
     (select modules from restaurants where id = r5), leogin_plan_module_floor('EN_LINEA'),
-    null, '["pickup","delivery"]', 75);
+    null, '["pickup","delivery"]', 99);
 end;
 $$;
 

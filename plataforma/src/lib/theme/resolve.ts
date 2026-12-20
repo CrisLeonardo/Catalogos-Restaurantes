@@ -31,6 +31,7 @@ import {
   type CardStyle,
 } from './defaults';
 import { getTenantOverride } from '@/tenants/registry';
+import { mesasHabilitadas, orderTypesForPlan, PLANS, validPlanCode } from '@/lib/plans';
 
 export interface ResolvedTheme {
   config: ThemeConfig;
@@ -157,6 +158,8 @@ export const PLACEHOLDER_TAGLINE = 'Sabor que enamora';
 export interface ThemeFallback {
   brandName?: string;
   tagline?: string | null;
+  /** Solo se pasa cuando se conoce el plan real del restaurante. */
+  plan?: string | null;
 }
 
 export function resolveTheme(
@@ -181,6 +184,13 @@ export function resolveTheme(
     ...stored,
     ...forced,
   };
+
+  if (fallback?.plan !== undefined) {
+    const plan = validPlanCode(fallback.plan);
+    config.dineInTableCount = mesasHabilitadas(plan, config.dineInTableCount);
+    config.orderTypes = orderTypesForPlan(plan, config.orderTypes);
+    if (!PLANS[plan].hasKitchen) config.cocinaConPantalla = false;
+  }
 
   // El lema de relleno de antes quedó guardado en muchos temas: se trata como
   // vacío, o como el lema real del restaurante si lo tiene (CAT-03).

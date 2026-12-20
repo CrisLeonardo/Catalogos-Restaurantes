@@ -26,11 +26,8 @@
    PAUSADO (2026-07-12, decisión de Leonardo): el plan PRO y los
    módulos "proveedores" y "fel" existen en el código y siguen
    soportados por billing/DB, pero NO se ofrecen a clientes todavía
-   (proveedores/facturación electrónica aún no están listos). EN_LINEA
-   también queda pausado en la oferta pública mientras se define su
-   enfoque. Ambos quedan fuera de PUBLIC_PLANS y solo son seleccionables
-   desde el panel del super admin. Para reactivar: volver a agregarlos
-   a PUBLIC_PLANS.
+   (proveedores/facturación electrónica aún no están listos). El código
+   histórico EN_LINEA se usa para Emprendedor desde diciembre de 2026.
    ============================================================ */
 
 import { ACTIVATABLE_MODULES, isModuleActive, type ActivatableModuleKey, type ModuleSettings } from './modules';
@@ -45,6 +42,7 @@ export interface PlanFeatures {
   /** Tope duro de productos (solo el plan gratuito lo tiene; el resto es ilimitado). */
   maxProducts?: number;
   users: number | 'unlimited';
+  mesas: number | 'unlimited';
   hasOrders: boolean;
   hasWhatsapp: boolean;
   hasRealtime: boolean;
@@ -53,6 +51,8 @@ export interface PlanFeatures {
       panel; antes la comparativa lo anunciaba solo en Premium. */
   hasFullTheme: boolean;
   hasWaiterPanel: boolean;
+  hasKitchen: boolean;
+  hasTeam: boolean;
   /** Impresión de comandas a cocina (agente de impresión). */
   hasPrinting: boolean;
   hasPrintStations: boolean;
@@ -82,7 +82,7 @@ export interface PlanFeatures {
 export const PLANS: Record<PlanCode, PlanFeatures & { code: PlanCode; name: string; tagline: string }> = {
   BASICO: {
     code: 'BASICO',
-    name: 'Básico',
+    name: 'Gratis',
     tagline: 'Digitaliza tu menú gratis con tu propio código QR',
     badge: 'GRATIS',
     priceMonthly: 0,
@@ -92,11 +92,14 @@ export const PLANS: Record<PlanCode, PlanFeatures & { code: PlanCode; name: stri
     maxProducts: 150,
     monthlyVisitWarning: 3000,
     users: 1,
+    mesas: 0,
     hasOrders: false,
     hasWhatsapp: false,
     hasRealtime: false,
     hasFullTheme: true,
     hasWaiterPanel: false,
+    hasKitchen: false,
+    hasTeam: false,
     hasPrinting: false,
     hasPrintStations: false,
     hasAdvancedCoupons: false,
@@ -105,53 +108,49 @@ export const PLANS: Record<PlanCode, PlanFeatures & { code: PlanCode; name: stri
     hasProductInventory: false,
     highlight: false,
   },
-  /* Para quien solo vende en línea (WhatsApp, Instagram, cocina oculta,
-     cocina de casa): solo para
-     llevar y a domicilio (nada de comer en local: quien tiene mesas sigue
-     necesitando Estándar o Premium), un usuario, 150 productos y sin
-     caja, lealtad, impresión ni mesero. Los encargos con
-     cupo y la transferencia del comensal (mig. 149) se retiraron el
-     2026-11-02 por decisión del dueño (mig. 153). */
+  // Emprendedor conserva el código de cobro EN_LINEA para las cuentas existentes.
   EN_LINEA: {
     code: 'EN_LINEA',
-    name: 'En línea',
-    tagline: 'Recibe y organiza tus pedidos para llevar y a domicilio',
-    priceMonthly: 75,
-    priceLabel: 'Q75 / mes',
+    name: 'Emprendedor',
+    tagline: 'Recibe pedidos y controla ventas, gastos e inventario',
+    priceMonthly: 99,
+    priceLabel: 'Q99 / mes',
     setupFee: 0,
     products: 'unlimited',
-    maxProducts: 150,
-    // Lo que lo separa de Estándar desde que salieron los encargos
-    // (2026-11-02): es para empezar. Unos 10 pedidos al día.
-    monthlyOrderCap: 300,
     users: 1,
+    mesas: 5,
     hasOrders: true,
     hasWhatsapp: true,
     hasRealtime: true,
     hasFullTheme: true,
     hasWaiterPanel: false,
+    hasKitchen: false,
+    hasTeam: false,
     hasPrinting: false,
     hasPrintStations: false,
     hasAdvancedCoupons: false,
-    hasFinance: false,
+    hasFinance: true,
     hasAnalytics: false,
-    hasProductInventory: false,
+    hasProductInventory: true,
     highlight: false,
   },
   ESTANDAR: {
     code: 'ESTANDAR',
     name: 'Estándar',
-    tagline: 'Administra las ventas, caja y cocina de tu establecimiento',
+    tagline: 'Coordina el salón, los meseros y la cocina de tu restaurante',
     priceMonthly: 149,
     priceLabel: 'Q149 / mes',
     setupFee: 0,
     products: 'unlimited',
     users: 3,
+    mesas: 10,
     hasOrders: true,
     hasWhatsapp: true,
     hasRealtime: true,
     hasFullTheme: true,
-    hasWaiterPanel: false,
+    hasWaiterPanel: true,
+    hasKitchen: true,
+    hasTeam: true,
     hasPrinting: true,
     hasPrintStations: false,
     hasAdvancedCoupons: false,
@@ -163,7 +162,7 @@ export const PLANS: Record<PlanCode, PlanFeatures & { code: PlanCode; name: stri
   PREMIUM: {
     code: 'PREMIUM',
     name: 'Premium',
-    tagline: 'Controla la operación de tu restaurante, desde el salón hasta la cocina',
+    tagline: 'Controla tus costos y fideliza a tus clientes',
     badge: 'RECOMENDADO',
     highlight: true,
     priceMonthly: 299,
@@ -171,11 +170,14 @@ export const PLANS: Record<PlanCode, PlanFeatures & { code: PlanCode; name: stri
     setupFee: 0,
     products: 'unlimited',
     users: 'unlimited',
+    mesas: 'unlimited',
     hasOrders: true,
     hasWhatsapp: true,
     hasRealtime: true,
     hasFullTheme: true,
     hasWaiterPanel: true,
+    hasKitchen: true,
+    hasTeam: true,
     hasPrinting: true,
     hasPrintStations: true,
     hasAdvancedCoupons: true,
@@ -196,11 +198,14 @@ export const PLANS: Record<PlanCode, PlanFeatures & { code: PlanCode; name: stri
     setupFee: 0,
     products: 'unlimited',
     users: 'unlimited',
+    mesas: 'unlimited',
     hasOrders: true,
     hasWhatsapp: true,
     hasRealtime: true,
     hasFullTheme: true,
     hasWaiterPanel: true,
+    hasKitchen: true,
+    hasTeam: true,
     hasPrinting: true,
     hasPrintStations: true,
     hasAdvancedCoupons: true,
@@ -211,20 +216,17 @@ export const PLANS: Record<PlanCode, PlanFeatures & { code: PlanCode; name: stri
 };
 
 /**
- * Bandera maestra para el plan «En línea» (Q75) y su página `/vende-en-linea`.
- * Mientras esté en `false`, el plan sigue definido en código/BD para poder
- * rehabilitarlo en el futuro, pero queda bloqueado en rutas públicas, alta,
- * cambios de plan, panel y Super Admin.
+ * Conserva cerrada la landing anterior de «En línea». La oferta actual de
+ * Emprendedor se publica en la portada y en /planes.
  */
 export const PLAN_EN_LINEA_HABILITADO = false;
 
-/** Planes que se ofrecen a clientes (público, armador, upsell). EN_LINEA
- *  y PRO se arman y facturan igual internamente, pero quedan pausados en
- *  la oferta pública — ver nota "PAUSADO" arriba. PLAN_ORDER sigue teniendo
- *  todos los planes para compatibilidad y super admin. */
-export const PUBLIC_PLANS: PlanCode[] = PLAN_EN_LINEA_HABILITADO
-  ? ['BASICO', 'EN_LINEA', 'ESTANDAR', 'PREMIUM']
-  : ['BASICO', 'ESTANDAR', 'PREMIUM'];
+/** Pro se mantiene disponible para soporte en el superadmin. */
+export const PUBLIC_PLANS: Exclude<PlanCode, 'PRO'>[] = ['BASICO', 'EN_LINEA', 'ESTANDAR', 'PREMIUM'];
+
+export function esPlanPublico(plan: unknown): plan is (typeof PUBLIC_PLANS)[number] {
+  return PUBLIC_PLANS.some((code) => code === plan);
+}
 
 export const PLAN_ORDER: PlanCode[] = ['BASICO', 'EN_LINEA', 'ESTANDAR', 'PREMIUM', 'PRO'];
 
@@ -232,11 +234,9 @@ export function isUpgrade(current: PlanCode, target: PlanCode): boolean {
   return PLAN_ORDER.indexOf(target) > PLAN_ORDER.indexOf(current);
 }
 
-/** Modos de pedido que un plan NO permite, aunque el tema los pida. En
- *  línea es para llevar y a domicilio: comer en local es de Estándar en
- *  adelante. Básico no tiene pedidos (lo controla `hasOrders`). */
+/** Quien solo publica su carta conserva su modo de respaldo, para llevar. */
 export const PLAN_ORDER_TYPES_BLOCKED: Partial<Record<PlanCode, ('dine_in' | 'pickup' | 'delivery')[]>> = {
-  EN_LINEA: ['dine_in'],
+  BASICO: ['dine_in', 'delivery'],
 };
 
 /** Los modos que el plan deja usar, de una lista pedida. */
@@ -245,7 +245,19 @@ export const PLAN_ORDER_TYPES_BLOCKED: Partial<Record<PlanCode, ('dine_in' | 'pi
  *  convive con el servicio por mesa: si el comensal escaneó su mesa, el
  *  pedido va a esa mesa. */
 export function tieneMostrador(plan: PlanCode | string | null | undefined): boolean {
-  return plan === 'ESTANDAR' || plan === 'PREMIUM' || plan === 'PRO';
+  return PLANS[validPlanCode(plan)].hasOrders;
+}
+
+/** La configuración se conserva al bajar de plan; solo las mesas activas se acotan. */
+export function mesasHabilitadas(plan: string | null | undefined, configuradas: number): number {
+  const cupo = PLANS[validPlanCode(plan)].mesas;
+  return cupo === 'unlimited' ? configuradas : Math.min(cupo, configuradas);
+}
+
+/** Emprendedor puede tomar sus propios pedidos. Los puestos de mesero se abren desde Estándar. */
+export function planPermiteTomarPedido(plan: string | null | undefined, rol: string): boolean {
+  const funciones = PLANS[validPlanCode(plan)];
+  return rol === 'SUPER_ADMIN' || funciones.hasWaiterPanel || (funciones.hasOrders && rol === 'RESTAURANT_OWNER');
 }
 
 export function orderTypesForPlan<T extends string>(plan: PlanCode | string | null | undefined, types: T[]): T[] {
@@ -256,7 +268,7 @@ export function orderTypesForPlan<T extends string>(plan: PlanCode | string | nu
 /** Siguiente plan que se le puede ofrecer a un cliente (solo dentro de
  *  PUBLIC_PLANS — nunca recomienda un plan pausado como Pro). */
 export function nextPlan(current: PlanCode): PlanCode | null {
-  const idx = PUBLIC_PLANS.indexOf(current);
+  const idx = PUBLIC_PLANS.findIndex((plan) => plan === current);
   return idx >= 0 && idx < PUBLIC_PLANS.length - 1 ? PUBLIC_PLANS[idx + 1] : null;
 }
 
@@ -306,7 +318,7 @@ export function planPriceLabel(pricing: PlanPricing, code: PlanCode): string {
 export const INCLUDED_MODULES: Record<PlanCode, ActivatableModuleKey[]> = {
   BASICO: [],
   EN_LINEA: ['cupones'],
-  ESTANDAR: ['cupones'],
+  ESTANDAR: ['cupones', 'llamada_mesero'],
   PREMIUM: ['llamada_mesero', 'encuestas', 'cupones', 'loyalty', 'recetas', 'reservaciones', 'lista_espera'],
   PRO: ['reservaciones', 'lista_espera', 'llamada_mesero', 'encuestas', 'cupones', 'loyalty', 'recetas', 'proveedores', 'fel'],
 };
@@ -357,7 +369,7 @@ export function planFeatureFloor(plan: PlanCode): Record<PlanFeatureFlag, boolea
     finanzas:        f.hasFinance,
     analitica:       f.hasAnalytics,
     inventario:      f.hasProductInventory,
-    personal:        f.hasAnalytics,
+    personal:        f.hasTeam,
   };
 }
 
@@ -456,22 +468,22 @@ export const PLAN_POINTS: Record<PlanCode, { text: string; positive: boolean }[]
     { text: 'Sin pedidos en línea', positive: false },
   ],
   EN_LINEA: [
-    { text: 'Para llevar y a domicilio', positive: true },
-    { text: 'Pantalla de cocina, zonas de reparto y seguimiento del pedido', positive: true },
-    { text: 'Cupones y resumen de ventas', positive: true },
-    { text: `Hasta ${PLANS.EN_LINEA.monthlyOrderCap} pedidos/mes sin cortar pedidos · ${PLANS.EN_LINEA.maxProducts} platillos activos · ${PLANS.EN_LINEA.users} usuario`, positive: true },
+    { text: 'Pedidos en línea y mostrador', positive: true },
+    { text: 'Ventas, gastos y corte de caja', positive: true },
+    { text: `${PLANS.EN_LINEA.users} usuario · hasta ${PLANS.EN_LINEA.mesas} mesas`, positive: true },
+    { text: 'Platillos ilimitados e inventario básico', positive: true },
   ],
   ESTANDAR: [
-    { text: 'Mostrador, para llevar y a domicilio', positive: true },
-    { text: 'Comandas y recibos impresos solos', positive: true },
-    { text: `Platillos ilimitados · ${PLANS.ESTANDAR.users} usuarios, tú incluido`, positive: true },
-    { text: 'Caja, reportes, inventario y cupones', positive: true },
+    { text: 'Pantalla de cocina y comandas', positive: true },
+    { text: 'Meseros con acceso propio y plano de mesas', positive: true },
+    { text: `${PLANS.ESTANDAR.users} usuarios · hasta ${PLANS.ESTANDAR.mesas} mesas`, positive: true },
+    { text: 'Impresión automática en una impresora', positive: true },
   ],
   PREMIUM: [
-    { text: 'Para llevar, comer en local y a domicilio', positive: true },
-    { text: 'Panel de mesero y plano de mesas', positive: true },
-    { text: 'Puntos de lealtad, encuestas y reservaciones', positive: true },
-    { text: 'Analítica, ingredientes y personal', positive: true },
+    { text: 'Recetas, costos y lista de compras', positive: true },
+    { text: 'Puntos de lealtad y reservaciones', positive: true },
+    { text: 'Usuarios y mesas ilimitados', positive: true },
+    { text: 'Analítica avanzada e impresión por estación', positive: true },
   ],
   PRO: [
     { text: 'Todo lo de Premium', positive: true },
@@ -481,12 +493,26 @@ export const PLAN_POINTS: Record<PlanCode, { text: string; positive: boolean }[]
   ],
 };
 
+const ESCALON_WEB: Record<(typeof PUBLIC_PLANS)[number], string> = {
+  BASICO: 'Para publicar tu menú hoy',
+  EN_LINEA: 'Para cafés, cocinas de entrega y quienes operan solos',
+  ESTANDAR: 'Todo Emprendedor + equipo de salón y cocina',
+  PREMIUM: 'Todo Estándar + control de costos y fidelización',
+};
+
+export function planesDeLaWeb(pricing: PlanPricing) {
+  return PUBLIC_PLANS.map((code) => ({
+    code, nombre: PLANS[code].name, precio: planPriceQ(pricing, code),
+    escalon: ESCALON_WEB[code], puntos: PLAN_POINTS[code],
+  }));
+}
+
 /* Contrato de presentación 0.2. Solo lectura: no recalcula cobros ni facturas.
    La tarifa pública es GTQ; el acuerdo particular solo viaja al panel autorizado. */
-export const PLAN_CONTRACT_VERSION = '2026-11-05';
+export const PLAN_CONTRACT_VERSION = '2026-12-20';
 
 type BooleanPlanFeature = 'hasOrders' | 'hasWhatsapp' | 'hasRealtime' | 'hasFullTheme'
-  | 'hasWaiterPanel' | 'hasPrinting' | 'hasPrintStations' | 'hasFinance' | 'hasAnalytics' | 'hasAdvancedCoupons' | 'hasProductInventory';
+  | 'hasWaiterPanel' | 'hasKitchen' | 'hasTeam' | 'hasPrinting' | 'hasPrintStations' | 'hasFinance' | 'hasAnalytics' | 'hasAdvancedCoupons' | 'hasProductInventory';
 export type PlanCapability = {
   key: string;
   label: string;
@@ -499,24 +525,24 @@ export type PlanCapability = {
 /** La comparativa y la suscripción muestran el mismo catálogo y cuentan sus filas. */
 export const PLAN_CAPABILITIES: PlanCapability[] = [
   { key: 'catalogue', label: 'Menú digital con código QR', always: true },
+  { key: 'atrae', label: 'Atrae clientes', always: true },
   { key: 'orders', label: 'Pedidos en línea', feature: 'hasOrders', flag: 'orders' },
   { key: 'sales-summary', label: 'Resumen de ventas', feature: 'hasOrders' },
   // Avisos automáticos por WhatsApp Cloud API siguen ocultos para dueños
   // (`WHATSAPP_PARA_DUENOS = false`) y Leogin no toma pedidos dentro del chat;
   // por eso no se anuncia como función en /planes ni en Suscripción.
   { key: 'realtime', label: 'Alertas en tiempo real', feature: 'hasRealtime', flag: 'orders' },
-  // Cocina está en el menú de todo plan con pedidos (auditoría 26-nov, hallazgo 9).
-  { key: 'kitchen', label: 'Pantalla de cocina', feature: 'hasOrders' },
+  { key: 'kitchen', label: 'Pantalla de cocina', feature: 'hasKitchen' },
   { key: 'theme', label: 'Personalización completa', feature: 'hasFullTheme' },
-  { key: 'waiter', label: 'Panel de mesero y mesas', feature: 'hasWaiterPanel' },
+  { key: 'waiter', label: 'Panel de mesero independiente', feature: 'hasWaiterPanel' },
   { key: 'printing', label: 'Impresión automática de comandas y recibos (una impresora, con la PC del local)', feature: 'hasPrinting' },
   { key: 'print-stations', label: 'Una impresora por estación (cocina, barra…)', feature: 'hasPrintStations' },
   { key: 'advanced-coupons', label: 'Reglas avanzadas de cupón: compra mínima y límite de usos', feature: 'hasAdvancedCoupons' },
   { key: 'finance', label: 'Reportes financieros y corte de caja', feature: 'hasFinance', flag: 'finanzas' },
   { key: 'analytics', label: 'Analítica', feature: 'hasAnalytics', flag: 'analitica' },
   { key: 'inventory', label: 'Inventario de platillos', feature: 'hasProductInventory', flag: 'inventario' },
-  { key: 'staff', label: 'Personal', feature: 'hasAnalytics', flag: 'personal' },
-  ...ACTIVATABLE_MODULES.map((m) => ({ key: m.key, label: m.label, module: m.key })),
+  { key: 'staff', label: 'Personal y permisos', feature: 'hasTeam', flag: 'personal' },
+  ...ACTIVATABLE_MODULES.map((m) => ({ key: m.key, label: m.key === 'recetas' ? 'Recetas, costos y lista de compras' : m.label, module: m.key })),
 ];
 
 export function publicPlanCapabilities(): PlanCapability[] {
@@ -621,8 +647,7 @@ export function planPresentation(input: PlanPresentationInput) {
     ? `Hasta ${plan.monthlyOrderCap} pedidos al mes · límite blando: ningún pedido se corta`
     : plan.hasOrders ? 'Sin tope de pedidos ni comisión por venta' : 'Menú digital · sin pedidos';
   const orderScope = !plan.hasOrders ? 'Menú digital · sin pedidos'
-    : availableOrderTypes.map((type) => code === 'ESTANDAR' && type === 'dine_in'
-      ? 'Comer en local (mostrador)' : PLAN_ORDER_TYPE_LABELS[type]).join(' · ');
+    : availableOrderTypes.map((type) => PLAN_ORDER_TYPE_LABELS[type]).join(' · ');
   const selectedScope = selectedOrderTypes.length
     ? `Modalidades activas: ${selectedOrderTypes.map((type) => PLAN_ORDER_TYPE_LABELS[type]).join(' · ')}`
     : ''; // Sin dato no se dice nada: «sin comprobar» era un texto interno (P0-05).
@@ -650,6 +675,7 @@ export function planPresentation(input: PlanPresentationInput) {
         : 'Tarifa pública de referencia; el cobro de este restaurante aún no está configurado.',
     billingStartedAt: billing?.started_at ?? null,
     usersLabel: plan.users === 'unlimited' ? 'Usuarios ilimitados' : `${plan.users} ${plan.users === 1 ? 'usuario' : 'usuarios'} del panel`,
+    mesasLabel: plan.mesas === 'unlimited' ? 'Mesas ilimitadas' : plan.mesas ? `Hasta ${plan.mesas} mesas` : 'Sin mesas',
     productsLabel: plan.maxProducts ? `Hasta ${plan.maxProducts} platillos activos` : 'Platillos ilimitados',
   };
 }
@@ -680,13 +706,13 @@ export function capabilityStateLabel(item: ReturnType<typeof planPresentation>['
 /** La misma política se utiliza en las tarjetas y en la FAQ. */
 export function planGrowthCopy(pricing: PlanPricing): string {
   void pricing;
-  return 'No cobramos un porcentaje de tus ventas. Estándar y Premium no tienen tope de pedidos ni comisión por venta: pagas el mismo precio fijo tanto en un mes tranquilo como en tu mejor mes. Encender o apagar canales no cambia el precio del plan.';
+  return 'Los planes de pago tienen mensualidad fija, sin tope de pedidos y con 0 % de comisión por venta. Encender o apagar canales no cambia el precio del plan.';
 }
 
 export function planComparisonCopy(pricing: PlanPricing): string {
   return PUBLIC_PLANS.map((code) => {
     const c = planPresentation({ plan: code, pricing });
-    return `${c.name} (${c.publicLabel}): ${c.orderScope}. ${c.productsLabel}; ${c.usersLabel}. ${c.policy}. Configuración asistida: ${formatPlanAmount(c.setupAmount)}.`;
+    return `${c.name} (${c.publicLabel}): ${c.orderScope}. ${c.productsLabel}, ${c.usersLabel}, ${c.mesasLabel}. ${c.policy}. Configuración asistida: ${formatPlanAmount(c.setupAmount)}.`;
   }).join(' ');
 }
 
@@ -727,7 +753,7 @@ export function modosAlCambiarDePlan(
   if (plan === 'BASICO') return ['pickup'];
   const modos = orderTypesForPlan(plan, actuales);
   if (modos.length > 0) return modos;
-  return plan === 'EN_LINEA' ? ['pickup', 'delivery'] : plan === 'ESTANDAR' ? ['pickup', 'dine_in'] : ['dine_in', 'delivery', 'pickup'];
+  return ['dine_in', 'delivery', 'pickup'];
 }
 
 /** Lo que el restaurante deja de tener al pasar de `antes` a `despues`, para avisarle antes de confirmar. */
@@ -738,10 +764,14 @@ export function loQueSePierde(antes: PlanCode, despues: PlanCode): string[] {
   if (a.hasOrders && !d.hasOrders) fuera.push('Pedidos en línea');
   // Básico no recibe pedidos: pasar de Básico a En línea no quita «comer en local».
   if (a.hasOrders && d.hasOrders && !orderTypesForPlan(despues, ['dine_in']).length && orderTypesForPlan(antes, ['dine_in']).length) fuera.push('Pedidos para comer en local');
-  if (a.hasWaiterPanel && !d.hasWaiterPanel) fuera.push('Panel de mesero y mapa de mesas');
+  if (a.hasWaiterPanel && !d.hasWaiterPanel) fuera.push('Panel de mesero independiente');
+  if (a.hasKitchen && !d.hasKitchen) fuera.push('Pantalla de cocina');
+  if (d.mesas !== 'unlimited' && (a.mesas === 'unlimited' || a.mesas > d.mesas)) {
+    fuera.push(d.mesas ? `Mesas por encima del cupo de ${d.mesas}` : 'Servicio en mesas');
+  }
   if (a.hasPrinting && !d.hasPrinting) fuera.push('Impresión de comandas');
   if (a.hasFinance && !d.hasFinance) fuera.push('Reportes financieros y corte de caja');
-  if (a.hasAnalytics && !d.hasAnalytics) fuera.push('Analítica y gestión avanzada de personal');
+  if (a.hasAnalytics && !d.hasAnalytics) fuera.push('Analítica avanzada');
   if (a.hasProductInventory && !d.hasProductInventory) fuera.push('Inventario de platillos');
   if (a.hasFullTheme && !d.hasFullTheme) fuera.push('Personalización completa');
   const modulos = (INCLUDED_MODULES[antes] ?? []).filter((k) => !INCLUDED_MODULES[despues].includes(k));

@@ -1,7 +1,7 @@
 import { headers } from 'next/headers';
 import { getAdminContext } from '@/lib/db/admin';
 import { getRestaurantBySlug } from '@/lib/db/restaurants';
-import { PLANS, type PlanCode } from '@/lib/plans';
+import { PLANS, validPlanCode } from '@/lib/plans';
 import type { ThemeConfig } from '@/lib/theme/defaults';
 
 /**
@@ -25,6 +25,7 @@ export interface SalonData {
   config: ThemeConfig | null;
   /** El panel de mesero es de Premium; también entra el super admin. */
   hasWaiterPanel: boolean;
+  cupoMesas: number | 'unlimited';
   /** Un ESTANDAR con el paquete "Local" depende igual de esta pantalla. */
   hasDineIn: boolean;
   isSuperAdmin: boolean;
@@ -67,12 +68,14 @@ export async function getSalonData(): Promise<SalonData> {
 
   const rootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? 'localhost:3000';
   const protocol = rootDomain.includes('localhost') ? 'http' : 'https';
+  const plan = PLANS[validPlanCode(planActual)];
 
   return {
     restaurantId,
     slug,
     config,
-    hasWaiterPanel: PLANS[(planActual ?? 'BASICO') as PlanCode]?.hasWaiterPanel ?? false,
+    hasWaiterPanel: plan.hasWaiterPanel,
+    cupoMesas: plan.mesas,
     hasDineIn: config?.orderTypes.includes('dine_in') ?? false,
     isSuperAdmin: ctx?.profile.role === 'SUPER_ADMIN',
     menuUrl: slug ? `${protocol}://${slug}.${rootDomain}` : null,

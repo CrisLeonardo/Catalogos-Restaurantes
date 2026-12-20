@@ -7,21 +7,21 @@ import type { PreguntaPublica } from './consulta-publica';
 const PLANES = { href: '/planes#comparativa', texto: 'Comparar planes' };
 const VENTAS = { href: '/planes#comparativa', texto: 'Ver planes y precios' };
 
-const formasPlan: Record<Exclude<PlanCode, 'PRO' | 'EN_LINEA'>, string[]> = {
+const formasPlan: Record<(typeof PUBLIC_PLANS)[number], string[]> = {
   BASICO: ['plan gratis', 'plan basico', 'cuenta gratis', 'version gratis', 'solo quiero mi carta'],
-  ESTANDAR: ['estandar', 'plan estandar', 'plan popular', 'plan para mostrador', 'plan para delivery', 'plan para vender por redes'],
+  EN_LINEA: ['emprendedor', 'plan emprendedor', 'plan en linea', 'plan para mostrador', 'plan para delivery'],
+  ESTANDAR: ['estandar', 'plan estandar', 'plan para mesas', 'plan para meseros'],
   PREMIUM: ['premium', 'plan premium', 'cuanto cuesta premium', 'plan para mesas', 'plan para meseros'],
 };
 
 export function detallePlanes(pricing: PlanPricing): PreguntaPublica[] {
-  const publicos = PUBLIC_PLANS.filter((code): code is Exclude<PlanCode, 'PRO' | 'EN_LINEA'> => code !== 'PRO' && code !== 'EN_LINEA');
-  return publicos.map(code => {
+  return PUBLIC_PLANS.map(code => {
     const p = planPresentation({ plan: code, pricing });
     const clave = p.points.slice(0, 2).filter(item => item.positive).map(item => item.text).join(' · ');
     const detalle = p.policy + '.';
     return {
       id: `plan-${code.toLowerCase()}`, q: `¿Qué incluye el plan ${p.name}?`,
-      a: `${p.name}: ${planPriceLabel(pricing, code)}. ${clave}. ${detalle} ${p.usersLabel}. ${p.productsLabel}.`,
+      a: `${p.name}: ${planPriceLabel(pricing, code)}. ${clave}. ${detalle} ${p.usersLabel}. ${p.productsLabel}. ${p.mesasLabel}.`,
       frases: [...formasPlan[code], `cuanto cuesta ${p.name}`, `precio del plan ${p.name}`, `cuanto vale el plan ${p.name}`],
       enlace: PLANES,
       etiqueta: `Ver plan ${p.name}`,
@@ -107,18 +107,18 @@ export function temasComercialesAdicionales(pricing: PlanPricing, demoUrl: strin
     tema('comparar', '¿En qué se diferencian los planes?', planComparisonCopy(pricing),
       ['comparar planes', 'comparacion de planes', 'diferencia de planes', 'diferencia entre planes', 'que cambia de un plan a otro']),
     tema('prueba', '¿Hay prueba gratis?', pricing.trialDays > 0
-      ? `Si tu restaurante reúne las condiciones, los planes con pedidos ofrecen ${pricing.trialDays} días de prueba sin tarjeta. Si no confirmas la mensualidad, al vencer regresas a Básico y tu carta sigue disponible.`
-      : 'Puedes conocer Leogin con el plan Básico gratuito. Consulta en Planes el precio de los planes con pedidos.',
+      ? `Si tu restaurante reúne las condiciones, los planes con pedidos ofrecen ${pricing.trialDays} días de prueba sin tarjeta. Si no confirmas la mensualidad, al vencer regresas a Gratis y tu carta sigue disponible.`
+      : 'Puedes conocer Leogin con el plan Gratis gratuito. Consulta en Planes el precio de los planes con pedidos.',
     ['prueba gratis', 'dias de prueba', 'periodo de prueba', 'mes gratis', 'piden tarjeta para probar', 'pagar para probar', 'probar gratis', 'se acaba la prueba', 'gratis antes de pagar']),
     tema('pago-plan', '¿Cómo pago la mensualidad?', 'Se paga por transferencia o depósito bancario. En Mi suscripción ves los datos de pago y subes el comprobante para revisión.',
       ['pagar mi plan', 'pagar la mensualidad', 'como pago mi plan', 'como pago el plan', 'pagar leogin', 'deposito bancario', 'comprobante de pago', 'pago de suscripcion']),
-    tema('baja-plan', '¿Cómo cancelo un plan?', 'Cambia a Básico desde Mi suscripción para detener los cobros futuros. La carta y el QR siguen gratis. Lo ya facturado queda pendiente.',
+    tema('baja-plan', '¿Cómo cancelo un plan?', 'Cambia a Gratis desde Mi suscripción para detener los cobros futuros. La carta y el QR siguen gratis. Lo ya facturado queda pendiente.',
       ['cancelar suscripcion', 'cancelar mi suscripcion', 'cancelar el plan', 'dar de baja', 'dejar de pagar', 'quiero cancelar', 'anular suscripcion'],
       { href: '/terminos', texto: 'Consultar términos del servicio' }),
     tema('mora', '¿Qué pasa si se vence una mensualidad?', 'Si pasa el período de gracia, los pedidos en línea pueden suspenderse hasta regularizar el pago. La carta y el QR siguen visibles.',
       ['me atrase con el pago', 'pago atrasado', 'se vence mensualidad', 'vencio el plan', 'no pago a tiempo', 'plazo de gracia', 'no pago el mes'],
       { href: '/terminos', texto: 'Consultar términos del servicio' }),
-    tema('tope', '¿Hay límite de pedidos al mes?', 'Estándar y Premium no tienen tope de pedidos ni comisión por venta: pagas el mismo precio fijo tanto en un mes tranquilo como en tu mejor mes.',
+    tema('tope', '¿Hay límite de pedidos al mes?', 'Los planes de pago no tienen tope de pedidos ni comisión por venta: pagas el mismo precio fijo tanto en un mes tranquilo como en tu mejor mes.',
       ['limite de pedidos', 'tope de pedidos', 'pedidos ilimitados', 'cuantos pedidos', 'paso de 300 pedidos', 'mas de 300 pedidos', '300 pedidos']),
     tema('limite-usuarios', '¿Cuántas personas pueden entrar al panel?', PUBLIC_PLANS.map(code => {
       const p = planPresentation({ plan: code, pricing });
@@ -132,7 +132,7 @@ export function temasComercialesAdicionales(pricing: PlanPricing, demoUrl: strin
     ['cuantos productos', 'cuantos platillos', 'limite de productos', 'limite de platillos', 'catalogo de 150', 'cuantos platos puedo subir']),
     tema('grupo-precio', '¿Cuánto cuesta un grupo de sucursales?', 'Cada sucursal paga solo su plan. El panel consolidado para ver todas tus sucursales juntas está incluido sin cobro extra.',
       ['precio de multisucursal', 'cuanto cuesta multisucursal', 'pago por sucursal', 'mensualidad por sucursal', 'panel consolidado cuesta', 'precio de franquicias']),
-    tema('entregas', '¿Puedo gestionar entregas y pedidos para llevar?', 'Desde Estándar puedes recibir pedidos para llevar o a domicilio. Tú defines cómo entregas, a qué zonas llegas y cómo cobras. Leogin organiza el pedido.',
+    tema('entregas', '¿Puedo gestionar entregas y pedidos para llevar?', 'Desde Emprendedor puedes recibir pedidos para llevar o a domicilio. Tú defines cómo entregas, a qué zonas llegas y cómo cobras. Leogin organiza el pedido.',
       ['pedidos para llevar', 'pedidos a domicilio', 'zonas de entrega', 'control de envios', 'configurar delivery', 'cobrar envio', 'organizar domicilios', 'vender desde mi casa'], VENTAS),
     tema('reparto', '¿Leogin pone los repartidores?', 'La entrega la coordina tu restaurante. Leogin transmite la información del pedido y te ayuda a organizar el reparto.',
       ['leogin hace entregas', 'leogin reparte', 'ustedes entregan', 'incluye repartidores', 'incluye el motorista', 'ponen el motorista', 'ponen motorizado'], VENTAS),
@@ -157,7 +157,7 @@ export function temasComercialesAdicionales(pricing: PlanPricing, demoUrl: strin
     tema('privacidad', '¿Qué hacen con mis datos?', 'La política de privacidad explica qué datos usamos para prestar el servicio, con quién se comparten y cómo puedes pedir acceso, corrección o eliminación.',
       ['privacidad', 'proteccion de datos', 'borrar mis datos', 'eliminar mis datos', 'comparten mi informacion', 'politica de privacidad', 'recopilan datos'],
       { href: '/privacidad', texto: 'Leer la política de privacidad' }),
-    tema('registro', '¿Cómo abro mi cuenta?', 'Crea una cuenta, elige un plan y registra tu restaurante. Puedes empezar con Básico para publicar el menú y el QR gratis.',
+    tema('registro', '¿Cómo abro mi cuenta?', 'Crea una cuenta, elige un plan y registra tu restaurante. Puedes empezar con Gratis para publicar el menú y el QR gratis.',
       ['crear cuenta', 'registrarme', 'abrir cuenta', 'contratar leogin', 'dar de alta mi restaurante', 'empezar mi menu', 'inscribir mi negocio'],
       { href: '/registro', texto: 'Crear mi restaurante' }),
     tema('acceso-web', '¿Dónde entro a mi cuenta?', 'Usa Acceder para entrar con tu cuenta de Leogin. Si olvidaste la contraseña, puedes recuperarla desde la pantalla de entrada.',

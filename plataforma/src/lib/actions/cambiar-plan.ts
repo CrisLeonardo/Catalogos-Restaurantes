@@ -21,7 +21,7 @@ import { duenoDelRestaurante } from '@/lib/auth/acceso-cobro';
 import { getPlatformContactSettings } from '@/lib/actions/super-admin';
 import { emailEnabled, sendEmail } from '@/lib/email';
 import {
-  PLANS, PUBLIC_PLANS, modosAlCambiarDePlan, modulosAlCambiarDePlan, type PlanCode,
+  PLANS, esPlanPublico, modosAlCambiarDePlan, modulosAlCambiarDePlan, type PlanCode,
 } from '@/lib/plans';
 import type { OrderType } from '@/lib/theme/defaults';
 
@@ -35,8 +35,8 @@ export async function cambiarMiPlan(
   confirmacion: { planActual: PlanCode; importe: number; moneda: string; iniciarPrueba?: boolean },
 ): Promise<CambioDePlanResult> {
   if (!UUID_RE.test(restaurantId)) return { error: 'Restaurante inválido.' };
-  if (!(PUBLIC_PLANS as string[]).includes(nuevo)) return { error: 'Ese plan no está disponible.' };
-  const plan = nuevo as PlanCode;
+  if (!esPlanPublico(nuevo)) return { error: 'Ese plan no está disponible.' };
+  const plan = nuevo;
   if (!confirmacion || !Number.isFinite(confirmacion.importe) || confirmacion.importe < 0 ||
       typeof confirmacion.moneda !== 'string') {
     return { error: 'Revisa la mensualidad y confirma el cambio.' };
@@ -103,7 +103,7 @@ export async function confirmarPlanTrasPrueba(
   acepta: boolean,
 ): Promise<{ error?: string }> {
   if (!UUID_RE.test(restaurantId) || !quote || typeof acepta !== 'boolean' ||
-      quote.plan === 'BASICO' || !PUBLIC_PLANS.includes(quote.plan) ||
+      quote.plan === 'BASICO' || !esPlanPublico(quote.plan) ||
       !Number.isFinite(quote.amount) || quote.amount < 0 ||
       !Number.isFinite(Date.parse(quote.endsAt))) {
     return { error: 'Revisa los datos de tu prueba y vuelve a intentarlo.' };

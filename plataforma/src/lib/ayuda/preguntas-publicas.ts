@@ -65,7 +65,7 @@ export function preguntasPublicas(pricing: PlanPricing, demoUrl: string): Pregun
     ...primerosPasosPublicosLeo(demoUrl),
     {
       id: 'planes', q: '¿Cuánto cuesta Leogin?',
-      a: `Puedes empezar con Básico gratis. ${PUBLIC_PLANS.filter(code => code !== 'BASICO')
+      a: `Puedes empezar con el plan Gratis. ${PUBLIC_PLANS.filter(code => code !== 'BASICO')
         .map(code => `${PLANS[code].name}: ${planPriceLabel(pricing, code)}`).join(' · ')}.`,
       frases: ['cuanto cuesta', 'cuanto vale', 'cuanto cobran', 'precios', 'precio de leogin', 'costo de leogin', 'mensualidad', 'planes', 'cuanto sale', 'cuanto es al mes', 'cuanto pisto'],
       enlace: { href: '/planes', texto: 'Ver planes' },

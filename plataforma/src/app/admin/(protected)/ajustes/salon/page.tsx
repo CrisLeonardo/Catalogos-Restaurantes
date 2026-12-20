@@ -19,7 +19,7 @@ import { getActiveTableNumbers } from '@/lib/db/orders';
 export const metadata = { title: 'Salón – Panel admin' };
 
 export default async function AjustesSalonPage() {
-  const { restaurantId, slug, config, hasWaiterPanel, hasDineIn, isSuperAdmin, menuUrl } = await getSalonData();
+  const { restaurantId, slug, config, hasWaiterPanel, hasDineIn, cupoMesas, isSuperAdmin, menuUrl } = await getSalonData();
 
   // Mismo candado que la pantalla de operación, para que no haya una
   // puerta de atrás a la configuración.
@@ -27,7 +27,7 @@ export default async function AjustesSalonPage() {
     return (
       <PlanLockedScreen
         feature="Configuración del salón"
-        description="El plano del salón, los códigos QR de mesa y la propina son parte del panel de mesero, exclusivo del plan Premium."
+        description="Activa Comer en local en tu plan de pago para configurar tus mesas y sus códigos QR."
         icon="grid"
       />
     );
@@ -46,6 +46,7 @@ export default async function AjustesSalonPage() {
       slug={slug}
       menuUrl={menuUrl}
       restaurantName={config.brandName}
+      cupoMesas={cupoMesas}
       ocupadas={ocupadas}
       config={{
         orderTypes: config.orderTypes,

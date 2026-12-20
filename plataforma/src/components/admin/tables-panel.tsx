@@ -13,6 +13,7 @@ import type { ThemeConfig, FloorPlan } from '@/lib/theme/defaults';
 import SaveBar, { type SaveStatus } from '@/components/admin/save-bar';
 import { fmtMoney } from '@/lib/money';
 import { useValueDirty } from '@/lib/use-form-dirty';
+import { MAX_NUMERO_MESA } from '@/lib/mesa-valida';
 
 type Patch = Pick<ThemeConfig,
   'orderTypes' | 'dineInTableCount' | 'dineInCourseOptions' |
@@ -26,6 +27,7 @@ interface Props {
   slug: string;
   menuUrl: string | null;
   config: Patch;
+  cupoMesas: number | 'unlimited';
   /** Para la hoja de QR imprimible. */
   restaurantName?: string;
   /** Mesas con cuenta abierta (ficha 2.8): no se quitan sin resolverlas. */
@@ -152,7 +154,7 @@ function TableQRCard({ tableNumber, slug }: { tableNumber: number; slug: string 
   );
 }
 
-export default function TablesPanel({ restaurantId, slug, menuUrl, config: initial, restaurantName, ocupadas = [] }: Props) {
+export default function TablesPanel({ restaurantId, slug, menuUrl, config: initial, cupoMesas, restaurantName, ocupadas = [] }: Props) {
   const [patch, setPatch] = useState<Patch>(initial);
   const [showAllQr, setShowAllQr] = useState(false);
   const [sheetBusy, setSheetBusy] = useState(false);
@@ -262,7 +264,9 @@ export default function TablesPanel({ restaurantId, slug, menuUrl, config: initi
           }}>
             <div>
               <div style={{ fontSize: 13, color: 'var(--u-text-2)', fontWeight: 500 }}>Número de mesas</div>
-              <div style={{ fontSize: 12, color: 'var(--u-text-4)', marginTop: 2 }}>Se generará un QR por cada mesa</div>
+              <div style={{ fontSize: 12, color: 'var(--u-text-4)', marginTop: 2 }}>
+                {cupoMesas === 'unlimited' ? 'Se generará un QR por cada mesa' : `Tu plan incluye hasta ${cupoMesas} mesas con QR`}
+              </div>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <Button
@@ -270,6 +274,8 @@ export default function TablesPanel({ restaurantId, slug, menuUrl, config: initi
                 variant="outline"
                 size="icon"
                 className="size-8.5 text-[18px]"
+                aria-label="Quitar una mesa"
+                disabled={patch.dineInTableCount <= 1}
                 onClick={() => set('dineInTableCount', Math.max(1, patch.dineInTableCount - 1))}
               >
                 −
@@ -282,7 +288,9 @@ export default function TablesPanel({ restaurantId, slug, menuUrl, config: initi
                 variant="outline"
                 size="icon"
                 className="size-8.5 text-[18px]"
-                onClick={() => set('dineInTableCount', Math.min(50, patch.dineInTableCount + 1))}
+                aria-label="Agregar una mesa"
+                disabled={patch.dineInTableCount >= (cupoMesas === 'unlimited' ? MAX_NUMERO_MESA : cupoMesas)}
+                onClick={() => set('dineInTableCount', patch.dineInTableCount + 1)}
               >
                 +
               </Button>

@@ -4,7 +4,7 @@ import { defaultPlanPricing, planPresentation, planChangePresentation, planGrowt
 const pricing = defaultPlanPricing();
 describe('contrato de planes compartido por las superficies', () => {
   it.each([
-    ['BASICO', 0, 0, 0], ['ESTANDAR', 149, 3, 1], ['PREMIUM', 299, 3, 7], ['EN_LINEA', 75, 2, 1],
+    ['BASICO', 0, 0, 0], ['ESTANDAR', 149, 3, 2], ['PREMIUM', 299, 3, 7], ['EN_LINEA', 99, 3, 1],
   ] as [PlanCode, number, number, number][])('%s conserva precio, modalidades y módulos incluidos', (plan, amount, modes, includedModules) => {
     const c = planPresentation({ plan, pricing, modules: {}, billing: { auto_price: true, monthly_fee: 10 }, computedFee: amount });
     expect(c.publicAmount).toBe(amount);
@@ -17,7 +17,7 @@ describe('contrato de planes compartido por las superficies', () => {
     const c = planPresentation({ plan: 'ESTANDAR', pricing, orderTypes: ['dine_in', 'delivery'] });
     expect(c.availableOrderTypes).toHaveLength(3);
     expect(c.selectedOrderTypes).toEqual(['dine_in', 'delivery']);
-    expect(c.orderScope).toContain('Comer en local (mostrador)');
+    expect(c.orderScope).toContain('Comer en local');
     expect(c.orderScope).toContain('Para llevar');
     expect(c.selectedScope).not.toContain('Para llevar');
     expect(c.selectedScope).toContain('A domicilio');
@@ -73,12 +73,13 @@ describe('contrato de planes compartido por las superficies', () => {
     expect(planChangePresentation(current, 'BASICO', pricing).monthlyAmount).toBe(0);
     expect(planChangePresentation(null, 'BASICO', pricing).monthlyAmount).toBe(0);
   });
-  it('En línea avisa del tope blando sin prometer pedidos ilimitados ni cortar ventas', () => {
+  it('Emprendedor permite las tres modalidades sin tope de pedidos ni pantalla de cocina', () => {
     const c = planPresentation({ plan: 'EN_LINEA', pricing, orderTypes: ['dine_in', 'pickup', 'delivery'] });
-    expect(c.selectedOrderTypes).toEqual(['pickup', 'delivery']);
-    expect(c.policy).toContain('300');
-    expect(c.policy).toContain('ningún pedido se corta');
-    expect(planGrowthCopy(pricing)).not.toContain('en ningún plan');
+    expect(c.selectedOrderTypes).toEqual(['dine_in', 'pickup', 'delivery']);
+    expect(c.policy).toContain('Sin tope de pedidos');
+    expect(c.mesasLabel).toBe('Hasta 5 mesas');
+    expect(c.capabilities.find((item) => item.key === 'kitchen')?.included).toBe(false);
+    expect(planGrowthCopy(pricing)).toContain('0 % de comisión');
   });
   it('incluido, habilitado, configurado y activo son dimensiones distintas', () => {
     const c = planPresentation({ plan: 'ESTANDAR', pricing, modules: { loyalty: true }, configured: { loyalty: false }, settings: { loyalty: { enabled: false } } });
@@ -98,12 +99,12 @@ describe('contrato de planes compartido por las superficies', () => {
     expect(c.capabilities.find((item) => item.key === 'catalogue')?.included).toBe(true);
     expect(c.capabilities.find((item) => item.key === 'orders')?.included).toBe(false);
   });
-  it('Estándar incluye inventario de productos y separa recetas, analítica y personal', () => {
+  it('Estándar incluye inventario de productos y incluye personal y separa recetas y analítica', () => {
     const c = planPresentation({ plan: 'ESTANDAR', pricing });
     expect(c.capabilities.find((item) => item.key === 'recetas')?.included).toBe(false);
     expect(c.capabilities.find((item) => item.key === 'inventory')?.enabled).toBe(true);
     expect(c.capabilities.find((item) => item.key === 'analytics')?.enabled).toBe(false);
-    expect(c.capabilities.find((item) => item.key === 'staff')?.enabled).toBe(false);
+    expect(c.capabilities.find((item) => item.key === 'staff')?.enabled).toBe(true);
   });
   it('la lectura no modifica el acuerdo recibido al preparar su presentación', () => {
     const billing = Object.freeze({ auto_price: false, monthly_fee: 275.25, started_at: '2026-10-01' });

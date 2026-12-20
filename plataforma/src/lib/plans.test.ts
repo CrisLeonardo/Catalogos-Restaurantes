@@ -5,6 +5,8 @@ import {
   isModuleIncluded,
   isUpgrade,
   nextPlan,
+  mesasHabilitadas,
+  planPermiteTomarPedido,
   withPlanFloor,
 } from './plans';
 
@@ -102,7 +104,8 @@ describe('isUpgrade / nextPlan', () => {
   });
 
   it('nextPlan avanza dentro de los planes públicos', () => {
-    expect(nextPlan('BASICO')).toBe('ESTANDAR');
+    expect(nextPlan('BASICO')).toBe('EN_LINEA');
+    expect(nextPlan('EN_LINEA')).toBe('ESTANDAR');
     expect(nextPlan('ESTANDAR')).toBe('PREMIUM');
   });
 
@@ -111,19 +114,20 @@ describe('isUpgrade / nextPlan', () => {
   });
 
   it('nextPlan no recomienda planes pausados (fuera de PUBLIC_PLANS)', () => {
-    expect(nextPlan('EN_LINEA')).toBeNull();
     expect(nextPlan('PRO')).toBeNull();
   });
 });
 
 describe('cambiar de plan desde el panel', () => {
-  it('bajar de Premium a En línea apaga lo que ya no paga', async () => {
+  it('bajar de Premium a Emprendedor apaga lo que ya no paga', async () => {
     const { modulosAlCambiarDePlan } = await import('./plans');
     const premium = { catalog: true, orders: true, whatsapp_notify: true, finanzas: true, analitica: true, inventario: true, personal: true, loyalty: true, cupones: true, reservaciones: true, multi_branch: false };
     const m = modulosAlCambiarDePlan('PREMIUM', 'EN_LINEA', premium);
     expect(m.orders).toBe(true);
     expect(m.whatsapp_notify).toBe(true);
-    expect(m.finanzas).toBe(false);
+    expect(m.finanzas).toBe(true);
+    expect(m.inventario).toBe(true);
+    expect(m.personal).toBe(false);
     expect(m.analitica).toBe(false);
     expect(m.loyalty).toBe(false);
     expect(m.cupones).toBe(true);
@@ -140,8 +144,8 @@ describe('cambiar de plan desde el panel', () => {
 
   it('los modos de pedido se ajustan al plan nuevo', async () => {
     const { modosAlCambiarDePlan } = await import('./plans');
-    expect(modosAlCambiarDePlan('EN_LINEA', ['dine_in', 'pickup', 'delivery'])).toEqual(['pickup', 'delivery']);
-    expect(modosAlCambiarDePlan('EN_LINEA', ['dine_in'])).toEqual(['pickup', 'delivery']);
+    expect(modosAlCambiarDePlan('EN_LINEA', ['dine_in', 'pickup', 'delivery'])).toEqual(['dine_in', 'pickup', 'delivery']);
+    expect(modosAlCambiarDePlan('EN_LINEA', ['dine_in'])).toEqual(['dine_in']);
     expect(modosAlCambiarDePlan('ESTANDAR', ['dine_in', 'pickup', 'delivery'])).toEqual(['dine_in', 'pickup', 'delivery']);
     expect(modosAlCambiarDePlan('PREMIUM', ['pickup'])).toEqual(['pickup']);
     expect(modosAlCambiarDePlan('BASICO', ['delivery'])).toEqual(['pickup']);
@@ -150,9 +154,9 @@ describe('cambiar de plan desde el panel', () => {
   it('avisa lo que se pierde al bajar y nada al subir', async () => {
     const { loQueSePierde } = await import('./plans');
     const bajar = loQueSePierde('PREMIUM', 'EN_LINEA');
-    expect(bajar).toContain('Pedidos para comer en local');
-    expect(bajar).toContain('Reportes financieros y corte de caja');
-    expect(bajar.some((t) => t.startsWith('Platillos ilimitados'))).toBe(true);
+    expect(bajar).toContain('Mesas por encima del cupo de 5');
+    expect(bajar).toContain('Pantalla de cocina');
+    expect(bajar).not.toContain('Reportes financieros y corte de caja');
     expect(loQueSePierde('EN_LINEA', 'PREMIUM')).toEqual([]);
   });
 });
@@ -161,7 +165,7 @@ describe('mostrador', () => {
   it('Estándar lo trae y los planes superiores lo heredan', async () => {
     const { tieneMostrador } = await import('./plans');
     expect(tieneMostrador('BASICO')).toBe(false);
-    expect(tieneMostrador('EN_LINEA')).toBe(false);
+    expect(tieneMostrador('EN_LINEA')).toBe(true);
     expect(tieneMostrador('ESTANDAR')).toBe(true);
     expect(tieneMostrador('PREMIUM')).toBe(true);
     expect(tieneMostrador('PRO')).toBe(true);
@@ -173,6 +177,24 @@ describe('loQueSePierde', () => {
   it('de Básico a En línea no anuncia que se pierde comer en local', async () => {
     const { loQueSePierde } = await import('./plans');
     expect(loQueSePierde('BASICO', 'EN_LINEA')).not.toContain('Pedidos para comer en local');
-    expect(loQueSePierde('ESTANDAR', 'EN_LINEA')).toContain('Pedidos para comer en local');
+    expect(loQueSePierde('ESTANDAR', 'EN_LINEA')).toContain('Mesas por encima del cupo de 5');
+    expect(loQueSePierde('ESTANDAR', 'EN_LINEA')).not.toContain('Pedidos para comer en local');
+  });
+});
+
+
+describe('mesas y accesos de servicio', () => {
+  it('respeta el cupo sin consumir la cantidad guardada', () => {
+    expect(mesasHabilitadas('BASICO', 20)).toBe(0);
+    expect(mesasHabilitadas('EN_LINEA', 20)).toBe(5);
+    expect(mesasHabilitadas('ESTANDAR', 32)).toBe(10);
+    expect(mesasHabilitadas('ESTANDAR', 3)).toBe(3);
+    expect(mesasHabilitadas('PREMIUM', 51)).toBe(51);
+  });
+  it('el dueño de Emprendedor puede tomar pedidos y el mesero necesita Estándar', () => {
+    expect(planPermiteTomarPedido('EN_LINEA', 'RESTAURANT_OWNER')).toBe(true);
+    expect(planPermiteTomarPedido('EN_LINEA', 'RESTAURANT_STAFF')).toBe(false);
+    expect(planPermiteTomarPedido('ESTANDAR', 'RESTAURANT_STAFF')).toBe(true);
+    expect(planPermiteTomarPedido('BASICO', 'RESTAURANT_OWNER')).toBe(false);
   });
 });
