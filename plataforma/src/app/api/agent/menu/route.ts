@@ -22,7 +22,7 @@ import { NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/service';
 import { authenticateAgent } from '@/lib/print-agent';
 import { PUBLIC_PRODUCT_COLUMNS } from '@/lib/db/menu';
-import { hayEstaciones } from '@/lib/db/print-stations';
+import { getPrintStations, hayEstaciones } from '@/lib/db/print-stations';
 
 export const runtime = 'nodejs';
 
@@ -44,7 +44,7 @@ export async function GET(req: Request) {
     ? 'id, name, icon, sort_order, availability, station_id'
     : 'id, name, icon, sort_order, availability';
 
-  const [{ data: categories }, { data: products }, { data: restaurant }, { data: printAgent }, { data: stations }] =
+  const [{ data: categories }, { data: products }, { data: restaurant }, { data: printAgent }, stations] =
     await Promise.all([
       db
         .from('categories')
@@ -59,12 +59,7 @@ export async function GET(req: Request) {
         .order('sort_order'),
       db.from('restaurants').select('name').eq('id', agent.restaurantId).single(),
       db.from('print_agents').select('kitchen_target').eq('id', agent.agentId).single(),
-      conEstaciones
-        ? db.from('print_stations')
-            .select('id, name, target, sort_order, is_default')
-            .eq('restaurant_id', agent.restaurantId)
-            .order('sort_order')
-        : Promise.resolve({ data: [] as unknown[] }),
+      conEstaciones ? getPrintStations(agent.restaurantId) : Promise.resolve([]),
     ]);
 
   return NextResponse.json({
@@ -72,6 +67,8 @@ export async function GET(req: Request) {
     products: products ?? [],
     restaurantName: (restaurant?.name as string | null) ?? 'Restaurante',
     kitchenTarget: (printAgent?.kitchen_target as string | null) ?? null,
-    stations: stations ?? [],
+    stations: stations.map(({ id, name, target, sortOrder, isDefault }) => ({
+      id, name, target, sort_order: sortOrder, is_default: isDefault,
+    })),
   });
 }
