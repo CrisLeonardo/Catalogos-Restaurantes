@@ -3,245 +3,421 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Planes de Leogin · Antes y propuesta</title>
-  <link rel="stylesheet" href="../../plataforma/src/components/propuesta/propuesta.css">
+  <title>Planes de Leogin · Ajuste sobre la web actual</title>
   <style>
     body { margin: 0; background: #ece5d6; color: #17161a; font: 15px/1.5 system-ui, sans-serif; }
-    .revision { max-width: 1280px; margin: auto; padding: 20px; }
-    .revision h1 { margin: 0 0 6px; font-size: 21px; }
-    .revision p { margin: 0 0 12px; }
+    .revision { max-width: 1280px; margin: auto; padding: 16px; }
+    .revision h1 { margin: 0 0 8px; font-size: 20px; }
     .modos { display: flex; flex-wrap: wrap; gap: 8px; }
     .modos button { min-height: 44px; padding: 0 14px; font: inherit; font-weight: 650; border: 1px solid #766e63; background: #fffcf5; color: #17161a; border-radius: 8px; cursor: pointer; }
     .modos button[aria-pressed="true"] { background: #17161a; color: #fffcf5; }
-    .marcos { display: flex; justify-content: center; gap: 16px; max-width: 1320px; margin: 0 auto; padding: 0 16px 24px; }
-    .marcos figure { flex: 1 1 0; min-width: 0; margin: 0; max-width: 1280px; }
+    .marcos { display: flex; justify-content: center; flex-wrap: wrap; gap: 16px; max-width: 1320px; margin: 0 auto; padding: 0 16px 24px; }
+    .marcos figure { flex: 1 1 0; min-width: 0; max-width: 1282px; margin: 0; }
+    .marcos[data-vista="ambas"] figure { flex: 1 1 360px; max-width: 392px; }
     .marcos figcaption { margin-bottom: 6px; font-weight: 700; }
-    iframe { display: block; box-sizing: border-box; width: 100%; height: 844px; border: 1px solid #766e63; background: #f5f0e6; }
-    @media (max-width: 760px) { .marcos { flex-direction: column; } }
+    iframe { display: block; box-sizing: border-box; width: 100%; height: min(900px, 85vh); border: 1px solid #766e63; background: #f5f0e6; }
   </style>
 </head>
 <body>
   <header class="revision">
-    <h1>Planes de Leogin · Antes y propuesta</h1>
-    <p>El dueño compara precios, mesas y usuarios y puede elegir su plan con un toque. Maqueta para revisión. Los enlaces de registro son de muestra.</p>
+    <h1>Planes de Leogin</h1>
     <div class="modos" aria-label="Vistas de la maqueta">
       <button type="button" data-vista="ambas" aria-pressed="true">Lado a lado</button>
       <button type="button" data-vista="antes" aria-pressed="false">Solo antes</button>
-      <button type="button" data-vista="propuesta" aria-pressed="false">Solo propuesta</button>
+      <button type="button" data-vista="propuesta" aria-pressed="false">Solo ajuste</button>
+      <button type="button" id="ver-comparativa">Ir a la comparativa</button>
     </div>
   </header>
 
-  <div class="marcos">
+  <div class="marcos" data-vista="ambas">
     <figure data-marco="antes">
-      <figcaption>Antes · tres planes y selector</figcaption>
-      <iframe title="Presentación actual de los planes"></iframe>
+      <figcaption>Web actual</figcaption>
+      <iframe title="Planes actuales de Leogin"></iframe>
     </figure>
     <figure data-marco="propuesta">
-      <figcaption>Propuesta · tres planes de pago y franja Gratis</figcaption>
-      <iframe title="Propuesta de cuatro planes"></iframe>
+      <figcaption>Propuesta de cuatro planes</figcaption>
+      <iframe title="Ajuste de los planes de Leogin"></iframe>
     </figure>
   </div>
 
-  <template id="antes">
-    <main class="pr-in antes">
-      <div class="pr-planes-cab">
-        <p class="pr-etiqueta">Planes y precios</p>
-        <h1 class="pr-h1 pr-planes-h1">Precio fijo. <em>Nunca</em> un % de tus ventas.</h1>
-        <p class="pr-lead">Eliges plan por cómo trabajas, sin comisión por pedido y sin cobros sorpresa.</p>
-      </div>
-      <div class="pr-plan-v2">
-        <div class="pr-plan-selector">
-          <fieldset>
-            <legend>¿Cómo te piden tus clientes?</legend>
-            <div class="pr-plan-pills">
-              <span class="pr-opcion pr-opcion-pill">Solo quiero mi carta</span>
-              <span class="pr-opcion pr-opcion-pill">Para llevar o a domicilio</span>
-              <span class="pr-opcion pr-opcion-pill">En mostrador</span>
-              <span class="pr-opcion pr-opcion-pill">En mesas con mesero</span>
-            </div>
-          </fieldset>
-        </div>
-        <ul class="pr-plan-grid">
-          <li class="pr-pcard">
-            <h2 class="pr-pcard-nombre">Básico</h2>
-            <div class="pr-pcard-precio">Gratis <small>para siempre</small></div>
-            <p class="pr-pcard-escalon">Para publicar tu menú hoy</p>
-            <ul class="pr-pcard-lista">
-              <li><span aria-hidden="true" class="pr-pcard-mark">✓</span> Menú digital con código QR</li>
-              <li><span aria-hidden="true" class="pr-pcard-mark">✓</span> Hasta 150 platillos activos · 1 usuario</li>
-              <li><span aria-hidden="true" class="pr-pcard-mark">✓</span> Tu logo y color de marca</li>
-              <li><span aria-hidden="true" class="pr-pcard-mark">–</span> Sin pedidos en línea</li>
-            </ul>
-            <a class="pr-btn pr-btn-linea pr-pcard-cta" href="#muestra">Empezar gratis</a>
-          </li>
-          <li class="pr-pcard">
-            <h2 class="pr-pcard-nombre">Estándar</h2>
-            <div class="pr-pcard-precio">Q149 <small>/mes</small></div>
-            <p class="pr-pcard-escalon pr-pcard-escalon-estandar">Todo Básico + pedidos, cocina y caja</p>
-            <ul class="pr-pcard-lista">
-              <li><span aria-hidden="true" class="pr-pcard-mark">✓</span> Mostrador, para llevar y a domicilio</li>
-              <li><span aria-hidden="true" class="pr-pcard-mark">✓</span> Comandas y recibos impresos solos</li>
-              <li><span aria-hidden="true" class="pr-pcard-mark">✓</span> Platillos ilimitados · 3 usuarios</li>
-              <li><span aria-hidden="true" class="pr-pcard-mark">✓</span> Caja, reportes, inventario y cupones</li>
-            </ul>
-            <a class="pr-btn pr-btn-linea pr-pcard-cta" href="#muestra">Probar Estándar 14 días</a>
-          </li>
-          <li class="pr-pcard pr-pcard-prem">
-            <div class="pr-pcard-cab"><h2 class="pr-pcard-nombre">Premium</h2><span class="pr-pcard-chip">Más completo</span></div>
-            <div class="pr-pcard-precio">Q299 <small>/mes</small></div>
-            <p class="pr-pcard-escalon pr-pcard-escalon-premium">Todo Estándar + mesas y fidelidad</p>
-            <ul class="pr-pcard-lista">
-              <li><span aria-hidden="true" class="pr-pcard-mark">✓</span> Para llevar, comer en local y a domicilio</li>
-              <li><span aria-hidden="true" class="pr-pcard-mark">✓</span> Panel de mesero y plano de mesas</li>
-              <li><span aria-hidden="true" class="pr-pcard-mark">✓</span> Puntos, encuestas y reservaciones</li>
-              <li><span aria-hidden="true" class="pr-pcard-mark">✓</span> Analítica, ingredientes y personal</li>
-            </ul>
-            <a class="pr-btn pr-btn-coral pr-pcard-cta" href="#muestra">Probar Premium 14 días</a>
-          </li>
-        </ul>
-      </div>
-      <p id="muestra" tabindex="-1" class="pr-micro">Vista de referencia de la web pública.</p>
-    </main>
+  <template id="actual">
+    <div class="pr"><a href="#contenido" class="pr-saltar">Saltar al contenido</a>
+<header class="pr-cab">
+<div class="pr-cab-in"><a aria-label="Leogin, inicio" class="pr-cab-logo" href="/"><span role="img" aria-label="Leogin" style="display:inline-flex;align-items:center;gap:6.473999999999999px"><svg width="23.636363636363637" height="26" viewBox="0 0 100 110" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;flex:0 0 auto" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M10 0H90Q100 0 100 10V100L91.67 110L83.33 100L75 110L66.67 100L58.33 110L50 100L41.67 110L33.33 100L25 110L16.67 100L8.33 110L0 100V10Q0 0 10 0ZM30 22H41Q44 22 44 25V61H70Q73 61 73 64V75Q73 78 70 78H30Q27 78 27 75V25Q27 22 30 22ZM50 44a11 11 0 1 0 22 0a11 11 0 1 0 -22 0Z" fill="#C2542F"></path></svg><svg width="51.59702685799999" height="18.925659999999997" viewBox="3.6 -71.9 239.1 87.7" class="leogin-wordmark" style="flex:0 0 auto;color:var(--u-text)" aria-hidden="true"><path d="M19.8 0L3.6 0L3.6-70L19.8-70L19.8 0ZM47.6 1.4L47.6 1.4Q40.1 1.4 35.1-0.8Q30.0-2.9 26.9-6.7Q23.8-10.4 22.5-15.2Q21.1-20 21.1-25.3L21.1-25.3Q21.1-31 22.6-36.2Q24.0-41.4 27.1-45.5Q30.1-49.5 35.0-51.9Q39.8-54.2 46.6-54.2L46.6-54.2Q53.4-54.2 58.3-51.9Q63.1-49.5 66-45.3Q68.9-41.1 69.8-35.6Q70.6-30.1 69.5-23.7L69.5-23.7L31.2-23.1L31.2-31.9L57.1-32.4L55-27.3Q55.6-31.9 54.9-35.1Q54.1-38.2 52.1-39.9Q50.1-41.5 46.6-41.5L46.6-41.5Q42.9-41.5 40.7-39.6Q38.5-37.7 37.6-34.3Q36.7-30.8 36.7-26.1L36.7-26.1Q36.7-18 39.4-14.3Q42.1-10.6 47.7-10.6L47.7-10.6Q50.1-10.6 51.7-11.2Q53.3-11.8 54.3-13.0Q55.3-14.1 55.7-15.8Q56.1-17.4 56-19.5L56-19.5L70.8-18.7Q71.1-15.4 70.2-11.9Q69.2-8.4 66.6-5.4Q64-2.4 59.4-0.5Q54.7 1.4 47.6 1.4ZM96.3 1.4L96.3 1.4Q88.7 1.4 82.8-1.7Q76.9-4.7 73.6-10.9Q70.3-17 70.3-26.3L70.3-26.3Q70.3-36 73.8-42.2Q77.2-48.3 83.2-51.3Q89.1-54.2 96.6-54.2L96.6-54.2Q104.4-54.2 110.3-51.2Q116.1-48.1 119.4-42.0Q122.6-35.8 122.6-26.4L122.6-26.4Q122.6-16.7 119.2-10.6Q115.7-4.4 109.8-1.5Q103.8 1.4 96.3 1.4ZM96.7-10.5L96.7-10.5Q99.8-10.5 101.9-12.3Q104-14 105.1-17.4Q106.2-20.8 106.2-25.5L106.2-25.5Q106.2-30.7 105-34.3Q103.8-37.8 101.6-39.7Q99.3-41.6 96.1-41.6L96.1-41.6Q93.1-41.6 91.0-39.9Q88.9-38.1 87.8-34.7Q86.7-31.3 86.7-26.5L86.7-26.5Q86.7-18.9 89.4-14.7Q92.0-10.5 96.7-10.5ZM144.8 15.8L144.8 15.8Q135.9 15.8 130.7 14.4Q125.5 13 123.3 10.6Q121.1 8.1 121.1 4.9L121.1 4.9Q121.1 0.5 124.6-2.1Q128.1-4.8 134.8-5.8L134.8-5.8L134.8-6.3Q129.7-6.3 126.8-8.1Q123.9-9.8 123.9-12.9L123.9-12.9Q123.9-15.8 126.6-18.1Q129.2-20.4 135.2-20.4L135.2-20.4L135.2-21.1Q129.8-22.4 126.6-26.1Q123.4-29.8 123.4-35.7L123.4-35.7Q123.4-40.9 126.1-44.7Q128.7-48.5 133.8-50.7Q138.9-52.8 146.2-52.8L146.2-52.8L172.5-52.8L172.5-40.4L154.4-42.7L154.4-41.9Q162.7-40.8 165.7-38.1Q168.6-35.5 168.6-31.8L168.6-31.8Q168.6-28.1 166.4-25.2Q164.1-22.3 159.4-20.7Q154.7-19 147.5-19L147.5-19Q145.3-19 143.1-19.2Q140.8-19.4 139.2-19.8L139.2-19.8Q137.5-19.1 136.6-18.4Q135.6-17.6 135.6-16.8L135.6-16.8Q135.6-16.3 136-16.1Q136.4-15.8 137.2-15.7Q137.9-15.6 138.9-15.6L138.9-15.6L154.9-15.6Q157-15.6 160.2-15.4Q163.3-15.1 166.5-13.9Q169.6-12.6 171.7-9.7Q173.8-6.8 173.8-1.5L173.8-1.5Q173.8 4.5 170.7 8.3Q167.5 12.1 161.1 14.0Q154.7 15.8 144.8 15.8ZM144.8 1.6L144.8 1.6Q151.5 1.6 154.7 1.2Q157.9 0.7 158.9-0.1Q159.9-0.9 159.9-1.9L159.9-1.9Q159.9-3.3 159.1-4.1Q158.3-4.9 157.1-5.3Q155.9-5.6 154.8-5.7Q153.6-5.7 152.9-5.7L152.9-5.7L139.4-5.7Q136.2-4.6 135.1-3.7Q133.9-2.7 133.9-1.5L133.9-1.5Q133.9-0.1 135.3 0.6Q136.6 1.2 139.1 1.4Q141.5 1.6 144.8 1.6ZM146.5-27.8L146.5-27.8Q149.7-27.8 151.5-29.8Q153.2-31.8 153.2-35.3L153.2-35.3Q153.2-38.8 151.4-41.0Q149.6-43.1 146.4-43.1L146.4-43.1Q143.3-43.1 141.5-41.0Q139.6-38.8 139.6-35.3L139.6-35.3Q139.6-33 140.4-31.3Q141.2-29.6 142.8-28.7Q144.3-27.8 146.5-27.8ZM190.5 0L174.3 0L174.3-52.8L190.5-52.8L190.5 0ZM182.3-56.6L182.3-56.6Q177.7-56.6 175.3-58.6Q172.8-60.5 172.8-64.2L172.8-64.2Q172.8-68 175.3-70.0Q177.7-71.9 182.3-71.9L182.3-71.9Q187.0-71.9 189.5-69.9Q191.9-67.9 191.9-64.2L191.9-64.2Q191.9-60.6 189.5-58.6Q187.0-56.6 182.3-56.6ZM209.4 0L193.2 0L193.2-29.9L193.2-52.8L206.9-52.8L206.9-31.3L207.7-31.3Q208.3-39.1 210.3-44.2Q212.3-49.2 216.0-51.7Q219.7-54.2 225.4-54.2L225.4-54.2Q234.0-54.2 238.4-48.5Q242.7-42.8 242.7-31.5L242.7-31.5L242.7 0L226.5 0L226.5-29.4Q226.5-34.8 224.9-37.5Q223.2-40.2 219.6-40.2L219.6-40.2Q216.6-40.2 214.3-38.1Q212.0-36 210.7-31.3Q209.4-26.6 209.4-18.7L209.4-18.7L209.4 0Z" fill="currentColor"></path></svg></span></a>
+<nav aria-label="Navegación principal" class="pr-cab-nav"><a href="/#que-es" class="pr-enlace">Cómo funciona</a><a href="/#fidelidad" class="pr-enlace">Fidelidad</a><a href="/#incluye" class="pr-enlace">Qué incluye</a><a class="pr-enlace" aria-current="page" href="/planes">Planes</a><a class="pr-enlace" href="/descargas">Escritorio</a>
+</nav>
+<div class="pr-cab-acc"><a class="pr-enlace pr-cab-acceder" href="/login">Acceder</a><a class="pr-btn pr-btn-sm pr-btn-coral plausible-event-name=Clic+crear+restaurante plausible-event-lugar=cabecera" href="/registro"><span class="pr-t-largo">Crear mi restaurante</span><span class="pr-t-corto">Crear cuenta</span></a><button type="button" class="pr-menu-btn" aria-expanded="false" aria-controls="pr-hoja" aria-label="Abrir menú"><span aria-hidden="true"></span><span aria-hidden="true"></span></button></div></div>
+</header><div id="pr-hoja" class="pr-hoja" aria-hidden="true" inert="">
+<nav aria-label="Menú"><a href="/#que-es" style="--i:0">Cómo funciona</a><a href="/#fidelidad" style="--i:1">Fidelidad</a><a href="/#incluye" style="--i:2">Qué incluye</a><a aria-current="page" style="--i:3" href="/planes">Planes</a><a style="--i:4" href="/descargas">Escritorio</a><a href="/#preguntas" style="--i:5">Preguntas</a><a href="http://demo.localhost:3000" style="--i:6">Probar la demo</a><a style="--i:7" href="/login">Acceder</a>
+</nav><a href="https://wa.me/50244922337?text=Hola%2C%20tengo%20dudas%20sobre%20qu%C3%A9%20plan%20de%20Leogin%20me%20conviene" target="_blank" rel="noopener noreferrer" class="pr-btn pr-btn-linea">Hablar por WhatsApp</a></div>
+<main id="contenido" tabindex="-1">
+<section class="pr-planes-hero">
+<div class="pr-in">
+<div class="pr-planes-cab"><p class="pr-etiqueta">Planes y precios</p><h1 class="pr-h1 pr-planes-h1">Precio fijo. <em>Nunca</em> un % de tus ventas.</h1><p class="pr-lead">Eliges plan por cómo trabajas, no por cuánto vendes: sin comisión por pedido y sin cobros sorpresa.</p></div>
+<div class="pr-plan-v2">
+<div class="pr-plan-selector">
+<fieldset><legend>¿Cómo te piden tus clientes?</legend>
+<div class="pr-plan-pills"><button type="button" class="pr-opcion pr-opcion-pill" aria-pressed="false">Solo quiero mi carta</button><button type="button" class="pr-opcion pr-opcion-pill" aria-pressed="false">Para llevar o a domicilio</button><button type="button" class="pr-opcion pr-opcion-pill" aria-pressed="false">En mostrador</button><button type="button" class="pr-opcion pr-opcion-pill" aria-pressed="false">En mesas con mesero</button></div>
+</fieldset></div>
+<ul class="pr-plan-grid" aria-live="polite">
+<li class="pr-pcard">
+<div class="pr-pcard-cab"><span class="pr-pcard-nombre">Básico</span></div>
+<div class="pr-pcard-precio"><span>Gratis</span><small> para siempre</small></div><p class="pr-pcard-escalon pr-pcard-escalon-basico">Para publicar tu menú hoy</p>
+<ul class="pr-pcard-lista">
+<li class=""><span class="pr-pcard-mark" aria-hidden="true">✓</span><span>Menú digital con código QR</span>
+</li>
+<li class=""><span class="pr-pcard-mark" aria-hidden="true">✓</span><span>Hasta 150 platillos activos · 1 usuario</span>
+</li>
+<li class=""><span class="pr-pcard-mark" aria-hidden="true">✓</span><span>Tu logo y color de marca</span>
+</li>
+<li class="pr-pcard-no"><span class="pr-pcard-mark" aria-hidden="true">–</span><span>Sin pedidos en línea</span>
+</li>
+</ul><a class="pr-btn pr-btn-linea pr-pcard-cta plausible-event-name=Clic+crear+restaurante plausible-event-lugar=portada+·+tarjeta+Básico" href="/registro?plan=BASICO&amp;caso=carta">Empezar gratis</a>
+</li>
+<li class="pr-pcard">
+<div class="pr-pcard-cab"><span class="pr-pcard-nombre">Estándar</span></div>
+<div class="pr-pcard-precio"><span>Q149</span><small> /mes</small></div><p class="pr-pcard-escalon pr-pcard-escalon-estandar">Todo Básico + pedidos, cocina y caja</p>
+<ul class="pr-pcard-lista">
+<li class=""><span class="pr-pcard-mark" aria-hidden="true">✓</span><span>Mostrador, para llevar y a domicilio</span>
+</li>
+<li class=""><span class="pr-pcard-mark" aria-hidden="true">✓</span><span>Comandas y recibos impresos solos</span>
+</li>
+<li class=""><span class="pr-pcard-mark" aria-hidden="true">✓</span><span>Platillos ilimitados · 3 usuarios, tú incluido</span>
+</li>
+<li class=""><span class="pr-pcard-mark" aria-hidden="true">✓</span><span>Caja, reportes, inventario y cupones</span>
+</li>
+</ul><a class="pr-btn pr-btn-linea pr-pcard-cta plausible-event-name=Clic+crear+restaurante plausible-event-lugar=portada+·+tarjeta+Estándar" href="/registro?plan=ESTANDAR&amp;caso=mostrador">Probar Estándar 14 días</a>
+</li>
+<li class="pr-pcard pr-pcard-prem" data-destacado="">
+<div class="pr-pcard-cab"><span class="pr-pcard-nombre">Premium</span><em class="pr-pcard-chip">Más completo</em></div>
+<div class="pr-pcard-precio"><span>Q299</span><small> /mes</small></div><p class="pr-pcard-escalon pr-pcard-escalon-premium">Todo Estándar + mesas y fidelidad</p>
+<ul class="pr-pcard-lista">
+<li class=""><span class="pr-pcard-mark" aria-hidden="true">✓</span><span>Para llevar, comer en local y a domicilio</span>
+</li>
+<li class=""><span class="pr-pcard-mark" aria-hidden="true">✓</span><span>Panel de mesero y plano de mesas</span>
+</li>
+<li class=""><span class="pr-pcard-mark" aria-hidden="true">✓</span><span>Puntos de lealtad, encuestas y reservaciones</span>
+</li>
+<li class=""><span class="pr-pcard-mark" aria-hidden="true">✓</span><span>Analítica, ingredientes y personal</span>
+</li>
+</ul><a class="pr-btn pr-btn-coral pr-pcard-cta plausible-event-name=Clic+crear+restaurante plausible-event-lugar=portada+·+tarjeta+Premium" href="/registro?plan=PREMIUM&amp;caso=mesas">Probar Premium 14 días</a>
+</li>
+</ul>
+<div class="pr-plan-pie"><span class="pr-plan-comision"><span>Comisión por venta</span><i aria-hidden="true"></i><b>Q0.00</b></span><p class="pr-plan-nota">14 días gratis sin tarjeta en Estándar y Premium. ¿Dudas?<!-- --> <a href="https://wa.me/50244922337?text=Hola%2C%20tengo%20dudas%20sobre%20qu%C3%A9%20plan%20de%20Leogin%20me%20conviene" target="_blank" rel="noopener noreferrer">Escríbenos <!-- -->por WhatsApp</a>.</p></div></div><p class="pr-planes-nota"><b>Sin cobro por ventas:</b> ningún plan cobra comisión ni un porcentaje de lo que facturas. Estándar y Premium no tienen tope de pedidos: pagas el mismo precio fijo tanto en temporada baja como en tu mejor mes.</p></div>
+</section>
+<section class="pr-sec pr-prem-sec" aria-labelledby="prem-titulo">
+<div class="pr-prem-plato" aria-hidden="true"></div>
+<div class="pr-in">
+<div class="pr-prem-cab"><p class="pr-etiqueta pr-etiqueta-claro">Fidelidad, salón y control total</p><h2 id="prem-titulo" class="pr-h2 pr-h2-claro">Lo que solo trae <span class="pr-vid-acento">Premium.</span></h2><p class="pr-lead pr-lead-claro">Además de todo Estándar, Premium suma el sistema de puntos para que tus clientes vuelvan solos y herramientas completas para salón, reservas y costos.</p></div>
+<ul class="pr-prem-grid">
+<li class="pr-prem-card pr-prem-card-top">
+<div class="pr-prem-head">
+<div class="pr-prem-tit"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" color="currentColor" class="" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M12.7972 2.90494C13.2554 3.57043 13.9479 4.70769 14.6514 6.04507C15.1942 7.07701 15.4657 7.59298 15.8551 7.86959C16.2444 8.14621 16.812 8.2313 17.9472 8.40149C19.5204 8.63736 20.6806 8.89214 21.3467 9.05516C21.735 9.15017 21.9976 9.50036 21.9976 9.9001C21.9976 10.1262 21.9127 10.344 21.7606 10.5113C21.0637 11.2777 20.3487 12.0836 19.4701 12.961C18.605 13.8249 18.1724 14.2569 18.0253 14.7261C17.8781 15.1954 17.9834 15.7792 18.1939 16.9469C18.3735 17.9433 18.5569 19.1306 18.6921 20.4219C18.7528 21.0024 18.2921 21.5 17.7085 21.5C17.6522 21.5 17.5967 21.4962 17.542 21.4824C17.0502 21.3578 15.919 20.7845 14.1246 19.7243C13.0722 19.1025 12.5461 18.7917 11.9993 18.7917C11.4526 18.7917 10.9265 19.1026 9.87427 19.7244C8.08025 20.7845 6.94977 21.3578 6.45797 21.4824C6.40334 21.4962 6.34784 21.5 6.29148 21.5C5.70788 21.5 5.24716 21.0024 5.30793 20.4219C5.44314 19.1306 5.6265 17.9433 5.80612 16.9469C6.01661 15.7792 6.12186 15.1954 5.97471 14.7261C5.82756 14.2569 5.395 13.8249 4.52987 12.961C3.65132 12.0836 2.93633 11.2777 2.23944 10.5113C2.08729 10.344 2.00244 10.1262 2.00244 9.9001C2.00244 9.50036 2.265 9.15017 2.65328 9.05516C3.31945 8.89214 4.4796 8.63736 6.05284 8.40149C7.18801 8.2313 7.75559 8.14621 8.14498 7.86958C8.53437 7.59295 8.80577 7.07698 9.34859 6.04505C10.0521 4.70768 10.7445 3.57044 11.2026 2.90495C11.3825 2.64364 11.6827 2.5 11.9999 2.5C12.3171 2.5 12.6173 2.64364 12.7972 2.90494Z" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><h3>Lealtad / Puntos</h3></div><span class="pr-prem-badge">Popular</span></div><p>Tus clientes acumulan puntos con cada pedido sin bajar app, canjean premios de tu catálogo y «Te extrañamos» te ayuda a recuperar a quienes llevan +30 días sin pedir.</p>
+</li>
+<li class="pr-prem-card">
+<div class="pr-prem-head">
+<div class="pr-prem-tit"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" color="currentColor" class="" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M16 2V6M8 2V6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path><path d="M13 4H11C7.22876 4 5.34315 4 4.17157 5.17157C3 6.34315 3 8.22876 3 12V14C3 17.7712 3 19.6569 4.17157 20.8284C5.34315 22 7.22876 22 11 22H13C16.7712 22 18.6569 22 19.8284 20.8284C21 19.6569 21 17.7712 21 14V12C21 8.22876 21 6.34315 19.8284 5.17157C18.6569 4 16.7712 4 13 4Z" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path><path d="M3 10H21" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path><path d="M10 18.5002L9.99999 13.8474C9.99999 13.6557 9.86325 13.5002 9.69458 13.5002H9M14 18.4983L15.4855 13.8923C15.4951 13.8626 15.5 13.8315 15.5 13.8002C15.5 13.6346 15.3657 13.5002 15.2 13.5002L13 13.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><h3>Reservaciones</h3></div></div><p>Gestiona reservas de mesa: cliente, fecha, hora y personas. Confirma, sienta y completa cada reserva desde tu panel.</p>
+</li>
+<li class="pr-prem-card">
+<div class="pr-prem-head">
+<div class="pr-prem-tit"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" color="currentColor" class="" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M18.4995 20.5C18.2663 17.5685 15.8417 15.2477 12.808 15.0521L11.9995 15C11.7107 15.0076 11.4416 15.0178 11.1877 15.0298C8.18075 15.1723 5.7304 17.5974 5.49951 20.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path><path d="M15.2495 9.25C15.2495 11.0449 13.7944 12.5 11.9995 12.5C10.2046 12.5 8.74952 11.0449 8.74952 9.25C8.74952 7.45507 10.2046 6 11.9995 6C13.7944 6 15.2495 7.45507 15.2495 9.25Z" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path><path d="M5.50249 8.5C5.17908 7.99485 4.99158 7.39432 4.99158 6.75C4.99158 4.95507 6.44665 3.5 8.24157 3.5C8.68752 3.5 9.1125 3.58982 9.49939 3.75235" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path><path d="M18.4963 8.5C18.8197 7.99485 19.0072 7.39432 19.0072 6.75C19.0072 4.95507 17.5521 3.5 15.7572 3.5C15.3113 3.5 14.8863 3.58982 14.4994 3.75235" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path><path d="M22.0007 17.9996C21.8208 15.7374 19.9995 13.5 17.9995 13" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path><path d="M1.99927 17.9996C2.17923 15.7374 4.00049 13.5 6.00049 13" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><h3>Lista de espera</h3></div></div><p>Anota a los grupos que llegan sin reservar, avísales cuando hay mesa y controla el orden de la cola.</p>
+</li>
+<li class="pr-prem-card">
+<div class="pr-prem-head">
+<div class="pr-prem-tit"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" color="currentColor" class="" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M15.5 18C15.5 19.933 13.933 21.5 12 21.5C10.067 21.5 8.5 19.933 8.5 18" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path><path d="M19.2311 18H4.76887C3.79195 18 3 17.208 3 16.2311C3 15.762 3.18636 15.3121 3.51809 14.9803L4.12132 14.3771C4.68393 13.8145 5 13.0514 5 12.2558V9.5C5 5.63401 8.13401 2.5 12 2.5C15.866 2.5 19 5.634 19 9.5V12.2558C19 13.0514 19.3161 13.8145 19.8787 14.3771L20.4819 14.9803C20.8136 15.3121 21 15.762 21 16.2311C21 17.208 20.208 18 19.2311 18Z" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><h3>Llamar al mesero</h3></div></div><p>Un botón "Llamar al mesero" en tu menú QR. El cliente lo presiona y aparece una alerta en tiempo real en tu panel.</p>
+</li>
+<li class="pr-prem-card">
+<div class="pr-prem-head">
+<div class="pr-prem-tit"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" color="currentColor" class="" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M2 12.5V18.5C2 18.9647 2 19.197 2.03843 19.3902C2.19624 20.1836 2.81644 20.8038 3.60982 20.9616C3.80302 21 4.03534 21 4.5 21C4.96466 21 5.19698 21 5.39018 20.9616C6.18356 20.8038 6.80376 20.1836 6.96157 19.3902C7 19.197 7 18.9647 7 18.5V12.5C7 12.0353 7 11.803 6.96157 11.6098C6.80376 10.8164 6.18356 10.1962 5.39018 10.0384C5.19698 10 4.96466 10 4.5 10C4.03534 10 3.80302 10 3.60982 10.0384C2.81644 10.1962 2.19624 10.8164 2.03843 11.6098C2 11.803 2 12.0353 2 12.5Z" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path><path d="M14 10H19.5107C20.8855 10 22 11.1145 22 12.4893C22 13.4915 21.8603 14.4889 21.585 15.4526L20.9325 17.7362C20.3805 19.6681 18.6148 21 16.6056 21H13.5C10.7 21 7.83333 19.8333 7 19V12C7 11 8.23223 9.26777 10 7.5C11.3849 6.1151 11.7309 4.89002 11.8681 3.99079C11.9558 3.41598 12.4185 3 13 3C14 3 15.5 4 15.5 6C15.5 8 14.5 9 14 10Z" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><h3>Encuestas de satisfacción</h3></div></div><p>Recibe calificaciones de 1-5 estrellas y comentarios después de cada pedido. Visualiza tu promedio y reseñas recientes.</p>
+</li>
+<li class="pr-prem-card">
+<div class="pr-prem-head">
+<div class="pr-prem-tit"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" color="currentColor" class="" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M14.4973 2V8.25401C14.4973 8.72617 14.7093 9.1734 15.0747 9.47239L15.7421 10.0184C18.4717 12.2518 20.2277 15.4577 20.6397 18.9604C20.8301 20.5784 19.5659 22 17.9368 22H6.05789C4.42876 22 3.16459 20.5784 3.35494 18.9604C3.76702 15.4577 5.52295 12.2518 8.25261 10.0184L8.91998 9.47239C9.28541 9.1734 9.49734 8.72617 9.49734 8.25401V2" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path><path d="M7.99707 2H15.9971" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path><path d="M5.49707 14.0183C5.74095 14.0063 5.99072 14 6.24707 14C9.99707 14 13.7471 17 17.4971 17C18.2729 17 18.9332 16.9384 19.4971 16.8334" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><h3>Recetas e ingredientes</h3></div></div><p>Define los ingredientes de cada platillo y calcula su costo automáticamente. Para cocinas que controlan costos a fondo.</p>
+</li>
+<li class="pr-prem-card">
+<div class="pr-prem-head">
+<div class="pr-prem-tit"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" color="currentColor" class="" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M4 20L20 4" stroke="currentColor" stroke-linecap="round" stroke-width="2"></path><path d="M8.26777 4.73223C9.24408 5.70854 9.24408 7.29146 8.26777 8.26777C7.29146 9.24408 5.70854 9.24408 4.73223 8.26777C3.75592 7.29146 3.75592 5.70854 4.73223 4.73223C5.70854 3.75592 7.29146 3.75592 8.26777 4.73223Z" stroke="currentColor" stroke-width="2"></path><path d="M19.2678 15.7322C20.2441 16.7085 20.2441 18.2915 19.2678 19.2678C18.2915 20.2441 16.7085 20.2441 15.7322 19.2678C14.7559 18.2915 14.7559 16.7085 15.7322 15.7322C16.7085 14.7559 18.2915 14.7559 19.2678 15.7322Z" stroke="currentColor" stroke-width="2"></path></svg><h3>Reglas avanzadas de cupón</h3></div></div><p>Compra mínima, límite de usos y fecha de inicio para tus cupones.</p>
+</li>
+</ul></div>
+</section>
+<section id="comparativa" class="pr-sec pr-planes-cmp" aria-labelledby="cmp-titulo">
+<div class="pr-in"><p class="pr-etiqueta">Lado a lado</p><h2 id="cmp-titulo" class="pr-h2">Comparativa completa de los tres planes.</h2><p class="pr-lead pr-quees-lead">Todo ordenado por área para que veas exactamente qué incluye cada plan desde el primer vistazo.</p><p class="pr-cmp-hint">Desliza la tabla hacia los lados para comparar los tres planes →</p>
+<div class="pr-cmp-wrap" tabindex="0" role="region" aria-label="Comparativa de los tres planes">
+<table class="pr-cmp-table">
+<thead>
+<tr><th scope="col">Función</th><th scope="col">Básico<span class="pr-cmp-precio" style="color:#3f4b5c">Gratis</span></th><th scope="col">Estándar<span class="pr-cmp-precio" style="color:#04624a">Q149 / mes</span></th><th scope="col">Premium<span class="pr-cmp-precio" style="color:#9c3f21">Q299 / mes</span></th>
+</tr>
+</thead>
+<tbody>
+<tr class="pr-cmp-grp"><td colspan="4">Carta, marca y pedidos</td>
+</tr>
+<tr class="pr-cmp-row"><th scope="row">Modalidades de pedido</th><td><span class="pr-cmp-val">Menú digital · sin pedidos</span></td><td><span class="pr-cmp-val">Comer en local (mostrador) · Para llevar · A domicilio</span></td><td><span class="pr-cmp-val">Comer en local · Para llevar · A domicilio</span></td>
+</tr>
+<tr class="pr-cmp-row"><th scope="row">Platillos activos</th><td><span class="pr-cmp-val">Hasta 150 platillos activos</span></td><td><span class="pr-cmp-val">Platillos ilimitados</span></td><td><span class="pr-cmp-val">Platillos ilimitados</span></td>
+</tr>
+<tr class="pr-cmp-row"><th scope="row">Límite de pedidos</th><td><span class="pr-cmp-val">Menú digital · sin pedidos</span></td><td><span class="pr-cmp-val">Sin tope de pedidos ni comisión por venta</span></td><td><span class="pr-cmp-val">Sin tope de pedidos ni comisión por venta</span></td>
+</tr>
+<tr class="pr-cmp-row"><th scope="row">Menú digital QR, 8 diseños y Vitrina<span class="pr-cmp-nota">Tu logo, paleta de colores y modo Vitrina por ediciones.</span></th><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-ok" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M5 14.5C5 14.5 6.5 14.5 8.5 18C8.5 18 14.0588 8.83333 19 7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">Incluido</span></td><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-ok" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M5 14.5C5 14.5 6.5 14.5 8.5 18C8.5 18 14.0588 8.83333 19 7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">Incluido</span></td><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-ok" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M5 14.5C5 14.5 6.5 14.5 8.5 18C8.5 18 14.0588 8.83333 19 7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">Incluido</span></td>
+</tr>
+<tr class="pr-cmp-row"><th scope="row">Importar carta con foto, PDF o Excel<span class="pr-cmp-nota">Sube tu menú actual sin escribir cada platillo a mano.</span></th><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-ok" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M5 14.5C5 14.5 6.5 14.5 8.5 18C8.5 18 14.0588 8.83333 19 7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">Incluido</span></td><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-ok" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M5 14.5C5 14.5 6.5 14.5 8.5 18C8.5 18 14.0588 8.83333 19 7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">Incluido</span></td><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-ok" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M5 14.5C5 14.5 6.5 14.5 8.5 18C8.5 18 14.0588 8.83333 19 7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">Incluido</span></td>
+</tr>
+<tr class="pr-cmp-row"><th scope="row">Atrae clientes<span class="pr-cmp-nota">Imágenes listas para estados, cartel QR y tarjetitas para bolsa.</span></th><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-ok" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M5 14.5C5 14.5 6.5 14.5 8.5 18C8.5 18 14.0588 8.83333 19 7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">Incluido</span></td><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-ok" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M5 14.5C5 14.5 6.5 14.5 8.5 18C8.5 18 14.0588 8.83333 19 7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">Incluido</span></td><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-ok" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M5 14.5C5 14.5 6.5 14.5 8.5 18C8.5 18 14.0588 8.83333 19 7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">Incluido</span></td>
+</tr>
+<tr class="pr-cmp-row"><th scope="row">Pedidos en línea y seguimiento en vivo<span class="pr-cmp-nota">Zonas de reparto con tarifa y estado en tiempo real.</span></th><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-no" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M18.9991 19L5 5.00098" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path><path d="M19 5L5.00092 18.999" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">No incluido</span></td><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-ok" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M5 14.5C5 14.5 6.5 14.5 8.5 18C8.5 18 14.0588 8.83333 19 7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">Incluido</span></td><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-ok" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M5 14.5C5 14.5 6.5 14.5 8.5 18C8.5 18 14.0588 8.83333 19 7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">Incluido</span></td>
+</tr>
+<tr class="pr-cmp-row"><th scope="row">Encargos con galería y cupo<span class="pr-cmp-nota">Recibe solicitudes, cotiza y confirma pedidos especiales.</span></th><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-no" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M18.9991 19L5 5.00098" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path><path d="M19 5L5.00092 18.999" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">No incluido</span></td><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-ok" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M5 14.5C5 14.5 6.5 14.5 8.5 18C8.5 18 14.0588 8.83333 19 7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">Incluido</span></td><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-ok" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M5 14.5C5 14.5 6.5 14.5 8.5 18C8.5 18 14.0588 8.83333 19 7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">Incluido</span></td>
+</tr>
+<tr class="pr-cmp-row"><th scope="row">Alertas de pedidos en tiempo real</th><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-no" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M18.9991 19L5 5.00098" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path><path d="M19 5L5.00092 18.999" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">No incluido</span></td><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-ok" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M5 14.5C5 14.5 6.5 14.5 8.5 18C8.5 18 14.0588 8.83333 19 7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">Incluido</span></td><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-ok" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M5 14.5C5 14.5 6.5 14.5 8.5 18C8.5 18 14.0588 8.83333 19 7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">Incluido</span></td>
+</tr>
+</tbody>
+<tbody>
+<tr class="pr-cmp-grp"><td colspan="4">Fidelidad y crecimiento</td>
+</tr>
+<tr class="pr-cmp-row"><th scope="row">Cupones y descuentos<span class="pr-cmp-nota">Códigos de porcentaje o monto fijo con vigencia.</span></th><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-no" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M18.9991 19L5 5.00098" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path><path d="M19 5L5.00092 18.999" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">No incluido</span></td><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-ok" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M5 14.5C5 14.5 6.5 14.5 8.5 18C8.5 18 14.0588 8.83333 19 7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">Incluido</span></td><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-ok" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M5 14.5C5 14.5 6.5 14.5 8.5 18C8.5 18 14.0588 8.83333 19 7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">Incluido</span></td>
+</tr>
+<tr class="pr-cmp-row"><th scope="row">Reglas avanzadas de cupón<span class="pr-cmp-nota">Compra mínima, límite de usos y fecha de inicio.</span></th><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-no" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M18.9991 19L5 5.00098" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path><path d="M19 5L5.00092 18.999" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">No incluido</span></td><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-no" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M18.9991 19L5 5.00098" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path><path d="M19 5L5.00092 18.999" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">No incluido</span></td><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-ok" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M5 14.5C5 14.5 6.5 14.5 8.5 18C8.5 18 14.0588 8.83333 19 7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">Incluido</span></td>
+</tr>
+<tr class="pr-cmp-row"><th scope="row">Lealtad: puntos y catálogo de premios<span class="pr-cmp-nota">Tus clientes acumulan puntos desde el navegador, sin bajar app.</span></th><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-no" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M18.9991 19L5 5.00098" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path><path d="M19 5L5.00092 18.999" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">No incluido</span></td><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-no" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M18.9991 19L5 5.00098" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path><path d="M19 5L5.00092 18.999" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">No incluido</span></td><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-ok" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M5 14.5C5 14.5 6.5 14.5 8.5 18C8.5 18 14.0588 8.83333 19 7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">Incluido</span></td>
+</tr>
+<tr class="pr-cmp-row"><th scope="row">«Te extrañamos» (+30 días sin pedir)<span class="pr-cmp-nota">Recupera clientes con puntos enviándoles su saldo real.</span></th><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-no" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M18.9991 19L5 5.00098" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path><path d="M19 5L5.00092 18.999" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">No incluido</span></td><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-no" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M18.9991 19L5 5.00098" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path><path d="M19 5L5.00092 18.999" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">No incluido</span></td><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-ok" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M5 14.5C5 14.5 6.5 14.5 8.5 18C8.5 18 14.0588 8.83333 19 7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">Incluido</span></td>
+</tr>
+<tr class="pr-cmp-row"><th scope="row">Encuestas 1–5★ y reseñas Google<span class="pr-cmp-nota">Aviso inmediato al dueño si alguien califica con 1 o 2 estrellas.</span></th><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-no" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M18.9991 19L5 5.00098" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path><path d="M19 5L5.00092 18.999" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">No incluido</span></td><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-no" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M18.9991 19L5 5.00098" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path><path d="M19 5L5.00092 18.999" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">No incluido</span></td><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-ok" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M5 14.5C5 14.5 6.5 14.5 8.5 18C8.5 18 14.0588 8.83333 19 7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">Incluido</span></td>
+</tr>
+</tbody>
+<tbody>
+<tr class="pr-cmp-grp"><td colspan="4">Salón, cocina e impresión</td>
+</tr>
+<tr class="pr-cmp-row"><th scope="row">Pantalla de cocina en vivo<span class="pr-cmp-nota">Nuevo, en cocina y listo desde celular, tablet o PC.</span></th><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-no" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M18.9991 19L5 5.00098" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path><path d="M19 5L5.00092 18.999" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">No incluido</span></td><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-ok" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M5 14.5C5 14.5 6.5 14.5 8.5 18C8.5 18 14.0588 8.83333 19 7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">Incluido</span></td><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-ok" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M5 14.5C5 14.5 6.5 14.5 8.5 18C8.5 18 14.0588 8.83333 19 7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">Incluido</span></td>
+</tr>
+<tr class="pr-cmp-row"><th scope="row">Leogin Escritorio y respaldo sin internet<span class="pr-cmp-nota">App para Windows con modo cocina y operación en red local.</span></th><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-no" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M18.9991 19L5 5.00098" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path><path d="M19 5L5.00092 18.999" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">No incluido</span></td><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-ok" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M5 14.5C5 14.5 6.5 14.5 8.5 18C8.5 18 14.0588 8.83333 19 7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">Incluido</span></td><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-ok" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M5 14.5C5 14.5 6.5 14.5 8.5 18C8.5 18 14.0588 8.83333 19 7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">Incluido</span></td>
+</tr>
+<tr class="pr-cmp-row"><th scope="row">Impresión automática (1 impresora)<span class="pr-cmp-nota">Comandas y recibos con la PC del local.</span></th><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-no" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M18.9991 19L5 5.00098" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path><path d="M19 5L5.00092 18.999" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">No incluido</span></td><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-ok" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M5 14.5C5 14.5 6.5 14.5 8.5 18C8.5 18 14.0588 8.83333 19 7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">Incluido</span></td><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-ok" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M5 14.5C5 14.5 6.5 14.5 8.5 18C8.5 18 14.0588 8.83333 19 7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">Incluido</span></td>
+</tr>
+<tr class="pr-cmp-row"><th scope="row">Una impresora por estación<span class="pr-cmp-nota">Cocina, barra y caja por separado.</span></th><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-no" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M18.9991 19L5 5.00098" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path><path d="M19 5L5.00092 18.999" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">No incluido</span></td><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-no" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M18.9991 19L5 5.00098" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path><path d="M19 5L5.00092 18.999" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">No incluido</span></td><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-ok" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M5 14.5C5 14.5 6.5 14.5 8.5 18C8.5 18 14.0588 8.83333 19 7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">Incluido</span></td>
+</tr>
+<tr class="pr-cmp-row"><th scope="row">Panel de mesero y plano de mesas</th><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-no" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M18.9991 19L5 5.00098" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path><path d="M19 5L5.00092 18.999" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">No incluido</span></td><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-no" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M18.9991 19L5 5.00098" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path><path d="M19 5L5.00092 18.999" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">No incluido</span></td><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-ok" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M5 14.5C5 14.5 6.5 14.5 8.5 18C8.5 18 14.0588 8.83333 19 7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">Incluido</span></td>
+</tr>
+<tr class="pr-cmp-row"><th scope="row">Llamar al mesero desde el QR</th><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-no" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M18.9991 19L5 5.00098" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path><path d="M19 5L5.00092 18.999" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">No incluido</span></td><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-no" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M18.9991 19L5 5.00098" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path><path d="M19 5L5.00092 18.999" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">No incluido</span></td><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-ok" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M5 14.5C5 14.5 6.5 14.5 8.5 18C8.5 18 14.0588 8.83333 19 7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">Incluido</span></td>
+</tr>
+<tr class="pr-cmp-row"><th scope="row">Reservaciones en línea</th><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-no" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M18.9991 19L5 5.00098" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path><path d="M19 5L5.00092 18.999" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">No incluido</span></td><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-no" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M18.9991 19L5 5.00098" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path><path d="M19 5L5.00092 18.999" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">No incluido</span></td><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-ok" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M5 14.5C5 14.5 6.5 14.5 8.5 18C8.5 18 14.0588 8.83333 19 7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">Incluido</span></td>
+</tr>
+<tr class="pr-cmp-row"><th scope="row">Lista de espera digital</th><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-no" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M18.9991 19L5 5.00098" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path><path d="M19 5L5.00092 18.999" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">No incluido</span></td><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-no" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M18.9991 19L5 5.00098" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path><path d="M19 5L5.00092 18.999" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">No incluido</span></td><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-ok" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M5 14.5C5 14.5 6.5 14.5 8.5 18C8.5 18 14.0588 8.83333 19 7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">Incluido</span></td>
+</tr>
+</tbody>
+<tbody>
+<tr class="pr-cmp-grp"><td colspan="4">Control, costos y equipo</td>
+</tr>
+<tr class="pr-cmp-row"><th scope="row">Usuarios del panel</th><td><span class="pr-cmp-val">1</span></td><td><span class="pr-cmp-val">3</span></td><td><span class="pr-cmp-val">Ilimitados</span></td>
+</tr>
+<tr class="pr-cmp-row"><th scope="row">Resumen de ventas</th><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-no" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M18.9991 19L5 5.00098" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path><path d="M19 5L5.00092 18.999" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">No incluido</span></td><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-ok" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M5 14.5C5 14.5 6.5 14.5 8.5 18C8.5 18 14.0588 8.83333 19 7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">Incluido</span></td><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-ok" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M5 14.5C5 14.5 6.5 14.5 8.5 18C8.5 18 14.0588 8.83333 19 7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">Incluido</span></td>
+</tr>
+<tr class="pr-cmp-row"><th scope="row">Reportes financieros y corte de caja</th><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-no" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M18.9991 19L5 5.00098" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path><path d="M19 5L5.00092 18.999" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">No incluido</span></td><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-ok" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M5 14.5C5 14.5 6.5 14.5 8.5 18C8.5 18 14.0588 8.83333 19 7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">Incluido</span></td><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-ok" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M5 14.5C5 14.5 6.5 14.5 8.5 18C8.5 18 14.0588 8.83333 19 7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">Incluido</span></td>
+</tr>
+<tr class="pr-cmp-row"><th scope="row">Inventario de platillos</th><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-no" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M18.9991 19L5 5.00098" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path><path d="M19 5L5.00092 18.999" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">No incluido</span></td><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-ok" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M5 14.5C5 14.5 6.5 14.5 8.5 18C8.5 18 14.0588 8.83333 19 7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">Incluido</span></td><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-ok" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M5 14.5C5 14.5 6.5 14.5 8.5 18C8.5 18 14.0588 8.83333 19 7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">Incluido</span></td>
+</tr>
+<tr class="pr-cmp-row"><th scope="row">Recetas, ingredientes y costo por platillo</th><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-no" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M18.9991 19L5 5.00098" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path><path d="M19 5L5.00092 18.999" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">No incluido</span></td><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-no" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M18.9991 19L5 5.00098" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path><path d="M19 5L5.00092 18.999" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">No incluido</span></td><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-ok" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M5 14.5C5 14.5 6.5 14.5 8.5 18C8.5 18 14.0588 8.83333 19 7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">Incluido</span></td>
+</tr>
+<tr class="pr-cmp-row"><th scope="row">Analítica avanzada<span class="pr-cmp-nota">Horas pico, platillos más vendidos y ticket promedio.</span></th><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-no" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M18.9991 19L5 5.00098" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path><path d="M19 5L5.00092 18.999" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">No incluido</span></td><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-no" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M18.9991 19L5 5.00098" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path><path d="M19 5L5.00092 18.999" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">No incluido</span></td><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-ok" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M5 14.5C5 14.5 6.5 14.5 8.5 18C8.5 18 14.0588 8.83333 19 7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">Incluido</span></td>
+</tr>
+<tr class="pr-cmp-row"><th scope="row">Personal con roles y permisos por trabajo</th><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-no" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M18.9991 19L5 5.00098" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path><path d="M19 5L5.00092 18.999" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">No incluido</span></td><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-no" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M18.9991 19L5 5.00098" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path><path d="M19 5L5.00092 18.999" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">No incluido</span></td><td><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" color="currentColor" class="pr-cmp-ok" stroke-width="2" stroke="currentColor" style="flex-shrink:0;display:block" aria-hidden="true"><path d="M5 14.5C5 14.5 6.5 14.5 8.5 18C8.5 18 14.0588 8.83333 19 7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="sr-only">Incluido</span></td>
+</tr>
+</tbody>
+</table></div></div>
+</section>
+</main></div>
   </template>
 
-  <template id="propuesta">
-    <main class="pr-in propuesta">
-      <div class="introduccion">
-        <h1 class="pr-h1">Planes y precios</h1>
-        <p class="pr-lead"><strong>0 % de comisión por venta.</strong> Prueba cualquier plan de pago 14 días sin tarjeta.</p>
-      </div>
-      <ul class="pr-plan-grid" aria-label="Planes de pago">
-        <li class="pr-pcard">
-          <h2 class="pr-pcard-nombre">Emprendedor</h2>
-          <div class="pr-pcard-precio">Q99 <small>/mes</small></div>
-          <p class="pr-pcard-escalon">Para quien opera solo, un café o una cocina de entrega</p>
-          <ul class="pr-pcard-lista">
-            <li><span aria-hidden="true" class="pr-pcard-mark">✓</span> 1 usuario · hasta 5 mesas</li>
-            <li><span aria-hidden="true" class="pr-pcard-mark">✓</span> Pedidos digitales y carta sin límite de platillos</li>
-            <li><span aria-hidden="true" class="pr-pcard-mark">✓</span> Ventas, gastos, caja e inventario básico</li>
-          </ul>
-          <a class="pr-btn pr-btn-linea pr-pcard-cta" href="#muestra">Probar Emprendedor</a>
-        </li>
-        <li class="pr-pcard">
-          <h2 class="pr-pcard-nombre">Estándar</h2>
-          <div class="pr-pcard-precio">Q149 <small>/mes</small></div>
-          <p class="pr-pcard-escalon pr-pcard-escalon-estandar">Para coordinar un salón pequeño</p>
-          <ul class="pr-pcard-lista">
-            <li><span aria-hidden="true" class="pr-pcard-mark">✓</span> 3 usuarios · hasta 10 mesas</li>
-            <li><span aria-hidden="true" class="pr-pcard-mark">✓</span> Pantalla de cocina y comandas</li>
-            <li><span aria-hidden="true" class="pr-pcard-mark">✓</span> Acceso propio para meseros y plano de mesas</li>
-          </ul>
-          <a class="pr-btn pr-btn-linea pr-pcard-cta" href="#muestra">Probar Estándar</a>
-        </li>
-        <li class="pr-pcard pr-pcard-prem">
-          <div class="pr-pcard-cab"><h2 class="pr-pcard-nombre">Premium</h2><span class="pr-pcard-chip">Más popular</span></div>
-          <div class="pr-pcard-precio">Q299 <small>/mes</small></div>
-          <p class="pr-pcard-escalon pr-pcard-escalon-premium">Para controlar tus costos y hacer crecer tu restaurante</p>
-          <ul class="pr-pcard-lista">
-            <li><span aria-hidden="true" class="pr-pcard-mark">✓</span> Usuarios y mesas ilimitados</li>
-            <li><span aria-hidden="true" class="pr-pcard-mark">✓</span> Compras, recetas y costo por platillo</li>
-            <li><span aria-hidden="true" class="pr-pcard-mark">✓</span> Puntos de lealtad, reservaciones y analítica avanzada</li>
-          </ul>
-          <a class="pr-btn pr-btn-coral pr-pcard-cta" href="#muestra">Probar Premium</a>
-        </li>
-      </ul>
-
-      <section class="franja" aria-labelledby="gratis">
-        <div>
-          <h2 id="gratis">¿Solo necesitas digitalizar tu menú con QR?</h2>
-          <p>Hasta 150 platillos con fotos, 1 usuario y material para compartir tu carta.</p>
-        </div>
-        <a class="pr-btn pr-btn-linea" href="#muestra">Empieza gratis para siempre</a>
-      </section>
-
-      <details class="comparativa">
-        <summary>Comparar qué incluye cada plan</summary>
-        <div class="tabla" role="region" tabindex="0" aria-label="Comparativa. Desliza o usa las flechas para ver todos los planes.">
-          <table>
-            <thead><tr><th scope="col">Función</th><th scope="col">Gratis</th><th scope="col">Emprendedor</th><th scope="col">Estándar</th><th scope="col">Premium</th></tr></thead>
-            <tbody>
-              <tr><th scope="row">Platillos con fotos</th><td>Hasta 150</td><td>Ilimitados</td><td>Ilimitados</td><td>Ilimitados</td></tr>
-              <tr><th scope="row">Usuarios del panel</th><td>1</td><td>1</td><td>3</td><td>Ilimitados</td></tr>
-              <tr><th scope="row">Mesas</th><td>—</td><td>5</td><td>10</td><td>Ilimitadas</td></tr>
-              <tr><th scope="row">Carta digital QR con fotos</th><td>Sí</td><td>Sí</td><td>Sí</td><td>Sí</td></tr>
-              <tr><th scope="row">Atrae clientes · piezas para compartir tu carta</th><td>Sí</td><td>Sí</td><td>Sí</td><td>Sí</td></tr>
-              <tr><th scope="row">Pedidos digitales, programados, encargos y kiosco</th><td>—</td><td>Sí</td><td>Sí</td><td>Sí</td></tr>
-              <tr><th scope="row">Ventas, gastos y corte de caja</th><td>—</td><td>Sí</td><td>Sí</td><td>Sí</td></tr>
-              <tr><th scope="row">Inventario básico y cupones simples</th><td>—</td><td>Sí</td><td>Sí</td><td>Sí</td></tr>
-              <tr><th scope="row">Cocina, comandas y meseros independientes</th><td>—</td><td>—</td><td>Sí</td><td>Sí</td></tr>
-              <tr><th scope="row">Recetas, costos y lista de compras</th><td>—</td><td>—</td><td>—</td><td>Sí</td></tr>
-              <tr><th scope="row">Puntos de lealtad, premios y «Te extrañamos»</th><td>—</td><td>—</td><td>—</td><td>Sí</td></tr>
-              <tr><th scope="row">Reservaciones y lista de espera</th><td>—</td><td>—</td><td>—</td><td>Sí</td></tr>
-              <tr><th scope="row">Encuestas, reseñas Google y analítica avanzada</th><td>—</td><td>—</td><td>—</td><td>Sí</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </details>
-      <p id="muestra" tabindex="-1" class="pr-micro">Esta maqueta muestra el paso anterior al registro.</p>
-    </main>
-  </template>
-
-  <template id="estilos">
+  <template id="parche-estilos">
     <style>
-      :root { --font-display: 'Unbounded', system-ui, sans-serif; --font-serif: 'Instrument Serif', Georgia, serif; --ui-font-sans: 'Geist', system-ui, sans-serif; --ui-font-mono: 'Geist Mono', ui-monospace, monospace; }
+      :root { --font-display: 'Unbounded', system-ui, sans-serif; --font-serif: 'Instrument Serif', Georgia, serif; --ui-font-sans: 'Geist', system-ui, sans-serif; --ui-font-mono: 'JetBrains Mono', ui-monospace, monospace; }
       body { margin: 0; }
-      .pr { min-height: 100vh; }
-      .marca { display: flex; gap: 8px; align-items: center; height: 68px; font: 800 21px/1 var(--pr-disp); letter-spacing: -.08em; }
-      .marca img { width: 24px; height: 30px; object-fit: contain; }
-      .antes { padding-top: clamp(44px, 6vw, 76px); padding-bottom: 40px; }
-      .pr-pcard-nombre, .franja h2, .franja p { margin: 0; }
-      .pr-pcard-cta { white-space: normal; text-align: center; }
-      .propuesta { padding-top: clamp(28px, 4vw, 48px); padding-bottom: 40px; }
-      .introduccion { margin-bottom: 26px; }
-      .introduccion .pr-lead { margin-top: 12px; }
-      .introduccion strong { color: var(--pr-ink); }
-      .propuesta .pr-pcard { padding: 20px; gap: 12px; }
-      .propuesta .pr-pcard-escalon { min-height: 54px; }
-      .propuesta .pr-pcard-cta { margin-top: auto; }
-      .propuesta .pr-pcard-lista { padding-block: 2px 6px; }
-      .propuesta .pr-pcard-prem { border: 2px solid var(--pr-coral); }
-      .propuesta .pr-pcard-chip { font-size: 12px; letter-spacing: .04em; white-space: nowrap; }
-      .propuesta .pr-btn-coral { background: var(--pr-coral-ink); color: #fff; }
-      .franja { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px 24px; border: 1px solid var(--pr-line); border-radius: 18px; background: var(--pr-paper-2); margin: 20px 0 12px; padding: 20px; }
-      .franja h2 { font-size: 18px; line-height: 1.25; }
-      .franja p { margin-top: 6px; color: var(--pr-mute); font-size: 14px; }
-      .franja .pr-btn { white-space: normal; text-align: center; }
-      .comparativa summary { min-height: 48px; align-content: center; font-weight: 700; cursor: pointer; }
-      .tabla { overflow-x: auto; background: var(--pr-ticket); border: 1px solid var(--pr-line); border-radius: 12px; margin-bottom: 16px; }
-      table { border-spacing: 0; width: 100%; min-width: 650px; font-size: 14px; }
-      th,td { padding: 12px; text-align: left; border-bottom: 1px solid var(--pr-line); }
-      th:first-child { position: sticky; left: 0; width: 160px; background: var(--pr-ticket); box-shadow: 1px 0 var(--pr-line); }
-      .pr-micro { margin-top: 14px; }
-      @media (max-width: 980px) {
-        .propuesta .pr-plan-grid { max-width: none; }
-        .propuesta .pr-pcard-escalon { min-height: 0; }
-      }
-      @media (max-width: 430px) {
-        .propuesta .pr-pcard-nombre { font-size: 18px; }
-        .franja .pr-btn { width: 100%; padding-inline: 12px; }
-      }
+      .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+      .pr-plan-gratis { margin-top: -12px; }
+      .pr-plan-gratis .pr-btn { white-space: normal; text-align: center; padding: 10px 18px; }
+      .pr-plan-gratis[data-elegido] { border-color: var(--pr-coral); }
+      @media (max-width: 640px) { .pr-plan-gratis .pr-btn { width: 100%; } }
+      @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; } }
     </style>
   </template>
 
   <script>
     const base = new URL('../../', window.location.href);
     const hoja = new URL('plataforma/src/components/propuesta/propuesta.css', base).href;
-    const marca = new URL('plataforma/public/logo-mark.svg', base).href;
-    const fuentes = 'https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@600;700;800&family=Instrument+Serif:ital@1&family=Unbounded:wght@700;800&display=swap';
-    for (const marco of document.querySelectorAll('[data-marco]')) {
-      const contenido = document.getElementById(marco.dataset.marco).innerHTML;
-      marco.querySelector('iframe').srcdoc = `<!doctype html><html lang="es-GT"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="${fuentes}"><link rel="stylesheet" href="${hoja}">${document.getElementById('estilos').innerHTML}<body class="pr"><header class="pr-in marca"><img src="${marca}" alt="">leogin</header>${contenido}</body></html>`;
+    const fuentes = 'https://fonts.googleapis.com/css2?family=Geist:wght@400..800&family=Instrument+Serif:ital@1&family=JetBrains+Mono:wght@400..800&family=Unbounded:wght@400..900&display=swap';
+    const marcos = document.querySelector('.marcos');
+
+    const planes = [
+      ['Emprendedor', 'Q99', 'Para cafés, cocinas de entrega y quienes operan solos', [
+        'Pedidos en línea y mostrador',
+        'Ventas, gastos y corte de caja',
+        '1 usuario · hasta 5 mesas',
+        'Platillos ilimitados e inventario básico',
+      ]],
+      ['Estándar', 'Q149', 'Todo Emprendedor + equipo de salón y cocina', [
+        'Pantalla de cocina y comandas',
+        'Meseros con acceso propio y plano de mesas',
+        '3 usuarios · hasta 10 mesas',
+        'Impresión automática en una impresora',
+      ]],
+      ['Premium', 'Q299', 'Todo Estándar + control de costos y fidelización', [
+        'Recetas, costos y lista de compras',
+        'Puntos de lealtad y reservaciones',
+        'Usuarios y mesas ilimitados',
+        'Analítica avanzada e impresión por estación',
+      ]],
+    ];
+
+    function ajustarTarjetas(doc) {
+      const gratis = doc.querySelector('.pr-pcard');
+      const emprendedor = gratis.cloneNode(true);
+      gratis.replaceWith(emprendedor);
+      for (const [i, tarjeta] of [...doc.querySelectorAll('.pr-pcard')].entries()) {
+        const [nombre, precio, escalon, puntos] = planes[i];
+        tarjeta.querySelector('.pr-pcard-nombre').textContent = nombre;
+        tarjeta.querySelector('.pr-pcard-precio').innerHTML = `<span>${precio}</span><small> /mes</small>`;
+        tarjeta.querySelector('.pr-pcard-escalon').textContent = escalon;
+        tarjeta.querySelector('.pr-pcard-lista').innerHTML = puntos.map(texto =>
+          `<li><span class="pr-pcard-mark" aria-hidden="true">✓</span><span>${texto}</span></li>`).join('');
+        tarjeta.querySelector('.pr-pcard-cta').textContent = `Probar ${nombre} 14 días`;
+      }
+      doc.querySelector('.pr-pcard-prem .pr-pcard-chip').textContent = 'Más popular';
+
+      const franja = doc.createElement('div');
+      franja.className = 'pr-plan-pie pr-plan-gratis';
+      franja.innerHTML = '<p class="pr-plan-nota"><b>¿Solo necesitas digitalizar tu menú con QR?</b><br>Hasta 150 platillos con fotos y 1 usuario.</p><a href="#" class="pr-btn pr-btn-linea">Empieza gratis para siempre</a>';
+      doc.querySelector('.pr-plan-grid').after(franja);
+      const beneficios = doc.querySelector('.pr-plan-pie:not(.pr-plan-gratis) .pr-plan-nota');
+      const contacto = beneficios.querySelector('a');
+      beneficios.replaceChildren('14 días gratis sin tarjeta en los tres planes de pago. ¿Dudas? ', contacto, '.');
+      const nota = doc.querySelector('.pr-planes-nota');
+      const sinComision = nota.querySelector('b');
+      nota.replaceChildren(sinComision, ' Ningún plan cobra comisión ni un porcentaje de lo que facturas. Los planes de pago no tienen tope de pedidos.');
+
+      const exclusivo = doc.querySelector('.pr-prem-sec');
+      exclusivo.querySelector('.pr-etiqueta').textContent = 'Fidelidad, reservas y control de costos';
+      exclusivo.querySelector('.pr-lead').textContent = 'Además de todo Estándar, Premium suma puntos para que tus clientes vuelvan y herramientas para controlar compras, costos y reservaciones.';
+      for (const tarjeta of exclusivo.querySelectorAll('.pr-prem-card')) {
+        const titulo = tarjeta.querySelector('h3');
+        if (titulo.textContent === 'Llamar al mesero') tarjeta.remove();
+        if (titulo.textContent === 'Recetas e ingredientes') {
+          titulo.textContent = 'Recetas, ingredientes y compras';
+          tarjeta.querySelector('p').textContent = 'Calcula el costo por platillo, arma la lista de compras y actualiza tus existencias al registrar lo comprado.';
+        }
+      }
     }
-    for (const boton of document.querySelectorAll('[data-vista]')) {
-      boton.addEventListener('click', () => {
-        for (const opcion of document.querySelectorAll('[data-vista]')) {
-          opcion.setAttribute('aria-pressed', String(opcion === boton));
-        }
-        for (const marco of document.querySelectorAll('[data-marco]')) {
-          marco.hidden = boton.dataset.vista !== 'ambas' && boton.dataset.vista !== marco.dataset.marco;
-        }
+
+    function ajustarComparativa(doc) {
+      doc.getElementById('cmp-titulo').textContent = 'Comparativa completa de los cuatro planes.';
+      doc.querySelector('.pr-cmp-hint').textContent = 'Desliza la tabla hacia los lados para comparar los cuatro planes →';
+      doc.querySelector('.pr-cmp-wrap').setAttribute('aria-label', 'Comparativa de los cuatro planes');
+      const tabla = doc.querySelector('.pr-cmp-table');
+      const encabezados = tabla.tHead.rows[0];
+      encabezados.cells[1].firstChild.textContent = 'Gratis';
+      encabezados.cells[1].querySelector('.pr-cmp-precio').textContent = 'Q0';
+      const planNuevo = encabezados.cells[2].cloneNode(true);
+      planNuevo.firstChild.textContent = 'Emprendedor';
+      planNuevo.querySelector('.pr-cmp-precio').textContent = 'Q99 / mes';
+      encabezados.cells[2].before(planNuevo);
+      for (const grupo of tabla.querySelectorAll('.pr-cmp-grp td')) grupo.colSpan = 5;
+
+      const filas = [...tabla.querySelectorAll('.pr-cmp-row')];
+      const porNombre = (inicio) => filas.find(fila => fila.cells[0].textContent.startsWith(inicio));
+      const pedidos = porNombre('Pedidos en línea y seguimiento');
+      const si = pedidos.cells[2].innerHTML;
+      const no = pedidos.cells[1].innerHTML;
+      const valor = (texto) => `<span class="pr-cmp-val">${texto}</span>`;
+      for (const fila of filas) fila.cells[2].before(fila.cells[2].cloneNode(true));
+
+      porNombre('Usuarios del panel').cells[2].innerHTML = valor('1');
+      porNombre('Modalidades de pedido').cells[2].innerHTML = valor('Comer en local (mostrador o mesa) · Para llevar · A domicilio');
+      porNombre('Modalidades de pedido').cells[3].innerHTML = valor('Comer en local · Para llevar · A domicilio');
+      pedidos.cells[0].querySelector('.pr-cmp-nota').textContent = 'Zonas de reparto, pedidos programados, kiosco y seguimiento en tiempo real.';
+      porNombre('Atrae clientes').cells[0].querySelector('.pr-cmp-nota').textContent = 'Difunde tu carta en redes, carteles y tarjetas. Si activas pedidos o puntos, incluye esos mensajes.';
+      for (const nombre of ['Pantalla de cocina', 'Leogin Escritorio', 'Impresión automática']) {
+        porNombre(nombre).cells[2].innerHTML = no;
+      }
+      for (const nombre of ['Panel de mesero y plano', 'Llamar al mesero']) porNombre(nombre).cells[3].innerHTML = si;
+      porNombre('Recetas, ingredientes').cells[0].innerHTML = 'Recetas, costos y lista de compras<span class="pr-cmp-nota">Calcula el costo por platillo y actualiza existencias al guardar lo comprado.</span>';
+
+      const mesas = porNombre('Panel de mesero y plano').cloneNode(true);
+      mesas.cells[0].textContent = 'Mesas';
+      for (const [i, cantidad] of ['—', '5', '10', 'Ilimitadas'].entries()) mesas.cells[i + 1].innerHTML = valor(cantidad);
+      porNombre('Panel de mesero y plano').before(mesas);
+    }
+
+    function darInteraccion(doc, propuesta) {
+      const opciones = [...doc.querySelectorAll('.pr-plan-pills button')];
+      const tarjetas = [...doc.querySelectorAll('.pr-pcard')];
+      const casos = propuesta ? [-1, 0, 0, 1] : [0, 1, 1, 2];
+      const franja = doc.querySelector('.pr-plan-gratis');
+      for (const [i, opcion] of opciones.entries()) {
+        opcion.addEventListener('click', () => {
+          for (const otra of opciones) otra.setAttribute('aria-pressed', String(otra === opcion));
+          franja?.toggleAttribute('data-elegido', casos[i] === -1);
+          franja?.querySelector('.pr-btn').classList.toggle('pr-btn-coral', casos[i] === -1);
+          franja?.querySelector('.pr-btn').classList.toggle('pr-btn-linea', casos[i] !== -1);
+          for (const [j, tarjeta] of tarjetas.entries()) {
+            const elegido = j === casos[i];
+            tarjeta.toggleAttribute('data-elegido', elegido);
+            tarjeta.toggleAttribute('data-destacado', elegido);
+            const cta = tarjeta.querySelector('.pr-pcard-cta');
+            cta.classList.toggle('pr-btn-coral', elegido);
+            cta.classList.toggle('pr-btn-linea', !elegido);
+            const cabecera = tarjeta.querySelector('.pr-pcard-cab');
+            if (j !== 2) cabecera.querySelector('.pr-pcard-chip')?.remove();
+            if (j !== 2 && elegido) cabecera.insertAdjacentHTML('beforeend', '<em class="pr-pcard-chip pr-pcard-chip-para-ti">Para ti</em>');
+          }
+        });
+      }
+
+      const cabecera = doc.querySelector('.pr-cab');
+      const menu = doc.getElementById('pr-hoja');
+      const boton = doc.querySelector('.pr-menu-btn');
+      function mostrarMenu(abierto) {
+        boton.setAttribute('aria-expanded', String(abierto));
+        boton.setAttribute('aria-label', abierto ? 'Cerrar menú' : 'Abrir menú');
+        menu.setAttribute('aria-hidden', String(!abierto));
+        menu.toggleAttribute('data-abierto', abierto);
+        menu.inert = !abierto;
+        cabecera.toggleAttribute('data-abajo', abierto || doc.defaultView.scrollY > 12);
+        doc.documentElement.style.overflow = abierto ? 'hidden' : '';
+      }
+      boton.addEventListener('click', () => mostrarMenu(menu.inert));
+      doc.addEventListener('keydown', e => { if (e.key === 'Escape') mostrarMenu(false); });
+      doc.defaultView.addEventListener('scroll', () => cabecera.toggleAttribute('data-abajo', !menu.inert || doc.defaultView.scrollY > 12));
+      doc.addEventListener('click', event => {
+        const enlace = event.target.closest('a');
+        if (enlace && enlace.getAttribute('href') !== '#contenido') event.preventDefault();
       });
     }
+
+    for (const marco of marcos.querySelectorAll('[data-marco]')) {
+      const propuesta = marco.dataset.marco === 'propuesta';
+      const vista = marco.querySelector('iframe');
+      vista.addEventListener('load', () => {
+        const doc = vista.contentDocument;
+        if (!doc.querySelector('.pr')) return;
+        if (propuesta) {
+          ajustarTarjetas(doc);
+          ajustarComparativa(doc);
+        }
+        darInteraccion(doc, propuesta);
+      });
+      vista.srcdoc = `<!doctype html><html lang="es-GT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${vista.title}</title><link rel="stylesheet" href="${fuentes}"><link rel="stylesheet" href="${hoja}">${document.getElementById('parche-estilos').innerHTML}</head><body>${document.getElementById('actual').innerHTML}</body></html>`;
+    }
+
+    for (const boton of document.querySelectorAll('[data-vista]:is(button)')) {
+      boton.addEventListener('click', () => {
+        marcos.dataset.vista = boton.dataset.vista;
+        for (const opcion of document.querySelectorAll('button[data-vista]')) opcion.setAttribute('aria-pressed', String(opcion === boton));
+        for (const marco of marcos.querySelectorAll('[data-marco]')) marco.hidden = boton.dataset.vista !== 'ambas' && boton.dataset.vista !== marco.dataset.marco;
+      });
+    }
+    document.getElementById('ver-comparativa').addEventListener('click', () => {
+      for (const vista of marcos.querySelectorAll('figure:not([hidden]) iframe')) {
+        vista.contentDocument.getElementById('comparativa')?.scrollIntoView({ block: 'start' });
+      }
+    });
   </script>
 </body>
 </html>

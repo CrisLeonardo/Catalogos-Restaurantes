@@ -19,7 +19,7 @@ Revisión del 20 de diciembre de 2026. La [maqueta comparativa](../diseno/MAQUET
 
 Comisión por venta del 0 % en los cuatro planes y 14 días de prueba sin tarjeta en los tres de pago. La propuesta da el distintivo «Más popular» a Premium siguiendo la regla explícita de jerarquía visual. Los Q179, 4 usuarios y 15 mesas son una variante futura, sujeta a lo que se observe al vender.
 
-El dueño entra para ver qué puede operar por cada mensualidad. Puede elegir un plan en un toque y abrir la comparativa completa en un toque. En el sitio actual, a 390 px, la primera tarjeta empieza en 632 px y su botón en 915 px. En la propuesta empiezan en 261 px y 541 px. En escritorio, la propuesta muestra las tres tarjetas y la franja Gratis en la misma pantalla. La web pública mantiene su paleta clara con el sistema en cualquiera de los dos temas.
+El dueño entra para ver qué puede operar por cada mensualidad. Puede elegir un plan en un toque. El ajuste parte del encabezado, selector, tarjetas y tabla abierta de la web actual. En ambos lados de la maqueta, la primera tarjeta empieza a 632 px en móvil y a 531 px en escritorio. La comparativa conserva sus cuatro grupos y suma la columna Emprendedor y la fila de mesas. La web pública mantiene su paleta clara con el sistema en cualquiera de los dos temas.
 
 ## Inventario comercial
 
@@ -43,7 +43,7 @@ Las herramientas transversales de la cuenta, como ayuda, exportación y copia de
 ## Qué debe quedar conectado antes de publicar cuatro planes
 
 - [x] Revisar la web oficial y cruzar las funciones nuevas con la implementación del panel.
-- [x] Preparar la maqueta comparativa a partir de la web real, verificar el orden y comprobar la navegación con teclado y el ancho de 320, 390, 768 y 1280 px.
+- [x] Reajustar la maqueta sobre el marcado y los estilos de la web actual después de que el dueño rechazó el cambio de estética y comparativa. Verificar orden, tabla abierta, navegación con teclado y anchos de 320, 390, 768 y 1280 px.
 - [x] Aclarar en la comparativa vigente que la lista de compras forma parte de Recetas y explicar cuándo Atrae clientes ofrece materiales de pedidos y puntos.
 - [ ] Aprobar la maqueta. La [guía de diseño](../guias/GUIA_DISENO_NADA_SATURADO.md) requiere el visto bueno del dueño para construir la nueva presentación.
 - [ ] Definir el contrato común para portada, Planes, registro, selección tras el alta, Mi suscripción y superadmin. El código `EN_LINEA` está pausado y está ligado a Q75, al aviso de 300 pedidos, al cupo de 150 platillos y al bloqueo de comer en local. Si se reutiliza para Emprendedor, resolver todos esos caminos y conservar cualquier precio ya pactado. [Contrato de planes](../../plataforma/src/lib/plans.ts) · [Alta](../../plataforma/src/lib/alta.ts)
