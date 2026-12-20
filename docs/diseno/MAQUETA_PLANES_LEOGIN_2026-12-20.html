@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="es-GT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Planes de Leogin · Antes y propuesta</title>
+  <link rel="stylesheet" href="../../plataforma/src/components/propuesta/propuesta.css">
+  <style>
+    body { margin: 0; background: #ece5d6; color: #17161a; font: 15px/1.5 system-ui, sans-serif; }
+    .revision { max-width: 1280px; margin: auto; padding: 20px; }
+    .revision h1 { margin: 0 0 6px; font-size: 21px; }
+    .revision p { margin: 0 0 12px; }
+    .modos { display: flex; flex-wrap: wrap; gap: 8px; }
+    .modos button { min-height: 44px; padding: 0 14px; font: inherit; font-weight: 650; border: 1px solid #766e63; background: #fffcf5; color: #17161a; border-radius: 8px; cursor: pointer; }
+    .modos button[aria-pressed="true"] { background: #17161a; color: #fffcf5; }
+    .marcos { display: flex; justify-content: center; gap: 16px; max-width: 1320px; margin: 0 auto; padding: 0 16px 24px; }
+    .marcos figure { flex: 1 1 0; min-width: 0; margin: 0; max-width: 1280px; }
+    .marcos figcaption { margin-bottom: 6px; font-weight: 700; }
+    iframe { display: block; box-sizing: border-box; width: 100%; height: 844px; border: 1px solid #766e63; background: #f5f0e6; }
+    @media (max-width: 760px) { .marcos { flex-direction: column; } }
+  </style>
+</head>
+<body>
+  <header class="revision">
+    <h1>Planes de Leogin · Antes y propuesta</h1>
+    <p>El dueño compara precios, mesas y usuarios y puede elegir su plan con un toque. Maqueta para revisión. Los enlaces de registro son de muestra.</p>
+    <div class="modos" aria-label="Vistas de la maqueta">
+      <button type="button" data-vista="ambas" aria-pressed="true">Lado a lado</button>
+      <button type="button" data-vista="antes" aria-pressed="false">Solo antes</button>
+      <button type="button" data-vista="propuesta" aria-pressed="false">Solo propuesta</button>
+    </div>
+  </header>
+
+  <div class="marcos">
+    <figure data-marco="antes">
+      <figcaption>Antes · tres planes y selector</figcaption>
+      <iframe title="Presentación actual de los planes"></iframe>
+    </figure>
+    <figure data-marco="propuesta">
+      <figcaption>Propuesta · tres planes de pago y franja Gratis</figcaption>
+      <iframe title="Propuesta de cuatro planes"></iframe>
+    </figure>
+  </div>
+
+  <template id="antes">
+    <main class="pr-in antes">
+      <div class="pr-planes-cab">
+        <p class="pr-etiqueta">Planes y precios</p>
+        <h1 class="pr-h1 pr-planes-h1">Precio fijo. <em>Nunca</em> un % de tus ventas.</h1>
+        <p class="pr-lead">Eliges plan por cómo trabajas, sin comisión por pedido y sin cobros sorpresa.</p>
+      </div>
+      <div class="pr-plan-v2">
+        <div class="pr-plan-selector">
+          <fieldset>
+            <legend>¿Cómo te piden tus clientes?</legend>
+            <div class="pr-plan-pills">
+              <span class="pr-opcion pr-opcion-pill">Solo quiero mi carta</span>
+              <span class="pr-opcion pr-opcion-pill">Para llevar o a domicilio</span>
+              <span class="pr-opcion pr-opcion-pill">En mostrador</span>
+              <span class="pr-opcion pr-opcion-pill">En mesas con mesero</span>
+            </div>
+          </fieldset>
+        </div>
+        <ul class="pr-plan-grid">
+          <li class="pr-pcard">
+            <h2 class="pr-pcard-nombre">Básico</h2>
+            <div class="pr-pcard-precio">Gratis <small>para siempre</small></div>
+            <p class="pr-pcard-escalon">Para publicar tu menú hoy</p>
+            <ul class="pr-pcard-lista">
+              <li><span aria-hidden="true" class="pr-pcard-mark">✓</span> Menú digital con código QR</li>
+              <li><span aria-hidden="true" class="pr-pcard-mark">✓</span> Hasta 150 platillos activos · 1 usuario</li>
+              <li><span aria-hidden="true" class="pr-pcard-mark">✓</span> Tu logo y color de marca</li>
+              <li><span aria-hidden="true" class="pr-pcard-mark">–</span> Sin pedidos en línea</li>
+            </ul>
+            <a class="pr-btn pr-btn-linea pr-pcard-cta" href="#muestra">Empezar gratis</a>
+          </li>
+          <li class="pr-pcard">
+            <h2 class="pr-pcard-nombre">Estándar</h2>
+            <div class="pr-pcard-precio">Q149 <small>/mes</small></div>
+            <p class="pr-pcard-escalon pr-pcard-escalon-estandar">Todo Básico + pedidos, cocina y caja</p>
+            <ul class="pr-pcard-lista">
+              <li><span aria-hidden="true" class="pr-pcard-mark">✓</span> Mostrador, para llevar y a domicilio</li>
+              <li><span aria-hidden="true" class="pr-pcard-mark">✓</span> Comandas y recibos impresos solos</li>
+              <li><span aria-hidden="true" class="pr-pcard-mark">✓</span> Platillos ilimitados · 3 usuarios</li>
+              <li><span aria-hidden="true" class="pr-pcard-mark">✓</span> Caja, reportes, inventario y cupones</li>
+            </ul>
+            <a class="pr-btn pr-btn-linea pr-pcard-cta" href="#muestra">Probar Estándar 14 días</a>
+          </li>
+          <li class="pr-pcard pr-pcard-prem">
+            <div class="pr-pcard-cab"><h2 class="pr-pcard-nombre">Premium</h2><span class="pr-pcard-chip">Más completo</span></div>
+            <div class="pr-pcard-precio">Q299 <small>/mes</small></div>
+            <p class="pr-pcard-escalon pr-pcard-escalon-premium">Todo Estándar + mesas y fidelidad</p>
+            <ul class="pr-pcard-lista">
+              <li><span aria-hidden="true" class="pr-pcard-mark">✓</span> Para llevar, comer en local y a domicilio</li>
+              <li><span aria-hidden="true" class="pr-pcard-mark">✓</span> Panel de mesero y plano de mesas</li>
+              <li><span aria-hidden="true" class="pr-pcard-mark">✓</span> Puntos, encuestas y reservaciones</li>
+              <li><span aria-hidden="true" class="pr-pcard-mark">✓</span> Analítica, ingredientes y personal</li>
+            </ul>
+            <a class="pr-btn pr-btn-coral pr-pcard-cta" href="#muestra">Probar Premium 14 días</a>
+          </li>
+        </ul>
+      </div>
+      <p id="muestra" tabindex="-1" class="pr-micro">Vista de referencia de la web pública.</p>
+    </main>
+  </template>
+
+  <template id="propuesta">
+    <main class="pr-in propuesta">
+      <div class="introduccion">
+        <h1 class="pr-h1">Planes y precios</h1>
+        <p class="pr-lead"><strong>0 % de comisión por venta.</strong> Prueba cualquier plan de pago 14 días sin tarjeta.</p>
+      </div>
+      <ul class="pr-plan-grid" aria-label="Planes de pago">
+        <li class="pr-pcard">
+          <h2 class="pr-pcard-nombre">Emprendedor</h2>
+          <div class="pr-pcard-precio">Q99 <small>/mes</small></div>
+          <p class="pr-pcard-escalon">Para quien opera solo, un café o una cocina de entrega</p>
+          <ul class="pr-pcard-lista">
+            <li><span aria-hidden="true" class="pr-pcard-mark">✓</span> 1 usuario · hasta 5 mesas</li>
+            <li><span aria-hidden="true" class="pr-pcard-mark">✓</span> Pedidos digitales y carta sin límite de platillos</li>
+            <li><span aria-hidden="true" class="pr-pcard-mark">✓</span> Ventas, gastos, caja e inventario básico</li>
+          </ul>
+          <a class="pr-btn pr-btn-linea pr-pcard-cta" href="#muestra">Probar Emprendedor</a>
+        </li>
+        <li class="pr-pcard">
+          <h2 class="pr-pcard-nombre">Estándar</h2>
+          <div class="pr-pcard-precio">Q149 <small>/mes</small></div>
+          <p class="pr-pcard-escalon pr-pcard-escalon-estandar">Para coordinar un salón pequeño</p>
+          <ul class="pr-pcard-lista">
+            <li><span aria-hidden="true" class="pr-pcard-mark">✓</span> 3 usuarios · hasta 10 mesas</li>
+            <li><span aria-hidden="true" class="pr-pcard-mark">✓</span> Pantalla de cocina y comandas</li>
+            <li><span aria-hidden="true" class="pr-pcard-mark">✓</span> Acceso propio para meseros y plano de mesas</li>
+          </ul>
+          <a class="pr-btn pr-btn-linea pr-pcard-cta" href="#muestra">Probar Estándar</a>
+        </li>
+        <li class="pr-pcard pr-pcard-prem">
+          <div class="pr-pcard-cab"><h2 class="pr-pcard-nombre">Premium</h2><span class="pr-pcard-chip">Más popular</span></div>
+          <div class="pr-pcard-precio">Q299 <small>/mes</small></div>
+          <p class="pr-pcard-escalon pr-pcard-escalon-premium">Para controlar tus costos y hacer crecer tu restaurante</p>
+          <ul class="pr-pcard-lista">
+            <li><span aria-hidden="true" class="pr-pcard-mark">✓</span> Usuarios y mesas ilimitados</li>
+            <li><span aria-hidden="true" class="pr-pcard-mark">✓</span> Compras, recetas y costo por platillo</li>
+            <li><span aria-hidden="true" class="pr-pcard-mark">✓</span> Puntos de lealtad, reservaciones y analítica avanzada</li>
+          </ul>
+          <a class="pr-btn pr-btn-coral pr-pcard-cta" href="#muestra">Probar Premium</a>
+        </li>
+      </ul>
+
+      <section class="franja" aria-labelledby="gratis">
+        <div>
+          <h2 id="gratis">¿Solo necesitas digitalizar tu menú con QR?</h2>
+          <p>Hasta 150 platillos con fotos, 1 usuario y material para compartir tu carta.</p>
+        </div>
+        <a class="pr-btn pr-btn-linea" href="#muestra">Empieza gratis para siempre</a>
+      </section>
+
+      <details class="comparativa">
+        <summary>Comparar qué incluye cada plan</summary>
+        <div class="tabla" role="region" tabindex="0" aria-label="Comparativa. Desliza o usa las flechas para ver todos los planes.">
+          <table>
+            <thead><tr><th scope="col">Función</th><th scope="col">Gratis</th><th scope="col">Emprendedor</th><th scope="col">Estándar</th><th scope="col">Premium</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Platillos con fotos</th><td>Hasta 150</td><td>Ilimitados</td><td>Ilimitados</td><td>Ilimitados</td></tr>
+              <tr><th scope="row">Usuarios del panel</th><td>1</td><td>1</td><td>3</td><td>Ilimitados</td></tr>
+              <tr><th scope="row">Mesas</th><td>—</td><td>5</td><td>10</td><td>Ilimitadas</td></tr>
+              <tr><th scope="row">Carta digital QR con fotos</th><td>Sí</td><td>Sí</td><td>Sí</td><td>Sí</td></tr>
+              <tr><th scope="row">Atrae clientes · piezas para compartir tu carta</th><td>Sí</td><td>Sí</td><td>Sí</td><td>Sí</td></tr>
+              <tr><th scope="row">Pedidos digitales, programados, encargos y kiosco</th><td>—</td><td>Sí</td><td>Sí</td><td>Sí</td></tr>
+              <tr><th scope="row">Ventas, gastos y corte de caja</th><td>—</td><td>Sí</td><td>Sí</td><td>Sí</td></tr>
+              <tr><th scope="row">Inventario básico y cupones simples</th><td>—</td><td>Sí</td><td>Sí</td><td>Sí</td></tr>
+              <tr><th scope="row">Cocina, comandas y meseros independientes</th><td>—</td><td>—</td><td>Sí</td><td>Sí</td></tr>
+              <tr><th scope="row">Recetas, costos y lista de compras</th><td>—</td><td>—</td><td>—</td><td>Sí</td></tr>
+              <tr><th scope="row">Puntos de lealtad, premios y «Te extrañamos»</th><td>—</td><td>—</td><td>—</td><td>Sí</td></tr>
+              <tr><th scope="row">Reservaciones y lista de espera</th><td>—</td><td>—</td><td>—</td><td>Sí</td></tr>
+              <tr><th scope="row">Encuestas, reseñas Google y analítica avanzada</th><td>—</td><td>—</td><td>—</td><td>Sí</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+      <p id="muestra" tabindex="-1" class="pr-micro">Esta maqueta muestra el paso anterior al registro.</p>
+    </main>
+  </template>
+
+  <template id="estilos">
+    <style>
+      :root { --font-display: 'Unbounded', system-ui, sans-serif; --font-serif: 'Instrument Serif', Georgia, serif; --ui-font-sans: 'Geist', system-ui, sans-serif; --ui-font-mono: 'Geist Mono', ui-monospace, monospace; }
+      body { margin: 0; }
+      .pr { min-height: 100vh; }
+      .marca { display: flex; gap: 8px; align-items: center; height: 68px; font: 800 21px/1 var(--pr-disp); letter-spacing: -.08em; }
+      .marca img { width: 24px; height: 30px; object-fit: contain; }
+      .antes { padding-top: clamp(44px, 6vw, 76px); padding-bottom: 40px; }
+      .pr-pcard-nombre, .franja h2, .franja p { margin: 0; }
+      .pr-pcard-cta { white-space: normal; text-align: center; }
+      .propuesta { padding-top: clamp(28px, 4vw, 48px); padding-bottom: 40px; }
+      .introduccion { margin-bottom: 26px; }
+      .introduccion .pr-lead { margin-top: 12px; }
+      .introduccion strong { color: var(--pr-ink); }
+      .propuesta .pr-pcard { padding: 20px; gap: 12px; }
+      .propuesta .pr-pcard-escalon { min-height: 54px; }
+      .propuesta .pr-pcard-cta { margin-top: auto; }
+      .propuesta .pr-pcard-lista { padding-block: 2px 6px; }
+      .propuesta .pr-pcard-prem { border: 2px solid var(--pr-coral); }
+      .propuesta .pr-pcard-chip { font-size: 12px; letter-spacing: .04em; white-space: nowrap; }
+      .propuesta .pr-btn-coral { background: var(--pr-coral-ink); color: #fff; }
+      .franja { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px 24px; border: 1px solid var(--pr-line); border-radius: 18px; background: var(--pr-paper-2); margin: 20px 0 12px; padding: 20px; }
+      .franja h2 { font-size: 18px; line-height: 1.25; }
+      .franja p { margin-top: 6px; color: var(--pr-mute); font-size: 14px; }
+      .franja .pr-btn { white-space: normal; text-align: center; }
+      .comparativa summary { min-height: 48px; align-content: center; font-weight: 700; cursor: pointer; }
+      .tabla { overflow-x: auto; background: var(--pr-ticket); border: 1px solid var(--pr-line); border-radius: 12px; margin-bottom: 16px; }
+      table { border-spacing: 0; width: 100%; min-width: 650px; font-size: 14px; }
+      th,td { padding: 12px; text-align: left; border-bottom: 1px solid var(--pr-line); }
+      th:first-child { position: sticky; left: 0; width: 160px; background: var(--pr-ticket); box-shadow: 1px 0 var(--pr-line); }
+      .pr-micro { margin-top: 14px; }
+      @media (max-width: 980px) {
+        .propuesta .pr-plan-grid { max-width: none; }
+        .propuesta .pr-pcard-escalon { min-height: 0; }
+      }
+      @media (max-width: 430px) {
+        .propuesta .pr-pcard-nombre { font-size: 18px; }
+        .franja .pr-btn { width: 100%; padding-inline: 12px; }
+      }
+    </style>
+  </template>
+
+  <script>
+    const base = new URL('../../', window.location.href);
+    const hoja = new URL('plataforma/src/components/propuesta/propuesta.css', base).href;
+    const marca = new URL('plataforma/public/logo-mark.svg', base).href;
+    const fuentes = 'https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@600;700;800&family=Instrument+Serif:ital@1&family=Unbounded:wght@700;800&display=swap';
+    for (const marco of document.querySelectorAll('[data-marco]')) {
+      const contenido = document.getElementById(marco.dataset.marco).innerHTML;
+      marco.querySelector('iframe').srcdoc = `<!doctype html><html lang="es-GT"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="${fuentes}"><link rel="stylesheet" href="${hoja}">${document.getElementById('estilos').innerHTML}<body class="pr"><header class="pr-in marca"><img src="${marca}" alt="">leogin</header>${contenido}</body></html>`;
+    }
+    for (const boton of document.querySelectorAll('[data-vista]')) {
+      boton.addEventListener('click', () => {
+        for (const opcion of document.querySelectorAll('[data-vista]')) {
+          opcion.setAttribute('aria-pressed', String(opcion === boton));
+        }
+        for (const marco of document.querySelectorAll('[data-marco]')) {
+          marco.hidden = boton.dataset.vista !== 'ambas' && boton.dataset.vista !== marco.dataset.marco;
+        }
+      });
+    }
+  </script>
+</body>
+</html>
