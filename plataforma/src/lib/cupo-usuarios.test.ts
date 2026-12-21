@@ -3,7 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { cupoDeUsuarios, errorDeCupo, lugaresOcupados, verificarCupo } from './cupo-usuarios';
 
 describe('cupo de usuarios por plan (LZ-08)', () => {
-  it('Básico y En línea: solo el dueño; Estándar: tres; Premium y Pro: sin tope', () => {
+  it('Básico y Emprendedor: solo el dueño; Estándar: tres; Premium y Pro: sin tope', () => {
     expect(cupoDeUsuarios('BASICO')).toBe(1);
     expect(cupoDeUsuarios('EN_LINEA')).toBe(1);
     expect(cupoDeUsuarios('ESTANDAR')).toBe(3);
@@ -16,9 +16,9 @@ describe('cupo de usuarios por plan (LZ-08)', () => {
     expect(cupoDeUsuarios('INVENTADO')).toBe(1);
   });
 
-  it('el dueño ocupa el único lugar de En línea y se le dice a qué plan subir', () => {
+  it('el dueño ocupa el único lugar de Emprendedor y se le dice a qué plan subir', () => {
     expect(errorDeCupo('EN_LINEA', 0)).toBeNull();
-    expect(errorDeCupo('EN_LINEA', 1)).toBe('Tu plan En línea incluye 1 usuario: tú. Para sumar a tu equipo, sube a Estándar.');
+    expect(errorDeCupo('EN_LINEA', 1)).toBe('Tu plan Emprendedor incluye 1 usuario: tú. Para sumar a tu equipo, sube a Estándar.');
   });
 
   it('Estándar deja sumar a dos personas y después pide liberar o subir a Premium', () => {

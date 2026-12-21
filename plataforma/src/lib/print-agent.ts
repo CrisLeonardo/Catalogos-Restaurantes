@@ -17,6 +17,9 @@ import type { OrderWithItems } from '@/lib/db/orders';
 import { getPrintStations, getStationMap, type PrintStation } from '@/lib/db/print-stations';
 import { repartirPorEstacion, etiquetaDeParte, estacionesConPapel } from '@/lib/print-routing';
 import { leerPieDeRecibo } from '@/lib/db/pie-recibo';
+import { PLAN_ORDER, PLANS } from '@/lib/plans';
+
+const PLANES_CON_IMPRESION = PLAN_ORDER.filter((plan) => PLANS[plan].hasPrinting);
 
 export type PrintJobRole = 'kitchen' | 'receipt';
 
@@ -61,8 +64,9 @@ export async function authenticateAgentResult(req: Request): Promise<AgentAuthRe
   const db = createServiceClient();
   const { data, error } = await db
     .from('print_agents')
-    .select('id, restaurant_id')
+    .select('id, restaurant_id, restaurants!inner(plan_actual)')
     .eq('token_hash', hashToken(token))
+    .in('restaurants.plan_actual', PLANES_CON_IMPRESION)
     // Interruptor de "PC principal" (migración 094): apagada la PC en el
     // panel, su agente deja de autenticar y se detiene solo — así apagar
     // funciona desde el celular del dueño, sin ir a desinstalar nada.
@@ -106,8 +110,9 @@ export async function getAgentHubInfo(restaurantId: string): Promise<AgentHubInf
   const db = createServiceClient();
   const { data } = await db
     .from('print_agents')
-    .select('hub_url, hub_order_token, hub_hostname')
+    .select('hub_url, hub_order_token, hub_hostname, restaurants!inner(plan_actual)')
     .eq('restaurant_id', restaurantId)
+    .in('restaurants.plan_actual', PLANES_CON_IMPRESION)
     .single();
 
   let hubUrl = (data?.hub_url as string | null) ?? null;

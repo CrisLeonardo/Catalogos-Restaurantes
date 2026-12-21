@@ -4,31 +4,18 @@
    ¿QUÉ PLAN TE CONVIENE? — Portada #planes («La comanda viva»)
    ------------------------------------------------------------
    Selector rápido arriba («¿Cómo te piden tus clientes?») que marca
-   la comanda del plan recomendado, y los tres planes completos
-   (Básico, Estándar, Premium) con sus cuatro puntos reales — sin
-   recortar a dos líneas — en tarjetas de papel térmico.
+   el plan recomendado. Los tres planes de pago van en tarjetas y
+   Gratis queda en la franja debajo, según la maqueta del 20-dic.
    ============================================================ */
 
 import Link from 'next/link';
 import { useState } from 'react';
 import { conEvento, EVENTOS } from '@/lib/analytics';
-import { enlaceDeAlta, planParaTuCaso, type CasoDeLaWeb, type PlanAlta } from '@/lib/alta';
+import { CASO_DEL_PLAN, enlaceDeAlta, planParaTuCaso, type CasoDeLaWeb } from '@/lib/alta';
 import { guardarPerfil } from '@/lib/perfil-negocio';
+import { PLANS, type planesDeLaWeb } from '@/lib/plans';
 
-export type PlanFila = {
-  code: PlanAlta;
-  nombre: string;
-  precio: string;
-  gratis: boolean;
-  escalon: string;
-  puntos: { text: string; positive: boolean }[];
-};
-
-const CASO_DEL_PLAN: Record<PlanAlta, CasoDeLaWeb> = {
-  BASICO: 'carta',
-  ESTANDAR: 'mostrador',
-  PREMIUM: 'mesas',
-};
+type PlanFila = ReturnType<typeof planesDeLaWeb>[number];
 
 const CASOS: { valor: CasoDeLaWeb; texto: string }[] = [
   { valor: 'carta', texto: 'Solo quiero mi carta' },
@@ -67,13 +54,11 @@ export function ElegirPlan({ planes, trialDays, contacto }: {
       </div>
 
       <ul className="pr-plan-grid" aria-live="polite">
-        {planes.map((p) => {
+        {planes.filter((p) => p.code !== 'BASICO').map((p) => {
           const esElegido = p.code === elegido;
           const esPremium = p.code === 'PREMIUM';
           const destacar = esElegido || (!elegido && esPremium);
-          const ctaLabel = p.gratis
-            ? 'Empezar gratis'
-            : trialDays > 0
+          const ctaLabel = trialDays > 0
               ? `Probar ${p.nombre} ${trialDays} días`
               : `Empezar con ${p.nombre}`;
 
@@ -86,16 +71,16 @@ export function ElegirPlan({ planes, trialDays, contacto }: {
             >
               <div className="pr-pcard-cab">
                 <span className="pr-pcard-nombre">{p.nombre}</span>
-                {esElegido ? (
+                {esPremium ? (
+                  <em className="pr-pcard-chip">Más popular</em>
+                ) : esElegido ? (
                   <em className="pr-pcard-chip pr-pcard-chip-para-ti">Para ti</em>
-                ) : esPremium ? (
-                  <em className="pr-pcard-chip">Más completo</em>
                 ) : null}
               </div>
 
               <div className="pr-pcard-precio">
                 <span>{p.precio}</span>
-                {p.gratis ? <small> para siempre</small> : <small> /mes</small>}
+                <small> /mes</small>
               </div>
 
               <p className={`pr-pcard-escalon pr-pcard-escalon-${p.code.toLowerCase()}`}>{p.escalon}</p>
@@ -125,6 +110,19 @@ export function ElegirPlan({ planes, trialDays, contacto }: {
         })}
       </ul>
 
+      <div className="pr-plan-pie pr-plan-gratis" data-elegido={elegido === 'BASICO' ? '' : undefined}>
+        <p className="pr-plan-nota">
+          <b>¿Solo necesitas digitalizar tu menú con QR?</b><br />
+          Hasta {PLANS.BASICO.maxProducts} platillos con fotos y {PLANS.BASICO.users} usuario.
+        </p>
+        <Link
+          href={enlaceDeAlta({ plan: 'BASICO', caso: 'carta' })}
+          {...conEvento(`pr-btn ${elegido === 'BASICO' ? 'pr-btn-coral' : 'pr-btn-linea'}`, EVENTOS.clicCrear, 'planes · franja Gratis')}
+        >
+          Empieza gratis para siempre
+        </Link>
+      </div>
+
       <div className="pr-plan-pie">
         <span className="pr-plan-comision">
           <span>Comisión por venta</span>
@@ -133,7 +131,7 @@ export function ElegirPlan({ planes, trialDays, contacto }: {
         </span>
         <p className="pr-plan-nota">
           {trialDays > 0
-            ? `${trialDays} días gratis sin tarjeta en Estándar y Premium. `
+            ? `${trialDays} días gratis sin tarjeta en los tres planes de pago. `
             : 'Sin contrato, cancelas cuando quieras. '}
           ¿Dudas?{' '}
           <a href={contacto.href} target="_blank" rel="noopener noreferrer">

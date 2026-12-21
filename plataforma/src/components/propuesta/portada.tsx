@@ -9,13 +9,13 @@ import { getEffectivePlanPricing } from '@/lib/db/billing';
 import { getLandingProof } from '@/lib/db/landing';
 import { frecuentesPublicas, preguntasPublicas } from '@/lib/ayuda/preguntas-publicas';
 import { enlaceDeAlta, type PlanAlta } from '@/lib/alta';
-import { PLANS, PUBLIC_PLANS, planPriceQ, planPresentation, configAsistidaCopy, type PlanPricing } from '@/lib/plans';
+import { PLANS, planPriceQ, planesDeLaWeb, configAsistidaCopy } from '@/lib/plans';
 import { subdomainUrl, DEMO_SLUG } from '@/lib/tenant';
 import { Cabecera } from '@/components/propuesta/cabecera';
 import { HeroPedido } from '@/components/propuesta/hero-pedido';
 import { Turno } from '@/components/propuesta/turno';
 import { Fidelidad } from '@/components/propuesta/fidelidad';
-import { ElegirPlan, type PlanFila } from '@/components/propuesta/elegir-plan';
+import { ElegirPlan } from '@/components/propuesta/elegir-plan';
 import { Motor } from '@/components/propuesta/motor';
 import { QueEs, Incluye, Empezar } from '@/components/propuesta/explicar';
 import { EscritorioPortada } from '@/components/propuesta/escritorio-portada';
@@ -35,28 +35,6 @@ import './propuesta.css';
    JSON-LD y como respaldo): la sirve app/page.tsx en el dominio raíz.
    ============================================================ */
 
-const ESCALON_PLAN: Record<PlanAlta, string> = {
-  BASICO: 'Para publicar tu menú hoy',
-  ESTANDAR: 'Todo Básico + pedidos, cocina y caja',
-  PREMIUM: 'Todo Estándar + mesas y fidelidad',
-};
-
-function planesDeLaWeb(pricing: PlanPricing): PlanFila[] {
-  return PUBLIC_PLANS.map((code) => {
-    const gratis = pricing.prices[code] === 0;
-    const puntos = planPresentation({ plan: code, pricing }).points;
-    const planCode = code as PlanAlta;
-    return {
-      code: planCode,
-      nombre: PLANS[code].name,
-      precio: gratis ? 'Gratis' : planPriceQ(pricing, code),
-      gratis,
-      escalon: ESCALON_PLAN[planCode],
-      puntos,
-    };
-  });
-}
-
 export async function PortadaContenido({ abrirVideoAlEntrar = false }: { abrirVideoAlEntrar?: boolean } = {}) {
   const [pricing, proof] = await Promise.all([getEffectivePlanPricing(), getLandingProof()]);
   const demoUrl = subdomainUrl(DEMO_SLUG);
@@ -68,12 +46,12 @@ export async function PortadaContenido({ abrirVideoAlEntrar = false }: { abrirVi
     {
       n: '01', etiqueta: 'Mesas', titulo: 'Tengo mesas y meseros',
       lineas: ['El mesero pide en el celular', 'La cocina lo ve en su pantalla', 'La caja cobra por mesa'],
-      plan: 'PREMIUM', href: `${demoUrl}/?caso=mesas`, destino: 'Probar la demo de mesas',
+      plan: 'ESTANDAR', href: `${demoUrl}/?caso=mesas`, destino: 'Probar la demo de mesas',
     },
     {
       n: '02', etiqueta: 'Mostrador y redes', titulo: 'Mostrador, llevar o redes',
       lineas: ['Piden en mostrador o desde tu link en redes', 'Para llevar, a domicilio o en el local', 'Cobras y la comanda llega sola a cocina'],
-      plan: 'ESTANDAR', href: `${demoUrl}/?caso=mostrador`, destino: 'Probar la demo de mostrador',
+      plan: 'EN_LINEA', href: `${demoUrl}/?caso=mostrador`, destino: 'Probar la demo de mostrador',
     },
     {
       n: '03', etiqueta: 'Gratis', titulo: 'Solo quiero mi carta',
@@ -281,7 +259,7 @@ export async function PortadaContenido({ abrirVideoAlEntrar = false }: { abrirVi
               contacto={{ href: ctaHref, via: CONTACT_VIA }}
             />
             <p className="pr-soloqr">
-              <Link href="/planes#comparativa">Comparar los tres planes función por función →</Link>
+              <Link href="/planes#comparativa">Comparar los cuatro planes función por función →</Link>
             </p>
           </div>
         </section>

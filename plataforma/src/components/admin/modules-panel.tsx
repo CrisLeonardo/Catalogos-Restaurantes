@@ -182,10 +182,7 @@ export default function ModulesPanel({ restaurantId, modules: rawModules, settin
   const contract = planPresentation({ plan: planActual, pricing, modules: rawModules ?? {}, settings: localSettings, orderTypes: localOrderTypes });
   const modules = withPlanFloor(contract.code, rawModules ?? {});
 
-  const isEstandar = planActual === 'ESTANDAR';
   const isBasico = planActual === 'BASICO';
-  // En línea: para llevar y a domicilio; comer en local pide Estándar.
-  const isEnLinea = planActual === 'EN_LINEA';
 
   const { confirm, dialog } = useConfirm();
 
@@ -246,7 +243,6 @@ export default function ModulesPanel({ restaurantId, modules: rawModules, settin
 
   const currentPlan = (planActual ?? 'BASICO') as PlanCode;
   const planFeatures = PLANS[currentPlan];
-  const premiumLabel = planPriceLabel(pricing, 'PREMIUM');
   const amount = billedNow ?? pricing.prices[currentPlan] ?? 0;
 
   // Lo que el plan actual todavía no trae. Solo se anuncian módulos que algún
@@ -356,7 +352,7 @@ export default function ModulesPanel({ restaurantId, modules: rawModules, settin
             const on = localOrderTypes.includes(m.id);
             const activeTypes = localOrderTypes.length;
             // BASICO: solo "para llevar" (sin pedidos reales todavía).
-            const locked = isBasico || (isEnLinea && m.id === 'dine_in');
+            const locked = isBasico;
             const busy = orderBusy === m.id && isPending;
             const isLast = activeTypes === 1 && on;
 
@@ -367,7 +363,7 @@ export default function ModulesPanel({ restaurantId, modules: rawModules, settin
                   icon={m.icon}
                   label={m.label}
                   description={m.description}
-                  lockLabel={m.id === 'dine_in' ? 'Requiere Estándar' : `Requiere ${PLANS[primerPlanConPedidos()].name}`}
+                  lockLabel={`Requiere ${PLANS[primerPlanConPedidos()].name}`}
                 />
               );
             }
@@ -404,9 +400,7 @@ export default function ModulesPanel({ restaurantId, modules: rawModules, settin
         </List>
         <SectionNote>
           Al menos uno tiene que estar activo.
-          {isBasico && <> El plan Básico es solo menú digital: los pedidos en línea empiezan en {PLANS[primerPlanConPedidos()].name} ({planPriceLabel(pricing, primerPlanConPedidos())}).</>}
-          {isEnLinea && <> Tu plan En línea es para llevar y a domicilio; para recibir pedidos de mostrador, Estándar ({planPriceLabel(pricing, 'ESTANDAR')}).</>}
-          {isEstandar && <> Puedes activar los tres modos. Comer en local funciona desde el mostrador.</>}
+          {isBasico && <> Los pedidos digitales están disponibles desde {PLANS[primerPlanConPedidos()].name} ({planPriceLabel(pricing, primerPlanConPedidos())}).</>}
         </SectionNote>
       </Section>
 
@@ -449,21 +443,21 @@ export default function ModulesPanel({ restaurantId, modules: rawModules, settin
       </Section>
 
       {hasGaps && (
-        <Section title={`Lo que agrega Premium (${premiumLabel})`}>
+        <Section title="Funciones de otros planes">
           <List>
             {missingWaiter && (
               <LockedRow
                 icon="userPlus"
                 label="Panel de mesero y mapa de mesas"
                 description="Tu equipo toma pedidos desde una tablet en cada mesa y ves el mapa del salón en vivo."
-                lockLabel="Premium"
+                lockLabel="Desde Estándar"
               />
             )}
             {missingAnalytics && (
               <LockedRow
                 icon="chart"
-                label="Analítica, inventario y personal"
-                description="Estadísticas avanzadas, control de inventario y costos, y personal con roles."
+                label="Analítica avanzada"
+                description="Consulta tus horas pico, platillos más vendidos y ticket promedio."
                 lockLabel="Premium"
               />
             )}
@@ -473,7 +467,7 @@ export default function ModulesPanel({ restaurantId, modules: rawModules, settin
                 icon={m.icon}
                 label={m.label}
                 description={m.description}
-                lockLabel="Premium"
+                lockLabel={PLANS[PUBLIC_PLANS.find((p) => INCLUDED_MODULES[p].includes(m.key)) ?? 'PREMIUM'].name}
               />
             ))}
           </List>

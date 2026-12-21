@@ -13,19 +13,21 @@
    caso: con «mesas» le proponía Premium y con «para llevar», En línea
    (auditoría de lanzamiento 2026-11-23, LZ-11; maqueta
    docs/diseno/MAQUETA_ALTA_CON_PLAN_2026-11-23.html). */
+import { esPlanPublico, type PUBLIC_PLANS } from './plans';
+
 export type ComoTePiden = 'carta' | 'llevar' | 'mostrador' | 'mesas';
-export type PlanAlta = 'BASICO' | 'ESTANDAR' | 'PREMIUM';
+export type PlanAlta = (typeof PUBLIC_PLANS)[number];
 export type ModoPedido = 'dine_in' | 'pickup' | 'delivery';
 
 const COMOS: ComoTePiden[] = ['carta', 'llevar', 'mostrador', 'mesas'];
-const PLANES_ALTA: PlanAlta[] = ['BASICO', 'ESTANDAR', 'PREMIUM'];
+export const CASO_DEL_PLAN: Record<PlanAlta, ComoTePiden> = {
+  BASICO: 'carta', EN_LINEA: 'llevar', ESTANDAR: 'mesas', PREMIUM: 'mesas',
+};
 
-/** Solo ven la carta → Básico; para llevar, a domicilio o en mostrador →
-    Estándar; mesas con meseros → Premium. */
 export function planSugerido(como: ComoTePiden): PlanAlta {
   if (como === 'carta') return 'BASICO';
-  if (como === 'llevar' || como === 'mostrador') return 'ESTANDAR';
-  return 'PREMIUM';
+  if (como === 'llevar' || como === 'mostrador') return 'EN_LINEA';
+  return 'ESTANDAR';
 }
 
 /** Los casos de la web pública son los mismos del alta. */
@@ -48,12 +50,11 @@ export interface IntencionAlta { plan: PlanAlta; caso: ComoTePiden }
  */
 export function leerIntencion(plan: unknown, caso: unknown): IntencionAlta | null {
   const c = typeof caso === 'string' && (COMOS as string[]).includes(caso) ? caso as ComoTePiden : null;
-  const p = typeof plan === 'string' && (PLANES_ALTA as string[]).includes(plan) ? plan as PlanAlta : null;
+  const p = esPlanPublico(plan) ? plan : null;
   if (c && p) return { plan: p, caso: c };
   if (c) return { plan: planSugerido(c), caso: c };
   if (p) {
-    const casoPorDefecto: ComoTePiden = p === 'BASICO' ? 'carta' : p === 'ESTANDAR' ? 'mostrador' : 'mesas';
-    return { plan: p, caso: casoPorDefecto };
+    return { plan: p, caso: CASO_DEL_PLAN[p] };
   }
   return null;
 }

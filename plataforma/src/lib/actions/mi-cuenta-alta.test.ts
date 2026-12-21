@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const mocks = vi.hoisted(() => ({ from: vi.fn(), precio: vi.fn() }));
+const mocks = vi.hoisted(() => ({ from: vi.fn(), precio: vi.fn(), pricing: vi.fn() }));
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/supabase/server', () => ({
   createClient: async () => ({ auth: { getUser: async () => ({ data: { user: { id: 'dueño', email: 'qa@example.com' } } }) } }),
@@ -8,7 +8,8 @@ vi.mock('@/lib/supabase/server', () => ({
 vi.mock('@/lib/supabase/service', () => ({ createServiceClient: () => ({ from: mocks.from, rpc: mocks.precio }) }));
 vi.mock('@/lib/rate-limit', () => ({ rateLimit: async () => true }));
 vi.mock('@/lib/db/membership', () => ({ getMyMemberships: async () => [] }));
-vi.mock('@/lib/db/billing', () => ({ getPricingSettings: async () => ({ trialDays: 0 }) }));
+vi.mock('@/lib/db/billing', () => ({ getPricingSettings: mocks.pricing }));
+vi.mock('@/lib/db/prueba-del-dueno', () => ({ motivoSinPrueba: async () => null }));
 vi.mock('@/lib/analytics-server', () => ({ registrarEvento: async () => {} }));
 vi.mock('@/lib/slug', () => ({ slugify: () => 'cafe-de-prueba', validateSlug: () => null, uniqueSlug: async () => 'cafe-de-prueba' }));
 
@@ -38,6 +39,7 @@ beforeEach(() => {
   eliminar.mockResolvedValue(ok);
   membresia.mockResolvedValue(ok);
   mocks.precio.mockResolvedValue(ok);
+  mocks.pricing.mockResolvedValue({ trialDays: 0 });
   const tablas: Record<string, object> = {
     profiles: { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null }) }) }) },
     restaurants: {
@@ -56,7 +58,7 @@ afterEach(() => vi.restoreAllMocks());
 describe('alta comercial', () => {
   it('rechaza un plan desconocido o pausado antes de crear o facturar el local', async () => {
     expect(await alta('DESCONOCIDO')).toEqual({ error: 'Elige un plan válido para tu restaurante.' });
-    expect(await alta('EN_LINEA')).toEqual({ error: 'Elige un plan válido para tu restaurante.' });
+    expect(await alta('PRO')).toEqual({ error: 'Elige un plan válido para tu restaurante.' });
     expect(mocks.from).not.toHaveBeenCalled();
   });
 
@@ -92,5 +94,15 @@ describe('alta comercial', () => {
   it('Básico (solo la carta) nace sin horario', async () => {
     await alta('BASICO');
     expect(nuevo.mock.calls[0][0]).not.toHaveProperty('hours');
+  });
+
+  it.each([['EN_LINEA', 5], ['ESTANDAR', 10], ['PREMIUM', 20]])('da de alta %s con prueba y mesas según su plan', async (plan, mesas) => {
+    mocks.pricing.mockResolvedValue({ trialDays: 14 });
+    expect(await alta(plan)).toEqual({ url: '/panel/cafe-de-prueba?welcome=1' });
+    expect(nuevo).toHaveBeenCalledWith(expect.objectContaining({ plan_actual: plan }));
+    expect(tema).toHaveBeenCalledWith(expect.objectContaining({ config: expect.objectContaining({ dineInTableCount: mesas }) }));
+    expect(cobro).toHaveBeenCalledWith(expect.objectContaining({ active: false, trial_plan: plan }));
+    const config = cobro.mock.calls[0][0];
+    expect(Date.parse(config.trial_ends_at) - Date.parse(config.trial_started_at)).toBe(14 * 86_400_000);
   });
 });

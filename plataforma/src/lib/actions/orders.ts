@@ -67,7 +67,7 @@ import {
   workbookToBase64,
 } from '@/lib/documents/excel';
 import { longDate } from '@/lib/documents/format';
-import { orderTypesForPlan } from '@/lib/plans';
+import { orderTypesForPlan, planPermiteTomarPedido } from '@/lib/plans';
 import { conPunto, fraseDeRegreso, pausaVigente } from '@/lib/pausa-pedidos';
 import {
   anticipoDe, cuandoLargo, esHoraProgramableAhora, horaDeMostradorValida, prepararDesde,
@@ -273,6 +273,7 @@ function mensajeAlCrearPedido(error: { code?: string | null; message?: string | 
     case 'LGC02':
       return 'El descuento del cupón cambió mientras pagabas. Tu pedido no se envió: vuelve a aplicar el cupón.';
     case 'P0001':
+    case 'LGP03':
       // Mensajes en español de place_order (stock) y del canje (puntos, recompensa).
       return error.message ?? 'No se pudo crear el pedido.';
     default:
@@ -641,9 +642,9 @@ export async function createOrder(
     }
   }
 
-  const themeConfig = resolveTheme((themeRow as ThemeRow) ?? null).config;
+  const themeConfig = resolveTheme((themeRow as ThemeRow) ?? null, undefined, { plan: restaurant.plan_actual as string }).config;
 
-  // Una mesa que no existe en el local no recibe pedidos (auditoría 1.12, M01).
+  // Una mesa que no existe o queda fuera del cupo no recibe pedidos nuevos.
   if (customer.type === 'DINE_IN' && customer.tableNumber !== undefined
       && !mesaExiste(customer.tableNumber, themeConfig.dineInTableCount)) {
     return { error: `La mesa ${customer.tableNumber} no existe en este local. Escanea el QR de tu mesa o pide ayuda al personal.` };
@@ -917,7 +918,7 @@ export async function createWaiterOrder(rawInput: unknown): Promise<WaiterOrderR
       : Promise.resolve({ data: null }),
     db
       .from('restaurants')
-      .select('id, modules, status, timezone')
+      .select('id, modules, status, timezone, plan_actual')
       .eq('id', restaurantId)
       .single(),
     // Validar productos desde BD (precio autoritativo).
@@ -938,6 +939,9 @@ export async function createWaiterOrder(rawInput: unknown): Promise<WaiterOrderR
 
   if (!restaurant) return { error: 'Restaurante no encontrado.' };
   if (restaurant.status !== 'active') return { error: 'El restaurante no está disponible.' };
+  if (!planPermiteTomarPedido(restaurant.plan_actual as string, acceso.actor.effectiveRole)) {
+    return { error: 'Tu plan requiere Estándar para tomar pedidos con un acceso de mesero.' };
+  }
 
   const modules = restaurant.modules as { orders?: boolean } | null;
   if (!modules?.orders) return { error: 'Este restaurante no acepta pedidos.' };
@@ -963,7 +967,7 @@ export async function createWaiterOrder(rawInput: unknown): Promise<WaiterOrderR
   ];
   if (verifiedItems.length === 0) return { error: 'El pedido no tiene nada que enviar.' };
 
-  const themeConfig = resolveTheme((themeRow as ThemeRow) ?? null).config;
+  const themeConfig = resolveTheme((themeRow as ThemeRow) ?? null, undefined, { plan: restaurant.plan_actual as string }).config;
 
   /* Tipo de pedido del mesero: en mesa (DINE_IN) o para llevar (PICKUP).
      Antes estaba QUEMADO en 'DINE_IN', así que un pedido de mostrador se
@@ -971,6 +975,10 @@ export async function createWaiterOrder(rawInput: unknown): Promise<WaiterOrderR
      salón y en "liberar mesa"—. DELIVERY no se acepta por esta vía: exige
      dirección, zona y costo de envío que este panel no pide. */
   const waiterOrderType: 'DINE_IN' | 'PICKUP' = customer.type === 'PICKUP' ? 'PICKUP' : 'DINE_IN';
+  if (waiterOrderType === 'DINE_IN' && customer.tableNumber !== undefined
+      && !mesaExiste(customer.tableNumber, themeConfig.dineInTableCount)) {
+    return { error: `La mesa ${customer.tableNumber} no está habilitada para recibir pedidos.` };
+  }
 
   const subtotal = verifiedItems.reduce((sum, i) => sum + i.price * i.quantity, 0);
   // La propina se calcula con el tipo YA normalizado: si no, un cliente

@@ -12,11 +12,12 @@ import { revalidatePath, updateTag } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { DAY_LABELS, type HourInterval, type WeeklyHours, type HourExceptions } from '@/lib/hours';
 import { problemaDeTiempos, turnosQueSePisan } from '@/lib/ajustes-estado';
-import type { ThemeConfig, ThemeContent, OrderType } from '@/lib/theme/defaults';
+import { DEFAULT_CONFIG, type ThemeConfig, type ThemeContent, type OrderType } from '@/lib/theme/defaults';
 import { extractVisualConfig, type TemplateConfig } from '@/lib/theme/templates';
-import { orderTypesForPlan } from '@/lib/plans';
+import { mesasHabilitadas, orderTypesForPlan, PLANS, validPlanCode } from '@/lib/plans';
+import { MAX_NUMERO_MESA } from '@/lib/mesa-valida';
 
-const PLAN_SIN_LOCAL = 'El plan En línea es para llevar y a domicilio. Para recibir pedidos en tus mesas, sube a Estándar.';
+const PLAN_SIN_LOCAL = 'Para recibir pedidos en el local o a domicilio, elige un plan de pago.';
 import { panelLink } from '@/lib/panel-links-server';
 import { puedeEnSeccion, SIN_SECCION } from '@/lib/auth/seccion';
 import { horaACorte } from '@/lib/caja/dia';
@@ -688,32 +689,47 @@ export async function saveOrdersAndCurrency(input: {
 
   const db = createServiceClient();
 
-  // Ajustes y Funciones validan las modalidades permitidas por el plan.
-  if (!isSuperAdmin) {
-    const { data: rest } = await db
-      .from('restaurants')
-      .select('plan_actual')
-      .eq('id', input.restaurantId)
-      .single();
-    if (orderTypesForPlan(rest?.plan_actual, input.patch.orderTypes).length !== input.patch.orderTypes.length) {
-      return { error: PLAN_SIN_LOCAL };
-    }
+  const [{ data: rest }, { data: row, error: errorTema }] = await Promise.all([
+    db.from('restaurants').select('plan_actual').eq('id', input.restaurantId).single(),
+    db.from('restaurant_themes').select('config').eq('restaurant_id', input.restaurantId).maybeSingle(),
+  ]);
+  if (!rest || errorTema) return { error: 'No se pudieron comprobar los ajustes del local. Inténtalo de nuevo.' };
+  const plan = validPlanCode(rest.plan_actual);
+  if (orderTypesForPlan(plan, input.patch.orderTypes).length !== input.patch.orderTypes.length) {
+    return { error: PLAN_SIN_LOCAL };
   }
-
-  const { data: row } = await db
-    .from('restaurant_themes')
-    .select('config')
-    .eq('restaurant_id', input.restaurantId)
-    .maybeSingle();
 
   const existingConfig = (row?.config as Record<string, unknown>) ?? {};
   const previousOrderTypes = (existingConfig.orderTypes as OrderType[] | undefined) ?? input.patch.orderTypes;
   const newConfig = { ...existingConfig, ...input.patch };
+  const mesasGuardadas = Number(existingConfig.dineInTableCount ?? DEFAULT_CONFIG.dineInTableCount);
+  const mesasAntes = mesasHabilitadas(plan, mesasGuardadas);
+  const mesasDespues = Number(input.patch.dineInTableCount ?? mesasAntes);
+  const cupo = PLANS[plan].mesas;
+  if (!Number.isSafeInteger(mesasDespues) || mesasDespues < (cupo === 0 ? 0 : 1) || mesasDespues > MAX_NUMERO_MESA) {
+    return { error: 'Indica una cantidad válida de mesas.' };
+  }
+  if (cupo !== 'unlimited' && mesasDespues > cupo) {
+    return { error: cupo ? `Tu plan ${PLANS[plan].name} incluye hasta ${cupo} mesas.` : 'Tu plan Gratis incluye la carta con QR. Para configurar mesas, elige un plan de pago.' };
+  }
+  // Un ajuste que deja intacta la cantidad visible conserva las mesas guardadas de un plan anterior.
+  newConfig.dineInTableCount = mesasDespues === mesasAntes ? mesasGuardadas : mesasDespues;
+  if (input.patch.floorPlan && cupo !== 'unlimited' && mesasGuardadas > cupo) {
+    const planoGuardado = existingConfig.floorPlan as ThemeConfig['floorPlan'];
+    newConfig.floorPlan = {
+      ...input.patch.floorPlan,
+      tables: [...input.patch.floorPlan.tables.filter((mesa) => mesa.n <= cupo), ...(planoGuardado?.tables ?? []).filter((mesa) => mesa.n > cupo)],
+    };
+  }
   // Viene de un campo numérico del navegador: se acota igual que en el
   // esquema del pedido (0 a 10,000) para no guardar un negativo ni un NaN.
   if ('pedidoPorWhatsapp' in input.patch) newConfig.pedidoPorWhatsapp = input.patch.pedidoPorWhatsapp === true;
   if ('pasoLimpieza' in input.patch) newConfig.pasoLimpieza = input.patch.pasoLimpieza !== false;
-  if ('cocinaConPantalla' in input.patch) newConfig.cocinaConPantalla = input.patch.cocinaConPantalla !== false;
+  if ('cocinaConPantalla' in input.patch && PLANS[plan].hasKitchen) newConfig.cocinaConPantalla = input.patch.cocinaConPantalla !== false;
+  else if (!PLANS[plan].hasKitchen) {
+    delete newConfig.cocinaConPantalla;
+    if (typeof existingConfig.cocinaConPantalla === 'boolean') newConfig.cocinaConPantalla = existingConfig.cocinaConPantalla;
+  }
   if ('entregaQuienPrepara' in input.patch) newConfig.entregaQuienPrepara = input.patch.entregaQuienPrepara === true;
   for (const k of ['etaRecogerMin', 'etaDomicilioMin'] as const) {
     if (k in input.patch) {
@@ -742,8 +758,6 @@ export async function saveOrdersAndCurrency(input: {
 
   /* Ficha 2.8 (R27.2): bajar el número de mesas no deja fuera una mesa con
      cuenta abierta (quedaría «fuera del salón» sin que nadie lo decida). */
-  const mesasAntes = Number(existingConfig.dineInTableCount ?? 0);
-  const mesasDespues = Number(newConfig.dineInTableCount ?? mesasAntes);
   if ('dineInTableCount' in input.patch && mesasDespues < mesasAntes) {
     const { getActiveTableNumbers } = await import('@/lib/db/orders');
     const ocupadas = await getActiveTableNumbers(input.restaurantId).catch(() => null);

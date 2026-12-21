@@ -428,7 +428,14 @@ huellas(n, que, ok, cuando) as (values
      and exists (select 1 from information_schema.columns where table_schema = 'public'
                  and table_name = 'ingredients' and column_name = 'nivel_surtido')
      and exists (select 1 from pg_proc where proname = 'leogin_guardar_lista_compra'),
-     'antes del despliegue: sin ella Compras dice que no está lista')
+     'antes del despliegue: sin ella Compras dice que no está lista'),
+  ('220', 'cuatro planes, cupos de mesas y permiso de impresión',
+     to_regprocedure('public.leogin_cupo_mesas(text)') is not null
+     and exists (select 1 from pg_trigger where tgrelid = to_regclass('public.orders')
+                 and tgname = 'orders_validar_mesa_del_plan' and tgenabled = 'O')
+     and exists (select 1 from pg_trigger where tgrelid = to_regclass('public.print_jobs')
+                 and tgname = 'print_jobs_validar_plan' and tgenabled = 'O'),
+     'antes del despliegue de los cuatro planes')
 )
 select n as migracion,
        case when ok is null then '—' when ok then 'sí' else 'NO' end as aplicada,

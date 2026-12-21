@@ -20,6 +20,8 @@ La [auditoría de lanzamiento del 23 de noviembre](auditorias/AUDITORIA_LANZAMIE
 
 La [reestructura de planes del 25 de noviembre](planes/PLAN_REESTRUCTURA_PLANES_2026-11-25.md) fija las tarifas Q0, Q75, Q149 y Q299, la prueba gratis de 14 días y lo que trae cada plan; registra lo implementado y lo pendiente.
 
+La [propuesta de cuatro planes del 20 de diciembre](planes/PLAN_CUATRO_PLANES_LEOGIN_2026-12-20.md) incorpora Emprendedor a Q99, revisa los módulos nuevos y documenta qué falta para ofrecer los cupos y funciones de cada plan.
+
 La [auditoría de recta final del 24 de noviembre](auditorias/AUDITORIA_RECTA_FINAL_LEOGIN_2026-11-24.md) reúne las pruebas recientes, los bloqueos de salida y las condiciones del primer piloto.
 
 La [auditoría de experiencia de la web pública del 24 de noviembre](auditorias/AUDITORIA_EXPERIENCIA_WEB_PUBLICA_2026-11-24.md) evalúa cómo un dueño entiende la oferta, compara, prueba y se registra desde distintos dispositivos.

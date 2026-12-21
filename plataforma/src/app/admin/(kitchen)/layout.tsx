@@ -19,6 +19,8 @@ import SessionHeartbeat from '@/components/admin/session-heartbeat';
 import type { Metadata } from 'next';
 import { getEsteAparato } from '@/lib/db/aparato';
 import { menuDelPanel, type RestauranteDelMenu } from '@/lib/admin/menu-del-panel';
+import { PLANS, validPlanCode } from '@/lib/plans';
+import { panelLink } from '@/lib/panel-links-server';
 
 export const metadata: Metadata = { title: 'Cocina' };
 
@@ -117,6 +119,10 @@ export default async function KitchenLayout({ children }: { children: React.Reac
     const { data: r } = await db.from('restaurants').select('name, modules, module_settings, plan_actual').eq('id', restaurantId).single();
     restaurantName = (r?.name as string | null) ?? 'Restaurante';
     menuDe = r;
+  }
+
+  if (profile.role !== 'SUPER_ADMIN' && !PLANS[validPlanCode(menuDe?.plan_actual)].hasKitchen) {
+    redirect(await panelLink('/admin/pedidos'));
   }
 
   return (

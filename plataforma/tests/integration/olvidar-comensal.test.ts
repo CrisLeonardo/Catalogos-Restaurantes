@@ -21,7 +21,7 @@ const uno = async <T = Record<string, unknown>>(q: string, p: unknown[] = []) =>
 
 async function local() {
   const id = randomUUID();
-  await sql.query(`insert into restaurants (id, name, slug, status) values ($1, 'AUD 192', $2, 'active')`, [id, `aud-192-${id}`]);
+  await sql.query(`insert into restaurants (id, name, slug, status, plan_actual) values ($1, 'AUD 192', $2, 'active', 'PREMIUM')`, [id, `aud-192-${id}`]);
   return id;
 }
 

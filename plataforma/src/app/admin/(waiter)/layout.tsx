@@ -5,7 +5,7 @@ import { accesoAlPanel } from '@/lib/auth/panel-destino';
 import { createServiceClient } from '@/lib/supabase/service';
 import { getRestaurantBySlug } from '@/lib/db/restaurants';
 import { can } from '@/lib/permissions';
-import { PLANS, type PlanCode } from '@/lib/plans';
+import { planPermiteTomarPedido } from '@/lib/plans';
 import { isOperatorSessionStale, OPERATOR_COOKIE } from '@/lib/auth/operator-session';
 import { isSessionStale, SESSION_SEEN_COOKIE } from '@/lib/auth/session-activity';
 import { CAMBIO_OBLIGATORIO, debeCambiarContrasena } from '@/lib/auth/password-change-rules';
@@ -121,11 +121,7 @@ export default async function WaiterLayout({ children }: { children: React.React
     menuDe = r;
   }
 
-  // El panel de mesero es exclusivo de Premium — no se vende a la carta. Un
-  // restaurante BASICO/ESTANDAR no debe poder usarlo aunque conozca la URL.
-  // SUPER_ADMIN sí entra (soporte/pruebas), el resto va al upsell de suscripción.
-  const hasWaiterPanel = PLANS[(planActual ?? 'BASICO') as PlanCode]?.hasWaiterPanel ?? false;
-  if (profile.role !== 'SUPER_ADMIN' && !hasWaiterPanel) {
+  if (profile.role !== 'SUPER_ADMIN' && !planPermiteTomarPedido(planActual, effective.role)) {
     redirect(await panelLink('/admin/suscripcion'));
   }
 

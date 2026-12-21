@@ -8,9 +8,9 @@ import { borrarEleccionMuestra, leerEleccionMuestra } from '@/lib/muestra-mensaj
 import { borrarPerfil, leerPerfil } from '@/lib/perfil-negocio';
 import { createAnotherRestaurant, type NewRestaurantState } from '@/lib/actions/mi-cuenta';
 import { CartaEnVivo } from '@/components/signup/carta-en-vivo';
-import { PLANS, defaultPlanPricing, planPriceLabel, type PlanPricing } from '@/lib/plans';
+import { PLANS, PUBLIC_PLANS, defaultPlanPricing, planPriceLabel, type PlanPricing } from '@/lib/plans';
 import {
-  leerPlatosDelAlta, modosEstandar, planSugerido, HORARIO_ALTA_INICIAL, textoHorarioAlta,
+  CASO_DEL_PLAN, leerPlatosDelAlta, modosEstandar, planSugerido, HORARIO_ALTA_INICIAL, textoHorarioAlta,
   type ComoTePiden, type HorarioAlta, type IntencionAlta, type ModoPedido, type PlanAlta,
 } from '@/lib/alta';
 import { diaDeCobroDelAlta } from '@/lib/billing-signup';
@@ -56,7 +56,7 @@ const ESTILOS: Record<ComoTePiden, string[]> = {
 };
 
 const PLAN_NOMBRE: Record<PlanAlta, string> = {
-  BASICO: 'Básico', ESTANDAR: 'Estándar', PREMIUM: 'Premium',
+  BASICO: 'Gratis', EN_LINEA: 'Emprendedor', ESTANDAR: 'Estándar', PREMIUM: 'Premium',
 };
 
 const MODO_NOMBRE: Record<ModoPedido, string> = {
@@ -69,9 +69,9 @@ const MODO_NOMBRE: Record<ModoPedido, string> = {
    precio (dueño, 2026-11-20). Los números salen de PLANS. */
 function detallePlan(plan: PlanAlta, como: ComoTePiden): string {
   if (plan === 'BASICO') return `Solo la carta con QR, sin pedidos en línea · hasta ${PLANS.BASICO.maxProducts} platillos`;
-  if (plan === 'ESTANDAR') {
+  if (plan === 'EN_LINEA' || plan === 'ESTANDAR') {
     const modos = modosEstandar(como).map((m) => (m === 'dine_in' ? 'comer en local por mostrador' : MODO_NOMBRE[m])).join(' y ');
-    return `Empiezas con ${modos} y puedes activar los tres modos en Funciones. Sin tope de pedidos ni platillos, ${PLANS.ESTANDAR.users} usuarios, corte de caja y reportes`;
+    return `Empiezas con ${modos} y puedes activar los tres modos en Funciones. Sin tope de pedidos ni platillos, ${PLANS[plan].users} ${plan === 'EN_LINEA' ? 'usuario' : 'usuarios'} y ${PLANS[plan].mesas} mesas, corte de caja y reportes`;
   }
   return 'Todo: los tres modos, mesas y meseros, inventario, lealtad y usuarios sin límite';
 }
@@ -180,7 +180,7 @@ export default function NuevoRestaurante({
   /* La demo enseña lo que se paga: si la respuesta no corresponde al plan
      elegido («Solo ven la carta» con Estándar), manda el caso del plan. */
   const casoDemo: ComoTePiden = planSugerido(comoEfectivo) === plan ? comoEfectivo
-    : plan === 'PREMIUM' ? 'mesas' : comoEfectivo === 'llevar' ? 'llevar' : 'mostrador';
+    : CASO_DEL_PLAN[plan];
   const demoHref = `${/localhost|^127\./.test(rootDomain) ? 'http' : 'https'}://demo.${rootDomain}/?caso=${casoDemo}&plan=${plan}`;
 
   /* Lo que ya se puede pintar en la carta: filas completas y válidas. */
@@ -250,7 +250,7 @@ export default function NuevoRestaurante({
   const fechaVence = new Intl.DateTimeFormat('es-GT', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(vence);
   const monto = fmtMoney(pricing.prices[plan], 'GTQ', Number.isInteger(pricing.prices[plan]) ? 0 : 2);
   const notaCobro = plan === 'BASICO'
-    ? 'El plan Básico es gratis para siempre, sin tarjeta.'
+    ? 'El plan Gratis publica tu carta para siempre, sin tarjeta.'
     : conPrueba
       ? `Empiezas con ${pricing.trialDays} días gratis, sin tarjeta. Si quieres seguir por ${precioPlan}, confirma la contratación en Mi suscripción.`
       : `${sinPrueba && pricing.trialDays > 0 ? `${TEXTO_SIN_PRUEBA[sinPrueba]} ` : ''}Tu primer cobro es de ${monto} y vence ${diaCobro === dia ? `hoy, ${fechaVence}` : `el ${fechaVence}`}; después, cada ${diaCobro}. Lo pagas desde Mi suscripción. Sin contrato: lo cambias o das de baja cuando quieras.`;
@@ -455,7 +455,7 @@ export default function NuevoRestaurante({
             </div>
             {cambiando === 'plan' && (
               <div className="alta-elegir">
-                {(['BASICO', 'ESTANDAR', 'PREMIUM'] as PlanAlta[]).map((p) => (
+                {PUBLIC_PLANS.map((p) => (
                   <label key={p} className="alta-opcion" data-activa={plan === p || undefined}>
                     <input type="radio" name="plan_alta" checked={plan === p} onChange={() => setPlanElegido(p)} />
                     <span style={{ minWidth: 0 }}>

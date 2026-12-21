@@ -130,7 +130,7 @@ interface Props {
 
 const PLAN_COLORS: Record<string, string> = PLAN_COLOR_VAR;
 const PLAN_NAMES: Record<string, string> = {
-  BASICO: 'Básico', EN_LINEA: 'En línea', ESTANDAR: 'Estándar', PREMIUM: 'Premium', PRO: 'Pro',
+  BASICO: 'Gratis', EN_LINEA: 'Emprendedor', ESTANDAR: 'Estándar', PREMIUM: 'Premium', PRO: 'Pro',
 };
 
 

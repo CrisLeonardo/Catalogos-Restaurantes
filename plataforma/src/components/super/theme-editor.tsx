@@ -1,5 +1,7 @@
 'use client';
 
+import { MAX_NUMERO_MESA } from '@/lib/mesa-valida';
+
 /* Editor de personalización del Super Admin (motor completo).
    Edita ThemeConfig + ThemeContent + custom_css y guarda con saveRestaurantTheme.
    Aquí Leonardo "diseña" el sitio de cada restaurante. */
@@ -350,7 +352,7 @@ export default function ThemeEditor({ restaurantId, config: initialConfig, conte
         <Toggle label="Comer en local" value={config.orderTypes.includes('dine_in')} onChange={(v) => setC('orderTypes', toggleIn(config.orderTypes, 'dine_in', v))} />
         {config.orderTypes.includes('dine_in') && (
           <>
-            <NumberCtl label="Cantidad de mesas" value={config.dineInTableCount} min={1} max={50} onChange={(v) => setC('dineInTableCount', v)} />
+            <NumberCtl label="Cantidad de mesas" value={config.dineInTableCount} min={1} max={MAX_NUMERO_MESA} onChange={(v) => setC('dineInTableCount', v)} />
             <StringListCtl label="Preferencias de servicio" items={config.dineInCourseOptions} onChange={(v) => setC('dineInCourseOptions', v)} />
           </>
         )}

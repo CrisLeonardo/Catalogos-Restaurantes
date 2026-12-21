@@ -61,7 +61,8 @@ export function checked<T>(result: { data: T; error: { message: string } | null 
 export async function createRestaurant() {
   state.slug = `aud-dinero-${randomUUID()}`;
   const row = checked(await db.from('restaurants').insert({
-    name: 'AUD Dinero', slug: state.slug, status: 'active', timezone: 'America/Guatemala', day_cutoff_minutes: 300,
+    name: 'AUD Dinero', slug: state.slug, status: 'active', plan_actual: 'PREMIUM',
+    timezone: 'America/Guatemala', day_cutoff_minutes: 300,
   }).select('id').single());
   if (!row) throw new Error('No se devolvió el restaurante temporal.');
   state.restaurantId = row.id;

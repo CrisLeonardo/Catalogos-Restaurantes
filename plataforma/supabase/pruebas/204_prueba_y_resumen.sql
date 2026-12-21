@@ -29,9 +29,9 @@ begin
   for i in 1..3 loop
     comida := (array[gratis,paga,control])[i];
     realizado := leogin_iniciar_prueba_de_plan(
-      comida, duenos[i], 'EN_LINEA', 'En línea',
+      comida, duenos[i], 'EN_LINEA', 'Emprendedor',
       (select modules from restaurants where id = comida),
-      leogin_plan_module_floor('EN_LINEA'), null, '["pickup","delivery"]', 75
+      leogin_plan_module_floor('EN_LINEA'), null, '["pickup","delivery"]', 99
     );
     if not realizado or not (
       select not active and trial_ends_at - trial_started_at = interval '336 hours'
@@ -46,19 +46,19 @@ begin
 
   select trial_ends_at into cierre from restaurant_billing where restaurant_id = paga;
   begin
-    perform leogin_confirmar_prueba_de_plan(paga, persona, 'EN_LINEA', 99, cierre, true);
+    perform leogin_confirmar_prueba_de_plan(paga, persona, 'EN_LINEA', 75, cierre, true);
     raise exception 'Confirmó otro precio';
   exception when sqlstate 'LGP01' then null;
   end;
-  if not leogin_confirmar_prueba_de_plan(paga, persona, 'EN_LINEA', 75, cierre, true) then
+  if not leogin_confirmar_prueba_de_plan(paga, persona, 'EN_LINEA', 99, cierre, true) then
     raise exception 'No confirmó la prueba';
   end if;
-  if leogin_confirmar_prueba_de_plan(paga, persona, 'EN_LINEA', 75, cierre, true) then
+  if leogin_confirmar_prueba_de_plan(paga, persona, 'EN_LINEA', 99, cierre, true) then
     raise exception 'Volvió a registrar la misma autorización';
   end if;
   select trial_ends_at into cierre from restaurant_billing where restaurant_id = control;
-  perform leogin_confirmar_prueba_de_plan(control, persona, 'EN_LINEA', 75, cierre, true);
-  perform leogin_confirmar_prueba_de_plan(control, persona, 'EN_LINEA', 75, cierre, false);
+  perform leogin_confirmar_prueba_de_plan(control, persona, 'EN_LINEA', 99, cierre, true);
+  perform leogin_confirmar_prueba_de_plan(control, persona, 'EN_LINEA', 99, cierre, false);
 
   insert into products (restaurant_id, name, price) values (gratis, 'Brownie', 10);
   insert into orders (restaurant_id, order_number, customer_name, customer_phone, order_type, status, subtotal, total, created_at)
@@ -91,7 +91,7 @@ begin
   fechaVencimiento := ((now() - interval '1 minute') at time zone 'America/Guatemala')::date;
   perform leogin_graduate_trials();
   perform leogin_graduate_trials();
-  if (select count(*) from invoices where restaurant_id = paga and due_date = fechaVencimiento and amount = 75) <> 1
+  if (select count(*) from invoices where restaurant_id = paga and due_date = fechaVencimiento and amount = 99) <> 1
      or exists (select 1 from invoices where restaurant_id in (gratis,control)) then
     raise exception 'El vencimiento generó un cobro duplicado o sin autorización';
   end if;
@@ -106,7 +106,7 @@ begin
     raise exception 'Falta el aviso de vencimiento';
   end if;
   begin
-    perform leogin_iniciar_prueba_de_plan(gratis, persona, 'EN_LINEA', 'En línea', null, null, null, null, 75);
+    perform leogin_iniciar_prueba_de_plan(gratis, persona, 'EN_LINEA', 'Emprendedor', null, null, null, null, 99);
     raise exception 'Permitió reiniciar la prueba';
   exception when sqlstate 'LGP01' then null;
   end;

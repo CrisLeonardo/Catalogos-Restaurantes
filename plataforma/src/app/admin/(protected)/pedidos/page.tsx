@@ -15,7 +15,7 @@ import { panelLink } from '@/lib/panel-links-server';
 import { preferenciasDelAparato } from '@/lib/preferencias-aparato-server';
 import { resolveEffectiveRole } from '@/lib/db/membership';
 import { can } from '@/lib/permissions';
-import { PLANS, type PlanCode } from '@/lib/plans';
+import { PLANS, planPermiteTomarPedido, validPlanCode } from '@/lib/plans';
 import type { ResumenPedidoVivo } from '@/lib/pedidos-en-vivo';
 
 /* Sin título propio la pestaña heredaba el del menú público: «Menú en
@@ -90,11 +90,12 @@ export default async function PedidosPage() {
   ]);
   /* «Nuevo pedido» (tecla N) solo para quien puede abrir Tomar pedido: la
      misma regla que la pestaña Mesas del menú (lib/admin-nav.ts). */
-  const conMesero = PLANS[((restaurant as { plan_actual?: string | null } | null)?.plan_actual ?? 'BASICO') as PlanCode]?.hasWaiterPanel ?? false;
-  const puedeTomarPedido = profile.role === 'SUPER_ADMIN' || (conMesero && can(efectivo.role, efectivo.permissions, 'servicio'));
+  const planActual = (restaurant as { plan_actual?: string | null } | null)?.plan_actual;
+  const funciones = PLANS[validPlanCode(planActual)];
+  const puedeTomarPedido = profile.role === 'SUPER_ADMIN' || (planPermiteTomarPedido(planActual, efectivo.role) && can(efectivo.role, efectivo.permissions, 'servicio'));
   const nuevoPedidoHref = puedeTomarPedido ? await panelLink('/admin/mesero') : null;
-  const agentKitchen = !!(agent?.kitchen_target);
-  const agentReceipt = !!(agent?.receipt_target);
+  const agentKitchen = funciones.hasPrinting && !!agent?.kitchen_target;
+  const agentReceipt = funciones.hasPrinting && !!agent?.receipt_target;
 
   /* ── Tiempos de hoy ──────────────────────────────────────────
      Cuánto se tardó de verdad hoy, de que entra el pedido a que se entrega.
@@ -181,7 +182,7 @@ export default async function PedidosPage() {
       autoConfirmEnabled={themeConfig.autoConfirmEnabled}
       autoConfirmMinutes={themeConfig.autoConfirmMinutes}
       saltarListo={themeConfig.entregaQuienPrepara === true}
-      cocinaConPantalla={themeConfig.cocinaConPantalla !== false}
+      cocinaConPantalla={funciones.hasKitchen && themeConfig.cocinaConPantalla !== false}
       drivers={activeDrivers}
       times={times}
     />

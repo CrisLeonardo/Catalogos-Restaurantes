@@ -593,7 +593,7 @@ function StepItem({ step, number }: { step: TutorialStep; number: number }) {
 
 function getPlanDisplayName(plan: string): string {
   const names: Record<string, string> = {
-    BASICO: 'Básico', EN_LINEA: 'En línea', ESTANDAR: 'Estándar', PREMIUM: 'Premium', PRO: 'Pro',
+    BASICO: 'Gratis', EN_LINEA: 'Emprendedor', ESTANDAR: 'Estándar', PREMIUM: 'Premium', PRO: 'Pro',
   };
   return names[plan] ?? plan;
 }

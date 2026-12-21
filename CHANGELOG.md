@@ -4,6 +4,14 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
+## Sin publicar · Cuatro planes de Leogin
+
+**Migración 220** (`220_cuatro_planes_leogin.sql`). Aplícala antes de desplegar la web con la nueva oferta y verifica la 217 para Compras.
+
+- **Gratis, Emprendedor Q99, Estándar Q149 y Premium Q299.** La portada y Planes conservan el diseño aprobado y muestran los tres planes de pago arriba de la franja Gratis. Se mantienen el 0 % de comisión por venta y los 14 días de prueba sin tarjeta sujeto a las reglas vigentes de elegibilidad.
+- **Cupos y funciones por plan.** Emprendedor tiene un usuario, cinco mesas, pedidos, caja e inventario básico. Estándar añade cocina y meseros dentro de tres usuarios y diez mesas. Premium incluye lista de compras, recetas, fidelización, reservas y analítica sin cupo comercial de mesas o usuarios.
+- **Cambios de plan.** Se conservan las tarifas ya pactadas y los datos del salón. Una baja con mesas o pedidos que quedarían fuera del nuevo plan pide cerrar esas operaciones primero.
+
 ## Sin publicar · El kiosko muestra el número de pedido
 Sin migraciones.
 - **Al confirmar en el kiosko se ve el número de pedido.** Desde el rediseño de la carta (9-dic) la hoja se cerraba sola y saltaba a «Pedidos», que en el kiosko sale vacío («Aún no tienes pedidos»): el cliente no veía su número y la pantalla no volvía sola al menú. Ahora se queda la confirmación con el número y el aviso de que lo llaman al mostrador; a los 45 s vuelve sola al menú.

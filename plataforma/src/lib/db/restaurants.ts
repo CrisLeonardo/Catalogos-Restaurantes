@@ -93,6 +93,7 @@ export const getRestaurantBySlug = cache(
       resolved: resolveTheme(themeRow, slug, {
         brandName: restaurant.name as string,
         tagline: restaurant.tagline as string | null,
+        plan: restaurant.plan_actual as string | null,
       }),
     };
   }
@@ -178,6 +179,7 @@ export const getRestaurantBySlugCached = cache(
       resolved: resolveTheme(themeRow, slug, {
         brandName: row.restaurant.name,
         tagline: row.restaurant.tagline,
+        plan: estado === 'solo-carta' ? 'BASICO' : row.restaurant.plan_actual,
       }),
     };
   }
@@ -218,6 +220,7 @@ export const getRestaurantByIdCached = cache(
       resolved: resolveTheme(themeRow, slug, {
         brandName: row.restaurant.name,
         tagline: row.restaurant.tagline,
+        plan: row.restaurant.plan_actual,
       }),
     };
   }

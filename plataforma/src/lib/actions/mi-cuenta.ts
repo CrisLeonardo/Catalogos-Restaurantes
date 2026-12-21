@@ -23,12 +23,12 @@ import { logPanelAccess } from '@/lib/auth/access-log';
 import { adminUrl } from '@/lib/tenant';
 import { slugify, validateSlug, crossSlugCollision, slugTaken, uniqueSlug } from '@/lib/slug';
 import { ensureOwnerOrganization } from '@/lib/db/organizations';
-import { withPlanFloor } from '@/lib/plans';
+import { esPlanPublico, mesasHabilitadas, withPlanFloor } from '@/lib/plans';
 import { newRestaurantBilling } from '@/lib/billing-signup';
 import { getPricingSettings } from '@/lib/db/billing';
 import { motivoSinPrueba } from '@/lib/db/prueba-del-dueno';
 import { findTemplate } from '@/lib/theme/templates';
-import type { OrderType } from '@/lib/theme/defaults';
+import { DEFAULT_CONFIG, type OrderType } from '@/lib/theme/defaults';
 import { registrarEvento } from '@/lib/analytics-server';
 import { EVENTOS } from '@/lib/analytics';
 import { HORARIO_ALTA_INICIAL, horarioDelAlta, leerIntencion, leerPlatosDelAlta } from '@/lib/alta';
@@ -218,7 +218,7 @@ export async function createAnotherRestaurant(
   const name = ((formData.get('name') as string) ?? '').trim();
   const rawSlug = ((formData.get('slug') as string) ?? '').trim().toLowerCase();
   const planCode = formData.get('plan_code');
-  if (planCode !== 'BASICO' && planCode !== 'ESTANDAR' && planCode !== 'PREMIUM') {
+  if (!esPlanPublico(planCode)) {
     return { error: 'Elige un plan válido para tu restaurante.' };
   }
   const requestedTemplate = ((formData.get('template_id') as string) ?? '').trim();
@@ -327,14 +327,19 @@ export async function createAnotherRestaurant(
   // ── Tema ───────────────────────────────────────────────────
   const orderTypes: OrderType[] =
     planCode === 'BASICO' ? ['pickup']
-      : planCode === 'ESTANDAR' ? estandarOrderTypes
+      : planCode !== 'PREMIUM' ? estandarOrderTypes
         : ['dine_in', 'delivery', 'pickup'];
   const { error: temaErr } = await db.from('restaurant_themes').insert({
     restaurant_id: restaurantId,
     brand_name: name,
     // Nace sin el paso de limpieza (MES-03): un comedor nuevo libera la mesa
     // pagada de un toque; lo enciende en Ajustes › Salón si lo necesita.
-    config: { ...(template ? structuredClone(template.config) : {}), orderTypes, pasoLimpieza: false },
+    config: {
+      ...(template ? structuredClone(template.config) : {}), orderTypes, pasoLimpieza: false,
+      ...(planCode !== 'BASICO' ? {
+        dineInTableCount: mesasHabilitadas(planCode, DEFAULT_CONFIG.dineInTableCount),
+      } : {}),
+    },
   });
 
   // ── Cobro ──────────────────────────────────────────────────

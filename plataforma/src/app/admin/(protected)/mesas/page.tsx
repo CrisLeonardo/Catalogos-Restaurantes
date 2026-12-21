@@ -21,7 +21,7 @@ export default async function MesasPage() {
     return (
       <PlanLockedScreen
         feature="Gestión de mesas"
-        description="El mapa de mesas y el control de estado (libre, ocupada, por cobrar) son parte del panel de mesero, exclusivo del plan Premium."
+        description="Activa Comer en local en tu plan de pago para ver qué mesas están libres, ocupadas o por cobrar."
         icon="grid"
       />
     );
