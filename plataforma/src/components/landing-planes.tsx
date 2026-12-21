@@ -118,7 +118,7 @@ export function PlanPorPreguntas({ planes, origen, contacto, trialDays = 0 }: {
         <p className={s.mas}>{trialDays} días gratis. Empieza sin tarjeta.</p>
       )}
       {origen === 'portada' && (
-        <Link href="/planes#comparativa" className={s.mas}>Ver los tres planes lado a lado →</Link>
+        <Link href="/planes#comparativa" className={s.mas}>Comparar los cuatro planes →</Link>
       )}
       {contacto && (
         <a href={contacto.href} target="_blank" rel="noopener noreferrer" className={s.mas}>

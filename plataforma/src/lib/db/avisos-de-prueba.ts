@@ -34,8 +34,8 @@ export async function enviarAvisosDePrueba(): Promise<{ enviados: number; fallid
         ? `Confirmaste la contratación para ${aviso.nombre}. Tu primera mensualidad vence el ${fecha}.`
         : `La mensualidad de ${aviso.nombre} está disponible en Mi suscripción.`]
       : [aviso.tipo === 'previo'
-        ? `Si quieres seguir con el plan de ${aviso.nombre}, confirma la mensualidad en Mi suscripción. Si prefieres seguir con el menú gratis, tu carta pasará a Básico al vencer.`
-        : `La carta de ${aviso.nombre} sigue disponible con el plan Básico y tus datos se conservan. Puedes resolver los pedidos que recibiste durante la prueba.`];
+        ? `Si quieres seguir con el plan de ${aviso.nombre}, confirma la mensualidad en Mi suscripción. Si prefieres seguir con el menú gratis, tu carta pasará al plan Gratis al vencer.`
+        : `La carta de ${aviso.nombre} sigue disponible con el plan Gratis y tus datos se conservan. Puedes resolver los pedidos que recibiste durante la prueba.`];
     const correo = await sendEmail({
       to: aviso.correo, subject: heading, heading, body,
       cta: { label: 'Ver mi suscripción', url: `${origen}/panel/${encodeURIComponent(aviso.slug)}/suscripcion` },
