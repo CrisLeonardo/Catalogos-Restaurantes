@@ -128,6 +128,34 @@ test.describe('Auditoría 0.2 — cinco superficies del contrato', () => {
     if (errors.length) throw new AggregateError(errors, 'Limpieza de fixtures de planes');
   });
 
+  test('la portada muestra las cuatro comandas con el precio y el alcance de cada plan', async ({ page }) => {
+    await page.goto(origin);
+    const comandas = page.locator('#casos .pr-ticket');
+    await expect(comandas).toHaveCount(4);
+    await expect(comandas.locator('.pr-ticket-total > span:first-child')).toHaveText(['Emprendedor', 'Estándar', 'Premium', 'Gratis']);
+    await expect(comandas.locator('.pr-ticket-total b')).toHaveText(
+      (['EN_LINEA', 'ESTANDAR', 'PREMIUM', 'BASICO'] as const).map((plan) => {
+        const importe = pricing.prices[plan];
+        return `${formatPlanAmount(importe)}${importe === 0 ? '' : '/mes'}`;
+      }),
+    );
+
+    const [emprendedor, estandar, premium, gratis] = await comandas.all();
+    await expect(emprendedor).toContainText('1 usuario y 5 mesas');
+    await expect(emprendedor).toContainText('Inventario básico');
+    await expect(emprendedor).not.toContainText(/cocina|comandas/i);
+    await expect(emprendedor).toHaveAttribute('href', '/registro?plan=EN_LINEA&caso=mostrador');
+    await expect(estandar).toContainText('Pantalla de cocina y comandas');
+    await expect(estandar).toContainText('3 usuarios y 10 mesas');
+    await expect(estandar).toHaveAttribute('href', /\/\?caso=mesas$/);
+    await expect(premium).toContainText('Compras, recetas y costos');
+    await expect(premium).toContainText('Fidelización, reservaciones y analítica avanzada');
+    await expect(premium).toContainText('Usuarios y mesas sin límite');
+    await expect(premium).toHaveAttribute('href', '/registro?plan=PREMIUM&caso=mesas');
+    await expect(gratis).toContainText('Hasta 150 platillos activos');
+    await expect(gratis).toHaveAttribute('href', '/registro?plan=BASICO&caso=carta');
+  });
+
   test('la web conserva las tarjetas de pago, la franja Gratis y la comparativa abierta', async ({ page }) => {
     await page.goto(`${origin}/planes`);
     await expect(page.locator('.pr-plan-grid > li')).toHaveCount(3);

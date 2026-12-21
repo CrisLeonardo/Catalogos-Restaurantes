@@ -29,7 +29,7 @@ import './propuesta.css';
    Rediseño de la web pública. La portada entera es un turno de servicio
    contado con comandas: el titular es el de siempre y, a su lado, un pedido
    de verdad que se hace, se cocina y se cobra sin salir de la primera
-   pantalla. Después: elige tu caso (tres comandas colgadas), la noche entera
+   pantalla. Después: elige tu plan (cuatro comandas colgadas), la noche entera
    en una escena fija, la cuenta más corta (el recibo), el plan, las dudas y
    el cierre. Sustituye a components/landing.tsx (que sigue ahí solo por su
    JSON-LD y como respaldo): la sirve app/page.tsx en el dominio raíz.
@@ -39,26 +39,49 @@ export async function PortadaContenido({ abrirVideoAlEntrar = false }: { abrirVi
   const [pricing, proof] = await Promise.all([getEffectivePlanPricing(), getLandingProof()]);
   const demoUrl = subdomainUrl(DEMO_SLUG);
   const ctaHref = contactHref();
-  const precio = (code: PlanAlta) => (pricing.prices[code] === 0 ? 'Gratis' : `${planPriceQ(pricing, code)}/mes`);
+  const precio = (code: PlanAlta) => `${planPriceQ(pricing, code)}${pricing.prices[code] === 0 ? '' : '/mes'}`;
   const preguntas = frecuentesPublicas(pricing);
 
-  const casos: { n: string; etiqueta: string; titulo: string; lineas: string[]; plan: PlanAlta; href: string; destino: string }[] = [
+  const casos: { etiqueta: string; titulo: string; lineas: string[]; plan: PlanAlta; href: string; destino: string }[] = [
     {
-      n: '01', etiqueta: 'Mesas', titulo: 'Tengo mesas y meseros',
-      lineas: ['El mesero pide en el celular', 'La cocina lo ve en su pantalla', 'La caja cobra por mesa'],
+      etiqueta: 'Pedidos', titulo: 'Mostrador, llevar o redes',
+      lineas: [
+        'Menú QR sin límite de platillos y pedidos digitales',
+        'Ventas, gastos y corte de caja',
+        'Inventario básico',
+        `${PLANS.EN_LINEA.users} usuario y ${PLANS.EN_LINEA.mesas} mesas`,
+      ],
+      plan: 'EN_LINEA', href: enlaceDeAlta({ plan: 'EN_LINEA', caso: 'mostrador' }),
+      destino: pricing.trialDays > 0 ? 'Probar Emprendedor' : 'Empezar con Emprendedor',
+    },
+    {
+      etiqueta: 'Mesas', titulo: 'Tengo mesas y meseros',
+      lineas: [
+        'Todo lo de Emprendedor',
+        'Pantalla de cocina y comandas',
+        'Accesos para meseros',
+        `${PLANS.ESTANDAR.users} usuarios y ${PLANS.ESTANDAR.mesas} mesas`,
+      ],
       plan: 'ESTANDAR', href: `${demoUrl}/?caso=mesas`, destino: 'Probar la demo de mesas',
     },
     {
-      n: '02', etiqueta: 'Mostrador y redes', titulo: 'Mostrador, llevar o redes',
-      lineas: ['Piden en mostrador o desde tu link en redes', 'Para llevar, a domicilio o en el local', 'Cobras y la comanda llega sola a cocina'],
-      plan: 'EN_LINEA', href: `${demoUrl}/?caso=mostrador`, destino: 'Probar la demo de mostrador',
+      etiqueta: 'Más popular', titulo: 'Control de costos',
+      lineas: [
+        'Todo lo de Estándar',
+        'Compras, recetas y costos',
+        'Fidelización, reservaciones y analítica avanzada',
+        'Usuarios y mesas sin límite',
+      ],
+      plan: 'PREMIUM', href: enlaceDeAlta({ plan: 'PREMIUM', caso: 'mesas' }),
+      destino: pricing.trialDays > 0 ? 'Probar Premium' : 'Empezar con Premium',
     },
     {
-      n: '03', etiqueta: 'Gratis', titulo: 'Solo quiero mi carta',
+      etiqueta: 'Carta digital', titulo: 'Solo quiero mi carta',
       lineas: [
         'Tu menú digital con fotos y código QR',
-        'Actualizas precios al instante desde el celular',
-        `Hasta ${PLANS.BASICO.maxProducts} platillos activos, gratis para siempre`,
+        `Hasta ${PLANS.BASICO.maxProducts} platillos activos`,
+        'Difunde tu carta en redes y carteles',
+        `${PLANS.BASICO.users} usuario, gratis para siempre`,
       ],
       plan: 'BASICO', href: enlaceDeAlta({ plan: 'BASICO', caso: 'carta' }), destino: 'Crear mi carta gratis',
     },
@@ -124,11 +147,11 @@ export async function PortadaContenido({ abrirVideoAlEntrar = false }: { abrirVi
             <div className="pr-riel" data-pr-papeles>
               <ul className="pr-colgadas">
                 {casos.map((c, i) => (
-                  <li key={c.titulo} style={{ '--k': i } as CSSProperties}>
+                  <li key={c.plan} style={{ '--k': i } as CSSProperties}>
                     <Link href={c.href} className="pr-ticket">
                       <span className="pr-ticket-clip" aria-hidden />
                       <span className="pr-ticket-papel">
-                        <span className="pr-ticket-cab"><span>COMANDA {c.n}</span><span>{c.etiqueta.toUpperCase()}</span></span>
+                        <span className="pr-ticket-cab"><span>COMANDA {String(i + 1).padStart(2, '0')}</span><span>{c.etiqueta.toUpperCase()}</span></span>
                         <b className="pr-ticket-titulo">{c.titulo}</b>
                         <span className="pr-ticket-lineas">
                           {c.lineas.map((l) => <span key={l}>{l}</span>)}
