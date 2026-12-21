@@ -146,6 +146,7 @@ test.describe('Auditoría 0.2 — cinco superficies del contrato', () => {
     await page.locator('.pr-plan-gratis a').click();
     await expect(page).toHaveURL(/\/registro\?plan=BASICO&caso=carta$/);
     await expect(page.getByText('Carta para consultar. Los pedidos en línea llegan desde Emprendedor.')).toBeAttached();
+    await expect(page.locator('.alta-plan-elegido strong')).toHaveText('Gratis · Q0');
   });
 
   for (const example of cases) {

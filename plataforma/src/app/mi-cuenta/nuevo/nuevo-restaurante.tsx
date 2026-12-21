@@ -8,9 +8,9 @@ import { borrarEleccionMuestra, leerEleccionMuestra } from '@/lib/muestra-mensaj
 import { borrarPerfil, leerPerfil } from '@/lib/perfil-negocio';
 import { createAnotherRestaurant, type NewRestaurantState } from '@/lib/actions/mi-cuenta';
 import { CartaEnVivo } from '@/components/signup/carta-en-vivo';
-import { PLANS, PUBLIC_PLANS, defaultPlanPricing, planPriceLabel, type PlanPricing } from '@/lib/plans';
+import { PLANS, PUBLIC_PLANS, defaultPlanPricing, type PlanPricing } from '@/lib/plans';
 import {
-  CASO_DEL_PLAN, leerPlatosDelAlta, modosEstandar, planSugerido, HORARIO_ALTA_INICIAL, textoHorarioAlta,
+  CASO_DEL_PLAN, leerPlatosDelAlta, modosEstandar, planSugerido, precioVisibleEnAlta, HORARIO_ALTA_INICIAL, textoHorarioAlta,
   type ComoTePiden, type HorarioAlta, type IntencionAlta, type ModoPedido, type PlanAlta,
 } from '@/lib/alta';
 import { diaDeCobroDelAlta } from '@/lib/billing-signup';
@@ -238,7 +238,7 @@ export default function NuevoRestaurante({
     if (erroresFilas[i]) setErroresFilas((prev) => { const n = { ...prev }; delete n[i]; return n; });
   }
 
-  const precioPlan = planPriceLabel(pricing, plan);
+  const precioPlan = precioVisibleEnAlta(pricing, plan);
   const conPrueba = pricing.trialDays > 0 && plan !== 'BASICO' && !sinPrueba;
   /* El primer cobro, con monto, fecha y dónde se paga (LZ-01; maqueta
      §3). La fecha sale de la misma regla que guarda el alta: vence el día
@@ -460,7 +460,7 @@ export default function NuevoRestaurante({
                     <input type="radio" name="plan_alta" checked={plan === p} onChange={() => setPlanElegido(p)} />
                     <span style={{ minWidth: 0 }}>
                       <span style={{ display: 'block', fontSize: 14, fontWeight: 600, color: 'var(--u-text)' }}>
-                        {PLAN_NOMBRE[p]} · {planPriceLabel(pricing, p)}
+                        {PLAN_NOMBRE[p]} · {precioVisibleEnAlta(pricing, p)}
                       </span>
                       <span style={{ display: 'block', fontSize: 12, color: 'var(--u-text-3)', marginTop: 2 }}>{detallePlan(p, comoEfectivo)}</span>
                     </span>

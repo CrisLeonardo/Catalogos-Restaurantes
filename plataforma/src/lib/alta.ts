@@ -13,11 +13,15 @@
    caso: con «mesas» le proponía Premium y con «para llevar», En línea
    (auditoría de lanzamiento 2026-11-23, LZ-11; maqueta
    docs/diseno/MAQUETA_ALTA_CON_PLAN_2026-11-23.html). */
-import { esPlanPublico, type PUBLIC_PLANS } from './plans';
+import { esPlanPublico, planPriceLabel, planPriceQ, type PlanPricing, type PUBLIC_PLANS } from './plans';
 
 export type ComoTePiden = 'carta' | 'llevar' | 'mostrador' | 'mesas';
 export type PlanAlta = (typeof PUBLIC_PLANS)[number];
 export type ModoPedido = 'dine_in' | 'pickup' | 'delivery';
+
+export function precioVisibleEnAlta(pricing: PlanPricing, plan: PlanAlta): string {
+  return plan === 'BASICO' ? planPriceQ(pricing, plan) : planPriceLabel(pricing, plan);
+}
 
 const COMOS: ComoTePiden[] = ['carta', 'llevar', 'mostrador', 'mesas'];
 export const CASO_DEL_PLAN: Record<PlanAlta, ComoTePiden> = {
