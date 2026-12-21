@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { imagenesWeb } from '@/lib/og-web';
-import { leerIntencion } from '@/lib/alta';
-import { planPriceLabel, PLANS, type PlanCode } from '@/lib/plans';
+import { leerIntencion, precioVisibleEnAlta } from '@/lib/alta';
+import { PLANS, type PlanCode } from '@/lib/plans';
 import { adminUrl, marketingUrl } from '@/lib/tenant';
 import { getEffectivePlanPricing } from '@/lib/db/billing';
 import { isGoogleAuthEnabled } from '@/lib/auth-config';
@@ -138,7 +138,7 @@ export default async function RegistroPage({
         existingAccount={existingAccount}
         authError={params.auth_error === '1'}
         intencion={intencion}
-        precioIntencion={intencion ? planPriceLabel(pricing, intencion.plan) : null}
+        precioIntencion={intencion ? precioVisibleEnAlta(pricing, intencion.plan) : null}
       />
     </AuthShell>
   );
