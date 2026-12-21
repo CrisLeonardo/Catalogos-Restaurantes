@@ -142,6 +142,10 @@ test.describe('Auditoría 0.2 — cinco superficies del contrato', () => {
     await expect(tabla.getByRole('row', { name: /^Mesas/ }).getByRole('cell')).toHaveText(['—', '5', '10', 'Ilimitadas']);
     await expect(tabla.getByRole('row', { name: /^Recetas, costos y lista de compras/ }).getByRole('cell'))
       .toHaveText(['No incluido', 'No incluido', 'No incluido', 'Incluido']);
+
+    await page.locator('.pr-plan-gratis a').click();
+    await expect(page).toHaveURL(/\/registro\?plan=BASICO&caso=carta$/);
+    await expect(page.getByText('Carta para consultar. Los pedidos en línea llegan desde Emprendedor.')).toBeAttached();
   });
 
   for (const example of cases) {
