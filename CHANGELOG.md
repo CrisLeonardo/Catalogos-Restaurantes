@@ -4,6 +4,13 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
+## Sin publicar · Video «En su lugar» en la portada
+Sin migraciones.
+- **Portada.** El video de presentación pasa de «Todo Leogin» (3 min 43 s) a «En su lugar» (2 min 4 s): la regla de la cocina, cada cosa en su lugar, llevada a todo el negocio, con pantallas reales de la demo Rincón 502. Voz y música de ElevenLabs aprobadas por el dueño. Guion y licencia: [GUION_VIDEO_EN_SU_LUGAR_2026-12-22](docs/negocio/GUION_VIDEO_EN_SU_LUGAR_2026-12-22.md).
+- **El enlace propio sigue igual.** `/video` abre el reproductor al entrar y, al compartirlo por WhatsApp, enseña su portada: ahora una imagen hecha para eso (`compartir.jpg`, 1200 × 630) que dice que es un video de 2 minutos.
+- **En el teléfono.** El video nuevo es horizontal: la ventana lo enseña a todo el ancho, invita a girar el teléfono y ofrece los seis capítulos; acostado ocupa el alto de la pantalla. Se descarga una versión más ligera (18 MB frente a 25 MB en PC). El botón de reproducir ya no tapa el logotipo de la portada.
+- **Archivos en carpeta nueva** (`public/en-su-lugar/`), para que nadie siga viendo la portada anterior. Se retira `public/todo-leogin/`.
+
 ## Sin publicar · Cuatro planes de Leogin
 
 **Migración 220** (`220_cuatro_planes_leogin.sql`). Aplícala antes de desplegar la web con la nueva oferta y verifica la 217 para Compras.

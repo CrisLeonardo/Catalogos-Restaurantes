@@ -37,11 +37,11 @@ export function metadataPortada(): Metadata {
 export function metadataVideo(): Metadata {
   const root = process.env.NEXT_PUBLIC_ROOT_DOMAIN?.split(',')[0]?.trim();
   const base = root && !root.includes('localhost') ? `https://${root}` : undefined;
-  const title = 'Cómo funciona Leogin en 3 minutos — Video';
+  const title = 'Mira Leogin en 2 minutos — Video';
   const description =
-    'De cinco canales sueltos a un solo lugar: mira pedidos, cocina, mesas, caja y reportes en acción con pantallas reales de Leogin.';
-  const portada = '/todo-leogin/portada.jpg';
-  const alt = 'Recorrido en video de Leogin: cinco canales sueltos a un solo lugar';
+    'Cada cosa en su lugar: tu carta, tus pedidos, la cocina, las mesas, la caja y el inventario, con pantallas reales de Leogin.';
+  const portada = '/en-su-lugar/compartir.jpg';
+  const alt = 'Video de Leogin: cada cosa en su lugar. El logotipo de Leogin armado con todo lo que usa un restaurante';
   return {
     title,
     description,
@@ -53,7 +53,7 @@ export function metadataVideo(): Metadata {
       locale: 'es_GT',
       type: 'website',
       ...(base ? { url: `${base}/video` } : {}),
-      images: [{ url: portada, width: 1920, height: 1080, alt }],
+      images: [{ url: portada, width: 1200, height: 630, alt, type: 'image/jpeg' }],
     },
     twitter: {
       card: 'summary_large_image',
