@@ -34,6 +34,8 @@ La [revisión de carga y consultas del 10 de diciembre](auditorias/AUDITORIA_CAR
 
 La [revisión de programación y carga del 11 de diciembre](auditorias/AUDITORIA_PROGRAMACION_Y_CARGA_2026-12-11.md) vuelve a medir lo publicado y localiza el coste de generar los horarios de una semana al abrir la carta.
 
+La [maqueta «El restaurante vivo» del 22 de diciembre](diseno/MAQUETA_PEDIDOS_RESTAURANTE_VIVO_2026-12-22.html) propone Ahora, Mesas, Cocina, Tomar pedido, Cobrar y el dibujo del local con el trazo retro de Leo; espera el visto bueno del dueño.
+
 La [auditoría de Pedidos del 12 de diciembre](auditorias/AUDITORIA_PEDIDOS_PROFESIONAL_2026-12-12.md) mide Ahora, Mesas, Cocina y Tomar pedido (rendimiento, navegación, toques, accesibilidad) y ordena el arreglo por bloques; su [maqueta](diseno/MAQUETA_PEDIDOS_PROFESIONAL_2026-12-12.html) trae la propuesta visual.
 
 ## Convenciones de nombre
