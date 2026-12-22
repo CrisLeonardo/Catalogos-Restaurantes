@@ -24,9 +24,8 @@ import { useEffect, useRef, useState } from 'react';
  * alto; así, 22. La decide el CSS y el <picture>: no hay salto al hidratar.
  *
  * Con `pelicula`, la ventana no abre una ruta con animación sino un video
- * MP4 de la misma carpeta: `horizontal.mp4` en pantallas anchas y
- * `vertical.mp4` en las verticales. Así va «Un solo lugar» en la portada
- * (promo-video/, docs/negocio/GUION_VIDEO_UN_SOLO_LUGAR_2026-11-15.md). */
+ * MP4 de la misma carpeta, `horizontal.mp4`, en todas las pantallas: el
+ * video de presentación vigente es 16:9 («En su lugar»). */
 const CUADRADA = '(max-width: 560px)';
 /** Si la persona pausó el bucle, el aparato lo recuerda. */
 const CLAVE_PAUSA = 'leogin-bucle-pausado';
@@ -45,7 +44,7 @@ export function LandingIntro({
   vertical?: boolean;
   /** En el teléfono, tarjeta cuadrada (portada-cuadrada.jpg y bucle-cuadrado.webm). */
   cuadrada?: boolean;
-  /** La ventana reproduce /<ruta>/horizontal.mp4 o vertical.mp4 en vez de abrir la ruta. */
+  /** La ventana reproduce /<ruta>/horizontal.mp4 en vez de abrir la ruta. */
   pelicula?: boolean;
   alt?: string;
   etiqueta?: string;
@@ -113,8 +112,8 @@ export function LandingIntro({
 
   const open = () => {
     videoRef.current?.pause();
-    const enVertical = vertical || window.matchMedia('(max-aspect-ratio: 4/5)').matches;
-    setSrc(pelicula ? `/${ruta}/${enVertical ? 'vertical' : 'horizontal'}.mp4` : `/${ruta}?modo=web&auto=1&sonido=1&formato=${enVertical ? 'v' : 'h'}`);
+    const enVertical = vertical || (!pelicula && window.matchMedia('(max-aspect-ratio: 4/5)').matches);
+    setSrc(pelicula ? `/${ruta}/horizontal.mp4` : `/${ruta}?modo=web&auto=1&sonido=1&formato=${enVertical ? 'v' : 'h'}`);
     dialogRef.current?.showModal();
   };
   const close = () => dialogRef.current?.close();

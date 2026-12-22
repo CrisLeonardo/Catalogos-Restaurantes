@@ -156,11 +156,11 @@ export default async function LeoginLanding() {
             <div className="lp-hero-media" style={{ display: 'flex', justifyContent: 'center' }}>
               <div className="lp-hero-tarjeta" style={{ width: '100%' }}>
                 <LandingIntro
-                  ruta="todo-leogin"
+                  ruta="en-su-lugar"
                   cuadrada
                   pelicula
-                  alt="Del caos de cinco canales a un solo lugar: todo lo que hace Leogin por tu restaurante. Video de presentación"
-                  etiqueta="Qué es Leogin · 3 min 43 s"
+                  alt="Cada cosa en su lugar: todo lo que hace Leogin por tu restaurante. Video de presentación"
+                  etiqueta="Qué es Leogin · 2 min"
                 />
               </div>
             </div>

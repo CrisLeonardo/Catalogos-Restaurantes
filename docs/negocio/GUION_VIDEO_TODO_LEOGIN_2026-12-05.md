@@ -1,7 +1,7 @@
 # «Todo Leogin» — video de presentación (borrador para aprobar)
 
 **Fecha:** 5 de diciembre de 2026
-**Estado:** el dueño aprobó el video para la portada (5 dic.); lleva la **voz del dueño** (clon «Leonardo (yo)», elegida el 5 dic. tras comparar con «Renata») y música generadas con ElevenLabs; falta confirmar la licencia del plan. Está en la portada de la web en lugar del video de 50 s del 2 de diciembre (`plataforma/public/un-lugar/`).
+**Estado:** **reemplazado en la portada el 22 de diciembre** por [«En su lugar»](GUION_VIDEO_EN_SU_LUGAR_2026-12-22.md); los videos finales quedan en `Documents/Leogin-Contenido`. Antes: el dueño aprobó el video para la portada (5 dic.); lleva la **voz del dueño** (clon «Leonardo (yo)», elegida el 5 dic. tras comparar con «Renata») y música generadas con ElevenLabs; falta confirmar la licencia del plan. Está en la portada de la web en lugar del video de 50 s del 2 de diciembre (`plataforma/public/un-lugar/`).
 **Para qué:** que quien entra a la web entienda, con solo verlo, **qué es Leogin y todo lo que abarca**, y que se quede hasta el final.
 
 ## Qué cambia frente a los anteriores

@@ -727,7 +727,7 @@
 /* Garantías: franja bajo el hero (en el teléfono, justo debajo de la demo). */
 .pr-hero .pr-in > .pr-garantias { justify-content: center; margin-top: clamp(22px, 3vw, 40px); }
 
-/* ══ Video de presentación · «Todo Leogin» (3:43) ══════════════════ */
+/* ══ Video de presentación · «En su lugar» (2:04) ══════════════════ */
 .pr-vid {
   position: relative; background: var(--pr-ink); color: var(--pr-paper);
   overflow: hidden; isolation: isolate;
@@ -773,7 +773,7 @@
 .pr-vid-bucle[data-on='1'] { opacity: 1; }
 .pr-vid-velo {
   position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(180deg, rgba(16, 15, 18, 0.36) 0%, rgba(16, 15, 18, 0.14) 44%, rgba(16, 15, 18, 0.62) 100%);
+  background: linear-gradient(180deg, rgba(16, 15, 18, 0.12) 0%, rgba(16, 15, 18, 0.14) 50%, rgba(16, 15, 18, 0.62) 100%);
 }
 .pr-vid-sello {
   position: absolute; bottom: 18px; left: 18px; z-index: 2; pointer-events: none;
@@ -889,7 +889,6 @@
   overflow: hidden;
   overscroll-behavior: contain;
 }
-.pr-vid-dialog.is-vertical { width: min(94vw, 440px); }
 .pr-vid-modal-caja {
   display: flex; flex-direction: column; border-radius: 22px; overflow: hidden;
   background: #141317; border: 1px solid rgba(245, 240, 230, 0.16);
@@ -902,8 +901,8 @@
 .pr-vid-modal-tit {
   display: inline-flex; align-items: center; gap: 9px; min-width: 0;
   font: 700 13px/1.2 var(--pr-mono); color: var(--pr-paper);
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
+.pr-vid-modal-tit > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pr-vid-modal-tit i { width: 8px; height: 8px; border-radius: 50%; background: var(--pr-coral); flex-shrink: 0; }
 .pr-vid-cerrar {
   width: 44px; height: 44px; flex-shrink: 0; border-radius: 12px; border: 1px solid rgba(245, 240, 230, 0.16);
@@ -916,9 +915,7 @@
 .pr-vid-player {
   display: block; width: 100%; aspect-ratio: 16 / 9; max-height: 72dvh; background: #000;
 }
-.pr-vid-dialog.is-vertical .pr-vid-player {
-  aspect-ratio: 9 / 16; max-height: calc(92dvh - 64px);
-}
+.pr-vid-gira { display: none; }
 .pr-vid-auto-play {
   position: absolute; inset: 0; width: 100%; height: 100%;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
@@ -955,8 +952,33 @@
 @media (max-width: 560px) {
   .pr-vid-disparador { aspect-ratio: 1; }
   .pr-vid-play { width: 64px; height: 64px; }
+  /* Un solo botón en el hueco bajo la L: al centro tapaba el logotipo. */
+  .pr-vid-centro {
+    top: min(76%, calc(100% - 96px)); flex-direction: row; gap: 10px; padding: 6px 18px 6px 6px; border-radius: 999px;
+    background: var(--pr-paper); box-shadow: 0 14px 30px -10px rgba(16, 15, 18, 0.7);
+  }
+  .pr-vid-centro .pr-vid-play { width: 44px; height: 44px; box-shadow: none; }
+  .pr-vid-centro .pr-vid-play svg { width: 20px; height: 20px; }
+  .pr-vid-centro .pr-vid-play-txt { padding: 0; border: 0; background: none; color: var(--pr-ink); }
   .pr-vid-sello { bottom: 12px; left: 12px; font-size: 10px; }
   .pr-vid-ticket-papel { padding: 20px 16px 32px; }
+  .pr-vid-modal-caps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pr-vid-modal-caps button { min-height: 56px; }
+  .pr-vid-modal-obra { display: none; }
+}
+/* Teléfono de pie: el video es 16:9, así que se invita a girarlo. */
+@media (max-width: 560px) and (orientation: portrait) {
+  .pr-vid-gira {
+    display: block; margin: 0; padding: 10px 12px; text-align: center;
+    background: #1a191e; color: rgba(245, 240, 230, 0.72);
+    font: 600 13px/1.35 var(--ui-font-sans, system-ui);
+  }
+}
+/* Teléfono acostado: el video ocupa el alto disponible. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .pr-vid-dialog { width: min(96vw, calc((96dvh - 54px) * 16 / 9)); }
+  .pr-vid-modal-cab { padding: 4px 6px 4px 14px; }
+  .pr-vid-player { max-height: none; }
   .pr-vid-modal-caps { display: none; }
 }
 

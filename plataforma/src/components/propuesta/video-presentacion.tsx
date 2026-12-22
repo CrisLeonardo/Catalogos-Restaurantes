@@ -1,24 +1,29 @@
 'use client';
 
 /* ============================================================
-   VIDEO DE PRESENTACIÓN · «Todo Leogin» (3 min 43 s)
+   VIDEO DE PRESENTACIÓN · «En su lugar» (2 min 4 s)
    ------------------------------------------------------------
    Mismo lenguaje visual de «La comanda viva»: escenario oscuro sobre
    tinta, plato coral asomando al fondo, bucle silencioso con pausa
    (WCAG 2.2.2) y una comanda térmica al costado que sirve como índice
    interactivo para saltar a cualquier bloque del video.
 
-   Al abrir, elige `/todo-leogin/vertical.mp4` en pantallas verticales
-   y `/todo-leogin/horizontal.mp4` en escritorio/horizontal.
+   El video es 16:9 en todas las pantallas. Al abrir, elige
+   `/en-su-lugar/telefono.mp4` (720p, más ligero) en el teléfono y
+   `/en-su-lugar/horizontal.mp4` (1080p) en el resto.
+
+   Un video nuevo va en una carpeta nueva: el navegador guarda 31 días las
+   imágenes optimizadas y seguiría enseñando la portada anterior.
    ============================================================ */
 
 import { getImageProps } from 'next/image';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-const RUTA = 'todo-leogin';
+const RUTA = 'en-su-lugar';
 const CUADRADA = '(max-width: 560px)';
+const TELEFONO = '(max-width: 760px), (max-height: 500px)';
 const CLAVE_PAUSA = 'leogin-bucle-pausado';
-const ALT = 'Del caos de cinco canales a un solo lugar: recorrido completo por Leogin en 3 minutos y 43 segundos';
+const ALT = 'Cada cosa en su lugar: recorrido completo por Leogin en 2 minutos';
 
 interface Capitulo {
   tiempo: string;
@@ -27,12 +32,12 @@ interface Capitulo {
 }
 
 const CAPITULOS: Capitulo[] = [
-  { tiempo: '0:00', segundo: 0, titulo: 'De cinco canales a un solo lugar' },
-  { tiempo: '0:16', segundo: 16, titulo: 'Tu carta con QR y pedidos' },
-  { tiempo: '0:57', segundo: 57, titulo: 'Meseros, mesas y cocina' },
-  { tiempo: '1:32', segundo: 92, titulo: 'Caja que cuadra e inventario' },
-  { tiempo: '1:58', segundo: 118, titulo: 'Puntos, cupones y reservas' },
-  { tiempo: '2:35', segundo: 155, titulo: 'Analítica, sin internet y 0 %' },
+  { tiempo: '0:00', segundo: 0, titulo: 'La regla que ya usas en tu cocina' },
+  { tiempo: '0:37', segundo: 37.5, titulo: 'Tu carta y el pedido en cocina' },
+  { tiempo: '0:48', segundo: 48.5, titulo: 'Mesas, cuenta y domicilio' },
+  { tiempo: '1:02', segundo: 62, titulo: 'Caja, inventario y clientes' },
+  { tiempo: '1:20', segundo: 80, titulo: 'Equipo, números y Leogin Escritorio' },
+  { tiempo: '1:34', segundo: 94.5, titulo: 'Todo Leogin de un vistazo' },
 ];
 
 export function VideoPresentacion({ abrirAlEntrar = false }: { abrirAlEntrar?: boolean } = {}) {
@@ -43,7 +48,6 @@ export function VideoPresentacion({ abrirAlEntrar = false }: { abrirAlEntrar?: b
   const autoAbiertoRef = useRef(false);
 
   const [src, setSrc] = useState<string | null>(null);
-  const [enVertical, setEnVertical] = useState(false);
   const [capituloActivo, setCapituloActivo] = useState(0);
   const [enMovimiento, setEnMovimiento] = useState(false);
   const [pausado, setPausado] = useState<boolean | null>(null);
@@ -127,12 +131,11 @@ export function VideoPresentacion({ abrirAlEntrar = false }: { abrirAlEntrar?: b
 
   const abrir = useCallback((segundo = 0) => {
     previewRef.current?.pause();
-    const vertical = window.matchMedia('(max-aspect-ratio: 4/5)').matches;
+    const telefono = window.matchMedia(TELEFONO).matches;
     inicioPendiente.current = segundo;
-    setEnVertical(vertical);
     setNecesitaToque(false);
     setCapituloActivo(CAPITULOS.reduce((acc, c, i) => (segundo >= c.segundo ? i : acc), 0));
-    setSrc(`/${RUTA}/${vertical ? 'vertical' : 'horizontal'}.mp4`);
+    setSrc(`/${RUTA}/${telefono ? 'telefono' : 'horizontal'}.mp4`);
     const dialog = dialogRef.current;
     if (dialog && !dialog.open) dialog.showModal();
   }, []);
@@ -201,15 +204,15 @@ export function VideoPresentacion({ abrirAlEntrar = false }: { abrirAlEntrar?: b
       <div className="pr-in pr-vid-in">
         <div className="pr-vid-cab">
           <div>
-            <p className="pr-etiqueta pr-etiqueta-claro">Recorrido en video · 3 min 43 s</p>
+            <p className="pr-etiqueta pr-etiqueta-claro">Recorrido en video · 2 min</p>
             <h2 id="video-titulo" className="pr-h2 pr-h2-claro" data-pr-titulo>
               <span><i>Míralo todo</i></span>{' '}
               <span className="pr-vid-acento"><i>en acción.</i></span>
             </h2>
           </div>
           <p className="pr-lead pr-lead-claro pr-vid-lead">
-            De cinco canales sueltos a un solo lugar. Recorre el salón, la cocina, la caja, los puntos y tu negocio
-            con pantallas reales de Leogin.
+            En tu cocina cada cosa tiene su lugar. Mira la misma regla en tu carta, tus mesas, tu caja y tu
+            inventario, con pantallas reales de Leogin.
           </p>
         </div>
 
@@ -236,8 +239,8 @@ export function VideoPresentacion({ abrirAlEntrar = false }: { abrirAlEntrar?: b
                   tabIndex={-1}
                   onTimeUpdate={(e) => {
                     const v = e.currentTarget;
-                    // Solo se revela cuando el bucle ya pasó su entrada oscura y tiene cuadro listo.
-                    if (!enMovimiento && !v.paused && v.readyState >= 3 && v.currentTime >= 2.2) {
+                    // Solo se revela cuando ya corre y tiene cuadro listo; antes queda la portada.
+                    if (!enMovimiento && !v.paused && v.readyState >= 3 && v.currentTime > 0) {
                       setEnMovimiento(true);
                     }
                   }}
@@ -249,14 +252,14 @@ export function VideoPresentacion({ abrirAlEntrar = false }: { abrirAlEntrar?: b
                   </span>
                   <span className="pr-vid-play-txt">
                     Ver presentación completa
-                    <span className="sr-only"> de Leogin (3 minutos y 43 segundos)</span>
+                    <span className="sr-only"> de Leogin (2 minutos)</span>
                   </span>
                 </span>
               </button>
 
               <span className="pr-vid-sello" aria-hidden>
                 <i />
-                TODO LEOGIN · 3:43
+                EN SU LUGAR · 2:04
               </span>
 
               {pausado !== null && (
@@ -277,7 +280,6 @@ export function VideoPresentacion({ abrirAlEntrar = false }: { abrirAlEntrar?: b
             </div>
             <p className="pr-vid-pie">
               <span>Con voz y pantallas reales de Rincón 502</span>
-              <span>Formato adaptado a tu pantalla</span>
             </p>
           </div>
 
@@ -287,7 +289,7 @@ export function VideoPresentacion({ abrirAlEntrar = false }: { abrirAlEntrar?: b
               <div className="pr-vid-ticket-papel">
                 <header className="pr-vid-ticket-cab">
                   <span>PROGRAMA</span>
-                  <span>03:43</span>
+                  <span>02:04</span>
                 </header>
                 <p className="pr-vid-ticket-tit">Salta directo a lo que quieres ver</p>
                 <ol className="pr-vid-caps">
@@ -321,7 +323,7 @@ export function VideoPresentacion({ abrirAlEntrar = false }: { abrirAlEntrar?: b
       {/* ── Sala de proyección (modal nativo con light-dismiss) ── */}
       <dialog
         ref={dialogRef}
-        className={`pr-vid-dialog${enVertical ? ' is-vertical' : ''}`}
+        className="pr-vid-dialog"
         aria-label={ALT}
         {...({ closedby: 'any' } as Record<string, string>)}
       >
@@ -329,7 +331,10 @@ export function VideoPresentacion({ abrirAlEntrar = false }: { abrirAlEntrar?: b
           <header className="pr-vid-modal-cab">
             <span className="pr-vid-modal-tit">
               <i aria-hidden />
-              Todo Leogin · {CAPITULOS[capituloActivo]?.titulo}
+              <span>
+                <span className="pr-vid-modal-obra">En su lugar · </span>
+                {CAPITULOS[capituloActivo]?.titulo}
+              </span>
             </span>
             <button type="button" className="pr-vid-cerrar" onClick={cerrar} aria-label="Cerrar el video">
               <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden>
@@ -344,7 +349,7 @@ export function VideoPresentacion({ abrirAlEntrar = false }: { abrirAlEntrar?: b
                 ref={playerRef}
                 key={src}
                 src={src}
-                poster={`/${RUTA}/${enVertical ? 'portada-cuadrada' : 'portada'}.jpg`}
+                poster={`/${RUTA}/portada.jpg`}
                 className="pr-vid-player"
                 controls
                 autoPlay
@@ -370,21 +375,21 @@ export function VideoPresentacion({ abrirAlEntrar = false }: { abrirAlEntrar?: b
             </div>
           )}
 
-          {!enVertical && (
-            <nav className="pr-vid-modal-caps" aria-label="Saltar a capítulo">
-              {CAPITULOS.map((c, i) => (
-                <button
-                  key={c.tiempo}
-                  type="button"
-                  data-activo={i === capituloActivo ? '' : undefined}
-                  onClick={() => saltarEnModal(c.segundo, i)}
-                >
-                  <b>{c.tiempo}</b>
-                  <span>{c.titulo}</span>
-                </button>
-              ))}
-            </nav>
-          )}
+          <p className="pr-vid-gira">Gira el teléfono para verlo en grande</p>
+
+          <nav className="pr-vid-modal-caps" aria-label="Saltar a capítulo">
+            {CAPITULOS.map((c, i) => (
+              <button
+                key={c.tiempo}
+                type="button"
+                data-activo={i === capituloActivo ? '' : undefined}
+                onClick={() => saltarEnModal(c.segundo, i)}
+              >
+                <b>{c.tiempo}</b>
+                <span>{c.titulo}</span>
+              </button>
+            ))}
+          </nav>
         </div>
       </dialog>
     </section>
