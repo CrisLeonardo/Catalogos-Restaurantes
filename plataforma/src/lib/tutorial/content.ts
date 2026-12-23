@@ -436,7 +436,7 @@ export const TUTORIAL_SECTIONS: TutorialSectionDef[] = [
         id: 'vista-live',
         title: 'La pantalla de pedidos',
         description:
-          'Los pedidos aparecen al instante, agrupados por lo que falta: por enviar a cocina, en cocina, listos para entregar y servidos. Arriba puedes filtrar por en local, para llevar o a domicilio.',
+          'Los pedidos aparecen al instante en tres columnas: por enviar a cocina, en cocina y listos. En cada una, primero el que más lleva esperando. Arriba puedes filtrar por en local, para llevar o a domicilio.',
         route: 'Pedidos → Ahora',
       },
       {
@@ -450,22 +450,22 @@ export const TUTORIAL_SECTIONS: TutorialSectionDef[] = [
         id: 'imprimir',
         title: 'Recibo y comanda',
         description:
-          'Cada tarjeta tiene «Recibo» y «Copia de comanda» para imprimir. Si tienes la PC del local configurada, la comanda sale sola en la impresora de cocina.',
-        route: 'Pedidos → Ahora → Recibo / Copia de comanda',
+          'En «···» de cada pedido están «Imprimir recibo» y «Copia de comanda». Si tienes la PC del local configurada, la comanda sale sola en la impresora de cocina.',
+        route: 'Pedidos → Ahora → ··· → Imprimir recibo',
       },
       {
         id: 'anular',
         title: 'Anula un pedido o un platillo',
         description:
-          '«Anular» pide el motivo y, según tus permisos, el PIN de un encargado. Queda anotado en la actividad de Personal.',
-        route: 'Pedidos → Ahora → Anular',
+          'En «···» de cada pedido está «Anular pedido»: pide el motivo y, según tus permisos, el PIN de un encargado. Queda anotado en la actividad de Personal.',
+        route: 'Pedidos → Ahora → ··· → Anular pedido',
       },
       {
         id: 'historial',
         title: 'Lo que ya se cerró',
         description:
-          'Abajo, «Cerrados hoy» guarda los pedidos terminados del día. Para días anteriores, descarga el Excel o el PDF, o revisa Negocio → Finanzas.',
-        route: 'Pedidos → Ahora → Cerrados hoy',
+          'El botón «cerrados hoy» guarda los pedidos terminados del día, con los que faltan por cobrar primero. Para días anteriores, descarga el Excel o el PDF, o revisa Negocio → Finanzas.',
+        route: 'Pedidos → Ahora → cerrados hoy',
       },
     ],
   },
@@ -486,10 +486,10 @@ export const TUTORIAL_SECTIONS: TutorialSectionDef[] = [
       },
       {
         id: 'gestionar-pedidos-cocina',
-        title: 'Comenzar y marcar listo',
+        title: 'Prepara y marca listo',
         description:
-          'Toca «Comenzar» cuando empiecen a prepararlo y «Marcar listo» al terminar: el pedido pasa a «Listos» en la pantalla de pedidos.',
-        route: 'Pedidos → Cocina → Comenzar → Marcar listo',
+          'Marca cada platillo al terminarlo, o «Marcar todo listo» de una vez. La comanda pasa a «Por salir» y ahí se confirma cuando se la llevan.',
+        route: 'Pedidos → Cocina → Marcar todo listo',
       },
       {
         id: 'semaforo',
@@ -622,15 +622,15 @@ export const TUTORIAL_SECTIONS: TutorialSectionDef[] = [
         id: 'ver-mesas',
         title: 'Tus mesas en vivo',
         description:
-          'Cada mesa ocupada muestra en qué va (en cocina, lista, servida, por cobrar) y cuánto lleva. Puedes verlas como fichas, en el plano de tu local o en lista, y ordenarlas por tiempo, cuenta o personas.',
+          'El plano de tu local muestra qué mesas están ocupadas, cuánto llevan y qué les falta. «Te necesitan» junta lo que hay que atender, primero lo más urgente, con su botón al lado. Si prefieres, cambia a «Lista».',
         route: 'Pedidos → Mesas',
       },
       {
         id: 'configurar-salon',
         title: 'Configura tu salón',
         description:
-          'Cuántas mesas tienes, el plano por niveles (arrastra cada mesa a su lugar), cuántas sillas tiene cada una y sus códigos QR para imprimir.',
-        route: 'Ajustes → Salón',
+          'Toca «Acomodar» y agrega mesas, cocina, barra, caja o baños: las paredes y las ventanas se dibujan solas alrededor. Arrastra cada pieza a su lugar. Cuántas mesas tienes y sus códigos QR están en Ajustes → Salón.',
+        route: 'Pedidos → Mesas → Acomodar',
       },
       {
         id: 'avisos-mesa',
@@ -660,7 +660,7 @@ export const TUTORIAL_SECTIONS: TutorialSectionDef[] = [
         id: 'tomar-pedido',
         title: 'Toma un pedido',
         description:
-          'Elige la mesa (o «Pedido para llevar»), agrega los platillos tocándolos o buscándolos por nombre, y toca «Enviar a cocina». Puedes seguir con otra mesa mientras se envía.',
+          'Toca la mesa en el plano (o «Para llevar»), agrega los platillos tocándolos o buscándolos por nombre, y toca «Revisar pedido» y «Enviar a cocina». Puedes seguir con otra mesa mientras se envía.',
         route: 'Pedidos → Mesas',
         tip: 'En la computadora, Ctrl K abre el buscador: escribe el número de mesa o el nombre del platillo.',
       },
@@ -668,8 +668,8 @@ export const TUTORIAL_SECTIONS: TutorialSectionDef[] = [
         id: 'cobrar-mesa',
         title: 'Cobra la mesa',
         description:
-          'Cuando la mesa pide la cuenta, toca «Cobrar»: puedes dividirla entre varias personas, cobrar en partes y aplicar un descuento con su motivo.',
-        route: 'Pedidos → Mesas → mesa → Cobrar',
+          'Cuando la mesa pide la cuenta, toca «Cobrar mesa» y con cuánto pagan: te dice el vuelto. «Dividir cuenta» la reparte en partes iguales, por platillos o por el monto que quieran.',
+        route: 'Pedidos → Mesas → mesa → Cobrar mesa',
       },
     ],
   },
