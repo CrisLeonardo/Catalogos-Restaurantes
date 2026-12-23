@@ -134,3 +134,15 @@ describe('ticket sin módulo de facturación', () => {
     expect(sinFel).not.toContain('FACTURA');
   });
 });
+
+describe('recibo de un local sin factura electrónica (D12-09)', () => {
+  it('dice que no es una factura y no menciona factura en nada más', () => {
+    const t = texto(buildReceiptEscPos(order, currency, 'Mi Restaurante'));
+    expect(t).toContain('Este recibo no es una factura');
+    expect(t.match(/factura/gi)).toHaveLength(1);
+  });
+
+  it('no se contradice con una factura certificada', () => {
+    expect(texto(buildReceiptEscPos(order, currency, 'Mi Restaurante', undefined, felCertificado))).not.toContain('Este recibo no es');
+  });
+});

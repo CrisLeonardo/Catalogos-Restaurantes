@@ -9,6 +9,14 @@ import type { PreguntaPublica } from './consulta-publica';
 import { temasComercialesAdicionales } from './temas-comerciales';
 import { escenariosPublicosLeo, primerosPasosPublicosLeo } from './orientacion-publica';
 
+/** La misma respuesta en la portada, en /planes y en Leo (D12-09). Leogin no
+    emite FEL: no se promete ni se insinúa una integración. */
+export const PREGUNTA_FEL: PreguntaPublica = {
+  id: 'facturacion', q: '¿Leogin emite factura electrónica (FEL)?',
+  a: 'No. Leogin lleva tus pedidos, tu caja y tus ventas, y tú sigues facturando con el sistema que ya usas. El recibo que imprime Leogin es un comprobante interno, no una factura.',
+  frases: ['factura electronica', 'fel', 'facturar a la sat', 'facturacion electronica', 'emitir fel', 'factura con nit'],
+};
+
 export function frecuentesPublicas(pricing: PlanPricing): PreguntaPublica[] {
   return [
     {
@@ -53,6 +61,7 @@ export function frecuentesPublicas(pricing: PlanPricing): PreguntaPublica[] {
       a: 'Sí. Cada sucursal tiene su propio menú, su QR y su equipo, y tú ves todo consolidado desde Mi cuenta.',
       frases: ['sucursal', 'sucursales', 'varios restaurantes', 'varios locales', 'dos locales'],
     },
+    PREGUNTA_FEL,
     {
       id: 'exportar', q: '¿De quién son mis datos?',
       a: 'Tuyos. Puedes exportar tu menú, tus pedidos y tus reportes cuando quieras desde el panel, sin pedirle permiso a nadie.',
