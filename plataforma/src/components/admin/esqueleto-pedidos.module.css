@@ -19,7 +19,16 @@
   }
 }
 
-/* Mesas y la sala de Tomar pedido: fichas de mesa. */
+/* Mesas: el plano y, donde cabe, «Te necesitan» a la derecha. */
+.salon { flex: 1; min-height: 0; display: grid; gap: 22px; }
+.plano, .necesitan { display: block; border-radius: 16px; }
+.necesitan { display: none; }
+@container (inline-size >= 860px) {
+  .salon { grid-template-columns: minmax(0, 1fr) 312px; }
+  .necesitan { display: block; height: 320px; }
+}
+
+/* La sala de Tomar pedido: fichas de mesa. */
 .mesas { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 .mesa { display: block; height: 104px; border-radius: 14px; }
 

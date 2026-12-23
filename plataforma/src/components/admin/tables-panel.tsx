@@ -5,11 +5,15 @@ import { Icon } from '@/components/icons';
 import { saveOrdersAndCurrency } from '@/lib/actions/restaurant';
 import { stableTableUrl } from '@/lib/tenant';
 import { useToastManager } from '@/components/ui/toast';
-import FloorPlanEditor from '@/components/admin/floor-plan-editor';
+import Link from '@/components/admin/panel-link';
+import PlanoLocal from '@/components/admin/salon/plano/plano-local';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import type { ThemeConfig, FloorPlan } from '@/lib/theme/defaults';
+import type { ThemeConfig } from '@/lib/theme/defaults';
+import { planoAutomatico } from '@/lib/plano-dibujo';
+import { hayPlano, nivelesConMesas } from '@/lib/servicio/plano-salon';
+import type { VistaEnPlano } from '@/lib/servicio/plano-estado';
 import SaveBar, { type SaveStatus } from '@/components/admin/save-bar';
 import { fmtMoney } from '@/lib/money';
 import { useValueDirty } from '@/lib/use-form-dirty';
@@ -18,7 +22,7 @@ import { MAX_NUMERO_MESA } from '@/lib/mesa-valida';
 type Patch = Pick<ThemeConfig,
   'orderTypes' | 'dineInTableCount' | 'dineInCourseOptions' |
   'tipEnabled' | 'tipPercent' | 'acceptsCard' |
-  'currencySymbol' | 'currencyPosition' | 'locale' | 'animations' | 'floorPlan'
+  'currencySymbol' | 'currencyPosition' | 'locale' | 'animations'
 > & Partial<Pick<ThemeConfig, 'pedidoDeMesa' | 'pasoLimpieza'>>;
 
 interface Props {
@@ -27,6 +31,8 @@ interface Props {
   slug: string;
   menuUrl: string | null;
   config: Patch;
+  /** El plano guardado. Aquí solo se enseña: se acomoda en Pedidos › Mesas. */
+  floorPlan?: ThemeConfig['floorPlan'];
   cupoMesas: number | 'unlimited';
   /** Para la hoja de QR imprimible. */
   restaurantName?: string;
@@ -154,7 +160,42 @@ function TableQRCard({ tableNumber, slug }: { tableNumber: number; slug: string 
   );
 }
 
-export default function TablesPanel({ restaurantId, slug, menuUrl, config: initial, cupoMesas, restaurantName, ocupadas = [] }: Props) {
+const MESA_LIBRE: VistaEnPlano = { tono: 'libre', dice: '', corto: '', tiempo: null, gente: 0, pide: false };
+
+/** El plano tal como sale en Mesas. Mientras nadie lo acomode, se dibuja solo. */
+function MuestraDelPlano({ floorPlan, mesas }: { floorPlan: ThemeConfig['floorPlan'] | null; mesas: number }) {
+  const numeros = Array.from({ length: Math.max(0, mesas) }, (_, i) => i + 1);
+  const propio = floorPlan && hayPlano(floorPlan) ? floorPlan : null;
+  const plano = propio ?? planoAutomatico(numeros);
+  const niveles = nivelesConMesas(plano);
+  const sinLugar = propio ? numeros.filter((n) => !propio.tables.some((t) => t.n === n)).length : 0;
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+        <div>
+          <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--u-text)', marginBottom: 3 }}>Plano del salón</div>
+          <div style={{ fontSize: 12, color: 'var(--u-text-4)', lineHeight: 1.4 }}>
+            {!propio ? 'Se dibujó solo. Acomódalo para que se parezca a tu local.'
+              : sinLugar > 0 ? `${sinLugar === 1 ? 'Falta 1 mesa' : `Faltan ${sinLugar} mesas`} por poner en el plano.`
+                : niveles.length > 1 ? niveles.map((l) => l.name).join(' · ') : 'Así se ve en Pedidos › Mesas.'}
+          </div>
+        </div>
+        <Button render={<Link href="/admin/mesas?acomodar=1" />} nativeButton={false} variant="outline" className="shrink-0">
+          Acomodar
+        </Button>
+      </div>
+      <div style={{ height: 240, display: 'flex' }} className="adm-muestra-plano">
+        <PlanoLocal
+          plano={plano} nivel={niveles[0]?.id ?? plano.levels[0]?.id ?? ''} tamInicial={{ w: 600, h: 240 }}
+          mesas={numeros.map((n) => ({ n, vista: MESA_LIBRE, descripcion: `Mesa ${n}` }))}
+          etiqueta={`Plano con ${mesas} ${mesas === 1 ? 'mesa' : 'mesas'}`}
+        />
+      </div>
+    </div>
+  );
+}
+
+export default function TablesPanel({ restaurantId, slug, menuUrl, config: initial, floorPlan, cupoMesas, restaurantName, ocupadas = [] }: Props) {
   const [patch, setPatch] = useState<Patch>(initial);
   const [showAllQr, setShowAllQr] = useState(false);
   const [sheetBusy, setSheetBusy] = useState(false);
@@ -202,14 +243,8 @@ export default function TablesPanel({ restaurantId, slug, menuUrl, config: initi
       return;
     }
     setStatus(null);
-    // Limpia mesas del plano que ya no existen (si se redujo el número de mesas).
-    const fp = patch.floorPlan;
-    const cleaned: Patch = {
-      ...patch,
-      floorPlan: fp ? { ...fp, tables: fp.tables.filter((t) => t.n <= patch.dineInTableCount) } : fp,
-    };
     start(async () => {
-      const res = await saveOrdersAndCurrency({ restaurantId, patch: cleaned });
+      const res = await saveOrdersAndCurrency({ restaurantId, patch });
       if (res.error) { setStatus({ error: res.error }); return; }
       markSaved();
       setStatus({ saved: true });
@@ -317,11 +352,7 @@ export default function TablesPanel({ restaurantId, slug, menuUrl, config: initi
 
         {dineInEnabled && (
           <div style={{ paddingTop: 14, borderTop: '1px solid var(--u-hair)' }}>
-            <FloorPlanEditor
-              tableCount={patch.dineInTableCount}
-              value={patch.floorPlan ?? { enabled: false, levels: [{ id: 'l1', name: 'Planta baja' }], tables: [] }}
-              onChange={(fp: FloorPlan) => { set('floorPlan', fp); }}
-            />
+            <MuestraDelPlano floorPlan={floorPlan ?? null} mesas={patch.dineInTableCount} />
           </div>
         )}
 

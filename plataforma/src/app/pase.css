@@ -58,188 +58,95 @@ html[data-admin-area][data-mundo][data-scheme] {
 html[data-admin-area][data-mundo][data-scheme="light"] { --pase-sombra-rgb: 28, 22, 16; }
 html[data-admin-area][data-mundo][data-scheme="dark"]  { --pase-sombra-rgb: 0, 0, 0; }
 
-/* ── 2. Piezas ────────────────────────────────────────────── */
+/* ── 2. Controles ─────────────────────────────────────────────
+   Maqueta aprobada el 2026-12-22 (docs/diseno/pedidos-restaurante-vivo).
+   Usan los tokens del panel y no los --pase-*: Acomodar también los usa.
+   Todo mide 44 px: se toca de pie y con prisa. */
 
-/* El riel del tiempo: quién espera más, de un vistazo (R6). */
-.pase-riel {
-  margin: 0 0 18px; padding: 14px 16px 12px; border-radius: var(--pase-r);
-  background: var(--pase-papel-2);
+/* Fila de mandos: una sola, debajo de la barra. */
+.pase-mandos { flex: none; display: flex; align-items: center; gap: 10px; margin-bottom: 16px; min-width: 0; }
+.pase-fichas { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 3px; margin: -3px; }
+.pase-fichas::-webkit-scrollbar { display: none; }
+.pase-ficha {
+  flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 15px; cursor: pointer;
+  border: 1px solid var(--adm-border-2); border-radius: 99px; background: var(--adm-card); color: var(--u-text);
+  font: 600 14px/1.2 var(--ui-font-sans); white-space: nowrap;
+  transition: background-color .15s, border-color .15s;
 }
-.pase-riel-cabeza { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin-bottom: 8px; }
-.pase-riel-cabeza b { font: 700 15px/1.2 var(--pase-display); color: var(--pase-tinta); }
-.pase-riel-cabeza span { font-size: 13px; color: var(--pase-tinta-2); }
-.pase-riel-cabeza [data-tarde] { margin-left: auto; color: var(--pase-tarde); font-weight: 700; }
-.pase-riel-pista { position: relative; height: 92px; }
-.pase-riel-pista::before {
-  content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 2px; border-radius: 2px;
-  background: var(--pase-linea-2);
-}
-.pase-riel-zona {
-  position: absolute; top: 0; bottom: 0; left: 0; border-radius: var(--pase-r-s);
-  background: var(--pase-tarde-t);
-}
-.pase-riel-marcas { display: flex; justify-content: space-between; margin-top: 4px; font-size: 11.5px; color: var(--pase-tinta-3); }
-.pase-pin {
-  position: absolute; transform: translate(50%, -50%); z-index: 1;
-  max-width: 100px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  min-height: 26px; padding: 3px 9px; border: 0; border-radius: 8px;
-  font: 700 12.5px/20px var(--pase-ui); cursor: pointer;
-  box-shadow: 0 2px 6px -2px rgba(var(--pase-sombra-rgb), .45);
-  transition-property: right, top, transform; transition-duration: .8s, .4s, .16s; transition-timing-function: var(--pase-curva);
-}
-.pase-pin:hover { transform: translate(50%, -50%) scale(1.06); }
-.pase-pin:active { transform: translate(50%, -50%) scale(.96); }
-.pase-pin[data-etapa="nuevo"]  { background: var(--pase-nuevo-f); color: #fff; }
-.pase-pin[data-etapa="cocina"] { background: var(--pase-cocina-b); color: var(--pase-sobre-cocina); }
-.pase-pin[data-etapa="listo"]  { background: var(--pase-listo-b); color: var(--pase-sobre-listo); }
-.pase-pin[data-tarde] { outline: 2px solid var(--pase-tarde); outline-offset: 2px; }
-/* Teléfono: el mismo riel, en puntos. */
-@media (max-width: 767.98px) {
-  .pase-riel { padding: 10px 12px; margin-bottom: 12px; }
-  .pase-riel-cabeza span:not([data-tarde]) { display: none; }
-  /* Tres carriles de puntos de 14 px: con 30 px se encimaban. */
-  .pase-riel-pista { height: 54px; }
-  .pase-pin { width: 14px; height: 14px; min-height: 0; padding: 0; border-radius: 50%; font-size: 0; border: 2px solid var(--pase-papel-2); }
-  .pase-pin[data-tarde] { outline-offset: 1px; }
-  /* El punto se ve de 14 px pero se toca de 44 (auditoría 12-dic, P1-13). */
-  .pase-pin { overflow: visible; }
-  .pase-pin::after { content: ''; position: absolute; inset: -15px; }
-}
+.pase-ficha span { color: var(--u-text-3); font-variant-numeric: tabular-nums; }
+.pase-ficha[aria-pressed="true"] { background: var(--adm-accent-fill); border-color: var(--adm-accent-fill); color: var(--adm-on-accent, #fff); }
+.pase-ficha[aria-pressed="true"] span { color: inherit; opacity: .78; }
 
-/* Columnas del tablero. */
-html[data-admin-area][data-mundo] .orders-col-head h2 { font: 700 18px/1.2 var(--pase-display) !important; }
-.pase-cuenta {
-  margin-left: 8px; padding: 1px 9px; border-radius: 99px; vertical-align: 2px;
-  font: 700 13px/18px var(--pase-ui);
+.pase-boton {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 15px; cursor: pointer;
+  border: 1px solid var(--adm-border-2); border-radius: 11px; background: var(--adm-card); color: var(--u-text);
+  font: 600 14px/1.2 var(--ui-font-sans); white-space: nowrap; text-decoration: none;
+  transition: transform .16s cubic-bezier(.16, 1, .3, 1), background-color .15s;
 }
-.pase-cuenta[data-etapa="nuevos"] { background: var(--pase-nuevo-t); color: var(--pase-nuevo); }
-.pase-cuenta[data-etapa="cocina"] { background: var(--pase-cocina-t); color: var(--pase-cocina); }
-.pase-cuenta[data-etapa="listos"] { background: var(--pase-listo-t); color: var(--pase-listo); }
-/* Mismo corte que el tablero (admin.css): por el ancho del tablero, no de la ventana. */
-@container pedidos (inline-size >= 960px) {
-  html[data-admin-area][data-mundo] .orders-col,
-  html[data-admin-area][data-mundo] .orders-col[data-empty="1"] { background: transparent; padding: 0; }
-  html[data-admin-area][data-mundo] .orders-col-empty {
-    border: 1.5px dashed var(--pase-linea-2); border-radius: var(--pase-r); background: transparent;
-    color: var(--pase-tinta-3);
-  }
-}
+@media (hover: hover) { .pase-boton:not([data-pri], [data-ok], :disabled):hover { background: var(--adm-card-hover); } }
+.pase-boton:active:not(:disabled) { transform: scale(.97); }
+.pase-boton[data-pri] { background: var(--adm-accent-fill); border-color: var(--adm-accent-fill); color: var(--adm-on-accent, #fff); }
+.pase-boton[data-ok] { background: var(--c-ok-fill); border-color: var(--c-ok-fill); color: #fff; }
+.pase-boton[data-ico] { flex: none; width: 44px; padding: 0; }
+.pase-boton[data-solo] { border-color: transparent; background: none; }
+.pase-boton[data-alto] { min-height: 50px; font-size: 16px; }
+.pase-boton:disabled { opacity: .45; cursor: default; }
+.pase-ficha:focus-visible, .pase-boton:focus-visible, .pase-seg > button:focus-visible { outline: 2px solid var(--adm-marca, #c2542f); outline-offset: 2px; }
 
-/* La comanda (R4). Las muescas van a la altura de la línea punteada, en
-   el borde de .pase-tk-cuerpo, y son dos círculos del color del fondo.
-   Antes eran una máscara a 62 px fijos: la línea cae entre 110 y 140 px
-   según cuánto mida el nombre, así que mordían el título, y la máscara
-   además recortaba la sombra y el aro rojo de «tarde» (quedan fuera de
-   la caja). --pase-tk-fondo es lo que hay detrás de la comanda. */
-.pase-tk {
-  position: relative; display: flex; flex-direction: column; gap: 0;
-  border-radius: var(--pase-r); background: var(--pase-carta); box-shadow: var(--pase-sombra);
-  color: var(--pase-tinta);
+/* Dos maneras de ver lo mismo (Plano | Lista). */
+.pase-seg { flex: none; display: inline-flex; gap: 3px; padding: 3px; border-radius: 12px; background: color-mix(in srgb, var(--u-text) 7%, transparent); }
+.pase-seg > button {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; padding: 0 13px; cursor: pointer;
+  border: 0; border-radius: 9px; background: none; color: var(--u-text-2); font: 550 14px/1.2 var(--ui-font-sans); white-space: nowrap;
 }
-.pase-tk-cuerpo { position: relative; }
-.pase-tk-cuerpo::before,
-.pase-tk-cuerpo::after {
-  content: ""; position: absolute; top: -8px; width: 14px; height: 14px; border-radius: 50%;
-  background: var(--pase-tk-fondo, var(--pase-papel)); pointer-events: none;
-}
-.pase-tk-cuerpo::before { left: -7px; }
-.pase-tk-cuerpo::after  { right: -7px; }
-.pase-tk-cabeza { display: flex; align-items: flex-start; gap: 10px; padding: 14px 16px 0; }
-.pase-tk-quien { flex: 1; min-width: 0; }
-.pase-tk-quien h3 {
-  margin: 0; font: 800 22px/1.08 var(--pase-display); letter-spacing: -.02em;
-  overflow-wrap: anywhere;
-}
-.pase-tk-sub {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; margin: 5px 0 0;
-  font-size: 13px; color: var(--pase-tinta-2);
-}
-.pase-tk-sub > span { display: inline-flex; align-items: center; gap: 5px; }
-.pase-tk-num {
-  min-height: 24px; padding: 0; border: 0; background: none; cursor: pointer;
-  font: 600 13px var(--pase-ui); color: var(--pase-tinta-2);
-  text-decoration: underline; text-decoration-color: var(--pase-linea-2); text-underline-offset: 3px;
-}
-.pase-tk-num:hover { color: var(--pase-tinta); text-decoration-color: currentColor; }
-.pase-reloj {
-  flex-shrink: 0; padding: 4px 9px; border-radius: 9px; white-space: nowrap;
-  font: 700 15px/1.25 var(--pase-display); background: color-mix(in srgb, var(--pase-tinta) 6%, var(--pase-papel));
-  color: var(--pase-tinta);
-}
-.pase-reloj[data-nivel="aviso"] { background: var(--pase-cocina-t); color: var(--pase-cocina); }
-.pase-reloj[data-nivel="tarde"] { background: var(--pase-tarde-f); color: #fff; }
-.pase-edad {
-  height: 4px; margin: 10px 16px 0; border-radius: 4px; overflow: hidden;
-  background: color-mix(in srgb, var(--pase-tinta) 7%, var(--pase-papel));
-}
-.pase-edad i {
-  display: block; height: 100%; border-radius: 4px; background: var(--pase-tinta);
-  transition: width 1s linear, background-color .4s ease;
-}
-.pase-edad[data-nivel="aviso"] i { background: var(--pase-cocina-b); }
-.pase-edad[data-nivel="tarde"] i { background: var(--pase-tarde); }
-.pase-tk-cuerpo {
-  display: flex; flex-direction: column; gap: 10px; padding: 12px 16px 14px; margin-top: 10px;
-  border-top: 1.5px dashed var(--pase-linea-2);
-}
-.pase-tk[data-tarde] { box-shadow: 0 0 0 1.5px var(--pase-tarde), var(--pase-sombra); }
-.pase-tk-platillos { display: flex; flex-direction: column; gap: 4px; }
-.pase-tk-platillos .pase-cant { font-weight: 700; color: var(--pase-tinta); min-width: 24px; display: inline-block; }
+.pase-seg > button::after { content: ""; position: absolute; inset: -3px 0; }
+.pase-seg > button[aria-pressed="true"] { background: var(--adm-card); color: var(--u-text); box-shadow: var(--adm-shadow-xs); }
 
-/* El botón con el siguiente paso, del color de su etapa (R3). */
-.pase-go {
-  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-  flex: 1; min-height: 44px; padding: 0 14px; border: 0; border-radius: 11px;
-  font: 700 14.5px var(--pase-ui); cursor: pointer;
-  background: var(--pase-acento); color: var(--pase-sobre-acento);
-  transition-property: transform, filter; transition-duration: .16s, .2s; transition-timing-function: var(--pase-curva);
+/* «3 pedidos nuevos», en Mesas y en Tomar pedido. Mientras se acomodan las
+   mesas no sale (taparía las piezas); el sonido sigue. */
+.admin-shell:has([data-acomodando]) .adm-float-alert { display: none; }
+.adm-pedido-nuevo {
+  display: flex; align-items: center; gap: 12px; width: min(340px, calc(100vw - 28px)); padding: 9px 8px 9px 16px; border-radius: 14px;
+  background: var(--adm-card); color: var(--u-text); box-shadow: var(--adm-shadow-lg); border: 1px solid var(--adm-border);
 }
-.pase-go:hover:not(:disabled) { filter: brightness(1.07); }
-.pase-go:active:not(:disabled) { transform: scale(.97); }
-.pase-go:disabled { opacity: .6; cursor: not-allowed; }
-.pase-go[data-etapa="NEW"]     { background: var(--pase-nuevo-f); color: #fff; }
-.pase-go[data-etapa="PREP"]    { background: var(--pase-cocina-b); color: var(--pase-sobre-cocina); }
-.pase-go[data-etapa="READY"],
-.pase-go[data-etapa="TRANSIT"],
-.pase-go[data-etapa="SERVED"]  { background: var(--pase-listo-f); color: #fff; }
+@media (max-width: 820px) {
+  /* Por encima del «+» de la barra, que sobresale. */
+  .adm-float-alert:has(.adm-pedido-nuevo) { right: 14px; bottom: calc(var(--adm-nav-h) + 38px + env(safe-area-inset-bottom, 0px)); }
+}
+.adm-pedido-nuevo > svg { flex: none; color: var(--c-ok); }
+.adm-pedido-nuevo[data-aviso] > svg { color: var(--c-warn); }
+.adm-pedido-nuevo p { flex: 1; min-width: 0; margin: 0; font-size: 13px; line-height: 1.35; color: var(--u-text-2); }
+.adm-pedido-nuevo b, .adm-pedido-nuevo span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adm-pedido-nuevo b { font-size: 15px; font-weight: 700; color: var(--u-text); }
+.adm-pedido-nuevo [data-solo] { margin-left: -6px; }
 
-/* Fila compacta del teléfono: la misma comanda, plegada. */
-html[data-admin-area][data-mundo] .adm-pedido-fila {
-  border: 0; box-shadow: var(--pase-sombra); background: var(--pase-carta); border-radius: var(--pase-r);
-  padding: 10px 10px 10px 14px;
-}
-html[data-admin-area][data-mundo] .adm-pedido-fila-titulo { font: 800 17px/1.2 var(--pase-display); letter-spacing: -.015em; }
-html[data-admin-area][data-mundo] .adm-pedido-fila[data-tarde] { box-shadow: 0 0 0 1.5px var(--pase-tarde), var(--pase-sombra); }
-
-/* Filtros por tipo: pastillas; la elegida, en el acento del panel. */
-html[data-admin-area][data-mundo] [data-pase-filtro] {
-  border-radius: 99px; background: var(--pase-carta); border: 1px solid var(--pase-linea-2);
-  color: var(--pase-tinta); min-height: 40px;
-}
-@media (pointer: coarse) {
-  html[data-admin-area][data-mundo] [data-pase-filtro] { min-height: 44px; }
-}
-html[data-admin-area][data-mundo] [data-pase-filtro][aria-pressed="true"] {
-  background: var(--pase-acento); border-color: var(--pase-acento); color: var(--pase-sobre-acento);
+/* Un número en su círculo. */
+.pase-n {
+  display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 7px; border-radius: 99px;
+  background: color-mix(in srgb, var(--u-text) 8%, transparent); color: var(--u-text-2);
+  font: 700 13px/1 var(--ui-font-sans); font-variant-numeric: tabular-nums;
 }
 
-/* Pie: programados y cerrados, en una línea discreta. */
-.pase-cerrados {
-  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px;
-  margin-bottom: 12px; padding: 10px 14px; border: 0; border-radius: var(--pase-r);
-  background: var(--pase-papel-2); color: var(--pase-tinta-2);
-  font: 600 14px var(--pase-ui); cursor: pointer;
+@media (max-width: 820px) {
+  .pase-mandos { margin-bottom: 12px; }
 }
-.pase-cerrados strong { color: var(--pase-tinta); }
-.pase-cerrados [data-cobrar] { margin-left: auto; color: var(--pase-tarde); font-weight: 700; }
-
-/* Avanzar de etapa: la comanda viaja (view transitions donde las haya). */
-::view-transition-group(*) { animation-duration: .45s; animation-timing-function: cubic-bezier(.16, 1, .3, 1); }
-
 @media (prefers-reduced-motion: reduce) {
-  .pase-pin, .pase-go, .pase-edad i { transition: none; }
-  ::view-transition-group(*) { animation-duration: 0s; }
+  .pase-boton, .pase-ficha { transition: none; }
+  .pase-boton:active:not(:disabled) { transform: none; }
 }
+
+/* «Repartidor · Sin asignar», en la comanda de un domicilio. */
+.pase-reparte {
+  position: relative; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px;
+  border: 1px solid var(--adm-border-2); border-radius: 11px; font-size: 14px; color: var(--u-text-2);
+}
+.pase-reparte select {
+  flex: 1; min-width: 0; height: 42px; padding: 0; border: 0; background: none; cursor: pointer;
+  color: var(--u-text); font: 600 14px var(--ui-font-sans); text-align: right; text-align-last: right; text-overflow: ellipsis;
+}
+.pase-reparte option { background: var(--adm-card); color: var(--u-text); }
+.pase-reparte:focus-within { outline: 2px solid var(--adm-marca, #c2542f); outline-offset: 2px; }
+.pase-reparte select:focus-visible { outline: none; }
 
 /* ══════════════════════════════════════════════════════════════
    MESAS — el salón en «El pase» (2026-12-12)

@@ -199,11 +199,12 @@ export function fmtMinShort(min: number): string {
   return `${d} d`;
 }
 
-/** "18 min", "2 h 10 min". Igual que el temporizador del mapa del salón. */
+/** "18 min", "2 h 10 min", "3 d". Pasado un día los minutos ya no dicen nada. */
 export function fmtMin(min: number): string {
   const m = Math.max(0, Math.floor(min));
   if (m < 60) return `${m} min`;
   const h = Math.floor(m / 60);
+  if (h >= 24) return `${Math.floor(h / 24)} d`;
   const r = m % 60;
   return r === 0 ? `${h} h` : `${h} h ${r} min`;
 }

@@ -167,27 +167,32 @@ describe('barraMovil (ficha 2.11): la barra del teléfono por rol', () => {
     expect(b.mas.map((d) => d.label)).toEqual(['Clientes', 'Ajustes']);
   });
 
-  it('caja: el botón ya es su mapa de mesas, y así cabe todo sin «Más»', () => {
-    // Desde 2026-12-12 «Mesas» de Pedidos ES la pantalla de servicio, la
-    // misma del botón: no se repite en la barra y queda sitio para todo.
+  it('caja: Pedidos, Mesas y Caja a un toque, con el botón en medio', () => {
+    // Desde 2026-12-22 «Mesas» es el salón y el botón es Tomar pedido.
     const b = barraMovil(buildNav(puesto('caja')));
     expect(b.modo).toBe('trabajo');
-    expect(nombres(b)).toEqual(['Hoy', 'Pedidos', 'Caja', 'Salón']);
+    expect(nombres(b)).toEqual(['Pedidos', 'Mesas', 'Caja']);
     expect(b.conBoton).toBe(true);
-    expect(b.mas).toEqual([]);
+    expect(b.mas.map((d) => d.label)).toEqual(['Hoy', 'Salón']);
   });
 
-  it('Pedidos tiene una sola pestaña de mesas: Ahora · Mesas · Cocina', () => {
-    const pedidos = (ctx: NavContext) => buildNav(ctx).find((g) => g.key === 'pedidos')!.items
+  it('Pedidos: Ahora · Mesas · Cocina, y Tomar pedido aparte como botón', () => {
+    const grupo = (ctx: NavContext) => buildNav(ctx).find((g) => g.key === 'pedidos')!.items;
+    const pedidos = (ctx: NavContext) => grupo(ctx).filter((it) => !it.accion)
       .map((it) => `${it.label} ${it.href}${it.locked ? ' 🔒' : ''}`);
-    expect(pedidos(CTX_DUEÑO)).toEqual(['Ahora /admin/pedidos', 'Mesas /admin/mesero', 'Cocina /admin/cocina']);
+    const acciones = (ctx: NavContext) => grupo(ctx).filter((it) => it.accion).map((it) => it.href);
+    expect(pedidos(CTX_DUEÑO)).toEqual(['Ahora /admin/pedidos', 'Mesas /admin/mesas', 'Cocina /admin/cocina']);
+    expect(acciones(CTX_DUEÑO)).toEqual(['/admin/mesero']);
     // Sin pantalla en la cocina, no hay pestaña Cocina.
-    expect(pedidos({ ...CTX_DUEÑO, cocinaConPantalla: false })).toEqual(['Ahora /admin/pedidos', 'Mesas /admin/mesero']);
-    // El equipo de Estándar entra directamente a Servicio.
+    expect(pedidos({ ...CTX_DUEÑO, cocinaConPantalla: false })).toEqual(['Ahora /admin/pedidos', 'Mesas /admin/mesas']);
+    // Estándar también los tiene los dos.
     expect(pedidos({ ...CTX_DUEÑO, planActual: 'ESTANDAR' }))
-      .toEqual(['Ahora /admin/pedidos', 'Mesas /admin/mesero', 'Cocina /admin/cocina']);
-    // Recepción sin permiso de tomar pedidos: el tablero de mesas.
+      .toEqual(['Ahora /admin/pedidos', 'Mesas /admin/mesas', 'Cocina /admin/cocina']);
+    // Recepción ve el salón, sin el botón de tomar pedido.
     expect(pedidos(puesto('recepcion')).filter((t) => t.startsWith('Mesas'))).toEqual(['Mesas /admin/mesas']);
+    expect(acciones(puesto('recepcion'))).toEqual([]);
+    // Quien toma pedidos sin ver el salón conserva la pestaña hacia allá.
+    expect(pedidos({ ...MESERO, permissions: ['mesero', 'pedidos'] }).filter((t) => t.startsWith('Mesas'))).toEqual(['Mesas /admin/mesero']);
   });
 
   it('recepción: Mesas, Reservas, Espera y Pedidos a un toque', () => {

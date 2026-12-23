@@ -29,7 +29,7 @@ import type { TableOccupancy, TableCall } from '@/lib/db/orders';
 import type { TableSeating } from '@/lib/db/table-sessions';
 import type { ReservaEnSalon } from '@/lib/db/reservaciones';
 import type { FloorPlan } from '@/lib/theme/defaults';
-import { fmtMin } from '@/lib/table-state';
+import { fmtMin, LLAMADA_EN_LIBRE_MIN } from '@/lib/table-state';
 
 /** En qué va la mesa. El orden es el de urgencia para el mesero. */
 export type EstadoServicio = 'borrador' | 'cocina' | 'listo' | 'pagada' | 'limpieza' | 'sentada' | 'libre';
@@ -98,6 +98,11 @@ export interface MesaServicio {
   alergia: string | null;
   /** Cocina ya la marcó lista y nadie la ha llevado (auditoría 28-nov, MES-01). */
   listaParaLlevar?: boolean;
+  /** Desde cuándo espera el primer platillo listo (ISO), aunque otro siga en cocina. */
+  listaDesde?: string | null;
+  /** Minutos que lleva en cocina lo más viejo. No es lo mismo que `minutos`: una
+      mesa de una hora que acaba de pedir el postre no va tarde. */
+  minutosEnCocina?: number | null;
 }
 
 /** Lo que dice la mesa: «Listo para llevar» gana a «Falta servir» (MES-01):
@@ -140,9 +145,14 @@ function minutosDesde(iso: string | null | undefined, now: number | null): numbe
  * acaba de sentarse — pasó de verdad, con «Pidió la cuenta · 145 h» en
  * una mesa de diecisiete minutos (ver `lib/table-state.ts`).
  */
-function llamadaViva(call: TableCall | undefined, desde: string | null): TableCall | undefined {
+function llamadaViva(call: TableCall | undefined, desde: string | null, now: number | null): TableCall | undefined {
   if (!call) return undefined;
-  if (!desde) return call;
+  /* En una mesa libre solo cuenta la reciente, igual que en `tableState`: la
+     de hace horas es de gente que ya se fue. */
+  if (!desde) {
+    const m = minutosDesde(call.since, now);
+    return m != null && m > LLAMADA_EN_LIBRE_MIN ? undefined : call;
+  }
   const c = new Date(call.since).getTime();
   const d = new Date(desde).getTime();
   if (!Number.isFinite(c) || !Number.isFinite(d)) return call;
@@ -189,7 +199,7 @@ export function mesasDeServicio(e: EntradaSalon): MesaServicio[] {
     const occ = e.occupancy[n];
     const seat = e.seatings[n];
     const sinEnviar = e.sinEnviar[n] ?? 0;
-    const qrPendiente = e.qrPendiente?.[n] ?? 0;
+    const qrPendiente = e.qrPendiente?.[n] ?? occ?.porConfirmar ?? 0;
     const meta = plano[n];
 
     /* Desde cuándo está ocupada: lo que ocurrió ANTES manda. Una mesa que
@@ -199,7 +209,7 @@ export function mesasDeServicio(e: EntradaSalon): MesaServicio[] {
       ? seat.seatedAt
       : (occ?.since ?? null);
 
-    const call = llamadaViva(e.calls[n], desde);
+    const call = llamadaViva(e.calls[n], desde, e.now);
 
     const saldo = Math.max(0, Math.round(((occ?.total ?? 0) - (occ?.paid ?? 0)) * 100) / 100);
     const pagada = !!occ && occ.paid != null && saldo === 0;
@@ -236,6 +246,8 @@ export function mesasDeServicio(e: EntradaSalon): MesaServicio[] {
       meseroId: occ?.waiterId ?? seat?.waiterId ?? null,
       alergia: seat?.allergies?.trim() || null,
       listaParaLlevar: occ?.status === 'READY',
+      listaDesde: occ?.readySince ?? null,
+      minutosEnCocina: minutosDesde(occ?.cocinaDesde, e.now),
     };
   };
 

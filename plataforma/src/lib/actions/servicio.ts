@@ -349,6 +349,42 @@ export async function transicionDeMesa(
   return turnoAbierto !== undefined ? { turno: turnoAbierto } : {};
 }
 
+/**
+ * «Ya está»: la mesa queda libre desde Mesas, sin abrir Tomar pedido.
+ *
+ * Lee aquí mismo la cuenta que la base pide para comprobar que nada cambió.
+ * Sirve para la mesa que está por limpiar y para la que ya pagó: esta pasa
+ * a «por limpiar», o queda libre de una vez si el local no usa ese paso
+ * (Ajustes › Pedidos y cobro).
+ */
+export async function dejarMesaLibre(
+  restaurantId: string, mesa: number,
+): Promise<{ error?: string; libre?: boolean }> {
+  const acceso = await assertTableAccess(restaurantId, ['mesero', 'mesas', 'caja.cobrar']);
+  if ('error' in acceso) return acceso;
+  if (!Number.isInteger(mesa) || mesa < 1) return { error: 'Datos de mesa inválidos.' };
+
+  const db = createServiceClient();
+  const [{ data: turno, error: errorTurno }, { data: contexto, error }, { data: tema }] = await Promise.all([
+    db.from('table_sessions').select('id, limpieza_desde')
+      .eq('restaurant_id', restaurantId).eq('table_number', mesa).is('closed_at', null).maybeSingle(),
+    db.rpc('leogin_contexto_pago_mesa', { p_restaurant: restaurantId, p_mesa: mesa }),
+    db.from('restaurant_themes').select('config').eq('restaurant_id', restaurantId).maybeSingle(),
+  ]);
+  if (error || errorTurno || !contexto) return { error: 'No se pudo leer la mesa. Inténtalo otra vez.' };
+  const { cuenta } = contexto as ContextoCobroMesa;
+
+  let id = (turno?.id as string | undefined) ?? null;
+  if (!turno?.limpieza_desde) {
+    const paso = await transicionDeMesa(restaurantId, mesa, id, cuenta, 'limpiar');
+    if (paso.error) return { error: paso.error };
+    if ((tema?.config as { pasoLimpieza?: boolean } | null)?.pasoLimpieza !== false) return { libre: false };
+    id = paso.turno ?? null;
+  }
+  const fin = await transicionDeMesa(restaurantId, mesa, id, cuenta, 'liberar');
+  return fin.error ? { error: fin.error } : { libre: true };
+}
+
 export async function leerContextoCobroMesa(restaurantId: string, mesa: number):
   Promise<{ contexto: ContextoCobroMesa } | { error: string; needsMigration?: boolean }> {
   const acceso = await assertTableAccess(restaurantId, ['mesero', 'caja.cobrar']);

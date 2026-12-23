@@ -35,6 +35,8 @@ export interface NavItem {
   key: string;
   /** El plan no la incluye: se muestra con candado y lleva a la suscripción. */
   locked?: boolean;
+  /** Se hace, no se visita: va como botón («Tomar pedido») y no como pestaña. */
+  accion?: boolean;
 }
 
 export interface NavGroup {
@@ -118,21 +120,24 @@ export function buildNav(ctx: NavContext): NavGroup[] {
   const salon = (enabled: boolean, inPlan: boolean, item: NavItem): NavItem[] =>
     soloEnLinea && !ctx.preview ? [] : lockable(ctx, enabled, inPlan, item);
 
-  /* UNA SOLA PESTAÑA DE MESAS (2026-12-12). «Mesas» y «Tomar pedidos» eran
-     dos mapas del mismo salón con reglas distintas. Ahora hay una: la
-     pantalla de servicio si el plan la trae y la persona puede usarla; si
-     no, el tablero de Mesas (Estándar con «comer en local», o recepción sin
-     permiso de tomar pedidos). Se llama «Mesas» y no «Salón» porque Salón
-     ya es la pantalla de Ajustes con el plano y los QR. Las dos rutas siguen
-     vivas: solo cambia el menú. Tomar pedidos con candado sigue a la vista
-     de quien no lo tiene en su plan: eso sí se vende. */
-  const puedeServicio = ctx.preview || can(ctx.role ?? 'RESTAURANT_OWNER', ctx.permissions ?? null, 'servicio');
-  const puedeTomar = planPermiteTomarPedido(ctx.planActual, ctx.role ?? 'RESTAURANT_OWNER');
+  /* MESAS SE MIRA, TOMAR PEDIDO SE HACE (2026-12-22). «Mesas» abre el salón
+     con quién te necesita; «Tomar pedido» es un botón: el «+» de la barra del
+     teléfono y el de la barra de arriba en la PC. Quien puede tomar pedidos
+     pero no ver el salón (un puesto a la medida) conserva la pestaña «Mesas»
+     hacia Tomar pedido, que también lo dibuja. Sin Tomar pedido en el plan se
+     queda a la vista con candado: eso sí se vende. */
+  const rol = ctx.role ?? 'RESTAURANT_OWNER';
+  const puedeServicio = ctx.preview || can(rol, ctx.permissions ?? null, 'servicio');
+  // El mesero puro vive en Tomar pedido: el panel lo devuelve ahí.
+  const veSalon = ctx.preview || (!isMeseroOnly(ctx.role, ctx.permissions) && can(rol, ctx.permissions ?? null, 'mesas'));
+  const puedeTomar = planPermiteTomarPedido(ctx.planActual, rol);
   const pestanaSalon: NavItem[] = puedeTomar && puedeServicio && mesasAccessible
-    ? salon(true, true, { href: '/admin/mesero', label: 'Mesas', key: 'servicio' })
+    ? salon(true, true, { href: '/admin/mesas', label: 'Mesas', key: 'mesas' }).flatMap((it) => (veSalon
+      ? [it, { href: '/admin/mesero', label: 'Tomar pedido', key: 'servicio', accion: true }]
+      : [{ href: '/admin/mesero', label: 'Mesas', key: 'servicio' }]))
     : [
         ...salon(mesasAccessible, mesasAccessible, { href: '/admin/mesas', label: 'Mesas', key: 'mesas' }),
-        ...salon(puedeTomar, puedeTomar, { href: '/admin/mesero', label: 'Tomar pedidos', key: 'servicio' }),
+        ...salon(puedeTomar, puedeTomar, { href: '/admin/mesero', label: 'Tomar pedido', key: 'servicio', accion: puedeTomar }),
       ];
   // Sin pantalla en la cocina, la pestaña Cocina no tiene a quién servir.
   const conCocina = ctx.preview || (plan.hasKitchen && ctx.cocinaConPantalla !== false);
@@ -310,8 +315,8 @@ export function findGroup(groups: NavGroup[], pathname: string): NavGroup | null
     if (g.index) candidates.push(g.href);
     // Proveedores se abre desde el «⋯» de Compras: sigue siendo de su grupo.
     if (candidates.includes('/admin/compras')) candidates.push('/admin/proveedores');
-    // El tablero de Mesas (desde Hoy y los avisos) sigue en Pedidos aunque la
-    // pestaña «Mesas» lleve a la pantalla de servicio (2026-12-12).
+    // Mesas y Tomar pedido son del mismo grupo aunque a este puesto solo le
+    // salga una de las dos en el menú.
     if (candidates.includes('/admin/mesero')) candidates.push('/admin/mesas');
     for (const href of candidates) {
       if (isActivePath(pathname, href) && (!best || href.length > best.len)) {

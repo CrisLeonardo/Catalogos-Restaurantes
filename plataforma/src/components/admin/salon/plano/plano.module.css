@@ -1,0 +1,115 @@
+/* ============================================================
+   EL PLANO QUE SE DIBUJA SOLO
+   Maqueta aprobada: docs/diseno/pedidos-restaurante-vivo (22-dic-2026).
+
+   Los colores del local son grises cálidos y callados: el plano es el
+   fondo del trabajo. El color de verdad —verde, rojo, tinta— solo lo
+   llevan las mesas que piden a alguien, y siempre con su texto debajo.
+   ============================================================ */
+.plano, .visor {
+  --p-piso: #fcfbf9; --p-loseta: rgba(28, 22, 16, .055); --p-cuarto: #f3f1ed;
+  --p-muro: #8d867b; --p-tab: #a59e93; --p-linea: #b9b2a7;
+  --p-mueble: #e9e4db; --p-mueble2: #fbfaf8; --p-vidrio: #7f9aa6;
+  --p-tablas: #f3ece0; --p-hoja: #8ba387;
+  --p-ocupa: #e5dfd4; --p-gente: #a59c8f; --p-libre: #fff;
+  --p-listo: #15803d; --p-tarde: #b91c1c;
+}
+:global(html[data-scheme='dark']) .plano, :global(html[data-scheme='dark']) .visor {
+  --p-piso: #1b1a18; --p-loseta: rgba(255, 245, 235, .05); --p-cuarto: #232120;
+  --p-muro: #6f6a61; --p-tab: #5c574f; --p-linea: #5b564e;
+  --p-mueble: #322f2b; --p-mueble2: #282623; --p-vidrio: #7d9aa8;
+  --p-tablas: #211d18; --p-hoja: #5f7a5c;
+  --p-ocupa: #3b3731; --p-gente: #857d71; --p-libre: #232120;
+}
+
+/* ── El hueco donde vive ─────────────────────────────────── */
+.visor { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+.rollo { position: absolute; inset: 0; overflow: hidden; }
+.rollo[data-suelto] {
+  overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin; scrollbar-color: var(--p-linea) transparent;
+}
+/* El pellizco acerca el plano, no la página entera. */
+.rollo { touch-action: pan-x pan-y; }
+.lienzo { position: relative; }
+.plano { display: block; width: 100%; height: 100%; user-select: none; font-family: var(--ui-font-sans, var(--font-sans)); }
+
+/* El botón de cada mesa, invisible encima del dibujo. */
+.toque {
+  position: absolute; padding: 0; border: 0; border-radius: 20px; cursor: pointer;
+  background: transparent; -webkit-tap-highlight-color: transparent;
+  transition: background-color .15s;
+}
+@media (hover: hover) { .toque:hover { background: color-mix(in srgb, var(--u-text) 5%, transparent); } }
+.toque:active { background: color-mix(in srgb, var(--u-text) 9%, transparent); }
+.toque:focus-visible { outline: 2.5px solid var(--adm-marca, #c2542f); outline-offset: 0; }
+
+.mandos { position: absolute; right: 8px; bottom: 8px; z-index: 2; display: flex; gap: 6px; }
+.mandos > button {
+  width: 44px; height: 44px; display: grid; place-items: center; padding: 0; cursor: pointer;
+  border: 1px solid var(--adm-border-2); border-radius: 12px; background: var(--adm-card); color: var(--u-text);
+  box-shadow: var(--adm-shadow-sm);
+}
+.mandos > button:disabled { opacity: .45; cursor: default; }
+
+/* ── El dibujo ───────────────────────────────────────────── */
+.plano text { text-anchor: middle; fill: var(--u-text); }
+.loseta { fill: none; stroke: var(--p-loseta); stroke-width: 1.2; }
+.punto { fill: var(--adm-border-2); }
+.rayita { stroke: var(--p-linea); stroke-width: 2; opacity: .55; }
+.piso { fill: var(--p-piso); }
+.pisoCuarto { fill: var(--p-cuarto); }
+.tablas { fill: var(--p-tablas); }
+.baranda { fill: none; stroke: var(--p-tab); stroke-width: 3; }
+.poste { fill: var(--p-muro); }
+.muro { fill: none; stroke: var(--p-muro); stroke-width: 10; }
+.muroSuelto { fill: var(--p-muro); }
+.tabique { fill: none; stroke: var(--p-muro); stroke-width: 6; stroke-linecap: square; }
+.hueco { fill: none; stroke: var(--p-piso); stroke-width: 11; }
+.vidrio { fill: none; stroke: var(--p-vidrio); stroke-width: 1.6; }
+.hoja { fill: none; stroke: var(--p-muro); stroke-width: 3; }
+.arco { fill: none; stroke: var(--p-linea); stroke-width: 1.2; stroke-dasharray: 4 4; }
+.tapete { fill: var(--p-mueble); stroke: var(--p-linea); }
+.mueble { fill: var(--p-mueble); stroke: var(--p-linea); stroke-width: 1.4; }
+.mueble2, .banco { fill: var(--p-mueble2); stroke: var(--p-linea); stroke-width: 1.4; }
+.fina { fill: none; stroke: var(--p-linea); stroke-width: 1.2; }
+.hornilla { fill: none; stroke: var(--p-muro); stroke-width: 1.5; }
+.botella, .pantalla { fill: var(--p-tab); }
+.plato { fill: var(--p-listo); }
+.platoAro { fill: none; stroke: #fff; stroke-width: 1.5; }
+.maceta { fill: var(--p-mueble); stroke: var(--p-linea); }
+.hojas { fill: var(--p-hoja); opacity: .6; }
+.elegida { fill: none; stroke: var(--u-text); stroke-width: 2.4; }
+.plano .letrero { fill: var(--u-text-3); font-weight: 550; }
+
+/* ── Las mesas ───────────────────────────────────────────── */
+.silla { fill: var(--p-mueble2); stroke: var(--p-linea); stroke-width: 1.4; }
+.respaldo { fill: none; stroke: var(--p-linea); stroke-width: 3; stroke-linecap: round; }
+[data-llena] > .silla { fill: var(--p-gente); stroke: var(--p-gente); }
+[data-llena] > .respaldo { stroke: var(--p-gente); }
+.tapa { fill: var(--p-libre); stroke: var(--p-linea); stroke-width: 1.6; transition: fill .2s, stroke .2s; }
+.numero { font-weight: 700; font-variant-numeric: tabular-nums; }
+.reloj { font-weight: 550; opacity: .85; }
+.plano .dice { fill: var(--u-text-2); font-weight: 550; }
+.plano .dice[data-pide] { fill: var(--u-text); font-weight: 700; }
+
+.mesa[data-tono='libre'] .numero, .mesa[data-tono='reserva'] .numero, .mesa[data-tono='sucia'] .numero { fill: var(--u-text-3); }
+.mesa[data-tono='reserva'] .tapa { stroke-dasharray: 5 4; }
+.mesa[data-tono='ocupada'] .tapa { fill: var(--p-ocupa); stroke: var(--p-gente); }
+.mesa[data-tono='listo'] .tapa { fill: var(--p-listo); stroke: var(--p-listo); }
+.mesa[data-tono='tarde'] .tapa { fill: var(--p-tarde); stroke: var(--p-tarde); }
+.mesa[data-tono='cuenta'] .tapa { fill: var(--adm-accent-fill); stroke: var(--adm-accent-fill); }
+.mesa[data-tono='listo'] :is(.numero, .reloj), .mesa[data-tono='tarde'] :is(.numero, .reloj) { fill: #fff; opacity: 1; }
+.mesa[data-tono='cuenta'] :is(.numero, .reloj) { fill: var(--adm-on-accent); opacity: 1; }
+.mesa[data-tono='listo'] .dice[data-pide] { fill: var(--c-ok); }
+.mesa[data-tono='tarde'] .dice[data-pide] { fill: var(--c-danger); }
+
+.nueva {
+  animation-name: pieza-aparece; animation-duration: .32s; animation-timing-function: cubic-bezier(.16, 1, .3, 1);
+  transform-box: fill-box; transform-origin: center;
+}
+@keyframes pieza-aparece { from { opacity: 0; transform: scale(.9); } }
+@media (prefers-reduced-motion: reduce) {
+  .nueva { animation-name: none; }
+  .toque, .tapa { transition: none; }
+}

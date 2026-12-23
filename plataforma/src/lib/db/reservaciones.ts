@@ -25,9 +25,19 @@ export interface ReservationSummary {
   today: number;
 }
 
-export type ReservaEnSalon = { nombre: string; fecha: string; hora: string; personas: number };
+export type ReservaEnSalon = { id?: string; nombre: string; fecha: string; hora: string; personas: number };
 
-export async function getProximasReservasDeMesa(restaurantId: string, timeZone: string):
+/** Cuánto se le guarda la mesa a quien viene tarde. */
+const ESPERA_RESERVA_MIN = 60;
+
+/**
+ * La próxima reserva confirmada de cada mesa.
+ *
+ * `soloHoy` es para el plano: una reserva del sábado no hace que la mesa se
+ * vea reservada hoy, y la de las 7:30 sigue ahí a las 7:45, que es cuando
+ * de verdad llega la gente.
+ */
+export async function getProximasReservasDeMesa(restaurantId: string, timeZone: string, soloHoy = false):
   Promise<Record<number, ReservaEnSalon>> {
   const opciones: Intl.DateTimeFormatOptions = {
     year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
@@ -42,14 +52,17 @@ export async function getProximasReservasDeMesa(restaurantId: string, timeZone: 
   const valor = (tipo: Intl.DateTimeFormatPartTypes) => partes.find((p) => p.type === tipo)?.value;
   const hoy = `${valor('year')}-${valor('month')}-${valor('day')}`;
   const hora = `${valor('hour')}:${valor('minute')}`;
-  const { data } = await createServiceClient().from('reservations')
-    .select('table_number,customer_name,date,time,party_size')
-    .eq('restaurant_id', restaurantId).eq('status', 'CONFIRMED').not('table_number', 'is', null)
-    .or(`date.gt.${hoy},and(date.eq.${hoy},time.gte.${hora})`)
-    .order('date').order('time').limit(100);
+  const base = createServiceClient().from('reservations')
+    .select('id,table_number,customer_name,date,time,party_size')
+    .eq('restaurant_id', restaurantId).eq('status', 'CONFIRMED').not('table_number', 'is', null);
+  const desde = Math.max(0, Number(valor('hour')) * 60 + Number(valor('minute')) - ESPERA_RESERVA_MIN);
+  const { data } = await (soloHoy
+    ? base.eq('date', hoy).gte('time', `${String(Math.floor(desde / 60)).padStart(2, '0')}:${String(desde % 60).padStart(2, '0')}`)
+    : base.or(`date.gt.${hoy},and(date.eq.${hoy},time.gte.${hora})`)
+  ).order('date').order('time').limit(100);
   const resultado: Record<number, ReservaEnSalon> = {};
   for (const r of data ?? []) {
-    resultado[r.table_number] ??= { nombre: r.customer_name, fecha: r.date, hora: r.time.slice(0, 5), personas: r.party_size };
+    resultado[r.table_number] ??= { id: r.id, nombre: r.customer_name, fecha: r.date, hora: r.time.slice(0, 5), personas: r.party_size };
   }
   return resultado;
 }

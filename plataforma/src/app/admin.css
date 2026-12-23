@@ -185,6 +185,30 @@ html[data-admin-area] input[type="checkbox"] { accent-color: var(--adm-marca-fil
    las letras: se comía el rabo de la «y» de «Hoy» y la «p» de «Tomar
    pedidos» (medido: 24 px de letra en 21 de caja). */
 .admin-topbar h1 { font-size: 22px; line-height: 1.2; }
+/* Pedidos lleva sus pestañas aquí arriba (components/admin/pedidos). */
+.admin-topbar[data-pedidos] { gap: 10px; }
+.admin-topbar[data-pedidos] .adm-desk-only { gap: 8px; }
+.admin-topbar[data-pedidos] h1 { flex-shrink: 0; }
+.pase-tabs { display: flex; gap: 3px; margin-right: auto; padding: 3px; border-radius: 12px; background: color-mix(in srgb, var(--u-text) 7%, transparent); min-width: 0; }
+.pase-tab {
+  position: relative; display: flex; align-items: center; justify-content: center; gap: 7px; min-width: 104px; min-height: 38px; padding: 0 12px;
+  border-radius: 9px; color: var(--u-text-2); font: 550 15px/1.2 var(--ui-font-sans); text-decoration: none; white-space: nowrap;
+}
+.pase-tab::after { content: ""; position: absolute; inset: -3px 0; }
+.pase-tab[data-activa] { background: var(--adm-card); color: var(--u-text); box-shadow: var(--adm-shadow-xs); }
+html[data-scheme="dark"] .pase-tab[data-activa], html[data-scheme="dark"] .pase-seg > button[aria-pressed="true"] { background: color-mix(in srgb, var(--u-text) 16%, var(--adm-card)); }
+.pase-tab[data-locked] { color: var(--u-text-3); }
+.pase-tab:focus-visible { outline: 2px solid var(--adm-marca, #c2542f); outline-offset: 1px; }
+.pase-tabs-n { font-size: 13px; font-weight: 600; color: var(--u-text-3); font-variant-numeric: tabular-nums; }
+@media (max-width: 1180px) {
+  /* La pestaña ya dice dónde se está: el título queda para el lector. */
+  .admin-topbar[data-pedidos] h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+@media (max-width: 820px) {
+  .admin-topbar[data-pedidos] { padding: 0 8px 0 12px; gap: 2px; }
+  .pase-tabs { flex: 1; margin: 0 4px 0 0; }
+  .pase-tab { flex: 1; min-width: 0; min-height: 38px; padding: 0 6px; gap: 5px; }
+}
 /* Piezas que solo tienen sitio en escritorio (ayuda, instalar, tema): en
    móvil se apagan y su contenido reaparece dentro del menú "⋯". */
 .adm-desk-only { display: flex; align-items: center; gap: 14px; }
@@ -872,7 +896,6 @@ html[data-admin-area] input[type="checkbox"] { accent-color: var(--adm-marca-fil
      de fallar sin que las filas densas se hinchen (44 dejaría filas de 72 px
      en listas que ya son largas). */
   .admin-content [data-slot="button"]:not([data-size="touch"], [data-size="action"]) { min-height: 40px; }
-  .admin-live { display: none !important; }
   .admin-kiosk .waiter-cart-bar { bottom: 0 !important; }
 
   /* Catálogo: cada fila se vuelve tarjeta de 2 líneas */
@@ -912,46 +935,6 @@ html[data-admin-area] input[type="checkbox"] { accent-color: var(--adm-marca-fil
 .btn-tinted:disabled { opacity: 0.6; cursor: not-allowed; }
 .btn-tinted.chip-solid:disabled { opacity: 0.55; }
 
-/* Pedidos: board (flex: 1) + sidebar de gráfica (300 px fijo) */
-/* Pedidos › En vivo (PED-06, maqueta D-2). El tablero de pedidos ocupa todo
-   el ancho (las gráficas se fueron a Hoy y a Negocio, D-3). En escritorio,
-   una columna por etapa; más estrecho, los grupos apilados y sin las etapas
-   vacías. */
-.orders-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; container: pedidos / inline-size; }
-.orders-col { margin-bottom: 26px; }
-.orders-col[data-empty="1"] { display: none; }
-.orders-col-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
-.orders-col-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
-.orders-col-empty { display: none; }
-/* Teléfono y tablet: los listos van primero —se enfrían— y luego lo nuevo. */
-.orders-board { display: flex; flex-direction: column; }
-.orders-col:nth-child(3) { order: -2; }
-.orders-col:nth-child(1) { order: -1; }
-/* El botón flotante «Tomar pedido» tapaba «Enviar a cocina» de la última
-   tarjeta (auditoría 28-nov, PED-02): sitio libre al final de la pantalla,
-   no bajo el tablero (ahí dejaba un hueco antes de «Servidos»). */
-@media (max-width: 1279px) { .orders-grid { padding-bottom: 88px; } }
-/* Tres columnas cuando CABEN, no según la ventana: con la barra lateral
-   el tablero mide 244 px menos (auditoría 12-dic, P1-16). 960 px de
-   tablero es lo que antes daba una ventana de 1280. */
-@container pedidos (inline-size >= 960px) {
-  .orders-board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; margin-bottom: 26px; }
-  /* En PC las columnas siguen el flujo: Por enviar → En cocina → Listos
-     (auditoría 28-nov, PED-01). El orden «listos primero» es del teléfono. */
-  .orders-col:nth-child(n) { order: 0; }
-  .orders-col, .orders-col[data-empty="1"] {
-    display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 12px;
-    border-radius: var(--radius-xl); background: color-mix(in srgb, var(--u-text) 3.5%, transparent);
-  }
-  /* En una columna de ~370 px el título y su pista no caben en un renglón:
-     la pista baja debajo del título. */
-  .orders-col-head { margin: 0; padding: 2px 4px; flex-direction: column; align-items: flex-start; gap: 2px; }
-  .orders-col-cards { display: flex; flex-direction: column; gap: 10px; }
-  .orders-col-empty {
-    display: block; padding: 28px 12px; text-align: center; font-size: 13px; color: var(--u-text-4);
-    border: 1px dashed var(--u-hair-2); border-radius: var(--radius-lg);
-  }
-}
 /* ── Ergonomía móvil/tablet (lanzamiento 2026-06) ─────────────── */
 .super-nav-scroll::-webkit-scrollbar { display: none; }
 
@@ -1960,8 +1943,6 @@ html[data-admin-area] input[type="checkbox"] { accent-color: var(--adm-marca-fil
 /* La «×» de anular un plato en la tarjeta del pedido dibuja 22 px —más
    grande descuadraría la fila— pero se toca en 36 × 44: el área invisible
    de alrededor es la que recibe el dedo. */
-.order-void-x { position: relative; }
-.order-void-x::after { content: ''; position: absolute; inset: -7px -11px; }
 
 .caja-metricas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .caja-metricas > div {
@@ -2383,6 +2364,15 @@ html[data-admin-area] input[type="checkbox"] { accent-color: var(--adm-marca-fil
   padding: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden;
 }
 .admin-kiosk-body:has(> .sv) { overflow: hidden; }
+/* Lo mismo para Mesas, pero con el margen normal del panel: el plano se
+   ajusta al hueco que queda y la página no se mueve. */
+.admin-shell:has(.adm-alto) { height: 100svh; overflow: hidden; }
+.admin-shell:has(.adm-alto) .admin-main { min-height: 0; }
+.admin-content:has(> .adm-alto) { min-height: 0; display: flex; flex-direction: column; overflow: hidden; padding: 18px 24px 24px; }
+.admin-content > .adm-alto { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+@media (max-width: 820px) {
+  .admin-content:has(> .adm-alto) { padding: 12px 14px calc(var(--adm-nav-h) + 30px + env(safe-area-inset-bottom, 0px)); }
+}
 
 .sv {
   flex: 1; min-height: 0;
@@ -3891,29 +3881,6 @@ html[data-admin-area] .glass-solid {
 .adm-resumen-cobro > div { display: grid; grid-template-columns: 110px 1fr; gap: 10px; align-items: baseline; }
 .adm-resumen-cobro dt { color: var(--u-text-4); }
 .adm-resumen-cobro dd { margin: 0; color: var(--u-text-2); line-height: 1.5; }
-
-/* ── Pedidos compactos en teléfono y tablet (auditoría 28-nov, PED-02;
-   maqueta del 29-nov). Un renglón por pedido con su acción principal; la
-   fila entera abre la tarjeta. Superficie sólida, como las tarjetas. */
-.adm-pedido-fila {
-  display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 12px;
-  background: var(--adm-card); border: 1px solid var(--adm-border); border-radius: var(--radius-lg);
-}
-.adm-pedido-fila-cuerpo {
-  flex: 1; min-width: 0; min-height: 44px; display: flex; flex-direction: column; justify-content: center; gap: 2px;
-  padding: 0; border: 0; background: none; text-align: left; color: inherit; font: inherit; cursor: pointer;
-}
-.adm-pedido-fila-cuerpo:focus-visible, .adm-pedido-plegar:focus-visible { outline: 2px solid var(--brand-accent-ink); outline-offset: 2px; border-radius: 8px; }
-.adm-pedido-fila-titulo { font-size: 15px; font-weight: 700; color: var(--u-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.adm-pedido-fila-detalle { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--u-text-3); flex-wrap: wrap; }
-.adm-pedido-fila-accion {
-  flex-shrink: 0; min-height: 44px; padding: 0 14px; border: none; border-radius: var(--radius-lg);
-  font-weight: 700; font-size: 14px; cursor: pointer;
-}
-.adm-pedido-plegar {
-  align-self: flex-end; display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0 4px;
-  border: 0; background: none; color: var(--u-text-3); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
-}
 
 /* ── Objetivos de toque de Pedidos (auditoría 12-dic, P1-13) ─────────
    Medido a 390 px: pestañas de 32, filtros de 40, botones de 42. Con el

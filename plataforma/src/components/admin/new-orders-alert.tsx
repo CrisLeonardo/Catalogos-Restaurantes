@@ -103,6 +103,7 @@ export default function NewOrdersAlert({
   restaurantId,
   muteChime = false,
   showCards = true,
+  resumida = false,
 }: {
   restaurantId: string;
   /** true en modo cocina — la pantalla de cocina tiene su propio aviso. */
@@ -114,6 +115,12 @@ export default function NewOrdersAlert({
    * refresco (ver la cabecera).
    */
   showCards?: boolean;
+  /**
+   * En Mesas y Tomar pedido: UNA tarjeta para todos los de fuera. Lo que se
+   * pidió desde una mesa ya sale en «Te necesitan», y tres tarjetas tapaban
+   * medio plano en el teléfono.
+   */
+  resumida?: boolean;
 }) {
   const router   = useRouter();
   const pathname = usePathname();
@@ -411,6 +418,26 @@ export default function NewOrdersAlert({
   }, [orders.length]);
 
   if (orders.length === 0 || !showCards) return null;
+
+  if (resumida) {
+    const deFuera = orders.filter((o) => o.order_type !== 'DINE_IN').sort((a, b) => a.created_at.localeCompare(b.created_at));
+    if (deFuera.length === 0) return null;
+    const uno = deFuera[0];
+    const vistos = () => deFuera.forEach((o) => dismiss(o.id));
+    return (
+      <div className="glass-solid anim-slide-up adm-pedido-nuevo">
+        <Icon name="bell" size={19} aria-hidden />
+        <p>
+          <b>{deFuera.length === 1 ? 'Pedido nuevo' : `${deFuera.length} pedidos nuevos`}</b>
+          <span>{deFuera.length === 1
+            ? cardSubtitle(uno.customer_name, typeLabel(uno.order_type, uno.address))
+            : `El primero, ${timeAgo(uno.created_at)}`}</span>
+        </p>
+        <button type="button" className="pase-boton" data-pri onClick={() => { vistos(); router.push(panelHref(panelBaseFrom(pathname), '/admin/pedidos')); }}>Ver</button>
+        <button type="button" className="pase-boton" data-ico data-solo onClick={vistos} aria-label="Quitar el aviso" title="Quitar el aviso"><Icon name="x" size={18} /></button>
+      </div>
+    );
+  }
 
   const MAX_VISIBLE = 3;
   // Más antiguos primero: son los que llevan más tiempo esperando.

@@ -1,0 +1,55 @@
+/* La cuenta de la mesa elegida. Maqueta: docs/diseno/pedidos-restaurante-vivo. */
+.tarjeta {
+  display: flex; flex-direction: column; min-height: 0; max-height: 100%;
+  border-radius: 14px; background: var(--adm-card); box-shadow: var(--adm-shadow-sm);
+}
+.cabeza { flex: none; display: flex; align-items: flex-start; padding: 14px 8px 10px 16px; }
+.cabeza > div { flex: 1; min-width: 0; padding-top: 4px; }
+.cabeza h2 { margin: 0; font-size: 20px; line-height: 1.25; letter-spacing: -.015em; font-weight: 700; color: var(--u-text); overflow-wrap: anywhere; }
+.cabeza p, .resumenHoja { color: var(--u-text-2); font-size: 14px; line-height: 1.4; }
+.cabeza p { margin: 2px 0 0; }
+.resumenHoja { display: flex; align-items: center; gap: 8px; }
+.resumenHoja > span { flex: 1; min-width: 0; }
+.cuerpo { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px 4px; scrollbar-width: thin; scrollbar-color: var(--adm-border-2) transparent; }
+
+.fuera, .alergia, .error, .reserva, .calma { margin: 0 0 12px; font-size: 14px; line-height: 1.45; }
+.fuera { color: var(--c-warn); }
+.error { color: var(--c-danger); }
+.calma { padding: 10px 0 6px; color: var(--u-text-3); }
+.reserva { font-size: 15px; font-weight: 600; color: var(--u-text); }
+.alergia { padding: 8px 12px; border-radius: 11px; background: #b91c1c; color: #fff; font-weight: 600; }
+.llama {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 12px; padding: 6px 6px 6px 12px;
+  border-radius: 13px; background: var(--c-danger-bg); color: var(--c-danger); font-size: 14px; font-weight: 650;
+}
+
+.campos { display: grid; gap: 8px; margin: 0 0 12px; }
+.campo { display: flex; align-items: center; gap: 4px; min-height: 44px; font-size: 14px; color: var(--u-text-2); }
+.campo > span { flex: 1; min-width: 0; }
+.campo > b { min-width: 34px; text-align: center; font-size: 16px; font-weight: 700; color: var(--u-text); font-variant-numeric: tabular-nums; }
+.campo > select {
+  flex: 0 1 190px; min-width: 0; height: 44px; padding: 0 10px; border: 1px solid var(--adm-border-2); border-radius: 11px;
+  background: var(--adm-card); color: var(--u-text); font: 500 16px var(--ui-font-sans); cursor: pointer;
+}
+.campo > select option { background: var(--adm-card); color: var(--u-text); }
+.campo > select:focus-visible { outline: 2px solid var(--adm-marca, #c2542f); outline-offset: 2px; }
+
+.lineas { list-style: none; margin: 0; padding: 8px 0; border-top: 1px solid var(--adm-border); font-size: 15px; }
+.lineas li { display: flex; gap: 8px; padding: 4px 0; line-height: 1.4; color: var(--u-text); }
+.lineas b { min-width: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.lineas span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.lineas small { display: block; font-size: 13px; color: var(--u-text-3); }
+.lineas i { font-style: normal; color: var(--u-text-2); font-variant-numeric: tabular-nums; }
+
+.total { margin: 0; padding: 10px 0 12px; border-top: 1px solid var(--adm-border); font-size: 14px; color: var(--u-text-2); }
+.total > div { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.total dd { margin: 0; font-variant-numeric: tabular-nums; }
+.total [data-total] dd { font-size: 20px; font-weight: 700; color: var(--u-text); letter-spacing: -.01em; }
+
+.pie { flex: none; display: flex; flex-wrap: wrap; gap: 8px; }
+.tarjeta > .pie { padding: 12px 16px 16px; }
+.pie > button { flex: 1 0 auto; }
+.pie > .principal { flex-basis: 100%; }
+.nota { flex-basis: 100%; margin: 0; font-size: 13px; line-height: 1.45; color: var(--u-text-3); }
+.hoja :global(.hoja-operativa-pie):empty { display: none; }
+.hoja .lineas { border-top: 0; padding-top: 0; }
