@@ -2,6 +2,7 @@
 
 import { useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { PLANS } from '@/lib/plans';
+import { etiquetaPlan, nombrePlanMinimo, planMinimo, type FuncionPlan } from '@/lib/planes-comparativa';
 
 /* ============================================================
    QUÉ INCLUYE · 4 áreas interactivas con dibujos artesanales
@@ -18,8 +19,8 @@ type PlanTone = 'gratis' | 'estandar' | 'premium';
 interface Tarjeta {
   titulo: string;
   texto: string;
-  plan: string;
-  tono: PlanTone;
+  /** De qué función sale la etiqueta de plan (la misma fila de /planes). */
+  funcion: FuncionPlan;
   dibujo: ReactNode;
 }
 
@@ -28,6 +29,11 @@ interface Area {
   etiqueta: string;
   tarjetas: Tarjeta[];
 }
+
+const tonoDe = (funcion: FuncionPlan): PlanTone => {
+  const plan = planMinimo(funcion);
+  return plan === 'BASICO' ? 'gratis' : plan === 'PREMIUM' ? 'premium' : 'estandar';
+};
 
 const K = (i: number) => ({ '--k': i }) as CSSProperties;
 
@@ -38,8 +44,7 @@ const AREAS: Area[] = [
     tarjetas: [
       {
         titulo: 'Carta QR, 8 diseños y Vitrina',
-        plan: 'Gratis',
-        tono: 'gratis',
+        funcion: 'catalogue',
         texto: 'Tus platillos con foto, precios y tu marca. Cambias un precio y se ve al instante; incluye modo Vitrina por ediciones.',
         dibujo: (
           <div className="pr-d pr-d-qr">
@@ -60,8 +65,7 @@ const AREAS: Area[] = [
       },
       {
         titulo: 'Importa tu carta con foto o PDF',
-        plan: 'Gratis',
-        tono: 'gratis',
+        funcion: 'importar',
         texto: 'Sube una foto de tu menú, un PDF o un Excel y tu carta queda lista en minutos sin teclear platillo por platillo.',
         dibujo: (
           <div className="pr-d pr-d-import" aria-hidden>
@@ -79,8 +83,7 @@ const AREAS: Area[] = [
       },
       {
         titulo: 'Mostrador, llevar y domicilio',
-        plan: `Plan ${PLANS.ESTANDAR.name}`,
-        tono: 'estandar',
+        funcion: 'orders',
         texto: 'Tu enlace de menú para redes y WhatsApp, con zonas de reparto, tarifa propia y seguimiento en vivo sin comisión.',
         dibujo: (
           <div className="pr-d pr-d-ruta">
@@ -97,8 +100,7 @@ const AREAS: Area[] = [
       },
       {
         titulo: 'Encargos con galería y cupo',
-        plan: `Plan ${PLANS.ESTANDAR.name}`,
-        tono: 'estandar',
+        funcion: 'encargos',
         texto: 'Ideal para pasteles o pedidos personalizados: muestras tu galería, cotizas, controlas el cupo y el cliente confirma.',
         dibujo: (
           <div className="pr-d pr-d-encargo" aria-hidden>
@@ -119,8 +121,7 @@ const AREAS: Area[] = [
     tarjetas: [
       {
         titulo: 'Lealtad: puntos y premios',
-        plan: `Plan ${PLANS.PREMIUM.name}`,
-        tono: 'premium',
+        funcion: 'loyalty',
         texto: 'Tus clientes acumulan puntos con cada pedido desde su navegador y los canjean por premios de tu propio catálogo.',
         dibujo: (
           <div className="pr-d pr-d-puntos" aria-hidden>
@@ -136,8 +137,7 @@ const AREAS: Area[] = [
       },
       {
         titulo: '«Te extrañamos» (+30 días)',
-        plan: `Plan ${PLANS.PREMIUM.name}`,
-        tono: 'premium',
+        funcion: 'te-extranamos',
         texto: 'Te muestra clientes con puntos que llevan más de un mes sin pedir, con el mensaje listo y su saldo real para traerlos de vuelta.',
         dibujo: (
           <div className="pr-d pr-d-vuelve" aria-hidden>
@@ -151,9 +151,8 @@ const AREAS: Area[] = [
       },
       {
         titulo: 'Cupones y promociones',
-        plan: `Desde ${PLANS.ESTANDAR.name}`,
-        tono: 'estandar',
-        texto: `Códigos de descuento desde ${PLANS.ESTANDAR.name}. En ${PLANS.PREMIUM.name} sumas compra mínima, fecha de inicio y límite de usos.`,
+        funcion: 'cupones',
+        texto: `Códigos de descuento desde ${nombrePlanMinimo('cupones')}. En ${nombrePlanMinimo('advanced-coupons')} sumas compra mínima, fecha de inicio y límite de usos.`,
         dibujo: (
           <div className="pr-d pr-d-cupon" aria-hidden>
             <div className="pr-d-cup">
@@ -165,9 +164,8 @@ const AREAS: Area[] = [
       },
       {
         titulo: 'Encuestas 1–5★ y Atrae clientes',
-        plan: `${PLANS.PREMIUM.name} / Gratis`,
-        tono: 'premium',
-        texto: `Reseñas y alerta inmediata si dejan 1–2★ en ${PLANS.PREMIUM.name}. En todos los planes: imágenes listas para estados y QR imprimible.`,
+        funcion: 'encuestas',
+        texto: `Reseñas y alerta inmediata si dejan 1–2★ en ${nombrePlanMinimo('encuestas')}. En todos los planes: imágenes listas para estados y QR imprimible.`,
         dibujo: (
           <div className="pr-d pr-d-estrellas" aria-hidden>
             <div className="pr-d-stars">★★★★★</div>
@@ -183,8 +181,7 @@ const AREAS: Area[] = [
     tarjetas: [
       {
         titulo: 'Pantalla de cocina en vivo',
-        plan: `Plan ${PLANS.ESTANDAR.name}`,
-        tono: 'estandar',
+        funcion: 'kitchen',
         texto: 'Cada pedido llega ordenado a la cocina con su tiempo. Cuando está listo, pasa de columna con un toque.',
         dibujo: (
           <div className="pr-d pr-d-cocina">
@@ -196,9 +193,8 @@ const AREAS: Area[] = [
       },
       {
         titulo: 'Comandas impresas solas',
-        plan: `Desde ${PLANS.ESTANDAR.name}`,
-        tono: 'estandar',
-        texto: `1 impresora automática desde ${PLANS.ESTANDAR.name}; una impresora por estación (cocina, barra, caja) en ${PLANS.PREMIUM.name}.`,
+        funcion: 'printing',
+        texto: `1 impresora automática desde ${nombrePlanMinimo('printing')}; una impresora por estación (cocina, barra, caja) en ${nombrePlanMinimo('print-stations')}.`,
         dibujo: (
           <div className="pr-d pr-d-impr">
             <span><i /><i /><i /></span>
@@ -207,9 +203,8 @@ const AREAS: Area[] = [
       },
       {
         titulo: 'Mesas, meseros y llamar mesero',
-        plan: `Plan ${PLANS.PREMIUM.name}`,
-        tono: 'premium',
-        texto: 'Un plano vivo de tu salón. El mesero toma pedidos desde el celular y tus clientes pueden llamar al mesero desde el QR.',
+        funcion: 'waiter',
+        texto: `Un plano vivo de tu salón. El mesero toma pedidos desde el celular y tus clientes lo llaman desde el QR. ${PLANS.EN_LINEA.name} ya trae ${PLANS.EN_LINEA.mesas} mesas.`,
         dibujo: (
           <div className="pr-d pr-d-mesas">
             <i /><i className="c" /><i /><i className="c" /><i className="v" /><i />
@@ -218,8 +213,7 @@ const AREAS: Area[] = [
       },
       {
         titulo: 'Reservaciones y lista de espera',
-        plan: `Plan ${PLANS.PREMIUM.name}`,
-        tono: 'premium',
+        funcion: 'reservaciones',
         texto: 'Recibe reservas desde tu menú, anota grupos sin reserva y avísales cuando se libera su mesa sin papeles.',
         dibujo: (
           <div className="pr-d pr-d-reservas" aria-hidden>
@@ -239,8 +233,7 @@ const AREAS: Area[] = [
     tarjetas: [
       {
         titulo: 'Caja y cortes de turno',
-        plan: `Plan ${PLANS.ESTANDAR.name}`,
-        tono: 'estandar',
+        funcion: 'finance',
         texto: 'Efectivo, tarjeta o transferencia. Al cerrar el turno, la caja te dice si cuadra y ves cuánto vendiste hoy.',
         dibujo: (
           <div className="pr-d pr-d-caja">
@@ -251,9 +244,8 @@ const AREAS: Area[] = [
       },
       {
         titulo: 'Inventario y recetas con costos',
-        plan: `Desde ${PLANS.ESTANDAR.name}`,
-        tono: 'estandar',
-        texto: `Existencias por platillo desde ${PLANS.ESTANDAR.name}. En ${PLANS.PREMIUM.name} sumas ingredientes y costo real de cada receta.`,
+        funcion: 'inventory',
+        texto: `Existencias por platillo desde ${nombrePlanMinimo('inventory')}. En ${nombrePlanMinimo('recetas')} sumas ingredientes y costo real de cada receta.`,
         dibujo: (
           <div className="pr-d pr-d-inv">
             <span><i style={{ width: '82%' }} /></span>
@@ -264,9 +256,8 @@ const AREAS: Area[] = [
       },
       {
         titulo: 'Analítica y usuarios ilimitados',
-        plan: `Plan ${PLANS.PREMIUM.name}`,
-        tono: 'premium',
-        texto: 'Descubre tus horas pico y platillos más vendidos, y dale acceso propio a cada miembro del equipo con permisos por trabajo.',
+        funcion: 'analytics',
+        texto: `Descubre tus horas pico y platillos más vendidos. El acceso propio con permisos por trabajo viene desde ${nombrePlanMinimo('staff')} (${PLANS[planMinimo('staff')].users} usuarios).`,
         dibujo: (
           <div className="pr-d pr-d-barras">
             {[30, 44, 38, 58, 50, 72, 92].map((h, i) => (
@@ -277,8 +268,7 @@ const AREAS: Area[] = [
       },
       {
         titulo: 'Leogin Escritorio sin internet',
-        plan: 'Incluido',
-        tono: 'gratis',
+        funcion: 'escritorio',
         texto: 'App para Windows con modo cocina a pantalla completa y respaldo en tu red local si se corta el internet.',
         dibujo: (
           <div className="pr-d pr-d-pc" aria-hidden>
@@ -339,11 +329,11 @@ export function IncluyeTabs() {
       >
         <ul className="pr-bento pr-bento-4" key={area.id}>
           {area.tarjetas.map((t, i) => (
-            <li key={t.titulo} className="pr-b" style={K(i)}>
+            <li key={t.titulo} className="pr-b" style={K(i)} data-funcion={t.funcion}>
               <div className="pr-b-dibujo">{t.dibujo}</div>
               <h3>{t.titulo}</h3>
               <p>{t.texto}</p>
-              <span className={`pr-b-plan pr-b-plan-${t.tono}`}>{t.plan}</span>
+              <span className={`pr-b-plan pr-b-plan-${tonoDe(t.funcion)}`}>{etiquetaPlan(t.funcion)}</span>
             </li>
           ))}
         </ul>

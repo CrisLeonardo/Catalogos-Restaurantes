@@ -4,6 +4,12 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
+## Sin publicar · Correcciones de diciembre (P0)
+Sin migraciones. Detalle y pendientes: [PLAN_CORRECCIONES_DIC_2026-12-22](docs/planes/PLAN_CORRECCIONES_DIC_2026-12-22.md).
+- **Un solo dato por función.** La portada, `/planes` y `/descargas` leen de la misma fuente desde qué plan viene cada función: mesas y meseros desde Estándar; pedidos, encargos, cupones, caja e inventario desde Emprendedor; Leogin Escritorio desde Estándar.
+- **La demo de mesas ofrece Estándar**, con los días de prueba y el precio vigentes, en vez de Premium.
+- **«Pedir de nuevo»** conserva las opciones del platillo, cobra el precio de hoy y dice qué ya no está disponible. Antes lo quitaba sin avisar y podía agregar otro platillo de nombre parecido.
+
 ## Sin publicar · Video «En su lugar» en la portada
 Sin migraciones.
 - **Portada.** El video de presentación pasa de «Todo Leogin» (3 min 43 s) a «En su lugar» (2 min 4 s): la regla de la cocina, cada cosa en su lugar, llevada a todo el negocio, con pantallas reales de la demo Rincón 502. Voz y música de ElevenLabs aprobadas por el dueño. Guion y licencia: [GUION_VIDEO_EN_SU_LUGAR_2026-12-22](docs/negocio/GUION_VIDEO_EN_SU_LUGAR_2026-12-22.md).

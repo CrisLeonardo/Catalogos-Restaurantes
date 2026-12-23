@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import Link from 'next/link';
-import { PLANS } from '@/lib/plans';
+import { etiquetaPlan, nombrePlanMinimo } from '@/lib/planes-comparativa';
 
 /* ============================================================
    FIDELIDAD Y RECOMPRA · «Tus clientes vuelven solos»
@@ -22,7 +22,7 @@ const PILARES = [
   },
   {
     titulo: 'Cupones y promociones',
-    texto: `Códigos de descuento desde ${PLANS.ESTANDAR.name}; compra mínima, fecha y límite de usos en ${PLANS.PREMIUM.name}.`,
+    texto: `Códigos de descuento desde ${nombrePlanMinimo('cupones')}; compra mínima, fecha y límite de usos en ${nombrePlanMinimo('advanced-coupons')}.`,
   },
   {
     titulo: 'Encuestas 1–5★ y Google',
@@ -36,7 +36,7 @@ export function Fidelidad() {
       <div className="pr-fid-plato" aria-hidden />
       <div className="pr-in pr-fid-grid">
         <div className="pr-fid-copy">
-          <p className="pr-etiqueta pr-etiqueta-claro">Fidelidad · Plan {PLANS.PREMIUM.name}</p>
+          <p className="pr-etiqueta pr-etiqueta-claro">Fidelidad · {etiquetaPlan('loyalty')}</p>
           <h2 id="fidelidad-titulo" className="pr-h2 pr-h2-claro" data-pr-titulo>
             <span><i>Tus clientes</i></span>{' '}
             <span className="pr-vid-acento"><i>vuelven solos.</i></span>
@@ -57,7 +57,7 @@ export function Fidelidad() {
 
           <div className="pr-fid-cta">
             <Link href="/planes#comparativa" className="pr-btn pr-btn-linea-claro">
-              Ver todo lo que incluye {PLANS.PREMIUM.name}
+              Ver todo lo que incluye {nombrePlanMinimo('loyalty')}
             </Link>
           </div>
         </div>

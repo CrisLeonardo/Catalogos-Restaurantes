@@ -1,6 +1,8 @@
+import { enlaceDeAlta } from '@/lib/alta';
+import { defaultPlanPricing } from '@/lib/plans';
 import { describe, expect, it } from 'vitest';
 import {
-  ESTADO_INICIAL, alMismoTiempo, billetesSugeridos, billeteDeDemo, cambio, casoDemo, hacerPaso, objetivoDe,
+  ESTADO_INICIAL, alMismoTiempo, billetesSugeridos, billeteDeDemo, cambio, casoDemo, hacerPaso, invitacionDemo, planDeLaDemo, objetivoDe,
   partesIguales, platosDeDemo, rolesEnPantalla, tocar, totalDe, ultimoPaso, type CasoDemo, type EstadoDemo, type PlatoDemo,
 } from './demo-operativa';
 
@@ -147,5 +149,24 @@ describe('demo guiada · «Toca aquí», «Hazlo por mí», «Verla sola» y «A
     expect(rolesEnPantalla('mostrador', 3)).toEqual(['caja']);
     expect(rolesEnPantalla('mesas', 6)).toEqual(['salon']);
     expect(rolesEnPantalla('mesas', 1)).toEqual([]);
+  });
+});
+
+describe('el plan que ofrece la demo (D12-01)', () => {
+  const pricing = { ...defaultPlanPricing(), trialDays: 14 };
+
+  it('ofrece Estándar, no Premium', () => {
+    expect(planDeLaDemo()).toBe('ESTANDAR');
+    expect(planDeLaDemo('PRO')).toBe('ESTANDAR');
+    expect(planDeLaDemo('BASICO')).toBe('ESTANDAR');
+    expect(enlaceDeAlta({ plan: planDeLaDemo(), caso: 'mesas' })).toBe('/registro?plan=ESTANDAR&caso=mesas');
+  });
+  it('respeta Premium si ya lo había elegido', () => {
+    expect(planDeLaDemo('PREMIUM')).toBe('PREMIUM');
+  });
+  it('dice la prueba y el precio vigentes', () => {
+    expect(invitacionDemo('ESTANDAR', pricing)).toEqual({ boton: 'Probar Estándar 14 días gratis', detalle: 'Q149 / mes después. Sin tarjeta.' });
+    expect(invitacionDemo('ESTANDAR', { ...pricing, trialDays: 0 })).toEqual({ boton: 'Empezar con Estándar', detalle: 'Q149 / mes.' });
+    expect(invitacionDemo('ESTANDAR', null)).toEqual({ boton: 'Empezar con Estándar', detalle: '' });
   });
 });

@@ -17,7 +17,7 @@ import { isOpenNow, minutosParaCerrar, nextOpenLabel, type HourExceptions, type 
 import { conPunto, fraseDeRegreso, pausaVigente } from '@/lib/pausa-pedidos';
 import { isModuleActive } from '@/lib/modules';
 import { DEMO_SLUG, rootDomainForUrls, isAdminSubdomain, isGroupSubdomain, subdomainUrl, marketingUrl } from '@/lib/tenant';
-import { casoDemo, platosDeDemo } from '@/lib/demo-operativa';
+import { casoDemo, invitacionDemo, planDeLaDemo, platosDeDemo } from '@/lib/demo-operativa';
 import { getEffectivePlanPricing } from '@/lib/db/billing';
 import { currencyCodeFor, jsonLdScript, restaurantJsonLd } from '@/lib/seo/restaurant-jsonld';
 import { DEMO_CATEGORIES, DEMO_PRODUCTS, DEMO_THEME } from '@/lib/demo-menu';
@@ -201,7 +201,7 @@ export default async function Home({
        `&vista=carta` vuelve a la carta y al pedido de prueba de siempre. */
     const caso = casoDemo(params.caso);
     if (caso && params.vista !== 'carta') {
-      const plan = caso === 'mostrador' ? 'ESTANDAR' : 'PREMIUM';
+      const plan = planDeLaDemo(params.plan);
       const pricing = await getEffectivePlanPricing().catch(() => null);
       const fuente = menuReal && menuReal.products.length > 0 ? menuReal.products : DEMO_PRODUCTS;
       const q = new URLSearchParams({ caso, vista: 'carta', ...(typeof params.plan === 'string' ? { plan: params.plan } : {}) });
@@ -213,6 +213,7 @@ export default async function Home({
           registroHref={marketingUrl(enlaceDeAlta({ plan, caso }))}
           plan={PLANS[plan].name}
           precio={pricing ? planPriceLabel(pricing, plan) : ''}
+          invitacion={invitacionDemo(plan, pricing)}
         />
       );
     }
