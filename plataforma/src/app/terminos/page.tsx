@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { LegalShell, LegalSection, LegalP, LegalList } from '@/components/legal-page';
 import { CONTACT_EMAIL } from '@/lib/contacto';
+import { getPricingSettings } from '@/lib/db/billing';
 import { marketingUrl } from '@/lib/tenant';
 
 export const metadata: Metadata = {
@@ -10,9 +11,11 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-const UPDATED = '23 de noviembre de 2026';
+const UPDATED = '22 de diciembre de 2026';
 
-export default function TerminosPage() {
+export default async function TerminosPage() {
+  // El plazo que aplica la suspensión automática (billing_grace_days).
+  const { graceDays } = await getPricingSettings();
   return (
     <LegalShell
       title="Términos del servicio"
@@ -40,7 +43,7 @@ export default function TerminosPage() {
         <LegalP>
           Ofrecemos distintos planes con una mensualidad fija. El plan Gratis no tiene mensualidad. Los planes
           con pedidos se cobran desde su activación, salvo durante un período de prueba gratuito. La
-          prueba no genera cobros: al terminar, el restaurante vuelve a Básico, a menos que antes
+          prueba no genera cobros: al terminar, el restaurante vuelve al plan Gratis, a menos que antes
           confirmes expresamente la mensualidad del plan. En ese caso el primer cobro vence en la fecha
           que aceptaste al confirmarla. Un restaurante nuevo no tiene prueba si tu cuenta ya tiene una
           en curso o terminó otra sin contratar: se cobra desde su activación, y lo verás al elegir su
@@ -49,8 +52,8 @@ export default function TerminosPage() {
         <LegalList items={[
           'No cobramos comisión por pedido: lo que vende el restaurante es del restaurante.',
           'Los precios pueden actualizarse avisando con anticipación razonable.',
-          'Puedes cambiar de plan o cancelar cuando quieras; la cancelación detiene cobros futuros. Para cancelar, cambia a Básico desde Mi suscripción: tu carta y tu QR siguen gratis, y lo ya facturado sigue pendiente.',
-          'Cada mensualidad vence el mismo día del mes en que activaste tu plan. Si queda sin pagar después del período de gracia, el restaurante puede dejar de recibir pedidos en línea; su carta y su QR siguen visibles hasta que se regularice.',
+          'Puedes cambiar de plan o cancelar cuando quieras; la cancelación detiene cobros futuros. Para cancelar, cambia al plan Gratis desde Mi suscripción: tu carta y tu QR siguen gratis, y lo ya facturado sigue pendiente.',
+          `Cada mensualidad vence el mismo día del mes en que activaste tu plan. Si queda sin pagar después del período de gracia (${graceDays} días desde el vencimiento, salvo que hayamos acordado otro plazo contigo), el restaurante puede dejar de recibir pedidos en línea; su carta y su QR siguen visibles hasta que se regularice.`,
         ]} />
       </LegalSection>
 

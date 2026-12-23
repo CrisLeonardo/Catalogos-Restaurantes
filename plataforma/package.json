@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "prebuild": "node scripts/verificar-legales.mjs",
     "build": "next build",
     "start": "next start",
     "postinstall": "node scripts/copiar-ocr.mjs",
