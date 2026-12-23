@@ -166,6 +166,18 @@ test.describe('Pedidos en dos formas', () => {
     await page.getByRole('article', { name: `Pedido DO-${suffix}` }).getByRole('button', { name: 'Salió a entregar' }).click();
     await expect.poll(async () => (await db.from('orders').select('status, ready_at').eq('id', domicilio).single()).data,
       { timeout: 30_000 }).toEqual({ status: 'TRANSIT', ready_at: null });
+
+    // Cobrado al entregar: el pedido sale de la columna y el vuelto se sigue viendo.
+    await pedidoEnCocina(`VU-${suffix}`, 'PICKUP');
+    const conVuelto = page.getByRole('article', { name: `Pedido VU-${suffix}` });
+    await abrir(page, '/pedidos', () => expect(conVuelto).toBeVisible({ timeout: 20_000 }));
+    await conVuelto.getByRole('button', { name: 'Entregar y cobrar' }).click();
+    await page.getByRole('button', { name: 'Efectivo', exact: true }).click();
+    await page.getByLabel('Efectivo recibido').fill('100');
+    await page.getByRole('button', { name: /^Cobrar y entregar/ }).click();
+    await expect(page.getByText(/^Entrega Q\d+\.\d{2} de vuelto$/).first()).toBeVisible({ timeout: 20_000 });
+    await expect(conVuelto).toHaveCount(0);
+    await expect(page.getByText(/^Entrega Q\d+\.\d{2} de vuelto$/).first()).toBeVisible();
   });
 
   test('por etapas, «En cocina» sigue pidiendo «Listo»', async ({ page, context }) => {

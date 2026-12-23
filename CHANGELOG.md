@@ -11,7 +11,7 @@ Sin migraciones. Maqueta aprobada: [MAQUETA_PEDIDOS_RESTAURANTE_VIVO_2026-12-22]
 - **Ahora.** Tres columnas (en el teléfono, una lista) con el pedido que más espera arriba. Se retira la gráfica «Quién espera más». Lo que va tarde y el filtro esconde se avisa en su propio filtro. Lo cerrado del día se abre con un toque, con lo que falta cobrar primero.
 - **Cocina.** Comandas más grandes, casilla por platillo, «Por hacer» suma lo repetido y «Por salir» aparta lo que ya está listo. Con varias estaciones, cada una ve lo suyo.
 - **Tomar pedido parte del plano.** Tocar una mesa libre abre la carta; tocar una ocupada, su comanda. Las acciones de cada platillo enviado (anular, mover) pasan a «···».
-- **Cobrar.** El total en grande y «¿Con cuánto paga?» con los billetes a la mano; al terminar dice cuánto vuelto entregar. Dividir la cuenta es un botón, no cuatro pestañas. Ahora y Caja usan la misma hoja. Al quedar pagada, se quita solo el aviso «Pide la cuenta».
+- **Cobrar.** El total en grande y «¿Con cuánto paga?» con los billetes a la mano; al terminar dice cuánto vuelto entregar. Dividir la cuenta es un botón, no cuatro pestañas. Ahora y Caja usan la misma hoja; al entregar un pedido desde Ahora, «Entrega Q23.00 de vuelto» se queda a la vista 10 segundos (antes desaparecía con la tarjeta). Al quedar pagada, se quita solo el aviso «Pide la cuenta».
 - **Turno de práctica y Ayuda** describen las pantallas nuevas.
 - El aviso de pedidos nuevos ya no tapa «Cobrar mesa» ni «Revisar pedido».
 

@@ -38,8 +38,8 @@ export default function CobroPedido({
   entregar?: () => Promise<string | null>;
   money: (n: number) => string;
   onClose: () => void;
-  /** Termina bien: el texto que el panel enseña. */
-  onListo: (texto: string) => void;
+  /** Termina bien: el texto que el panel enseña y, si hay que devolver, el vuelto. */
+  onListo: (texto: string, vuelto?: string) => void;
 }) {
   const indicado = (metodoIndicado ?? '').toUpperCase();
   const [metodo, setMetodo] = useState<PaymentMethod>(isPaymentMethod(indicado) ? indicado : 'CASH');
@@ -75,9 +75,10 @@ export default function CobroPedido({
           setError(r.error);
           return;
         }
-        const cobro = r.yaCobrado ? `El pedido ${numero} ya estaba cobrado` : `Cobro registrado: ${money(r.cobrado)} en ${r.metodo.toLowerCase()}${
-          metodo === 'CASH' && recibidoCent != null && recibidoCent > total ? ` · vuelto ${money((recibidoCent - total) / 100)}` : ''}`;
-        onListo(entregar ? `${cobro} · entregado` : cobro);
+        const cobro = r.yaCobrado ? `El pedido ${numero} ya estaba cobrado` : `Cobro registrado: ${money(r.cobrado)} en ${r.metodo.toLowerCase()}`;
+        const vuelto = !r.yaCobrado && metodo === 'CASH' && recibidoCent != null && recibidoCent > total
+          ? money((recibidoCent - total) / 100) : undefined;
+        onListo(entregar ? `${cobro} · entregado` : cobro, vuelto);
         return;
       }
       const fallo = await entregar?.();

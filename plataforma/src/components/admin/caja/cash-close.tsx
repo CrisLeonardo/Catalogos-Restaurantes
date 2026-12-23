@@ -600,7 +600,7 @@ function TarjetaPendientes({ restaurantId, pending, liberadas, onAviso }: {
           metodoIndicado={cobrando.metodo}
           money={money}
           onClose={() => setCobrando(null)}
-          onListo={(text) => { setCobrando(null); onAviso({ text, bad: false }); }}
+          onListo={(text, vuelto) => { setCobrando(null); onAviso({ text: vuelto ? `${text} · vuelto ${vuelto}` : text, bad: false }); }}
         />
       )}
     </div>

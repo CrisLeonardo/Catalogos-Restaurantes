@@ -47,4 +47,3 @@ export async function contarMesasQueEsperan(restaurantId: string, config: ThemeC
     return undefined;
   }
 }
-

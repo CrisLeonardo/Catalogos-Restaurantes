@@ -29,6 +29,7 @@ import AsignarRepartidor from '@/components/admin/asignar-repartidor';
 import CobroPedido from '@/components/admin/cobro-pedido';
 import VoidOrderDialog from '@/components/admin/void-order-dialog';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { useToastManager } from '@/components/ui/toast';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
@@ -95,6 +96,7 @@ export default function OrderCard({
   saltarListo = false, cocinaConPantalla = true,
   espera = null, avanceEnCurso = false, onAvanzar, onDeshacer,
 }: OrderCardProps) {
+  const { add: toast } = useToastManager();
   const [isPending, start] = useTransition();
   const [mapa, setMapa] = useState(false);
   const [anular, setAnular] = useState<null | 'elegir' | 'pedido' | { id: string; name: string; remainingQty: number }>(null);
@@ -382,7 +384,19 @@ export default function OrderCard({
           entregar={hojaCobro === 'entregar' ? entregarDesdeCobro : undefined}
           money={money}
           onClose={() => setHojaCobro(null)}
-          onListo={(texto) => { setHojaCobro(null); avisar(texto, !texto.includes('No se')); onCambios(); }}
+          onListo={(texto, vuelto) => {
+            setHojaCobro(null);
+            /* En el aviso del panel y no en la tarjeta: al entregarse, el
+               pedido sale de la columna y se llevaba el vuelto con él. */
+            const mal = texto.includes('No se');
+            toast({
+              title: vuelto ? `Entrega ${vuelto} de vuelto` : texto,
+              description: vuelto ? texto : undefined,
+              type: mal ? 'error' : 'success',
+              timeout: mal ? 0 : vuelto ? 10_000 : undefined,
+            });
+            onCambios();
+          }}
         />
       )}
       {anular === 'elegir' && (
