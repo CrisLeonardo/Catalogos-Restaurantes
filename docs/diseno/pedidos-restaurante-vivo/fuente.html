@@ -4,99 +4,58 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pedidos, el restaurante vivo</title>
-<meta name="claude:search" content="Maqueta interactiva de un sistema de pedidos para restaurantes, dibujada como un comedor retro con toldo, rótulos y mascota. Se toca una mesa, se toma un pedido, se marca listo en cocina y se cobra. Incluye el plano ilustrado del local, un editor que dibuja el restaurante solo, y versión de día, de noche, PC y teléfono.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Bowlby+One&display=swap">
-<link rel="stylesheet" href="dibujo.css">
-<link rel="stylesheet" href="maqueta.css">
+<meta name="claude:search" content="Maqueta interactiva del área de pedidos de un sistema para restaurantes: pedidos en curso, plano del salón que se dibuja solo, cocina, tomar pedido y cobrar. Aspecto sobrio, blanco y gris con texto oscuro; el color aparece solo cuando algo necesita atención. Se ve en PC, teléfono, de día y de noche.">
+<link rel="stylesheet" href="estilo.css">
 </head>
 <body>
 <div class="doc">
-  <header class="doc-cab">
-    <svg viewBox="0 0 100 100" id="leo-doc" aria-hidden="true"></svg>
-    <div>
-      <h1>Pedidos es tu restaurante</h1>
-      <p>Ahora es el mostrador, Mesas es el salón y Cocina es la estufa. Todo funciona: toca una mesa, manda un pedido, márcalo listo en Cocina y míralo salir en Mesas.</p>
-    </div>
+  <header>
+    <h1>Pedidos, más claro</h1>
+    <p>El mismo Leogin de siempre, con menos cosas estorbando. Todo funciona: toca una mesa, manda un pedido, márcalo listo en Cocina y cóbralo.</p>
   </header>
-  <div class="doc-toldo" aria-hidden="true"></div>
-
   <div class="mandos">
-    <div class="seg" role="group" aria-label="Pantalla">
-      <button type="button" data-doc="vista:ahora">Ahora</button>
-      <button type="button" data-doc="vista:mesas">Mesas</button>
-      <button type="button" data-doc="vista:cocina">Cocina</button>
-      <button type="button" data-doc="vista:tomar">Tomar pedido</button>
-      <button type="button" data-doc="vista:editor">Dibujar el local</button>
-    </div>
+    <div class="seg" role="group" aria-label="Pantalla"><button type="button" data-doc="vista:ahora">Ahora</button><button type="button" data-doc="vista:mesas">Mesas</button><button type="button" data-doc="vista:cocina">Cocina</button><button type="button" data-doc="vista:tomar">Tomar pedido</button><button type="button" data-doc="vista:editor">Acomodar</button></div>
     <div class="seg" role="group" aria-label="Versión"><button type="button" data-doc="epoca:hoy">Hoy</button><button type="button" data-doc="epoca:propuesta">Propuesta</button></div>
     <div class="seg" role="group" aria-label="Aparato"><button type="button" data-doc="marco:pc">PC</button><button type="button" data-doc="marco:tel">Teléfono</button></div>
     <div class="seg" role="group" aria-label="Tema"><button type="button" data-doc="tema:claro">Día</button><button type="button" data-doc="tema:oscuro">Noche</button></div>
-    <button type="button" class="enlace" data-demo="dibuja">Ver cómo se dibuja solo</button>
-    <button type="button" class="enlace" data-demo="pedido">Que entre un pedido</button>
-    <button type="button" class="enlace" data-doc="vacio:true">Sin pedidos</button>
-    <button type="button" class="enlace" data-demo="reinicia">Reiniciar</button>
+    <button type="button" class="lk" data-demo="dibuja">Ver cómo se dibuja solo</button>
+    <button type="button" class="lk" data-demo="pedido">Que entre un pedido</button>
+    <button type="button" class="lk" data-demo="vacio">Sin pedidos</button>
+    <button type="button" class="lk" data-demo="reinicia">Reiniciar</button>
   </div>
-
   <div id="caja"><div id="marco"></div></div>
 
-  <section class="franja piso">
-    <h2>La mesa te dice qué le pasa</h2>
-    <p>El color del mantel y el dibujo cuentan lo mismo, así se entiende desde lejos.</p>
-    <ul class="leyenda" id="leyenda"></ul>
-  </section>
-
-  <section class="franja muro">
-    <h2>Qué cambia en cada pantalla</h2>
-    <p>Los permisos y los pasos siguen siendo los mismos. «Revisar pedido» se queda antes de enviar, como lo decidiste.</p>
-    <div class="dos">
-      <div><h3>Ahora</h3><p>Las comandas cuelgan del mostrador. La que pasa de 12 minutos se tuesta y la que pasa de 20 se quema.</p></div>
-      <div><h3>Mesas</h3><p>El local ocupa toda la pantalla, con su calle. Si hay un domicilio listo, la moto espera afuera; quien pidió para llevar espera junto a la caja.</p></div>
-      <div><h3>Cocina</h3><p>Las comandas arriba y la estufa abajo. Cada olla lleva pintado cuántos faltan de ese plato; al tocarla se marcan sus comandas.</p></div>
-      <div><h3>Tomar pedido</h3><p>Cada plato va sobre su mantel y el color dice si es fuerte, entrada, postre o bebida. El pedido se apunta en un papel que sale de la libreta.</p></div>
-      <div><h3>Cobrar</h3><p>La caja registradora enseña el total. Al cobrar se abre la gaveta y sale el vuelto.</p></div>
-      <div><h3>Dibujar el local</h3><p>Tocas «Cocina» y aparece con estufa y cocineros. Las paredes se corren solas y la puerta se abre donde la dejes. Si un nivel se llama Terraza, se dibuja al aire libre.</p></div>
+  <section>
+    <h2>Qué le resuelve a cada quien</h2>
+    <div class="cuatro">
+      <div><h3>Al mesero</h3><p>«Te necesitan» dice qué mesa va primero y trae el botón al lado. Atender, servir o cobrar no obliga a buscar la mesa.</p></div>
+      <div><h3>Al dueño</h3><p>El plano se parece a su local. Al poner la cocina, la caja o una mesa, las paredes, las puertas y las ventanas se acomodan solas.</p></div>
+      <div><h3>A la cocina</h3><p>Letra grande y una línea con cuántos platos de cada uno faltan. Lo terminado pasa a «Por salir».</p></div>
+      <div><h3>A la caja</h3><p>El total, los billetes más probables y el vuelto ya calculado.</p></div>
     </div>
   </section>
-
-  <section class="franja piso">
+  <section>
     <h2>Lo que vienes a ver empieza más arriba</h2>
-    <p>Píxeles desde el borde de arriba, en una PC, hasta el primer pedido (en Mesas, hasta el plano).</p>
-    <div class="medida" id="medida"></div>
+    <p style="color:var(--t2);margin:-8px 0 16px">Píxeles desde el borde de arriba, en PC, hasta el primer pedido (en Mesas, hasta el plano).</p>
+    <div id="medida"></div>
   </section>
-
-  <section class="franja piso" style="padding-top:0">
-    <h2>Dónde quedó lo que hoy tienes a la vista</h2>
-    <p>Nada se pierde. Lo que no se usa en cada visita deja de ocupar espacio fijo.</p>
-    <dl class="quedo">
-      <div><dt>Título «Pedidos» y pestañas</dt><dd>Los tres rótulos, con cuántos hay en cada uno</dd></div>
-      <div><dt>Imprimir y quitar un plato</dt><dd>En «⋯» de cada comanda</dd></div>
-      <div><dt>Exportar</dt><dd>En «Cerrados hoy», arriba a la derecha de Ahora</dd></div>
-      <div><dt>«1 pedido requiere atención»</dt><dd>La comanda que se quema</dd></div>
-      <div><dt>Ocupadas</dt><dd>En el nombre de cada nivel: «Salón 8/12»</dd></div>
-      <div><dt>Sin cobrar</dt><dd>Arriba de la lista de mesas</dd></div>
-      <div><dt>Todas, En cocina y Listos</dt><dd>Lo listo pasa al pase, junto a la estufa</dd></div>
-      <div><dt>Buscar, dictar y favoritos con teclas 1 a 9</dt><dd>Igual, en Tomar pedido</dd></div>
-      <div><dt>Columna de mesas en Tomar pedido</dt><dd>El plano, con el botón «Mesas»</dd></div>
-      <div><dt>Barra lateral del panel</dt><dd>Se pliega sola al entrar a Pedidos</dd></div>
-      <div><dt>Aviso de sonido apagado</dt><dd>Igual, solo cuando está apagado</dd></div>
-      <div><dt>Plano en Ajustes, Salón</dt><dd>Sigue ahí y también se abre desde Mesas</dd></div>
-    </dl>
-  </section>
-
-  <section class="franja mostaza">
-    <h2>Lo que te toca decidir</h2>
-    <p>Con esto empiezo a construirlo.</p>
-    <ol class="decide">
-      <li><b>¿Pedidos con su propio mundo?</b><span>Se verá distinto al resto del panel. El 12 de diciembre preferiste que se viera igual; esta versión apuesta por lo contrario.</span></li>
-      <li><b>¿Cambio también la comanda de Ahora?</b><span>El 13 de diciembre pediste no tocarla. Aquí la cambié para que las tres pantallas sean el mismo lugar.</span></li>
-      <li><b>¿El dibujo es la vista normal de Mesas?</b><span>Recomiendo que sí, con la lista a un toque. Las fichas desaparecen, porque el dibujo ya enseña lo mismo.</span></li>
-    </ol>
+  <section>
+    <h2>Qué se quitó de la vista y dónde quedó</h2>
+    <div class="dos">
+      <div><span>«1 pedido requiere atención»</span><b>El pedido lleva su borde rojo</b></div>
+      <div><span>«Quién espera más»</span><b>El que más espera va primero</b></div>
+      <div><span>Exportar</span><b>En «Cerrados hoy»</b></div>
+      <div><span>Quitar un platillo</span><b>En «···» de la comanda</b></div>
+      <div><span>Tarjetas de Ocupadas y Sin cobrar</span><b>«Salón 7/12» y el pie de «Te necesitan»</b></div>
+      <div><span>Fichas de mesas</span><b>Plano o lista</b></div>
+      <div><span>Todas, En cocina y Listos</span><b>Lo listo pasa a «Por salir»</b></div>
+      <div><span>Columna de mesas al tomar pedido</span><b>El plano, con «Mesas»</b></div>
+      <div><span>Aviso de sonido apagado</span><b>Igual, solo cuando está apagado</b></div>
+      <div><span>Plano en Ajustes, Salón</span><b>Sigue ahí y también en «Acomodar»</b></div>
+    </div>
   </section>
 </div>
-<script src="leo.js"></script>
-<script src="motor.js"></script>
-<script src="maqueta.js"></script>
+<script src="plano.js"></script>
+<script src="app.js"></script>
 </body>
 </html>
