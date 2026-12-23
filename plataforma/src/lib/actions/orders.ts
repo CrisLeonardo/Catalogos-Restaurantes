@@ -2715,6 +2715,10 @@ export async function exportOrdersXlsx(
 /* ── Seguimiento público (/pedido/[token]) ─────────────────── */
 
 export interface PublicOrderItem {
+  /** Para «Pedir de nuevo»: el platillo de la carta, si aún existe. */
+  productId?: string | null;
+  /** Canje de puntos (no se repite). */
+  premio?: boolean;
   name: string;
   quantity: number;
   subtotal: number;
@@ -2821,7 +2825,7 @@ export async function getPublicOrder(
   const { data } = await db
     .from('orders')
     .select(
-      'id, order_number, status, order_type, customer_name, subtotal, delivery_fee, discount, loyalty_points_redeemed, loyalty_discount, total, created_at, accepted_at, ready_at, served_at, delivered_at, restaurant_id, es_prueba, items:order_items(name_snapshot, quantity, subtotal, options_snapshot, cocina_estacion_id, cocina_preparada_at)',
+      'id, order_number, status, order_type, customer_name, subtotal, delivery_fee, discount, loyalty_points_redeemed, loyalty_discount, total, created_at, accepted_at, ready_at, served_at, delivered_at, restaurant_id, es_prueba, items:order_items(product_id, is_reward, name_snapshot, quantity, subtotal, options_snapshot, cocina_estacion_id, cocina_preparada_at)',
     )
     .eq('public_token', token)
     .single();
@@ -2868,6 +2872,8 @@ export async function getPublicOrder(
       return deCocina.length ? { listos: deCocina.filter((it) => it.cocina_preparada_at).length, total: deCocina.length } : null;
     })(),
     items: ((data.items as Record<string, unknown>[] | null) ?? []).map((it) => ({
+      productId: (it.product_id as string | null) ?? null,
+      premio: it.is_reward === true,
       name: it.name_snapshot as string,
       quantity: Number(it.quantity),
       subtotal: Number(it.subtotal),

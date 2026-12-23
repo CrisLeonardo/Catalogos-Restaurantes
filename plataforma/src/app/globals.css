@@ -1183,9 +1183,9 @@ html[data-scheme="light"] .btn-white {
      z-index 80: queda por encima de Pedidos y Puntos (z-index 70) para que el
      carrito siga a la vista en PC; Mi cuenta lo desmonta en menu-client.tsx. */
   display: none;
-  position: fixed; top: 24px; z-index: 80;
+  position: fixed; top: calc(var(--m-aviso, 0px) + 24px); z-index: 80;
   left: calc(50% + var(--menu-max, 460px) / 2 + 24px);
-  width: 300px; max-height: calc(100dvh - 24px - var(--m-nav-h, 76px) - 24px);
+  width: 300px; max-height: calc(100dvh - var(--m-aviso, 0px) - 24px - var(--m-nav-h, 76px) - 24px);
   flex-direction: column; gap: 12px; padding: 18px;
   border-radius: var(--m-r-xl); color: var(--u-text);
 }
@@ -1197,9 +1197,9 @@ html[data-scheme="light"] .btn-white {
    índice de arriba (pensados para el pulgar) se van: en PC sobran. */
 .m-pc-rail.m-surface {
   display: none;
-  position: fixed; top: 24px; z-index: 60;
+  position: fixed; top: calc(var(--m-aviso, 0px) + 24px); z-index: 60;
   right: calc(50% + var(--menu-max, 460px) / 2 + 24px);
-  width: 220px; max-height: calc(100dvh - 24px - var(--m-nav-h, 76px) - 24px); overflow-y: auto;
+  width: 220px; max-height: calc(100dvh - var(--m-aviso, 0px) - 24px - var(--m-nav-h, 76px) - 24px); overflow-y: auto;
   flex-direction: column; gap: 2px; padding: 10px;
   border-radius: var(--m-r-xl);
 }

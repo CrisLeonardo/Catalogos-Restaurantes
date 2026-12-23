@@ -3,8 +3,8 @@
    ------------------------------------------------------------
    Maqueta aprobada: docs/diseno/MAQUETA_DEMO_POR_CASO_Y_CUPO_2026-11-25.html §1.
 
-   Quien compara Estándar quiere ver tomar el pedido, cobrar y cerrar
-   caja. Quien compara Premium quiere ver la mesa: comanda con nota,
+   En mostrador se quiere ver tomar el pedido, cobrar y cerrar caja.
+   Quien atiende mesas quiere ver la mesa: comanda con nota,
    cocina, dividir la cuenta y liberar la mesa. Hasta 2026-11-25 las dos
    demos abrían la misma carta del comensal.
 
@@ -13,6 +13,10 @@
    cambio, el reparto en partes iguales y qué platillos se enseñan.
    La pantalla está en `components/pidelo/demo-operativa.tsx`.
    ============================================================ */
+
+import { PLANS, esPlanPublico, planPriceLabel, type PlanPricing } from './plans';
+import { planIncluye, planMinimo } from './planes-comparativa';
+import type { PlanAlta } from './alta';
 
 export type CasoDemo = 'mostrador' | 'mesas';
 
@@ -26,6 +30,26 @@ export const FONDO_DEMO = 100;
 
 export function casoDemo(valor: unknown): CasoDemo | null {
   return valor === 'mostrador' || valor === 'mesas' ? valor : null;
+}
+
+/**
+ * El plan que ofrece la demo operativa (correcciones dic-2026, D12-01): el
+ * más barato que trae lo que se acaba de ver —cocina y panel de mesero—, no
+ * Premium. Si ya venía con un plan elegido que también lo trae, se respeta.
+ */
+export function planDeLaDemo(elegido?: unknown): PlanAlta {
+  const loTrae = (p: PlanAlta) => planIncluye(p, 'waiter') && planIncluye(p, 'kitchen');
+  return esPlanPublico(elegido) && loTrae(elegido) ? elegido : planMinimo('waiter');
+}
+
+/** La invitación con que termina la demo. Sin tarifa leída no se inventa nada. */
+export function invitacionDemo(plan: PlanAlta, pricing: PlanPricing | null): { boton: string; detalle: string } {
+  const nombre = PLANS[plan].name;
+  if (!pricing) return { boton: `Empezar con ${nombre}`, detalle: '' };
+  const precio = planPriceLabel(pricing, plan);
+  return pricing.trialDays > 0
+    ? { boton: `Probar ${nombre} ${pricing.trialDays} días gratis`, detalle: `${precio} después. Sin tarjeta.` }
+    : { boton: `Empezar con ${nombre}`, detalle: `${precio}.` };
 }
 
 const centavos = (n: number) => Math.round(n * 100);
@@ -56,6 +80,23 @@ export function partesIguales(total: number, n: number): number[] {
 }
 
 export interface PlatoDemo { id: string; nombre: string; precio: number }
+
+/** El final de la demo de mesas (D12-12): lo que hizo ESTE visitante. La nota
+    va en el primer platillo, igual que en la comanda. */
+export function resumenDeMesa(
+  lineas: Array<PlatoDemo & { cantidad: number }>, sinCebolla: boolean, fmt: (n: number) => string,
+): Array<{ titulo: string; detalle: string }> {
+  const total = lineas.reduce((c, l) => c + centavos(l.precio) * l.cantidad, 0) / 100;
+  return [
+    {
+      titulo: sinCebolla ? 'Comanda con nota' : 'Comanda',
+      detalle: lineas.map((l, i) => `${l.cantidad}× ${l.nombre}${sinCebolla && i === 0 ? ', sin cebolla' : ''}`).join(' · '),
+    },
+    { titulo: 'Cocina', detalle: `La recibió con la mesa${sinCebolla ? ' y la nota' : ''}` },
+    { titulo: 'Cuenta dividida entre tres', detalle: `${partesIguales(total, 3).map(fmt).join(' + ')} = ${fmt(total)}` },
+    { titulo: `Mesa ${MESA_DEMO} liberada`, detalle: 'Lista para el siguiente cliente' },
+  ];
+}
 
 /** Los platillos preferidos de Rincón 502 para la demo (los de la auditoría
     y la maqueta). Si la carta cambia, se completan con los primeros que haya. */

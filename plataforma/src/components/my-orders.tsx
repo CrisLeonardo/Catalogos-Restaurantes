@@ -31,6 +31,10 @@ import { minutosSinAceptar, pasosDelSeguimiento } from '@/lib/pedido/seguimiento
 import { numeroCorto } from '@/components/checkout/checkout-model';
 import { fraseProgramado } from '@/lib/programados';
 import { waDigits } from '@/lib/reminder';
+import type { LineaAnterior } from '@/lib/menu/pedir-de-nuevo';
+import type { PedidoAnteriorDemo } from '@/lib/demo-pedidos';
+import { pedidoPublicoDemo, type EnCursoDemo } from '@/lib/demo-en-curso';
+import { AvisoRepetir } from '@/components/menu/aviso-repetir';
 import type { OrderStatus } from '@/types';
 
 const RatingBox = dynamic(
@@ -69,89 +73,21 @@ function summarizeItems(items: PublicOrder['items']): string {
     .join(' · ') + (items.length > 3 ? ` +${items.length - 3}` : '');
 }
 
-const DEMO_STEPS: OrderStatus[] = ['NEW', 'PREP', 'READY', 'DELIVERED'];
-
-function buildDemoOrder(stepIndex: number, now: number): PublicOrder {
-  const status = DEMO_STEPS[stepIndex % DEMO_STEPS.length];
-  return {
-    orderId: 'demo-live-128',
-    orderNumber: 'ORD-0128',
-    status,
-    orderType: 'DELIVERY',
-    customerName: 'Sofía',
-    subtotal: 124,
-    deliveryFee: 15,
-    discount: 0,
-    loyaltyDiscount: 0,
-    loyaltyPoints: 0,
-    total: 139,
-    createdAt: new Date(now - 14 * 60_000).toISOString(),
-    acceptedAt: stepIndex >= 1 ? new Date(now - 11 * 60_000).toISOString() : null,
-    readyAt: stepIndex >= 2 ? new Date(now - 3 * 60_000).toISOString() : null,
-    finishedAt: stepIndex >= 3 ? new Date(now).toISOString() : null,
-    platos: stepIndex === 1 ? { listos: 2, total: 3 } : null,
-    esPrueba: false,
-    programadoPara: null,
-    programadoAceptado: false,
-    puntosGanados: stepIndex >= 3 ? { compra: 28, bienvenida: 0 } : undefined,
-    items: [
-      { name: 'Doble Bacon', quantity: 1, subtotal: 68, options: [{ group: 'Término', choice: 'Medio', priceDelta: 0 }, { group: 'Extras', choice: 'Queso cheddar extra', priceDelta: 12 }] },
-      { name: 'Papas con trufa', quantity: 1, subtotal: 34, options: null },
-      { name: 'Limonada con hierbabuena', quantity: 1, subtotal: 22, options: null },
-    ],
-  };
-}
-
-const DEMO_HISTORY: Array<{
-  id: string;
-  orderNumber: string;
-  createdAt: string;
-  orderType: 'PICKUP' | 'DELIVERY' | 'DINE_IN';
-  total: number;
-  status: OrderStatus;
-  itemsSummary: string;
-  items: Array<{ name: string; quantity: number }>;
-}> = [
-  {
-    id: 'demo-hist-1',
-    orderNumber: 'ORD-0114',
-    createdAt: new Date(Date.now() - 4 * 86_400_000).toISOString(),
-    orderType: 'PICKUP',
-    total: 98,
-    status: 'DELIVERED',
-    itemsSummary: '1× Clásica Smash · 1× Papas de la casa · 1× Cold Brew',
-    items: [
-      { name: 'Clásica Smash', quantity: 1 },
-      { name: 'Papas de la casa', quantity: 1 },
-    ],
-  },
-  {
-    id: 'demo-hist-2',
-    orderNumber: 'ORD-0097',
-    createdAt: new Date(Date.now() - 11 * 86_400_000).toISOString(),
-    orderType: 'DINE_IN',
-    total: 152,
-    status: 'SERVED',
-    itemsSummary: '2× Doble Bacon · 1× Aros crujientes',
-    items: [
-      { name: 'Doble Bacon', quantity: 2 },
-    ],
-  },
-];
-
 export interface MyOrdersProps {
   restaurantId: string;
   onBack?: () => void;
   /** Dentro de la pestaña nativa del menú: sin <main> duplicado ni flecha arriba. */
   embed?: boolean;
-  /** Reordenar 1 toque desde el historial (devuelve los nombres y cantidades). */
-  onReorder?: (items: Array<{ name: string; quantity: number }>) => void;
+  /** Rearma el pedido en el carrito; devuelve el aviso si no se agregó nada. */
+  onReorder?: (items: LineaAnterior[]) => string | null;
+  /** Historial de la demo, armado con la carta que se está enseñando. */
+  demoAnteriores?: PedidoAnteriorDemo[];
   whatsappNumber?: string | null;
   encuestasActive?: boolean;
   googleReviewUrl?: string | null;
   demoMode?: boolean;
-  /** Estado controlado opcional para persistir la simulación demo entre pestañas. */
-  demoStep?: number;
+  /** El pedido de prueba que envió el visitante de la demo, si ya envió uno. */
+  demoEnCurso?: EnCursoDemo | null;
   onDemoAdvance?: () => void;
   /** Al incrementar tras confirmar un pedido en Checkout Express, recarga la lista. */
   refreshKey?: number;
@@ -162,17 +98,43 @@ export default function MyOrders({
   onBack,
   embed = false,
   onReorder,
+  demoAnteriores = [],
   whatsappNumber = null,
   encuestasActive = false,
   googleReviewUrl = null,
   demoMode = false,
-  demoStep: controlledDemoStep,
-  onDemoAdvance: controlledDemoAdvance,
+  demoEnCurso = null,
+  onDemoAdvance,
   refreshKey = 0,
 }: MyOrdersProps) {
   const content = useThemeContent();
   const stablePrefix = useStableLinkPrefix();
   const tp = (path: string) => (stablePrefix ? `${stablePrefix}${path}` : path);
+
+  /** El pedido que se quiso repetir y no se pudo, con lo que se le dice. */
+  const [sinRepetir, setSinRepetir] = useState<{ id: string; texto: string } | null>(null);
+  const repetir = (id: string, items: LineaAnterior[]) => {
+    const texto = onReorder?.(items) ?? null;
+    setSinRepetir(texto ? { id, texto } : null);
+  };
+  const avisoSinRepetir = (id: string) => (
+    <AvisoRepetir texto={sinRepetir?.id === id ? sinRepetir.texto : null}>
+      {onBack && (
+        <button
+          type="button"
+          onClick={onBack}
+          className="press"
+          style={{
+            minHeight: 40, padding: '0 14px', borderRadius: 999, border: '1px solid var(--u-hair-2)',
+            background: 'var(--surface-2)', color: 'var(--u-text)', cursor: 'pointer',
+            fontWeight: 700, fontSize: 13, fontFamily: 'inherit',
+          }}
+        >
+          Ver la carta
+        </button>
+      )}
+    </AvisoRepetir>
+  );
 
   const [orders, setOrders] = useState<LocalOrderRef[]>([]);
   const [details, setDetails] = useState<Record<string, PublicOrder>>({});
@@ -181,9 +143,6 @@ export default function MyOrders({
      pedido en curso salía primero como «Tu historial» y al segundo saltaba a
      la Comanda Viva. Solo la primera carga espera; los refrescos no. */
   const [estadosListos, setEstadosListos] = useState(false);
-  const [localDemoStep, setLocalDemoStep] = useState(1);
-  const demoStep = controlledDemoStep ?? localDemoStep;
-  const advanceDemo = controlledDemoAdvance ?? (() => setLocalDemoStep((s) => (s + 1) % DEMO_STEPS.length));
 
   /* Reloj cada 30 s para el aviso de «aún no lo aceptan». */
   const [ahora, setAhora] = useState(() => Date.now());
@@ -307,7 +266,7 @@ export default function MyOrders({
     return null;
   })();
 
-  const demoOrder = demoMode ? buildDemoOrder(demoStep, ahora) : null;
+  const demoOrder = demoMode && demoEnCurso ? pedidoPublicoDemo(demoEnCurso) : null;
   const activeHero = demoMode
     ? (demoOrder ? { token: '', order: demoOrder } : null)
     : (heroRef ? { token: heroRef.ref.token, order: heroRef.order } : null);
@@ -464,7 +423,7 @@ export default function MyOrders({
           googleReviewUrl={googleReviewUrl}
           tp={tp}
           demoMode={demoMode}
-          onDemoAdvance={demoMode ? advanceDemo : undefined}
+          onDemoAdvance={demoMode ? onDemoAdvance : undefined}
           onCancelled={(tk) => {
             setDetails((prev) => (prev[tk] ? { ...prev, [tk]: { ...prev[tk], status: 'CANCEL' } } : prev));
           }}
@@ -549,7 +508,7 @@ export default function MyOrders({
                     {canReorder && (
                       <button
                         type="button"
-                        onClick={() => onReorder!(detail!.items.map((it) => ({ name: it.name, quantity: it.quantity })))}
+                        onClick={() => repetir(o.token, detail!.items)}
                         className="press"
                         style={{
                           minHeight: 40, padding: '0 14px', borderRadius: 999,
@@ -576,6 +535,7 @@ export default function MyOrders({
                     </Link>
                   </div>
                 )}
+                {canReorder && avisoSinRepetir(o.token)}
               </div>
             );
           })}
@@ -588,8 +548,8 @@ export default function MyOrders({
           <h2 style={{ fontSize: 'var(--m-fs-sm)', fontWeight: 700, color: 'var(--u-text-3)', textTransform: 'uppercase', letterSpacing: '0.08em', margin: '0 2px' }}>
             Pedidos anteriores
           </h2>
-          {DEMO_HISTORY.map((h) => {
-            const d = new Date(h.createdAt);
+          {demoAnteriores.map((h) => {
+            const d = new Date(ahora - h.diasAtras * 86_400_000);
             const when = d.toLocaleDateString('es', { day: 'numeric', month: 'short' }) + ' · 19:40';
             return (
               <div key={h.id} className="m-card-surface" style={{ ...CARD_RADIUS, padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -609,13 +569,13 @@ export default function MyOrders({
                   <Price amount={h.total} size={15} />
                 </div>
                 <p style={{ margin: 0, fontSize: 'var(--m-fs-sm)', color: 'var(--u-text-2)', lineHeight: 1.4 }}>
-                  {h.itemsSummary}
+                  {h.items.map((i) => `${i.quantity}× ${i.name}`).join(' · ')}
                 </p>
                 {onReorder && (
                   <div>
                     <button
                       type="button"
-                      onClick={() => onReorder(h.items)}
+                      onClick={() => repetir(h.id, h.items)}
                       className="press"
                       style={{
                         minHeight: 40, padding: '0 14px', borderRadius: 999,
@@ -628,6 +588,7 @@ export default function MyOrders({
                     </button>
                   </div>
                 )}
+                {onReorder && avisoSinRepetir(h.id)}
               </div>
             );
           })}

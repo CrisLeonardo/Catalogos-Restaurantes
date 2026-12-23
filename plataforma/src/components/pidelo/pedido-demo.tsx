@@ -5,7 +5,7 @@ import { Price, PrimaryButton } from '@/components/menu/ui';
 import { useCart } from '@/lib/cart-context';
 import { useThemeConfig } from '@/lib/theme/context';
 import { formatPrice } from '@/lib/theme/resolve';
-import { etapaSiguiente, pedidoDesdeCarrito, salaValida, type EtapaDemo, type PedidoDemo } from '@/lib/pidelo';
+import { ENTREGA_DEMO, entregaDemo, envioDemo, etapaSiguiente, pedidoDesdeCarrito, salaValida, type EtapaDemo, type PedidoDemo, type TipoPedidoDemo } from '@/lib/pidelo';
 import { playOrderSound, primeAudio } from '@/lib/sounds';
 import { PanelEnVivo } from '@/components/pidelo/panel-en-vivo';
 import { useSala } from '@/components/pidelo/use-sala';
@@ -36,7 +36,16 @@ function urlDeRegistro(): string {
   return `${protocol}//${host.replace(/^demo\./, '')}${enlaceDeAlta(leerIntencion(q.get('plan'), q.get('caso')))}`;
 }
 
-export function PedidoDemo({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function PedidoDemo({ open, onClose, tipo, mesa, onEnviado, onEtapa }: {
+  open: boolean;
+  onClose: () => void;
+  /** La modalidad elegida en la carta: es la que ve la cocina. */
+  tipo?: TipoPedidoDemo;
+  mesa?: number | null;
+  /** La carta lo pone en su barra y en Pedidos (D12-04). */
+  onEnviado?: (pedido: PedidoDemo) => void;
+  onEtapa?: (etapa: EtapaDemo) => void;
+}) {
   const { items, total, clearCart } = useCart();
   const config = useThemeConfig();
   const [sala, setSala] = useState<string | null>(null);
@@ -45,7 +54,10 @@ export function PedidoDemo({ open, onClose }: { open: boolean; onClose: () => vo
   const [enLaPc, setEnLaPc] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [etapa, setEtapa] = useState<EtapaDemo>('nuevo');
-  const alCambiarEtapa = useCallback((e: EtapaDemo) => setEtapa((actual) => etapaSiguiente(actual, e)), []);
+  const alCambiarEtapa = useCallback((e: EtapaDemo) => {
+    setEtapa((actual) => etapaSiguiente(actual, e));
+    onEtapa?.(e);
+  }, [onEtapa]);
   const { listo, enviar, enviarEtapa } = useSala(sala, undefined, alCambiarEtapa);
 
   useEffect(() => {
@@ -82,11 +94,12 @@ export function PedidoDemo({ open, onClose }: { open: boolean; onClose: () => vo
     // El toque desbloquea el audio: sin un gesto, el navegador no deja sonar.
     primeAudio();
     setEnviando(true);
-    const pedido = pedidoDesdeCarrito(items, cliente);
+    const pedido = pedidoDesdeCarrito(items, cliente, Date.now(), { tipo, mesa });
     const llego = sala && listo ? await enviar(pedido) : false;
     // Un respiro antes del sonido: así se siente como algo que viaja.
     window.setTimeout(() => {
       setEnviado(pedido);
+      onEnviado?.(pedido);
       setEtapa('nuevo');
       setEnLaPc(llego);
       setEnviando(false);
@@ -102,6 +115,10 @@ export function PedidoDemo({ open, onClose }: { open: boolean; onClose: () => vo
     onClose();
   }
 
+  const envio = envioDemo(tipo);
+  const entrega = entregaDemo(tipo, mesa);
+  const renglon = { display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, fontSize: 'var(--m-fs-sm)' } as const;
+
   const titulo = enviado ? '¡Así le llegó a la cocina!' : 'Tu pedido de prueba';
   const cuerpo = !enviado ? (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -109,11 +126,40 @@ export function PedidoDemo({ open, onClose }: { open: boolean; onClose: () => vo
         Es una demo: no se cobra ni se prepara nada. Envíalo y mira cómo lo recibe
         el restaurante{sala ? ', aquí y en la computadora' : ''}.
       </p>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-        <span style={{ color: 'var(--u-text-2)', fontSize: 'var(--m-fs-sm)' }}>
-          {items.reduce((n, i) => n + i.quantity, 0)} {items.length === 1 && items[0].quantity === 1 ? 'platillo' : 'platillos'}
-        </span>
-        <Price amount={total} size={20} />
+      {/* Lo que sigue en un pedido de verdad (D12-15): datos fijos, solo para verlos. */}
+      <section
+        aria-label={`${entrega.titulo}, datos de ejemplo`}
+        className="m-surface"
+        style={{ borderRadius: 'var(--m-r-md)', padding: '12px 14px' }}
+      >
+        <div style={{ ...renglon, alignItems: 'center', marginBottom: 6 }}>
+          <strong style={{ color: 'var(--u-text)' }}>{entrega.titulo}</strong>
+          <span style={{ fontSize: 'var(--m-fs-xs)', fontWeight: 600, padding: '3px 9px', borderRadius: 99, border: '1px solid var(--u-hair-2, var(--u-hair))', color: 'var(--u-text-2)' }}>Ejemplo</span>
+        </div>
+        <dl style={{ margin: 0 }}>
+          {entrega.filas.map(([k, v]) => (
+            <div key={k} style={{ ...renglon, padding: '4px 0' }}>
+              <dt style={{ color: 'var(--u-text-2)' }}>{k}</dt>
+              <dd style={{ margin: 0, fontWeight: 600, color: 'var(--u-text)', textAlign: 'right' }}>{v}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <div style={{ ...renglon, color: 'var(--u-text-2)' }}>
+          <span>{items.reduce((n, i) => n + i.quantity, 0)} {items.length === 1 && items[0].quantity === 1 ? 'platillo' : 'platillos'}</span>
+          {envio > 0 && <Price amount={total} size={14} muted />}
+        </div>
+        {envio > 0 && (
+          <div style={{ ...renglon, color: 'var(--u-text-2)' }}>
+            <span>Envío a {ENTREGA_DEMO.zona}</span>
+            <Price amount={envio} size={14} muted />
+          </div>
+        )}
+        <div style={{ ...renglon, color: 'var(--u-text)' }}>
+          <strong style={{ fontSize: 'var(--m-fs-md)' }}>Total</strong>
+          <Price amount={total + envio} size={20} />
+        </div>
       </div>
       <label style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 'var(--m-fs-sm)', color: 'var(--u-text-2)' }}>
         ¿A nombre de quién?
@@ -138,7 +184,7 @@ export function PedidoDemo({ open, onClose }: { open: boolean; onClose: () => vo
             se está creando, no la de Rincón 502. */}
         <PanelEnVivo pedido={enviado} dinero={(n) => formatPrice(n, config)}
           restaurante={enMuestra ? (config.brandName?.trim() || 'tu restaurante') : undefined}
-          etapa={etapa} onEtapa={(e) => { setEtapa(e); if (enLaPc) enviarEtapa(e); }} />
+          etapa={etapa} onEtapa={(e) => { setEtapa(e); onEtapa?.(e); if (enLaPc) enviarEtapa(e); }} />
       </div>
       {enLaPc && (
         <p style={{ margin: 0, fontSize: 'var(--m-fs-sm)', color: 'var(--u-text-2)', textAlign: 'center' }}>

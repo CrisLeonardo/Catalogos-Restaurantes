@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ENTREGA_DEMO, entregaDemo,
   MAX_LINEAS, canalDeSala, etapaSiguiente, limpiarEtapa, limpiarPedido, nuevaSala, pedidoDesdeCarrito, salaValida,
 } from './pidelo';
 import type { CartItem } from '@/types';
@@ -47,8 +48,8 @@ describe('pedidoDesdeCarrito', () => {
     expect(p).toEqual({
       cliente: 'Cris',
       lineas: [
-        { nombre: 'Rincón Clásica', cantidad: 2, detalle: 'Término medio · Tocino' },
-        { nombre: 'Malteada', cantidad: 1, detalle: '' },
+        { nombre: 'Rincón Clásica', cantidad: 2, detalle: 'Término medio · Tocino', importe: 124 },
+        { nombre: 'Malteada', cantidad: 1, detalle: '', importe: 30 },
       ],
       total: 154,
       enviado: 1000,
@@ -112,5 +113,31 @@ describe('PEDIDOS-02 · la etapa de la demo viaja entre pantallas', () => {
     expect(etapaSiguiente('listo', 'cocina')).toBe('listo');
     expect(etapaSiguiente('nuevo', 'cocina')).toBe('cocina');
     expect(etapaSiguiente('cocina', 'listo')).toBe('listo');
+  });
+});
+
+describe('entrega y pago de ejemplo (D12-15)', () => {
+  const items = [{ productId: 'p1', name: 'Rincón Clásica', price: 52, quantity: 1, options: [] }] as unknown as CartItem[];
+
+  it('el envío solo se suma a domicilio y sobrevive al canal', () => {
+    const p = pedidoDesdeCarrito(items, '', 1000, { tipo: 'DELIVERY' });
+    expect(p).toMatchObject({ total: 52 + ENTREGA_DEMO.envio, envio: ENTREGA_DEMO.envio });
+    expect(limpiarPedido(p, 1000)).toEqual(p);
+    for (const tipo of ['PICKUP', 'DINE_IN'] as const) {
+      expect(pedidoDesdeCarrito(items, '', 1000, { tipo })).toMatchObject({ total: 52 });
+      expect(pedidoDesdeCarrito(items, '', 1000, { tipo }).envio).toBeUndefined();
+    }
+  });
+
+  it('descarta un envío ajeno que no cuadra', () => {
+    const base = { cliente: '', lineas: [{ nombre: 'Pizza', cantidad: 1, detalle: '' }], total: 50, enviado: 1000 };
+    expect(limpiarPedido({ ...base, tipo: 'DELIVERY', envio: 900 }, 1000)!.envio).toBeUndefined();
+    expect(limpiarPedido({ ...base, tipo: 'PICKUP', envio: 15 }, 1000)!.envio).toBeUndefined();
+  });
+
+  it('cada modalidad dice cómo se entrega y se paga', () => {
+    expect(entregaDemo('DELIVERY').filas.map(([k]) => k)).toEqual(['Zona', 'Dirección', 'Pago']);
+    expect(entregaDemo('PICKUP').titulo).toBe('Para llevar');
+    expect(entregaDemo('DINE_IN', 7).titulo).toBe('Mesa 7');
   });
 });

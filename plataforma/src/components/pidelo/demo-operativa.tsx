@@ -1,7 +1,7 @@
 'use client';
 
 /* ============================================================
-   DEMO OPERATIVA · MOSTRADOR (Estándar) Y MESAS (Premium)
+   DEMO OPERATIVA · MOSTRADOR Y MESAS
    ------------------------------------------------------------
    Maqueta aprobada por el dueño el 2026-11-25:
    docs/diseno/MAQUETA_DEMO_POR_CASO_Y_CUPO_2026-11-25.html §1.
@@ -30,9 +30,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '@/components/icons-carta';
 import { fmtMoney } from '@/lib/money';
+import { contactoHref } from '@/lib/contacto';
 import {
   ESTADO_INICIAL, FONDO_DEMO, MESA_DEMO, NOMBRE_ROL, NUMERO_DEMO, PASOS,
-  alMismoTiempo, billetesSugeridos, cambio, hacerPaso, objetivoDe, partesIguales, rolesEnPantalla, tocar, totalDe, ultimoPaso,
+  alMismoTiempo, billetesSugeridos, cambio, hacerPaso, objetivoDe, partesIguales, rolesEnPantalla, tocar, totalDe, ultimoPaso, resumenDeMesa,
   type CasoDemo, type EstadoDemo, type LineaEquipo, type Objetivo, type PlatoDemo, type RolEquipo,
 } from '@/lib/demo-operativa';
 import s from './demo-operativa.module.css';
@@ -77,7 +78,7 @@ function AlMismoTiempo({ lineas, className }: { lineas: LineaEquipo[]; className
   );
 }
 
-export function DemoOperativa({ caso, platos, cartaHref, registroHref, plan, precio }: {
+export function DemoOperativa({ caso, platos, cartaHref, registroHref, plan, precio, invitacion }: {
   caso: CasoDemo;
   platos: PlatoDemo[];
   /** La carta del comensal y el pedido de prueba de siempre. */
@@ -87,6 +88,8 @@ export function DemoOperativa({ caso, platos, cartaHref, registroHref, plan, pre
   plan: string;
   /** «Q150 / mes», de la configuración vigente. */
   precio: string;
+  /** El botón final y su línea de precio (`invitacionDemo`). */
+  invitacion: { boton: string; detalle: string };
 }) {
   const pasos = PASOS[caso];
   const [estado, setEstado] = useState<EstadoDemo>(ESTADO_INICIAL);
@@ -342,18 +345,25 @@ export function DemoOperativa({ caso, platos, cartaHref, registroHref, plan, pre
           {fin && (
             <div className={s.guia} aria-live="polite">
               <small>Listo</small>
-              <h1>Mesa {MESA_DEMO} libre para el siguiente cliente</h1>
-              <p>Comanda con nota, cocina, cuenta dividida al centavo y la mesa liberada.</p>
+              <h1>Atendiste una mesa completa</h1>
+              <p>Esto es lo que acabas de ver:</p>
             </div>
+          )}
+          {fin && (
+            <ul className={s.resumen} aria-label="Resumen de la demo">
+              {resumenDeMesa(lineas, sinCebolla, dinero).map((r) => (
+                <li key={r.titulo}><i aria-hidden>✓</i><div><b>{r.titulo}</b><span>{r.detalle}</span></div></li>
+              ))}
+            </ul>
           )}
 
           {/* En el teléfono, solo lo nuevo que no se ve ya en pantalla. */}
-          <AlMismoTiempo lineas={equipoTelefono} className={`${s.mismo} ${s.mismoTel}`} />
+          {!fin && <AlMismoTiempo lineas={equipoTelefono} className={`${s.mismo} ${s.mismoTel}`} />}
         </main>
 
         {/* ── El pedido y la acción principal (al lado en PC, abajo en el teléfono) ── */}
         <div className={s.pie}>
-          <AlMismoTiempo lineas={equipo} className={`${s.mismo} ${s.mismoPC}`} />
+          {!fin && <AlMismoTiempo lineas={equipo} className={`${s.mismo} ${s.mismoPC}`} />}
 
           {lineas.length > 0 && !fin && (paso <= 1 || (caso === 'mesas' && paso <= 4)) && (
             <ul className={s.pedido} aria-label="Pedido">
@@ -424,7 +434,13 @@ export function DemoOperativa({ caso, platos, cartaHref, registroHref, plan, pre
 
           {conInvitacion && (
             <>
-              <a className={s.boton} href={registroHref}>Empezar con {plan}{precio ? ` · ${precio}` : ''}</a>
+              <a className={s.boton} href={registroHref}>{invitacion.boton}</a>
+              {invitacion.detalle && <p className={s.nota} style={{ textAlign: 'center' }}>{invitacion.detalle}</p>}
+              {fin && (
+                <a className={s.ayuda} href={contactoHref('Hola, vi la demo de mesas de Leogin y quiero ayuda para empezar')} target="_blank" rel="noopener noreferrer">
+                  Prefiero que me ayuden por WhatsApp
+                </a>
+              )}
               <button type="button" className={s.botonSec} onClick={reiniciar}>Volver a empezar la demo</button>
             </>
           )}

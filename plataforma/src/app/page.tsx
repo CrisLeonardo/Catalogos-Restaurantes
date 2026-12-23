@@ -17,11 +17,14 @@ import { isOpenNow, minutosParaCerrar, nextOpenLabel, type HourExceptions, type 
 import { conPunto, fraseDeRegreso, pausaVigente } from '@/lib/pausa-pedidos';
 import { isModuleActive } from '@/lib/modules';
 import { DEMO_SLUG, rootDomainForUrls, isAdminSubdomain, isGroupSubdomain, subdomainUrl, marketingUrl } from '@/lib/tenant';
-import { casoDemo, platosDeDemo } from '@/lib/demo-operativa';
+import { casoDemo, invitacionDemo, planDeLaDemo, platosDeDemo } from '@/lib/demo-operativa';
 import { getEffectivePlanPricing } from '@/lib/db/billing';
+import { DemoBar } from '@/components/pidelo/demo-bar';
+import { MESA_DEMO } from '@/lib/pidelo';
 import { currencyCodeFor, jsonLdScript, restaurantJsonLd } from '@/lib/seo/restaurant-jsonld';
 import { DEMO_CATEGORIES, DEMO_PRODUCTS, DEMO_THEME } from '@/lib/demo-menu';
 import { getPublicLoyaltyCached, type PublicReward } from '@/lib/db/loyalty';
+import { PREMIOS_EJEMPLO } from '@/lib/ejemplos-rincon502';
 import { puntosEnCartaEncendido, type ReglaPuntos } from '@/lib/puntos-platillo';
 import { isGoogleAuthEnabled } from '@/lib/auth-config';
 import { regaloEnCartaEncendido, type RegaloCarta } from '@/lib/regalo-carta';
@@ -201,7 +204,7 @@ export default async function Home({
        `&vista=carta` vuelve a la carta y al pedido de prueba de siempre. */
     const caso = casoDemo(params.caso);
     if (caso && params.vista !== 'carta') {
-      const plan = caso === 'mostrador' ? 'ESTANDAR' : 'PREMIUM';
+      const plan = planDeLaDemo(params.plan);
       const pricing = await getEffectivePlanPricing().catch(() => null);
       const fuente = menuReal && menuReal.products.length > 0 ? menuReal.products : DEMO_PRODUCTS;
       const q = new URLSearchParams({ caso, vista: 'carta', ...(typeof params.plan === 'string' ? { plan: params.plan } : {}) });
@@ -213,15 +216,11 @@ export default async function Home({
           registroHref={marketingUrl(enlaceDeAlta({ plan, caso }))}
           plan={PLANS[plan].name}
           precio={pricing ? planPriceLabel(pricing, plan) : ''}
+          invitacion={invitacionDemo(plan, pricing)}
         />
       );
     }
-    const demoRewards: PublicReward[] = [
-      { id: 'demo-r1', product_id: 'p12', title: 'Malteada de la casa', description: 'Cremosa, con crema batida y cereza.', image_url: '/demo/rincon502/malteada.webp', icon: 'ice', tags: ['Nuevo'], points_cost: 50, stock: null },
-      { id: 'demo-r2', product_id: 'p3', title: 'Papas con Queso', description: 'Papas fritas cubiertas de queso fundido, tocino y cebollín.', image_url: '/demo/rincon502/papas-con-queso.webp', icon: 'fries', tags: ['Favorito'], points_cost: 80, stock: null },
-      { id: 'demo-r3', product_id: 'p10', title: 'Volcán de Chocolate', description: 'Pastel tibio con centro fundido y helado de vainilla.', image_url: '/demo/rincon502/volcan-de-chocolate.webp', icon: 'cookie', tags: ['Favorito'], points_cost: 100, stock: null },
-      { id: 'demo-r4', product_id: 'p1', title: 'Rincón Clásica Gratis', description: 'Nuestra hamburguesa clásica de 150 g con papas.', image_url: '/demo/rincon502/rincon-clasica.webp', icon: 'burger', tags: ['Favorito'], points_cost: 150, stock: null },
-    ];
+    const demoRewards = PREMIOS_EJEMPLO;
     const demoHours: WeeklyHours = {
       '1': [['11:00', '22:00']],
       '2': [['11:00', '22:00']],
@@ -258,13 +257,14 @@ export default async function Home({
         : real.resolved.config;
       return (
         <>
-          <DemoBar intencion={leerIntencion(params.plan, params.caso)} />
+          <BarraDemo intencion={leerIntencion(params.plan, params.caso)} />
           <MenuShell
             config={demoConfig}
             content={real.resolved.content}
             categories={menuReal.categories}
             products={withStockLeft(menuReal.products, menuReal.stockLeft, demoConfig)}
             restaurantId="demo"
+            initialMesa={caso === 'mesas' ? MESA_DEMO : undefined}
             ordersEnabled
             loyaltyOn
             rewardsCatalog={demoRewards}
@@ -279,13 +279,14 @@ export default async function Home({
     const demo = resolveTheme(DEMO_THEME, DEMO_SLUG);
     return (
       <>
-        <DemoBar intencion={leerIntencion(params.plan, params.caso)} />
+        <BarraDemo intencion={leerIntencion(params.plan, params.caso)} />
         <MenuShell
           config={demo.config}
           content={demo.content}
           categories={DEMO_CATEGORIES}
           products={DEMO_PRODUCTS}
           restaurantId="demo"
+          initialMesa={caso === 'mesas' ? MESA_DEMO : undefined}
           ordersEnabled
           loyaltyOn
           rewardsCatalog={demoRewards}
@@ -514,7 +515,7 @@ export default async function Home({
  * se va a probar y lleva al alta con ese plan y ese caso: antes «Crea el
  * tuyo» volvía siempre a la portada y el visitante tenía que elegir otra
  * vez lo que ya había elegido (WEB-UX-01). Sin caso, como siempre. */
-function DemoBar({ intencion }: { intencion: IntencionAlta | null }) {
+function BarraDemo({ intencion }: { intencion: IntencionAlta | null }) {
   // El enlace debe llevar al DOMINIO RAÍZ, no a "/" del subdominio demo (que
   // volvería a cargar la misma demo).
   const root = rootDomainForUrls();
@@ -523,21 +524,10 @@ function DemoBar({ intencion }: { intencion: IntencionAlta | null }) {
   const destino = intencion ? `${rootUrl}${enlaceDeAlta(intencion)}` : rootUrl;
 
   return (
-    <aside
-      aria-label="Demo de Leogin"
-      className="glass-solid"
-      style={{
-        position: 'sticky', top: 0, zIndex: 50,
-        borderRadius: 0, borderLeft: 'none', borderRight: 'none', borderTop: 'none',
-        padding: '8px 16px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: 10, rowGap: 2, fontSize: 12.5,
-      }}
-    >
-      <span className="t-mute">
-        {intencion ? 'Demo · pide y mira la cocina' : 'Demo de Leogin · así se vería tu restaurante'}
-      </span>
-      <a href={destino} className="press" style={{ color: 'var(--brand-accent-ink)', fontWeight: 600, textDecoration: 'none', whiteSpace: 'nowrap' }}>
-        {intencion ? `Empezar con ${PLANS[intencion.plan].name} →` : 'Crea el tuyo →'}
-      </a>
-    </aside>
+    <DemoBar
+      texto={intencion ? 'Demo · pide y mira la cocina' : 'Demo de Leogin · así se vería tu restaurante'}
+      destino={destino}
+      cta={intencion ? `Empezar con ${PLANS[intencion.plan].name} →` : 'Crea el tuyo →'}
+    />
   );
 }

@@ -73,6 +73,14 @@ export function limitarFavoritos<T extends { tags?: string[] | null }>(productos
   });
 }
 
+/** Los favoritos que encabezan «Todo» en la carta por píldoras (D12-14):
+ *  hasta `max`, disponibles y en el orden de la carta. Con uno solo no hay
+ *  sección que armar. */
+export function favoritosArriba<T extends { tags?: string[] | null } & AvailabilityFields>(productos: T[], max = 4): T[] {
+  const favoritos = productos.filter((p) => esDestacado(p.tags) && !isUnavailable(p)).slice(0, max);
+  return favoritos.length >= 2 ? favoritos : [];
+}
+
 export interface ProductoSugerible extends AvailabilityFields {
   id: string;
   category_id: string | null;

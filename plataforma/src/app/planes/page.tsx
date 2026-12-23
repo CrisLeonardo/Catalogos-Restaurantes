@@ -17,11 +17,12 @@ import {
   planPresentation,
   planGrowthCopy,
   planComparisonCopy,
-  isModuleIncluded,
 } from '@/lib/plans';
 import type { PlanCode, PlanPricing } from '@/lib/plans';
+import { planIncluye, type FuncionPlan } from '@/lib/planes-comparativa';
 import { ACTIVATABLE_MODULES } from '@/lib/modules';
 import { getEffectivePlanPricing } from '@/lib/db/billing';
+import { PREGUNTA_FEL } from '@/lib/ayuda/preguntas-publicas';
 import { fmtMoney } from '@/lib/money';
 import { marketingUrl, subdomainUrl, DEMO_SLUG } from '@/lib/tenant';
 import '@/components/propuesta/propuesta.css';
@@ -63,6 +64,9 @@ type GrupoComparativa = {
   filas: FilaComparativa[];
 };
 
+/** El ✓ de cada función sale del mismo sitio que las etiquetas de la landing. */
+const incluye = (funcion: FuncionPlan) => (c: PlanCode) => planIncluye(c, funcion);
+
 const GRUPOS_COMPARATIVA: GrupoComparativa[] = [
   {
     titulo: 'Carta, marca y pedidos',
@@ -70,48 +74,48 @@ const GRUPOS_COMPARATIVA: GrupoComparativa[] = [
       { key: 'orderScope', label: 'Modalidades de pedido', valor: (c, p) => planPresentation({ plan: c, pricing: p }).orderScope },
       { key: 'productsLabel', label: 'Platillos activos', valor: (c, p) => planPresentation({ plan: c, pricing: p }).productsLabel },
       { key: 'policy', label: 'Límite de pedidos', valor: (c, p) => planPresentation({ plan: c, pricing: p }).policy },
-      { key: 'catalogue', label: 'Menú digital QR, 8 diseños y Vitrina', nota: 'Tu logo, paleta de colores y modo Vitrina por ediciones.', valor: () => true },
-      { key: 'importar', label: 'Importar carta con foto, PDF o Excel', nota: 'Sube tu menú actual sin escribir cada platillo a mano.', valor: () => true },
-      { key: 'atrae', label: 'Atrae clientes', nota: 'Difunde tu carta en redes, carteles y tarjetas. Si activas pedidos o puntos, incluye esos mensajes.', valor: () => true },
-      { key: 'orders', label: 'Pedidos en línea y seguimiento en vivo', nota: 'Zonas de reparto, pedidos programados, kiosco y seguimiento en tiempo real.', valor: (c) => PLANS[c].hasOrders },
-      { key: 'encargos', label: 'Encargos con galería y cupo', nota: 'La galería está en todos los planes. Con pedidos puedes recibir solicitudes, cotizar y confirmar encargos.', valor: (c) => PLANS[c].hasOrders },
-      { key: 'realtime', label: 'Alertas de pedidos en tiempo real', valor: (c) => PLANS[c].hasRealtime },
+      { key: 'catalogue', label: 'Menú digital QR, 8 diseños y Vitrina', nota: 'Tu logo, paleta de colores y modo Vitrina por ediciones.', valor: incluye('catalogue') },
+      { key: 'importar', label: 'Importar carta con foto, PDF o Excel', nota: 'Sube tu menú actual sin escribir cada platillo a mano.', valor: incluye('importar') },
+      { key: 'atrae', label: 'Atrae clientes', nota: 'Difunde tu carta en redes, carteles y tarjetas. Si activas pedidos o puntos, incluye esos mensajes.', valor: incluye('atrae') },
+      { key: 'orders', label: 'Pedidos en línea y seguimiento en vivo', nota: 'Zonas de reparto, pedidos programados, kiosco y seguimiento en tiempo real.', valor: incluye('orders') },
+      { key: 'encargos', label: 'Encargos con galería y cupo', nota: 'La galería está en todos los planes. Con pedidos puedes recibir solicitudes, cotizar y confirmar encargos.', valor: incluye('encargos') },
+      { key: 'realtime', label: 'Alertas de pedidos en tiempo real', valor: incluye('realtime') },
     ],
   },
   {
     titulo: 'Fidelidad y crecimiento',
     filas: [
-      { key: 'cupones', label: 'Cupones y descuentos', nota: 'Códigos de porcentaje o monto fijo con vigencia.', valor: (c) => isModuleIncluded(c, 'cupones') },
-      { key: 'advanced-coupons', label: 'Reglas avanzadas de cupón', nota: 'Compra mínima, límite de usos y fecha de inicio.', valor: (c) => PLANS[c].hasAdvancedCoupons },
-      { key: 'loyalty', label: 'Lealtad: puntos y catálogo de premios', nota: 'Tus clientes acumulan puntos desde el navegador, sin bajar app.', valor: (c) => isModuleIncluded(c, 'loyalty') },
-      { key: 'te-extranamos', label: '«Te extrañamos» (+30 días sin pedir)', nota: 'Recupera clientes con puntos enviándoles su saldo real.', valor: (c) => isModuleIncluded(c, 'loyalty') },
-      { key: 'encuestas', label: 'Encuestas 1–5★ y reseñas Google', nota: 'Aviso inmediato al dueño si alguien califica con 1 o 2 estrellas.', valor: (c) => isModuleIncluded(c, 'encuestas') },
+      { key: 'cupones', label: 'Cupones y descuentos', nota: 'Códigos de porcentaje o monto fijo con vigencia.', valor: incluye('cupones') },
+      { key: 'advanced-coupons', label: 'Reglas avanzadas de cupón', nota: 'Compra mínima, límite de usos y fecha de inicio.', valor: incluye('advanced-coupons') },
+      { key: 'loyalty', label: 'Lealtad: puntos y catálogo de premios', nota: 'Tus clientes acumulan puntos desde el navegador, sin bajar app.', valor: incluye('loyalty') },
+      { key: 'te-extranamos', label: '«Te extrañamos» (+30 días sin pedir)', nota: 'Recupera clientes con puntos enviándoles su saldo real.', valor: incluye('te-extranamos') },
+      { key: 'encuestas', label: 'Encuestas 1–5★ y reseñas Google', nota: 'Aviso inmediato al dueño si alguien califica con 1 o 2 estrellas.', valor: incluye('encuestas') },
     ],
   },
   {
     titulo: 'Salón, cocina e impresión',
     filas: [
-      { key: 'kitchen', label: 'Pantalla de cocina en vivo', nota: 'Nuevo, en cocina y listo desde celular, tablet o PC.', valor: (c) => PLANS[c].hasKitchen },
-      { key: 'escritorio', label: 'Leogin Escritorio y respaldo sin internet', nota: 'App para Windows con modo cocina y operación en red local.', valor: (c) => PLANS[c].hasPrinting },
-      { key: 'printing', label: 'Impresión automática (1 impresora)', nota: 'Comandas y recibos con la PC del local.', valor: (c) => PLANS[c].hasPrinting },
-      { key: 'print-stations', label: 'Una impresora por estación', nota: 'Cocina, barra y caja por separado.', valor: (c) => PLANS[c].hasPrintStations },
+      { key: 'kitchen', label: 'Pantalla de cocina en vivo', nota: 'Nuevo, en cocina y listo desde celular, tablet o PC.', valor: incluye('kitchen') },
+      { key: 'escritorio', label: 'Leogin Escritorio y respaldo sin internet', nota: 'App para Windows con modo cocina y operación en red local.', valor: incluye('escritorio') },
+      { key: 'printing', label: 'Impresión automática (1 impresora)', nota: 'Comandas y recibos con la PC del local.', valor: incluye('printing') },
+      { key: 'print-stations', label: 'Una impresora por estación', nota: 'Cocina, barra y caja por separado.', valor: incluye('print-stations') },
       { key: 'mesas', label: 'Mesas', valor: (c) => PLANS[c].mesas === 'unlimited' ? 'Ilimitadas' : PLANS[c].mesas || '—' },
-      { key: 'waiter', label: 'Panel de mesero y plano de mesas', valor: (c) => PLANS[c].hasWaiterPanel },
-      { key: 'llamada_mesero', label: 'Llamar al mesero desde el QR', valor: (c) => isModuleIncluded(c, 'llamada_mesero') },
-      { key: 'reservaciones', label: 'Reservaciones en línea', valor: (c) => isModuleIncluded(c, 'reservaciones') },
-      { key: 'lista_espera', label: 'Lista de espera digital', valor: (c) => isModuleIncluded(c, 'lista_espera') },
+      { key: 'waiter', label: 'Panel de mesero y plano de mesas', valor: incluye('waiter') },
+      { key: 'llamada_mesero', label: 'Llamar al mesero desde el QR', valor: incluye('llamada_mesero') },
+      { key: 'reservaciones', label: 'Reservaciones en línea', valor: incluye('reservaciones') },
+      { key: 'lista_espera', label: 'Lista de espera digital', valor: incluye('lista_espera') },
     ],
   },
   {
     titulo: 'Control, costos y equipo',
     filas: [
       { key: 'users', label: 'Usuarios del panel', valor: (c) => PLANS[c].users },
-      { key: 'sales-summary', label: 'Resumen de ventas', valor: (c) => PLANS[c].hasOrders },
-      { key: 'finance', label: 'Reportes financieros y corte de caja', valor: (c) => PLANS[c].hasFinance },
-      { key: 'inventory', label: 'Inventario de platillos', valor: (c) => PLANS[c].hasProductInventory },
-      { key: 'recetas', label: 'Recetas, costos y lista de compras', nota: 'Calcula el costo por platillo y actualiza existencias al guardar lo comprado.', valor: (c) => isModuleIncluded(c, 'recetas') },
-      { key: 'analytics', label: 'Analítica avanzada', nota: 'Horas pico, platillos más vendidos y ticket promedio.', valor: (c) => PLANS[c].hasAnalytics },
-      { key: 'staff', label: 'Personal con roles y permisos por trabajo', valor: (c) => PLANS[c].hasTeam },
+      { key: 'sales-summary', label: 'Resumen de ventas', valor: incluye('sales-summary') },
+      { key: 'finance', label: 'Reportes financieros y corte de caja', valor: incluye('finance') },
+      { key: 'inventory', label: 'Inventario de platillos', valor: incluye('inventory') },
+      { key: 'recetas', label: 'Recetas, costos y lista de compras', nota: 'Calcula el costo por platillo y actualiza existencias al guardar lo comprado.', valor: incluye('recetas') },
+      { key: 'analytics', label: 'Analítica avanzada', nota: 'Horas pico, platillos más vendidos y ticket promedio.', valor: incluye('analytics') },
+      { key: 'staff', label: 'Personal con roles y permisos por trabajo', valor: incluye('staff') },
     ],
   },
 ];
@@ -148,6 +152,7 @@ function buildFaqs(pricing: PlanPricing) {
       q: '¿Cómo pago mi plan?',
       a: 'Cada mes, por transferencia o depósito bancario. En tu panel, en Mi suscripción, ves la cuenta, tu código de pago y subes la foto del comprobante; lo revisamos y queda pagado. No necesitas tarjeta.',
     },
+    { q: PREGUNTA_FEL.q, a: PREGUNTA_FEL.a },
   ];
 }
 
@@ -244,7 +249,6 @@ export default async function PlanesPage() {
                       <Icon name={m.icon} size={18} />
                       <h3>{m.key === 'recetas' ? 'Recetas, ingredientes y compras' : m.label}</h3>
                     </div>
-                    {m.key === 'loyalty' && <span className="pr-prem-badge">Popular</span>}
                   </div>
                   <p>
                     {m.key === 'loyalty'
@@ -293,7 +297,7 @@ export default async function PlanesPage() {
                       <td colSpan={PUBLIC_PLANS.length + 1}>{grupo.titulo}</td>
                     </tr>
                     {grupo.filas.map((fila) => (
-                      <tr key={fila.key} className="pr-cmp-row">
+                      <tr key={fila.key} className="pr-cmp-row" data-funcion={fila.key}>
                         <th scope="row">
                           {fila.label}
                           {fila.nota && <span className="pr-cmp-nota">{fila.nota}</span>}

@@ -152,8 +152,6 @@ export function temasComercialesAdicionales(pricing: PlanPricing, demoUrl: strin
       ['pasteles por encargo', 'tortas por encargo', 'pedidos personalizados', 'pedido con anticipacion', 'cotizar un pastel', 'galeria de trabajos', 'encargos']),
     tema('anticipo', '¿Cómo funciona el anticipo de un encargo?', 'El negocio indica el precio y las condiciones del anticipo desde su panel. El cliente puede confirmar el acuerdo en su enlace. El pago se coordina con el negocio.',
       ['anticipo de encargo', 'adelanto para un pastel', 'pagar anticipo', 'confirmar una cotizacion', 'apartado de pastel']),
-    tema('facturacion', '¿Hay facturación electrónica FEL?', 'FEL forma parte de Pro. Si necesitas facturación electrónica, consulta con Leogin para revisar la disponibilidad y la configuración para tu caso.',
-      ['factura electronica', 'fel', 'facturar a la sat', 'facturacion electronica', 'emitir fel', 'factura con nit']),
     tema('privacidad', '¿Qué hacen con mis datos?', 'La política de privacidad explica qué datos usamos para prestar el servicio, con quién se comparten y cómo puedes pedir acceso, corrección o eliminación.',
       ['privacidad', 'proteccion de datos', 'borrar mis datos', 'eliminar mis datos', 'comparten mi informacion', 'politica de privacidad', 'recopilan datos'],
       { href: '/privacidad', texto: 'Leer la política de privacidad' }),

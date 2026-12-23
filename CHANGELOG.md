@@ -4,6 +4,20 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
+## Sin publicar · Correcciones de diciembre (P0, P1 y P2)
+Sin migraciones. Detalle y pendientes: [PLAN_CORRECCIONES_DIC_2026-12-22](docs/planes/PLAN_CORRECCIONES_DIC_2026-12-22.md).
+- **Un solo dato por función.** La portada, `/planes` y `/descargas` leen de la misma fuente desde qué plan viene cada función: mesas y meseros desde Estándar; pedidos, encargos, cupones, caja e inventario desde Emprendedor; Leogin Escritorio desde Estándar.
+- **La demo de mesas ofrece Estándar**, con los días de prueba y el precio vigentes, en vez de Premium.
+- **«Pedir de nuevo»** conserva las opciones del platillo, cobra el precio de hoy y dice qué ya no está disponible. Antes lo quitaba sin avisar y podía agregar otro platillo de nombre parecido.
+- **Demo.** Abre sin pedido en curso; el que envía el visitante es el que se ve en la barra y en Pedidos. La cocina muestra la modalidad elegida (a domicilio, para llevar o Mesa 4) y el aviso superior ya no tapa las categorías. Las opciones de la malteada, la Margarita y la Rincón Clásica se cargan en producción con `plataforma/supabase/actualizar_opciones_demo_rincon502.sql`.
+- **Registro.** Recuerda los días de prueba y el precio de después en los planes de pago, y ofrece ayuda por WhatsApp.
+- **Factura electrónica.** La portada, `/planes` y Leo aclaran que Leogin no emite FEL; el recibo impreso dice «Este recibo no es una factura».
+- **Textos legales.** Usan el nombre Gratis y dicen cuántos días dura el período de gracia. La compilación falla si queda un `TODO(…)` en ellos.
+- **«Más completo»** en Premium en vez de «Más popular».
+- **Ejemplos de Rincón 502.** La portada, `/descargas` y la demo toman pedidos, totales y premios del mismo archivo.
+- **Carta Clásica.** «Todo» agrupa los platillos por categoría con su título y empieza con los favoritos (de 2 a 4). Aplica a todos los restaurantes con esa estructura.
+- **Demo.** La de mesas termina con un resumen de lo que hizo el visitante y ayuda por WhatsApp. Antes de enviar se ve un ejemplo de entrega, envío y pago; solo se puede escribir el nombre.
+
 ## Sin publicar · Video «En su lugar» en la portada
 Sin migraciones.
 - **Portada.** El video de presentación pasa de «Todo Leogin» (3 min 43 s) a «En su lugar» (2 min 4 s): la regla de la cocina, cada cosa en su lugar, llevada a todo el negocio, con pantallas reales de la demo Rincón 502. Voz y música de ElevenLabs aprobadas por el dueño. Guion y licencia: [GUION_VIDEO_EN_SU_LUGAR_2026-12-22](docs/negocio/GUION_VIDEO_EN_SU_LUGAR_2026-12-22.md).

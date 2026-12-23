@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import dynamic from 'next/dynamic';
 import { Glass } from '@/components/glass';
@@ -42,6 +42,10 @@ import type { DatosEncargosCarta } from '@/lib/encargos/fechas';
 import type { CheckoutMenuData, RestaurantInfoData } from '@/lib/checkout-data';
 import { elegirMasPedidos } from '@/lib/menu/mas-pedidos';
 import { leerUltimoPedido, rearmarPedido, type PedidoRearmado } from '@/lib/menu/lo-de-siempre';
+import { avisoDeRepetir, repetirPedido, type LineaAnterior } from '@/lib/menu/pedir-de-nuevo';
+import { pedidosAnterioresDemo } from '@/lib/demo-pedidos';
+import { CLAVE_PEDIDO_DEMO, avanzarDemo, barraDemo, empezarDemo, leerEnCursoDemo, llevarDemoA, type EnCursoDemo } from '@/lib/demo-en-curso';
+import type { EtapaDemo } from '@/lib/pidelo';
 import { abrirEmbudo, contarPaso } from '@/lib/menu/embudo';
 import { claveEnlace, resolverPlatillo } from '@/lib/menu/enlace-platillo';
 import type { MasPedido } from '@/lib/db/menu';
@@ -144,6 +148,8 @@ export default function MenuClient({
   const [avisoAbierto, setAvisoAbierto] = useState<{ id: string; texto: string } | null>(null);
   const [editando, setEditando] = useState<CartItem | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
+  /** Lo que «Pedir de nuevo» no pudo agregar; se dice dentro del carrito. */
+  const [avisoRepetir, setAvisoRepetir] = useState<string | null>(null);
   const [cartStep, setCartStep] = useState<'bolsa' | 'pago'>('bolsa');
   const [cartSubTab, setCartSubTab] = useState<'mio' | 'mesa'>('mio');
   const [rewardsOpen, setRewardsOpen] = useState(false);
@@ -155,22 +161,29 @@ export default function MenuClient({
   const esDemo = restaurantId === DEMO_SLUG;
   const demo = esDemo || esMuestra;
 
-  const [hasActiveOrder, setHasActiveOrder] = useState(esDemo);
+  const [pedidoReal, setHasActiveOrder] = useState(false);
   const [hasUnlockedReward, setHasUnlockedReward] = useState(esDemo && loyaltyOn);
-  const [demoStep, setDemoStep] = useState(1);
+  /* El pedido de prueba que envió el visitante. Sin él no hay nada en curso. */
+  const [enCurso, setEnCurso] = useState<EnCursoDemo | null>(null);
+  const hasActiveOrder = esDemo ? enCurso !== null && enCurso.paso < 3 : pedidoReal;
   useEffect(() => {
     if (!esDemo) return;
     try {
-      const saved = Number(window.sessionStorage.getItem('leogin-demo-step'));
-      if (Number.isInteger(saved) && saved >= 0 && saved < 4) setDemoStep(saved);
+      setEnCurso(leerEnCursoDemo(window.sessionStorage.getItem(CLAVE_PEDIDO_DEMO), Date.now()));
     } catch {}
   }, [esDemo]);
-  const advanceDemoStep = () => {
-    setDemoStep((s) => {
-      const next = (s + 1) % 4;
-      try { window.sessionStorage.setItem('leogin-demo-step', String(next)); } catch {}
-      return next;
+  const guardarEnCurso = useCallback((cambio: (actual: EnCursoDemo | null) => EnCursoDemo | null) => {
+    setEnCurso((actual) => {
+      const nuevo = cambio(actual);
+      try { if (nuevo) window.sessionStorage.setItem(CLAVE_PEDIDO_DEMO, JSON.stringify(nuevo)); } catch {}
+      return nuevo;
     });
+  }, []);
+  const demoEtapa = useCallback((e: EtapaDemo) => {
+    guardarEnCurso((d) => d && llevarDemoA(d, e, Date.now()));
+  }, [guardarEnCurso]);
+  const advanceDemoStep = () => {
+    guardarEnCurso((d) => d && avanzarDemo(d, Date.now()));
   };
   const [demoOpen, setDemoOpen] = useState(false);
   const [tableScanned, setTableScanned] = useState(false);
@@ -333,27 +346,19 @@ export default function MenuClient({
     if (config.animations) volarAlCarrito(sourceEl, product.image_url);
   }
 
-  function handleReorder(pastItems: Array<{ name: string; quantity: number }>) {
-    let addedAny = false;
-    for (const pi of pastItems) {
-      const target = pi.name.trim().toLowerCase();
-      const match = products.find((p) => p.name.trim().toLowerCase() === target)
-        ?? products.find((p) => p.name.trim().toLowerCase().includes(target) || target.includes(p.name.trim().toLowerCase()));
-      if (!match || match.is_available === false) continue;
-      addItem({
-        productId: match.id,
-        name: match.name,
-        price: match.price,
-        image_url: match.image_url,
-      }, pi.quantity);
-      addedAny = true;
-    }
-    if (addedAny) {
-      setCartStep('bolsa');
-      setCartSubTab('mio');
-      setCartOpen(true);
-    }
+  /** Rearma un pedido del historial con la carta de hoy. Devuelve el aviso
+      cuando no se pudo agregar nada: lo enseña la propia pantalla de Pedidos. */
+  function handleReorder(anteriores: LineaAnterior[]): string | null {
+    const repetido = repetirPedido(anteriores, products);
+    const aviso = avisoDeRepetir(repetido);
+    if (repetido.lineas.length === 0) return aviso;
+    for (const l of repetido.lineas) addItem(l.item, l.quantity);
+    openBag('bolsa', 'mio');
+    setAvisoRepetir(aviso);
+    return null;
   }
+
+  const demoAnteriores = useMemo(() => (esDemo ? pedidosAnterioresDemo(products) : undefined), [esDemo, products]);
 
   const activeTab: NavTab = pedidosOpen ? 'pedidos' : accountOpen ? 'cuenta' : rewardsOpen ? 'fidelidad' : 'menu';
   useEffect(() => { onTabChange?.(activeTab); }, [activeTab, onTabChange]);
@@ -373,6 +378,7 @@ export default function MenuClient({
   function closeOverlays() { setRewardsOpen(false); setAccountOpen(false); setPedidosOpen(false); resetScrollIfDeep(); }
 
   function openBag(step: 'bolsa' | 'pago' = 'bolsa', subTab: 'mio' | 'mesa' = 'mio') {
+    setAvisoRepetir(null);
     setCartStep(step);
     setCartSubTab(subTab);
     setCartOpen(true);
@@ -535,14 +541,8 @@ export default function MenuClient({
           )}
 
           {/* Live Activity interactiva en demo.localhost:3000 (sincronizada con Comanda Viva) */}
-          {ordersEnabled && esDemo && !kiosk && !vitrina && (() => {
-            const etapas = [
-              { title: 'Recibido · #128', sub: 'Confirmando…', pct: 25, done: false },
-              { title: 'En cocina · #128', sub: '2/3 listos', pct: 66, done: false },
-              { title: 'Listo · #128', sub: 'Sale a entrega', pct: 88, done: false },
-              { title: 'Entregado · #128', sub: '+28 pts ganados', pct: 100, done: true },
-            ];
-            const st = etapas[demoStep % etapas.length];
+          {ordersEnabled && enCurso && !kiosk && !vitrina && (() => {
+            const st = barraDemo(enCurso);
             return (
               <button
                 type="button"
@@ -559,22 +559,22 @@ export default function MenuClient({
                 <span
                   style={{
                     width: 9, height: 9, borderRadius: '50%', flexShrink: 0,
-                    background: st.done ? 'var(--brand-accent)' : 'var(--c-ok-solid, #22c55e)',
-                    boxShadow: st.done ? undefined : '0 0 0 4px color-mix(in srgb, var(--c-ok-solid, #22c55e) 28%, transparent)',
+                    background: st.hecho ? 'var(--brand-accent)' : 'var(--c-ok-solid, #22c55e)',
+                    boxShadow: st.hecho ? undefined : '0 0 0 4px color-mix(in srgb, var(--c-ok-solid, #22c55e) 28%, transparent)',
                   }}
                   aria-hidden
                 />
                 <span style={{ flex: 1, minWidth: 0 }}>
                   <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13.5, fontWeight: 700 }}>
-                    <span>{st.title}</span>
-                    <span style={{ fontSize: 12, opacity: 0.78, fontWeight: 600 }}>{st.sub}</span>
+                    <span>{st.titulo}</span>
+                    <span style={{ fontSize: 12, opacity: 0.78, fontWeight: 600 }}>{st.detalle}</span>
                   </span>
                   <span style={{ display: 'block', height: 4, borderRadius: 99, background: 'color-mix(in srgb, var(--brand-bg) 20%, transparent)', marginTop: 6, overflow: 'hidden' }} aria-hidden>
-                    <span style={{ display: 'block', height: '100%', width: `${st.pct}%`, background: 'var(--brand-accent)', borderRadius: 99, transition: 'width 320ms var(--ease-out)' }} />
+                    <span style={{ display: 'block', height: '100%', width: `${st.avance}%`, background: 'var(--brand-accent)', borderRadius: 99, transition: 'width 320ms var(--ease-out)' }} />
                   </span>
                 </span>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 12, fontWeight: 700, opacity: 0.9, flexShrink: 0 }}>
-                  {st.done ? 'Ver' : 'Seguir'} <Icon name="chevronRight" size={14} />
+                  {st.hecho ? 'Ver' : 'Seguir'} <Icon name="chevronRight" size={14} />
                 </span>
               </button>
             );
@@ -655,11 +655,12 @@ export default function MenuClient({
           embed
           onBack={closeOverlays}
           onReorder={handleReorder}
+          demoAnteriores={demoAnteriores}
           whatsappNumber={whatsappNumber}
           encuestasActive={checkoutData?.encuestasActive}
           googleReviewUrl={googleReviewUrl}
           demoMode={esDemo}
-          demoStep={demoStep}
+          demoEnCurso={enCurso}
           onDemoAdvance={advanceDemoStep}
           refreshKey={orderRefreshKey}
         />
@@ -723,6 +724,7 @@ export default function MenuClient({
       {ordersEnabled && cartOpen && (
         <CartPanel
           avisoCanje={avisoCanje}
+          avisoRepetir={avisoRepetir}
           sugerencias={cartPairings}
           initialStep={cartStep}
           initialSubTab={cartSubTab}
@@ -734,7 +736,7 @@ export default function MenuClient({
           checkoutData={esDemo ? null : checkoutData}
           serviceMode={serviceMode}
           puntosCarta={puntosCarta}
-          onClose={() => setCartOpen(false)}
+          onClose={() => { setCartOpen(false); setAvisoRepetir(null); }}
           onEditar={(item) => {
             const producto = products.find((p) => p.id === item.productId);
             if (!producto) return;
@@ -757,7 +759,18 @@ export default function MenuClient({
         <InfoLocalSheet info={restaurantInfo} onClose={onCloseInfo} />
       )}
 
-      {demo && <PedidoDemo open={demoOpen} onClose={() => setDemoOpen(false)} />}
+      {demo && (
+        <PedidoDemo
+          open={demoOpen}
+          onClose={() => setDemoOpen(false)}
+          /* La carta de muestra del alta no enseña el selector: si el negocio
+             atiende en mesa, el pedido es de mesa. */
+          tipo={esMuestra && allowedOrderTypes.includes('dine_in') ? 'DINE_IN' : serviceMode}
+          mesa={mesaActual}
+          onEnviado={esDemo ? (p) => guardarEnCurso(() => empezarDemo(p, puntosBolsa)) : undefined}
+          onEtapa={esDemo ? demoEtapa : undefined}
+        />
+      )}
 
       {/* ── VITRINA / KIOSKO / MUESTRA ── */}
       {vitrina && (

@@ -57,7 +57,7 @@ const pickIcon = (icon: string | null | undefined): string =>
   icon && ICON_PATHS[icon.trim()] ? icon.trim() : 'utensils';
 
 const DEMO_MOVEMENTS: MovimientoPuntos[] = [
-  { id: 'dm-1', points: 28, tipo: 'earn', note: 'Pedido #128 entregado', order_id: null, created_at: new Date(Date.now() - 2 * 86_400_000).toISOString() },
+  { id: 'dm-1', points: 28, tipo: 'earn', note: 'Pedido #121 entregado', order_id: null, created_at: new Date(Date.now() - 2 * 86_400_000).toISOString() },
   { id: 'dm-2', points: -50, tipo: 'redeem', note: 'Canje: Papas con trufa', order_id: null, created_at: new Date(Date.now() - 6 * 86_400_000).toISOString() },
   { id: 'dm-3', points: 57, tipo: 'earn', note: 'Pedido #114 entregado', order_id: null, created_at: new Date(Date.now() - 9 * 86_400_000).toISOString() },
   { id: 'dm-4', points: 50, tipo: 'signup', note: 'Bono de bienvenida', order_id: null, created_at: new Date(Date.now() - 15 * 86_400_000).toISOString() },

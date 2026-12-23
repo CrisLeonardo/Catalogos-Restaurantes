@@ -102,6 +102,10 @@ const EXTRAS_HAMBURGUESA = {
     { id: 'x-aguacate', name: 'Aguacate',     priceDelta: 10 },
   ],
 };
+const QUITAR = {
+  id: 'g-quitar', name: 'Quitar', type: 'multi' as const,
+  choices: [{ id: 'q-cebolla', name: 'Sin cebolla', priceDelta: 0 }],
+};
 const TERMINO = {
   id: 'g-termino', name: 'Término de la carne', type: 'single' as const, required: true,
   choices: [
@@ -123,7 +127,7 @@ export const DEMO_PRODUCTS: DemoProduct[] = [
     id: 'p1', category_id: 'c1', name: 'Rincón Clásica',
     description: 'Carne de 150 g, queso cheddar, lechuga, tomate y cebolla morada. Con papas.',
     price: 52, image_url: foto('rincon-clasica'), icon: null, tags: ['Favorito'],
-    options: [TERMINO, EXTRAS_HAMBURGUESA],
+    options: [TERMINO, EXTRAS_HAMBURGUESA, QUITAR],
   },
   {
     id: 'p2', category_id: 'c1', name: 'Doble Bacon',
