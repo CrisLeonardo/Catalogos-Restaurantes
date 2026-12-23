@@ -2,10 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { syncRealtimeAuth } from '@/lib/supabase/realtime-auth';
-import OrderCard, { printKitchenTicket, type PanelCurrency } from '@/components/admin/order-card';
+import OrderCard, { type PanelCurrency } from '@/components/admin/order-card';
 import { fmtCurrency } from '@/lib/money';
 import { isKitchenAutoPrintEnabled, markKitchenPrinted } from '@/lib/printing';
 import { Icon } from '@/components/icons';
@@ -13,20 +12,25 @@ import { getOrdersPdfData, exportOrdersXlsx, updateOrderStatus } from '@/lib/act
 import { createDoc, drawPdfHeader, brandedAutoTable, finalizePdf } from '@/lib/documents/pdf';
 import { formatDocMoney, longDate } from '@/lib/documents/format';
 import type { TicketFormat } from '@/lib/escpos';
-import { Card } from '@/components/ui/card';
 import { useToastManager } from '@/components/ui/toast';
 import type { OrderWithItems } from '@/lib/db/orders';
 import type { TimesData } from '@/components/admin/times-widget';
 import ExportMenu from '@/components/admin/export-menu';
 import type { Order } from '@/types';
 import PedidoHistorial from '@/components/admin/pedido-historial';
-import { incidenciasDePedido, type ResumenPedidoVivo } from '@/lib/pedidos-en-vivo';
+import type { ResumenPedidoVivo } from '@/lib/pedidos-en-vivo';
 import { shortOrderNumber } from '@/lib/order-number';
 import styles from './pedidos-en-vivo.module.css';
 import { esDeMesaSinConfirmar } from '@/lib/pedido/mesa-qr';
 import { enEspera, etiquetaDia, faltaPara, hora12 } from '@/lib/programados';
 import { aceptarProgramado } from '@/lib/actions/programados';
-import Riel from '@/components/pase/riel';
+import { stageClock } from '@/lib/order-status';
+import { tiempoEnEtapa } from '@/components/pase/quien';
+import { useHojaEnHistorial } from '@/components/menu/use-hoja-en-historial';
+import { useTamano } from './salon/plano/use-tamano';
+import { usePublicarBarra } from './pedidos/barra';
+import { printKitchenTicket } from './pedidos/tickets-navegador';
+import css from './orders-panel.module.css';
 import type { IntentoPedido } from '@/lib/actions/orders';
 import type { OrderStatus } from '@/types';
 import {
@@ -91,35 +95,26 @@ interface Props {
    Ahora hay un solo dueño, con dedup por id de pedido y entre pestañas. Aquí
    solo queda refrescar los datos y programar la auto-confirmación. */
 
-/** Formatea un monto con la moneda REAL del restaurante (no "Q" fijo). */
-export const fmtMoney = fmtCurrency;
-
 export default function OrdersPanel(props: Props) {
   return <OrdersPanelInner {...props} />;
 }
 
 /* ── Etapas del tablero ───────────────────────────────────────
-   El tablero se lee de izquierda a derecha como avanza el servicio, y cada
-   etapa dice qué hay que HACER con lo que tiene dentro. Antes era una sola
-   rejilla de "En curso" mezclando pedidos recién entrados con pedidos ya
-   listos esperando a que alguien los llevara: para saber qué atender había
-   que leer tarjeta por tarjeta. */
-
-type StageId = 'nuevos' | 'cocina' | 'listos';
-
-const STAGES: { id: StageId; title: string; hint: string; statuses: string[] }[] = [
-  /* Los mismos tres nombres que la pantalla de Cocina (2026-12-12): antes
-     un mismo pedido estaba «Por enviar a cocina» aquí y «Por aceptar» allá. */
-  { id: 'nuevos', title: 'Nuevos',    hint: 'Revísalos y mándalos a cocina', statuses: ['NEW'] },
-  { id: 'cocina', title: 'En cocina', hint: 'Preparándose ahora',            statuses: ['PREP'] },
-  { id: 'listos', title: 'Listos',    hint: 'Sácalos ya: se enfrían',        statuses: ['READY', 'TRANSIT'] },
+   Se lee de izquierda a derecha, como avanza el servicio. Los mismos tres
+   nombres que la pantalla de Cocina. */
+const STAGES = [
+  { id: 'nuevos', title: 'Nuevos',    statuses: ['NEW'] },
+  { id: 'cocina', title: 'En cocina', statuses: ['PREP'] },
+  { id: 'listos', title: 'Listos',    statuses: ['READY', 'TRANSIT'] },
 ];
+/** Con menos que esto, tres columnas de comandas ya no se leen (igual en orders-panel.module.css). */
+const ANCHO_DE_TRES = 860;
 
-const TYPE_FILTERS: { id: 'ALL' | ServiceType; label: string; icon: string }[] = [
-  { id: 'ALL',      label: 'Todos',       icon: 'list' },
-  { id: 'DINE_IN',  label: 'Comer en local', icon: 'utensils' },
-  { id: 'PICKUP',   label: 'Para llevar', icon: 'bag' },
-  { id: 'DELIVERY', label: 'A domicilio', icon: 'truck' },
+const TYPE_FILTERS: { id: 'ALL' | ServiceType; label: string }[] = [
+  { id: 'ALL',      label: 'Todos' },
+  { id: 'DINE_IN',  label: 'Comer en local' },
+  { id: 'PICKUP',   label: 'Para llevar' },
+  { id: 'DELIVERY', label: 'A domicilio' },
 ];
 
 function OrdersPanelInner({
@@ -218,7 +213,7 @@ function OrdersPanelInner({
   }, []);
 
   const [typeFilter, setTypeFilter] = useState<'ALL' | ServiceType>('ALL');
-  const [showClosed, setShowClosed] = useState(false);
+  const [verCerrados, setVerCerrados] = useState(false);
   const [pedidoAbierto, setPedidoAbierto] = useState<string | null>(null);
   const [online, setOnline] = useState(true);
   /* «Conectando» no pinta nada: antes arrancaba en «Actualización de
@@ -591,49 +586,48 @@ function OrdersPanelInner({
     });
   }
 
-  const mostrados = conAvances(activeOrders, avances);
-  const visibleActive = typeFilter === 'ALL'
-    ? mostrados
-    : mostrados.filter((o) => o.order_type === typeFilter);
+  /* ── Lo que se ve ──────────────────────────────────────── */
+  const ahoraTablero = new Date(reloj);
+  const enCurso = conAvances(activeOrders, avances).filter((o) => o.status !== 'SERVED');
   /* Programados que esperan su hora (209): fuera del tablero, en su propio
      grupo arriba. A su hora pasan solos al tablero (el reloj vuelve a
      pintar; el paso a cocina lo hace el panel o la PC del local). */
-  const ahoraTablero = new Date(reloj);
-  const programados = visibleActive
-    .filter((o) => enEspera(o, ahoraTablero))
+  const enTablero = enCurso.filter((o) => !enEspera(o, ahoraTablero)).sort((a, b) => a.created_at.localeCompare(b.created_at));
+  const delTipo = (o: OrderWithItems) => typeFilter === 'ALL' || o.order_type === typeFilter;
+  const programados = enCurso.filter((o) => delTipo(o) && enEspera(o, ahoraTablero))
     .sort((a, b) => String(a.programado_para).localeCompare(String(b.programado_para)));
-  const enTablero = programados.length ? visibleActive.filter((o) => !enEspera(o, ahoraTablero)) : visibleActive;
-  const visibleClosed = typeFilter === 'ALL'
-    ? closedToday
-    : closedToday.filter((o) => o.order_type === typeFilter);
-  /* Entregar no es cobrar (26-nov): lo entregado con saldo cae en «Cerrados
-     hoy», que va plegado. El encabezado lo dice para que no se olvide. */
-  const cerradosPorCobrar = visibleClosed.filter((o) => o.status === 'DELIVERED' && o.order_type !== 'DINE_IN'
-    && Number(o.total) - (resumenPorPedido[o.id]?.cobrado ?? 0) > 0.004).length;
+  const visibles = enTablero.filter(delTipo);
+  /* En cada columna, primero el que más lleva en ESA etapa. */
+  const enEtapa = (statuses: string[]) => visibles
+    .map((o) => ({ o, t: Date.parse(stageClock(o, kitchenYellowMin, kitchenRedMin)?.since ?? o.created_at) }))
+    .filter(({ o }) => statuses.includes(o.status)).sort((a, b) => a.t - b.t).map(({ o }) => o);
+  usePublicarBarra({ ahora: enTablero.length, cocina: enTablero.filter((o) => o.status === 'PREP').length });
 
-  // SERVED es un limbo útil: el plato ya está en la mesa pero la cuenta sigue
-  // abierta. No estorba en el tablero de etapas (no hay nada que hacer con él
-  // hasta que el mesero cierre la mesa), pero tampoco está cerrado.
-  const servedOpen = visibleActive.filter((o) => o.status === 'SERVED');
+  /* Lo que ya salió: servido con la mesa abierta, entregado o anulado.
+     Entregar no es cobrar (26-nov): lo que falta cobrar va primero. */
+  const yaSalieron = [...activeOrders.filter((o) => o.status === 'SERVED'), ...closedToday];
+  const faltaCobrar = (o: OrderWithItems) => o.status === 'DELIVERED' && o.order_type !== 'DINE_IN' && !o.es_prueba
+    && Number(o.total) - (resumenPorPedido[o.id]?.cobrado ?? 0) > 0.004;
+  const porCobrar = closedToday.filter(faltaCobrar).length;
+  const porRevisar = closedToday.filter((o) => resumenPorPedido[o.id]?.avisoFallido).length;
+  const salidos = yaSalieron.filter(delTipo);
+  const gruposSalidos = [
+    { id: 'cobrar', titulo: 'Por cobrar', pedidos: salidos.filter(faltaCobrar) },
+    { id: 'servidos', titulo: 'Servidos, mesa abierta', pedidos: salidos.filter((o) => o.status === 'SERVED') },
+    { id: 'entregados', titulo: 'Entregados', pedidos: salidos.filter((o) => o.status === 'DELIVERED' && !faltaCobrar(o)) },
+    { id: 'anulados', titulo: 'Anulados', pedidos: salidos.filter((o) => o.status === 'CANCEL') },
+  ].filter((g) => g.pedidos.length > 0);
 
-  /* PED-02 (maqueta del 29-nov): en teléfono y tablet, un renglón por
-     pedido con su acción a la mano; al tocarlo se abre entero, uno a la vez.
-     En la PC (1024 px o más) el tablero de tres columnas no cambia. */
-  /* Empieza con el ancho que el servidor ya conoce (cookie del aparato):
-     antes empezaba en «PC» y en el teléfono las tarjetas se plegaban
-     después de pintar (P0-5). */
-  const [compacto, setCompacto] = useState(anchoInicial < 1024);
+  /* Un renglón por pedido donde no caben las tres columnas. Empieza con el
+     ancho que el servidor ya conoce (cookie del aparato) y se corrige al
+     medir el tablero. */
+  const [hueco, { w: ancho }] = useTamano<HTMLDivElement>({ w: anchoInicial, h: 0 });
+  const compacto = ancho < ANCHO_DE_TRES;
   const [pedidoDesplegado, setPedidoDesplegado] = useState<string | null>(null);
-  useEffect(() => {
-    const mq = window.matchMedia('(max-width: 1023.98px)');
-    const ver = () => setCompacto(mq.matches);
-    ver();
-    mq.addEventListener('change', ver);
-    return () => mq.removeEventListener('change', ver);
-  }, []);
+  useHojaEnHistorial({ hoja: verCerrados ? 'cerrados' : null, cerrarTodo: () => setVerCerrados(false), cerrarArriba: () => setVerCerrados(false) });
 
   const cardProps = {
-    compacto, abierto: false, onAbrir: setPedidoDesplegado,
+    onAbrir: setPedidoDesplegado,
     currency, restaurantName, ticketFormat, now,
     kitchenYellowMin, kitchenRedMin,
     agentKitchen, agentReceipt,
@@ -648,110 +642,92 @@ function OrdersPanelInner({
     online: online && !lecturaIncompleta,
     saltarListo, cocinaConPantalla,
   };
-
   const avanceDe = (id: string) => {
     const a = avances[id];
     if (!a) return {};
     return a.enviadoEn == null ? { espera: { destino: a.destino, vence: a.vence } } : { avanceEnCurso: true };
   };
+  const tarjeta = (order: OrderWithItems, renglon: boolean) => (
+    <OrderCard key={order.id} order={order} {...cardProps} {...avanceDe(order.id)} compacto={renglon} abierto={pedidoDesplegado === order.id} />
+  );
 
-  const todos = [...activeOrders, ...closedToday];
-  const seleccionado = todos.find((o) => o.id === pedidoAbierto);
-  const incidencias = todos.flatMap((o) => {
-    const motivos = incidenciasDePedido(o, now, kitchenYellowMin, kitchenRedMin,
-      !!fallosDeImpresion[o.id]?.length, !!resumenPorPedido[o.id]?.avisoFallido);
-    return motivos.length ? [{ o, motivos }] : [];
-  });
-  const ocultas = incidencias.filter(({ o }) => (typeFilter !== 'ALL' && o.order_type !== typeFilter)
-    || (!showClosed && (o.status === 'CANCEL' || o.status === 'DELIVERED'))).length;
+  const seleccionado = [...enCurso, ...yaSalieron].find((o) => o.id === pedidoAbierto);
 
-  const estadoConexion: 'viva' | 'conectando' | 'aviso' = !online || lecturaIncompleta || conexion === 'respaldo'
-    ? 'aviso' : conexion;
-  const textoConexion = !online ? 'Sin conexión · última lectura' : lecturaIncompleta ? 'Lectura incompleta'
-    : conexion === 'respaldo' ? 'Actualización de respaldo' : 'En vivo';
+  /* La conexión solo se nombra cuando falla. */
+  const problema = !online ? 'Sin conexión · última lectura' : lecturaIncompleta ? 'No se pudo leer todo · última lectura'
+    : conexion === 'respaldo' ? 'Sin avisos en vivo: se actualiza cada 25 segundos ·' : null;
   const horaLectura = new Intl.DateTimeFormat(currency.locale || 'es-GT', {
-    timeZone: timezone, hour: '2-digit', minute: '2-digit',
+    timeZone: timezone, hour: 'numeric', minute: '2-digit',
   }).format(new Date(leidoEn));
 
-  const countByType = (t: 'ALL' | ServiceType) =>
-    t === 'ALL' ? activeOrders.length : activeOrders.filter((o) => o.order_type === t).length;
-
-  const exportar = (
-    <ExportMenu onExcel={downloadExcel} onPdf={downloadPdf}
-      busy={isExportingXls ? 'excel' : isExportingPdf ? 'pdf' : null} compact />
+  const fuente = verCerrados ? yaSalieron : enTablero;
+  const filtros = (
+    <div className="pase-fichas" role="group" aria-label="Tipo de pedido">
+      {TYPE_FILTERS.map((f) => {
+        const suyos = f.id === 'ALL' ? fuente : fuente.filter((o) => o.order_type === f.id);
+        const tarde = !verCerrados && f.id !== 'ALL' && typeFilter !== 'ALL' && typeFilter !== f.id
+          ? suyos.filter((o) => tiempoEnEtapa(o, now, kitchenYellowMin, kitchenRedMin)?.nivel === 'tarde').length : 0;
+        return (
+          <button key={f.id} type="button" className="pase-ficha" onClick={() => setTypeFilter(f.id)} aria-pressed={typeFilter === f.id}>
+            {f.label} {suyos.length > 0 && <span>{suyos.length}</span>}
+            {tarde > 0 && <em className={css.tarde}>{tarde} tarde</em>}
+          </button>
+        );
+      })}
+    </div>
+  );
+  const servidos = yaSalieron.length - closedToday.length;
+  const textoCerrados = [
+    closedToday.length > 0 || servidos === 0 ? `${closedToday.length} ${closedToday.length === 1 ? 'cerrado' : 'cerrados'} hoy` : null,
+    servidos > 0 ? `${servidos} ${servidos === 1 ? 'servido' : 'servidos'}` : null,
+    porCobrar > 0 ? `${porCobrar} por cobrar` : null,
+    porRevisar > 0 ? `${porRevisar} por revisar` : null,
+  ].filter(Boolean).join(' · ');
+  const irACerrados = (
+    <button type="button" className={`pase-boton ${css.cerrados}`} data-solo data-avisa={porCobrar + porRevisar > 0 || undefined} onClick={() => { setPedidoDesplegado(null); setVerCerrados(true); }}>
+      {textoCerrados}
+    </button>
   );
 
   return (
-    <>
-      {/* NADA SATURADO (2026-11-10): cuando todo va bien esta pantalla no lo
-          anuncia. La conexión es un punto en el renglón de datos (maqueta
-          del 12-dic) y este bloque solo existe si un pedido necesita
-          atención; el servidor ya lo sabe, así que no aparece ni se va
-          después de pintar. El título lo dice la barra del panel. */}
+    <div ref={hueco} className={css.raiz}>
+      {/* La pestaña de la barra ya dice dónde estás. */}
       <h1 className="sr-only">Pedidos ahora</h1>
-      {incidencias.length > 0 && <section className={styles.operacion} aria-label="Pedidos que requieren atención">
-        <details className={styles.incidencias}>
-          <summary><strong>{incidencias.length} {incidencias.length === 1 ? 'pedido requiere atención' : 'pedidos requieren atención'}</strong>
-            {ocultas > 0 && <span>{ocultas} fuera de la vista actual</span>}
-          </summary>
-          <ul>{incidencias.map(({ o, motivos }) => <li key={o.id}>
-            <button type="button" className={styles.accion} onClick={() => {
-              if (typeFilter !== 'ALL' && typeFilter !== o.order_type) setTypeFilter(o.order_type);
-              if (o.status === 'DELIVERED' || o.status === 'CANCEL') setShowClosed(true);
-              setPedidoAbierto(o.id);
-            }}>{shortOrderNumber(o.order_number)} · {o.customer_name}</button>
-            <span>{motivos.join(' · ')}</span>
-          </li>)}</ul>
-        </details>
-      </section>}
-      {/* Lo único que queda de las cifras: un renglón. «En curso» ya lo dicen
-          los contadores de los filtros y los listos suben arriba del tablero. */}
-      <p className={styles.dato}>
-        <span><strong>{pedidosHoy}</strong> {pedidosHoy === 1 ? 'pedido hoy' : 'pedidos hoy'}</span>
-        {times && <span><strong>{times.avgTotal} min</strong> a la mesa</span>}
-        {times && times.slow > 0 && <span data-aviso="1"><strong>{times.slow}</strong> pasaron de 30 min</span>}
-        <span className={styles.datoHora}>
-          <span className={styles.vivo} data-estado={estadoConexion} role="status">{textoConexion}</span>
-          <span>{horaLectura}</span>
-        </span>
-      </p>
-      {conflicto && <div className="note note-warn mb-4" role="status">
-        <span>{conflicto}</span><button type="button" className={styles.accion} onClick={() => setConflicto('')}>Cerrar aviso</button>
+      <p className={css.problema} role="status">{problema && <><i aria-hidden />{problema} {horaLectura}</>}</p>
+      {conflicto && <div className={css.conflicto} role="alert">
+        <span>{conflicto}</span><button type="button" className="pase-boton" data-ico data-solo onClick={() => setConflicto('')} aria-label="Cerrar aviso"><Icon name="x" size={18} /></button>
       </div>}
       {seleccionado && <PedidoHistorial key={seleccionado.id} pedido={seleccionado} restaurante={restaurantId}
         resumen={resumenPorPedido[seleccionado.id]} moneda={currency} zona={timezone} leidoEn={leidoEn}
         cerrar={() => setPedidoAbierto(null)} />}
-      {/* Board + sidebar */}
-      <div className="orders-grid">
-        {/* Left: tablero de pedidos por etapa */}
-        <div style={{ minWidth: 0 }}>
-          {/* Filtro por tipo de servicio: un local con mucho domicilio necesita
-              poder mirar SOLO domicilio sin que el resto le estorbe. */}
-          <div className={styles.filtros}>
-            <div className={`u-noscroll ${styles.tipos}`}>
-              {TYPE_FILTERS.map((f) => (
-                <button key={f.id} type="button" className={styles.tipo} onClick={() => setTypeFilter(f.id)}
-                  aria-pressed={typeFilter === f.id} data-pase-filtro>
-                  {f.label}
-                  <span>{countByType(f.id)}</span>
-                </button>
-              ))}
-            </div>
-            {/* Exportar: nadie exporta en mitad del servicio. En escritorio
-                queda como icono al final de la fila; en el teléfono baja al
-                pie de la lista. */}
-            <div className="max-md:hidden">{exportar}</div>
-            {/* En la PC no había entrada a Tomar pedido (el botón «+» es del
-                teléfono): maqueta aprobada del 12-dic, lámina 1. */}
-            {nuevoPedidoHref && (
-              <Link href={nuevoPedidoHref} className={`press btn-accent ${styles.nuevo}`} aria-keyshortcuts="N">
-                <Icon name="plus" size={16} strokeWidth={2.4} aria-hidden />
-                Nuevo pedido
-                <kbd className={styles.tecla}>N</kbd>
-              </Link>
-            )}
-          </div>
 
+      <div className="pase-mandos">
+        {verCerrados && (
+          <button type="button" className={`pase-boton ${css.volver}`} onClick={() => setVerCerrados(false)}><Icon name="chevronLeft" size={18} /> En curso</button>
+        )}
+        {filtros}
+        {verCerrados
+          ? <ExportMenu onExcel={downloadExcel} onPdf={downloadPdf} busy={isExportingXls ? 'excel' : isExportingPdf ? 'pdf' : null} compact />
+          : <span className={css.enPc}>{irACerrados}</span>}
+      </div>
+
+      {verCerrados ? (
+        <>
+          <p className={css.cifras}>
+            <b>{pedidosHoy}</b> {pedidosHoy === 1 ? 'pedido hoy' : 'pedidos hoy'}
+            {times && <> · <b>{times.avgTotal} min</b> de que entra a que sale</>}
+            {times && times.slow > 0 && <> · <b>{times.slow}</b> {times.slow === 1 ? 'tardó' : 'tardaron'} más de 30 min</>}
+          </p>
+          {gruposSalidos.map((g) => (
+            <section key={g.id} className={css.grupo}>
+              <header><h2>{g.titulo}</h2><b className="pase-n">{g.pedidos.length}</b></header>
+              <div className={css.renglones}>{g.pedidos.map((o) => tarjeta(o, true))}</div>
+            </section>
+          ))}
+          {gruposSalidos.length === 0 && <div className={css.nada}><h2>Nada cerrado todavía</h2><p>Lo que entregues hoy{typeFilter !== 'ALL' ? ' de este tipo' : ''} queda aquí.</p></div>}
+        </>
+      ) : (
+        <>
           {programados.length > 0 && (
             <details className={styles.programados} open>
               <summary>
@@ -798,102 +774,36 @@ function OrdersPanelInner({
             </details>
           )}
 
-          {/* El riel del tiempo («El pase», R6): quién espera más, sin leer
-              tarjeta por tarjeta. Solo con dos o más pedidos: con uno no hay
-              a quién comparar. */}
-          {enTablero.length > 1 && (
-            <Riel pedidos={enTablero} now={now} amarilloMin={kitchenYellowMin} rojoMin={kitchenRedMin} />
-          )}
-
-          {enTablero.length === 0 ? (
-            <Card className="mb-7 p-10 text-center" style={{ color: 'var(--u-text-3)', fontSize: 14 }}>
-              <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--u-text-2)', marginBottom: 4 }}>Todo al día</div>
-              No hay pedidos en curso{typeFilter !== 'ALL' ? ' de este tipo' : ''}.
-            </Card>
+          {visibles.length === 0 ? (
+            <div className={css.nada}>
+              <h2>{typeFilter === 'ALL' ? 'Todo al día' : 'Nada de este tipo'}</h2>
+              <p>{typeFilter === 'ALL' ? 'No hay pedidos en curso. El próximo aparece aquí con su sonido.' : `Hay ${enTablero.length} de otro tipo en curso.`}</p>
+            </div>
           ) : (
-            /* El tablero (PED-06, maqueta D-2): en escritorio, una columna por
-               etapa —Por enviar · En cocina · Listos— y el turno entero a la
-               vista sin bajar; antes eran grupos apilados en una página de
-               2.900 px. En el teléfono y la tablet, los grupos uno debajo de
-               otro, como siempre (el corte vive en admin.css). */
-            <div className="orders-board">
-              {STAGES.map((stage) => {
-                const orders = enTablero.filter((o) => stage.statuses.includes(o.status));
+            <div className={css.tablero}>
+              {STAGES.map((etapa) => {
+                const pedidos = enEtapa(etapa.statuses);
                 return (
-                  <section key={stage.id} className="orders-col" data-empty={orders.length === 0 ? '1' : '0'}>
-                    <div className="orders-col-head">
-                      {/* Encabezado de grupo como el resto del panel, no en letra de
-                          cartel en mayúsculas (auditoría 2026-10-02, PED-04/T-10). */}
-                      <h2 style={{ fontSize: 15, fontWeight: 600, color: 'var(--u-text)', margin: 0 }}>
-                        {stage.title}
-                        <span className="pase-cuenta" data-etapa={stage.id}>{orders.length}</span>
-                      </h2>
-                      <span className="adm-label">{stage.hint}</span>
-                      {stage.id === 'nuevos' && orders.length > 1 && (
-                        <button type="button" className="press" disabled={enviandoTodos || !online}
-                          onClick={() => enviarTodosACocina(orders)}
-                          style={{ minHeight: 40, padding: '0 12px', borderRadius: 'var(--radius-full)', border: '1px solid var(--adm-border-2)', background: 'var(--adm-card)', color: 'var(--u-text)', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
-                          {enviandoTodos ? 'Enviando…' : `Enviar los ${orders.length} a cocina`}
+                  <section key={etapa.id} className={css.columna} data-etapa={etapa.id} data-vacia={pedidos.length === 0 || undefined}>
+                    <header>
+                      <h2>{etapa.title}</h2>
+                      <b className="pase-n" data-etapa={etapa.id}>{pedidos.length}</b>
+                      {etapa.id === 'nuevos' && pedidos.length > 1 && (
+                        <button type="button" className="pase-boton" disabled={enviandoTodos || !online} onClick={() => enviarTodosACocina(pedidos)}>
+                          {enviandoTodos ? 'Enviando…' : `Enviar los ${pedidos.length}`}
                         </button>
                       )}
-                      {stage.id === 'nuevos' && errorTodos && <p role="alert" style={{ margin: 0, fontSize: 13, color: 'var(--c-danger)' }}>{errorTodos}</p>}
-                    </div>
-                    {orders.length === 0
-                      ? <div className="orders-col-empty">Nada por aquí</div>
-                      : (
-                        <div className="orders-col-cards">
-                          {orders.map((order) => <OrderCard key={order.id} order={order} {...cardProps} {...avanceDe(order.id)} abierto={pedidoDesplegado === order.id} />)}
-                        </div>
-                      )}
+                    </header>
+                    {etapa.id === 'nuevos' && errorTodos && <p role="alert" className={css.error}>{errorTodos}</p>}
+                    {pedidos.length === 0 ? <p className={css.hueco}>Nada por ahora</p> : pedidos.map((o) => tarjeta(o, compacto))}
                   </section>
                 );
               })}
             </div>
           )}
-
-          {servedOpen.length > 0 && (
-            <section style={{ marginBottom: 26 }}>
-              <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10, marginBottom: 10 }}>
-                <h2 style={{ fontSize: 15, fontWeight: 600, color: 'var(--u-text)', margin: 0 }}>
-                  Servidos, mesa abierta
-                  <span style={{ marginLeft: 8, fontSize: 13, color: 'var(--u-text-3)', fontFamily: 'var(--ui-font-mono)' }}>
-                    {servedOpen.length}
-                  </span>
-                </h2>
-                <span className="adm-label">Se cierran al liberar la mesa</span>
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 290px), 1fr))', gap: 12 }}>
-                {servedOpen.map((order) => <OrderCard key={order.id} order={order} {...cardProps} {...avanceDe(order.id)} abierto={pedidoDesplegado === order.id} />)}
-              </div>
-            </section>
-          )}
-
-          {visibleClosed.length > 0 && (
-            <section>
-              <button
-                type="button"
-                onClick={() => setShowClosed((v) => !v)}
-                className="press pase-cerrados"
-                aria-expanded={showClosed}
-              >
-                <Icon name={showClosed ? 'chevronDown' : 'chevronRight'} size={14} />
-                Cerrados hoy
-                <strong>{visibleClosed.length}</strong>
-                {cerradosPorCobrar > 0 && (
-                  <span data-cobrar="1">{cerradosPorCobrar} por cobrar</span>
-                )}
-              </button>
-              {showClosed && (
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 290px), 1fr))', gap: 12 }}>
-                  {visibleClosed.map((order) => <OrderCard key={order.id} order={order} {...cardProps} {...avanceDe(order.id)} abierto={pedidoDesplegado === order.id} />)}
-                </div>
-              )}
-            </section>
-          )}
-          <div className="mt-5 flex justify-center md:hidden">{exportar}</div>
-        </div>
-
-      </div>
-    </>
+          <div className={css.enTel}>{irACerrados}</div>
+        </>
+      )}
+    </div>
   );
 }

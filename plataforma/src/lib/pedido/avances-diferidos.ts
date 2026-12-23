@@ -33,7 +33,8 @@ export interface AvanceDiferido {
 
 /** ¿Se pinta ya en su columna nueva? */
 export function seMueveAlInstante(destino: OrderStatus): boolean {
-  return destino !== 'DELIVERED' && destino !== 'CANCEL';
+  // Lo servido o entregado sale del tablero: mientras se puede deshacer, se queda.
+  return destino !== 'SERVED' && destino !== 'DELIVERED' && destino !== 'CANCEL';
 }
 
 /** El pedido tal como debe verse con su avance pendiente aplicado. */

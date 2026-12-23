@@ -9,13 +9,15 @@ const avance = (p: Partial<AvanceDiferido> = {}): AvanceDiferido => ({
 
 describe('conAvances', () => {
   it('pinta el pedido ya en su estado nuevo', () => {
-    const pedidos = [{ id: 'a', status: 'READY' as const }, { id: 'b', status: 'NEW' as const }];
-    expect(conAvances(pedidos, { a: avance() }).map((p) => p.status)).toEqual(['SERVED', 'NEW']);
+    const pedidos = [{ id: 'a', status: 'PREP' as const }, { id: 'b', status: 'NEW' as const }];
+    expect(conAvances(pedidos, { a: avance({ desde: 'PREP', destino: 'READY' }) }).map((p) => p.status)).toEqual(['READY', 'NEW']);
   });
 
-  it('no adelanta «Entregado»: su columna va plegada', () => {
+  it('lo que sale del tablero se queda mientras se puede deshacer', () => {
     const pedidos = [{ id: 'a', status: 'READY' as const }];
-    expect(conAvances(pedidos, { a: avance({ destino: 'DELIVERED' }) })[0].status).toBe('READY');
+    for (const destino of ['SERVED', 'DELIVERED'] as const) {
+      expect(conAvances(pedidos, { a: avance({ destino }) })[0].status).toBe('READY');
+    }
   });
 
   it('si otra pantalla ya lo movió, manda lo que dice el servidor', () => {

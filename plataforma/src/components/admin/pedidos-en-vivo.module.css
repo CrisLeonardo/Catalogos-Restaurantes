@@ -1,31 +1,11 @@
-.operacion {
-  display: grid;
-  gap: 12px;
-  margin-bottom: 16px;
-  padding: 14px 16px;
-  border: 1px solid var(--u-hair-2);
-  border-radius: var(--radius-lg);
-  background: var(--adm-card);
-  color: var(--u-text);
-}
-.conexion, .resumen, .contacto, .incidencias summary, .incidencias li {
+.resumen {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 12px;
 }
-.conexion h1 { margin: 0 auto 0 0; font-size: 22px; font-weight: 750; letter-spacing: -.02em; }
-.conexion p { margin: 0; font-size: 14px; font-weight: 650; }
-.conexion [data-conexion='viva'] { color: var(--c-ok); }
-.conexion [data-conexion='aviso'] { color: var(--c-warn); }
-.ultima, .contacto, .cronologia time { margin: 0; color: var(--u-text-3); font-size: 13px; }
-.incidencias { border-top: 1px solid var(--u-hair); }
-.incidencias summary { min-height: 44px; cursor: pointer; color: var(--c-danger); font-size: 14px; }
-.incidencias summary::before { content: '+'; font-size: 16px; }
-.incidencias[open] summary::before { content: '−'; }
-.incidencias summary span { color: var(--u-text-2); }
-.incidencias ul, .cronologia { padding: 0; margin: 0; list-style: none; }
-.incidencias li { border-top: 1px solid var(--u-hair); font-size: 14px; }
+.cronologia time { margin: 0; color: var(--u-text-3); font-size: 13px; }
+.cronologia { padding: 0; margin: 0; list-style: none; }
 .accion {
   min-height: 44px;
   padding: 4px 0;
@@ -37,11 +17,7 @@
   text-align: start;
   cursor: pointer;
 }
-.accion:focus-visible, .incidencias summary:focus-visible { outline: 2px solid var(--brand-accent); outline-offset: 3px; }
-.numero { margin: 0; font-size: 18px; line-height: 1.2; font-variant-numeric: tabular-nums; }
-.estadoCobro { margin: 0; color: var(--u-text-2); font-size: 13px; font-weight: 650; }
-.contacto { line-height: 1.4; overflow-wrap: anywhere; }
-.contacto a { display: inline-flex; align-items: center; }
+.accion:focus-visible { outline: 2px solid var(--brand-accent); outline-offset: 3px; }
 .historial { max-height: calc(100dvh - 32px); overflow: auto; overscroll-behavior: contain; }
 .resumen { margin-bottom: 12px; padding: 10px 0; border-block: 1px solid var(--u-hair); font-size: 14px; }
 .titulo { font-size: 16px; font-weight: 700; margin: 16px 0 8px; }
@@ -51,40 +27,6 @@
 @media (min-width: 640px) {
   .cronologia li { grid-template-columns: minmax(100px, 1fr) minmax(0, 2.5fr); gap: 12px; }
 }
-
-/* Todo va bien: el estado no ocupa sitio (queda para lectores de pantalla). */
-.operacion[data-calma='1'] {
-  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
-  overflow: hidden; clip-path: inset(50%); white-space: nowrap;
-}
-.dato {
-  display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px;
-  margin: 0 0 12px; color: var(--u-text-3); font-size: 13px; font-variant-numeric: tabular-nums;
-}
-.dato strong { color: var(--u-text-2); font-weight: 600; }
-.dato [data-aviso] , .dato [data-aviso] strong { color: var(--c-warn); }
-.datoHora { margin-left: auto; display: inline-flex; align-items: baseline; gap: 10px; }
-/* La conexión, un punto junto a la hora (maqueta del 12-dic). Mientras
-   conecta ocupa su sitio sin verse: al llegar no mueve nada. */
-.vivo { display: inline-flex; align-items: center; gap: 6px; color: var(--u-text-3); }
-.vivo::before {
-  content: ''; width: 8px; height: 8px; border-radius: 50%; align-self: center;
-  background: var(--c-ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-ok) 22%, transparent);
-}
-.vivo[data-estado='conectando'] { visibility: hidden; }
-.vivo[data-estado='aviso'] { color: var(--c-warn); }
-.vivo[data-estado='aviso']::before { background: var(--c-warn); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-warn) 22%, transparent); }
-.filtros { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
-.tipos { display: flex; gap: 8px; overflow-x: auto; flex: 1; min-width: 0; }
-.tipo {
-  display: inline-flex; align-items: center; gap: 7px; flex-shrink: 0; white-space: nowrap;
-  min-height: 44px; padding: 0 14px; border-radius: var(--radius-md); border: 1px solid transparent;
-  background: var(--adm-bg-2); color: var(--u-text-2); font-size: 13px; font-weight: 600; cursor: pointer;
-  transition: background 150ms cubic-bezier(.22,1,.36,1), color 150ms cubic-bezier(.22,1,.36,1);
-}
-.tipo span { font-variant-numeric: tabular-nums; opacity: .7; }
-.tipo[aria-pressed='true'] { background: var(--u-text); color: var(--adm-bg); }
-.tipo:focus-visible { outline: 2px solid var(--brand-accent-ink); outline-offset: 2px; }
 
 /* ── Programados (migración 209; maqueta del 2026-11-30, §6) ──
    Arriba del tablero, plegable, solo si hay alguno. Sólido, como el resto. */
@@ -208,21 +150,6 @@
   .programados summary small { display: none; }
   .programados li { grid-template-columns: minmax(0, 1fr) auto; }
   .progQuien { grid-column: 1 / -1; grid-row: 2; }
-}
-
-/* «Nuevo pedido» en la fila de filtros (PC). */
-.nuevo {
-  display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; white-space: nowrap;
-  min-height: 44px; padding: 0 12px 0 14px; border-radius: var(--radius-md);
-  font-size: 14px; font-weight: 600; text-decoration: none;
-}
-/* En el teléfono ya está el «+» de la barra de abajo. Aquí y no con
-   `max-md:hidden`: el `display` de arriba le gana a la utilidad. */
-@media (max-width: 767.98px) { .nuevo { display: none; } }
-.tecla {
-  display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px;
-  border-radius: 5px; font: inherit; font-size: 11px; font-weight: 700;
-  background: color-mix(in srgb, currentColor 18%, transparent);
 }
 
 /* «Aceptar» en curso: el texto se apaga y aparece un punto que late, en el
