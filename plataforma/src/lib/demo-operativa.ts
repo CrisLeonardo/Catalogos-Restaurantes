@@ -81,6 +81,23 @@ export function partesIguales(total: number, n: number): number[] {
 
 export interface PlatoDemo { id: string; nombre: string; precio: number }
 
+/** El final de la demo de mesas (D12-12): lo que hizo ESTE visitante. La nota
+    va en el primer platillo, igual que en la comanda. */
+export function resumenDeMesa(
+  lineas: Array<PlatoDemo & { cantidad: number }>, sinCebolla: boolean, fmt: (n: number) => string,
+): Array<{ titulo: string; detalle: string }> {
+  const total = lineas.reduce((c, l) => c + centavos(l.precio) * l.cantidad, 0) / 100;
+  return [
+    {
+      titulo: sinCebolla ? 'Comanda con nota' : 'Comanda',
+      detalle: lineas.map((l, i) => `${l.cantidad}× ${l.nombre}${sinCebolla && i === 0 ? ', sin cebolla' : ''}`).join(' · '),
+    },
+    { titulo: 'Cocina', detalle: `La recibió con la mesa${sinCebolla ? ' y la nota' : ''}` },
+    { titulo: 'Cuenta dividida entre tres', detalle: `${partesIguales(total, 3).map(fmt).join(' + ')} = ${fmt(total)}` },
+    { titulo: `Mesa ${MESA_DEMO} liberada`, detalle: 'Lista para el siguiente cliente' },
+  ];
+}
+
 /** Los platillos preferidos de Rincón 502 para la demo (los de la auditoría
     y la maqueta). Si la carta cambia, se completan con los primeros que haya. */
 const PREFERIDOS = ['Rincón Clásica', 'Limonada con Menta', 'Doble Bacon', 'Café Americano', 'Papas a la Francesa con Queso', 'Tres Leches'];
