@@ -1,7 +1,7 @@
 import 'server-only';
 import { cookies, headers } from 'next/headers';
 import {
-  COOKIE_ANCHO, COOKIE_ANCHO_SERVICIO, COOKIE_BARRA, COOKIE_PUNTERO, COOKIE_SALON_METRICA, COOKIE_SALON_VISTA, COOKIE_SERVICIO_VISTA,
+  COOKIE_ANCHO, COOKIE_ANCHO_SERVICIO, COOKIE_BARRA, COOKIE_PUNTERO, COOKIE_SALON_METRICA, COOKIE_SALON_VISTA,
   anchoPorAgente, cookieKiosk, numeroDeCookie, punteroPorAgente, teclaModPorAgente, type PreferenciasAparato,
 } from '@/lib/preferencias-aparato';
 
@@ -20,7 +20,6 @@ export async function preferenciasDelAparato(): Promise<PreferenciasAparato> {
     anchoServicio: c.get(COOKIE_ANCHO_SERVICIO)?.value ?? null,
     salonVista: valor(COOKIE_SALON_VISTA),
     salonMetrica: valor(COOKIE_SALON_METRICA),
-    servicioVista: valor(COOKIE_SERVICIO_VISTA),
     kiosk: {
       cocina: c.get(cookieKiosk('cocina'))?.value === '1',
       mesero: c.get(cookieKiosk('mesero'))?.value === '1',

@@ -1,15 +1,10 @@
-/* Tomar pedidos — el módulo de servicio.
+/* Tomar pedido.
    ------------------------------------------------------------------
-   Desde el rediseño del 17 de septiembre de 2026 esta pantalla es UN
-   módulo que cubre el turno entero: ver el salón, abrir una mesa, armar
+   Una pantalla para el turno entero: ver el salón, abrir una mesa, armar
    la comanda, mandarla a cocina, marcar lo servido y cobrar. Ver
-   `components/admin/servicio/servicio-panel.tsx` y el handoff
-   «Servicio».
+   `components/admin/servicio/servicio-panel.tsx`.
 
-   Lo que esta página hace sigue siendo lo de siempre: resolver el
-   restaurante, su configuración y sus mesas, y pasárselo todo ya
-   resuelto. El panel anterior (`components/admin/waiter-panel.tsx`)
-   sigue en el árbol, sin usar, mientras el rediseño está a prueba. */
+   Aquí solo se resuelve el restaurante, su configuración y sus mesas. */
 
 import { preferenciasDelAparato } from '@/lib/preferencias-aparato-server';
 import { anchoDelModulo } from '@/lib/preferencias-aparato';
@@ -49,7 +44,7 @@ export default async function MeseroPage() {
 
   const { data: profile } = await db
     .from('profiles')
-    .select('id, role, restaurant_id, full_name, permissions')
+    .select('id, role, restaurant_id, permissions')
     .eq('id', user.id)
     .single();
 
@@ -80,14 +75,12 @@ export default async function MeseroPage() {
     .eq('id', restaurantId)
     .single();
 
-  let restaurantName = (r?.name as string | null) ?? 'Restaurante';
   let resolvedConfig: ThemeConfig | null = null;
 
   const configSlug = slug ?? (r?.slug as string | null) ?? null;
   if (configSlug) {
     const tenantData = await getRestaurantBySlug(configSlug);
     if (tenantData) {
-      restaurantName = tenantData.restaurant.name;
       resolvedConfig = tenantData.resolved.config;
     }
   }
@@ -135,15 +128,12 @@ export default async function MeseroPage() {
     <ConteosDePedidos {...enCurso} mesas={mesasEsperan} />
     <ServicioPanel
       anchoInicial={anchoDelModulo(aparato.ancho, aparato.anchoServicio, aparato.barraPlegada)}
-      vistaGuardada={aparato.servicioVista}
+      vistaGuardada={aparato.salonVista}
       punteroFinoInicial={aparato.punteroFino}
       teclaModInicial={aparato.teclaMod}
       ahoraInicial={horaDelServidor()}
       waiterId={user.id}
-      waiterName={(profile?.full_name as string | null) ?? 'Mesero'}
       restaurantId={restaurantId}
-      restaurantName={restaurantName}
-      logoUrl={resolvedConfig?.logoUrl ?? null}
       categories={catalogo.categories}
       /* Con la disponibilidad que ve el comensal: antes el mesero tenía
          «Agotado» un platillo que el menú ya había devuelto a su hora
@@ -158,6 +148,7 @@ export default async function MeseroPage() {
       seatings={seatings}
       reservas={reservas}
       tableCount={resolvedConfig?.dineInTableCount ?? 20}
+      tardeMin={resolvedConfig?.kdsRedMin}
       floorPlan={resolvedConfig?.floorPlan ?? null}
       tipEnabled={resolvedConfig ? tipAppliesToType(resolvedConfig, 'DINE_IN') : false}
       tipEnabledPickup={resolvedConfig ? tipAppliesToType(resolvedConfig, 'PICKUP') : false}

@@ -251,4 +251,4 @@ html[data-mundo="pase"] :is(.sv-card-total, .sv-mesa-total, .sv-plano-total) {
 html[data-mundo="pase"] .sv-card-total { font-size: 16px; }
 /* Dentro de Mesas la letra de cifras es la del mundo: montos, tiempos y
    atajos en Instrument Sans con números tabulares, no en monoespaciada. */
-html[data-mundo="pase"] .sv { --ui-font-mono: var(--pase-ui); font-variant-numeric: tabular-nums; }
+html[data-mundo="pase"] :is(.sv, .adm-tomar) { --ui-font-mono: var(--pase-ui); font-variant-numeric: tabular-nums; }

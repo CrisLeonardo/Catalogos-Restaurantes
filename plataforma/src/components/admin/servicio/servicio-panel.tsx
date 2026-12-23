@@ -38,12 +38,17 @@ import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from
 import { Icon } from '@/components/icons';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import {
-  ChipEstado, Ghost, Key, Kicker, Pill, Toast, atajo, useReloj, useTeclaMod, type Aviso,
+  Toast, atajo, useReloj, useTeclaMod, type Aviso,
 } from '@/components/admin/servicio/pieces';
-import { LeyendaSalon, SalonFichas, SalonPlano, SalonRiel, hayPlano, nivelesConMesas, ocupacionPorNivel } from '@/components/admin/servicio/salon';
+import { Mostrador, type PedidoDeMostrador } from '@/components/admin/servicio/mostrador';
+import { MesasDelSalon, ModoDelSalon, NivelesDelSalon, useSalon } from '@/components/admin/salon/salon-vista';
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import Carta from '@/components/admin/servicio/carta';
 import Comanda from '@/components/admin/servicio/comanda';
 import HojaCobro from '@/components/admin/servicio/hoja-cobro';
+import { HojaCobrado, conQuePagaron, vueltoDe } from '@/components/admin/servicio/cobro';
 import HojaRevisar from '@/components/admin/servicio/hoja-revisar';
 import {
   HojaAtajos, HojaLibre, HojaLinea, HojaLlevar, HojaMesa, HojaVoz,
@@ -63,10 +68,8 @@ import {
   comandaDeMesa, resumirComanda, unidadDeCarrito,
   type EnvioEnVuelo, type LineaServicio,
 } from '@/lib/servicio/comanda';
-import {
-  mesasDeServicio, pasaFiltro, porUrgencia, resumenDelSalon, subtituloDeMesa,
-  FILTROS, type FiltroSalon,
-} from '@/lib/servicio/estado';
+import { mesasDeServicio, subtituloDeMesa } from '@/lib/servicio/estado';
+import { fmtMin } from '@/lib/table-state';
 import { leerIntento, prepararIntento, resolverIntento, type ContextoCobroMesa, type PagoCobro, type SolicitudCobro } from '@/lib/cobro-intento';
 import { reconocimientoDisponible } from '@/lib/servicio/voz';
 import {
@@ -88,12 +91,12 @@ import { seatTable } from '@/lib/actions/table-sessions';
 import type { ReservaEnSalon } from '@/lib/db/reservaciones';
 import type { FloorPlan } from '@/lib/theme/defaults';
 import type { Category, OrderStatus, Product } from '@/types';
-import { assetSrc } from '@/lib/asset-image';
 import { panelBaseFrom, panelHref } from '@/lib/panel-links';
 import { useRouter } from 'next/navigation';
 import { useHojaEnHistorial } from '@/components/menu/use-hoja-en-historial';
-import { COOKIE_ANCHO_SERVICIO, COOKIE_PUNTERO, COOKIE_SERVICIO_VISTA, guardarPreferencia } from '@/lib/preferencias-aparato';
+import { COOKIE_ANCHO_SERVICIO, COOKIE_PUNTERO, guardarPreferencia } from '@/lib/preferencias-aparato';
 import { shortOrderNumber } from '@/lib/order-number';
+import css from './tomar.module.css';
 
 /* ── Borrador del pedido en curso ──────────────────────────────
    El carrito vive en memoria: sin esto, salir de la pantalla a media
@@ -151,14 +154,15 @@ const horaCorta = (iso: string) => new Date(iso).toLocaleTimeString('es-GT', { h
 
 /** Las tres pantallas del teléfono. */
 type Pantalla = 'sala' | 'comanda' | 'ticket';
-type VistaSalon = 'plano' | 'mesas';
 
 type Hoja =
   | null
   /* `volver`: se abrió desde el resumen antes de enviar y vuelve a él. */
   | { k: 'mods'; product: Product; qty: number; line?: CartLine; volver?: 'revisar' }
   | { k: 'revisar' }
-  | { k: 'cobrar' }
+  | { k: 'cobrar'; dividir?: boolean }
+  /* Ya se cobró: qué vuelto hay que entregar. */
+  | { k: 'cobrado'; titulo: string; vuelto: number; detalle: string; falta: number; pedido: string | null }
   | { k: 'mesa' }
   | { k: 'llevar' }
   | { k: 'voz' }
@@ -170,10 +174,7 @@ type Hoja =
 
 export interface ServicioPanelProps {
   waiterId: string;
-  waiterName: string;
   restaurantId: string;
-  restaurantName: string;
-  logoUrl?: string | null;
   categories: Category[];
   products: Product[];
   /** Ids de los platos más vendidos, en orden. Alimenta «los más pedidos». */
@@ -186,6 +187,8 @@ export interface ServicioPanelProps {
   seatings: Record<number, TableSeating>;
   reservas: Record<number, ReservaEnSalon>;
   tableCount: number;
+  /** Minutos en cocina desde los que una mesa va tarde (los de Cocina). */
+  tardeMin?: number;
   pickupEnabled: boolean;
   tipEnabled: boolean;
   tipEnabledPickup: boolean;
@@ -215,9 +218,9 @@ export interface ServicioPanelProps {
 }
 
 export default function ServicioPanel({
-  waiterId, waiterName, restaurantId, restaurantName, logoUrl,
+  waiterId, restaurantId,
   categories, products: productosServidor, masPedidos, preferencias, rolServicio, initialOrders,
-  occupancy, calls, seatings, reservas, tableCount,
+  occupancy, calls, seatings, reservas, tableCount, tardeMin = 20,
   pickupEnabled, tipEnabled, tipEnabledPickup, currency, floorPlan, hubUrl, hubToken,
   puedeAgotar = false, puedeGestionarCuenta = false,
   puedeTomarPedidos = true, puedeCobrarCuentas = true, pasoLimpieza = true,
@@ -256,38 +259,18 @@ export default function ServicioPanel({
   /* ── Qué está elegido ─────────────────────────────────────── */
   const [sel, setSel] = useState<Sel>({ kind: 'none' });
   const [pantalla, setPantalla] = useState<Pantalla>('sala');
-  const [filtro, setFiltroEstado] = useState<FiltroSalon>('Todas');
-  /* El filtro se recuerda en el aparato: quien trabaja con «Mis mesas» lo
-     quiere puesto cada vez que abre la tablet, como la sección en Toast. */
+  /* «Mis mesas» se recuerda en el aparato: quien trabaja por sección lo
+     quiere puesto cada vez que abre la tableta. Las demás mesas no
+     desaparecen: quedan atenuadas en el plano y se pueden tocar. */
+  const [soloMias, setSoloMiasEstado] = useState(false);
   useEffect(() => {
-    try {
-      const f = localStorage.getItem('leogin:servicio-filtro');
-      if (f && (FILTROS as readonly string[]).includes(f)) setFiltroEstado(f as FiltroSalon);
-    } catch { /* sin almacenamiento */ }
+    try { setSoloMiasEstado(localStorage.getItem('leogin:servicio-filtro') === 'Mías'); } catch { /* sin almacenamiento */ }
   }, []);
-  const setFiltro = useCallback((f: FiltroSalon) => {
-    setFiltroEstado(f);
-    try { localStorage.setItem('leogin:servicio-filtro', f); } catch { /* sin almacenamiento */ }
+  const setSoloMias = useCallback((v: boolean) => {
+    setSoloMiasEstado(v);
+    try { localStorage.setItem('leogin:servicio-filtro', v ? 'Mías' : 'Todas'); } catch { /* sin almacenamiento */ }
   }, []);
   const [vistaCarta, setVistaCarta] = useState(false);
-  const [nivel, setNivel] = useState<string | null>(null);
-  /* PLANO o MESAS, a gusto de quien toma el pedido y recordado en el
-     aparato. Sin elección previa, el teléfono abre en mesas (caben todas y
-     no hay que encuadrar nada) y la tablet o la PC en el plano. */
-  const [vistaElegida, setVistaElegida] = useState<VistaSalon | null>(
-    vistaGuardada === 'plano' || vistaGuardada === 'mesas' ? vistaGuardada : null);
-  useEffect(() => {
-    if (vistaGuardada != null) return;
-    try {
-      const v = localStorage.getItem('leogin:servicio-vista');
-      if (v === 'plano' || v === 'mesas') { setVistaElegida(v); guardarPreferencia(COOKIE_SERVICIO_VISTA, v); }
-    } catch { /* sin almacenamiento */ }
-  }, [vistaGuardada]);
-  const elegirVista = useCallback((v: VistaSalon) => {
-    setVistaElegida(v);
-    guardarPreferencia(COOKIE_SERVICIO_VISTA, v);
-    try { localStorage.setItem('leogin:servicio-vista', v); } catch { /* sin almacenamiento */ }
-  }, []);
 
   /* ── El pedido que se está apuntando ──────────────────────── */
   const [carts, setCarts] = useState<CartMap>({});
@@ -370,7 +353,6 @@ export default function ServicioPanel({
   const [hayVoz, setHayVoz] = useState(false);
   const [anchoServicio, setAnchoServicio] = useState(anchoInicial ?? Infinity);
   const movil = anchoServicio <= (vistaCarta ? 680 : 620);
-  const estrecho = anchoServicio <= 1099;
   /* Se observa la RAÍZ y no el armazón: un elemento con `container-type`
      no le reporta sus propios cambios de tamaño a un `ResizeObserver`
      —comprobado en pantalla: el ancho pasó de 906 a 700 px y el
@@ -458,7 +440,7 @@ export default function ServicioPanel({
     setSel({ kind: 'mesa', n });
     const abrirCarta = params.get('vista') === 'carta' && !seatings[n]?.limpiezaDesde;
     setVistaCarta(abrirCarta);
-    if (params.get('ir') === 'cobrar' || params.get('ir') === 'dividir') setHoja({ k: 'cobrar' });
+    if (params.get('ir') === 'cobrar' || params.get('ir') === 'dividir') setHoja({ k: 'cobrar', dividir: params.get('ir') === 'dividir' });
     setPantalla(abrirCarta ? 'comanda' : 'ticket');
   }, [seatings]);
 
@@ -622,19 +604,18 @@ export default function ServicioPanel({
     return out;
   }, [occupancy]);
 
+  const money = useCallback((n: number) => fmtMoney(n, currency), [currency]);
   const mesas = useMemo(() => mesasDeServicio({
     tableCount, occupancy, calls, seatings, reservas,
     sinEnviar: sinEnviarPorMesa, totalSinEnviar: totalSinEnviarPorMesa,
     qrPendiente: qrPendientePorMesa, floorPlan, now,
   }), [tableCount, occupancy, calls, seatings, reservas, sinEnviarPorMesa, totalSinEnviarPorMesa, qrPendientePorMesa, floorPlan, now]);
 
-  const misMesas = useMemo(() => mesas.filter((m) => m.meseroId === waiterId).length, [mesas, waiterId]);
-
-  const mesasVisibles = useMemo(
-    () => porUrgencia(mesas.filter((m) => pasaFiltro(m, filtro, waiterId))),
-    [mesas, filtro, waiterId],
+  const salon = useSalon({ mesas, floorPlan, tableCount, tardeMin, money, vistaGuardada });
+  const ajenas = useMemo(
+    () => (soloMias ? new Set(mesas.filter((m) => m.meseroId !== waiterId).map((m) => m.n)) : undefined),
+    [soloMias, mesas, waiterId],
   );
-
   const mesaSel = sel.kind === 'mesa' ? mesas.find((m) => m.n === sel.n) ?? null : null;
 
   /* ── Los «para llevar» en marcha ──────────────────────────
@@ -715,8 +696,7 @@ export default function ServicioPanel({
   }, [ordersQr]);
 
   /* ── Dinero ───────────────────────────────────────────────── */
-  const money = useCallback((n: number) => fmtMoney(n, currency), [currency]);
-  const resumenCobro = cuentaMesa && desglose
+  const resumenCobro = cuentaMesa && desglose && !contextoCobro?.saldada
     ? `Consumo ${money(desglose.items)} · pagado ${money(cobrado)} · por cobrar ${money(porCobrarReal)}`
     : null;
   const redondear = useCallback((n: number) => fmtMoney(n, currency, 0), [currency]);
@@ -1006,10 +986,10 @@ export default function ServicioPanel({
       setSel({ kind: 'none' });
       if (idLlevar) setLlevarMeta((prev) => { const out = { ...prev }; delete out[idLlevar]; return out; });
     }
-    /* En el teléfono vuelve al salón: el mesero sigue con la siguiente
-       mesa. En pantalla grande se queda donde está, que es lo que hace
-       que no haya que moverse en todo el turno. */
-    if (movil && !mesa) setPantalla('sala');
+    /* De vuelta al salón, a la siguiente mesa. En pantalla grande la
+       comanda recién enviada sigue a la vista, al lado del plano. */
+    setVistaCarta(false);
+    if (movil) setPantalla('sala');
 
     void (async () => {
       try {
@@ -1160,6 +1140,11 @@ export default function ServicioPanel({
   /* ── Cobrar ───────────────────────────────────────────────── */
   const cobroEnVuelo = useRef(false);
   const [cobrando, setCobrando] = useState(false);
+  /* Lo que se debía al tocar «Cobrar»: dice si quedó saldada o cuánto falta. */
+  const antesDeCobrar = useRef({ saldo: 0, pideCuenta: false });
+  const pideCuenta = mesaSel?.atencion === 'cuenta';
+  useEffect(() => { antesDeCobrar.current = { saldo: porCobrarReal, pideCuenta }; }, [porCobrarReal, pideCuenta]);
+
   const ejecutarCobro = useCallback(async (solicitud?: SolicitudCobro) => {
     if (cobroEnVuelo.current) return;
     let intento: ReturnType<typeof leerIntento>;
@@ -1176,6 +1161,7 @@ export default function ServicioPanel({
     if (!intento) return;
     cobroEnVuelo.current = true;
     setCobrando(true);
+    const { saldo: saldoAntes, pideCuenta: pedianCuenta } = antesDeCobrar.current;
     try {
       const original = intento.solicitud;
       const { mesa, operacion } = original;
@@ -1205,7 +1191,17 @@ export default function ServicioPanel({
         setAviso({ text: operacion === 'pagada' ? `Cuenta pagada cerrada · Mesa ${mesa} libre`
           : `${money(res.cobrado ?? 0)} cobrado · Mesa ${mesa} libre` });
       } else {
-        setAviso({ text: `${money(res.cobrado ?? 0)} cobrado · la mesa sigue abierta` });
+        if (sigueEnMesa && solicitud) {
+          const entro = res.cobrado ?? 0;
+          /* Ya pagaron: el aviso de «pide la cuenta» se va solo. */
+          if (pedianCuenta && entro + 0.005 >= saldoAntes) void resolveTableCalls(restaurantId, mesa);
+          setHoja({
+            k: 'cobrado', pedido: null, vuelto: vueltoDe(original.pagos),
+            ...(entro + 0.005 >= saldoAntes
+              ? { titulo: `Mesa ${mesa} cobrada`, detalle: `${money(entro)} ${conQuePagaron(original.pagos)}`, falta: 0 }
+              : { titulo: `${money(entro)} cobrado`, detalle: `Pagó ${conQuePagaron(original.pagos)}`, falta: Math.round((saldoAntes - entro) * 100) / 100 }),
+          });
+        } else setAviso({ text: `${money(res.cobrado ?? 0)} cobrado · la mesa sigue abierta` });
         if (sigueEnMesa) await cargarMesa(mesa);
       }
     } catch {
@@ -1272,12 +1268,14 @@ export default function ServicioPanel({
         cashReceived: pagos[0].cashReceived,
       });
       if (res.error) { setAviso({ text: res.error, bad: true }); return; }
-      setHoja(null);
       setSel({ kind: 'none' });
       setPantalla('sala');
-      setAviso({ text: `Pedido ${numero} cobrado y entregado` });
+      setHoja({
+        k: 'cobrado', titulo: `Pedido ${numero} cobrado y entregado`, vuelto: vueltoDe(pagos),
+        detalle: `${money(pagos[0].amount)} ${conQuePagaron(pagos)}`, falta: 0, pedido: id,
+      });
     });
-  }, [pedidoSel, restaurantId]);
+  }, [pedidoSel, restaurantId, money]);
 
   /* ── La mesa ──────────────────────────────────────────────── */
   const cambiarEstadoMesa = (accion: Parameters<typeof transicionDeMesa>[4]) => {
@@ -1470,10 +1468,10 @@ export default function ServicioPanel({
     });
   }, [sel, ordersVivos.length, restaurantId]);
 
-  const reimprimirRecibos = () => {
+  const imprimirRecibos = (ids: string[]) => {
     startWork(async () => {
-      for (const pedido of ordersVivos) {
-        const res = await printReceiptViaAgent(pedido.id);
+      for (const id of ids) {
+        const res = await printReceiptViaAgent(id);
         if (res.error) { setAviso({ text: res.error, bad: true }); return; }
       }
       setAviso({ text: 'Recibos enviados a la impresora' });
@@ -1595,7 +1593,7 @@ export default function ServicioPanel({
       /* «/» vuelve al buscador de la carta. La hoja de atajos lo prometía
          y nadie lo atendía. */
       if (e.key === '/' && !mod) {
-        const campo = document.querySelector<HTMLInputElement>('.sv-find > input');
+        const campo = document.querySelector<HTMLInputElement>('[data-buscar-platillo]');
         if (campo) { e.preventDefault(); campo.focus(); campo.select(); }
         return;
       }
@@ -1624,22 +1622,15 @@ export default function ServicioPanel({
     : pedidoSel ? `Llevar · ${pedidoSel.customer_name}` : '';
   const programadoSel = sel.kind === 'llevar' ? llevarMeta[sel.id]?.programadoPara ?? null : null;
   const subSel = sel.kind === 'mesa' && mesaSel
-    ? [subtituloDeMesa(mesaSel), ordersVivos.length ? `Ronda ${ordersVivos.length}` : null, mesaSel.mesero]
-      .filter(Boolean).join(' · ')
+    ? (mesaSel.estado === 'libre' ? subtituloDeMesa(mesaSel) : [
+        mesaSel.personas ? `${mesaSel.personas} ${mesaSel.personas === 1 ? 'persona' : 'personas'}` : null,
+        mesaSel.minutos != null ? fmtMin(mesaSel.minutos) : null,
+        mesaSel.mesero,
+      ].filter(Boolean).join(' · '))
     : sel.kind === 'llevar' ? (programadoSel ? `Mostrador · pasa a las ${horaCorta(programadoSel)}` : 'Mostrador · no ocupa mesa')
     : pedidoSel ? `${shortOrderNumber(pedidoSel.order_number)} · mostrador` : '';
 
-  const nivelesPlano = useMemo(() => nivelesConMesas(floorPlan), [floorPlan]);
-  const nivelActivo = nivel ?? nivelesPlano[0]?.id ?? '';
-  const ocupacionNiveles = useMemo(
-    () => (floorPlan ? ocupacionPorNivel(floorPlan, mesas) : new Map<string, { con: number; total: number }>()),
-    [floorPlan, mesas],
-  );
-  const conPlano = hayPlano(floorPlan);
   const planoVisible = !vistaCarta;
-  const vistaSalon: VistaSalon = vistaElegida ?? (movil ? 'mesas' : 'plano');
-  /* El selector solo existe donde hay algo que elegir. */
-  const eligeVista = conPlano && planoVisible;
   const sinEntrega = ordersVivos.some((pedido) => pedido.status !== 'SERVED') || !!pendientesQr;
   const puedeLimpiar = !!contextoCobro && !enLimpieza && !sinEntrega && !envioPendiente
     && resumen.nNuevas === 0 && (contextoCobro.saldada || (!!mesaSel?.desde && ordersVivos.length === 0));
@@ -1669,7 +1660,12 @@ export default function ServicioPanel({
     products, categories, favs, alias: preferencias.alias, q, setQ, cat, setCat, qtyOf,
     onTurno: () => setHoja({ k: 'turno' }),
     onAdd: agregarProducto,
-    onOpts: (p: Product, qty: number) => setHoja({ k: 'mods', product: p, qty }),
+    /* Si el platillo ya va en el pedido, «···» es para ESE: se corrige en
+       vez de agregar otro. Con varias versiones, se agrega una más. */
+    onOpts: (p: Product, qty: number) => {
+      const suyas = carrito.filter((l) => l.productId === p.id && !l.open);
+      setHoja({ k: 'mods', product: p, qty: suyas.length === 1 ? suyas[0].quantity : qty, ...(suyas.length === 1 ? { line: suyas[0] } : {}) });
+    },
     onRemove: quitarUno,
     onReponer: puedeAgotar ? (p: Product) => { void agotar(p, false); } : undefined,
     onOpenItem: (nombre: string) => setHoja({ k: 'libre', nombre }),
@@ -1682,7 +1678,7 @@ export default function ServicioPanel({
     pendientes: pendientesQr,
     onAceptarQr: aceptarQr,
     onRechazarQr: rechazarQr,
-    atencion: mesaSel?.atencion ?? null,
+    atencion: pideCuenta && contextoCobro?.saldada ? null : mesaSel?.atencion ?? null,
     onAtender: atender,
     onStep: paso,
     onEditar: (l: LineaServicio) => {
@@ -1702,485 +1698,299 @@ export default function ServicioPanel({
     onOtraRonda: sel.kind === 'mesa' ? repetirRonda : undefined,
     unidadesRonda,
     alergia: sel.kind === 'mesa' ? mesaSel?.alergia ?? null : null,
+    sinNada: enLimpieza ? 'Ya pagaron. Límpiala y déjala libre.'
+      : movil || planoVisible ? 'Todavía no han pedido.' : undefined,
   };
 
   /* La mesa se está leyendo y todavía no hay nada que enseñar. */
   const leyendo = cargandoMesa && lineas.length === 0;
 
+  /* ── Las salidas ──────────────────────────────────────────── */
+  const irA = (ruta: string) => panelHref(panelBaseFrom(window.location.pathname), ruta);
+  /* Quien llegó desde Mesas vuelve a Mesas. Con algo sin enviar se queda en
+     este salón, que es el único que sabe que esa mesa tiene algo a medias. */
+  const salirDeLaCarta = () => {
+    if (volverASalon && resumen.nNuevas === 0) { router.push(irA('/admin/mesas')); return; }
+    setVistaCarta(false);
+    setPantalla('sala');
+  };
+  const cerrarSel = () => { setSel({ kind: 'none' }); setPantalla('sala'); };
+  const aLaCarta = () => { setVistaCarta(true); setPantalla('comanda'); };
+
+  /* ── El pie: siempre el siguiente paso ────────────────────── */
   const pie = (
-    <>
-      <div className="sv-foot-row">
-        <span className="sv-foot-label">Total</span>
-        <span className="sv-foot-total">{leyendo ? '—' : money(totalMesa)}</span>
-      </div>
-      {desglose && desglose.tip > 0 && (
-        <div className="sv-foot-note">Propina incluida: {money(desglose.tip)}</div>
-      )}
-      {resumenCobro && <div className="sv-foot-note">{resumenCobro}</div>}
+    <div className={css.pie}>
+      <p className={css.total}><span>Total</span><strong>{leyendo ? '—' : money(totalMesa)}</strong></p>
+      {desglose && desglose.tip > 0 && <p className={css.dato}>Propina incluida: {money(desglose.tip)}</p>}
+      {resumenCobro && cobrado > 0 && <p className={css.dato}>{resumenCobro}</p>}
+      {contextoCobro?.saldada && sinEntrega && <p className={css.dato}>Pagada · quedan pedidos por entregar.</p>}
       {enLimpieza && (
-        <button type="button" className="sv-cta" disabled={trabajando || !contextoCobro}
+        <button type="button" className="pase-boton" data-pri data-alto disabled={trabajando || !contextoCobro}
           onClick={() => void liberarConPerdida()}>
           {mesaSel.sinEnviar > 0 ? `Descartar ${mesaSel.sinEnviar} sin enviar y liberar` : 'Confirmar limpieza y liberar'}
         </button>
       )}
       {puedeLimpiar && (pasoLimpieza ? (
-        <button type="button" className="sv-cta" disabled={trabajando || cobrando}
+        <button type="button" className="pase-boton" data-pri data-alto disabled={trabajando || cobrando}
           onClick={() => cambiarEstadoMesa('limpiar')}>Pasar a limpieza</button>
       ) : (
-        <button type="button" className="sv-cta" data-tone="ok" disabled={trabajando || cobrando}
+        <button type="button" className="pase-boton" data-ok data-alto disabled={trabajando || cobrando}
           onClick={liberarSinLimpieza}>Liberar mesa</button>
       ))}
-      {contextoCobro?.saldada && sinEntrega && <div className="sv-foot-note">Pagada · quedan pedidos por entregar.</div>}
       {!enLimpieza && resumen.nNuevas > 0 && (
-        <button type="button" className="sv-cta" onClick={() => setHoja({ k: 'revisar' })}>
+        <button type="button" className="pase-boton" data-pri data-alto title={conTeclado ? atajo(mod, '⏎') : undefined}
+          onClick={() => setHoja({ k: 'revisar' })}>
           {`Revisar pedido · ${resumen.nNuevas}`}
-          {conTeclado && <span className="sv-cta-key">{atajo(mod, '⏎')}</span>}
         </button>
       )}
       {puedeCobrar && !contextoCobro?.saldada && (
-        <button type="button" className="sv-cta" data-tone="ok" onClick={() => setHoja({ k: 'cobrar' })}>
+        <button type="button" className="pase-boton" data-pri data-alto title={conTeclado ? 'Alt C' : undefined}
+          onClick={() => setHoja({ k: 'cobrar' })}>
           {etiquetaCobro}
-          {conTeclado && <span className="sv-cta-key">Alt C</span>}
         </button>
       )}
-      {sel.kind === 'mesa' && (
-        <div className="sv-mesa-acciones">
-          {enLimpieza && puedeGestionarCuenta && (
-            <button type="button" className="sv-cta" data-tone="quiet" disabled={trabajando || !contextoCobro}
-              onClick={() => cambiarEstadoMesa('reabrir')}>Reabrir mesa</button>
-          )}
-          {puedeCobrar && contextoCobro?.saldada && (
-            <button type="button" className="sv-cta" data-tone="quiet" onClick={() => setHoja({ k: 'cobrar' })}>Ver pagos</button>
-          )}
-          {contextoCobro?.saldada && (
-            <button type="button" className="sv-cta" data-tone="quiet" disabled={trabajando}
-              onClick={reimprimirRecibos}>Reimprimir recibos</button>
-          )}
-          {!enLimpieza && puedeTomarPedidos && (movil || planoVisible) && (
-            <button type="button" className="sv-cta" data-tone="quiet"
-              onClick={() => { setVistaCarta(true); setPantalla('comanda'); }}>
-              <Icon name="plus" size={17} aria-hidden /> Agregar platillos
-            </button>
-          )}
-        </div>
+      {sel.kind === 'mesa' && !enLimpieza && puedeTomarPedidos && (movil || planoVisible) && (
+        <button type="button" className="pase-boton" data-alto data-pri={(!leyendo && lineas.length === 0) || undefined} onClick={aLaCarta}>
+          {lineas.length > 0 ? 'Agregar platillos' : 'Tomar pedido'}
+        </button>
       )}
-      {sel.kind === 'llevar' && resumen.nNuevas === 0 && (
-        <div className="sv-foot-note">Toca un platillo para empezar el pedido de mostrador.</div>
+      {sel.kind === 'mesa' && enLimpieza && puedeGestionarCuenta && (
+        <button type="button" className="pase-boton" disabled={trabajando || !contextoCobro}
+          onClick={() => cambiarEstadoMesa('reabrir')}>Reabrir mesa</button>
       )}
-      {conTeclado && (
-        <div className="sv-foot-keys">
-          1-9 los más pedidos · {atajo(mod, 'K')} buscar · {atajo(mod, '⏎')} enviar · Alt C cobrar · ? atajos
-        </div>
+      {sel.kind === 'mesa' && puedeCobrar && contextoCobro?.saldada && (
+        <button type="button" className="pase-boton" onClick={() => setHoja({ k: 'cobrar' })}>Ver pagos</button>
       )}
-    </>
+      {sel.kind === 'mesa' && contextoCobro?.saldada && (
+        <button type="button" className="pase-boton" disabled={trabajando} onClick={() => imprimirRecibos(ordersVivos.map((o) => o.id))}>Reimprimir recibos</button>
+      )}
+      {sel.kind === 'llevar' && !movil && resumen.nNuevas > 0 && pickupEnabled && (
+        <button type="button" className={css.enlace} style={{ flexBasis: '100%' }} onClick={() => setHoja({ k: 'llevar' })}>
+          Guardar y atender a otro
+        </button>
+      )}
+      {sel.kind === 'llevar' && planoVisible && !movil && (
+        <button type="button" className="pase-boton" data-alto onClick={aLaCarta}>Agregar platillos</button>
+      )}
+    </div>
   );
 
-  return (
-    <div className="sv" ref={raiz}>
-      {/* El armazón es lo que se MIDE (`container-type` en `.sv-frame`).
-          Las hojas y la paleta van fuera a propósito: son `position:
-          fixed` y un contenedor de consulta las volvería relativas al
-          módulo en vez de a la pantalla. */}
-      <div className="sv-frame">
-      {/* ── Barra superior: solo en tablet y PC ── */}
-      {!movil && (
-        <div className="sv-top">
-          {!servicio?.active && <div className="sv-top-id">
-            <span className="sv-top-mark">
-              {logoUrl
-                // eslint-disable-next-line @next/next/no-img-element
-                ? <img src={assetSrc(logoUrl, 96)} alt="" />
-                : restaurantName.slice(0, 1).toUpperCase()}
-            </span>
-            <span className="sv-top-name">
-              {restaurantName}
-              <span className="sv-top-sub" style={{ display: 'block' }}>{waiterName} · turno de hoy</span>
-            </span>
-          </div>}
+  const masDeLaMesa = sel.kind === 'mesa' && !enLimpieza && (
+    <button type="button" className="pase-boton" data-ico data-solo onClick={() => setHoja({ k: 'mesa' })}
+      aria-label="Opciones de la mesa" title="Opciones de la mesa">
+      <Icon name="more" size={19} />
+    </button>
+  );
 
-          {planoVisible ? <div className="sv-hs" style={{ flex: 1, minWidth: 0, padding: 2 }}>
-            {abiertas.map((m, i) => (
-              <button
-                key={m.n}
-                type="button"
-                className="sv-tab"
-                data-st={m.estado}
-                data-on={sel.kind === 'mesa' && sel.n === m.n ? '1' : '0'}
-                onClick={() => elegir(m.n)}
-              >
-                {conTeclado && i < 9 && <span className="sv-tab-key">{mod === '⌘' ? `⌥${i + 1}` : `Alt ${i + 1}`}</span>}
-                <span style={{ fontWeight: 600 }}>Mesa {m.n}</span>
-                {m.total > 0 && <span className="sv-tab-total">{redondear(m.total)}</span>}
-                {m.atencion ? <span className="sv-tab-dot" style={{ background: 'var(--c-danger-solid)' }} /> : <span className="sv-tab-dot" />}
-              </button>
-            ))}
-            {abiertas.length === 0 && (
-              <span style={{ fontSize: 13, color: 'var(--u-text-3)', alignSelf: 'center' }}>
-                Ninguna mesa abierta todavía
-              </span>
-            )}
-          </div> : <span style={{ flex: 1 }} />}
-
-          <Ghost onClick={() => setPaleta(true)} icon={planoVisible ? 'search' : 'more'}>
-            {planoVisible ? 'Buscar platillo, mesa o acción' : 'Acciones'}
-            {conTeclado && <Key>{atajo(mod, 'K')}</Key>}
-          </Ghost>
-          {!servicio?.active && <Ghost onClick={cambiarAprendiz} on={aprendiz} title="Muestra indicaciones en pantalla. Los pedidos siguen siendo reales.">Mostrar ayuda</Ghost>}
-          {servicio && !servicio.active && (
-            <Ghost
-              onClick={servicio.toggle}
-              icon={servicio.active ? 'x' : 'monitor'}
-              soloIcono
-              title="Entrar en modo servicio"
-            />
-          )}
+  /* La comanda con su cabecera y su pie: al lado del plano o de la carta en
+     pantalla grande, y a pantalla completa en el teléfono. */
+  const tarjeta = (
+    <div className={css.tarjeta}>
+      <header className={css.cabeza}>
+        {movil && (
+          <button type="button" className="pase-boton" data-ico data-solo style={{ marginLeft: -10 }} onClick={salirDeLaCarta} aria-label="Volver al salón">
+            <Icon name="chevronLeft" size={20} />
+          </button>
+        )}
+        <div>
+          <h2>{tituloSel}</h2>
+          {subSel && <p>{subSel}</p>}
         </div>
-      )}
+        {masDeLaMesa}
+        {!movil && planoVisible && (
+          <button type="button" className="pase-boton" data-ico data-solo onClick={cerrarSel} aria-label="Cerrar la comanda" title="Cerrar">
+            <Icon name="x" size={18} />
+          </button>
+        )}
+      </header>
+      <section className={css.cuerpo} aria-label="Comanda de la mesa">
+        {sel.kind === 'mesa' && seatings[sel.n]?.source === 'reservation' && (
+          <p className={css.reserva}>Ocupada con reserva{seatings[sel.n]?.note ? ` · ${seatings[sel.n].note}` : ''}</p>
+        )}
+        {mesaSel?.reserva && (
+          <p className={css.reserva}>
+            Reservada desde las {mesaSel.reserva.hora} del {mesaSel.reserva.fecha.slice(5).split('-').reverse().join('/')}
+            {' · '}{mesaSel.reserva.nombre} · {mesaSel.reserva.personas} personas
+          </p>
+        )}
+        {leyendo ? <p className={css.calma}>Leyendo la mesa…</p> : <Comanda {...comandaProps} />}
+      </section>
+      {pie}
+    </div>
+  );
 
-      <div className="sv-body" data-plano={planoVisible ? '1' : undefined}>
-        {/* ══ RIEL / SALÓN ══ */}
-        {(!movil || pantalla === 'sala') && (
-          <div className={movil ? 'sv-pane' : planoVisible ? 'sv-rail sv-rail-plano' : 'sv-rail'}>
-            {/* UNA fila de mandos y UNA de filtros. El teléfono traía título,
-                contador, tres botones, filtros, zonas y un pie fijo: media
-                pantalla antes de la primera mesa. El título ya lo dice la
-                barra del panel; aprendiz y modo servicio viven en la búsqueda. */}
-            <div className="sv-rail-head" data-movil={movil ? '1' : undefined}>
-              <div className="sv-sala-bar">
-                {volverASalon && (
-                  <button type="button" className="sv-ghost" data-icon={movil ? '1' : undefined} aria-label="Volver al tablero de Mesas"
-                    onClick={() => router.push(panelHref(panelBaseFrom(window.location.pathname), '/admin/mesas'))}>
-                    <Icon name="chevronLeft" size={17} />
-                    {!movil && <span>Mesas</span>}
-                  </button>
-                )}
-                {eligeVista ? (
-                  <div className="sv-seg" role="group" aria-label="Cómo ver el salón">
-                    {(['mesas', 'plano'] as const).map((v) => (
-                      <button key={v} type="button" className="sv-seg-b" data-on={vistaSalon === v ? '1' : '0'}
-                        aria-pressed={vistaSalon === v} onClick={() => elegirVista(v)}>
-                        {!movil && <Icon name={v === 'mesas' ? 'grid' : 'layout'} size={16} />}
-                        {v === 'mesas' ? 'Mesas' : 'Plano'}
-                      </button>
-                    ))}
-                  </div>
-                ) : null}
-                <div className="sv-sala-id" data-solo={eligeVista ? undefined : '1'}>
-                  <h1 className={eligeVista ? 'sr-only' : 'sv-rail-title'}>Salón</h1>
-                  {(!movil || !eligeVista) && <div className="sv-rail-sub">{resumenDelSalon(mesas)}</div>}
-                </div>
-                {movil && <Ghost onClick={() => setPaleta(true)} icon="search" soloIcono title="Buscar platillo, mesa o acción" />}
-                {pickupEnabled && (
-                  <button type="button" className="sv-ghost sv-llevar-b" aria-label="Para llevar" onClick={() => setHoja({ k: 'llevar' })}>
-                    <Icon name="bag" size={17} />
-                    {/* Con «← Mesas» delante, en el teléfono no cabe la frase
-                        entera (se salía 27 px a 375 de ancho). */}
-                    <span>{movil && volverASalon ? 'Llevar' : 'Para llevar'}</span>
-                  </button>
-                )}
-              </div>
-              {enCola > 0 && (
-                <div className="sv-chip" data-st="borrador" style={{ alignSelf: 'flex-start' }}>
-                  {enCola} {enCola === 1 ? 'pedido espera' : 'pedidos esperan'} señal
-                </div>
-              )}
+  const pedidosSinEnviar: PedidoDeMostrador[] = sinEnviar.map((g) => {
+    const unidades = g.lineas.reduce((n, l) => n + l.quantity, 0);
+    const minutos = now ? Math.max(0, Math.round((now - g.desde) / 60_000)) : 0;
+    const elegido = sel.kind === 'llevar' && sel.id === g.id;
+    return {
+      id: g.id,
+      nombre: g.nombre || 'Mostrador',
+      detalle: [
+        elegido ? 'Apuntando ahora' : `${unidades} ${unidades === 1 ? 'platillo' : 'platillos'} sin enviar`,
+        !elegido && g.desde ? (minutos < 1 ? 'recién' : `hace ${minutos} min`) : null,
+        g.programadoPara ? `pasa ${horaCorta(g.programadoPara)}` : null,
+      ].filter(Boolean).join(' · '),
+      total: money(g.lineas.reduce((t, l) => t + unidadDeCarrito(l) * l.quantity, 0)),
+      onAbrir: () => retomarLlevar(g.id),
+    };
+  });
+  const pedidosEnMarcha: PedidoDeMostrador[] = llevarActivos.map((o) => ({
+    id: o.id,
+    nombre: o.customer_name,
+    detalle: `${shortOrderNumber(o.order_number)} · ${o.status === 'SERVED' ? 'entregado' : 'en cocina'}`,
+    total: money(Number(o.total ?? 0)),
+    onAbrir: () => { setSel({ kind: 'pedido', id: o.id }); if (movil) setPantalla('ticket'); },
+  }));
 
-              <div className="sv-hs sv-hs-fade">
-                {FILTROS.map((f) => (
-                  <Pill key={f} on={filtro === f} onClick={() => setFiltro(f)}>
-                    {f === 'Mías' ? 'Mis mesas' : f}
-                    {f === 'Mías' && misMesas > 0 && (
-                      <span className="t-mono" style={{ marginLeft: 6, opacity: 0.7 }}>{misMesas}</span>
-                    )}
-                  </Pill>
-                ))}
-              </div>
+  const enSala = movil ? pantalla === 'sala' : planoVisible;
+  const enCarta = movil ? pantalla === 'comanda' : !planoVisible;
 
-              {!planoVisible && (
-                <Ghost onClick={() => setVistaCarta(false)} icon="layout">Volver al salón</Ghost>
-              )}
-
-              <LeyendaSalon mesas={mesas} />
-
+  return (
+    <div className={`adm-alto adm-tomar ${css.raiz}`} ref={raiz} data-movil={movil || undefined}>
+      {/* ══ EL SALÓN ══ */}
+      {enSala && (
+        <>
+          <div className="pase-mandos">
+            {volverASalon && (
+              <button type="button" className="pase-boton" data-ico={movil || undefined} aria-label="Volver al tablero de Mesas"
+                onClick={() => router.push(irA('/admin/mesas'))}>
+                <Icon name="chevronLeft" size={18} />
+                {!movil && 'Mesas'}
+              </button>
+            )}
+            <NivelesDelSalon salon={salon} />
+            {soloMias && (
+              <button type="button" className="pase-ficha" aria-pressed onClick={() => setSoloMias(false)} title="Ver todas las mesas">
+                Mis mesas <Icon name="x" size={15} />
+              </button>
+            )}
+            {movil && pickupEnabled && (
+              <button type="button" className="pase-boton" data-ico onClick={() => setHoja({ k: 'llevar' })} aria-label="Para llevar" title="Para llevar">
+                <Icon name="bag" size={19} />
+              </button>
+            )}
+            <ModoDelSalon salon={salon} />
+            <DropdownMenu>
+              <DropdownMenuTrigger className="pase-boton" data-ico aria-label="Más opciones de Tomar pedido" title="Más opciones">
+                <Icon name="more" size={18} />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem className="min-h-11" onClick={() => setPaleta(true)}>Buscar mesa, platillo o acción</DropdownMenuItem>
+                <DropdownMenuItem className="min-h-11" onClick={() => setSoloMias(!soloMias)}>{soloMias ? 'Ver todas las mesas' : 'Resaltar mis mesas'}</DropdownMenuItem>
+                <DropdownMenuItem className="min-h-11" onClick={() => setHoja({ k: 'turno' })}>Cambiar favoritos</DropdownMenuItem>
+                <DropdownMenuItem className="min-h-11" onClick={cambiarAprendiz}>{aprendiz ? 'Quitar la ayuda' : 'Mostrar ayuda'}</DropdownMenuItem>
+                <DropdownMenuItem className="min-h-11" onClick={() => window.location.assign(irA('/admin/mesero/practica'))}>Turno de práctica</DropdownMenuItem>
+                {conTeclado && <DropdownMenuItem className="min-h-11" onClick={() => setHoja({ k: 'atajos' })}>Atajos de teclado</DropdownMenuItem>}
+                {servicio && !servicio.active && <DropdownMenuItem className="min-h-11" onClick={servicio.toggle}>Pantalla completa</DropdownMenuItem>}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+          {(enCola > 0 || aprendiz) && (
+            <div className={css.avisos}>
+              {enCola > 0 && <p className={css.senal} role="status">{enCola} {enCola === 1 ? 'pedido espera' : 'pedidos esperan'} señal</p>}
               {aprendiz && (
-                <div className="sv-hint">
-                  Toca una mesa para abrir su pedido. El color te dice qué le falta:
-                  azul = por atender, azafrán = esperando comida, blanca = comiendo, negra = pidió la cuenta.
-                  {/* SALON-01: la ayuda no aísla nada. El nombre anterior, «Modo
-                      aprendiz», hacía creer que los pedidos eran de práctica. */}
-                  <strong style={{ display: 'block', marginTop: 6 }}>
-                    Estás en el restaurante real: lo que envíes llega a cocina y lo que cobres entra a caja.
-                  </strong>
-                  <button type="button" onClick={() => window.location.assign(panelHref(panelBaseFrom(window.location.pathname), '/admin/mesero/practica'))}
-                    style={{ all: 'unset', cursor: 'pointer', color: 'inherit', textDecoration: 'underline', textUnderlineOffset: 2 }}>
-                    Para practicar sin afectar nada, abre el turno de práctica
+                <p className={css.ayuda}>
+                  Toca una mesa para ver o tomar su pedido. Esto es el restaurante real: lo que envíes llega a cocina.{' '}
+                  <button type="button" className={css.nota} style={{ display: 'inline', color: 'inherit' }} onClick={() => window.location.assign(irA('/admin/mesero/practica'))}>
+                    Practicar sin afectar nada
                   </button>
-                </div>
+                </p>
               )}
             </div>
+          )}
+          {movil && <Mostrador tira sinEnviar={pedidosSinEnviar} enMarcha={pedidosEnMarcha} />}
+        </>
+      )}
 
-            {(
-              <div className={`sv-vs ${movil ? '' : 'sv-rail-list'}`} style={movil ? { padding: '0 16px 16px', display: 'flex', flexDirection: 'column', gap: 10 } : undefined}>
-                {/* Los «para llevar» en marcha, arriba del salón. Sin esto el
-                    mostrador era una puerta de un solo sentido: se mandaba el
-                    pedido y desaparecía sin forma de servirlo ni cobrarlo. */}
-                {/* Pedidos de mostrador sin enviar (2026-11-30). Arriba de todo:
-                    son clientes esperando en el mostrador. Solo si hay alguno. */}
-                {sinEnviar.length > 0 && (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    <Kicker rule>Sin enviar · {sinEnviar.length}</Kicker>
-                    {sinEnviar.map((g) => {
-                      const unidades = g.lineas.reduce((n, l) => n + l.quantity, 0);
-                      const total = g.lineas.reduce((t, l) => t + unidadDeCarrito(l) * l.quantity, 0);
-                      const minutos = now ? Math.max(0, Math.round((now - g.desde) / 60_000)) : 0;
-                      const elegido = sel.kind === 'llevar' && sel.id === g.id;
-                      return (
-                        <button key={g.id} type="button" className="sv-mesa" data-st="borrador"
-                          data-on={elegido ? '1' : '0'} aria-current={elegido ? 'true' : undefined}
-                          onClick={() => retomarLlevar(g.id)}>
-                          <span className="sv-mesa-n"><Icon name="bag" size={17} /></span>
-                          <span className="sv-mesa-id">
-                            <span className="sv-mesa-title">{g.nombre || 'Mostrador'}</span>
-                            <span className="sv-mesa-sub">
-                              {elegido ? 'Apuntando ahora' : `${unidades} ${unidades === 1 ? 'platillo' : 'platillos'}${g.desde ? ` · ${minutos < 1 ? 'recién' : `hace ${minutos} min`}` : ''}`}
-                              {g.programadoPara ? ` · pasa ${horaCorta(g.programadoPara)}` : ''}
-                            </span>
-                          </span>
-                          <span className="sv-mesa-right">
-                            <span className="sv-mesa-total">{redondear(total)}</span>
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {llevarActivos.length > 0 && filtro !== 'Libres' && (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    <Kicker rule>Para llevar · {llevarActivos.length}</Kicker>
-                    {llevarActivos.map((o) => (
-                      <button
-                        key={o.id}
-                        type="button"
-                        className="sv-mesa"
-                        data-st={o.status === 'SERVED' ? 'listo' : 'cocina'}
-                        data-on={sel.kind === 'pedido' && sel.id === o.id ? '1' : '0'}
-                        onClick={() => {
-                          setSel({ kind: 'pedido', id: o.id });
-                          if (movil) setPantalla('ticket');
-                        }}
-                      >
-                        <span className="sv-mesa-n"><Icon name="bag" size={17} /></span>
-                        <span className="sv-mesa-id">
-                          <span className="sv-mesa-title">{o.customer_name}</span>
-                          <span className="sv-mesa-sub">{shortOrderNumber(o.order_number)}</span>
-                        </span>
-                        <span className="sv-mesa-right">
-                          <span className="sv-mesa-total">{redondear(Number(o.total ?? 0))}</span>
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-
-                {eligeVista && vistaSalon === 'plano' && floorPlan && mesasVisibles.length > 0 ? (
-                  <>
-                    {nivelesPlano.length > 1 && (
-                      <div className="sv-hs sv-zonas" aria-label="Zonas del salón">
-                        {nivelesPlano.map((l) => (
-                          <Pill key={l.id} on={nivelActivo === l.id} onClick={() => setNivel(l.id)}>
-                            {l.name} · {ocupacionNiveles.get(l.id)?.con ?? 0}/{ocupacionNiveles.get(l.id)?.total ?? 0}
-                          </Pill>
-                        ))}
-                      </div>
-                    )}
-                    <SalonPlano mesas={mesasVisibles} sel={sel.kind === 'mesa' ? sel.n : null}
-                      onPick={elegir} money={redondear} floorPlan={floorPlan} nivel={nivelActivo} />
-                  </>
-                ) : movil || planoVisible ? (
-                  <SalonFichas mesas={mesasVisibles} sel={sel.kind === 'mesa' ? sel.n : null} onPick={elegir} money={redondear} />
-                ) : (
-                  <SalonRiel mesas={mesasVisibles} sel={sel.kind === 'mesa' ? sel.n : null} onPick={elegir} money={redondear} estrecho={estrecho} />
-                )}
-                {mesasVisibles.length === 0 && (
-                  <div className="sv-vacio">{filtro === 'Mías' ? 'Todavía no atiendes ninguna mesa. Abre una desde «Todas» o «Libres».' : `No hay mesas en «${filtro}».`}</div>
-                )}
-              </div>
-            )}
-          </div>
+      <div className={css.salon} data-dos={!movil || undefined}>
+        {enSala && (
+          <MesasDelSalon
+            salon={salon} sel={sel.kind === 'mesa' ? sel.n : null} onPick={elegir} apagadas={ajenas}
+            tamInicial={movil ? { w: 362, h: 500 } : { w: Math.max(320, (Number.isFinite(anchoServicio) ? anchoServicio : 1144) - 362), h: 600 }}
+          />
         )}
 
-        {/* ══ CARTA ══ */}
-        {((!movil && !planoVisible) || (movil && pantalla === 'comanda')) && (
-          <div className="sv-carta">
+        {/* ══ LA CARTA ══ */}
+        {enCarta && (
+          <div className={css.columna}>
             {movil && (
-              <div className="sv-m-head">
-                <button type="button" className="sv-m-back" onClick={() => {
-                  /* Con algo apuntado, atrás es la comanda; sin nada, el salón:
-                     nadie quiere pasar por una comanda vacía para salir. */
-                  if (sel.kind === 'mesa' && lineas.length > 0) setPantalla('ticket');
-                  else { setVistaCarta(false); setPantalla('sala'); }
-                }} aria-label={sel.kind === 'mesa' && lineas.length > 0 ? 'Volver a la comanda' : 'Volver al salón'}>
-                  <Icon name="chevronLeft" size={20} />
-                </button>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div className="sv-m-title">{tituloSel}</div>
-                  <div className="sv-m-sub">{subSel}</div>
+              <div className={css.para}>
+                <div>
+                  <h2>{tituloSel}</h2>
+                  <p>{subSel}</p>
                 </div>
                 {sel.kind === 'llevar' && carrito.length > 0 && pickupEnabled && (
-                  <button type="button" className="sv-ghost" onClick={() => setHoja({ k: 'llevar' })}>
-                    Guardar y atender a otro
-                  </button>
+                  <button type="button" className={css.enlace} onClick={() => setHoja({ k: 'llevar' })}>Atender a otro</button>
                 )}
-                {sel.kind === 'mesa' && !enLimpieza && (
-                  <button type="button" className="sv-m-back" onClick={() => setHoja({ k: 'mesa' })} aria-label="Opciones de la mesa">
-                    <Icon name="more" size={20} />
-                  </button>
-                )}
+                {masDeLaMesa}
               </div>
             )}
-            {movil && sel.kind === 'mesa' && abiertas.length > 1 && (
-              <nav className="sv-hs sv-m-mesas" aria-label="Cambiar de mesa">
-                {abiertas.filter((m) => m.estado !== 'limpieza').map((m) => (
-                  <Pill key={m.n} on={m.n === sel.n} onClick={() => elegir(m.n)}>
-                    Mesa {m.n}{m.sinEnviar > 0 ? ` · ${m.sinEnviar} por enviar` : ''}
-                  </Pill>
-                ))}
-              </nav>
-            )}
-            {puedeTomarPedidos ? <Carta {...cartaProps} /> : (
-              <div role="note" style={{ padding: 24, display: 'grid', gap: 6, alignContent: 'start' }}>
-                <strong style={{ fontSize: 16, fontWeight: 600 }}>Tu puesto cobra, no toma pedidos</strong>
-                <span style={{ fontSize: 14, color: 'var(--u-text-3)', lineHeight: 1.45 }}>
-                  Elige una mesa para cobrarla. Para tomar pedidos, pide al dueño el permiso «Tomar pedidos y atender mesas».
-                </span>
-              </div>
-            )}
-            {/* Sin nada apuntado ni servido no hay nada que resumir: el pie
-                «0 por enviar · Q0.00» le quitaba una fila de platos a la carta. */}
-            {movil && (leyendo || lineas.length > 0) && (
-              <div className="sv-m-foot">
-                {/* Con algo por enviar, el pie es UN botón que abre el resumen
-                    (EH-01): «Ver comanda» y «Enviar a cocina» juntos dejaban el
-                    envío a 12 px de los platos que se están tocando. La
-                    comanda sigue a un toque con la flecha de arriba. */}
-                {resumen.nNuevas > 0 ? (
-                  <button type="button" className="sv-cta sv-m-cta" onClick={() => setHoja({ k: 'revisar' })}>
-                    {`Revisar pedido · ${resumen.nNuevas} · ${money(resumen.totalNuevo)}`}
-                  </button>
-                ) : <>
-                <button type="button" className="sv-m-resumen" onClick={() => setPantalla('ticket')}>
-                  {/* Mientras se lee la mesa no se afirma nada: al abrirla
-                      el pie decía «Pedido vacío · Q0.00» de una mesa con cinco
-                      platos, y en una red lenta eso se lee como cierto. */}
-                  <span className="sv-m-resumen-label">
-                    <span>Ver comanda</span>
-                    {/* Aquí ya no hay nada por enviar: «0 por enviar · Q0.00»
-                        sería un resumen en cero. Se dice lo que sí queda. */}
-                    <small>{leyendo ? 'Leyendo la mesa…' : resumen.nCocina > 0
-                      ? `${resumen.nCocina} por servir`
-                      : `${resumen.platos} ${resumen.platos === 1 ? 'platillo' : 'platillos'} en la cuenta`}</small>
-                  </span>
-                  <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span className="sv-m-resumen-total">{leyendo ? '—' : money(porCobrarReal)}</span>
-                    <span className="sv-foot-note">saldo</span>
-                  </span>
+            {puedeTomarPedidos ? (
+              <Carta {...cartaProps} antes={movil ? (
+                /* Con algo ya pedido, atrás es la comanda; sin nada, el salón. */
+                <button type="button" className="pase-boton" data-ico
+                  onClick={() => { if (sel.kind === 'mesa' && lineas.length > 0) setPantalla('ticket'); else salirDeLaCarta(); }}
+                  aria-label={sel.kind === 'mesa' && lineas.length > 0 ? 'Volver a la comanda' : 'Volver al salón'}>
+                  <Icon name="chevronLeft" size={20} />
                 </button>
-                {resumenCobro && <div className="sv-foot-note">{resumenCobro}</div>}
-                {puedeCobrar && (
-                  <button type="button" className="sv-cta sv-m-cta" data-tone="ok" onClick={() => setHoja({ k: 'cobrar' })}>
-                    {etiquetaCobro}
-                  </button>
-                )}
-                </>}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* ══ COMANDA ══ */}
-        {(!movil || pantalla === 'ticket') && (
-          <div className={movil ? 'sv-pane' : 'sv-ticket'}>
-            {sel.kind === 'none' ? (
-              <div className="sv-empty">
-                <div className="sv-empty-ico"><Icon name="list" size={24} /></div>
-                <div className="sv-empty-title">Elige una mesa para empezar</div>
-                <div className="sv-empty-text">
-                  La comanda de esa mesa aparece aquí y ya no te mueves de esta pantalla.
-                </div>
-                {conTeclado && (
-                  <div style={{ fontSize: 12, color: 'var(--u-text-3)', fontFamily: 'var(--ui-font-mono)' }}>
-                    {atajo(mod, 'K')} para buscarla por número
-                  </div>
-                )}
-              </div>
+              ) : (
+                <button type="button" className="pase-boton" onClick={salirDeLaCarta} aria-label="Volver al salón">
+                  <Icon name="chevronLeft" size={18} />Mesas
+                </button>
+              )} />
             ) : (
-              <>
-                {movil ? (
-                  <div className="sv-m-head">
-                    <button type="button" className="sv-m-back" onClick={() => {
-                      setVistaCarta(false); setPantalla('sala');
-                    }} aria-label="Volver al salón">
-                      <Icon name="chevronLeft" size={20} />
-                    </button>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div className="sv-m-title">Pedido · {tituloSel}</div>
-                      <div className="sv-m-sub">{subSel}</div>
-                    </div>
-                    {/* Las mismas opciones que en la carta: mover, juntar,
-                        imprimir la cuenta. Es justo aquí, con la cuenta
-                        delante, donde se piden. */}
-                    {sel.kind === 'mesa' && !enLimpieza && (
-                      <button type="button" className="sv-m-back" onClick={() => setHoja({ k: 'mesa' })} aria-label="Opciones de la mesa">
-                        <Icon name="more" size={20} />
-                      </button>
-                    )}
-                  </div>
+              <div role="note" className={css.permiso}>
+                <b>Tu puesto cobra, no toma pedidos</b>
+                Elige una mesa para cobrarla. Para tomar pedidos, pide al dueño el permiso «Tomar pedidos y atender mesas».
+              </div>
+            )}
+            {movil && (leyendo || lineas.length > 0) && (
+              <div className={css.pieMovil}>
+                {resumen.nNuevas > 0 ? (
+                  /* UN botón que abre el resumen (EH-01). */
+                  <button type="button" className={`pase-boton ${css.ancho}`} data-pri onClick={() => setHoja({ k: 'revisar' })}>
+                    <span>Revisar pedido · {resumen.nNuevas}</span><span>{money(resumen.totalNuevo)}</span>
+                  </button>
                 ) : (
-                  <div className="sv-ticket-head" style={{ flexWrap: 'wrap' }}>
-                    {/* `flex-wrap` y título con base de 160 px: con «Guardar y
-                        atender a otro» al lado, el nombre se partía en tres
-                        renglones; ahora, si no caben, el botón baja. */}
-                    <div style={{ flex: '1 1 160px', minWidth: 0 }}>
-                      <div className="sv-ticket-title">{tituloSel}</div>
-                      <div className="sv-ticket-sub">{subSel}</div>
-                    </div>
-                    {sel.kind === 'llevar' && carrito.length > 0 && pickupEnabled && (
-                      <button type="button" className="sv-ghost" onClick={() => setHoja({ k: 'llevar' })}>
-                        Guardar y atender a otro
-                      </button>
+                  <>
+                    <button type="button" className={`pase-boton ${css.verComanda}`} onClick={() => setPantalla('ticket')}>
+                      <span>Ver comanda<small>{leyendo ? 'Leyendo la mesa…' : resumen.nCocina > 0
+                        ? `${resumen.nCocina} por servir`
+                        : `${resumen.platos} ${resumen.platos === 1 ? 'platillo' : 'platillos'}`}</small></span>
+                      <span>{leyendo ? '—' : money(porCobrarReal)}</span>
+                    </button>
+                    {puedeCobrar && (
+                      <button type="button" className="pase-boton" data-pri onClick={() => setHoja({ k: 'cobrar' })}>{etiquetaCobro}</button>
                     )}
-
-                    {mesaSel && <ChipEstado estado={mesaSel.estado} />}
-                    {sel.kind === 'mesa' && !enLimpieza && (
-                      <button type="button" className="sv-edit" onClick={() => setHoja({ k: 'mesa' })} aria-label="Opciones de la mesa">
-                        <Icon name="more" size={18} />
-                      </button>
-                    )}
-                  </div>
+                  </>
                 )}
-
-                <section className="sv-vs" aria-label="Comanda de la mesa">
-                  {sel.kind === 'mesa' && seatings[sel.n]?.source === 'reservation' && (
-                    <div className="sv-reserva">Ocupada con reserva{seatings[sel.n]?.note ? ` · ${seatings[sel.n].note}` : ''}</div>
-                  )}
-                  {mesaSel?.reserva && (
-                    <div className="sv-reserva">
-                      Reservada desde las {mesaSel.reserva.hora} del {mesaSel.reserva.fecha.slice(5).split('-').reverse().join('/')}
-                      {' · '}{mesaSel.reserva.nombre} · {mesaSel.reserva.personas} personas
-                    </div>
-                  )}
-                  {leyendo
-                    ? <div className="sv-vacio">Leyendo la mesa…</div>
-                    : <Comanda {...comandaProps} />}
-                </section>
-
-                <div className="sv-foot">{pie}</div>
-              </>
+              </div>
             )}
           </div>
         )}
-      </div>
+
+        {/* ══ LA COMANDA ══ */}
+        {movil ? pantalla === 'ticket' && (
+          <div className={css.columna}>{sel.kind === 'none' ? null : tarjeta}</div>
+        ) : (
+          <div className={css.lado}>
+            {sel.kind !== 'none' ? tarjeta : (
+              <div className={css.tarjeta}>
+                <div className={css.quien}>
+                  <h2>¿Para quién es?</h2>
+                  <p>{pickupEnabled ? 'Toca la mesa, o haz un pedido para llevar.' : 'Toca la mesa para tomar su pedido.'}</p>
+                  {pickupEnabled && (
+                    <button type="button" className="pase-boton" data-alto onClick={() => setHoja({ k: 'llevar' })}>
+                      <Icon name="bag" size={19} />Para llevar
+                    </button>
+                  )}
+                </div>
+                <Mostrador sinEnviar={pedidosSinEnviar} enMarcha={pedidosEnMarcha} />
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* ══ HOJAS ══ */}
@@ -2268,6 +2078,19 @@ export default function ServicioPanel({
           onGuardarPartes={repartirMesa}
           mantieneMesa={sel.kind === 'mesa'}
           restaurantId={restaurantId}
+          dividirAlAbrir={hoja.dividir}
+        />
+      )}
+
+      {hoja?.k === 'cobrado' && (
+        <HojaCobrado
+          titulo={hoja.titulo}
+          vuelto={hoja.vuelto > 0 ? money(hoja.vuelto) : null}
+          detalle={hoja.detalle}
+          falta={hoja.falta > 0 ? money(hoja.falta) : null}
+          onListo={() => setHoja(null)}
+          onImprimir={hoja.falta > 0 ? undefined : () => { setHoja(null); imprimirRecibos(hoja.pedido ? [hoja.pedido] : ordersVivos.map((o) => o.id)); }}
+          onSeguir={hoja.falta > 0 ? () => setHoja({ k: 'cobrar', dividir: true }) : undefined}
         />
       )}
 

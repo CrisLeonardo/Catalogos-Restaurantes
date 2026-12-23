@@ -28,17 +28,12 @@
   .necesitan { display: block; height: 320px; }
 }
 
-/* La sala de Tomar pedido: fichas de mesa. */
-.mesas { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
-.mesa { display: block; height: 104px; border-radius: 14px; }
-
-/* Tomar pedido: sala y, en la PC, el carril de la comanda a la derecha. */
-.servicio { display: grid; gap: 16px; }
-.sala { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-.carril { display: none; border-radius: var(--radius-lg, 16px); }
-@container (inline-size >= 900px) {
-  .servicio { grid-template-columns: minmax(0, 1fr) 340px; }
-  .carril { display: block; min-height: 480px; }
+/* Tomar pedido: el plano y, fuera del teléfono, la tarjeta de la comanda. */
+.tomar { flex: 1; min-height: 0; display: grid; gap: 22px; }
+.comandaVacia { display: none; height: 148px; border-radius: 14px; }
+@container (inline-size > 680px) {
+  .tomar { grid-template-columns: minmax(0, 1fr) clamp(264px, 36%, 340px); }
+  .comandaVacia { display: block; }
 }
 
 /* Cocina: comandas en columnas, como el tablero. */
