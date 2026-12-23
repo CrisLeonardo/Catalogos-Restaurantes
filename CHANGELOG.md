@@ -4,7 +4,7 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
-## Sin publicar · Correcciones de diciembre (P0, P1 y parte de P2)
+## Sin publicar · Correcciones de diciembre (P0, P1 y P2)
 Sin migraciones. Detalle y pendientes: [PLAN_CORRECCIONES_DIC_2026-12-22](docs/planes/PLAN_CORRECCIONES_DIC_2026-12-22.md).
 - **Un solo dato por función.** La portada, `/planes` y `/descargas` leen de la misma fuente desde qué plan viene cada función: mesas y meseros desde Estándar; pedidos, encargos, cupones, caja e inventario desde Emprendedor; Leogin Escritorio desde Estándar.
 - **La demo de mesas ofrece Estándar**, con los días de prueba y el precio vigentes, en vez de Premium.
@@ -15,6 +15,8 @@ Sin migraciones. Detalle y pendientes: [PLAN_CORRECCIONES_DIC_2026-12-22](docs/p
 - **Textos legales.** Usan el nombre Gratis y dicen cuántos días dura el período de gracia. La compilación falla si queda un `TODO(…)` en ellos.
 - **«Más completo»** en Premium en vez de «Más popular».
 - **Ejemplos de Rincón 502.** La portada, `/descargas` y la demo toman pedidos, totales y premios del mismo archivo.
+- **Carta Clásica.** «Todo» agrupa los platillos por categoría con su título y empieza con los favoritos (de 2 a 4). Aplica a todos los restaurantes con esa estructura.
+- **Demo.** La de mesas termina con un resumen de lo que hizo el visitante y ayuda por WhatsApp. Antes de enviar se ve un ejemplo de entrega, envío y pago; solo se puede escribir el nombre.
 
 ## Sin publicar · Video «En su lugar» en la portada
 Sin migraciones.
