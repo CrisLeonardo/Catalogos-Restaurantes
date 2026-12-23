@@ -28,6 +28,8 @@ import { withEffectiveAvailability } from '@/lib/product-availability';
 import { getMasPedidosCached, getPreferenciasServicio } from '@/lib/db/servicio';
 import { rolDeServicio } from '@/lib/servicio/turno';
 import { getAgentHubInfo } from '@/lib/print-agent';
+import { ConteosDePedidos } from '@/components/admin/pedidos/barra';
+import { contarMesasQueEsperan, contarPedidosEnCurso } from '@/lib/db/conteos-pedidos';
 import ServicioPanel from '@/components/admin/servicio/servicio-panel';
 import { tipAppliesToType } from '@/lib/theme/resolve';
 import type { ThemeConfig } from '@/lib/theme/defaults';
@@ -97,7 +99,7 @@ export default async function MeseroPage() {
      `getMasPedidosCached` usan la etiqueta `menu:<id>` que ya invalidan
      las acciones de carta e inventario, así que un cambio de menú se
      sigue viendo al instante. */
-  const [catalogo, masPedidos, activeOrders, occupancy, calls, seatings, hubInfo, reservas, preferencias] = await Promise.all([
+  const [catalogo, masPedidos, activeOrders, occupancy, calls, seatings, hubInfo, reservas, preferencias, enCurso, mesasEsperan] = await Promise.all([
     getWaiterCatalogCached(restaurantId),
     getMasPedidosCached(restaurantId),
     getWaiterActiveOrders(restaurantId, user.id),
@@ -113,6 +115,9 @@ export default async function MeseroPage() {
     getAgentHubInfo(restaurantId),
     getProximasReservasDeMesa(restaurantId, r?.timezone || 'America/Guatemala'),
     getPreferenciasServicio(restaurantId),
+    // Los números de las pestañas Ahora · Mesas · Cocina.
+    contarPedidosEnCurso(restaurantId),
+    resolvedConfig ? contarMesasQueEsperan(restaurantId, resolvedConfig) : undefined,
   ]);
 
   /* Quien administra la carta puede marcar un plato agotado desde aquí
@@ -126,6 +131,8 @@ export default async function MeseroPage() {
   const aparato = await preferenciasDelAparato();
 
   return (
+    <>
+    <ConteosDePedidos {...enCurso} mesas={mesasEsperan} />
     <ServicioPanel
       anchoInicial={anchoDelModulo(aparato.ancho, aparato.anchoServicio, aparato.barraPlegada)}
       vistaGuardada={aparato.servicioVista}
@@ -170,5 +177,6 @@ export default async function MeseroPage() {
       puedeCobrarCuentas={profile?.role === 'SUPER_ADMIN' || can(efectivo.role, efectivo.permissions, 'caja.cobrar')}
       pasoLimpieza={resolvedConfig?.pasoLimpieza !== false}
     />
+    </>
   );
 }
