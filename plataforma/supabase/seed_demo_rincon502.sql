@@ -345,6 +345,24 @@ begin
     and name in ('Rincón Clásica', 'Doble Bacon', 'Hongo Suizo')
     and (options is null or options = '[]'::jsonb);
 
+  -- Rincón Clásica: también se puede pedir sin cebolla.
+  update products set options = options || jsonb_build_array(jsonb_build_object(
+      'id', 'qui', 'name', 'Quitar', 'type', 'multi',
+      'choices', jsonb_build_array(jsonb_build_object('id', 'qui-c', 'name', 'Sin cebolla', 'priceDelta', 0))))
+  where restaurant_id = v_rid and name = 'Rincón Clásica'
+    and options::text not ilike '%sin cebolla%';
+
+  -- Malteada: el sabor se elige (sin uno puesto de antemano).
+  update products set
+    options = jsonb_build_array(jsonb_build_object(
+      'id', 'sab', 'name', 'Sabor', 'type', 'single', 'required', true,
+      'choices', jsonb_build_array(
+        jsonb_build_object('id', 'sab-c', 'name', 'Chocolate', 'priceDelta', 0),
+        jsonb_build_object('id', 'sab-f', 'name', 'Fresa', 'priceDelta', 0),
+        jsonb_build_object('id', 'sab-v', 'name', 'Vainilla', 'priceDelta', 0))))
+  where restaurant_id = v_rid and name = 'Malteada varios sabores'
+    and (options is null or options = '[]'::jsonb);
+
   -- Un combo: hamburguesa, papas y bebida a elegir.
   if not exists (select 1 from products where restaurant_id = v_rid and name = 'Combo Rincón') then
     insert into products (restaurant_id, category_id, name, description, price, tags, is_available, sort_order, options) values
