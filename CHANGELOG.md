@@ -4,6 +4,12 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
+## Sin publicar · El video dice «tu propia app, sin descargar nada»
+Sin migraciones.
+- **Portada y `/video`.** El video de presentación «En su lugar» pasa de 2 min 4 s a 1 min 57 s: va un poco más ágil y suma dos escenas antes del domicilio. «Tu propia página, con tu nombre» y «Tu propia app, sin descargar nada»: el cliente abre la app del restaurante y pide a domicilio desde su casa. Aprobado por el dueño el 23 de diciembre.
+- **Capítulos.** Siguen siendo seis; el tercero ahora es «Tu página, tu app y domicilio» y todos saltan a su tiempo nuevo.
+- **Archivos en carpeta nueva** (`public/en-su-lugar-agil/`), para que nadie siga viendo el anterior. La portada, el bucle y la imagen de WhatsApp son los mismos. Se retira `public/en-su-lugar/`.
+
 ## Sin publicar · Pedidos más claro: el plano se dibuja solo
 Sin migraciones. Maqueta aprobada: [MAQUETA_PEDIDOS_RESTAURANTE_VIVO_2026-12-22](docs/diseno/MAQUETA_PEDIDOS_RESTAURANTE_VIVO_2026-12-22.html).
 - **El plano dibuja el restaurante.** Al agregar o mover una mesa, la cocina, la barra, la caja o los baños, las paredes, las ventanas y la puerta se acomodan solas alrededor. Una terraza se dibuja con piso de madera y plantas. Quien nunca acomodó su local ve sus mesas en un plano automático. «Acomodar» vive en la propia pantalla de Mesas; se retira el editor aparte de Ajustes.

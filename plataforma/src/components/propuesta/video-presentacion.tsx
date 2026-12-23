@@ -1,7 +1,7 @@
 'use client';
 
 /* ============================================================
-   VIDEO DE PRESENTACIÓN · «En su lugar» (2 min 4 s)
+   VIDEO DE PRESENTACIÓN · «En su lugar» (1 min 57 s)
    ------------------------------------------------------------
    Mismo lenguaje visual de «La comanda viva»: escenario oscuro sobre
    tinta, plato coral asomando al fondo, bucle silencioso con pausa
@@ -9,8 +9,8 @@
    interactivo para saltar a cualquier bloque del video.
 
    El video es 16:9 en todas las pantallas. Al abrir, elige
-   `/en-su-lugar/telefono.mp4` (720p, más ligero) en el teléfono y
-   `/en-su-lugar/horizontal.mp4` (1080p) en el resto.
+   `/en-su-lugar-agil/telefono.mp4` (720p, más ligero) en el teléfono y
+   `/en-su-lugar-agil/horizontal.mp4` (1080p) en el resto.
 
    Un video nuevo va en una carpeta nueva: el navegador guarda 31 días las
    imágenes optimizadas y seguiría enseñando la portada anterior.
@@ -19,7 +19,7 @@
 import { getImageProps } from 'next/image';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-const RUTA = 'en-su-lugar';
+const RUTA = 'en-su-lugar-agil';
 const CUADRADA = '(max-width: 560px)';
 const TELEFONO = '(max-width: 760px), (max-height: 500px)';
 const CLAVE_PAUSA = 'leogin-bucle-pausado';
@@ -33,11 +33,11 @@ interface Capitulo {
 
 const CAPITULOS: Capitulo[] = [
   { tiempo: '0:00', segundo: 0, titulo: 'La regla que ya usas en tu cocina' },
-  { tiempo: '0:37', segundo: 37.5, titulo: 'Tu carta y el pedido en cocina' },
-  { tiempo: '0:48', segundo: 48.5, titulo: 'Mesas, cuenta y domicilio' },
-  { tiempo: '1:02', segundo: 62, titulo: 'Caja, inventario y clientes' },
-  { tiempo: '1:20', segundo: 80, titulo: 'Equipo, números y Leogin Escritorio' },
-  { tiempo: '1:34', segundo: 94.5, titulo: 'Todo Leogin de un vistazo' },
+  { tiempo: '0:32', segundo: 32.2, titulo: 'Carta, cocina, mesas y cuenta' },
+  { tiempo: '0:48', segundo: 48.9, titulo: 'Tu página, tu app y domicilio' },
+  { tiempo: '1:02', segundo: 62.2, titulo: 'Caja, inventario y clientes' },
+  { tiempo: '1:17', segundo: 77.6, titulo: 'Equipo, números y Leogin Escritorio' },
+  { tiempo: '1:30', segundo: 90.5, titulo: 'Todo Leogin de un vistazo' },
 ];
 
 export function VideoPresentacion({ abrirAlEntrar = false }: { abrirAlEntrar?: boolean } = {}) {
@@ -259,7 +259,7 @@ export function VideoPresentacion({ abrirAlEntrar = false }: { abrirAlEntrar?: b
 
               <span className="pr-vid-sello" aria-hidden>
                 <i />
-                EN SU LUGAR · 2:04
+                EN SU LUGAR · 1:56
               </span>
 
               {pausado !== null && (
@@ -289,7 +289,7 @@ export function VideoPresentacion({ abrirAlEntrar = false }: { abrirAlEntrar?: b
               <div className="pr-vid-ticket-papel">
                 <header className="pr-vid-ticket-cab">
                   <span>PROGRAMA</span>
-                  <span>02:04</span>
+                  <span>01:56</span>
                 </header>
                 <p className="pr-vid-ticket-tit">Salta directo a lo que quieres ver</p>
                 <ol className="pr-vid-caps">

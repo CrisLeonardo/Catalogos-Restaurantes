@@ -2,6 +2,8 @@
 
 **Fecha:** 22 de diciembre de 2026 · **Estado:** aprobado por el dueño (imagen, voz y música). Reemplaza a «Todo Leogin» en la portada de la web y en `/video`.
 
+> **Desde el 23 de diciembre, en la web va la versión ágil con página y app (1:57).** Las secciones de abajo describen la original de 2:04; lo que cambió está en [Versión ágil con página y app](#versión-ágil-con-página-y-app-23-de-diciembre).
+
 **Archivo para ver:** `Documents/Leogin-Contenido/en-proceso/en-su-lugar/video/Leogin_En-su-lugar_con-voz-y-musica.mp4` · **Maestro:** `en-su-lugar_v4.mp4`, en la misma carpeta (sin voz: `en-su-lugar_v2.mp4`).
 
 ## La idea, en una línea
@@ -109,18 +111,43 @@ El encaje está en `promo-video/opus/lugar/musica.json` y lo arma `musica.py`; s
 
 ## En la web
 
-`plataforma/public/en-su-lugar/`, que usan la sección de video de la portada (`components/propuesta/video-presentacion.tsx`) y el enlace para compartir `distleogin.com/video` (`lib/seo/portada-metadata.ts`).
+`plataforma/public/en-su-lugar-agil/`, que usan la sección de video de la portada (`components/propuesta/video-presentacion.tsx`) y el enlace para compartir `distleogin.com/video` (`lib/seo/portada-metadata.ts`).
 
 | Archivo | Para qué |
 |---|---|
-| `horizontal.mp4` | 1080p, 25 MB: PC y tableta |
-| `telefono.mp4` | 720p, 18 MB: teléfono (el video es 16:9 en todos; no hay versión vertical) |
+| `horizontal.mp4` | 1080p, 24 MB: PC y tableta |
+| `telefono.mp4` | 720p, 17 MB: teléfono (el video es 16:9 en todos; no hay versión vertical) |
 | `portada.jpg` | Imagen quieta en PC. Deja libre el centro para el botón |
 | `portada-cuadrada.jpg` | Imagen quieta en el teléfono, sin letras: el botón cae bajo la L |
 | `compartir.jpg` | 1200 × 630, la que enseña WhatsApp al compartir `/video` |
 | `bucle.webm`, `bucle-cuadrado.webm` | Vista previa sin sonido de 9 s: el recorrido por la placa hasta el logotipo |
 
 Las tres imágenes son la escena de la placa con la cámara corrida: `python src/cola.py +portada +portadac` en `Leogin-Contenido/en-proceso/en-su-lugar/` y `node render-lugar.mjs portada <carpeta>` en `promo-video/opus/`. Un video nuevo va en una **carpeta nueva**: el navegador guarda 31 días las imágenes optimizadas.
+
+## Versión ágil con página y app (23 de diciembre)
+
+La pidió el dueño: un poco más rápida, sin que se note, y con más énfasis en que el restaurante tiene **su propia página y su propia app**. Dura 1:57 (3264 cuadros a 28 por segundo).
+
+**Dos escenas nuevas**, entre «La cuenta, en partes iguales» y «El domicilio, en tus manos»:
+
+| Entra | En pantalla | Voz («Cristian») |
+|---|---|---|
+| 0:48,9 | **Tu propia página, con tu nombre.** · rincon502.distleogin.com. Se escribe la dirección, abre la carta y se desliza | Tu propia página… con tu nombre. |
+| 0:52,3 | **Tu propia app, sin descargar nada.** · Tus clientes piden a domicilio desde su casa. El ícono del restaurante, su app, el carrito | Tu propia app… sin descargar nada. Y te piden a domicilio, desde su casa. |
+
+- **«Sin descargar nada» no es opcional.** A los restaurantes no les gusta que sus clientes tengan que descargar cosas. Por eso tampoco se enseña el aviso real de la carta, que tiene un botón «Instalar».
+- **Cómo se aceleró.** La imagen se compone a 24 cuadros y se muestra a 28: no se pierde ni se inventa ninguno. La música sube de 120 a 140 BPM sin cambiar de tono, los efectos suenan a su velocidad natural y la voz va solo un 6 % más rápida, con pausas más cortas.
+- **Archivo:** `Leogin_En-su-lugar_agil_con-web-y-app.mp4`, junto al original. Existe otra sin las escenas nuevas (`Leogin_En-su-lugar_agil.mp4`, 1:48).
+- **Para rehacerla:** `VAR=w`, con `lugar/agil.py` y `lugar/montaje-agil.sh`, desde `promo-video/opus/`.
+
+| Capítulo | Empieza |
+|---|---|
+| La regla que ya usas en tu cocina | 0:00 |
+| Carta, cocina, mesas y cuenta | 0:32 |
+| Tu página, tu app y domicilio | 0:48 |
+| Caja, inventario y clientes | 1:02 |
+| Equipo, números y Leogin Escritorio | 1:17 |
+| Todo Leogin de un vistazo | 1:30 |
 
 ## Cómo se hizo
 

@@ -727,7 +727,7 @@
 /* Garantías: franja bajo el hero (en el teléfono, justo debajo de la demo). */
 .pr-hero .pr-in > .pr-garantias { justify-content: center; margin-top: clamp(22px, 3vw, 40px); }
 
-/* ══ Video de presentación · «En su lugar» (2:04) ══════════════════ */
+/* ══ Video de presentación · «En su lugar» (1:57) ══════════════════ */
 .pr-vid {
   position: relative; background: var(--pr-ink); color: var(--pr-paper);
   overflow: hidden; isolation: isolate;

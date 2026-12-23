@@ -40,7 +40,7 @@ export function metadataVideo(): Metadata {
   const title = 'Mira Leogin en 2 minutos — Video';
   const description =
     'Cada cosa en su lugar: tu carta, tus pedidos, la cocina, las mesas, la caja y el inventario, con pantallas reales de Leogin.';
-  const portada = '/en-su-lugar/compartir.jpg';
+  const portada = '/en-su-lugar-agil/compartir.jpg';
   const alt = 'Video de Leogin: cada cosa en su lugar. El logotipo de Leogin armado con todo lo que usa un restaurante';
   return {
     title,
