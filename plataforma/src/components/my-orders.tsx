@@ -31,6 +31,9 @@ import { minutosSinAceptar, pasosDelSeguimiento } from '@/lib/pedido/seguimiento
 import { numeroCorto } from '@/components/checkout/checkout-model';
 import { fraseProgramado } from '@/lib/programados';
 import { waDigits } from '@/lib/reminder';
+import type { LineaAnterior } from '@/lib/menu/pedir-de-nuevo';
+import type { PedidoAnteriorDemo } from '@/lib/demo-pedidos';
+import { AvisoRepetir } from '@/components/menu/aviso-repetir';
 import type { OrderStatus } from '@/types';
 
 const RatingBox = dynamic(
@@ -102,50 +105,15 @@ function buildDemoOrder(stepIndex: number, now: number): PublicOrder {
   };
 }
 
-const DEMO_HISTORY: Array<{
-  id: string;
-  orderNumber: string;
-  createdAt: string;
-  orderType: 'PICKUP' | 'DELIVERY' | 'DINE_IN';
-  total: number;
-  status: OrderStatus;
-  itemsSummary: string;
-  items: Array<{ name: string; quantity: number }>;
-}> = [
-  {
-    id: 'demo-hist-1',
-    orderNumber: 'ORD-0114',
-    createdAt: new Date(Date.now() - 4 * 86_400_000).toISOString(),
-    orderType: 'PICKUP',
-    total: 98,
-    status: 'DELIVERED',
-    itemsSummary: '1× Clásica Smash · 1× Papas de la casa · 1× Cold Brew',
-    items: [
-      { name: 'Clásica Smash', quantity: 1 },
-      { name: 'Papas de la casa', quantity: 1 },
-    ],
-  },
-  {
-    id: 'demo-hist-2',
-    orderNumber: 'ORD-0097',
-    createdAt: new Date(Date.now() - 11 * 86_400_000).toISOString(),
-    orderType: 'DINE_IN',
-    total: 152,
-    status: 'SERVED',
-    itemsSummary: '2× Doble Bacon · 1× Aros crujientes',
-    items: [
-      { name: 'Doble Bacon', quantity: 2 },
-    ],
-  },
-];
-
 export interface MyOrdersProps {
   restaurantId: string;
   onBack?: () => void;
   /** Dentro de la pestaña nativa del menú: sin <main> duplicado ni flecha arriba. */
   embed?: boolean;
-  /** Reordenar 1 toque desde el historial (devuelve los nombres y cantidades). */
-  onReorder?: (items: Array<{ name: string; quantity: number }>) => void;
+  /** Rearma el pedido en el carrito; devuelve el aviso si no se agregó nada. */
+  onReorder?: (items: LineaAnterior[]) => string | null;
+  /** Historial de la demo, armado con la carta que se está enseñando. */
+  demoAnteriores?: PedidoAnteriorDemo[];
   whatsappNumber?: string | null;
   encuestasActive?: boolean;
   googleReviewUrl?: string | null;
@@ -162,6 +130,7 @@ export default function MyOrders({
   onBack,
   embed = false,
   onReorder,
+  demoAnteriores = [],
   whatsappNumber = null,
   encuestasActive = false,
   googleReviewUrl = null,
@@ -173,6 +142,31 @@ export default function MyOrders({
   const content = useThemeContent();
   const stablePrefix = useStableLinkPrefix();
   const tp = (path: string) => (stablePrefix ? `${stablePrefix}${path}` : path);
+
+  /** El pedido que se quiso repetir y no se pudo, con lo que se le dice. */
+  const [sinRepetir, setSinRepetir] = useState<{ id: string; texto: string } | null>(null);
+  const repetir = (id: string, items: LineaAnterior[]) => {
+    const texto = onReorder?.(items) ?? null;
+    setSinRepetir(texto ? { id, texto } : null);
+  };
+  const avisoSinRepetir = (id: string) => (
+    <AvisoRepetir texto={sinRepetir?.id === id ? sinRepetir.texto : null}>
+      {onBack && (
+        <button
+          type="button"
+          onClick={onBack}
+          className="press"
+          style={{
+            minHeight: 40, padding: '0 14px', borderRadius: 999, border: '1px solid var(--u-hair-2)',
+            background: 'var(--surface-2)', color: 'var(--u-text)', cursor: 'pointer',
+            fontWeight: 700, fontSize: 13, fontFamily: 'inherit',
+          }}
+        >
+          Ver la carta
+        </button>
+      )}
+    </AvisoRepetir>
+  );
 
   const [orders, setOrders] = useState<LocalOrderRef[]>([]);
   const [details, setDetails] = useState<Record<string, PublicOrder>>({});
@@ -549,7 +543,7 @@ export default function MyOrders({
                     {canReorder && (
                       <button
                         type="button"
-                        onClick={() => onReorder!(detail!.items.map((it) => ({ name: it.name, quantity: it.quantity })))}
+                        onClick={() => repetir(o.token, detail!.items)}
                         className="press"
                         style={{
                           minHeight: 40, padding: '0 14px', borderRadius: 999,
@@ -576,6 +570,7 @@ export default function MyOrders({
                     </Link>
                   </div>
                 )}
+                {canReorder && avisoSinRepetir(o.token)}
               </div>
             );
           })}
@@ -588,8 +583,8 @@ export default function MyOrders({
           <h2 style={{ fontSize: 'var(--m-fs-sm)', fontWeight: 700, color: 'var(--u-text-3)', textTransform: 'uppercase', letterSpacing: '0.08em', margin: '0 2px' }}>
             Pedidos anteriores
           </h2>
-          {DEMO_HISTORY.map((h) => {
-            const d = new Date(h.createdAt);
+          {demoAnteriores.map((h) => {
+            const d = new Date(ahora - h.diasAtras * 86_400_000);
             const when = d.toLocaleDateString('es', { day: 'numeric', month: 'short' }) + ' · 19:40';
             return (
               <div key={h.id} className="m-card-surface" style={{ ...CARD_RADIUS, padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -609,13 +604,13 @@ export default function MyOrders({
                   <Price amount={h.total} size={15} />
                 </div>
                 <p style={{ margin: 0, fontSize: 'var(--m-fs-sm)', color: 'var(--u-text-2)', lineHeight: 1.4 }}>
-                  {h.itemsSummary}
+                  {h.items.map((i) => `${i.quantity}× ${i.name}`).join(' · ')}
                 </p>
                 {onReorder && (
                   <div>
                     <button
                       type="button"
-                      onClick={() => onReorder(h.items)}
+                      onClick={() => repetir(h.id, h.items)}
                       className="press"
                       style={{
                         minHeight: 40, padding: '0 14px', borderRadius: 999,
@@ -628,6 +623,7 @@ export default function MyOrders({
                     </button>
                   </div>
                 )}
+                {onReorder && avisoSinRepetir(h.id)}
               </div>
             );
           })}

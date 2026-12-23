@@ -42,6 +42,8 @@ import type { DatosEncargosCarta } from '@/lib/encargos/fechas';
 import type { CheckoutMenuData, RestaurantInfoData } from '@/lib/checkout-data';
 import { elegirMasPedidos } from '@/lib/menu/mas-pedidos';
 import { leerUltimoPedido, rearmarPedido, type PedidoRearmado } from '@/lib/menu/lo-de-siempre';
+import { avisoDeRepetir, repetirPedido, type LineaAnterior } from '@/lib/menu/pedir-de-nuevo';
+import { pedidosAnterioresDemo } from '@/lib/demo-pedidos';
 import { abrirEmbudo, contarPaso } from '@/lib/menu/embudo';
 import { claveEnlace, resolverPlatillo } from '@/lib/menu/enlace-platillo';
 import type { MasPedido } from '@/lib/db/menu';
@@ -144,6 +146,8 @@ export default function MenuClient({
   const [avisoAbierto, setAvisoAbierto] = useState<{ id: string; texto: string } | null>(null);
   const [editando, setEditando] = useState<CartItem | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
+  /** Lo que «Pedir de nuevo» no pudo agregar; se dice dentro del carrito. */
+  const [avisoRepetir, setAvisoRepetir] = useState<string | null>(null);
   const [cartStep, setCartStep] = useState<'bolsa' | 'pago'>('bolsa');
   const [cartSubTab, setCartSubTab] = useState<'mio' | 'mesa'>('mio');
   const [rewardsOpen, setRewardsOpen] = useState(false);
@@ -333,27 +337,19 @@ export default function MenuClient({
     if (config.animations) volarAlCarrito(sourceEl, product.image_url);
   }
 
-  function handleReorder(pastItems: Array<{ name: string; quantity: number }>) {
-    let addedAny = false;
-    for (const pi of pastItems) {
-      const target = pi.name.trim().toLowerCase();
-      const match = products.find((p) => p.name.trim().toLowerCase() === target)
-        ?? products.find((p) => p.name.trim().toLowerCase().includes(target) || target.includes(p.name.trim().toLowerCase()));
-      if (!match || match.is_available === false) continue;
-      addItem({
-        productId: match.id,
-        name: match.name,
-        price: match.price,
-        image_url: match.image_url,
-      }, pi.quantity);
-      addedAny = true;
-    }
-    if (addedAny) {
-      setCartStep('bolsa');
-      setCartSubTab('mio');
-      setCartOpen(true);
-    }
+  /** Rearma un pedido del historial con la carta de hoy. Devuelve el aviso
+      cuando no se pudo agregar nada: lo enseña la propia pantalla de Pedidos. */
+  function handleReorder(anteriores: LineaAnterior[]): string | null {
+    const repetido = repetirPedido(anteriores, products);
+    const aviso = avisoDeRepetir(repetido);
+    if (repetido.lineas.length === 0) return aviso;
+    for (const l of repetido.lineas) addItem(l.item, l.quantity);
+    openBag('bolsa', 'mio');
+    setAvisoRepetir(aviso);
+    return null;
   }
+
+  const demoAnteriores = useMemo(() => (esDemo ? pedidosAnterioresDemo(products) : undefined), [esDemo, products]);
 
   const activeTab: NavTab = pedidosOpen ? 'pedidos' : accountOpen ? 'cuenta' : rewardsOpen ? 'fidelidad' : 'menu';
   useEffect(() => { onTabChange?.(activeTab); }, [activeTab, onTabChange]);
@@ -373,6 +369,7 @@ export default function MenuClient({
   function closeOverlays() { setRewardsOpen(false); setAccountOpen(false); setPedidosOpen(false); resetScrollIfDeep(); }
 
   function openBag(step: 'bolsa' | 'pago' = 'bolsa', subTab: 'mio' | 'mesa' = 'mio') {
+    setAvisoRepetir(null);
     setCartStep(step);
     setCartSubTab(subTab);
     setCartOpen(true);
@@ -655,6 +652,7 @@ export default function MenuClient({
           embed
           onBack={closeOverlays}
           onReorder={handleReorder}
+          demoAnteriores={demoAnteriores}
           whatsappNumber={whatsappNumber}
           encuestasActive={checkoutData?.encuestasActive}
           googleReviewUrl={googleReviewUrl}
@@ -723,6 +721,7 @@ export default function MenuClient({
       {ordersEnabled && cartOpen && (
         <CartPanel
           avisoCanje={avisoCanje}
+          avisoRepetir={avisoRepetir}
           sugerencias={cartPairings}
           initialStep={cartStep}
           initialSubTab={cartSubTab}
@@ -734,7 +733,7 @@ export default function MenuClient({
           checkoutData={esDemo ? null : checkoutData}
           serviceMode={serviceMode}
           puntosCarta={puntosCarta}
-          onClose={() => setCartOpen(false)}
+          onClose={() => { setCartOpen(false); setAvisoRepetir(null); }}
           onEditar={(item) => {
             const producto = products.find((p) => p.id === item.productId);
             if (!producto) return;

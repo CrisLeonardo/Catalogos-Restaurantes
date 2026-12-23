@@ -8,6 +8,7 @@
 import { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import AssetImage from '@/components/asset-image';
+import { AvisoRepetir } from '@/components/menu/aviso-repetir';
 import { Icon } from '@/components/icons-carta';
 import { Price, QtyStepper, PrimaryButton } from '@/components/menu/ui';
 import { useCart } from '@/lib/cart-context';
@@ -63,6 +64,7 @@ export function CartBar({ onOpen, cartIconHidden, navigationVisible = true }: {
 
 export function CartPanel({
   avisoCanje = null,
+  avisoRepetir = null,
   onClose,
   sugerencias = [],
   onPedirDemo,
@@ -81,6 +83,8 @@ export function CartPanel({
   onOrderConfirmed,
 }: {
   avisoCanje?: string | null;
+  /** «Ya no está disponible: … Agregamos el resto.» (Pedir de nuevo). */
+  avisoRepetir?: string | null;
   onClose: () => void;
   mesaCompartida?: { restaurantId: string; mesa: number } | null;
   sugerencias?: Sugerencia[];
@@ -267,6 +271,7 @@ export function CartPanel({
         <MesaCompartida restaurantId={mesaCompartida.restaurantId} mesa={mesaCompartida.mesa} />
       ) : (
         <>
+          <AvisoRepetir texto={avisoRepetir} />
           {quitado && (
             <div role="status" className="m-surface anim-fade-up" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px', marginBottom: 'var(--m-sp-3)', borderRadius: 'var(--m-r-md)', fontSize: 'var(--m-fs-sm)' }}>
               <span style={{ flex: 1, minWidth: 0, color: 'var(--u-text-2)' }}>{es ? 'Quitaste' : 'Removed'} {quitado.name}</span>
