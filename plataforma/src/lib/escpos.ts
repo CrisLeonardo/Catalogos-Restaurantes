@@ -356,6 +356,9 @@ function felBlockEscPos(
   }
 }
 
+/** Leogin no emite facturas: el papel lo dice (D12-09). Cabe en 32 columnas. */
+export const NO_ES_FACTURA = 'Este recibo no es una factura';
+
 export function buildReceiptEscPos(
   order: OrderWithItems,
   currency: EscPosCurrency,
@@ -427,7 +430,10 @@ export function buildReceiptEscPos(
   if (fel) felBlockEscPos(b, fel, fm, format);
 
   b.align('center')
-   .sep('-')
+   .sep('-');
+  // Con factura (certificada o en proceso) ya lo dice el bloque de arriba.
+  if (!fel || (fel.esFiscal && !['CERTIFICADO', 'PENDIENTE'].includes(fel.estado))) b.line(NO_ES_FACTURA);
+  b
    .line('Gracias por su preferencia');
 
   if (pie) pieEscPos(b, pie);
@@ -522,6 +528,7 @@ export function buildSplitBillEscPos(input: {
    .sep('-')
    .align('center')
    .line(input.personLabel ? 'Parte de la cuenta de la mesa' : 'Cuenta completa de la mesa')
+   .line(NO_ES_FACTURA)
    .line('Gracias por su preferencia')
    .cut();
 

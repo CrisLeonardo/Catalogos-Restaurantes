@@ -160,7 +160,7 @@ test.describe('Auditoría 0.2 — cinco superficies del contrato', () => {
     await page.goto(`${origin}/planes`);
     await expect(page.locator('.pr-plan-grid > li')).toHaveCount(3);
     await expect(page.locator('.pr-plan-grid .pr-pcard-nombre')).toHaveText(['Emprendedor', 'Estándar', 'Premium']);
-    await expect(page.locator('.pr-pcard-prem')).toContainText('Más popular');
+    await expect(page.locator('.pr-pcard-prem')).toContainText('Más completo');
     await expect(page.locator('.pr-plan-gratis a')).toHaveAttribute('href', '/registro?plan=BASICO&caso=carta');
     await page.getByRole('button', { name: 'En mesas con mesero' }).click();
     await expect(page.locator('.pr-plan-grid [data-elegido] .pr-pcard-nombre')).toHaveText('Estándar');

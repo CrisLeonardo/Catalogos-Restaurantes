@@ -5,7 +5,7 @@ import { Price, PrimaryButton } from '@/components/menu/ui';
 import { useCart } from '@/lib/cart-context';
 import { useThemeConfig } from '@/lib/theme/context';
 import { formatPrice } from '@/lib/theme/resolve';
-import { etapaSiguiente, pedidoDesdeCarrito, salaValida, type EtapaDemo, type PedidoDemo } from '@/lib/pidelo';
+import { etapaSiguiente, pedidoDesdeCarrito, salaValida, type EtapaDemo, type PedidoDemo, type TipoPedidoDemo } from '@/lib/pidelo';
 import { playOrderSound, primeAudio } from '@/lib/sounds';
 import { PanelEnVivo } from '@/components/pidelo/panel-en-vivo';
 import { useSala } from '@/components/pidelo/use-sala';
@@ -36,7 +36,16 @@ function urlDeRegistro(): string {
   return `${protocol}//${host.replace(/^demo\./, '')}${enlaceDeAlta(leerIntencion(q.get('plan'), q.get('caso')))}`;
 }
 
-export function PedidoDemo({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function PedidoDemo({ open, onClose, tipo, mesa, onEnviado, onEtapa }: {
+  open: boolean;
+  onClose: () => void;
+  /** La modalidad elegida en la carta: es la que ve la cocina. */
+  tipo?: TipoPedidoDemo;
+  mesa?: number | null;
+  /** La carta lo pone en su barra y en Pedidos (D12-04). */
+  onEnviado?: (pedido: PedidoDemo) => void;
+  onEtapa?: (etapa: EtapaDemo) => void;
+}) {
   const { items, total, clearCart } = useCart();
   const config = useThemeConfig();
   const [sala, setSala] = useState<string | null>(null);
@@ -45,7 +54,10 @@ export function PedidoDemo({ open, onClose }: { open: boolean; onClose: () => vo
   const [enLaPc, setEnLaPc] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [etapa, setEtapa] = useState<EtapaDemo>('nuevo');
-  const alCambiarEtapa = useCallback((e: EtapaDemo) => setEtapa((actual) => etapaSiguiente(actual, e)), []);
+  const alCambiarEtapa = useCallback((e: EtapaDemo) => {
+    setEtapa((actual) => etapaSiguiente(actual, e));
+    onEtapa?.(e);
+  }, [onEtapa]);
   const { listo, enviar, enviarEtapa } = useSala(sala, undefined, alCambiarEtapa);
 
   useEffect(() => {
@@ -82,11 +94,12 @@ export function PedidoDemo({ open, onClose }: { open: boolean; onClose: () => vo
     // El toque desbloquea el audio: sin un gesto, el navegador no deja sonar.
     primeAudio();
     setEnviando(true);
-    const pedido = pedidoDesdeCarrito(items, cliente);
+    const pedido = pedidoDesdeCarrito(items, cliente, Date.now(), { tipo, mesa });
     const llego = sala && listo ? await enviar(pedido) : false;
     // Un respiro antes del sonido: así se siente como algo que viaja.
     window.setTimeout(() => {
       setEnviado(pedido);
+      onEnviado?.(pedido);
       setEtapa('nuevo');
       setEnLaPc(llego);
       setEnviando(false);
@@ -138,7 +151,7 @@ export function PedidoDemo({ open, onClose }: { open: boolean; onClose: () => vo
             se está creando, no la de Rincón 502. */}
         <PanelEnVivo pedido={enviado} dinero={(n) => formatPrice(n, config)}
           restaurante={enMuestra ? (config.brandName?.trim() || 'tu restaurante') : undefined}
-          etapa={etapa} onEtapa={(e) => { setEtapa(e); if (enLaPc) enviarEtapa(e); }} />
+          etapa={etapa} onEtapa={(e) => { setEtapa(e); onEtapa?.(e); if (enLaPc) enviarEtapa(e); }} />
       </div>
       {enLaPc && (
         <p style={{ margin: 0, fontSize: 'var(--m-fs-sm)', color: 'var(--u-text-2)', textAlign: 'center' }}>

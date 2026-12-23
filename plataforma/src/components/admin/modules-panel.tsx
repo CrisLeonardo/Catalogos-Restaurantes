@@ -101,7 +101,7 @@ interface Props {
   billedCurrency?: string;
 }
 
-const BADGE_COLOR: Record<string, string> = { POPULAR: 'chip-warn', NUEVO: 'chip-alt' };
+const BADGE_COLOR: Record<string, string> = { NUEVO: 'chip-alt' };
 
 function Badge({ label }: { label: string }) {
   return (

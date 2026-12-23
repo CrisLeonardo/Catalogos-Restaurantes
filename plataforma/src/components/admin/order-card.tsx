@@ -293,7 +293,7 @@ ${addressHtml}
 </div>
 ${paymentHtml}
 ${notesHtml}
-<div class="footer">¡Gracias por su preferencia!</div>
+<div class="footer">Este recibo no es una factura<br>¡Gracias por su preferencia!</div>
 </body>
 </html>`;
 }

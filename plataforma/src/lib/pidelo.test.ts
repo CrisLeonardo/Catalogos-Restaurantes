@@ -47,8 +47,8 @@ describe('pedidoDesdeCarrito', () => {
     expect(p).toEqual({
       cliente: 'Cris',
       lineas: [
-        { nombre: 'Rincón Clásica', cantidad: 2, detalle: 'Término medio · Tocino' },
-        { nombre: 'Malteada', cantidad: 1, detalle: '' },
+        { nombre: 'Rincón Clásica', cantidad: 2, detalle: 'Término medio · Tocino', importe: 124 },
+        { nombre: 'Malteada', cantidad: 1, detalle: '', importe: 30 },
       ],
       total: 154,
       enviado: 1000,

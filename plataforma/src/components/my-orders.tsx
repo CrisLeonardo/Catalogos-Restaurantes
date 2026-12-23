@@ -33,6 +33,7 @@ import { fraseProgramado } from '@/lib/programados';
 import { waDigits } from '@/lib/reminder';
 import type { LineaAnterior } from '@/lib/menu/pedir-de-nuevo';
 import type { PedidoAnteriorDemo } from '@/lib/demo-pedidos';
+import { pedidoPublicoDemo, type EnCursoDemo } from '@/lib/demo-en-curso';
 import { AvisoRepetir } from '@/components/menu/aviso-repetir';
 import type { OrderStatus } from '@/types';
 
@@ -72,39 +73,6 @@ function summarizeItems(items: PublicOrder['items']): string {
     .join(' · ') + (items.length > 3 ? ` +${items.length - 3}` : '');
 }
 
-const DEMO_STEPS: OrderStatus[] = ['NEW', 'PREP', 'READY', 'DELIVERED'];
-
-function buildDemoOrder(stepIndex: number, now: number): PublicOrder {
-  const status = DEMO_STEPS[stepIndex % DEMO_STEPS.length];
-  return {
-    orderId: 'demo-live-128',
-    orderNumber: 'ORD-0128',
-    status,
-    orderType: 'DELIVERY',
-    customerName: 'Sofía',
-    subtotal: 124,
-    deliveryFee: 15,
-    discount: 0,
-    loyaltyDiscount: 0,
-    loyaltyPoints: 0,
-    total: 139,
-    createdAt: new Date(now - 14 * 60_000).toISOString(),
-    acceptedAt: stepIndex >= 1 ? new Date(now - 11 * 60_000).toISOString() : null,
-    readyAt: stepIndex >= 2 ? new Date(now - 3 * 60_000).toISOString() : null,
-    finishedAt: stepIndex >= 3 ? new Date(now).toISOString() : null,
-    platos: stepIndex === 1 ? { listos: 2, total: 3 } : null,
-    esPrueba: false,
-    programadoPara: null,
-    programadoAceptado: false,
-    puntosGanados: stepIndex >= 3 ? { compra: 28, bienvenida: 0 } : undefined,
-    items: [
-      { name: 'Doble Bacon', quantity: 1, subtotal: 68, options: [{ group: 'Término', choice: 'Medio', priceDelta: 0 }, { group: 'Extras', choice: 'Queso cheddar extra', priceDelta: 12 }] },
-      { name: 'Papas con trufa', quantity: 1, subtotal: 34, options: null },
-      { name: 'Limonada con hierbabuena', quantity: 1, subtotal: 22, options: null },
-    ],
-  };
-}
-
 export interface MyOrdersProps {
   restaurantId: string;
   onBack?: () => void;
@@ -118,8 +86,8 @@ export interface MyOrdersProps {
   encuestasActive?: boolean;
   googleReviewUrl?: string | null;
   demoMode?: boolean;
-  /** Estado controlado opcional para persistir la simulación demo entre pestañas. */
-  demoStep?: number;
+  /** El pedido de prueba que envió el visitante de la demo, si ya envió uno. */
+  demoEnCurso?: EnCursoDemo | null;
   onDemoAdvance?: () => void;
   /** Al incrementar tras confirmar un pedido en Checkout Express, recarga la lista. */
   refreshKey?: number;
@@ -135,8 +103,8 @@ export default function MyOrders({
   encuestasActive = false,
   googleReviewUrl = null,
   demoMode = false,
-  demoStep: controlledDemoStep,
-  onDemoAdvance: controlledDemoAdvance,
+  demoEnCurso = null,
+  onDemoAdvance,
   refreshKey = 0,
 }: MyOrdersProps) {
   const content = useThemeContent();
@@ -175,9 +143,6 @@ export default function MyOrders({
      pedido en curso salía primero como «Tu historial» y al segundo saltaba a
      la Comanda Viva. Solo la primera carga espera; los refrescos no. */
   const [estadosListos, setEstadosListos] = useState(false);
-  const [localDemoStep, setLocalDemoStep] = useState(1);
-  const demoStep = controlledDemoStep ?? localDemoStep;
-  const advanceDemo = controlledDemoAdvance ?? (() => setLocalDemoStep((s) => (s + 1) % DEMO_STEPS.length));
 
   /* Reloj cada 30 s para el aviso de «aún no lo aceptan». */
   const [ahora, setAhora] = useState(() => Date.now());
@@ -301,7 +266,7 @@ export default function MyOrders({
     return null;
   })();
 
-  const demoOrder = demoMode ? buildDemoOrder(demoStep, ahora) : null;
+  const demoOrder = demoMode && demoEnCurso ? pedidoPublicoDemo(demoEnCurso) : null;
   const activeHero = demoMode
     ? (demoOrder ? { token: '', order: demoOrder } : null)
     : (heroRef ? { token: heroRef.ref.token, order: heroRef.order } : null);
@@ -458,7 +423,7 @@ export default function MyOrders({
           googleReviewUrl={googleReviewUrl}
           tp={tp}
           demoMode={demoMode}
-          onDemoAdvance={demoMode ? advanceDemo : undefined}
+          onDemoAdvance={demoMode ? onDemoAdvance : undefined}
           onCancelled={(tk) => {
             setDetails((prev) => (prev[tk] ? { ...prev, [tk]: { ...prev[tk], status: 'CANCEL' } } : prev));
           }}

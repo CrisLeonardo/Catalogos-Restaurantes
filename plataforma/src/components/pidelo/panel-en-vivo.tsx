@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import type { EtapaDemo, PedidoDemo } from '@/lib/pidelo';
+import { lugarDelPedido, type EtapaDemo, type PedidoDemo } from '@/lib/pidelo';
 import { primerPlanConImpresion } from '@/lib/plans';
 
 /* ============================================================
@@ -109,7 +109,7 @@ export function PanelEnVivo({ pedido, dinero, restaurante = 'Rincón 502', etapa
             <span style={{ fontSize: 12, color: '#8A8178' }}>{haceCuanto(pedido.enviado, ahora)}</span>
           </div>
           <div style={{ fontWeight: 700, fontSize: 15, marginTop: 8 }}>
-            Mesa 4{pedido.cliente ? ` · ${pedido.cliente}` : ''}
+            {lugarDelPedido(pedido)}{pedido.cliente ? ` · ${pedido.cliente}` : ''}
           </div>
           <ul style={{ listStyle: 'none', padding: 0, margin: '8px 0 0', display: 'flex', flexDirection: 'column', gap: 5 }}>
             {pedido.lineas.map((l, i) => (

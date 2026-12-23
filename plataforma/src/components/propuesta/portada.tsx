@@ -65,7 +65,7 @@ export async function PortadaContenido({ abrirVideoAlEntrar = false }: { abrirVi
       plan: 'ESTANDAR', href: `${demoUrl}/?caso=mesas`, destino: 'Probar la demo de mesas',
     },
     {
-      etiqueta: 'Más popular', titulo: 'Control de costos',
+      etiqueta: 'Más completo', titulo: 'Control de costos',
       lineas: [
         'Todo lo de Estándar',
         'Compras, recetas y costos',

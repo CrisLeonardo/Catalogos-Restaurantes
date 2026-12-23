@@ -22,6 +22,7 @@ import type { PlanCode, PlanPricing } from '@/lib/plans';
 import { planIncluye, type FuncionPlan } from '@/lib/planes-comparativa';
 import { ACTIVATABLE_MODULES } from '@/lib/modules';
 import { getEffectivePlanPricing } from '@/lib/db/billing';
+import { PREGUNTA_FEL } from '@/lib/ayuda/preguntas-publicas';
 import { fmtMoney } from '@/lib/money';
 import { marketingUrl, subdomainUrl, DEMO_SLUG } from '@/lib/tenant';
 import '@/components/propuesta/propuesta.css';
@@ -151,6 +152,7 @@ function buildFaqs(pricing: PlanPricing) {
       q: '¿Cómo pago mi plan?',
       a: 'Cada mes, por transferencia o depósito bancario. En tu panel, en Mi suscripción, ves la cuenta, tu código de pago y subes la foto del comprobante; lo revisamos y queda pagado. No necesitas tarjeta.',
     },
+    { q: PREGUNTA_FEL.q, a: PREGUNTA_FEL.a },
   ];
 }
 
@@ -247,7 +249,6 @@ export default async function PlanesPage() {
                       <Icon name={m.icon} size={18} />
                       <h3>{m.key === 'recetas' ? 'Recetas, ingredientes y compras' : m.label}</h3>
                     </div>
-                    {m.key === 'loyalty' && <span className="pr-prem-badge">Popular</span>}
                   </div>
                   <p>
                     {m.key === 'loyalty'

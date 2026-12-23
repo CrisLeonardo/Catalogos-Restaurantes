@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-const UPDATED = '24 de noviembre de 2026';
+const UPDATED = '22 de diciembre de 2026';
 
 export default function PrivacidadPage() {
   return (
@@ -85,8 +85,7 @@ export default function PrivacidadPage() {
           cliente a los 24 meses; los montos se conservan porque son la contabilidad del
           restaurante. La ficha de un cliente que no pide en 24 meses se borra, salvo que tenga
           puntos por canjear. Las reservas, la lista de espera y los mensajes de WhatsApp se borran
-          o anonimizan a los 12 meses, y las visitas a la carta, a los 13. Las facturas
-          electrónicas se conservan por ley.
+          o anonimizan a los 12 meses, y las visitas a la carta, a los 13.
         </LegalP>
         <LegalP>
           Al cerrar una cuenta, el restaurante puede solicitar la eliminación de los datos que no

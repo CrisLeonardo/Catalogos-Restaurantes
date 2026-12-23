@@ -67,7 +67,7 @@ export interface ModuleMeta {
   group: ModuleGroup;
   /** Chip visual en la tarjeta. «NUEVO» solo se enseña los primeros
    *  `NEW_BADGE_DAYS` días desde `since` (ver `moduleBadge`). */
-  badge?: 'POPULAR' | 'NUEVO';
+  badge?: 'NUEVO';
   /** Fecha de alta de la función ("YYYY-MM-DD"), para que «NUEVO» caduque. */
   since?: string;
   /** Visibilidad inicial cuando el restaurante aún no lo ha tocado. */
@@ -150,7 +150,6 @@ export const ACTIVATABLE_MODULES: ModuleMeta[] = [
     navLabel: 'Lealtad',
     navSection: 'Negocio',
     group: 'crecimiento',
-    badge: 'POPULAR',
   },
 
   /* ── Operación avanzada ───────────────────────────────── */
@@ -289,12 +288,11 @@ export function showsInPanel(
 
 /* «NUEVO» caduca (auditoría 2026-10-02, N-07): en octubre seguían marcadas
    como nuevas Reservaciones, Encuestas y Cupones, que son de junio. Una
-   insignia que nunca se va deja de decir nada. «POPULAR» no caduca. */
+   insignia que nunca se va deja de decir nada. */
 export const NEW_BADGE_DAYS = 60;
 
-export function moduleBadge(m: { badge?: 'POPULAR' | 'NUEVO'; since?: string }, now: number = Date.now()): 'POPULAR' | 'NUEVO' | undefined {
-  if (m.badge !== 'NUEVO') return m.badge;
-  if (!m.since) return undefined;
+export function moduleBadge(m: { badge?: 'NUEVO'; since?: string }, now: number = Date.now()): 'NUEVO' | undefined {
+  if (!m.badge || !m.since) return undefined;
   const t = Date.parse(m.since + 'T00:00:00Z');
   return Number.isFinite(t) && now - t <= NEW_BADGE_DAYS * 86_400_000 ? 'NUEVO' : undefined;
 }
