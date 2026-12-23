@@ -9,6 +9,7 @@ import { signupAccount, type SignupState } from '@/lib/actions/signup';
 import type { PlanPricing } from '@/lib/plans';
 import { Stepper, enfocarCampo } from '@/components/signup/wizard-ui';
 import { enlaceDeAlta, type IntencionAlta } from '@/lib/alta';
+import { contactoHref } from '@/lib/contacto';
 import a from '@/components/auth/auth.module.css';
 
 const PLAN_NOMBRE_ALTA: Record<IntencionAlta['plan'], string> = {
@@ -50,6 +51,7 @@ function evaluarContrasena(pwd: string): FuerzaClave {
 type Campos = 'nombre' | 'correo' | 'clave' | 'clave2';
 
 export default function SignupWizard({
+  pricing,
   googleEnabled = false,
   googleAccount = null,
   existingAccount = null,
@@ -66,6 +68,7 @@ export default function SignupWizard({
   authError?: boolean;
 }) {
   const [state, formAction, isPending] = useActionState(signupAccount, empty);
+  const trialDays = pricing?.trialDays ?? 0;
 
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -201,8 +204,17 @@ export default function SignupWizard({
           <p className="alta-plan-elegido">
             <span aria-hidden className="alta-plan-punto" />
             <span>
-              Plan elegido: <strong>{PLAN_NOMBRE_ALTA[intencion.plan]} · {precioIntencion}</strong>.
-              {' '}Lo confirmas antes de crear tu restaurante.{' '}
+              {intencion.plan !== 'BASICO' && trialDays > 0 ? (
+                <>
+                  Plan elegido: <strong>{PLAN_NOMBRE_ALTA[intencion.plan]}</strong>.
+                  {' '}{trialDays} días gratis, sin tarjeta; después {precioIntencion}.{' '}
+                </>
+              ) : (
+                <>
+                  Plan elegido: <strong>{PLAN_NOMBRE_ALTA[intencion.plan]} · {precioIntencion}</strong>.
+                  {' '}Lo confirmas antes de crear tu restaurante.{' '}
+                </>
+              )}
               <Link href="/planes" className={a.enlaceChico}>Cambiar plan</Link>
             </span>
           </p>
@@ -473,6 +485,12 @@ export default function SignupWizard({
         <p className={a.pieForm}>
           ¿Ya tienes cuenta?{' '}
           <Link href="/login">Inicia sesión</Link>
+        </p>
+        <p className={a.pieForm}>
+          ¿Necesitas ayuda?{' '}
+          <a href={contactoHref('Hola, estoy en el registro de Leogin y necesito ayuda para crear mi cuenta')} target="_blank" rel="noopener noreferrer">
+            Escríbenos por WhatsApp
+          </a>
         </p>
       </form>
     </div>
