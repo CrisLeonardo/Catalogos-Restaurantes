@@ -3,6 +3,7 @@
 import { useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { PLANS } from '@/lib/plans';
 import { etiquetaPlan, nombrePlanMinimo, planMinimo, type FuncionPlan } from '@/lib/planes-comparativa';
+import { CLIENTA_EJEMPLO as ANA } from '@/lib/ejemplos-rincon502';
 
 /* ============================================================
    QUÉ INCLUYE · 4 áreas interactivas con dibujos artesanales
@@ -126,11 +127,11 @@ const AREAS: Area[] = [
         dibujo: (
           <div className="pr-d pr-d-puntos" aria-hidden>
             <div className="pr-d-pts-cab">
-              <b>180 pts</b>
+              <b>{ANA.meta} pts</b>
               <em>Canje listo</em>
             </div>
             <div className="pr-d-pts-sellos">
-              <i className="ok" /><i className="ok" /><i className="ok" /><i className="ok" /><i />
+              {Array.from({ length: ANA.sellos }, (_, i) => <i key={i} className="ok" />)}
             </div>
           </div>
         ),
@@ -143,7 +144,7 @@ const AREAS: Area[] = [
           <div className="pr-d pr-d-vuelve" aria-hidden>
             <div className="pr-d-v-fila">
               <span><b>Ana L.</b><small>34 días sin pedir</small></span>
-              <em>180 pts</em>
+              <em>{ANA.puntos} pts</em>
             </div>
             <span className="pr-d-v-btn">Recordar saldo</span>
           </div>

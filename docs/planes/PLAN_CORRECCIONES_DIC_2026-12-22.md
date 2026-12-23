@@ -49,10 +49,10 @@ Las demos se probaron en Chromium con ventana de 500 px de ancho, no en un telé
 | D12-09 | P1 | Aclarar que Leogin no emite factura FEL | ☑ 22 dic: `PREGUNTA_FEL`, la misma en la portada, `/planes` y Leo. El recibo dice «Este recibo no es una factura» |
 | D12-10 | P1 | Términos y privacidad desactualizados | ◐ 22 dic: «Gratis», días de gracia (los del código, 10 si no se cambian), facturas y guarda de compilación. Faltan los datos de Leonardo: responsable, NIT, dirección, reembolsos, IVA y correo de dominio |
 | D12-11 | P1 | Etiqueta "Más popular" sin respaldo | ☑ 22 dic: «Más completo»; «Popular» quitado de Lealtad, también en el panel |
-| D12-12 | P2 | Pantalla final vacía en la demo de mesas | ☐ |
-| D12-13 | P2 | Datos de ejemplo que no cuadran | ☐ El #97 ya suma Q166 (hecho con D12-03). Faltan #129 y los puntos de Papas con Queso |
-| D12-14 | P2 | "Todo" mezcla las categorías | ☐ |
-| D12-15 | P2 | La demo salta la entrega y el pago | ☐ |
+| D12-12 | P2 | Pantalla final vacía en la demo de mesas | ◐ 22 dic: maqueta en `docs/diseno/MAQUETA_P2_DICIEMBRE_2026-12-22.html`, espera aprobación |
+| D12-13 | P2 | Datos de ejemplo que no cuadran | ☑ 22 dic: `lib/ejemplos-rincon502.ts`. #129 suma Q103 en todas partes; papas a 80 puntos. También #133 sumaba Q189 y son Q201 |
+| D12-14 | P2 | "Todo" mezcla las categorías | ◐ 22 dic: maqueta en `docs/diseno/MAQUETA_P2_DICIEMBRE_2026-12-22.html`, espera aprobación. No es intencional: es el hallazgo NC-03 de octubre y afecta a la estructura Clásica |
+| D12-15 | P2 | La demo salta la entrega y el pago | ◐ 22 dic: maqueta en `docs/diseno/MAQUETA_P2_DICIEMBRE_2026-12-22.html`, espera aprobación |
 
 ---
 

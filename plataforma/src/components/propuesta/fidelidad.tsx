@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import Link from 'next/link';
 import { etiquetaPlan, nombrePlanMinimo } from '@/lib/planes-comparativa';
+import { CLIENTA_EJEMPLO as ANA } from '@/lib/ejemplos-rincon502';
 
 /* ============================================================
    FIDELIDAD Y RECOMPRA · «Tus clientes vuelven solos»
@@ -65,38 +66,38 @@ export function Fidelidad() {
         <div className="pr-fid-escena" data-pr-papeles>
           {/* Tarjeta térmica de puntos de Rincón 502 */}
           <div className="pr-fid-sombra">
-            <div className="pr-fid-tarjeta" role="group" aria-label="Ejemplo de tarjeta de puntos en Rincón 502: Ana López tiene 180 puntos y le faltan 20 para unas Papas con Queso gratis">
+            <div className="pr-fid-tarjeta" role="group" aria-label={`Ejemplo de tarjeta de puntos en Rincón 502: ${ANA.nombre} tiene ${ANA.puntos} puntos y le faltan ${ANA.faltan} para unas ${ANA.premio} gratis`}>
               <div className="pr-fid-cab">
                 <span>RINCÓN 502 · PUNTOS</span>
                 <span className="pr-fid-tag">SIN APP</span>
               </div>
 
               <div className="pr-fid-saldo">
-                <b>180 pts</b>
-                <span>Ana López</span>
+                <b>{ANA.puntos} pts</b>
+                <span>{ANA.nombre}</span>
               </div>
 
               <div className="pr-fid-sellos" aria-hidden>
-                {[1, 2, 3, 4, 5].map((n) => (
-                  <span key={n} className={n <= 4 ? 'pr-sello-ok' : 'pr-sello-falta'}>
-                    {n <= 4 ? (
+                {Array.from({ length: ANA.sellos }, (_, i) => i + 1).map((n) => (
+                  <span key={n} className={n < ANA.sellos ? 'pr-sello-ok' : 'pr-sello-falta'}>
+                    {n < ANA.sellos ? (
                       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
                         <path d="M5 12.5l4.5 4.5L19 7.5" />
                       </svg>
                     ) : (
-                      '+20'
+                      `+${ANA.faltan}`
                     )}
                   </span>
                 ))}
               </div>
 
               <div className="pr-fid-barra" aria-hidden>
-                <span style={{ width: '90%' }} />
+                <span style={{ width: `${(ANA.puntos / ANA.meta) * 100}%` }} />
               </div>
 
               <p className="pr-fid-meta">
-                <span>Te faltan 20 pts</span>
-                <b>Papas con Queso gratis</b>
+                <span>Te faltan {ANA.faltan} pts</span>
+                <b>{ANA.premio} gratis</b>
               </p>
 
               <p className="pr-fid-pie">

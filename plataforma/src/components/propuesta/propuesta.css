@@ -1035,7 +1035,7 @@
 .pr-fid-saldo b { font: 800 clamp(30px, 3.2vw, 38px)/1 var(--pr-disp); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
 .pr-fid-saldo span { font-size: 14px; font-weight: 600; color: var(--pr-mute); }
 .pr-fid-sellos {
-  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-top: 18px;
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 18px;
 }
 .pr-fid-sellos span {
   aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center;
@@ -1549,7 +1549,7 @@
   padding: 9px 10px; border-radius: 11px; background: #ffffff; border: 1px solid rgba(23, 22, 26, 0.1);
 }
 .pr-esc-fila b { padding: 5px 7px; border-radius: 7px; background: var(--pr-paper); font: 700 11px/1 var(--pr-mono); color: var(--pr-ink); }
-.pr-esc-fila span { min-width: 0; font-size: 12px; color: var(--pr-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pr-esc-fila span { min-width: 0; font-size: 12px; color: var(--pr-ink); }
 .pr-esc-fila em {
   padding: 4px 7px; border-radius: 6px; font: 700 9.5px/1 var(--pr-mono); font-style: normal;
   letter-spacing: 0.06em; background: var(--pr-coral-tint); color: var(--pr-coral-ink);
