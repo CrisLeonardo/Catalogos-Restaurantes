@@ -159,8 +159,8 @@ test.describe('Pedidos en dos formas', () => {
     await page.getByRole('button', { name: 'Entregar sin cobrar' }).click();
     await expect.poll(async () => (await db.from('orders').select('status, ready_at').eq('id', llevar).single()).data,
       { timeout: 30_000 }).toEqual({ status: 'DELIVERED', ready_at: null });
-    // El saldo no se pierde: «Cerrados hoy» dice cuántos faltan por cobrar.
-    await expect(page.getByRole('button', { name: /Cerrados hoy.*1 por cobrar/ })).toBeVisible({ timeout: 30_000 });
+    // El saldo no se pierde: el botón de los cerrados dice cuántos faltan por cobrar.
+    await expect(page.getByRole('button', { name: /^1 cerrado hoy.*1 por cobrar/ })).toBeVisible({ timeout: 30_000 });
 
     // A domicilio: «Salió a entregar» desde «En cocina» (con sus segundos para deshacer).
     await page.getByRole('article', { name: `Pedido DO-${suffix}` }).getByRole('button', { name: 'Salió a entregar' }).click();
@@ -201,6 +201,8 @@ test.describe('Pedidos en dos formas', () => {
 
     // Dos rondas: cada una pasa por «Revisar pedido» antes de ir a cocina.
     for (const ronda of [1, 2]) {
+      // Al enviar se vuelve al salón con la mesa abierta: la segunda sale de ahí.
+      if (ronda === 2) await page.getByRole('button', { name: 'Agregar platillos', exact: true }).click();
       await page.getByRole('button', { name: new RegExp(`^Puesto \\d+ · ${productName}$`) }).click();
       await page.getByRole('button', { name: /^Revisar pedido · 1/ }).click();
       const revisar = page.getByRole('dialog', { name: /^Revisar el pedido/ });

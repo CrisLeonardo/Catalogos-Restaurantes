@@ -134,9 +134,9 @@ test.describe('Auditoría 28-nov', () => {
     const panel = await owner.newPage();
     await expect(async () => {
       await panel.goto(`${origin}/panel/${slug}/mesas`, { waitUntil: 'domcontentloaded' });
-      await expect(panel.getByRole('button', { name: /Mesa 4 · Te llamaron/ })).toBeVisible({ timeout: 20_000 });
+      await expect(panel.getByRole('button', { name: /^Mesa 4\b.*[Tt]e llama/ }).first()).toBeVisible({ timeout: 20_000 });
     }).toPass({ timeout: 120_000 });
-    await panel.getByRole('button', { name: 'Atender' }).first().click();
+    await panel.getByRole('button', { name: /^Ya voy/ }).first().click();
 
     await expect(cliente.getByRole('button', { name: /ya viene/i }).last()).toBeVisible({ timeout: 30_000 });
     const { count } = await db.from('waiter_calls').select('id', { count: 'exact', head: true })
