@@ -1,6 +1,6 @@
 /** «Acompáñalo con…» (auditoría 2026-10-02, CAT-13). */
 import { describe, it, expect } from 'vitest';
-import { tipoDeCategoria, sugerirAcompanantes, esDestacado, limitarFavoritos, deUnToque, masPedidos, type ProductoSugerible } from './menu-pairings';
+import { tipoDeCategoria, sugerirAcompanantes, esDestacado, limitarFavoritos, favoritosArriba, deUnToque, masPedidos, type ProductoSugerible } from './menu-pairings';
 
 const CATS = [
   { id: 'bagels', name: 'Bagels' },
@@ -134,5 +134,16 @@ describe('limitarFavoritos (UI-08)', () => {
     const r = limitarFavoritos(carta);
     expect(r.map((p) => p.tags)).toEqual([['Favorito'], ['Nuevo'], ['favorito', 'Picosito'], ['Destacado'], ['Nuevo']]);
     expect(r[0]).toBe(carta[0]);
+  });
+});
+
+describe('favoritosArriba (D12-14)', () => {
+  const p = (id: string, tags: string[], is_available = true) => ({ id, tags, is_available });
+  it('hasta cuatro, disponibles y en el orden de la carta', () => {
+    const carta = [p('a', ['Favorito']), p('b', []), p('c', ['Favorito'], false), ...['d', 'e', 'f', 'g'].map((i) => p(i, ['Destacado']))];
+    expect(favoritosArriba(carta).map((x) => x.id)).toEqual(['a', 'd', 'e', 'f']);
+  });
+  it('con menos de dos no arma sección', () => {
+    expect(favoritosArriba([p('a', ['Favorito']), p('b', [])])).toEqual([]);
   });
 });

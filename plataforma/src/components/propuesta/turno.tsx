@@ -11,6 +11,7 @@
 
 import { useEffect, useRef } from 'react';
 import { alLenis } from './lenis-ref';
+import { lineasEjemplo, totalEjemplo } from '@/lib/ejemplos-rincon502';
 
 /* GSAP solo se descarga cuando la escena fija va a existir (PC con movimiento
    permitido): en el teléfono la página no carga ni una línea de la librería. */
@@ -173,20 +174,20 @@ export function Turno() {
             <ul className="pr-inbox">
               <li data-fila>
                 <span className="pr-via">QR</span>
-                <span className="pr-inbox-t"><b>Mesa 4</b><small>2× Rincón Clásica · 1× Papas con Queso</small></span>
-                <span className="pr-inbox-q">Q139</span>
+                <span className="pr-inbox-t"><b>Mesa 4</b><small>{lineasEjemplo(128).join(' · ')}</small></span>
+                <span className="pr-inbox-q">{totalEjemplo(128)}</span>
                 <span className="pr-chipm" data-f="nuevo">NUEVO</span>
               </li>
               <li data-fila>
                 <span className="pr-via">Mesero</span>
-                <span className="pr-inbox-t"><b>Mesa 7</b><small>3× Alitas BBQ · 1× Nachos Supremos</small></span>
-                <span className="pr-inbox-q">Q213</span>
+                <span className="pr-inbox-t"><b>Mesa 7</b><small>{lineasEjemplo(130).join(' · ')}</small></span>
+                <span className="pr-inbox-q">{totalEjemplo(130)}</span>
                 <span className="pr-chipm" data-f="nuevo">NUEVO</span>
               </li>
               <li data-fila>
                 <span className="pr-via pr-via-web">En línea</span>
-                <span className="pr-inbox-t"><b>Para llevar</b><small>1× Doble Bacon</small></span>
-                <span className="pr-inbox-q">Q68</span>
+                <span className="pr-inbox-t"><b>Para llevar</b><small>{lineasEjemplo(129).join(' · ')}</small></span>
+                <span className="pr-inbox-q">{totalEjemplo(129)}</span>
                 <span className="pr-chipm" data-f="nuevo">NUEVO</span>
               </li>
             </ul>
@@ -204,17 +205,17 @@ export function Turno() {
             <div className="pr-kds" data-kds-grid>
               <article className="pr-kc" data-kc="a" data-col="3" data-fase="listo" style={{ gridRow: 1 }}>
                 <header><b>#128 · Mesa 4</b><em className="pr-kc-chip" /></header>
-                <p>2× Rincón Clásica<br />1× Papas con Queso</p>
+                <p>{lineasEjemplo(128)[0]}<br />{lineasEjemplo(128)[1]}</p>
                 <small>04:12</small>
               </article>
               <article className="pr-kc" data-kc="b" data-col="2" data-fase="cocina" style={{ gridRow: 2 }}>
                 <header><b>#129 · Llevar</b><em className="pr-kc-chip" /></header>
-                <p>1× Doble Bacon</p>
+                <p>{lineasEjemplo(129)[0]}<br />{lineasEjemplo(129)[1]}</p>
                 <small>02:40</small>
               </article>
               <article className="pr-kc" data-kc="c" data-col="1" data-fase="nuevo" style={{ gridRow: 3 }}>
                 <header><b>#130 · Mesa 7</b><em className="pr-kc-chip" /></header>
-                <p>3× Alitas BBQ<br />1× Nachos Supremos</p>
+                <p>{lineasEjemplo(130)[0]}<br />{lineasEjemplo(130)[1]}</p>
                 <small>00:35</small>
               </article>
             </div>

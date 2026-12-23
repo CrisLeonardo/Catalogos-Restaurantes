@@ -38,7 +38,7 @@ import { isOpenNow, nextOpenLabel, hasAnyHours, todayWindowLabel, type WeeklyHou
 import { DIETARY_TAG_MAP } from '@/lib/dietary-tags';
 import { useLocale, useLocalized } from '@/lib/locale/context';
 import { cuandoVuelveTexto, isUnavailable } from '@/lib/product-availability';
-import { esDestacado, limitarFavoritos } from '@/lib/menu-pairings';
+import { esDestacado, favoritosArriba, limitarFavoritos } from '@/lib/menu-pairings';
 import type { Category, Product } from '@/types';
 import { suggestIcon, suggestPlatoIcon } from '@/lib/category-icon';
 import { antojosDisponibles, coincideAntojo, type AntojoId } from '@/lib/menu/antojos';
@@ -370,10 +370,10 @@ export default function Catalog({
      carta, no de la sección que tuviera abierta. Fuera de la búsqueda manda
      la navegación de la plantilla.
 
-     El carrusel es un caso aparte: una sola fila horizontal con la carta
-     entera escondería casi todo tras un deslizamiento lateral, así que en la
-     vista "Todo" se agrupa por categoría — una fila por categoría, que es
-     justo el patrón de las apps de delivery. */
+     Con píldoras, «Todo» también se agrupa (D12-14, antes NC-03): el orden de
+     los platillos es por categoría y al juntarlas salían intercaladas, un
+     postre junto a una bebida, sin rótulo. Con una sola categoría no hay nada
+     que separar y el rótulo sobraría. */
   const vitrina = isVitrina(config);
   /* Vitrina en lanzamiento: la edición es UNA colección («La alineación»),
      así que no se parte en secciones aunque el dueño use categorías. */
@@ -381,8 +381,12 @@ export default function Catalog({
   const groupByCategory =
     !searching && !alineacion && (
       nav === 'secciones' || nav === 'acordeon' ||
-      (nav === 'chips' && card === 'carrusel' && activeCat === null)
+      (nav === 'chips' && activeCat === null
+        && (card === 'carrusel' || new Set(searched.map((p) => p.category_id)).size > 1))
     );
+  /* «Destacar favoritos»: en «Todo» encabezan la carta como sección propia, y
+     siguen también en su categoría para que ninguna quede incompleta. */
+  const favoritosEnTodo = groupByCategory && nav === 'chips' && config.featuredFavorites;
 
   // Modo 'portadas' sin categoría elegida: se muestra el selector, no platillos.
   const showCategoryCovers = nav === 'portadas' && activeCat === null && !searching;
@@ -401,6 +405,22 @@ export default function Catalog({
         .slice()
         .sort((a, b) => (orden.get(a.category_id ?? '') ?? 999) - (orden.get(b.category_id ?? '') ?? 999));
       return [{ key: '_alineacion', cat: null, items, locked: false }];
+    }
+
+    /* Se eligen de la carta sin recortar etiquetas (`limitarFavoritos` deja
+       tres) y en el orden de las categorías. Aquí la etiqueta «Favorito»
+       repetiría el título, así que se quita. */
+    function seccionFavoritos(): Group[] {
+      if (!favoritosEnTodo) return [];
+      const enOrden = categories.filter((c) => catAvail.get(c.id) !== false)
+        .flatMap((c) => productosDeLaCarta.filter((p) => p.category_id === c.id));
+      const items = limitarFavoritos(favoritosArriba(enOrden), 0);
+      return items.length === 0 ? [] : [{
+        key: '_favoritos',
+        cat: { id: '_favoritos', name: 'Favoritos', name_en: 'Favorites', icon: null } as CatItem,
+        items,
+        locked: false,
+      }];
     }
 
     if (groupByCategory) {
@@ -430,7 +450,7 @@ export default function Catalog({
       const isSection = nav === 'secciones' || nav === 'acordeon';
       return isSection
         ? [...withItems.filter((g) => !g.locked), ...withItems.filter((g) => g.locked)]
-        : withItems.filter((g) => !g.locked);
+        : [...seccionFavoritos(), ...withItems.filter((g) => !g.locked)];
     }
 
     // Chips / portadas: una sola tanda, filtrada por la categoría activa.
@@ -446,7 +466,7 @@ export default function Catalog({
       items,
       locked: activeCat !== null && catAvail.get(activeCat) === false,
     }];
-  }, [searching, searched, groupByCategory, alineacion, categories, catAvail, activeCat, nav]);
+  }, [searching, searched, groupByCategory, favoritosEnTodo, productosDeLaCarta, alineacion, categories, catAvail, activeCat, nav]);
 
   // Menús programados que ahora están fuera de horario. Solo se listan aparte
   // en chips/portadas; en secciones/acordeón ya salen (marcados) dentro de la carta.
@@ -617,7 +637,7 @@ export default function Catalog({
   // Ids que se dibujan como tarjeta destacada (primeros N favoritos disponibles
   // de toda la vista, no por sección: "destacado" debe seguir siendo escaso).
   const featuredIds = new Set<string>();
-  if (config.featuredFavorites && supportsFeatured(card)) {
+  if (config.featuredFavorites && supportsFeatured(card) && !favoritosEnTodo) {
     for (const g of groups) {
       for (const p of g.items) {
         if (featuredIds.size >= FEATURED_LIMIT) break;
@@ -882,7 +902,7 @@ export default function Catalog({
                 {headed && (
                   <SectionHeader
                     label={localize(g.cat!.name, g.cat!.name_en)}
-                    icon={config.showCategoryIcons ? catIcon.get(g.key) : undefined}
+                    icon={config.showCategoryIcons ? (g.key === '_favoritos' ? 'star' : catIcon.get(g.key)) : undefined}
                     count={g.items.length}
                     locked={g.locked}
                     collapsible={nav === 'acordeon'}

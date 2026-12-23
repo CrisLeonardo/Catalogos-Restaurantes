@@ -2,6 +2,7 @@ import { enlaceDeAlta } from '@/lib/alta';
 import { defaultPlanPricing } from '@/lib/plans';
 import { describe, expect, it } from 'vitest';
 import {
+  resumenDeMesa,
   ESTADO_INICIAL, alMismoTiempo, billetesSugeridos, billeteDeDemo, cambio, casoDemo, hacerPaso, invitacionDemo, planDeLaDemo, objetivoDe,
   partesIguales, platosDeDemo, rolesEnPantalla, tocar, totalDe, ultimoPaso, type CasoDemo, type EstadoDemo, type PlatoDemo,
 } from './demo-operativa';
@@ -168,5 +169,19 @@ describe('el plan que ofrece la demo (D12-01)', () => {
     expect(invitacionDemo('ESTANDAR', pricing)).toEqual({ boton: 'Probar Estándar 14 días gratis', detalle: 'Q149 / mes después. Sin tarjeta.' });
     expect(invitacionDemo('ESTANDAR', { ...pricing, trialDays: 0 })).toEqual({ boton: 'Empezar con Estándar', detalle: 'Q149 / mes.' });
     expect(invitacionDemo('ESTANDAR', null)).toEqual({ boton: 'Empezar con Estándar', detalle: '' });
+  });
+});
+
+describe('final de la demo de mesas (D12-12)', () => {
+  const lineas = [{ id: 'a', nombre: 'Rincón Clásica', precio: 52, cantidad: 1 }, { id: 'b', nombre: 'Limonada con Menta', precio: 18, cantidad: 1 }];
+  const q = (n: number) => `Q${n.toFixed(2)}`;
+  it('cuenta lo que hizo el visitante, con la división exacta', () => {
+    const r = resumenDeMesa(lineas, true, q);
+    expect(r.map((x) => x.titulo)).toEqual(['Comanda con nota', 'Cocina', 'Cuenta dividida entre tres', 'Mesa 4 liberada']);
+    expect(r[0].detalle).toBe('1× Rincón Clásica, sin cebolla · 1× Limonada con Menta');
+    expect(r[2].detalle).toBe('Q23.34 + Q23.33 + Q23.33 = Q70.00');
+  });
+  it('sin la nota no dice que hubo nota', () => {
+    expect(JSON.stringify(resumenDeMesa(lineas, false, q))).not.toMatch(/nota|cebolla/);
   });
 });

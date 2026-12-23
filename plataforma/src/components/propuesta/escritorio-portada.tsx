@@ -4,6 +4,7 @@ import { Icon } from '@/components/icons';
 import { LeoginMark } from '@/components/leogin-logo';
 import { LEOGIN_CORAL, LEOGIN_CREMA } from '@/lib/marca/trazos.mjs';
 import { nombrePlanMinimo } from '@/lib/planes-comparativa';
+import { lineasEjemplo, totalEjemplo } from '@/lib/ejemplos-rincon502';
 
 /* ============================================================
    ESCAPARATE EN PORTADA · «Leogin Escritorio»
@@ -105,17 +106,17 @@ export function EscritorioPortada() {
                     </div>
                     <div className="pr-esc-fila">
                       <b>#128</b>
-                      <span>Mesa 4 · 2× Rincón Clásica</span>
+                      <span>Mesa 4 · {lineasEjemplo(128, true).join(' · ')}</span>
                       <em data-est="cocina">COCINA</em>
                     </div>
                     <div className="pr-esc-fila">
                       <b>#129</b>
-                      <span>Para llevar · 1× Doble Bacon</span>
+                      <span>Para llevar · {lineasEjemplo(129, true).join(' · ')}</span>
                       <em data-est="nuevo">NUEVO</em>
                     </div>
                     <div className="pr-esc-fila">
                       <b>#127</b>
-                      <span>Mesa 1 · 3× Alitas BBQ</span>
+                      <span>Mesa 1 · {lineasEjemplo(127, true).join(' · ')}</span>
                       <em data-est="listo">LISTO</em>
                     </div>
                   </div>
@@ -125,10 +126,9 @@ export function EscritorioPortada() {
                     <div className="pr-esc-ticket-slot">IMPRESORA</div>
                     <div className="pr-esc-ticket-papel">
                       <b>#129 · LLEVAR</b>
-                      <span>1× Doble Bacon</span>
-                      <span>1× Papas Queso</span>
+                      {lineasEjemplo(129, true).map((l) => <span key={l}>{l}</span>)}
                       <hr />
-                      <em>Q103 · IMPRESA</em>
+                      <em>{totalEjemplo(129)} · IMPRESA</em>
                     </div>
                   </div>
                 </div>

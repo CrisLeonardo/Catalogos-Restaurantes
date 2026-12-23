@@ -41,12 +41,29 @@ export interface PedidoDemo {
   /** Nombre que escribió el visitante, o '' si lo dejó vacío. */
   cliente: string;
   lineas: LineaDemo[];
+  /** Con el envío incluido. */
   total: number;
+  /** Lo que se cobra por llevarlo (D12-15); solo a domicilio. */
+  envio?: number;
   /** Cómo lo pidió (D12-05). Sin él —una página abierta de antes— es de mesa. */
   tipo?: TipoPedidoDemo;
   mesa?: number;
   /** Cuándo se envió (ms), para el «hace 3 s» del panel. */
   enviado: number;
+}
+
+/** Entrega y pago de ejemplo (D12-15): fijos, nunca se piden datos reales. */
+export const ENTREGA_DEMO = { zona: 'Zona 10', direccion: '6a avenida 12-34', envio: 15 } as const;
+
+export function envioDemo(tipo: TipoPedidoDemo | undefined): number {
+  return tipo === 'DELIVERY' ? ENTREGA_DEMO.envio : 0;
+}
+
+/** Los renglones «Ejemplo» de la hoja, según la modalidad. */
+export function entregaDemo(tipo: TipoPedidoDemo | undefined, mesa?: number | null): { titulo: string; filas: Array<[string, string]> } {
+  if (tipo === 'DELIVERY') return { titulo: 'Entrega a domicilio', filas: [['Zona', ENTREGA_DEMO.zona], ['Dirección', ENTREGA_DEMO.direccion], ['Pago', 'Efectivo al recibir']] };
+  if (tipo === 'PICKUP') return { titulo: 'Para llevar', filas: [['Recoge', 'En unos 20 minutos'], ['Pago', 'Efectivo al recoger']] };
+  return { titulo: `Mesa ${mesa ?? MESA_DEMO}`, filas: [['Entrega', 'Se sirve en la mesa'], ['Pago', 'Al pedir la cuenta']] };
 }
 
 export const EVENTO_PEDIDO = 'pedido';
@@ -119,9 +136,11 @@ export function pedidoDesdeCarrito(
     detalle: texto((i.options ?? []).map((o) => o.choiceName).join(' · '), MAX_DETALLE),
     importe: Math.round(i.price * i.quantity * 100) / 100,
   }));
-  const total = items.reduce((s, i) => s + i.price * i.quantity, 0);
+  const envio = envioDemo(modo.tipo);
+  const total = items.reduce((s, i) => s + i.price * i.quantity, 0) + envio;
   return {
     cliente: texto(cliente, MAX_NOMBRE), lineas, total: Math.round(total * 100) / 100, enviado: ahora,
+    ...(envio > 0 ? { envio } : {}),
     ...(modo.tipo ? { tipo: modo.tipo } : {}),
     ...(modo.tipo === 'DINE_IN' ? { mesa: modo.mesa ?? MESA_DEMO } : {}),
   };
@@ -159,5 +178,7 @@ export function limpiarPedido(crudo: unknown, ahora: number = Date.now()): Pedid
   const tipo = TIPOS.find((t) => t === p.tipo);
   const mesa = tipo === 'DINE_IN' && Number.isInteger(p.mesa) && (p.mesa as number) >= 1 && (p.mesa as number) <= 99
     ? { mesa: p.mesa as number } : {};
-  return { cliente: texto(p.cliente, MAX_NOMBRE), lineas, total, enviado, ...(tipo ? { tipo } : {}), ...mesa };
+  const envio = tipo === 'DELIVERY' && typeof p.envio === 'number' && p.envio > 0 && p.envio <= total
+    ? { envio: Math.round(p.envio * 100) / 100 } : {};
+  return { cliente: texto(p.cliente, MAX_NOMBRE), lineas, total, enviado, ...envio, ...(tipo ? { tipo } : {}), ...mesa };
 }

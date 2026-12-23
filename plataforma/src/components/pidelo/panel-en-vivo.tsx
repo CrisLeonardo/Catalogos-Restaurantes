@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { lugarDelPedido, type EtapaDemo, type PedidoDemo } from '@/lib/pidelo';
+import { ENTREGA_DEMO, lugarDelPedido, type EtapaDemo, type PedidoDemo } from '@/lib/pidelo';
 import { primerPlanConImpresion } from '@/lib/plans';
 
 /* ============================================================
@@ -119,6 +119,12 @@ export function PanelEnVivo({ pedido, dinero, restaurante = 'Rincón 502', etapa
               </li>
             ))}
           </ul>
+          {!!pedido.envio && (
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, marginTop: 8, fontSize: 12.5, color: '#6B625A' }}>
+              <span>Envío a {ENTREGA_DEMO.zona}</span>
+              <span style={{ fontVariantNumeric: 'tabular-nums' }}>{dinero(pedido.envio)}</span>
+            </div>
+          )}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 12, gap: 10 }}>
             <span style={{ fontWeight: 700, fontSize: 15, fontVariantNumeric: 'tabular-nums' }}>{dinero(pedido.total)}</span>
             {etapa === 'listo' ? (

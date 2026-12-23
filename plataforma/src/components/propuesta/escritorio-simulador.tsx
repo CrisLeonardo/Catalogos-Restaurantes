@@ -17,6 +17,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { LeoginMark } from '@/components/leogin-logo';
 import { LEOGIN_CORAL, LEOGIN_CREMA } from '@/lib/marca/trazos.mjs';
+import { lineasEjemplo, PEDIDOS_EJEMPLO, totalEjemplo } from '@/lib/ejemplos-rincon502';
 
 type ModoId = 'caja' | 'offline' | 'kds' | 'bandeja';
 
@@ -45,9 +46,9 @@ interface TicketKds {
 }
 
 const KDS_INICIAL: TicketKds[] = [
-  { id: '#128', mesa: 'Mesa 4', items: ['2× Rincón Clásica', '1× Papas con Queso'], tiempo: '04:12', fase: 'cocina' },
-  { id: '#129', mesa: 'Para llevar', items: ['1× Doble Bacon', '1× Limonada'], tiempo: '01:45', fase: 'nuevo' },
-  { id: '#127', mesa: 'Mesa 1', items: ['3× Alitas BBQ'], tiempo: '06:08', fase: 'listo' },
+  { id: '#128', mesa: 'Mesa 4', items: lineasEjemplo(128), tiempo: '04:12', fase: 'cocina' },
+  { id: '#129', mesa: 'Para llevar', items: lineasEjemplo(129), tiempo: '01:45', fase: 'nuevo' },
+  { id: '#127', mesa: 'Mesa 1', items: lineasEjemplo(127), tiempo: '06:08', fase: 'listo' },
 ];
 
 const SIGUIENTE_FASE: Record<FaseKds, FaseKds> = {
@@ -62,11 +63,12 @@ const ETIQUETA_FASE: Record<FaseKds, string> = {
   listo: 'LISTO',
 };
 
-const PEDIDOS_IMPRESION = [
-  { num: 131, mesa: 'Mesa 6', detalle: '2× Doble Bacon · 1× Papas', total: 'Q171' },
-  { num: 132, mesa: 'Mostrador', detalle: '1× Rincón Clásica · 1× Volcán', total: 'Q84' },
-  { num: 133, mesa: 'Mesa 2', detalle: '3× Alitas BBQ · 2× Limonada', total: 'Q189' },
-];
+const PEDIDOS_IMPRESION = ([131, 132, 133] as const).map((num) => ({
+  num,
+  mesa: PEDIDOS_EJEMPLO[num].lugar,
+  detalle: lineasEjemplo(num, true).join(' · '),
+  total: totalEjemplo(num),
+}));
 
 export function EscenarioEscritorio() {
   const [modo, setModo] = useState<ModoId>('caja');
@@ -216,7 +218,7 @@ export function EscenarioEscritorio() {
                         <span className="ed-ord-num">#128</span>
                         <span className="ed-ord-txt">
                           <b>Mesa 4</b>
-                          <small>2× Rincón Clásica · Papas</small>
+                          <small>{lineasEjemplo(128, true).join(' · ')}</small>
                         </span>
                         <span className="ed-tag ed-tag-warn">Cocina</span>
                       </li>
@@ -224,7 +226,7 @@ export function EscenarioEscritorio() {
                         <span className="ed-ord-num">#129</span>
                         <span className="ed-ord-txt">
                           <b>Para llevar</b>
-                          <small>1× Doble Bacon · Limonada</small>
+                          <small>{lineasEjemplo(129, true).join(' · ')}</small>
                         </span>
                         <span className="ed-tag ed-tag-coral">Nuevo</span>
                       </li>
