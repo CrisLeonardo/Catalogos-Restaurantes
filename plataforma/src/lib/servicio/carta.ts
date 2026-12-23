@@ -23,16 +23,6 @@ export function iniciales(nombre: string): string {
   return (palabras[0][0] + palabras[1][0]).toUpperCase();
 }
 
-/** Tonos para el fondo de un plato sin foto (cálidos, de comida). */
-const TONOS = [16, 32, 45, 88, 140, 190, 280, 340];
-
-/** Un color estable por nombre: el mismo plato, el mismo tinte, siempre. */
-export function tinteDe(nombre: string): string {
-  let h = 0;
-  for (const ch of nombre) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return `hsl(${TONOS[h % TONOS.length]} 62% 52%)`;
-}
-
 /**
  * «Quedan N» solo cuando el plato lleva control de existencias y ya bajó
  * de su mínimo. Sin control, o con existencia de sobra, no se dice nada:

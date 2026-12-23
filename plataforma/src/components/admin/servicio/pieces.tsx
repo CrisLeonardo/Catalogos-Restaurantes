@@ -2,10 +2,7 @@
 
 /* Las piezas pequeñas del módulo de servicio.
    ------------------------------------------------------------------
-   Viven aquí por el mismo motivo de siempre: el chip de estado de una
-   mesa lo pintan el riel, la rejilla, el plano, las pestañas de arriba
-   y la paleta de comandos. Cinco copias del mismo chip es cómo se llega
-   a que cuatro digan «Por cobrar» y una diga «Listo».
+   Las comparten todas las hojas de Tomar pedido.
 
    Nada de esto lleva estilos en línea de color: todo sale de las clases
    `.sv-*` de globals.css, que son las que saben leer los tokens del
@@ -13,8 +10,7 @@
    colores incrustados y en oscuro dejaba texto negro sobre negro. */
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Icon, type IconName } from '@/components/icons';
-import { ESTADO_LABEL, ATENCION_LABEL, type EstadoServicio, type AtencionServicio } from '@/lib/servicio/estado';
+import { Icon } from '@/components/icons';
 
 /* ── Cifras ────────────────────────────────────────────────────
    Precios, cantidades y atajos van en monoespaciada: es lo que hace
@@ -50,34 +46,6 @@ export function Kicker({ children, tone, rule = false, aside }: {
   );
 }
 
-/** El chip de estado de una mesa. El color ES el dato. */
-export function ChipEstado({ estado, big = false, listo = false }: { estado: EstadoServicio; big?: boolean; listo?: boolean }) {
-  /* «Listo para llevar» (MES-01): mismo chip, con el tono de «listo». */
-  const paraLlevar = listo && estado === 'cocina';
-  return (
-    <span className="sv-chip" data-st={paraLlevar ? 'listo-pase' : estado} data-big={big ? '1' : '0'}>
-      {paraLlevar ? 'Listo para llevar' : ESTADO_LABEL[estado]}
-    </span>
-  );
-}
-
-/**
- * «Alguien levantó la mano».
- *
- * Va ENCIMA del estado y nunca en su lugar: el color de la mesa dice en
- * qué va la comida, y esto dice que hay una persona esperando. Si una
- * cosa tapara a la otra volveríamos al problema que el diseño original
- * tenía —una mesa que pidió la cuenta se veía igual que una que no—.
- */
-export function ChipMano({ atencion, corto = false }: { atencion: Exclude<AtencionServicio, null>; corto?: boolean }) {
-  return (
-    <span className="sv-mano">
-      <Icon name={atencion === 'cuenta' ? 'receipt' : 'bellRing'} size={12} />
-      {corto ? (atencion === 'cuenta' ? 'Cuenta' : 'Llaman') : ATENCION_LABEL[atencion]}
-    </span>
-  );
-}
-
 /** Una píldora de filtro o de categoría. */
 export function Pill({ on, onClick, children, count }: {
   on: boolean; onClick: () => void; children: ReactNode; count?: number;
@@ -86,29 +54,6 @@ export function Pill({ on, onClick, children, count }: {
     <button type="button" className="sv-pill" data-on={on ? '1' : '0'} onClick={onClick} aria-pressed={on}>
       {children}
       {count != null && count > 0 && <span className="sv-pill-count">{count}</span>}
-    </button>
-  );
-}
-
-/** Botón fantasma de barra: buscar, modo aprendiz, cambiar de vista. */
-export function Ghost({ onClick, children, icon, on, title, soloIcono = false, disabled }: {
-  onClick: () => void; children?: ReactNode; icon?: IconName; on?: boolean;
-  title?: string; soloIcono?: boolean; disabled?: boolean;
-}) {
-  return (
-    <button
-      type="button"
-      className="sv-ghost"
-      data-on={on ? '1' : '0'}
-      data-icon={soloIcono ? '1' : '0'}
-      onClick={onClick}
-      title={title}
-      aria-label={soloIcono ? title : undefined}
-      aria-pressed={on}
-      disabled={disabled}
-    >
-      {icon && <Icon name={icon} size={17} />}
-      {children}
     </button>
   );
 }

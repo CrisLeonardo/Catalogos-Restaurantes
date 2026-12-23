@@ -943,11 +943,7 @@ html[data-scheme="dark"] .pase-tab[data-activa], html[data-scheme="dark"] .pase-
 
 /* Pin del visor de mesas (mesero): tamaño fijo cómodo al tacto. */
 .floor-map-vp { --floor-pin: 68px; }
-@media (max-width: 820px) {
-  /* Tokens del editor de mesas: cómodos para el dedo aun en pantallas chicas */
-  .floor-edit-canvas { --floor-token: 64px; }}
 @media (max-width: 380px) {
-  .floor-edit-canvas { --floor-token: 56px; }
   .floor-map-vp { --floor-pin: 58px; }}
 
 
@@ -1204,531 +1200,6 @@ html[data-scheme="dark"] .pase-tab[data-activa], html[data-scheme="dark"] .pase-
      · < 768      móvil  — una columna, controles de 46 px, hoja inferior
    ============================================================ */
 
-/* ── Barra superior del salón ─────────────────────────────────
-   Resumen + interruptor de vista + «Tomar pedido». Nunca se
-   encoge: en cuanto no cabe, se apila. Aplastar el resumen a la
-   mitad convierte «Q1,904.00» en «Q1,9…», que es peor que nada. */
-/* ── SALÓN (Mesas) — Rediseño móvil-first (2026-12-11) ─────────────────────── */
-.salon-root { display: flex; flex-direction: column; gap: 14px; }
-.salon-top { display: flex; flex-direction: column; gap: 10px; }
-
-.salon-toolbar {
-  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
-}
-.salon-toolbar-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-
-.salon-gear {
-  display: grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0;
-  border-radius: 12px; border: 1px solid var(--u-hair-2);
-  background: var(--adm-card); color: var(--u-text-2); cursor: pointer;
-}
-@media (hover: hover) {
-  .salon-gear:hover { background: var(--adm-card-hover, var(--adm-bg-2)); color: var(--u-text); }
-}
-
-.salon-cta-desk {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex-shrink: 0;
-  height: 44px; padding: 0 16px; border-radius: 12px; border: none;
-  font-size: 14px; font-weight: 600; cursor: pointer;
-}
-.salon-cta-desk:disabled { cursor: default; opacity: 0.55; }
-
-/* 3 KPIs filtrables: caben los 3 en 390 px sin recorte ni máscara */
-.salon-kpis {
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
-}
-.salon-kpi {
-  display: flex; flex-direction: column; gap: 2px;
-  padding: 10px 12px; border-radius: 14px; text-align: left;
-  border: 1px solid var(--u-hair); background: var(--adm-card);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 3px 8px -3px rgba(0, 0, 0, 0.04);
-  color: var(--u-text); font: inherit; cursor: pointer;
-  transition: border-color 150ms cubic-bezier(0.23, 1, 0.32, 1), background-color 150ms cubic-bezier(0.23, 1, 0.32, 1), box-shadow 150ms cubic-bezier(0.23, 1, 0.32, 1);
-}
-.salon-kpi:disabled { cursor: default; opacity: 0.72; }
-.salon-kpi-label {
-  font-size: 12px; font-weight: 600; color: var(--u-text-3);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.salon-kpi-val {
-  font-size: 16px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.salon-kpi[data-urgent="1"] .salon-kpi-val { color: var(--brand-accent-ink, var(--c-danger)); }
-.salon-kpi[aria-pressed="true"] {
-  border-color: var(--brand-accent);
-  background: color-mix(in srgb, var(--brand-accent) 9%, var(--adm-card));
-  box-shadow: 0 0 0 1.5px var(--brand-accent);
-}
-.salon-kpi:focus-visible { outline: 2.5px solid var(--brand-accent-ink); outline-offset: 2px; }
-
-.salon-filter-bar {
-  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
-  padding: 9px 12px; border-radius: 12px; font-size: 13px; color: var(--u-text-2);
-  border: 1px solid color-mix(in srgb, var(--brand-accent) 28%, transparent);
-  background: color-mix(in srgb, var(--brand-accent) 7%, var(--adm-card));
-}
-.salon-filter-clear {
-  flex-shrink: 0; min-height: 36px; padding: 0 12px; border-radius: 9px; cursor: pointer;
-  border: 1px solid var(--u-hair-2); background: var(--adm-card); color: var(--u-text);
-  font-size: 13px; font-weight: 600;
-}
-
-/* Interruptor Fichas · Plano · Lista */
-.salon-seg {
-  display: inline-flex; align-items: center; gap: 2px; padding: 3px; flex-shrink: 0;
-  border-radius: 12px; background: color-mix(in srgb, var(--u-text) 7%, transparent);
-}
-.salon-seg-full { display: flex; width: 100%; }
-.salon-seg-full > button { flex: 1; min-height: 42px; }
-.salon-seg > button {
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  min-height: 38px; padding: 6px 12px; border: none; border-radius: 9px; background: none; cursor: pointer;
-  font-size: 13px; font-weight: 600; color: var(--u-text-2); white-space: nowrap;
-}
-.salon-seg > button[data-on="1"] {
-  background: var(--adm-card); color: var(--u-text);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
-}
-.salon-seg > button:focus-visible { outline: 2px solid var(--adm-accent-500); outline-offset: 1px; }
-@media (pointer: coarse) { .salon-seg > button { min-height: 44px; } }
-
-/* Rejilla de fichas */
-.salon-grid {
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px; align-content: start;
-}
-@media (max-width: 1280px) { .salon-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (max-width: 960px)  { .salon-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-
-/* Plano + panel de cuenta */
-.salon-floor { display: flex; gap: 14px; align-items: stretch; min-height: 0; }
-.salon-bill { width: 344px; flex-shrink: 0; }
-.salon-bill-sheet { width: 100%; }
-@media (max-width: 1180px) {
-  .salon-floor { flex-direction: column; }
-  .salon-bill { width: 100%; }
-}
-
-/* Hoja de mesa / opciones: ocultar pie vacío de HojaOperativa */
-.salon-hoja-mesa .hoja-operativa-pie:empty,
-.salon-hoja-opciones .hoja-operativa-pie:empty { display: none; }
-
-.salon-opt-body { display: flex; flex-direction: column; gap: 16px; }
-.salon-opt-group { display: flex; flex-direction: column; gap: 8px; }
-.salon-opt-stat {
-  display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  padding: 12px 14px; border-radius: 14px;
-  background: var(--adm-bg-2, color-mix(in srgb, var(--u-text) 5%, transparent));
-  font-size: 14px; color: var(--u-text-2);
-}
-.salon-opt-stat strong { color: var(--u-text); }
-.salon-opt-link {
-  display: flex; align-items: center; gap: 12px; padding: 12px 14px;
-  border-radius: 14px; border: 1px solid var(--u-hair); background: var(--adm-card);
-  text-decoration: none; color: var(--u-text);
-}
-.salon-opt-link-ic {
-  width: 38px; height: 38px; border-radius: 10px; flex-shrink: 0;
-  display: grid; place-items: center;
-  background: color-mix(in srgb, var(--u-text) 7%, transparent); color: var(--u-text-2);
-}
-.salon-opt-link-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.salon-opt-link-txt strong { font-size: 14px; font-weight: 600; }
-.salon-opt-link-txt span { font-size: 13px; color: var(--u-text-3); line-height: 1.35; }
-
-/* Estado vacío */
-.salon-empty {
-  display: flex; flex-direction: column; align-items: flex-start; gap: 12px;
-  padding: 20px; border-radius: 18px; border: 1px solid var(--u-hair); background: var(--adm-card);
-  font-size: 14px; color: var(--u-text-3); line-height: 1.5;
-}
-.salon-empty p { margin: 0; }
-.salon-empty-cta {
-  display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px;
-  border-radius: 12px; text-decoration: none; font-weight: 600; font-size: 14px;
-}
-
-/* Toast flotante con Deshacer */
-.salon-toast {
-  position: fixed; left: 50%;
-  bottom: calc(var(--adm-nav-h, 0px) + 16px + env(safe-area-inset-bottom, 0px));
-  transform: translateX(-50%); z-index: 650;
-  width: min(calc(100% - 24px), 440px);
-  /* Mismo aspecto que el aviso común (components/ui/aviso-flotante). */
-  min-height: 64px; padding: 12px 10px 12px 16px; border-radius: 16px;
-  background: var(--u-text); color: var(--adm-card);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18), 0 16px 40px rgba(0, 0, 0, 0.28);
-  display: flex; align-items: center; gap: 12px; font-size: 15px; font-weight: 600; line-height: 1.3;
-}
-.salon-toast > span { flex: 1; min-width: 0; }
-.salon-toast-undo, .salon-toast-close {
-  flex-shrink: 0; min-height: 40px; border: 1px solid color-mix(in srgb, currentColor 24%, transparent);
-  border-radius: 10px; cursor: pointer; background: transparent; color: inherit;
-  font: inherit; font-size: 14px; font-weight: 700;
-}
-.salon-toast-undo { padding: 0 14px; }
-.salon-toast-close { width: 40px; display: grid; place-items: center; border-color: transparent; opacity: 0.75; }
-.salon-toast-undo:focus-visible, .salon-toast-close:focus-visible { outline: 2px solid var(--adm-marca, #c2542f); outline-offset: 2px; }
-
-@media (max-width: 767px) {
-  /* Móvil: Lista vive en el engranaje, Tomar pedido vive en el FAB central */
-  .salon-tab-desk,
-  .salon-cta-desk { display: none; }
-  .salon-toolbar .salon-seg { flex: 1; display: flex; }
-  .salon-toolbar .salon-seg > button { flex: 1; min-height: 44px; }
-
-  .salon-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px 8px; }
-  .salon-grid > :not(.salon-hueco) { grid-column: 1 / -1; }
-  .salon-grid > .salon-hueco {
-    min-height: 56px; padding: 6px 4px; flex-direction: column; justify-content: center; align-items: center; gap: 1px;
-  }
-  .salon-grid > .salon-hueco > .salon-hueco-name { display: none; }
-  .salon-grid > .salon-hueco > .salon-hueco-num { font-size: 18px !important; }
-  .salon-grid > .salon-hueco > .salon-hueco-pax { font-size: 11px; color: var(--u-text-4); font-weight: 500; }
-  .salon-libres-head {
-    display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
-    margin-top: 6px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--u-text-3);
-  }
-}
-@media (min-width: 768px) { .salon-libres-head { display: none; } }
-
-/* ── Ficha de mesa (radios concéntricos 18px / padding 12px / botón 10px) ── */
-.salon-card {
-  display: flex; flex-direction: column; gap: 10px;
-  min-height: 164px; padding: 12px;
-  border-radius: 18px; text-align: left; width: 100%;
-  border: 1px solid var(--u-hair); background: var(--adm-card);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 10px -3px rgba(0, 0, 0, 0.04);
-  transition: border-color 180ms cubic-bezier(0.23, 1, 0.32, 1), box-shadow 180ms cubic-bezier(0.23, 1, 0.32, 1);
-}
-.salon-card[data-tone="alarma"] {
-  border-color: var(--brand-accent);
-  box-shadow: 0 0 0 1.5px var(--brand-accent), 0 6px 18px -6px color-mix(in srgb, var(--brand-accent) 26%, transparent);
-}
-.salon-card[data-ready="1"] {
-  border-color: var(--c-ok, #1f7a46);
-  box-shadow: 0 0 0 1.5px var(--c-ok, #1f7a46), 0 6px 18px -6px color-mix(in srgb, var(--c-ok, #1f7a46) 22%, transparent);
-}
-.salon-card[data-tone="aviso"] {
-  border-color: var(--u-hair-2);
-}
-.salon-card[data-tone="libre"] {
-  border: 1.5px dashed var(--u-hair-2); background: transparent; box-shadow: none;
-}
-
-.salon-hueco {
-  min-height: 88px; align-items: center; justify-content: center;
-  flex-direction: row; gap: 6px; cursor: pointer; color: inherit;
-}
-.salon-hueco-name { font-size: 12px; font-weight: 600; color: var(--u-text-3); }
-.salon-hueco-pax { font-size: 12px; color: var(--u-text-4); }
-
-/* Insignia de número + píldora de estado con ícono redundante */
-.salon-num-badge {
-  width: 44px; height: 44px; border-radius: 12px; flex-shrink: 0;
-  display: grid; place-items: center;
-  font-size: 18px; font-weight: 800; letter-spacing: -0.03em;
-  background: color-mix(in srgb, var(--u-text) 7%, transparent); color: var(--u-text);
-}
-.salon-num-badge[data-badge="urgent"] {
-  background: color-mix(in srgb, var(--brand-accent) 14%, transparent); color: var(--brand-accent-ink);
-}
-.salon-num-badge[data-badge="ready"] {
-  background: color-mix(in srgb, var(--c-ok, #1f7a46) 15%, transparent); color: var(--c-ok, #1f7a46);
-}
-.salon-num-badge[data-badge="warn"] {
-  background: color-mix(in srgb, var(--c-warn, #b45309) 14%, transparent); color: var(--c-warn, #b45309);
-}
-
-.salon-status-pill {
-  display: inline-flex; align-items: center; gap: 4px;
-  padding: 2px 8px; border-radius: 999px;
-  font-size: 12px; font-weight: 700; line-height: 1.35;
-  background: color-mix(in srgb, var(--u-text) 7%, transparent); color: var(--u-text-2);
-  white-space: nowrap;
-}
-.salon-status-pill[data-badge="urgent"] {
-  background: color-mix(in srgb, var(--brand-accent) 14%, transparent); color: var(--brand-accent-ink);
-}
-.salon-status-pill[data-badge="ready"] {
-  background: color-mix(in srgb, var(--c-ok, #1f7a46) 15%, transparent); color: var(--c-ok, #1f7a46);
-}
-.salon-status-pill[data-badge="warn"] {
-  background: color-mix(in srgb, var(--c-warn, #b45309) 14%, transparent); color: var(--c-warn, #b45309);
-}
-
-.salon-card-open {
-  display: flex; flex-direction: column; gap: 9px; width: 100%;
-  border: none; background: none; padding: 0; cursor: pointer;
-  text-align: left; color: inherit;
-}
-.salon-card-full { display: flex; flex-direction: column; gap: 9px; width: 100%; }
-.salon-card-compact { display: none; }
-
-.salon-card-foot {
-  margin-top: auto; display: flex; align-items: center; gap: 10px;
-}
-.salon-card-progress-mobile { display: none; }
-
-@media (max-width: 767px) {
-  .salon-card { min-height: 0; padding: 12px; gap: 10px; }
-  .salon-card-full { display: none; }
-  .salon-card-compact { display: flex; align-items: center; gap: 10px; width: 100%; }
-  .salon-card-foot {
-    padding-top: 9px; border-top: 1px solid var(--u-hair);
-    justify-content: space-between;
-  }
-  .salon-card-progress-mobile {
-    display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0;
-  }
-  .salon-card-stage-label {
-    font-size: 12px; font-weight: 600; color: var(--u-text-3);
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  }
-  .salon-card-foot > .salon-act {
-    width: auto; min-width: 104px; padding: 0 14px; height: 44px; font-size: 14px;
-  }
-}
-
-/* Botón de la ficha */
-.salon-act {
-  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-  height: 40px; padding: 0 14px; border-radius: 10px; cursor: pointer;
-  font-size: 13px; font-weight: 700; width: 100%; flex-shrink: 0;
-  border: 1px solid var(--u-hair-2); background: var(--adm-card); color: var(--u-text);
-}
-.salon-act[data-primary="1"] {
-  border-color: var(--adm-accent-fill, var(--brand-accent));
-  background: var(--adm-accent-fill, var(--brand-accent));
-  color: var(--brand-on-accent, #fff);
-}
-.salon-act[data-ready="1"] {
-  border-color: var(--c-ok, #1f7a46);
-  background: var(--c-ok, #1f7a46);
-  color: #fff;
-}
-.salon-act:disabled { cursor: default; opacity: 0.55; }
-
-/* ── La fila de la vista Lista ── */
-.salon-row {
-  display: flex; align-items: center; gap: 12px;
-  padding: 10px 14px; min-height: 58px;
-}
-.salon-row[data-tone="aviso"] {
-  box-shadow: inset 3px 0 0 color-mix(in srgb, var(--u-text) 42%, transparent);
-}
-.salon-row-open {
-  flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px;
-  border: none; background: none; padding: 0; cursor: pointer;
-  text-align: left; color: inherit;
-}
-.salon-row > .salon-act {
-  margin-top: 0; width: auto; min-width: 132px; padding: 0 14px; flex-shrink: 0;
-}
-@media (max-width: 767px) {
-  .salon-row { flex-wrap: wrap; row-gap: 10px; padding: 12px 14px; }
-  .salon-row-open { flex: 1 0 100%; }
-  .salon-row > .salon-act { width: 100%; min-width: 0; height: 44px; }
-}
-
-/* Barras de la etapa de la comida. */
-.salon-steps { display: flex; align-items: center; gap: 4px; }
-.salon-steps > span { flex: 1; height: 4px; border-radius: 99px; }
-
-/* ── Mesa en el plano ─────────────────────────────────────────
-   Llena el sitio que le da el visor (plano-visor.tsx), que la mide
-   según la distancia a su vecina y el zoom. Lo que enseña dentro va por
-   `data-dens`: mini = número; media = número, monto y estado;
-   completa = además nombre y mesero. */
-.salon-pin {
-  width: 100%; height: 100%; overflow: hidden;
-  display: flex; flex-direction: column; justify-content: center; gap: 3px;
-  padding: 8px 10px; border-radius: 14px; cursor: pointer; text-align: left;
-}
-.salon-pin-n { font-size: 18px; font-weight: 700; letter-spacing: -0.03em; line-height: 1; }
-.salon-pin[data-dens="media"] { padding: 5px 7px; gap: 2px; border-radius: 11px; }
-.salon-pin[data-dens="media"] .salon-pin-n { font-size: 16px; }
-.salon-pin[data-dens="mini"] { padding: 0; align-items: center; border-radius: 10px; }
-.salon-pin[data-dens="mini"] .salon-pin-n { font-size: 15px; }
-.salon-pin[data-tone="alarma"] {
-  border: 1.5px solid var(--brand-accent);
-  background: color-mix(in srgb, var(--brand-accent) 12%, var(--adm-card));
-  box-shadow: 0 0 0 1px var(--brand-accent), 0 4px 14px color-mix(in srgb, var(--brand-accent) 16%, transparent);
-}
-.salon-pin[data-tone="aviso"] {
-  border: 1px solid var(--u-hair-2);
-  border-left: 3px solid color-mix(in srgb, var(--u-text) 42%, transparent);
-  background: var(--adm-card);
-  box-shadow: 0 2px 10px color-mix(in srgb, var(--u-text) 8%, transparent);
-}
-.salon-pin[data-tone="abierta"] {
-  border: 1px solid var(--u-hair); background: var(--adm-card);
-  box-shadow: 0 2px 10px color-mix(in srgb, var(--u-text) 8%, transparent);
-}
-.salon-pin[data-tone="libre"] {
-  border: 1.5px dashed var(--u-hair-2); background: transparent; box-shadow: none;
-}
-.salon-pin[data-sel="1"] { outline: 2px solid var(--brand-accent); outline-offset: 2px; }
-
-/* ── La leyenda del salón ─────────────────────────────────────
-   Los tres estados, con los nombres que dicta lib/table-state.ts. La
-   comparten el plano del dueño y el salón del mesero: antes cada una
-   tenía la suya, con distintas palabras y en distinto orden. */
-.salon-legend {
-  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
-  font-size: 12px; color: var(--u-text-3);
-}
-.salon-legend > span { display: inline-flex; align-items: center; gap: 6px; }
-.salon-legend > span > span[data-tone] {
-  width: 10px; height: 10px; border-radius: 4px; flex-shrink: 0;
-}
-.salon-legend > span > span[data-tone="alarma"] {
-  border: 1.5px solid var(--brand-accent);
-  background: color-mix(in srgb, var(--brand-accent) 14%, transparent);
-}
-.salon-legend > span > span[data-tone="aviso"] {
-  border: 1.5px solid var(--u-hair-2);
-  border-left: 3px solid color-mix(in srgb, var(--u-text) 42%, transparent);
-  background: var(--adm-card);
-}
-.salon-legend > span > span[data-tone="abierta"] {
-  border: 1.5px solid var(--u-hair-2); background: var(--adm-card);
-}
-.salon-legend > span > span[data-tone="libre"] {
-  border: 1.5px dashed var(--u-hair-2); background: transparent;
-}
-
-
-/* ── El visor del plano (plano-visor.tsx) ─────────────────────
-   Lo comparten Mesas y Tomar pedidos. El visor tiene el alto que le da
-   quien lo usa; dentro, el lienzo CABE (ver lib/plano-salon.ts) y solo
-   se desplaza cuando se acerca con zoom. Nunca más ancho que la
-   pantalla: antes el lienzo medía 620 px en un teléfono de 375 y la
-   página entera se corría de lado. */
-.plano-visor {
-  position: relative; min-width: 0; min-height: 0; overflow: hidden;
-  border-radius: 18px; border: 1px solid var(--u-hair-2);
-  background-color: color-mix(in srgb, var(--u-text) 2%, var(--adm-card));
-  background-image:
-    radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--u-text) 12%, transparent) 1px, transparent 0);
-  background-size: 22px 22px;
-}
-.plano-scroll {
-  position: absolute; inset: 0; overflow: auto;
-  /* El pellizco lo lleva el visor: que el navegador no amplíe la página. */
-  touch-action: pan-x pan-y; overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-}
-.plano-pista {
-  min-width: 100%; min-height: 100%; width: max-content;
-  display: flex; align-items: center; justify-content: center; box-sizing: border-box;
-}
-.plano-lienzo { position: relative; flex-shrink: 0; }
-.plano-zona, .plano-sitio { position: absolute; }
-.plano-zona { pointer-events: none; }
-.plano-zona > * { width: 100%; height: 100%; }
-.plano-mandos {
-  position: absolute; right: 10px; bottom: 10px; z-index: 3;
-  display: flex; flex-direction: column; gap: 6px;
-}
-.plano-mandos > button {
-  width: 40px; height: 40px; border-radius: 12px; cursor: pointer;
-  display: grid; place-items: center; padding: 0;
-  border: 1px solid var(--u-hair-2); background: var(--adm-card); color: var(--u-text);
-  box-shadow: 0 2px 8px color-mix(in srgb, var(--u-text) 10%, transparent);
-}
-.plano-mandos > button:disabled { opacity: 0.4; cursor: default; }
-.plano-mandos > button[data-on="1"] { background: var(--u-text); color: var(--adm-card); border-color: var(--u-text); }
-@media (pointer: fine) { .plano-mandos > button { width: 34px; height: 34px; border-radius: 10px; } }
-
-/* En Mesas el visor ocupa el alto de la pantalla menos el cromo, con
-   suelo y techo: en un teléfono se baja un poco la página y el plano
-   entero queda a la vista; en PC cabe sin desplazar. */
-.salon-plan-visor,
-.salon-floor-plano .sv-plano-visor {
-  flex: none; width: 100%;
-  height: clamp(340px, calc(100dvh - var(--adm-nav-h, 0px) - 150px), 820px);
-}
-/* En Mesas el plano de Tomar pedidos va dentro de la página, no en su capa. */
-.salon-floor-plano .sv-plano-wrap { padding: 0; }
-
-/* Las zonas del salón como pestañas, con cuántas mesas tienen gente. */
-.salon-niveles { display: flex; gap: 6px; flex-wrap: wrap; }
-.salon-niveles > button {
-  display: inline-flex; align-items: center; gap: 6px;
-  height: 36px; padding: 0 12px; border-radius: 99px; cursor: pointer;
-  font-size: 13px; font-weight: 600;
-  border: 1px solid var(--u-hair-2); background: var(--adm-card); color: var(--u-text-2);
-}
-.salon-niveles > button > span { font-size: 11px; color: var(--u-text-4); }
-.salon-niveles > button[data-on="1"] { background: var(--u-text); color: var(--adm-card); border-color: var(--u-text); }
-.salon-niveles > button[data-on="1"] > span { color: color-mix(in srgb, var(--adm-card) 70%, transparent); }
-@media (pointer: coarse) { .salon-niveles > button { height: 44px; padding: 0 14px; } }
-
-/* ── El plano y lo que no cabe en él ──────────────────────────
-   «Fuera del plano» estaba DEBAJO del lienzo, y el lienzo era 16:10
-   fijo: con cinco mesas colocadas de veinte, las otras quince vivían
-   bajo 708 px de vacío y fuera de la primera pantalla. Ahora va al
-   lado, en su propia columna, y baja solo cuando ya no cabe. */
-.salon-plan-row { display: flex; gap: 14px; align-items: flex-start; flex: 1; min-height: 0; min-width: 0; }
-.salon-plan-out {
-  width: 226px; flex-shrink: 0; display: flex; flex-direction: column; gap: 8px;
-  /* Con veinte mesas sin colocar la columna crecería más que el plano y
-     volvería a alargar la pantalla, que es lo que se venía a arreglar. */
-  max-height: 460px; overflow-y: auto;
-}
-.salon-plan-out-pins { display: flex; flex-wrap: wrap; gap: 10px; }
-.salon-plan-out-link {
-  display: inline-flex; align-items: center; gap: 4px; margin-top: 2px;
-  font-size: 12px; font-weight: 600; color: var(--brand-accent-ink); text-decoration: none;
-}
-.salon-plan-out-link:hover { text-decoration: underline; }
-@media (max-width: 1180px) {
-  .salon-plan-row { flex-direction: column; }
-  .salon-plan-out { width: 100%; max-height: none; }}
-
-/* ── «El salón cambió · reordenar» ────────────────────────────
-   Mientras el dedo está sobre las mesas el orden no se mueve (ver
-   useOrdenEstable). Si el reloj cambió las prioridades mientras
-   tanto, se dice aquí en vez de recolocarlo todo por sorpresa. */
-.salon-reordenar {
-  position: sticky; top: 0; z-index: 4;
-  display: flex; justify-content: center; pointer-events: none; height: 0;
-}
-.salon-reordenar > button {
-  pointer-events: auto; transform: translateY(-6px);
-  display: inline-flex; align-items: center; gap: 7px;
-  height: 34px; padding: 0 14px; border-radius: 99px; cursor: pointer;
-  font-size: 12px; font-weight: 600;
-  border: 1px solid var(--u-hair-2); color: var(--u-text-2);
-  background: var(--adm-card);
-  box-shadow: 0 6px 20px color-mix(in srgb, var(--u-text) 16%, transparent);
-}
-
-/* Zona fija del salón (barra, caja, cocina). Se dibuja como parte del
-   local, no como algo que se pueda tocar. */
-.salon-zone {
-  position: absolute; display: flex; flex-direction: column;
-  align-items: center; justify-content: center; gap: 4px;
-  border-radius: 10px; pointer-events: none; overflow: hidden;
-  border: 2px solid color-mix(in srgb, var(--u-text) 16%, transparent);
-  background: color-mix(in srgb, var(--u-text) 6%, transparent);
-  font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
-  color: color-mix(in srgb, var(--u-text) 45%, transparent);
-}
-
-/* ── Hoja inferior del teléfono ───────────────────────────────
-   La mesa elegida sube desde abajo con su resumen y su acción. */
-.salon-sheet {
-  position: sticky; bottom: 0; z-index: 5;
-  display: flex; flex-direction: column; gap: 10px;
-  padding: 14px 16px calc(16px + env(safe-area-inset-bottom, 0px));
-  margin-top: 12px;
-  border-top: 1px solid var(--u-hair); border-radius: 16px 16px 0 0;
-  background: var(--adm-card);
-  box-shadow: 0 -8px 24px color-mix(in srgb, var(--u-text) 10%, transparent);
-}
 .ciclo-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .ciclo-head-id { flex: 1; min-width: 160px; }
 /* En el teléfono la identidad cede ancho para que las personas y el «···»
@@ -2328,45 +1799,14 @@ html[data-scheme="dark"] .pase-tab[data-activa], html[data-scheme="dark"] .pase-
 
 
 /* ============================================================
-   MÓDULO DE SERVICIO — tomar pedidos y mesas (rediseño 2026-09-17)
+   LO COMÚN DE TOMAR PEDIDO
    ------------------------------------------------------------
-   Un solo módulo para ver el salón, armar la comanda, mandarla a
-   cocina, marcar lo servido y cobrar. Tres ramas del mismo árbol,
-   decididas por el ancho de la ventana:
+   Las hojas, los avisos y los botones que comparten el salón, la carta,
+   la comanda y el cobro. Lo propio de cada pantalla vive en su módulo
+   (`servicio/tomar.module.css`, `servicio/cobro.module.css`).
 
-     · < 900 px   una cosa a la vez: Salón → Comanda → Pedido.
-     · 900-1100   tres columnas apretadas: riel 232 + carta + 288.
-     · ≥ 1100     tres columnas cómodas:   riel 264 + carta + 344.
-
-   Cuatro reglas duras del handoff, que ya se rompieron en iteraciones
-   anteriores y no se vuelven a romper:
-
-     1. La rejilla de platos NUNCA baja de dos columnas.
-     2. Todo control táctil mide 44 px o más (--m-tap).
-     3. Las filas de «sin enviar» se APILAN: un renglón horizontal con
-        tres controles de 44 px no cabe en una columna de 288.
-     4. Las filas horizontales se desplazan, no se parten
-        (`white-space: nowrap` + `overflow-x: auto`).
-
-   Sobre el color: el prototipo venía en tema claro y pintaba el texto
-   sobre tinta con `--brand-bg-2`, que aquí es una SUPERFICIE (#141416
-   en oscuro). Eso habría dejado texto negro sobre negro en la mitad de
-   los botones. Aquí la tinta va con `--u-text` / `--brand-bg`, el
-   acento con `--brand-on-accent` y los sólidos semánticos con
-   `--c-on-solid`: los tres funcionan en los dos temas.
+   Todo control táctil mide 44 px o más (--m-tap).
    ============================================================ */
-
-/* ── El módulo se come la pantalla ──────────────────────────────
-   No es una pantalla del panel con tarjetas apiladas: es un puesto de
-   trabajo. Se desplaza POR DENTRO (el riel, la carta y la comanda cada
-   uno por su lado) y la página no se mueve nunca — si se moviera, el pie
-   con «Enviar a cocina» se iría de la vista justo cuando hace falta. */
-.admin-shell:has(.sv) { height: 100svh; overflow: hidden; }
-.admin-shell:has(.sv) .admin-main { min-height: 0; }
-.admin-content:has(> .sv) {
-  padding: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden;
-}
-.admin-kiosk-body:has(> .sv) { overflow: hidden; }
 /* Lo mismo para Mesas, pero con el margen normal del panel: el plano se
    ajusta al hueco que queda y la página no se mueve. */
 .admin-shell:has(.adm-alto) { height: 100svh; overflow: hidden; }
@@ -2381,52 +1821,10 @@ html[data-scheme="dark"] .pase-tab[data-activa], html[data-scheme="dark"] .pase-
   .admin-content:has(> .adm-tomar) { padding-bottom: calc(var(--adm-nav-h) + 10px + env(safe-area-inset-bottom, 0px)); }
   .admin-kiosk-body:has(> .adm-alto) { padding: 12px 14px calc(12px + env(safe-area-inset-bottom, 0px)); }
 }
-
-.sv {
-  flex: 1; min-height: 0;
-  display: flex; flex-direction: column;
-  background: var(--adm-bg, var(--brand-bg));
-  color: var(--u-text);
-  /* RELLENOS CON TEXTO BLANCO ENCIMA. Los `--c-*-solid` del sistema son
-     tonos vivos pensados para que se vea el COLOR, y con texto blanco se
-     quedan cortos: «Cobrar y cerrar mesa» medía 3.3:1 en claro y 2.3:1
-     en oscuro (#22c55e), y AA pide 4.5 para un botón de 16 px. Aquí se
-     oscurecen lo justo para que el texto se lea en los dos temas (≥ 4.8
-     medido) sin dejar de ser verde, rojo y azul. Las hojas y el aviso
-     viven dentro de `.sv`, así que las heredan. */
-}
-:is(.sv, .adm-tomar) {
+.adm-tomar {
   --sv-ok-fill:     color-mix(in srgb, var(--c-ok-solid) 66%, #000);
   --sv-danger-fill: color-mix(in srgb, var(--c-danger-solid) 80%, #000);
   --sv-info-fill:   color-mix(in srgb, var(--c-info-solid) 80%, #000);
-}
-
-/* EL MÓDULO SE MIDE A SÍ MISMO, NO A LA VENTANA.
-   ------------------------------------------------------------
-   Los cortes del handoff (900 y 1100 px) son del MÓDULO, y dentro del
-   panel el módulo no es la ventana: la barra lateral del administrador
-   se lleva 244 px. Medido en pantalla con el salón real: a 1.150 px de
-   ventana el módulo medía 906, el riel y la comanda se quedaban con los
-   anchos de PC y la carta caía a **298 px con la rejilla en UNA
-   columna** — que es justo la primera regla dura del handoff («la
-   rejilla nunca baja de dos columnas»).
-
-   Por eso el contenedor va en `.sv-frame` y no en `.sv`: `container-type`
-   implica `contain: layout`, y eso convierte al elemento en bloque
-   contenedor de sus descendientes `position: fixed`. Con el contenedor en
-   `.sv`, las hojas y la paleta —que son fijas— se habrían posicionado
-   respecto del módulo en vez de respecto de la pantalla. Las hojas se
-   quedan FUERA del armazón, como hermanas, y siguen midiendo la ventana,
-   que es lo correcto: una hoja se centra en la pantalla. */
-.sv-frame {
-  flex: 1; min-height: 0;
-  display: flex; flex-direction: column;
-  container-type: inline-size;
-  container-name: sv;
-  /* La escala de texto del panel no aplica aquí: `zoom` sobre un layout
-     de altura fija descuadra el cálculo de 100svh y deja la comanda
-     medio dedo por debajo del canto de la pantalla. */
-  -webkit-font-smoothing: antialiased;
 }
 
 /* Filas que se desplazan en vez de partirse (regla 4). */
@@ -2438,13 +1836,6 @@ html[data-scheme="dark"] .pase-tab[data-activa], html[data-scheme="dark"] .pase-
 }
 .sv-hs::-webkit-scrollbar { display: none; }
 .sv-hs > * { flex-shrink: 0; scroll-snap-align: start; }
-/* Los filtros del salón se desvanecen en el borde: «Falta…» se cortaba seco
-   y no se sabía que había más (PED-13, maqueta D-2). */
-.sv-hs-fade {
-  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
-          mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
-  padding-right: 24px;
-}
 
 /* Lo que se desplaza en vertical: sin barra visible, pero con inercia. */
 .sv-vs {
@@ -2495,510 +1886,21 @@ html[data-scheme="dark"] .pase-tab[data-activa], html[data-scheme="dark"] .pase-
   opacity: 0.72;
 }
 
-/* ── Chip de estado de mesa ────────────────────────────────────
-   El COLOR es el dato: de un vistazo se sabe qué le falta a cada mesa
-   sin leer una palabra. Las cuatro parejas fondo/borde/tinta salen de
-   los tokens semánticos del sistema, así que en tema claro y en oscuro
-   son la misma idea con el contraste de cada uno. */
-.sv-chip {
-  display: inline-flex; align-items: center; gap: 5px;
-  padding: 3px 8px; border-radius: var(--radius-md);
-  font-size: 11px; font-weight: 600; white-space: nowrap;
-  border: 1px solid var(--u-hair); background: var(--surface-1); color: var(--u-text-3);
-}
-.sv-chip[data-big="1"] { padding: 4px 9px; font-size: 11px; }
-
-.sv-chip[data-st] { background: var(--sv-bg); border-color: var(--sv-line); color: var(--sv-ink); }
-
-/* La insignia de «alguien levantó la mano». Va ENCIMA del estado y no
-   en su lugar: el color dice en qué va la comida, esto dice que hay una
-   persona esperando. */
-.sv-mano {
-  display: inline-flex; align-items: center; gap: 5px;
-  padding: 3px 8px; border-radius: var(--radius-md);
-  font-size: 11px; font-weight: 700; white-space: nowrap;
-  background: var(--sv-danger-fill); color: var(--c-on-solid);
-}
-
-/* ══════════════════════════════════════════════════════════════
-   BARRA SUPERIOR (tablet y PC)
-   ══════════════════════════════════════════════════════════════ */
-.sv-top {
-  flex: 0 0 auto; display: flex; align-items: center; gap: 14px;
-  padding: 10px 16px; background: var(--adm-card);
-  border-bottom: 1px solid var(--u-hair);
-}
-.sv-top-id { display: flex; align-items: center; gap: 10px; flex-shrink: 0; min-width: 0; }
-.sv-top-mark {
-  width: 34px; height: 34px; flex-shrink: 0; border-radius: var(--radius-md);
-  background: var(--adm-accent-fill, var(--brand-accent)); color: var(--brand-on-accent);
-  display: grid; place-items: center; font-weight: 700; font-size: 15px;
-  overflow: hidden;
-}
-.sv-top-mark > img { width: 100%; height: 100%; object-fit: cover; }
-.sv-top-name { font-size: 14px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.2; min-width: 0; }
-.sv-top-sub { font-size: 12px; font-weight: 500; color: var(--u-text-3); }
-
-/* Las mesas abiertas, como pestañas. Es lo que permite ir y venir entre
-   dos mesas sin volver al salón. */
-.sv-tab {
-  display: inline-flex; align-items: center; gap: 8px;
-  height: var(--m-tap); padding: 0 15px; border-radius: var(--radius-md);
-  border: 1px solid var(--u-hair); background: var(--adm-card);
-  color: var(--u-text); font: inherit; font-size: 13px; cursor: pointer;
-  white-space: nowrap;
-}
-.sv-tab:hover { border-color: var(--u-text-4); }
-.sv-tab[data-on="1"] { background: var(--u-text); border-color: var(--u-text); color: var(--brand-bg); }
-.sv-tab-total { font-family: var(--ui-font-mono); font-size: 12px; opacity: 0.75; }
-.sv-tab-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--sv-ink, var(--u-text-3)); }
-.sv-tab-key {
-  font-family: var(--ui-font-mono); font-size: 10.5px; font-weight: 600;
-  padding: 1px 5px; border-radius: 5px; background: var(--surface-3); opacity: 0.8;
-}
-
-/* Botón fantasma de la barra superior (buscar, modo aprendiz, plano). */
-.sv-ghost {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  height: var(--m-tap); min-width: var(--m-tap); padding: 0 14px; flex-shrink: 0;
-  border-radius: var(--radius-md); border: 1px solid var(--u-hair);
-  background: var(--surface-1); color: var(--u-text-3);
-  font: inherit; font-size: 13px; font-weight: 500; white-space: nowrap; cursor: pointer;
-  transition: border-color 120ms var(--ease-out), color 120ms var(--ease-out);
-}
-.sv-ghost:hover { border-color: var(--u-text-4); color: var(--u-text-2); }
-.sv-ghost[data-on="1"] {
-  border-color: var(--brand-accent); color: var(--brand-accent-ink);
-  background: color-mix(in srgb, var(--brand-accent) 16%, transparent);
-}
-.sv-ghost[data-icon="1"] { padding: 0; width: var(--m-tap); }
+/* La tecla de un atajo. */
 .sv-kbd {
   font-family: var(--ui-font-mono); font-size: 11px; white-space: nowrap;
   padding: 2px 6px; border-radius: 6px; background: var(--surface-3); color: var(--u-text-2);
 }
 
-/* ══════════════════════════════════════════════════════════════
-   CUERPO DE TRES COLUMNAS
-   ══════════════════════════════════════════════════════════════ */
-.sv-body { flex: 1; min-height: 0; display: flex; }
-
-/* `min-height: 0` en las tres columnas, y no solo `min-width`.
-   ------------------------------------------------------------
-   En escritorio el cuerpo es una FILA y ahí basta el ancho; en el
-   teléfono es una COLUMNA, y sin esto el hijo se niega a encogerse por
-   debajo de su contenido: la carta medía 1.764 px dentro de una pantalla
-   de 844 y la barra de «Enviar a cocina» se quedaba fuera de la vista,
-   justo en el aparato donde más falta hace. Medido en pantalla. */
-.sv-rail, .sv-carta, .sv-ticket, .sv-pane { min-height: 0; }
-
-/* Una pantalla del teléfono: el salón o el pedido, a pantalla completa.
-   No reusa `.sv` para no anidar el módulo dentro de sí mismo. */
-.sv-pane { flex: 1; display: flex; flex-direction: column; }
-
-.sv-rail {
-  flex: 0 0 264px; min-width: 0; display: flex; flex-direction: column;
-  background: var(--wp-side, var(--adm-bg-2)); border-right: 1px solid var(--u-hair);
-}
-.sv-rail-plano { flex: 1 1 0; background: var(--adm-card); }
-.sv-body[data-plano="1"] > .sv-ticket { flex-basis: clamp(288px, 34%, 416px); }
-.sv-body[data-plano="1"] .sv-plano-wrap { min-height: clamp(360px, 58dvh, 680px); padding-inline: 0; }
-.sv-body[data-plano="1"] .sv-plano-mesa { background: var(--adm-card); }
-.sv-body[data-plano="1"] .sv-plano-mesa[data-st="cocina"],
-.sv-body[data-plano="1"] .sv-plano-mesa[data-st="borrador"] { background: var(--sv-bg); }
-.sv-body[data-plano="1"] .sv-rail-title { font-size: 22px; }
-.sv-body[data-plano="1"] .sv-foot > .sv-cta { min-height: 56px; }
-.sv-mesa-acciones { display: flex; flex-wrap: wrap; gap: 8px; }
-.sv-mesa-acciones:empty { display: none; }
-.sv-mesa-acciones .sv-cta {
-  flex: 1 1 120px; min-height: 48px; height: auto; padding: 6px 8px; font-size: 13px;
-}
-.sv-reserva {
-  margin: 12px 16px 0; padding: 8px 12px; border: 1px solid var(--u-hair);
-  border-radius: var(--radius-md); font-size: 13px; color: var(--u-text-2);
-}
-.sv-carta { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.sv-ticket {
-  flex: 0 0 344px; min-width: 0; display: flex; flex-direction: column;
-  background: var(--adm-card); border-left: 1px solid var(--u-hair);
-}
-/* Tablet apretada: mismo módulo, columnas más estrechas. */
-@container sv (max-width: 1099px) {
-  .sv-rail { flex-basis: 232px; }
-  .sv-ticket { flex-basis: 288px; }}
-
-.sv-rail-head { padding: 14px 14px 10px; display: flex; flex-direction: column; gap: 10px; }
-.sv-rail-head[data-movil="1"] { padding: 12px 12px 10px; }
-/* La fila de mandos del salón: cómo lo veo · qué hay · buscar · para llevar. */
-.sv-sala-bar { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.sv-sala-id { flex: 1; min-width: 0; }
-.sv-sala-id .sv-rail-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sv-sala-id[data-solo="1"] .sv-rail-sub { white-space: normal; }
-.sv-llevar-b { color: var(--u-text); font-weight: 600; }
-/* Mesas | Plano: dos mitades de un mismo mando, la elegida en sólido. */
-.sv-seg {
-  display: inline-flex; flex-shrink: 0; padding: 3px; gap: 2px;
-  border-radius: var(--radius-md); background: var(--surface-2);
-}
-.sv-seg-b {
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  height: calc(var(--m-tap) - 6px); padding: 0 12px; border: none;
-  border-radius: calc(var(--radius-md) - 3px); background: transparent;
-  color: var(--u-text-3); font: inherit; font-size: 13px; font-weight: 600;
-  white-space: nowrap; cursor: pointer;
-  transition: background 150ms var(--ease-out), color 150ms var(--ease-out);
-}
-.sv-seg-b[data-on="1"] { background: var(--adm-card); color: var(--u-text); box-shadow: var(--adm-shadow-xs); }
-.sv-seg-b:focus-visible { outline: 2px solid var(--brand-accent-ink); outline-offset: 1px; }
-/* En el teléfono la palabra basta: con icono, «Para llevar» no cabía. */
-@container sv (max-width: 620px) {
-  .sv-llevar-b { padding: 0 12px; }}
-@container sv (max-width: 339px) {
-  .sv-seg-b { padding: 0 9px; }
-  .sv-llevar-b { width: var(--m-tap); padding: 0; }
-  .sv-llevar-b span { display: none; }}
-.sv-rail-title { font-size: 16px; font-weight: 600; letter-spacing: -0.02em; }
-.sv-rail-sub { font-size: 12px; font-weight: 500; color: var(--u-text-3); line-height: 1.35; }
-.sv-rail-list { padding: 0 14px 16px; display: flex; flex-direction: column; gap: 8px; }
-
-/* ── La mesa, en el riel (fila horizontal) ─────────────────── */
-.sv-mesa {
-  position: relative;
-  display: flex; align-items: center; gap: 10px; width: 100%;
-  min-height: var(--m-tap); padding: 11px 12px; border-radius: var(--radius-lg);
-  text-align: left; cursor: pointer; font: inherit;
-  background: var(--sv-bg); border: 1px solid var(--sv-line); color: var(--u-text);
-  transition: border-color 120ms var(--ease-out);
-}
-.sv-mesa:hover { border-color: var(--u-text-4); }
-.sv-mesa[data-on="1"] { background: var(--u-text); border-color: var(--u-text); color: var(--brand-bg); }
-.sv-mesa[data-on="1"] .sv-mesa-sub { color: color-mix(in srgb, var(--brand-bg) 72%, transparent); }
-.sv-mesa-n {
-  flex-shrink: 0; width: 38px; height: 38px; border-radius: var(--radius-md);
-  display: grid; place-items: center;
-  font-family: var(--ui-font-mono); font-size: 16px; font-weight: 600;
-  background: var(--surface-2); color: inherit;
-}
-.sv-mesa[data-on="1"] .sv-mesa-n { background: color-mix(in srgb, var(--brand-bg) 14%, transparent); }
-/* El chip de estado sobre la fila ELEGIDA (fondo invertido): su relleno es
-   un 16 % de color sobre lo que haya debajo, y debajo ahora hay tinta —
-   «Sin enviar» medía 1.6:1, marrón sobre casi negro—. Se le da la
-   superficie de tarjeta para que vuelva a ser el chip de siempre. */
-.sv-mesa[data-on="1"] .sv-chip[data-st] {
-  background: linear-gradient(var(--sv-bg), var(--sv-bg)), var(--adm-card);
-}
-.sv-mesa-id { flex: 1; min-width: 0; }
-.sv-mesa-title {
-  display: block; font-size: 14px; font-weight: 600; letter-spacing: -0.01em;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.sv-mesa-sub {
-  display: block; font-size: 12px; font-weight: 500; color: var(--u-text-3); margin-top: 2px;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.sv-mesa-right { text-align: right; flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
-.sv-mesa-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.sv-mesa-row + .sv-mesa-row { margin-top: 3px; }
-.sv-mesa-row > :first-child { flex: 1; min-width: 0; }
-.sv-mesa-row > :not(:first-child) { flex-shrink: 0; }
-.sv-mesa-row .sv-mesa-sub { margin-top: 0; }
-.sv-mesa-total { font-family: var(--ui-font-mono); font-size: 13px; font-weight: 600; }
-
-/* ── La mesa, en rejilla (móvil y vista de fichas) ──────────── */
-.sv-grid {
-  display: grid; gap: 10px;
-  grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
-}
-@container sv (max-width: 640px) {
-  /* Dos columnas SIEMPRE: con una sola caben tres mesas y media por
-     pantalla y el salón deja de leerse de un vistazo. */
-  .sv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }}
-.sv-card {
-  position: relative; display: flex; flex-direction: column; justify-content: space-between;
-  gap: 8px; min-height: 84px; padding: 12px; border-radius: var(--radius-xl);
-  text-align: left; cursor: pointer; font: inherit; color: var(--u-text);
-  background: var(--sv-bg); border: 1.5px solid var(--sv-line);
-  box-shadow: var(--adm-shadow-xs, 0 1px 2px rgba(0,0,0,.06));
-  transition: transform 90ms var(--ease-out);
-}
-.sv-card:active { transform: scale(0.985); }
-.sv-card[data-on="1"] { outline: 2px solid var(--brand-accent); outline-offset: 2px; }
-.sv-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
-.sv-card-n {
-  font-family: var(--ui-font-mono); font-size: 28px; font-weight: 600;
-  line-height: 1; letter-spacing: -0.02em;
-}
-.sv-card-name { display: block; font-size: 13px; font-weight: 600; letter-spacing: -0.01em; }
-.sv-card-sub { display: block; font-size: 12px; font-weight: 500; color: var(--u-text-3); margin-top: 2px; }
-.sv-card-total { display: block; font-family: var(--ui-font-mono); font-size: 15px; font-weight: 600; }
-
-/* ══════════════════════════════════════════════════════════════
-   LA CARTA
-   ══════════════════════════════════════════════════════════════ */
-.sv-carta-head { padding: 14px 18px 10px; display: flex; gap: 10px; align-items: center; }
-.sv-find { flex: 1; min-width: 0; position: relative; display: flex; align-items: center; }
-.sv-find > .sv-find-ico {
-  position: absolute; left: 14px; color: var(--u-text-3); display: flex; pointer-events: none;
-}
-.sv-find > input {
-  width: 100%; height: 50px; padding: 0 14px 0 42px;
-  border-radius: var(--radius-lg); border: 1px solid var(--u-hair);
-  background: var(--adm-card); color: var(--u-text);
-  /* 16 px es el piso: por debajo, Safari amplía la página al enfocar y
-     deja la comanda fuera de la pantalla. */
-  font-size: 16px; font-weight: 500; outline: none;
-}
-.sv-find > input:focus { border-color: var(--brand-accent); }
-.sv-find > input::placeholder { color: var(--u-text-4); }
-.sv-find-parsed {
-  position: absolute; right: 12px; font-size: 12px; font-weight: 600;
-  color: var(--brand-accent-ink); background: color-mix(in srgb, var(--brand-accent) 16%, transparent);
-  padding: 5px 9px; border-radius: var(--radius-md); pointer-events: none;
-  max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-.sv-find-clear {
-  position: absolute; right: 8px; width: 34px; height: 34px; border: none;
-  background: none; color: var(--u-text-3); cursor: pointer; display: grid; place-items: center;
-}
-.sv-mic {
-  flex-shrink: 0; width: 50px; height: 50px; border-radius: var(--radius-lg);
-  border: 1px solid var(--u-hair); background: var(--adm-card);
-  display: grid; place-items: center; color: var(--u-text-2); cursor: pointer;
-  transition: border-color 120ms var(--ease-out), color 120ms var(--ease-out);
-}
-.sv-mic:hover { border-color: var(--brand-accent); color: var(--brand-accent); }
-
-.sv-carta-bars { padding: 0 18px 12px; display: flex; flex-direction: column; gap: 10px; }
-
-/* Los puestos mantienen el tamaño aunque cambien nombre, precio o disponibilidad. */
-.sv-favoritos { display: grid; gap: 10px; margin: 4px 0 14px; }
-.sv-favoritos-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.sv-favoritos-head h2, .sv-carta-titulo {
-  margin: 0; color: var(--u-text); font-size: 18px; font-weight: 700; letter-spacing: -.02em;
-}
-.sv-carta-titulo { margin-top: 9px; }
-.sv-favoritos-editar {
-  min-height: 44px; flex-shrink: 0; padding: 6px 10px; border-radius: var(--radius-md);
-  border: 1px solid var(--u-hair); color: var(--u-text); background: var(--adm-card);
-  font: inherit; font-size: 13px; cursor: pointer;
-}
-.sv-favoritos-editar:hover { background: var(--surface-2); }
-.sv-fav-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
-.sv-fav {
-  display: grid; grid-template-columns: 24px minmax(0,1fr); align-content: start; column-gap: 7px;
-  min-height: 82px; padding: 9px; border-radius: var(--radius-lg); text-align: start;
-  border: 1px solid var(--u-hair); background: var(--adm-card); color: var(--u-text);
-  font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
-  transition: border-color 120ms var(--ease-out), background 120ms var(--ease-out);
-}
-.sv-fav:hover:not(:disabled) {
-  border-color: var(--brand-accent);
-  background: color-mix(in srgb, var(--brand-accent) 8%, transparent);
-}
-.sv-fav:disabled { background: var(--surface-2); color: var(--u-text-2); cursor: default; }
-.sv-fav-name {
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
-  line-height: 1.24; overflow: hidden; overflow-wrap: anywhere;
-}
-.sv-fav-key {
-  display: grid; place-items: center; grid-row: span 2; align-self: start; min-height: 23px;
-  font-size: 12px; font-variant-numeric: tabular-nums; font-weight: 600;
-  color: var(--u-text-2); background: var(--surface-2); border: 1px solid var(--u-hair); border-radius: 6px;
-}
-.sv-fav-price { font-variant-numeric: tabular-nums; font-size: 12px; font-weight: 500; color: var(--u-text-2); }
-/* Con dedo: una tira que se desliza, sin teclas. */
-.sv-favoritos[data-tira="1"] { gap: 6px; margin-bottom: 8px; }
-.sv-favoritos[data-tira="1"] .sv-favoritos-head h2, .sv-favoritos[data-tira="1"] .sv-carta-titulo { font-size: 16px; }
-.sv-favoritos[data-tira="1"] .sv-favoritos-editar { border-color: transparent; background: none; color: var(--u-text-2); font-weight: 500; }
-.sv-favoritos[data-tira="1"] .sv-fav-grid {
-  display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none;
-  scroll-snap-type: x proximity; margin-inline: -12px; padding-inline: 12px;
-}
-.sv-favoritos[data-tira="1"] .sv-fav-grid::-webkit-scrollbar { display: none; }
-.sv-favoritos[data-tira="1"] .sv-fav {
-  display: flex; flex-direction: column; justify-content: space-between; gap: 4px;
-  flex: 0 0 132px; min-height: 68px; scroll-snap-align: start;
-}
 .sv-turno-puestos { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
 .sv-turno-campo { display: grid; min-width: 0; gap: 4px; font-size: 13px; }
 .sv-turno-campo .sv-field { min-width: 0; min-height: 44px; }
-.sv-m-mesas { flex-shrink: 0; padding: 6px 12px; }
-.sv-m-resumen-label { text-align: start; }
-.sv-m-resumen-label small { display: block; color: var(--u-text-2); }
-.sv-line-note { display: block; color: var(--c-warn); font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
-.sv-line-error { font-size: 12px; color: var(--c-danger); overflow-wrap: anywhere; }
-.sv-line-done-name .sv-line-mods { display: block; }
-@container sv (max-width: 680px) {
-  .sv-fav-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
-}
-
-/* ── Rejilla de platos (regla 1: nunca menos de dos columnas) ──
-   Con la FOTO de cada plato arriba (carta.tsx). Si el restaurante no
-   tiene ni una foto, la tarjeta pierde el recuadro de la foto y queda
-   como siempre: nombre, precio y lo que pase. */
-.sv-dishes {
-  display: grid; gap: 10px;
-  grid-template-columns: repeat(auto-fill, minmax(138px, 1fr));
-}
-.sv-dish {
-  position: relative; display: flex; flex-direction: column; justify-content: space-between;
-  gap: 8px; min-height: 96px; padding: 12px; border-radius: var(--radius-lg);
-  cursor: pointer; text-align: left; font: inherit; color: var(--u-text);
-  background: var(--adm-card); border: 1px solid var(--u-hair);
-  transition: border-color 120ms var(--ease-out), transform 90ms var(--ease-out);
-  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
-}
-@media (hover: hover) { .sv-dish:hover { border-color: var(--u-text-4); } }
-.sv-dish:active { transform: scale(0.97); }
-.sv-dish:focus-visible { outline: 2px solid var(--brand-accent); outline-offset: 2px; }
-/* Ya está en la comanda: borde de acento y la cuenta en la esquina. */
-.sv-dish[data-has="1"] {
-  background: color-mix(in srgb, var(--brand-accent) 8%, var(--adm-card));
-  border-color: var(--brand-accent);
-  box-shadow: 0 0 0 1px var(--brand-accent);
-}
-/* Agotado: se VE, pero no se puede pedir. Esconderlo no contesta la
-   pregunta que el mesero tiene delante del cliente. Se apaga el
-   CONTENIDO y no la tarjeta: con la tarjeta entera a 0.55 la propia
-   etiqueta «Agotado» se quedaba sin contraste. */
-.sv-dish[data-out="1"] { cursor: default; background: var(--surface-1); }
-.sv-dish[data-out="1"] .sv-dish-name,
-.sv-dish[data-out="1"] .sv-dish-price { opacity: 0.55; }
-.sv-dish[data-out="1"] .sv-dish-ph > img,
-.sv-dish[data-out="1"] .sv-dish-ini { filter: grayscale(1); opacity: 0.45; }
-@media (hover: hover) { .sv-dish[data-out="1"]:hover { border-color: var(--u-hair); } }
-
-/* La foto: cuadrada, a sangre arriba de la tarjeta. */
-/* Con fotos, tarjetas más angostas: una foto se reconoce a 125 px y así
-   caben cinco por renglón en una tablet y cuatro en la carta de la PC. */
-.sv-dishes:has(.sv-dish-ph) { grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); }
-.sv-dish:has(.sv-dish-ph) { padding: 0; gap: 0; justify-content: flex-start; overflow: hidden; }
-.sv-dish-ph {
-  position: relative; display: block; width: 100%; aspect-ratio: 1 / 1; max-width: 100%;
-  background: var(--surface-2); overflow: hidden;
-}
-.sv-dish-ini {
-  position: absolute; inset: 0; display: grid; place-items: center;
-  font-size: 24px; font-weight: 700; letter-spacing: 0.02em;
-  background: color-mix(in oklab, var(--tinte) 24%, var(--adm-card));
-  color: color-mix(in oklab, var(--tinte) 55%, var(--u-text));
-}
-.sv-dish:has(.sv-dish-ph) .sv-dish-name { padding: 8px 10px 0; }
-.sv-dish:has(.sv-dish-ph) .sv-dish-foot { padding: 4px 10px 10px; margin-top: auto; }
-.sv-dish-name {
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
-  font-size: 14px; font-weight: 600; line-height: 1.25; letter-spacing: -0.01em;
-}
-.sv-dish-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.sv-dish-price { font-family: var(--ui-font-mono); font-size: 13px; font-weight: 600; color: var(--u-text-2); }
-
-/* La cantidad en la comanda, en la esquina de la foto. */
-.sv-dish-q {
-  position: absolute; top: 8px; right: 8px; z-index: 2;
-  min-width: 28px; height: 28px; padding: 0 8px;
-  border-radius: var(--radius-full); background: var(--adm-accent-fill, var(--brand-accent)); color: var(--brand-on-accent);
-  font-family: var(--ui-font-mono); font-size: 13px; font-weight: 600;
-  display: grid; place-items: center;
-  box-shadow: 0 0 0 2px var(--adm-card);
-}
-/* Sin foto, el número no puede taparle el nombre al plato. */
-.sv-dish:not(:has(.sv-dish-ph)) .sv-dish-name { padding-right: 34px; }
-
-/* «−» y «⋯»: pequeños de ver y de 44 px de tocar (un toque fuera de
-   ellos agrega un plato, así que errar el blanco cuesta caro). */
-.sv-dish-tools { display: flex; gap: 6px; flex-shrink: 0; }
-.sv-dish-ph > .sv-dish-tools { position: absolute; z-index: 2; right: 8px; bottom: 8px; }
-.sv-dish-tool {
-  position: relative; width: 32px; height: 32px; border-radius: var(--radius-full);
-  display: grid; place-items: center; padding: 0; cursor: pointer;
-  border: 1px solid var(--u-hair-2); background: var(--adm-card); color: var(--u-text);
-  box-shadow: 0 2px 6px color-mix(in srgb, #000 18%, transparent);
-}
-.sv-dish-tool::after { content: ""; position: absolute; inset: -6px; }
-/* «Ya hay» en un plato agotado: con texto, y sin apagarse con la tarjeta. */
-.sv-dish-tool[data-txt="1"] { width: auto; padding: 0 12px; font: inherit; font-size: 12px; font-weight: 700; }
-@media (hover: hover) { .sv-dish-tool:hover { background: var(--surface-2); } }
-
-/* «Quedan 3» y «Agotado»: sobre la foto, arriba a la izquierda (abajo van
-   «−» y «⋯», y en 110 px no caben las dos cosas en un renglón); sin foto,
-   debajo del nombre. */
-.sv-dish-left, .sv-dish-out {
-  padding: 3px 8px; border-radius: 7px;
-  font-size: 11px; font-weight: 700; white-space: nowrap;
-}
-.sv-dish-left { background: var(--c-warn-bg); color: var(--c-warn); }
-.sv-dish-out { background: var(--u-text); color: var(--adm-card); }
-.sv-dish-ph > .sv-dish-left,
-.sv-dish-ph > .sv-dish-out { position: absolute; left: 8px; top: 8px; z-index: 1; }
-.sv-dish:not(:has(.sv-dish-ph)) .sv-dish-out,
-.sv-dish:not(:has(.sv-dish-ph)) .sv-dish-left { display: inline-block; }
-/* La rejilla lleva el mismo margen lateral que el buscador y las
-   categorías de encima: con 18 px contra 12 en el teléfono, las tarjetas
-   no caían en la misma línea que la píldora «Todos». */
-.sv-carta-list { padding: 2px 18px 20px; }
 
 .sv-vacio {
   padding: 40px 6px; text-align: center; color: var(--u-text-3);
   font-size: 14px; line-height: 1.5;
 }
 
-/* ══════════════════════════════════════════════════════════════
-   LA COMANDA
-   ══════════════════════════════════════════════════════════════ */
-.sv-ticket-head {
-  flex: 0 0 auto; padding: 14px 16px; border-bottom: 1px solid var(--u-hair);
-  display: flex; align-items: center; gap: 10px;
-}
-.sv-ticket-title { font-size: 16px; font-weight: 600; letter-spacing: -0.02em; }
-.sv-ticket-sub { font-size: 12px; font-weight: 500; color: var(--u-text-3); margin-top: 2px; }
-.sv-ticket-body { padding: 14px 16px; display: flex; flex-direction: column; gap: 14px; }
-/* Alergias de la mesa (mig. 151): arriba de la comanda y en rojo, porque
-   es lo único de la pantalla que puede mandar a alguien al hospital. */
-.sv-alergia {
-  display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px;
-  border-radius: var(--radius-md); border: 1.5px solid var(--c-danger);
-  background: color-mix(in srgb, var(--c-danger) 10%, var(--adm-card)); color: var(--c-danger);
-  font-size: 14px; line-height: 1.35;
-}
-.sv-alergia > svg { flex-shrink: 0; margin-top: 1px; }
-.sv-alergia b { font-weight: 700; }
-.sv-alergia small { display: block; font-size: 12px; color: var(--u-text-3); margin-top: 2px; }
-
-/* El aviso del pedido por QR. Es lo primero de la comanda porque es lo
-   único que puede estar esperando una respuesta. */
-.sv-qr {
-  border: 1px solid var(--c-info-line); background: var(--c-info-bg);
-  border-radius: var(--radius-lg); padding: 12px;
-  display: flex; flex-direction: column; gap: 10px;
-}
-.sv-qr-badge {
-  font-size: 11px; font-weight: 700; letter-spacing: 0.04em;
-  background: var(--sv-info-fill); color: var(--c-on-solid);
-  padding: 3px 7px; border-radius: 6px;
-}
-.sv-qr-title { font-size: 13px; font-weight: 600; color: var(--c-info); }
-.sv-qr-items { font-size: 12px; color: var(--c-info); line-height: 1.45; }
-
-/* ── Renglón SIN ENVIAR (regla 3: apilado) ─────────────────── */
-.sv-line-new {
-  display: flex; flex-direction: column; gap: 8px; padding: 10px;
-  border: 1px solid var(--c-warn-line); background: var(--c-warn-bg);
-  border-radius: var(--radius-lg);
-}
-.sv-line-name { font-size: 14px; font-weight: 600; letter-spacing: -0.01em; }
-.sv-line-mods { font-size: 12px; font-weight: 500; color: var(--c-warn); margin-top: 2px; line-height: 1.35; }
-.sv-line-unit { font-family: var(--ui-font-mono); font-size: 12px; color: var(--u-text-3); margin-top: 3px; }
-.sv-line-ctl { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
-.sv-line-ctl > .sv-edit { margin-right: auto; }
-
-.sv-edit {
-  width: var(--m-tap); height: var(--m-tap); border-radius: var(--radius-md);
-  border: none; background: var(--surface-2); color: var(--u-text-2);
-  display: grid; place-items: center; cursor: pointer; font: inherit;
-  transition: background 120ms var(--ease-out), color 120ms var(--ease-out);
-}
-.sv-edit:hover {
-  background: color-mix(in srgb, var(--brand-accent) 16%, transparent); color: var(--brand-accent-ink);
-}
 .sv-step {
   width: var(--m-tap); height: var(--m-tap); border-radius: var(--radius-md);
   border: 1px solid var(--u-hair); background: var(--adm-card); color: var(--u-text);
@@ -3006,84 +1908,8 @@ html[data-scheme="dark"] .pase-tab[data-activa], html[data-scheme="dark"] .pase-
   font-size: 20px; line-height: 1;
 }
 .sv-step:hover { border-color: var(--u-text-4); }
-.sv-qty {
-  min-width: 26px; text-align: center;
-  font-family: var(--ui-font-mono); font-size: 16px; font-weight: 600;
-}
 
-/* ── Renglón FALTA SERVIR ──────────────────────────────────── */
-.sv-line {
-  display: flex; gap: 10px; align-items: center; padding: 10px;
-  border: 1px solid var(--u-hair); background: var(--adm-card);
-  border-radius: var(--radius-lg);
-}
-.sv-line-q {
-  font-family: var(--ui-font-mono); font-size: 14px; font-weight: 600;
-  color: var(--c-info); min-width: 24px; flex-shrink: 0;
-}
-/* El cuerpo del renglón abre lo que se puede hacer con ese plato. Ocupa
-   todo el alto de la fila: antes solo tocaba la línea de texto (21 px de
-   una fila de 64) y el dedo caía en el relleno sin que pasara nada. */
-.sv-line-body {
-  flex: 1; min-width: 0; align-self: stretch;
-  display: flex; align-items: center; gap: 10px;
-  margin: -10px 0 -10px -10px; padding: 10px 0 10px 10px;
-  border: none; background: none; color: inherit; font: inherit;
-  text-align: left; cursor: pointer; border-radius: var(--radius-lg) 0 0 var(--radius-lg);
-}
-.sv-serve {
-  height: var(--m-tap); padding: 0 14px; border-radius: var(--radius-md); border: none;
-  background: var(--c-info-bg); color: var(--c-info);
-  font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer;
-  transition: background 120ms var(--ease-out), color 120ms var(--ease-out);
-}
-.sv-serve:hover { background: var(--sv-info-fill); color: var(--c-on-solid); }
-.sv-serve:disabled { opacity: 0.5; cursor: default; }
-
-/* ── Renglón EN LA MESA ────────────────────────────────────── */
-.sv-line-done {
-  display: flex; gap: 10px; align-items: center; padding: 9px 10px;
-  border-radius: var(--radius-lg); background: var(--surface-1);
-}
-.sv-line-done .sv-line-q { color: var(--u-text-3); font-size: 13px; }
-.sv-line-done-name { flex: 1; min-width: 0; font-size: 13px; font-weight: 500; color: var(--u-text-2); }
-.sv-line-done-total { font-family: var(--ui-font-mono); font-size: 13px; color: var(--u-text-3); }
-/* Cobrada en un cobro por partes: se queda a la vista, saldada. Borrarla
-   sería anular una venta. Se apaga lo que se LEE, no los botones: en
-   «Falta servir» el plato pagado sigue necesitando su «Servido». */
-.sv-line[data-paid="1"] .sv-line-body,
-.sv-line-done[data-paid="1"] > :not(.sv-paid) { opacity: 0.75; }
-.sv-paid {
-  flex-shrink: 0; padding: 3px 8px; border-radius: 7px; white-space: nowrap;
-  font-size: 11px; font-weight: 700;
-  background: var(--c-ok-bg); color: var(--c-ok);
-}
-/* Mandado a cocina y aún sin confirmar (envío optimista de Tomar pedidos).
-   Mismo hueco que el botón «Servido» al que sustituye, sin parecer botón. */
-.sv-line[data-sending="1"] .sv-line-body { opacity: 0.7; cursor: default; }
-.sv-sending {
-  flex-shrink: 0; padding: 6px 10px; white-space: nowrap;
-  font-size: 12px; font-weight: 600; color: var(--u-text-3);
-  animation: sv-sending-pulse 1.2s ease-in-out infinite;
-}
-@media (prefers-reduced-motion: reduce) { .sv-sending { animation: none; }}
-
-/* ── El pie: total y la acción que toca ────────────────────── */
-.sv-foot {
-  flex: 0 0 auto; border-top: 1px solid var(--u-hair);
-  padding: 14px 16px calc(14px + env(safe-area-inset-bottom, 0px));
-  display: flex; flex-direction: column; gap: 10px;
-  background: var(--adm-card);
-}
-.sv-foot-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.sv-foot-label { font-size: 14px; font-weight: 500; color: var(--u-text-2); }
-.sv-foot-total {
-  font-family: var(--ui-font-mono); font-size: 24px; font-weight: 600; letter-spacing: -0.02em;
-}
 .sv-foot-note { font-size: 12px; color: var(--u-text-3); line-height: 1.45; }
-.sv-foot-keys {
-  font-family: var(--ui-font-mono); font-size: 11px; color: var(--u-text-3); line-height: 1.5;
-}
 
 .sv-cta {
   display: flex; align-items: center; justify-content: center; gap: 10px;
@@ -3106,65 +1932,12 @@ html[data-scheme="dark"] .pase-tab[data-activa], html[data-scheme="dark"] .pase-
 .sv-cta[data-tone="danger"]:hover { background: color-mix(in srgb, var(--sv-danger-fill) 86%, #000); }
 .sv-cta[data-tone="info"] { background: var(--sv-info-fill); color: var(--c-on-solid); }
 .sv-cta[data-tone="info"]:hover { background: color-mix(in srgb, var(--sv-info-fill) 86%, #000); }
-/* La tecla va con un filete del color del texto y sin relleno: con un
-   velo blanco encima del botón, el propio «Ctrl ⏎» bajaba a 3.3:1. */
-.sv-cta-key {
-  font-family: var(--ui-font-mono); font-size: 11px; padding: 2px 6px; border-radius: 6px;
-  border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
-}
-
-/* Sin mesa elegida. */
-.sv-empty {
-  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 14px; padding: 30px; text-align: center;
-}
-.sv-empty-ico {
-  width: 54px; height: 54px; border-radius: var(--radius-lg); background: var(--surface-2);
-  display: grid; place-items: center; color: var(--u-text-3);
-}
-.sv-empty-title { font-size: 15px; font-weight: 600; }
-.sv-empty-text { font-size: 13px; color: var(--u-text-3); line-height: 1.5; max-width: 240px; }
-
-/* ══════════════════════════════════════════════════════════════
-   MÓVIL — una cosa a la vez
-   ══════════════════════════════════════════════════════════════ */
-.sv-m-head {
-  flex: 0 0 auto; display: flex; align-items: center; gap: 10px;
-  padding: 14px 12px 10px; background: var(--adm-card); border-bottom: 1px solid var(--u-hair);
-}
-.sv-m-back {
-  width: var(--m-tap); height: var(--m-tap); flex-shrink: 0; border: none;
-  border-radius: var(--radius-lg); background: var(--surface-2); color: var(--u-text);
-  display: grid; place-items: center; cursor: pointer; font: inherit;
-}
-.sv-m-title { font-size: 16px; font-weight: 600; letter-spacing: -0.02em; }
-.sv-m-sub { font-size: 12px; font-weight: 500; color: var(--u-text-3); margin-top: 1px; }
-
-/* La barra de abajo del móvil: resumen + acción. Se pega al canto y
-   esquiva la barra de destinos del panel cuando la hay. */
-.sv-m-foot {
-  flex: 0 0 auto; padding: 10px 12px calc(12px + env(safe-area-inset-bottom, 0px));
-  background: var(--adm-card); border-top: 1px solid var(--u-hair);
-  display: flex; flex-direction: column; gap: 8px;
-}
-.sv-m-resumen {
-  display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  width: 100%; padding: 4px 6px; border: none; background: none; color: inherit;
-  font: inherit; cursor: pointer;
-}
-.sv-m-resumen-label { font-size: 14px; font-weight: 600; color: var(--u-text-2); }
-.sv-m-resumen-total { font-family: var(--ui-font-mono); font-size: 18px; font-weight: 600; }
-.sv-m-cta { height: 56px; font-size: 16px; }
 
 /* El aviso del modo aprendiz: una frase, donde hace falta. */
 .sv-hint {
   padding: 12px 14px; border-radius: var(--radius-lg);
   background: var(--c-warn-bg); color: var(--c-warn);
   font-size: 13px; font-weight: 500; line-height: 1.45;
-}
-.sv-hint-inline {
-  font-size: 12px; color: var(--c-warn); background: var(--c-warn-bg);
-  padding: 3px 8px; border-radius: 6px; font-weight: 500; white-space: nowrap;
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -3199,23 +1972,7 @@ html[data-scheme="dark"] .pase-tab[data-activa], html[data-scheme="dark"] .pase-
 }
 
 .hoja-cobro { --hoja-superficie: var(--adm-overlay, var(--adm-card)); }
-.sv-cobro-contenido, .sv-cobro-modo, .sv-cobro-pie { display: flex; flex-direction: column; gap: 12px; }
-.sv-cobro-modo { margin-top: 12px; }
-.sv-cobro-metodos { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-.sv-cobro-metodos .sv-choice { flex: 1 1 auto; min-width: 0; padding-inline: 12px; overflow-wrap: anywhere; }
-.sv-cobro-fila { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
-.sv-cobro-fila > :first-child { color: var(--u-text-2); font-size: 14px; }
-.sv-cobro-fila[data-destacada] { padding: 8px 12px; border-radius: var(--radius-md); background: var(--adm-card); }
-.sv-cobro-importe { margin-inline-start: auto; text-align: right; font-variant-numeric: tabular-nums; }
-.hoja-cobro .sv-seg { flex-wrap: wrap; }
-.hoja-cobro .sv-seg > button { flex: 1 1 5.5rem; min-height: 48px; overflow-wrap: anywhere; }
-.hoja-cobro .sv-seg > button[aria-selected="true"] { background: var(--adm-card); color: var(--u-text); box-shadow: var(--adm-shadow-xs); }
-@media (max-width: 479px) {
-  .hoja-cobro .sv-seg[data-mixto] > button { flex-basis: calc(50% - 3px); }
-  .hoja-cobro .sv-cobro-metodos[data-mixto] .sv-choice { flex-basis: calc(50% - 4px); }
-}
 .hoja-cobro .sv-step { min-width: 48px; min-height: 48px; }
-.hoja-cobro .sv-pay { flex-wrap: wrap; }
 .hoja-cobro button:disabled { cursor: not-allowed; opacity: .55; }
 .sv-x {
   width: 44px; height: 44px; margin: -8px -8px 0 0; flex-shrink: 0; border: none; border-radius: 11px;
@@ -3239,20 +1996,9 @@ html[data-scheme="dark"] .pase-tab[data-activa], html[data-scheme="dark"] .pase-
   font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
   display: inline-flex; align-items: center; gap: 8px;
 }
-.sv-opt[data-on="1"], .sv-choice[data-on="1"], .sv-pay[data-on="1"] { border-color: var(--adm-accent-fill); box-shadow: inset 0 0 0 1px var(--adm-accent-fill); }
+.sv-opt[data-on="1"], .sv-choice[data-on="1"] { border-color: var(--adm-accent-fill); box-shadow: inset 0 0 0 1px var(--adm-accent-fill); }
 .sv-opt-extra { font-family: var(--ui-font-mono); font-size: 12px; opacity: 0.8; }
 .sv-opts-row { display: flex; flex-wrap: wrap; gap: 8px; }
-
-/* Segmentado (cuenta completa / partes iguales / por platos). */
-.sv-seg { display: flex; gap: 6px; padding: 4px; background: var(--surface-2); border-radius: var(--radius-lg); }
-.sv-seg > button {
-  flex: 1; min-height: 42px; border: none; border-radius: var(--radius-md);
-  background: none; color: var(--u-text-3); font: inherit; font-size: 13px; font-weight: 600;
-  cursor: pointer;
-}
-.sv-seg > button[data-on="1"] {
-  background: var(--adm-card); color: var(--u-text); box-shadow: var(--adm-shadow-xs, none);
-}
 
 /* Elección grande (efectivo / tarjeta / transferencia, billetes). */
 .sv-choice {
@@ -3262,20 +2008,6 @@ html[data-scheme="dark"] .pase-tab[data-activa], html[data-scheme="dark"] .pase-
   font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
 }
 .sv-choice[data-mono="1"] { font-family: var(--ui-font-mono); }
-
-/* Fila de «por platos»: toca lo que paga esta persona. */
-.sv-pay {
-  display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px;
-  border-radius: 11px; border: 1px solid var(--adm-border-2);
-  background: var(--adm-card); color: var(--u-text); font: inherit;
-  text-align: left; cursor: pointer;
-}
-.sv-pay-box {
-  width: 28px; height: 28px; flex-shrink: 0; border-radius: var(--radius-md);
-  display: grid; place-items: center; font-size: 14px; font-weight: 700;
-  color: var(--brand-on-accent); background: var(--u-hair-2);
-}
-.sv-pay[data-on="1"] .sv-pay-box { background: var(--adm-marca-fill, var(--brand-accent)); color: var(--adm-on-marca, #fff); }
 
 /* Elegir mesa destino (mover / juntar). */
 .sv-pick {
@@ -3397,151 +2129,8 @@ html[data-scheme="dark"] .pase-tab[data-activa], html[data-scheme="dark"] .pase-
 .sv-toast-x:hover { opacity: 1; background: color-mix(in srgb, currentColor 14%, transparent); }
 .sv-toast-undo:focus-visible, .sv-toast-x:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 
-/* «Servir todo» (EH-04): en la fila del rótulo «Falta servir». */
-.sv-serve-all {
-  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
-  height: 40px; padding: 0 14px; border-radius: var(--radius-md); border: none;
-  background: var(--c-info-bg); color: var(--c-info);
-  font: inherit; font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: none; cursor: pointer;
-}
-.sv-serve-all:hover { background: var(--sv-info-fill); color: var(--c-on-solid); }
-.sv-serve-all:disabled { opacity: 0.5; cursor: default; }
-.sv-serve-all:focus-visible { outline: 2px solid var(--c-info); outline-offset: 2px; }
-
 /* En cantidad 1 el «−» borra el renglón: papelera en tono de peligro (EH-06). */
 .sv-step[data-quitar="1"] { color: var(--c-danger); }
-
-/* Revisar antes de enviar (EH-01/EH-02): el destino en grande. */
-.sv-revisar .sv-revisar-destino { font-size: 28px; font-weight: 800; letter-spacing: -0.03em; }
-.sv-revisar-lista { display: flex; flex-direction: column; gap: 8px; max-height: 46vh; overflow-y: auto; }
-.sv-revisar-acciones { display: flex; flex-direction: column; gap: 8px; }
-.sv-revisar-acciones .sv-cta:not([data-tone]) { height: 56px; font-size: 16px; }
-
-/* ══════════════════════════════════════════════════════════════
-   EL PLANO, A PANTALLA COMPLETA
-   ------------------------------------------------------------
-   No vive dentro del riel: en 264 px un plano son mesas de dieciocho
-   píxeles y un mapa ilegible, que es justo lo que el plano anterior
-   hacía en el teléfono. Se abre encima de todo, se mira, se toca una
-   mesa y se cierra habiéndola elegido — que es para lo que sirve un
-   plano: orientarse, no trabajar.
-   ══════════════════════════════════════════════════════════════ */
-.sv-plano-scrim {
-  position: fixed; inset: 0; z-index: 650;
-  background: color-mix(in srgb, #000 55%, transparent);
-  display: flex; align-items: center; justify-content: center; padding: 0;
-}
-@media (min-width: 900px) { .sv-plano-scrim { padding: 24px; }}
-.sv-plano-panel {
-  width: 100%; height: 100%; max-width: 1100px; max-height: 100%;
-  display: flex; flex-direction: column; overflow: hidden;
-  background: var(--adm-bg, var(--brand-bg)); color: var(--u-text);
-  box-shadow: var(--adm-shadow-xl, none);
-  animation: pop-in 140ms var(--ease-entry) both;
-}
-@media (min-width: 900px) {
-  /* Alto fijo y no `auto`: el visor de dentro necesita un alto que medir. */
-  .sv-plano-panel { height: min(92%, 860px); border-radius: var(--radius-xl); }}
-.sv-plano-head {
-  flex: 0 0 auto; display: flex; align-items: center; gap: 10px;
-  padding: 14px 16px calc(10px); border-bottom: 1px solid var(--u-hair);
-  background: var(--adm-card);
-}
-
-/* ══════════════════════════════════════════════════════════════
-   EL LIENZO DEL PLANO
-   ------------------------------------------------------------
-   Lienzo de proporciones fijas (4:3) con las mesas colocadas en
-   coordenadas relativas (0..1), como las guarda el dueño en Ajustes ›
-   Salón. En el teléfono no se encoge hasta ser ilegible: mantiene un
-   ancho mínimo y se desplaza, que es como se lee un mapa.
-   ══════════════════════════════════════════════════════════════ */
-.sv-plano-wrap {
-  flex: 1; min-height: 0; padding: 12px 14px 16px;
-  display: flex; flex-direction: column; gap: 12px;
-}
-.sv-plano-visor { flex: 1 1 auto; min-height: 260px; }
-.sv-plano-fix {
-  display: flex; align-items: center; justify-content: center; gap: 6px;
-  border-radius: var(--radius-md); border: 1px dashed var(--u-hair-2);
-  background: var(--surface-1); color: var(--u-text-3);
-  font-size: 11px; font-weight: 600; text-align: center; overflow: hidden;
-  padding: 2px 6px;
-}
-/* La mesa llena el sitio que le da el visor; su tamaño sale de la
-   distancia a la vecina más cercana y del zoom. */
-.sv-plano-mesa {
-  position: relative; width: 100%; height: 100%;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
-  padding: 3px; cursor: pointer; font: inherit;
-  background: var(--sv-bg); border: 1.5px solid var(--sv-line); color: var(--u-text);
-  border-radius: var(--radius-md);
-  transition: transform 90ms var(--ease-out);
-}
-.sv-plano-mesa[data-shape="circle"] { border-radius: 50%; }
-.sv-plano-mesa:active { transform: scale(0.96); }
-@media (hover: hover) { .sv-plano-mesa:hover { transform: scale(1.04); } }
-.sv-plano-mesa[data-on="1"] { outline: 2.5px solid var(--brand-accent); outline-offset: 2px; }
-.sv-plano-n { font-family: var(--ui-font-mono); font-size: 18px; font-weight: 600; line-height: 1; }
-.sv-plano-mesa[data-dens="mini"] .sv-plano-n { font-size: 15px; }
-.sv-plano-mesa[data-dens="completa"] .sv-plano-n { font-size: 20px; }
-.sv-plano-sub {
-  font-size: 10.5px; font-weight: 600; color: var(--sv-ink);
-  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-.sv-plano-total {
-  font-family: var(--ui-font-mono); font-size: 11px; color: var(--u-text-2);
-  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-.sv-plano-mano {
-  position: absolute; top: -6px; right: -6px; width: 16px; height: 16px; border-radius: 50%;
-  background: var(--c-danger-solid); border: 2px solid var(--adm-card);
-}
-/* Las que el dueño no colocó en el plano: van debajo, no desaparecen. */
-.sv-plano-fuera {
-  flex: 0 0 auto; max-height: 34%; overflow-y: auto;
-  width: 100%; padding: 12px 14px; border-radius: var(--radius-lg);
-  border: 1px dashed var(--u-hair-2); display: flex; flex-direction: column; gap: 10px;
-}
-
-/* ══════════════════════════════════════════════════════════════
-   MÓVIL Y TABLET — ajustes de tamaño
-   ══════════════════════════════════════════════════════════════ */
-@container sv (max-width: 899px) {
-  .sv-body:not([data-plano="1"]) > .sv-rail { flex-basis: 145px; }
-  .sv-body:not([data-plano="1"]) > .sv-ticket { flex-basis: 254px; }
-  .sv-dish { min-height: 118px; padding: 14px; border-radius: var(--radius-xl); border-width: 1.5px; }
-  .sv-dish-name { font-size: 15px; }
-  .sv-dish-price { font-size: 14px; }
-  /* Tantas columnas como quepan, con tarjetas de 150 px o más. Con DOS
-     fijas, una tablet de 780 px de módulo enseñaba cuatro platos enormes
-     mientras el salón, al lado, ya iba a cuatro columnas. */
-  .sv-dishes { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
-  .sv-dish:has(.sv-dish-ph) { min-height: 0; }
-  .sv-carta-head { padding: 12px 12px 8px; }
-  .sv-carta-bars { padding: 0 12px 10px; }
-  .sv-carta-list { padding: 2px 12px 16px; }
-  .sv-ticket-body { padding: 14px 12px 16px; }
-  .sv-foot-total { font-size: 28px; }}
-/* Regla 1 del handoff: en el teléfono, dos columnas y nunca una. Con
-   fotos, TRES en el teléfono (como Square o Toast): la foto se reconoce
-   aunque mida 110 px, y caben nueve platos en vez de seis. */
-@container sv (max-width: 640px) {
-  .sv-dishes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  /* Tantas como quepan desde 104 px: tres en el teléfono y cuatro en la
-     carta de la PC, que también mide menos de 640. */
-  .sv-dishes:has(.sv-dish-ph) { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
-  .sv-dish:has(.sv-dish-ph) { border-radius: var(--radius-lg); border-width: 1px; }
-  .sv-dish:has(.sv-dish-ph) .sv-dish-name { font-size: 13px; padding: 6px 8px 0; }
-  .sv-dish:has(.sv-dish-ph) .sv-dish-foot { padding: 2px 8px 8px; }
-  .sv-dish:has(.sv-dish-ph) .sv-dish-price { font-size: 12px; }
-  .sv-dish-ini { font-size: 20px; }
-  .sv-dish-q { top: 6px; right: 6px; min-width: 26px; height: 26px; font-size: 12px; }
-  .sv-dish-ph > .sv-dish-left, .sv-dish-ph > .sv-dish-out { left: 6px; top: 6px; padding: 2px 6px; }
-  .sv-dish-ph > .sv-dish-tools { right: 6px; bottom: 6px; }}
-/* Un teléfono muy angosto (o con letra grande) vuelve a dos. */
-@container sv (max-width: 330px) {
-  .sv-dishes:has(.sv-dish-ph) { grid-template-columns: repeat(2, minmax(0, 1fr)); }}
 
 /* ── LA BARRA DE DESTINOS DEL TELÉFONO ─────────────────────────
    El resto del panel esquiva esa barra con el relleno inferior de
@@ -3559,11 +2148,6 @@ html[data-scheme="dark"] .pase-tab[data-activa], html[data-scheme="dark"] .pase-
    se retrae a icono en línea — estando en «Tomar pedido», además, es un
    atajo a la pantalla en la que ya se está. */
 @media (max-width: 820px) {
-  .admin-content:has(> .sv) {
-    padding-bottom: calc(var(--adm-nav-h) + env(safe-area-inset-bottom, 0px));
-  }
-  .admin-content:has(> .sv) .sv-m-foot { padding-bottom: 12px; }
-  .admin-content:has(> .sv) .sv-foot { padding-bottom: 14px; }
 
   .admin-shell:has(.adm-tomar) .admin-fab-dot { display: none; }
   .admin-shell:has(.adm-tomar) .admin-fab-flat { display: block; }
@@ -3574,7 +2158,7 @@ html[data-scheme="dark"] .pase-tab[data-activa], html[data-scheme="dark"] .pase-
    sitio en una tablet. Se decide por el PUNTERO y no por el ancho —una
    tablet de 1280 px sigue siendo un dedo. */
 @media (pointer: coarse) {
-  .sv-kbd, .sv-cta-key, .sv-foot-keys, .sv-tab-key, .sv-palette-foot { display: none; }}
+  .sv-kbd, .sv-palette-foot { display: none; }}
 @keyframes fade-in  { from { transform: translateY(7px); }  to { transform: translateY(0); } }
 
 @keyframes adm-nav-spin { to { transform: rotate(360deg); } }
@@ -3582,19 +2166,7 @@ html[data-scheme="dark"] .pase-tab[data-activa], html[data-scheme="dark"] .pase-
 @keyframes adm-shimmer {
   100% { transform: translateX(100%); }
 }
-@container sv (max-width: 680px) {
-  .sv-body:not([data-plano="1"]) { flex-direction: column; }
-}
-@container sv (max-width: 620px) {
-  .sv-body[data-plano="1"] { flex-direction: column; }
-  /* En el teléfono las mesas sin colocar siguen la página: una caja con su
-     propio desplazamiento dentro de otra que ya se desplaza no se alcanza. */
-  .sv-plano-fuera { max-height: none; overflow: visible; padding: 0; border: none; }
-}
 
-/* Tablet apretada: mismo módulo, columnas más estrechas. */
-
-@keyframes sv-sending-pulse { 50% { opacity: 0.45; } }
 
 @keyframes sv-puls {
   0%, 100% { opacity: 0.45; transform: scale(0.92); }
@@ -3889,13 +2461,6 @@ html[data-admin-area] .glass-solid {
 @media (pointer: coarse) {
   .admin-tab { min-height: 44px; }
   .admin-more { width: 44px; height: 44px; }
-  .salon-act { height: 44px; }
-  .salon-toast-undo, .salon-toast-close { min-height: 44px; }
-  .salon-toast-close { width: 44px; }
-  /* El segmento mide lo que su caja (la altura de dedo): el botón de
-     dentro se toca por toda ella. */
-  .sv-seg-b { position: relative; }
-  .sv-seg-b::after { content: ''; position: absolute; inset: -3px 0; }
 }
 
 /* Pestaña que se está abriendo (section-tabs.tsx). */
@@ -3912,15 +2477,11 @@ html[data-admin-area] .glass-solid {
    todo el módulo). La misma respuesta que `.press` del panel: 90 ms y un
    3 % más chico. `touch-action: manipulation` quita la espera del doble
    toque para hacer zoom. */
-.sv-cta, .sv-ghost, .sv-pill, .sv-seg-b, .sv-choice, .sv-step, .sv-mesa,
-.salon-act, .salon-seg > button {
+.sv-cta, .sv-pill, .sv-choice, .sv-step {
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .sv-cta, .sv-ghost, .sv-pill, .sv-seg-b, .sv-choice, .sv-step, .sv-mesa,
-  .salon-act, .salon-seg > button { transition-property: transform, background-color, border-color, color, box-shadow; }
-  .sv-cta:active:not(:disabled), .sv-ghost:active:not(:disabled), .sv-pill:active, .sv-seg-b:active,
-  .sv-choice:active:not(:disabled), .sv-step:active:not(:disabled), .sv-mesa:active,
-  .salon-act:active:not(:disabled), .salon-seg > button:active { transform: scale(0.97); }
+  .sv-cta, .sv-pill, .sv-choice, .sv-step { transition-property: transform, background-color, border-color, color, box-shadow; }
+  .sv-cta:active:not(:disabled), .sv-pill:active, .sv-choice:active:not(:disabled), .sv-step:active:not(:disabled) { transform: scale(0.97); }
 }

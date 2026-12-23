@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  mesasDeServicio, pasaFiltro, porUrgencia, resumenDelSalon, subtituloDeMesa,
+  mesasDeServicio, subtituloDeMesa,
   etiquetaDeMesa, datosDelPlano,
   type EntradaSalon,
 } from './estado';
@@ -180,59 +180,6 @@ describe('nombre, alias y zona', () => {
 
   it('un plano apagado no aporta datos', () => {
     expect(datosDelPlano({ ...plano, enabled: false })).toEqual({});
-  });
-});
-
-describe('filtros', () => {
-  const mesas = mesasDeServicio(entrada({
-    tableCount: 4,
-    occupancy: {
-      1: ocupada({ waiterId: 'ana' }),
-      2: ocupada({ status: 'SERVED', waiterId: 'luis' }),
-      3: ocupada({ status: 'NEW', waiterName: null }),
-    },
-    qrPendiente: { 3: 2 },
-  }));
-
-  it('«Libres» deja solo las vacías', () => {
-    expect(mesas.filter((m) => pasaFiltro(m, 'Libres')).map((m) => m.n)).toEqual([4]);
-  });
-
-  it('«Por cobrar» deja las que ya comieron', () => {
-    expect(mesas.filter((m) => pasaFiltro(m, 'Por cobrar')).map((m) => m.n)).toEqual([2]);
-  });
-
-  it('«Mis mesas» deja solo las de quien mira, y nada si no se sabe quién es', () => {
-    expect(mesas.filter((m) => pasaFiltro(m, 'Mías', 'ana')).map((m) => m.n)).toEqual([1]);
-    expect(mesas.filter((m) => pasaFiltro(m, 'Mías', null))).toEqual([]);
-  });
-
-  it('«Falta servir» incluye lo que llegó por QR y nadie ha aceptado', () => {
-    expect(mesas.filter((m) => pasaFiltro(m, 'Falta servir')).map((m) => m.n)).toEqual([1, 3]);
-  });
-});
-
-describe('orden y resumen', () => {
-  it('la mano levantada va primero, pase lo que pase', () => {
-    const mesas = mesasDeServicio(entrada({
-      tableCount: 3,
-      occupancy: { 1: ocupada(), 3: ocupada({ status: 'SERVED' }) },
-      calls: { 3: { reason: 'call', since: haceMin(1) } },
-      sinEnviar: { 2: 1 },
-      totalSinEnviar: { 2: 30 },
-    }));
-    expect(porUrgencia(mesas).map((m) => m.n)).toEqual([3, 2, 1]);
-  });
-
-  it('el resumen cuenta MESAS, no platillos', () => {
-    const mesas = mesasDeServicio(entrada({
-      tableCount: 5,
-      occupancy: {
-        1: ocupada({ itemCount: 11 }),
-        2: ocupada({ status: 'SERVED' }),
-      },
-    }));
-    expect(resumenDelSalon(mesas)).toBe('3 libres · 1 por cobrar · 1 por servir');
   });
 });
 

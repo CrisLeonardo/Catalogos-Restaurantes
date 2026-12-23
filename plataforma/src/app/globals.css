@@ -4447,54 +4447,6 @@ html:has(.lp-intro-dialog[open]) { overflow: hidden; }
    sirve esta app (comprobado en pantalla — la regla no existía en
    `document.styleSheets` y el botón seguía midiendo 86 px a 320). */
 
-
-[data-st="borrador"] { --sv-bg: var(--c-warn-bg); --sv-line: var(--c-warn-line); --sv-ink: var(--c-warn); }
-[data-st="cocina"]   { --sv-bg: var(--c-info-bg); --sv-line: var(--c-info-line); --sv-ink: var(--c-info); }
-[data-st="listo"]    { --sv-bg: var(--c-ok-bg);   --sv-line: var(--c-ok-line);   --sv-ink: var(--c-ok); }
-/* La comida ya está en el pase y se enfría (auditoría 28-nov, MES-01). */
-[data-st="listo-pase"] { --sv-bg: var(--c-warn-bg); --sv-line: var(--c-warn-line); --sv-ink: var(--c-warn); }
-[data-st="pagada"]   { --sv-bg: var(--c-ok-bg);   --sv-line: var(--c-ok-line);   --sv-ink: var(--c-ok); }
-[data-st="limpieza"] { --sv-bg: var(--c-warn-bg); --sv-line: var(--c-warn-line); --sv-ink: var(--c-warn); }
-/* «Sentada» es el quinto estado que el diseño no traía: la mesa está
-   ocupada y todavía no ha pedido. No lleva color de alarma —no hay nada
-   que se enfríe— pero tampoco puede verse libre, que era el bug. */
-[data-st="sentada"]  {
-  --sv-bg: var(--surface-2); --sv-line: var(--u-hair-2); --sv-ink: var(--u-text-2);
-}
-[data-st="libre"]    { --sv-bg: var(--adm-card); --sv-line: var(--u-hair); --sv-ink: var(--u-text-3); }
-
-/* ══════════════════════════════════════════════════════════════
-   MÓVIL Y TABLET — ajustes de tamaño
-   ══════════════════════════════════════════════════════════════ */
-
-/* Regla 1 del handoff: en el teléfono, dos columnas y nunca una. */
-
-
-/* ── LA BARRA DE DESTINOS DEL TELÉFONO ─────────────────────────
-   El resto del panel esquiva esa barra con el relleno inferior de
-   `.admin-content`, y este módulo lo pone a 0 para comerse la pantalla
-   (arriba, `.admin-content:has(> .sv)`). Nadie lo reponía: la barra del
-   módulo —«Pedido para llevar», «Enviar a cocina», «Cobrar y cerrar
-   mesa»— quedaba DEBAJO de la de destinos (medido a 375 × 812: botón en
-   744–800, barra de destinos en 756–812) y encima le caía el círculo de
-   «tomar pedido», que sobresale 28 px. En el teléfono no había forma de
-   mandar un pedido a cocina.
-
-   Mismo corte que la barra (820 px) y mismo trato que `.caja-foot`: el
-   módulo termina donde empieza la barra, la muesca ya la reserva la
-   barra (así que la barra del módulo no la suma otra vez) y el círculo
-   se retrae a icono en línea — estando en «Tomar pedido», además, es un
-   atajo a la pantalla en la que ya se está. */
-
-
-/* El plano vive en una capa FIJA, fuera del armazón: ahí lo que manda es
-   la pantalla, no el módulo. */
-
-
-/* Puntero grueso: fuera las pistas de teclado, que no llevan a ningún
-   sitio en una tablet. Se decide por el PUNTERO y no por el ancho —una
-   tablet de 1280 px sigue siendo un dedo. */
-
 /* Paleta de gráficas del panel (auditoría 2026-10-02, T-19). Había barras
    naranja (Hoy), café (Encuestas), negras (Visitas) y gris con naranja pálido
    (Super). Ahora todas dicen lo mismo con los mismos colores: el dato que
