@@ -9,7 +9,7 @@
    `dice` es lo que se lee debajo de la mesa y `corto` lo mismo cuando no
    hay ancho (teléfono, salón apretado). */
 
-import { fmtMinShort } from '@/lib/table-state';
+import { fmtMin, fmtMinShort } from '@/lib/table-state';
 import type { MesaServicio } from './estado';
 
 export type TonoMesa = 'libre' | 'reserva' | 'ocupada' | 'listo' | 'tarde' | 'cuenta' | 'sucia';
@@ -81,4 +81,17 @@ export function ordenDeLista(m: MesaServicio, v: VistaEnPlano): number {
     case 'limpieza': return 8;
     default: return m.reserva ? 9 : 10;
   }
+}
+
+/** La mesa dicha entera, para quien no la ve: «Mesa 4 · Falta servir · 3 personas». */
+export function describirMesa(m: MesaServicio, v: VistaEnPlano, money: (n: number) => string): string {
+  const vacia = m.estado === 'libre' || m.estado === 'limpieza';
+  return [
+    `Mesa ${m.n}`,
+    m.nombre || m.alias,
+    m.estado === 'libre' && v.tono === 'libre' ? 'Libre' : v.dice,
+    !vacia && m.personas ? `${m.personas} ${m.personas === 1 ? 'persona' : 'personas'}` : null,
+    !vacia && m.minutos != null ? fmtMin(m.minutos) : null,
+    m.saldo > 0 ? money(m.saldo) : null,
+  ].filter(Boolean).join(' · ');
 }

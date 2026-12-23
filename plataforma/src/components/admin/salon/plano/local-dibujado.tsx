@@ -36,6 +36,7 @@ export interface LocalDibujadoProps {
   sel?: number | null;
   /** Platos listos esperando en el pase. */
   listos?: number;
+  apagadas?: ReadonlySet<number>;
   editor?: boolean;
   elegida?: string | null;
   nueva?: string | null;
@@ -43,7 +44,7 @@ export interface LocalDibujadoProps {
 
 export default function LocalDibujado({
   trama, local, limites, trazo, alAire, girado, vista, escala, mesas,
-  corto = false, soloUrgente = false, sel = null, listos = 0, editor = false, elegida = null, nueva = null,
+  corto = false, soloUrgente = false, sel = null, listos = 0, apagadas, editor = false, elegida = null, nueva = null,
 }: LocalDibujadoProps) {
   const { x0, y0, x1, y1 } = limites;
   const w = x1 - x0;
@@ -128,7 +129,7 @@ export default function LocalDibujado({
         const texto = v ? (corto || (v.tiempo && !conReloj && !v.pide) ? v.corto : v.dice) : '';
         return (
           <g key={m.n} transform={`translate(${n1(m.cx)} ${n1(m.cy)})`}>
-            <g className={[css.mesa, clase(id)].filter(Boolean).join(' ')} data-tono={v?.tono ?? 'libre'}>
+            <g className={[css.mesa, clase(id)].filter(Boolean).join(' ')} data-tono={v?.tono ?? 'libre'} opacity={apagadas?.has(m.n) ? 0.35 : undefined}>
               <MesaDibujada
                 sillas={m.sillas} a={m.a} b={m.b} parada={girado} cuadrada={m.cuadrada}
                 gente={v?.gente ?? 0} trama={trama} sucia={v?.tono === 'sucia'}

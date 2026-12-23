@@ -16,11 +16,10 @@ import { useCallback, useEffect, useMemo, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation';
 
 import Link from '@/components/admin/panel-link';
-import { Icon } from '@/components/icons';
 import { AvisoFlotante, type TonoAviso } from '@/components/ui/aviso-flotante';
 import CuentaMesa, { type AccionesDeMesa, type DatosCuenta } from '@/components/admin/salon/cuenta-mesa';
 import Acomodar from '@/components/admin/salon/plano/acomodar';
-import PlanoLocal, { type MesaDelPlano } from '@/components/admin/salon/plano/plano-local';
+import { MesasDelSalon, ModoDelSalon, NivelesDelSalon, Pendientes, useSalon } from '@/components/admin/salon/salon-vista';
 import { useSalonLive } from '@/components/admin/salon/use-salon-live';
 import { usePublicarBarra } from '@/components/admin/pedidos/barra';
 import { useHojaEnHistorial } from '@/components/menu/use-hoja-en-historial';
@@ -31,13 +30,9 @@ import { dejarMesaLibre } from '@/lib/actions/servicio';
 import { seatTable, sentarDesdeRecepcion, unseatTable, updateSeating } from '@/lib/actions/table-sessions';
 import { buildBillLines, billBreakdown } from '@/lib/bill-split';
 import { fmtCurrency, type PanelCurrency } from '@/lib/money';
-import { planoAutomatico } from '@/lib/plano-dibujo';
-import { hayPlano, mesasDelNivel, nivelesConMesas } from '@/lib/servicio/plano-salon';
 import { mesasDeServicio, type MesaServicio } from '@/lib/servicio/estado';
-import { ordenDeLista, vistaEnPlano, type VistaEnPlano } from '@/lib/servicio/plano-estado';
 import { teNecesitan, type Pendiente } from '@/lib/servicio/te-necesitan';
-import { fmtMin, tableState, type SalonUmbrales } from '@/lib/table-state';
-import { COOKIE_SALON_VISTA, guardarPreferencia } from '@/lib/preferencias-aparato';
+import { tableState, type SalonUmbrales } from '@/lib/table-state';
 import type { TableOccupancy, TableCall } from '@/lib/db/orders';
 import type { ReservaEnSalon } from '@/lib/db/reservaciones';
 import type { TableSeating, WaiterOption } from '@/lib/db/table-sessions';
@@ -96,9 +91,6 @@ export default function SalonBoard({
     return () => clearInterval(id);
   }, []);
 
-  const [vista, setVista] = useState<'plano' | 'lista'>(vistaGuardada === 'lista' ? 'lista' : 'plano');
-  const elegirVista = (v: 'plano' | 'lista') => { setVista(v); guardarPreferencia(COOKIE_SALON_VISTA, v); };
-
   const [comoHoja, setComoHoja] = useState(anchoInicial <= CON_PANEL);
   useEffect(() => {
     const mq = window.matchMedia(`(max-width: ${CON_PANEL}px)`);
@@ -114,27 +106,13 @@ export default function SalonBoard({
   const mesas = useMemo(() => mesasDeServicio({
     tableCount, occupancy, calls, seatings, reservas, sinEnviar: {}, totalSinEnviar: {}, floorPlan, now,
   }), [tableCount, occupancy, calls, seatings, reservas, floorPlan, now]);
-  const vistas = useMemo(() => new Map(mesas.map((m) => [m.n, vistaEnPlano(m, tardeMin)])), [mesas, tardeMin]);
+  const salon = useSalon({ mesas, floorPlan, tableCount, tardeMin, money, vistaGuardada });
+  const { vistas, nivel } = salon;
   const pendientes = useMemo(() => teNecesitan(
     mesas.map((mesa) => ({ mesa, estado: tableState(occupancy[mesa.n], calls[mesa.n], now, umbrales, seatings[mesa.n]) })),
     { now, money, conPedir, conCobrar },
   ), [mesas, occupancy, calls, seatings, now, umbrales, money, conPedir, conCobrar]);
 
-  const dibujado = hayPlano(floorPlan);
-  const plano = useMemo(
-    () => (dibujado ? floorPlan! : planoAutomatico(Array.from({ length: Math.max(0, tableCount) }, (_, i) => i + 1))),
-    [dibujado, floorPlan, tableCount],
-  );
-  const niveles = useMemo(() => nivelesConMesas(plano), [plano]);
-  const [nivelElegido, setNivel] = useState<string | null>(null);
-  const nivel = niveles.find((l) => l.id === nivelElegido)?.id ?? niveles[0]?.id ?? plano.levels[0]?.id ?? '';
-  const colocadas = useMemo(() => new Set(plano.tables.map((t) => t.n)), [plano]);
-  const sinLugar = useMemo(() => mesas.filter((m) => !colocadas.has(m.n)), [mesas, colocadas]);
-  const enPlano = useMemo<MesaDelPlano[]>(() => mesas.map((m) => ({
-    n: m.n, vista: vistas.get(m.n)!, descripcion: describir(m, vistas.get(m.n)!, money),
-  })), [mesas, vistas, money]);
-  const listos = useMemo(() => mesas.filter((m) => vistas.get(m.n)!.tono === 'listo').length, [mesas, vistas]);
-  const conGente = mesas.filter((m) => m.estado !== 'libre' && m.estado !== 'limpieza').length;
   const sinCobrar = useMemo(() => mesas.reduce((s, m) => s + m.saldo, 0), [mesas]);
 
   /* ── La mesa abierta ────────────────────────────────────── */
@@ -358,101 +336,32 @@ export default function SalonBoard({
       enHoja={comoHoja} acciones={accionesDe(elegida)} onCerrar={() => setSel(null)}
     />
   );
-  const resumen = (
-    <p className={css.resumen}><b>{conGente}</b> de {mesas.length} mesas ocupadas</p>
-  );
-
   return (
     <div className={`adm-alto ${css.raiz}`}>
       <div className="pase-mandos">
-        {vista === 'plano' && niveles.length > 1 ? (
-          <div className="pase-fichas" role="group" aria-label="Nivel del local">
-            {niveles.map((l) => {
-              const suyas = mesasDelNivel(plano, l.id, mesas);
-              return (
-                <button key={l.id} type="button" className="pase-ficha" aria-pressed={l.id === nivel} onClick={() => setNivel(l.id)}>
-                  {l.name}
-                  <span>{suyas.filter((m) => m.estado !== 'libre').length}/{suyas.length}</span>
-                </button>
-              );
-            })}
-          </div>
-        ) : resumen}
-        <div className="pase-seg" role="group" aria-label="Cómo ver el salón">
-          <button type="button" aria-pressed={vista === 'plano'} aria-label="Plano" title="Plano" onClick={() => elegirVista('plano')}><Icon name="layout" size={17} /><span>Plano</span></button>
-          <button type="button" aria-pressed={vista === 'lista'} aria-label="Lista" title="Lista" onClick={() => elegirVista('lista')}><Icon name="list" size={17} /><span>Lista</span></button>
-        </div>
+        <NivelesDelSalon salon={salon} />
+        <ModoDelSalon salon={salon} />
         {puedeAcomodar && <button type="button" className={`pase-boton ${css.soloPc}`} onClick={abrirAcomodar}>Acomodar</button>}
       </div>
 
       {comoHoja && pendientes.length > 0 && (
-        <div className={css.tira} role="group" aria-label={`Te necesitan ${pendientes.length}`}>
-          <Pendientes lista={pendientes} enCamino={enCamino} onAbrir={setSel} onHacer={resolver} />
-        </div>
+        <Pendientes tira lista={pendientes} ocupadas={enCamino} onAbrir={setSel} onHacer={resolver} />
       )}
 
       <div className={css.salon} data-panel={comoHoja ? undefined : '1'}>
-        {vista === 'plano' ? (
-          <div className={css.local}>
-            <PlanoLocal
-              plano={plano} nivel={nivel} mesas={enPlano} sel={sel} onPick={abrir} listos={listos} className={css.plano}
-              tamInicial={telefono ? { w: anchoInicial - 28, h: 470 } : { w: anchoContenido - 48 - (comoHoja ? 0 : 334), h: 600 }}
-            />
-            {sinLugar.length > 0 && (
-              <div className={css.sinLugar}>
-                <span>Sin lugar en el plano</span>
-                {sinLugar.map((m) => (
-                  <button
-                    key={m.n} type="button" className={css.numero} data-tono={vistas.get(m.n)!.tono} aria-pressed={sel === m.n}
-                    aria-label={describir(m, vistas.get(m.n)!, money)} title={describir(m, vistas.get(m.n)!, money)} onClick={() => abrir(m.n)}
-                  >
-                    {m.n}
-                  </button>
-                ))}
-              </div>
-            )}
-            {!dibujado && puedeAcomodar && (
-              <p className={css.automatico}>
-                Este plano es automático.
-                <button type="button" onClick={abrirAcomodar}>Acomódalo como tu local</button>
-              </p>
-            )}
-          </div>
-        ) : (
-          <div className={css.listaCaja}>
-            <ul className={css.lista}>
-              {[...mesas].sort((a, b) => ordenDeLista(a, vistas.get(a.n)!) - ordenDeLista(b, vistas.get(b.n)!) || a.n - b.n).map((m) => {
-                const v = vistas.get(m.n)!;
-                const nombre = m.nombre || m.alias;
-                const detalle = [
-                  m.zona && niveles.length > 1 ? m.zona : null,
-                  m.estado !== 'libre' && m.estado !== 'limpieza' && m.personas ? `${m.personas} ${m.personas === 1 ? 'persona' : 'personas'}` : null,
-                  m.estado === 'libre' && m.sillas ? `${m.sillas} sillas` : null,
-                  m.estado !== 'libre' && m.estado !== 'limpieza' && m.minutos != null ? fmtMin(m.minutos) : null,
-                  m.estado !== 'libre' ? m.mesero : null,
-                ].filter(Boolean).join(' · ');
-                return (
-                  <li key={m.n}>
-                    <button type="button" aria-pressed={sel === m.n} onClick={() => abrir(m.n)}>
-                      <span className={css.numero} data-tono={v.tono} aria-hidden>{m.n}</span>
-                      <span className={css.textos}>
-                        <b data-tono={v.pide ? v.tono : undefined}>
-                          <span className="sr-only">Mesa {m.n}: </span>
-                          {m.estado === 'libre' && v.tono === 'libre' ? 'Libre' : v.dice}{nombre ? ` · ${nombre}` : ''}
-                        </b>
-                        {detalle && <small>{detalle}</small>}
-                      </span>
-                      {m.saldo > 0 && <i>{money(m.saldo)}</i>}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-            {puedeAcomodar && comoHoja && (
-              <button type="button" className={css.enlace} onClick={abrirAcomodar}>Acomodar las mesas en el plano</button>
-            )}
-          </div>
-        )}
+        <MesasDelSalon
+          salon={salon} sel={sel} onPick={abrir}
+          tamInicial={telefono ? { w: anchoInicial - 28, h: 470 } : { w: anchoContenido - 48 - (comoHoja ? 0 : 334), h: 600 }}
+          bajoPlano={puedeAcomodar && (
+            <p className={css.automatico}>
+              Este plano es automático.
+              <button type="button" onClick={abrirAcomodar}>Acomódalo como tu local</button>
+            </p>
+          )}
+          bajoLista={puedeAcomodar && comoHoja && (
+            <button type="button" className={css.enlace} onClick={abrirAcomodar}>Acomodar las mesas en el plano</button>
+          )}
+        />
 
         {!comoHoja && (
           <div className={css.lado}>
@@ -460,7 +369,7 @@ export default function SalonBoard({
               <section className={css.tarjeta} aria-labelledby="te-necesitan">
                 <h2 id="te-necesitan">Te necesitan{pendientes.length > 0 && <span className="pase-n">{pendientes.length}</span>}</h2>
                 {pendientes.length > 0
-                  ? <Pendientes lista={pendientes} enCamino={enCamino} onAbrir={setSel} onHacer={resolver} conNumero />
+                  ? <Pendientes lista={pendientes} ocupadas={enCamino} onAbrir={setSel} onHacer={resolver} />
                   : <p className={css.calma}>Nadie te espera.</p>}
                 <div className={css.pie}>
                   <div><span>Sin cobrar</span><strong>{money(sinCobrar)}</strong></div>
@@ -475,46 +384,5 @@ export default function SalonBoard({
       {comoHoja && panel}
       {avisoFlotante}
     </div>
-  );
-}
-
-/** La mesa dicha entera, para quien no la ve. */
-function describir(m: MesaServicio, v: VistaEnPlano, money: (n: number) => string): string {
-  const vacia = m.estado === 'libre' || m.estado === 'limpieza';
-  return [
-    `Mesa ${m.n}`,
-    m.nombre || m.alias,
-    m.estado === 'libre' && v.tono === 'libre' ? 'Libre' : v.dice,
-    !vacia && m.personas ? `${m.personas} ${m.personas === 1 ? 'persona' : 'personas'}` : null,
-    !vacia && m.minutos != null ? fmtMin(m.minutos) : null,
-    m.saldo > 0 ? money(m.saldo) : null,
-  ].filter(Boolean).join(' · ');
-}
-
-function Pendientes({ lista, enCamino, onAbrir, onHacer, conNumero = false }: {
-  lista: Pendiente[];
-  enCamino: ReadonlySet<number>;
-  onAbrir: (n: number) => void;
-  onHacer: (p: Pendiente) => void;
-  conNumero?: boolean;
-}) {
-  return (
-    <ul className={css.pendientes}>
-      {lista.map((p, i) => (
-        <li key={`${p.n}${p.clase}`}>
-          {conNumero && <span className={css.numero} aria-hidden>{p.n}</span>}
-          <button type="button" className={css.que} data-clase={p.clase} onClick={() => onAbrir(p.n)}>
-            <b>Mesa {p.n}</b>
-            <span>{p.texto}</span>
-          </button>
-          <button
-            type="button" className="pase-boton" data-pri={i === 0 ? true : undefined} disabled={enCamino.has(p.n)}
-            aria-label={`${p.boton}, mesa ${p.n}`} onClick={() => onHacer(p)}
-          >
-            {p.boton}
-          </button>
-        </li>
-      ))}
-    </ul>
   );
 }

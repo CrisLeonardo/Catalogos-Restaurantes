@@ -33,7 +33,7 @@ export interface MesaDelPlano {
   descripcion: string;
 }
 
-export default function PlanoLocal({ plano, nivel, mesas, sel = null, onPick, listos = 0, tamInicial, className, etiqueta = 'Plano del salón' }: {
+export default function PlanoLocal({ plano, nivel, mesas, sel = null, onPick, listos = 0, apagadas, tamInicial, className, etiqueta = 'Plano del salón' }: {
   plano: FloorPlan;
   nivel: string;
   /** Las mesas que existen; las del plano que no estén aquí no se dibujan. */
@@ -42,6 +42,8 @@ export default function PlanoLocal({ plano, nivel, mesas, sel = null, onPick, li
   /** Sin esto es solo un dibujo (la muestra de Ajustes › Salón). */
   onPick?: (n: number) => void;
   listos?: number;
+  /** Se dibujan más tenues: no son de quien mira. */
+  apagadas?: ReadonlySet<number>;
   tamInicial: Tamano;
   className?: string;
   etiqueta?: string;
@@ -82,7 +84,7 @@ export default function PlanoLocal({ plano, nivel, mesas, sel = null, onPick, li
         <div className={css.lienzo} style={{ width: tam.w * zoom, height: tam.h * zoom }}>
           <LocalDibujado
             trama={trama} local={geo.local} limites={geo.local.limites} trazo={geo.trazo} alAire={alAire} girado={geo.girado}
-            vista={geo.vista} escala={px} mesas={estados} sel={sel} listos={listos}
+            vista={geo.vista} escala={px} mesas={estados} sel={sel} listos={listos} apagadas={apagadas}
             corto={aire < 96} soloUrgente={aire < 60}
           />
           {onPick && geo.local.mesas.map((m) => {
