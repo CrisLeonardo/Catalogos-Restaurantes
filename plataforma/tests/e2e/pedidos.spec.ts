@@ -405,7 +405,8 @@ test.describe('Fase 0 — cobertura mínima E2E', () => {
     await admin.from('cash_counts').insert({ restaurant_id: tenantA.id, business_date: '2026-11-28', counted_cash: 10 });
     await admin.from('customers').insert({ restaurant_id: tenantA.id, name: 'Cliente de A', phone: '41234567' });
     expect((await asA.from('cash_counts').select('id').eq('restaurant_id', tenantA.id)).data ?? []).toHaveLength(1);
-    expect((await asA.from('customers').select('id').eq('restaurant_id', tenantA.id)).data ?? []).toHaveLength(1);
+    // Por su teléfono: el pedido de la prueba anterior también dejó un cliente.
+    expect((await asA.from('customers').select('id').eq('restaurant_id', tenantA.id).eq('phone', '41234567')).data ?? []).toHaveLength(1);
 
     // Leer: nada de B. (Productos activos son públicos para la carta; los
     // ocultos y todo lo demás no.)

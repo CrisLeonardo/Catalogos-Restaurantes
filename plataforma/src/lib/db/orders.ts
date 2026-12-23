@@ -211,6 +211,11 @@ export type TableOccupancy = {
   /** El READY más viejo sin entregar, si lo hay: el plato que lleva rato en
       la barra esperando que alguien lo lleve. */
   readySince: string | null;
+  /** Pedidos que mandó el comensal por el QR y nadie ha confirmado (NEW). */
+  porConfirmar?: number;
+  /** El pedido más viejo que cocina todavía no termina (NEW o PREP). Dice si la
+      mesa va tarde sin contar el rato que ya llevaba sentada. */
+  cocinaDesde?: string | null;
   /** Comensales sentados (migración 123). `null` = nadie lo anotó — la ficha
       omite el dato en vez de inventar un número. */
   partySize: number | null;
@@ -291,6 +296,8 @@ export async function getActiveTableNumbers(restaurantId: string): Promise<Recor
         total: Number(total ?? 0),
         servedAt: status === 'SERVED' ? served_at : null,
         readySince: status === 'READY' ? ready_at : null,
+        cocinaDesde: status === 'NEW' || status === 'PREP' ? created_at : null,
+        porConfirmar: status === 'NEW' ? 1 : 0,
         partySize: party_size ?? null,
         firedAt: accepted_at ?? null,
       };
@@ -300,6 +307,9 @@ export async function getActiveTableNumbers(restaurantId: string): Promise<Recor
       if ((STATUS_RANK[status] ?? 0) < (STATUS_RANK[prev.status] ?? 0)) prev.status = status;
       if (status === 'SERVED' && served_at && (!prev.servedAt || served_at > prev.servedAt)) prev.servedAt = served_at;
       if (status === 'READY' && ready_at && (!prev.readySince || ready_at < prev.readySince)) prev.readySince = ready_at;
+      // Vienen del más viejo al más nuevo: el primero que siga en cocina es el que manda.
+      if ((status === 'NEW' || status === 'PREP') && !prev.cocinaDesde) prev.cocinaDesde = created_at;
+      if (status === 'NEW') prev.porConfirmar = (prev.porConfirmar ?? 0) + 1;
       // La mesa la ocupa la ronda MÁS GRANDE que alguien anotó: si la segunda
       // comanda se tomó sin preguntar, no por eso se sentó menos gente.
       if (party_size != null && party_size > (prev.partySize ?? 0)) prev.partySize = party_size;

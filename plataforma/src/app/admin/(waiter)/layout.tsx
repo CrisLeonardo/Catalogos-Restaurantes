@@ -139,6 +139,8 @@ export default async function WaiterLayout({ children }: { children: React.React
       permissions={profile.permissions}
       userName={profile.full_name}
       canManageStaff={profile.role === 'SUPER_ADMIN' || can(effective.role, effective.permissions, 'personal')}
+      // El recorrido de bienvenida habla de Menú y Ajustes: aquí tapaba las mesas.
+      tourEnEspera
       isOperatorSession={isOperatorSession}
     >
       {isOperatorSession && <OperatorHeartbeat profileId={user.id} />}

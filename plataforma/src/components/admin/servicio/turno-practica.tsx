@@ -30,15 +30,15 @@ import HojaOpciones from '@/components/admin/servicio/hoja-opciones';
 import HojaCobro from '@/components/admin/servicio/hoja-cobro';
 import HojaRevisar from '@/components/admin/servicio/hoja-revisar';
 import { HojaLinea } from '@/components/admin/servicio/hojas';
-import { ChipEstado, Hoja, HojaHead, Toast, type Aviso } from '@/components/admin/servicio/pieces';
+import { Hoja, HojaHead, Toast, type Aviso } from '@/components/admin/servicio/pieces';
 import { lineDetail, money as fmtMoney, newLineId, type CartLine } from '@/components/admin/waiter/cart';
 import { esPersonalizable } from '@/lib/servicio/carta';
 import { resumirComanda, unidadDeCarrito, type LineaServicio } from '@/lib/servicio/comanda';
-import { ESTADO_LABEL, type EstadoServicio } from '@/lib/servicio/estado';
 import { minutosDePractica, pasoActual, platoSugerido, TOTAL_PASOS } from '@/lib/turno-practica';
 import { registrarTurnoPractica } from '@/lib/actions/turno-practica';
 import type { PanelCurrency } from '@/lib/money';
 import type { Category, Product } from '@/types';
+import css from './tomar.module.css';
 import s from './turno-practica.module.css';
 
 type Hojas =
@@ -140,10 +140,6 @@ export default function TurnoPractica({ restaurantId, products, categories, pues
     `Cobra ${money(resumen.porCobrar)} en efectivo`,
   ][paso] ?? '';
 
-  const estadoMesa: EstadoServicio = !abierta ? 'libre'
-    : enviadas.length === 0 ? (carrito.length ? 'borrador' : 'sentada')
-      : listo ? 'listo' : 'cocina';
-
   /* ── Acciones ─────────────────────────────────────────────── */
   function abrirMesa() {
     if (!abierta) { setAbierta(true); setDesde(Date.now()); }
@@ -196,7 +192,6 @@ export default function TurnoPractica({ restaurantId, products, categories, pues
     setListo(true);
     setVista('servicio');
     if (movil) setPantalla('ticket');
-    setAviso({ text: 'Listo y en la mesa. En tu turno, al llevarlo tocas «Servido».' });
   }
 
   function servir(l: LineaServicio, fase: 'cocina' | 'servido') {
@@ -237,11 +232,11 @@ export default function TurnoPractica({ restaurantId, products, categories, pues
   /* ── Lo que se dibuja ─────────────────────────────────────── */
   if (vivos.length === 0) {
     return (
-      <div className="sv" ref={raiz}>
+      <div className={`adm-alto adm-tomar ${css.raiz}`} ref={raiz}>
         <div className={s.vacio}>
           <h1>Primero, tu carta</h1>
           <p>La práctica usa tus platillos de verdad. Agrega al menos uno y vuelve.</p>
-          <PanelLink href="/admin/menu" className="sv-cta">Ir al menú</PanelLink>
+          <PanelLink href="/admin/menu" className="pase-boton" data-pri data-alto>Ir al menú</PanelLink>
         </div>
       </div>
     );
@@ -270,217 +265,150 @@ export default function TurnoPractica({ restaurantId, products, categories, pues
       }}
       onServir={(l) => servir(l, 'servido')}
       onLinea={(l) => setHoja({ k: 'linea', linea: l })}
-      aprendiz={false} ocupado={false}
+      aprendiz={false} ocupado={false} sinNada={movil ? 'Todavía no hay nada pedido.' : undefined}
     />
   );
 
-  const botonCobrar = paso === 6 && (
-    <button type="button" className={movil ? 'sv-cta sv-m-cta' : 'sv-cta'} data-tone="ok" onClick={() => setHoja({ k: 'cobrar' })}>
-      Cobrar {money(resumen.porCobrar)}
-    </button>
-  );
-  /* En el paso 2 todavía no: con un solo plato enviado, el paso de
+  /* En el paso 2 todavía no se envía: con un solo platillo, el paso de
      corregir no tendría qué anular sin dejar la mesa vacía. */
-  const botonEnviar = resumen.nNuevas > 0 && paso !== 2 && (
-    <button type="button" className={movil ? 'sv-cta sv-m-cta' : 'sv-cta'} onClick={() => setHoja({ k: 'revisar' })}>
-      {`Revisar pedido · ${resumen.nNuevas}${movil ? ` · ${money(resumen.totalNuevo)}` : ''}`}
-    </button>
-  );
+  const puedeEnviar = resumen.nNuevas > 0 && paso !== 2;
+  const cobra = () => setHoja({ k: 'cobrar' });
+  const revisa = () => setHoja({ k: 'revisar' });
 
-  const mesaP = movil ? (
-    <div className="sv-grid">
-      <button type="button" className="sv-card" data-st={estadoMesa} data-on={abierta ? '1' : '0'}
-        aria-label={`Mesa P, de práctica · ${estadoMesa === 'libre' ? 'Libre' : 'Abierta'}`} onClick={abrirMesa}>
-        <span className="sv-card-top">
-          <span className="sv-card-n">P</span>
-          <ChipEstado estado={estadoMesa} big />
-        </span>
-        <span style={{ display: 'block', textAlign: 'left' }}>
-          <span className="sv-card-name">Mesa de práctica</span>
-          <span className="sv-card-sub">{resumen.platos ? `${resumen.platos} platillos` : 'Nada cuenta'}</span>
-        </span>
-        {resumen.total > 0 && <span className="sv-card-total">{redondear(resumen.total)}</span>}
-      </button>
-    </div>
-  ) : (
-    <button type="button" className="sv-mesa" data-st={estadoMesa} data-on={abierta ? '1' : '0'}
-      aria-pressed={abierta} onClick={abrirMesa}>
-      <span className="sv-mesa-n">P</span>
-      <span className="sv-mesa-id">
-        <span className="sv-mesa-row">
-          <span className="sv-mesa-title">Mesa de práctica</span>
-        </span>
-        <span className="sv-mesa-row">
-          <span className="sv-mesa-sub">
-            {resumen.platos ? `${ESTADO_LABEL[estadoMesa]} · ${resumen.platos} platillos` : 'Nada cuenta'}
-          </span>
-          {resumen.total > 0 && <span className="sv-mesa-total">{redondear(resumen.total)}</span>}
-        </span>
-      </span>
-    </button>
-  );
-
-  const pie = (
-    <>
-      <div className="sv-foot-row">
-        <span className="sv-foot-label">Total</span>
-        <span className="sv-foot-total">{money(resumen.total)}</span>
-      </div>
-      {botonEnviar}
-      {botonCobrar}
-      {movil && (
-        <div className="sv-mesa-acciones">
-          <button type="button" className="sv-cta" data-tone="quiet" onClick={() => setPantalla('carta')}>
-            <Icon name="plus" size={17} aria-hidden /> Agregar platillos
+  /* La comanda con su cabecera y su pie, igual que en Tomar pedido. */
+  const tarjeta = (
+    <div className={css.tarjeta}>
+      <header className={css.cabeza}>
+        {movil && (
+          <button type="button" className="pase-boton" data-ico data-solo style={{ marginLeft: -10 }} onClick={() => setPantalla('sala')} aria-label="Volver al salón">
+            <Icon name="chevronLeft" size={20} />
           </button>
+        )}
+        <div>
+          <h2>Mesa P</h2>
+          <p>De práctica · nada cuenta</p>
         </div>
-      )}
-    </>
+      </header>
+      <section className={css.cuerpo} aria-label="Comanda de la Mesa P">{comanda}</section>
+      <div className={css.pie}>
+        <p className={css.total}><span>Total</span><strong>{money(resumen.total)}</strong></p>
+        {puedeEnviar && (
+          <button type="button" className="pase-boton" data-pri data-alto onClick={revisa}>{`Revisar pedido · ${resumen.nNuevas}`}</button>
+        )}
+        {paso === 6 && (
+          <button type="button" className="pase-boton" data-pri data-alto onClick={cobra}>Cobrar mesa</button>
+        )}
+        {movil && (
+          <button type="button" className="pase-boton" data-alto onClick={() => setPantalla('carta')}>
+            {lineas.length > 0 ? 'Agregar platillos' : 'Tomar pedido'}
+          </button>
+        )}
+      </div>
+    </div>
   );
+
+  const enSala = movil ? pantalla === 'sala' : !abierta;
+  const enCarta = movil ? pantalla === 'carta' : abierta;
 
   return (
-    <div className="sv" ref={raiz}>
-      <div className="sv-frame">
-        {vista !== 'fin' && (
-          <div className={s.barra}>
-            <div className={s.barraFila}>
-              <span className={s.marca}>Práctica</span>
-              <p className={s.texto} role="status" aria-live="polite">
-                <span className={s.paso}>Paso {paso} de {TOTAL_PASOS}</span>
-                <span aria-hidden> · </span>
-                {vista === 'cocina' ? 'Márcalo listo, como lo hará la cocina' : textoPaso}
-              </p>
-              <PanelLink href="/admin/mesero" className={s.salir}>
-                {movil ? 'Salir' : 'Salir de la práctica'}
-              </PanelLink>
-            </div>
-            <div className={s.progreso} aria-hidden>
-              {Array.from({ length: TOTAL_PASOS }, (_, i) => (
-                <span key={i} data-on={i + 1 < paso ? 'hecho' : i + 1 === paso ? 'ahora' : undefined} />
+    <div className={`adm-alto adm-tomar ${css.raiz}`} ref={raiz} data-movil={movil || undefined}>
+      {vista !== 'fin' && (
+        <div className={s.barra}>
+          <div className={s.barraFila}>
+            <p className={s.texto} role="status" aria-live="polite">
+              <span>Práctica · paso {paso} de {TOTAL_PASOS}</span>
+              <b>{vista === 'cocina' ? 'Márcalo listo, como lo hará la cocina' : textoPaso}</b>
+            </p>
+            <PanelLink href="/admin/mesero" className="pase-boton">Salir</PanelLink>
+          </div>
+          <div className={s.progreso} aria-hidden>
+            {Array.from({ length: TOTAL_PASOS }, (_, i) => (
+              <span key={i} data-on={i + 1 < paso ? 'hecho' : i + 1 === paso ? 'ahora' : undefined} />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {vista === 'fin' ? (
+        <Fin minutos={minutos} conExtra={hayExtras} onRepetir={repetir} />
+      ) : vista === 'cocina' ? (
+        <div className={s.cocina}>
+          <article className={s.ticket} aria-label="Comanda de la Mesa P">
+            <header>
+              <h1>Mesa P</h1>
+              <p>Así le llega el pedido a quien cocina.</p>
+            </header>
+            <ul>
+              {enviadas.map((l) => (
+                <li key={l.id}>
+                  <span className={s.cant}>{l.cantidad}</span>
+                  <span>
+                    <b>{l.nombre}</b>
+                    {l.detalle && <small>{l.detalle}</small>}
+                    {l.nota && <small>{l.nota}</small>}
+                  </span>
+                </li>
               ))}
+            </ul>
+            <button type="button" className="pase-boton" data-ok data-alto onClick={marcarListo}>
+              <Icon name="check" size={18} aria-hidden /> Listo
+            </button>
+          </article>
+          <p className={s.aparte}>En tu turno lo marca la cocina, y al llevarlo a la mesa tocas «Servido». La comanda de práctica no se imprime.</p>
+        </div>
+      ) : (
+        <div className={css.salon} data-dos={!movil || undefined}>
+          {/* ══ SALÓN ══ */}
+          {enSala && (
+            <div className={s.sala}>
+              <button type="button" className={s.mesa} data-abierta={abierta || undefined} onClick={abrirMesa}
+                aria-label={`Mesa P, de práctica · ${abierta ? 'Abierta' : 'Libre'}`}>P</button>
+              <p>Tus mesas reales no se tocan: la práctica pasa solo en este aparato.</p>
             </div>
-          </div>
-        )}
+          )}
 
-        {vista === 'fin' ? (
-          <Fin minutos={minutos} conExtra={hayExtras} onRepetir={repetir} />
-        ) : vista === 'cocina' ? (
-          <div className={s.cocina}>
-            <div className={s.cocinaHead}>
-              <h1>Cocina</h1>
-              <p>Así le llega el pedido a quien cocina. En tu turno, lo marca la cocina desde su pantalla; la comanda de práctica no se imprime.</p>
-            </div>
-            <article className={s.ticket} aria-label="Comanda de la Mesa P">
-              <header>
-                <strong>Mesa P</strong>
-                <span className={s.chipPractica}>Práctica</span>
-              </header>
-              <ul>
-                {enviadas.map((l) => (
-                  <li key={l.id}>
-                    <span className={s.cant}>{l.cantidad}×</span>
-                    <span>
-                      <b>{l.nombre}</b>
-                      {l.detalle && <small>{l.detalle}</small>}
-                      {l.nota && <small>Nota · {l.nota}</small>}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-              <button type="button" className="sv-cta" data-tone="ok" onClick={marcarListo}>
-                <Icon name="check" size={18} aria-hidden /> Listo
-              </button>
-            </article>
-          </div>
-        ) : (
-          <div className="sv-body">
-            {/* ══ SALÓN ══ */}
-            {(!movil || pantalla === 'sala') && (
-              <div className={movil ? 'sv-pane' : 'sv-rail'}>
-                <div className="sv-rail-head" data-movil={movil ? '1' : undefined}>
-                  <h1 className="sv-rail-title">Salón</h1>
-                  <div className="sv-rail-sub">Tus mesas reales no se tocan: la práctica pasa solo en este aparato.</div>
-                </div>
-                <div className={`sv-vs ${movil ? '' : 'sv-rail-list'}`} style={movil ? { padding: '0 16px 16px' } : undefined}>
-                  {mesaP}
-                </div>
-              </div>
-            )}
-
-            {/* ══ CARTA ══ */}
-            {(!movil || pantalla === 'carta') && (
-              <div className="sv-carta">
-                {movil && (
-                  <div className="sv-m-head">
-                    <button type="button" className="sv-m-back" aria-label={lineas.length ? 'Volver a la comanda' : 'Volver al salón'}
-                      onClick={() => setPantalla(lineas.length ? 'ticket' : 'sala')}>
-                      <Icon name="chevronLeft" size={20} />
+          {/* ══ CARTA ══ */}
+          {enCarta && (
+            <div className={css.columna}>
+              {movil && <div className={css.para}><div><h2>Mesa P</h2><p>De práctica · nada cuenta</p></div></div>}
+              <Carta {...cartaProps} antes={movil && (
+                <button type="button" className="pase-boton" data-ico aria-label={lineas.length ? 'Volver a la comanda' : 'Volver al salón'}
+                  onClick={() => setPantalla(lineas.length ? 'ticket' : 'sala')}>
+                  <Icon name="chevronLeft" size={20} />
+                </button>
+              )} />
+              {movil && lineas.length > 0 && (
+                <div className={css.pieMovil}>
+                  {puedeEnviar ? (
+                    <button type="button" className={`pase-boton ${css.ancho}`} data-pri onClick={revisa}>
+                      <span>Revisar pedido · {resumen.nNuevas}</span><span>{money(resumen.totalNuevo)}</span>
                     </button>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div className="sv-m-title">Mesa P</div>
-                      <div className="sv-m-sub">De práctica · nada cuenta</div>
-                    </div>
-                  </div>
-                )}
-                <Carta {...cartaProps} />
-                {movil && lineas.length > 0 && (
-                  <div className="sv-m-foot">
-                    {/* Como en Tomar pedidos (EH-01): con algo por enviar, el pie
-                        es solo «Revisar pedido». */}
-                    {botonEnviar || (
-                      <button type="button" className="sv-m-resumen" onClick={() => setPantalla('ticket')}>
-                        <span className="sv-m-resumen-label">
-                          <span>Ver comanda</span>
-                          <small>{`${resumen.platos} ${resumen.platos === 1 ? 'platillo' : 'platillos'} en la cuenta`}</small>
-                        </span>
-                        <span className="sv-m-resumen-total">{money(resumen.total)}</span>
-                      </button>
-                    )}
-                    {botonCobrar}
-                  </div>
-                )}
-              </div>
-            )}
+                  ) : (
+                    <button type="button" className={`pase-boton ${css.verComanda}`} onClick={() => setPantalla('ticket')}>
+                      <span>Ver comanda<small>{`${resumen.platos} ${resumen.platos === 1 ? 'platillo' : 'platillos'}`}</small></span>
+                      <span>{money(resumen.total)}</span>
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
 
-            {/* ══ COMANDA ══ */}
-            {(!movil || pantalla === 'ticket') && (
-              <div className={movil ? 'sv-pane' : 'sv-ticket'}>
-                {!abierta ? (
-                  <div className="sv-empty">
-                    <div className="sv-empty-ico"><Icon name="list" size={24} /></div>
-                    <div className="sv-empty-title">Toca la Mesa P para empezar</div>
-                    <div className="sv-empty-text">Su comanda aparece aquí, igual que en un turno de verdad.</div>
+          {/* ══ COMANDA ══ */}
+          {movil ? pantalla === 'ticket' && <div className={css.columna}>{tarjeta}</div> : (
+            <div className={css.lado}>
+              {abierta ? tarjeta : (
+                <div className={css.tarjeta}>
+                  <div className={css.quien}>
+                    <h2>Aquí sale la comanda</h2>
+                    <p style={{ marginBottom: 0 }}>Toca la Mesa P para empezar.</p>
                   </div>
-                ) : (
-                  <>
-                    {movil ? (
-                      <div className="sv-m-head">
-                        <button type="button" className="sv-m-back" aria-label="Volver al salón" onClick={() => setPantalla('sala')}>
-                          <Icon name="chevronLeft" size={20} />
-                        </button>
-                        <div style={{ flex: 1, minWidth: 0 }}>
-                          <div className="sv-m-title">Pedido · Mesa P</div>
-                          <div className="sv-m-sub">De práctica · nada cuenta</div>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="sv-ticket-head">
-                        <div style={{ flex: 1, minWidth: 0 }}>
-                          <div className="sv-ticket-title">Mesa P</div>
-                          <div className="sv-ticket-sub">De práctica · nada cuenta</div>
-                        </div>
-                        <ChipEstado estado={estadoMesa} />
-                      </div>
-                    )}
-                    <section className="sv-vs" aria-label="Comanda de la Mesa P">{comanda}</section>
-                    <div className="sv-foot">{pie}</div>
-                  </>
-                )}
-              </div>
-            )}
-          </div>
-        )}
-      </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* ══ HOJAS ══ (fuera del armazón, como en Tomar pedidos) */}
       {hoja?.k === 'mods' && (
@@ -580,7 +508,7 @@ function HojaAnular({ linea, onClose, onAnular }: { linea: LineaServicio; onClos
             <button key={t} type="button" className="sv-choice" data-on={motivo === t ? '1' : '0'} onClick={() => setMotivo(t)}>{t}</button>
           ))}
         </div>
-        <p className="sv-foot-note">En la práctica no se pide el PIN del encargado ni queda escrito. En un turno real, sí.</p>
+        <p className={s.aparte}>En la práctica no se pide el PIN del encargado ni queda escrito. En un turno real, sí.</p>
         <button type="button" className="sv-cta" data-tone="danger" disabled={!motivo.trim()} onClick={onAnular}>
           Anular el platillo
         </button>
@@ -607,10 +535,10 @@ function Fin({ minutos, conExtra, onRepetir }: { minutos: number; conExtra: bool
           <li key={h}><Icon name="check" size={16} aria-hidden /> {h}</li>
         ))}
       </ul>
-      <p className="sv-foot-note">La Mesa P y sus pedidos ya se borraron. Nada contó en ventas, caja ni existencias.</p>
+      <p className={s.aparte}>La Mesa P y sus pedidos ya se borraron. Nada contó en ventas, caja ni existencias.</p>
       <div className={s.finAcciones}>
-        <PanelLink href="/admin/mesero" className="sv-cta">Empezar el servicio</PanelLink>
-        <button type="button" className="sv-cta" data-tone="quiet" onClick={onRepetir}>Repetir la práctica</button>
+        <PanelLink href="/admin/mesero" className="pase-boton" data-pri data-alto>Empezar el servicio</PanelLink>
+        <button type="button" className="pase-boton" data-alto onClick={onRepetir}>Repetir la práctica</button>
       </div>
     </div>
   );

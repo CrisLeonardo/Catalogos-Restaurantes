@@ -28,7 +28,7 @@ function Repetir({ n, children }: { n: number; children: (i: number) => React.Re
 
 export default function EsqueletoPedidos({ forma }: { forma: Forma }) {
   return (
-    <div className={styles.raiz} data-forma={forma}>
+    <div className={`${styles.raiz}${forma === 'mesas' ? ' adm-alto' : forma === 'tomar' ? ' adm-alto adm-tomar' : ''}`} data-forma={forma}>
       <p role="status" aria-live="polite" className="sr-only">Cargando {NOMBRE[forma]}, espera un momento.</p>
 
       {forma === 'ahora' && (
@@ -51,21 +51,22 @@ export default function EsqueletoPedidos({ forma }: { forma: Forma }) {
 
       {forma === 'mesas' && (
         <>
-          <div className={styles.fila}><Barra w={240} /><span className={styles.empuje} /><Barra w={44} /></div>
-          <div className={styles.fila}><Repetir n={3}>{(i) => <Barra key={i} w={150} h={56} r={14} />}</Repetir></div>
-          <div className={styles.mesas}><Repetir n={12}>{(i) => <div key={i} className={`adm-skeleton ${styles.mesa}`} />}</Repetir></div>
+          <div className={styles.fila}><Barra w={170} h={20} r={6} /><span className={styles.empuje} /><Barra w={150} /><Barra w={104} /></div>
+          <div className={styles.salon}>
+            <div className={`adm-skeleton ${styles.plano}`} />
+            <div className={`adm-skeleton ${styles.necesitan}`} />
+          </div>
         </>
       )}
 
       {forma === 'tomar' && (
-        <div className={styles.servicio}>
-          <div className={styles.sala}>
-            <div className={styles.fila}><Barra w={150} /><span className={styles.empuje} /><Barra w={44} /><Barra w={120} /></div>
-            <div className={styles.fila}><Repetir n={5}>{(i) => <Barra key={i} w={96} h={40} r={20} />}</Repetir></div>
-            <div className={styles.mesas}><Repetir n={10}>{(i) => <div key={i} className={`adm-skeleton ${styles.mesa}`} />}</Repetir></div>
+        <>
+          <div className={styles.fila}><Barra w={150} h={20} r={6} /><span className={styles.empuje} /><Barra w={150} /><Barra w={44} /></div>
+          <div className={styles.tomar}>
+            <div className={`adm-skeleton ${styles.plano}`} />
+            <div className={`adm-skeleton ${styles.comandaVacia}`} />
           </div>
-          <div className={`adm-skeleton ${styles.carril}`} />
-        </div>
+        </>
       )}
 
       {forma === 'cocina' && (

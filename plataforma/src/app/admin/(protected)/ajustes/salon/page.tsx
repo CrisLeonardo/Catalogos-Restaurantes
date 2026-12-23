@@ -1,13 +1,11 @@
 /* Ajustes › Salón — CÓMO ESTÁ ARMADO el salón.
    ------------------------------------------------------------------
    La otra mitad de la vieja pantalla «Mesas»: cuántas mesas hay, sus
-   códigos QR y NFC, el plano por niveles y la propina. Se toca una vez
-   al montar el local y casi nunca más, así que su sitio es Ajustes.
+   códigos QR y NFC. Se toca una vez al montar el local y casi nunca más,
+   así que su sitio es Ajustes.
 
-   Lo que está pasando en el salón vive en Pedidos › Mesas.
-
-   Es el MISMO componente de siempre (`tables-panel.tsx`): no se
-   reescribió nada, solo cambió de sitio. */
+   Lo que está pasando en el salón vive en Pedidos › Mesas, y ahí mismo se
+   acomoda el plano: aquí solo se enseña cómo quedó (2026-12-22). */
 
 import { redirect } from 'next/navigation';
 import TablesPanel from '@/components/admin/tables-panel';
@@ -60,8 +58,8 @@ export default async function AjustesSalonPage() {
         currencyPosition: config.currencyPosition,
         locale: config.locale,
         animations: config.animations,
-        floorPlan: config.floorPlan,
       }}
+      floorPlan={config.floorPlan}
     />
   );
 }

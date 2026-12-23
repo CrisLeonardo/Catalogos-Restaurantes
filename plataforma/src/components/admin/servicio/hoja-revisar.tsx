@@ -2,27 +2,23 @@
 
 /* REVISAR ANTES DE ENVIAR (auditoría de error humano, EH-01/EH-02)
    ------------------------------------------------------------------
-   El botón del pie ya no manda a cocina: abre esto. Era el error que
-   vio el dueño en el teléfono —«Enviar a cocina» quedaba 12 px debajo de
-   los platos que el mesero va tocando, y un toque de más mandaba la
-   ronda a medias, sin otra salida que anularla con motivo y PIN—.
+   El botón del pie no manda a cocina: abre esto. «Enviar a cocina» quedaba
+   a 12 px de los platillos que el mesero va tocando, y un toque de más
+   mandaba la ronda a medias sin otra salida que anularla con motivo y PIN.
 
-   Lo que se lee antes de mandar, en este orden:
-     · el DESTINO en grande («Mesa 7»): si es la mesa equivocada, se ve
-       aquí y no cuando el plato llega a otra mesa;
-     · la alergia de la mesa, que sale en la comanda;
-     · cada plato con sus opciones y su nota, corregible sin salir;
-     · lo que suma esta ronda.
+   Lo que se lee antes de mandar: el DESTINO en grande (si es la mesa
+   equivocada, se ve aquí), la alergia, cada platillo corregible sin salir
+   y lo que suma esta ronda. El botón repite el destino.
 
-   El botón repite el destino («Enviar a cocina · Mesa 7»). Con teclado:
-   ⌘/Ctrl ⏎ abre esta hoja y otro ⌘/Ctrl ⏎ (o ⏎ sobre el botón, que es
-   donde entra el foco) la manda. */
+   Con teclado: ⌘/Ctrl ⏎ abre esta hoja y otro ⌘/Ctrl ⏎ (o ⏎ sobre el
+   botón, que es donde entra el foco) la manda. */
 
 import { useEffect } from 'react';
 import { Icon } from '@/components/icons';
-import { Hoja, HojaHead } from '@/components/admin/servicio/pieces';
-import { LineaNueva } from '@/components/admin/servicio/comanda';
+import { Hoja } from '@/components/admin/servicio/pieces';
+import { Alergia, LineaNueva } from '@/components/admin/servicio/comanda';
 import type { LineaServicio } from '@/lib/servicio/comanda';
+import css from './tomar.module.css';
 
 export interface HojaRevisarProps {
   /** «Mesa 7», «Para llevar · Ana». */
@@ -55,36 +51,29 @@ export default function HojaRevisar({
 
   return (
     <Hoja onClose={onClose} label={`Revisar el pedido de ${destino}`}>
-      <div className="sv-sheet-pad sv-revisar">
-        <HojaHead
-          title={<span className="sv-revisar-destino">{destino}</span>}
-          sub={`Ronda nueva · ${unidades} ${unidades === 1 ? 'platillo' : 'platillos'}`}
-          onClose={onClose}
-        />
-        {alergia && (
-          <div className="sv-alergia" role="note">
-            <Icon name="alertCircle" size={18} />
-            <span><b>Alergia:</b> {alergia}<small>Sale en la comanda.</small></span>
-          </div>
-        )}
-        <div className="sv-revisar-lista">
+      <div className={css.cabeza}>
+        <div>
+          <h2>{destino}</h2>
+          <p>{accion === 'Enviar a cocina' ? 'Así sale a cocina' : accion}</p>
+        </div>
+        <button type="button" className="pase-boton" data-ico data-solo onClick={onClose} aria-label="Cerrar" data-noautofocus>
+          <Icon name="x" size={18} />
+        </button>
+      </div>
+      <div className={css.cuerpo}>
+        {alergia && <Alergia texto={alergia} />}
+        <ul className={css.lineas}>
           {lineas.map((l) => (
             <LineaNueva key={l.id} linea={l} money={money} onStep={onStep} onEditar={onEditar} />
           ))}
-        </div>
-        <div className="sv-foot-row">
-          <span className="sv-foot-label">Esta ronda</span>
-          <span className="sv-foot-total">{money(total)}</span>
-        </div>
-        <div className="sv-revisar-acciones">
-          <button type="button" className="sv-cta" onClick={onEnviar}>
-            {`${accion} · ${destino}`}
-            {conTeclado && <span className="sv-cta-key">{atajo}</span>}
-          </button>
-          <button type="button" className="sv-cta" data-tone="quiet" onClick={onClose} data-noautofocus>
-            Seguir agregando
-          </button>
-        </div>
+        </ul>
+      </div>
+      <div className={css.pie}>
+        <p className={css.total}><span>{unidades} {unidades === 1 ? 'platillo' : 'platillos'}</span><strong>{money(total)}</strong></p>
+        <button type="button" className="pase-boton" data-pri data-alto onClick={onEnviar} title={conTeclado ? atajo : undefined}>
+          {`${accion} · ${destino}`}
+        </button>
+        <button type="button" className="pase-boton" data-alto onClick={onClose} data-noautofocus>Seguir apuntando</button>
       </div>
     </Hoja>
   );

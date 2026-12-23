@@ -1,0 +1,53 @@
+/* Pedidos › Ahora: tres columnas y un botón por pedido (maqueta aprobada
+   el 2026-12-22). El corte a renglones es por el ancho del tablero, no de
+   la ventana: con la barra lateral mide 244 px menos. */
+.raiz { container: pedidos / inline-size; }
+
+.problema { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; color: var(--c-warn); font-size: 14px; font-weight: 600; }
+.problema:empty { display: none; }
+.problema i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--c-warn-solid); }
+.conflicto { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; padding: 4px 4px 4px 14px; border-radius: 11px; background: var(--c-warn-bg); color: var(--c-warn); font-size: 14px; font-weight: 600; line-height: 1.4; }
+.conflicto span { flex: 1; }
+.conflicto button { color: inherit; }
+
+.tarde { font-style: normal; font-weight: 700; color: var(--c-danger); }
+.cerrados { color: var(--u-text-2); }
+.cerrados[data-avisa] { color: var(--u-text); }
+.enTel { display: none; }
+.volver { flex: none; padding-left: 10px; }
+
+.tablero { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; align-items: start; }
+.columna { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.columna > header, .grupo > header { display: flex; align-items: center; gap: 9px; min-height: 44px; }
+.columna h2, .grupo h2 { margin: 0; font: 700 18px/1.2 var(--ui-font-sans); letter-spacing: -.01em; color: var(--u-text); }
+.columna header > :global(.pase-boton) { margin-left: auto; }
+.columna b[data-etapa="listos"] { background: var(--c-ok-bg); color: var(--c-ok); }
+.columna b[data-etapa="nuevos"] { background: var(--adm-accent-fill); color: var(--adm-on-accent, #fff); }
+.columna[data-vacia] b { background: color-mix(in srgb, var(--u-text) 8%, transparent); color: var(--u-text-2); }
+.hueco { margin: 0; padding: 26px 12px; border: 1.5px dashed var(--adm-border-2); border-radius: 14px; color: var(--u-text-2); font-size: 14px; text-align: center; }
+.error { margin: 0; color: var(--c-danger); font-size: 14px; font-weight: 600; }
+
+.nada { display: grid; place-content: center; gap: 6px; min-height: min(46vh, 380px); padding: 24px; text-align: center; }
+.nada h2 { margin: 0; font: 700 20px/1.2 var(--ui-font-sans); color: var(--u-text); }
+.nada p { margin: 0; max-width: 36ch; color: var(--u-text-2); font-size: 15px; line-height: 1.45; }
+
+.cifras { margin: 0 0 14px; color: var(--u-text-2); font-size: 14px; line-height: 1.5; }
+.cifras b { color: var(--u-text); font-weight: 650; font-variant-numeric: tabular-nums; }
+.grupo + .grupo { margin-top: 18px; }
+.renglones { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 10px 14px; align-items: start; }
+
+@container pedidos (max-width: 859.98px) {
+  .tablero { display: flex; flex-direction: column; gap: 18px; align-items: stretch; }
+  .columna { gap: 9px; }
+  .columna[data-vacia] { display: none; }
+  /* Primero lo que se enfría, luego lo nuevo. */
+  .columna[data-etapa="listos"] { order: -2; }
+  .columna[data-etapa="nuevos"] { order: -1; }
+}
+@media (max-width: 820px) {
+  .enPc { display: none; }
+  .enTel { display: grid; justify-items: center; margin-top: 16px; }
+  .columna > header, .grupo > header { min-height: 40px; }
+  /* El «+» de la barra sobresale: que no tape el último renglón. */
+  .raiz { padding-bottom: 26px; }
+}

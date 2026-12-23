@@ -12,33 +12,14 @@
    el efectivo, o el cliente paga después. La caja no lo espera hasta que
    se cobre.
 
-   Mismas piezas que la hoja de cobro de Servicio (`.sv-*`, HojaOperativa).
+   Mismas piezas que el cobro de una mesa (`servicio/cobro.tsx`).
    ============================================================ */
 
 import { useRef, useState } from 'react';
-import { HojaOperativa } from '@/components/ui/hoja-operativa';
-import { Button } from '@/components/ui/button';
-import { Kicker } from '@/components/admin/servicio/pieces';
-import { CampoImporte, Fila } from '@/components/admin/servicio/hoja-cobro';
+import { Efectivo, HojaDeCobro, Metodos, Vuelto, centavos, conQue, leerCentavos } from '@/components/admin/servicio/cobro';
+import css from '@/components/admin/servicio/cobro.module.css';
 import { cobrarPedido } from '@/lib/actions/cobro-pedido';
-import { isPaymentMethod, PAYMENT_LABEL, PAYMENT_METHODS, type PaymentMethod } from '@/lib/payment-method';
-
-const centavos = (n: number) => Math.round(n * 100);
-
-function leerCentavos(valor: string) {
-  if (!/^\d{1,8}(?:[.,]\d{1,2})?$/.test(valor.trim())) return null;
-  const [entero, decimales = ''] = valor.trim().replace(',', '.').split('.');
-  return Number(entero) * 100 + Number(decimales.padEnd(2, '0'));
-}
-
-function billetes(total: number): number[] {
-  const out = new Set<number>();
-  for (const paso of [50, 100, 200, 500]) {
-    const arriba = Math.ceil(total / paso) * paso;
-    if (arriba > total) out.add(arriba);
-  }
-  return [...out].sort((a, b) => a - b).slice(0, 3);
-}
+import { isPaymentMethod, type PaymentMethod } from '@/lib/payment-method';
 
 export default function CobroPedido({
   restaurantId, orderId, numero, saldo, metodoIndicado, pagaCon, entregar, money, onClose, onListo,
@@ -57,8 +38,8 @@ export default function CobroPedido({
   entregar?: () => Promise<string | null>;
   money: (n: number) => string;
   onClose: () => void;
-  /** Termina bien: el texto que el panel enseña. */
-  onListo: (texto: string) => void;
+  /** Termina bien: el texto que el panel enseña y, si hay que devolver, el vuelto. */
+  onListo: (texto: string, vuelto?: string) => void;
 }) {
   const indicado = (metodoIndicado ?? '').toUpperCase();
   const [metodo, setMetodo] = useState<PaymentMethod>(isPaymentMethod(indicado) ? indicado : 'CASH');
@@ -67,6 +48,8 @@ export default function CobroPedido({
   const [error, setError] = useState('');
   const enVuelo = useRef(false);
 
+  /* «Q100», como el billete: sin centavos caben los tres y «Otro» en la fila. */
+  const billete = (n: number) => money(n).replace(/[.,]00(?=\D*$)/, '');
   const total = centavos(saldo);
   const recibidoCent = recibido.trim() === '' ? null : leerCentavos(recibido);
   const efectivoInvalido = metodo === 'CASH' && recibido.trim() !== '' && (recibidoCent == null || recibidoCent < total);
@@ -93,7 +76,9 @@ export default function CobroPedido({
           return;
         }
         const cobro = r.yaCobrado ? `El pedido ${numero} ya estaba cobrado` : `Cobro registrado: ${money(r.cobrado)} en ${r.metodo.toLowerCase()}`;
-        onListo(entregar ? `${cobro} · entregado` : cobro);
+        const vuelto = !r.yaCobrado && metodo === 'CASH' && recibidoCent != null && recibidoCent > total
+          ? money((recibidoCent - total) / 100) : undefined;
+        onListo(entregar ? `${cobro} · entregado` : cobro, vuelto);
         return;
       }
       const fallo = await entregar?.();
@@ -109,71 +94,34 @@ export default function CobroPedido({
 
   const titulo = entregar ? `Entregar el pedido ${numero}` : `Cobrar el pedido ${numero}`;
   return (
-    <HojaOperativa
+    <HojaDeCobro
       label={titulo}
-      className="hoja-cobro"
+      total={money(saldo)}
+      debajo={isPaymentMethod(indicado) ? `El cliente dijo que paga ${conQue(indicado)}` : undefined}
       onClose={onClose}
-      resumen={<Fila label="Por cobrar" valor={money(saldo)} destacada />}
-      footer={
-        <div className="sv-cobro-pie">
-          {metodo === 'CASH' && recibidoCent != null && !efectivoInvalido && (
-            <div role="status"><Fila label="Vuelto" valor={money((recibidoCent - total) / 100)} tone="ok" /></div>
-          )}
-          {error && <p role="alert" className="sv-hint">{error}</p>}
-          <Button type="button" size="action" onClick={() => correr('cobrar')} disabled={busy !== null || efectivoInvalido} aria-busy={busy === 'cobrar'}>
-            {/* Con el método en el botón (EH-07), como en Tomar pedidos. */}
-            {busy === 'cobrar' ? 'Cobrando…' : `${entregar ? 'Cobrar y entregar' : 'Cobrar'} ${money(saldo)} ${
-              metodo === 'CASH' ? 'en efectivo' : metodo === 'CARD' ? 'con tarjeta' : 'por transferencia'}`}
-          </Button>
+      footer={(
+        <>
+          {metodo === 'CASH' && <Vuelto total={total} recibido={recibido} money={money} />}
+          {error && <p role="alert" className={css.mal}>{error}</p>}
+          <button type="button" className="pase-boton" data-pri data-alto onClick={() => correr('cobrar')}
+            disabled={busy !== null || efectivoInvalido} aria-busy={busy === 'cobrar'}>
+            {busy === 'cobrar' ? 'Cobrando…' : `${entregar ? 'Cobrar y entregar' : 'Cobrar'} ${money(saldo)} ${conQue(metodo)}`}
+          </button>
           {entregar && (
-            <Button type="button" size="touch" variant="ghost" onClick={() => correr('entregar')} disabled={busy !== null} aria-busy={busy === 'entregar'}>
+            <button type="button" className="pase-boton" data-alto onClick={() => correr('entregar')} disabled={busy !== null}
+              aria-busy={busy === 'entregar'} title="Queda pendiente: lo cobras después desde el pedido">
               {busy === 'entregar' ? 'Entregando…' : 'Entregar sin cobrar'}
-            </Button>
+            </button>
           )}
-        </div>
-      }
+        </>
+      )}
     >
-      <div className="sv-cobro-contenido">
-        <div>
-          <Kicker>¿Cómo pagó?</Kicker>
-          <div className="sv-cobro-metodos" role="group" aria-label="Método de pago">
-            {PAYMENT_METHODS.map((m) => (
-              <button key={m} type="button" className="sv-choice" data-on={metodo === m ? '1' : '0'}
-                aria-pressed={metodo === m} disabled={busy !== null} onClick={() => setMetodo(m)}>
-                {PAYMENT_LABEL[m]}
-              </button>
-            ))}
-          </div>
-          {isPaymentMethod(indicado) && (
-            <p className="sv-foot-note">El cliente indicó {PAYMENT_LABEL[indicado].toLowerCase()} en la carta.</p>
-          )}
-        </div>
-        {metodo === 'CASH' && (
-          <div className="grid gap-2">
-            <CampoImporte label="Efectivo recibido (opcional)" value={recibido} onChange={setRecibido} disabled={busy !== null} />
-            <div className="sv-opts-row">
-              {[saldo, ...billetes(saldo)].map((v) => (
-                <button key={v} type="button" className="sv-choice" data-mono="1"
-                  data-on={recibidoCent === centavos(v) ? '1' : '0'} aria-pressed={recibidoCent === centavos(v)}
-                  disabled={busy !== null} onClick={() => setRecibido(String(v))}>
-                  {centavos(v) === total ? `Justo ${money(v)}` : money(v)}
-                </button>
-              ))}
-            </div>
-            {efectivoInvalido && (
-              <p className="sv-hint" role="alert">{recibidoCent == null
-                ? 'Ingresa un importe con hasta dos decimales.'
-                : `Faltan ${money((total - recibidoCent) / 100)}.`}</p>
-            )}
-          </div>
-        )}
-        {metodo !== 'CASH' && (
-          <p className="sv-foot-note">Registra aquí el pago que ya cobraste con {metodo === 'CARD' ? 'el POS' : 'la transferencia'}. No entra al efectivo del cajón.</p>
-        )}
-        {entregar && (
-          <p className="sv-foot-note">¿Todavía no pagan? «Entregar sin cobrar» lo deja pendiente: lo cobras después desde el pedido.</p>
-        )}
-      </div>
-    </HojaOperativa>
+      <Metodos valor={metodo} disabled={busy !== null} onElegir={setMetodo} />
+      {metodo === 'CASH' ? (
+        <Efectivo total={total} recibido={recibido} setRecibido={setRecibido} disabled={busy !== null} redondear={billete} money={money} />
+      ) : (
+        <p className={css.nota}>{metodo === 'CARD' ? 'Pásala primero en tu terminal; aquí solo queda anotado.' : 'Confirma que la transferencia entró; aquí solo queda anotado.'}</p>
+      )}
+    </HojaDeCobro>
   );
 }

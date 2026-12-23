@@ -1,45 +1,44 @@
 import { mesaDeFila, direccionDeMesa } from '@/lib/mesa';
-import { shortOrderNumber } from '@/lib/order-number';
 import { stageClock } from '@/lib/order-status';
 import type { OrderStatus } from '@/types';
 
 type PedidoParaNombrar = {
   order_type: string;
-  order_number?: string | number | null;
   customer_name?: string | null;
   address?: string | null;
   table_number?: number | null;
   delivery_zone?: string | null;
+  waiter_name?: string | null;
 };
 
-function primerNombre(nombre: string | null | undefined): string | null {
-  const n = nombre?.trim().split(/\s+/)[0];
-  return n ? n : null;
-}
+const TIPO: Record<string, { icono: string; texto: string }> = {
+  DINE_IN: { icono: 'utensils', texto: 'Comer en local' },
+  PICKUP: { icono: 'bag', texto: 'Para llevar' },
+  DELIVERY: { icono: 'truck', texto: 'A domicilio' },
+};
 
 /**
- * Cómo se llama un pedido en la comanda (regla R4: nombre grande).
+ * Cómo se llama un pedido en Ahora y en Cocina.
  *
  * El número (#128) sirve para buscar, no para atender: lo que se grita en el
- * pase es «la 4» o «lo de Carlos». `titulo` va grande; `corto` cabe en una
- * marca del riel.
+ * pase es «la 4» o «lo de Carlos». Ese nombre va grande (`titulo`) y debajo
+ * lo que falta para no confundirlo (`detalle`), sin repetir nada: una mesa ya
+ * dice que comen aquí.
  */
-export function quienDePedido(o: PedidoParaNombrar): { titulo: string; corto: string } {
-  const numero = o.order_number != null ? shortOrderNumber(String(o.order_number)) : '';
-  if (o.order_type === 'DINE_IN') {
-    const mesa = mesaDeFila(o);
-    if (mesa != null) return { titulo: direccionDeMesa(mesa), corto: `M${mesa}` };
-    return { titulo: 'Comer en local', corto: numero || 'Local' };
-  }
-  const nombre = primerNombre(o.customer_name);
-  if (o.order_type === 'PICKUP') {
-    return { titulo: nombre ? `Para llevar · ${nombre}` : 'Para llevar', corto: nombre ?? (numero || 'Llevar') };
-  }
-  const zona = o.delivery_zone?.trim() || null;
-  const donde = zona ?? nombre;
-  /* En el riel cabe una palabra: el nombre del cliente antes que una zona
-     larga («Colonias cercanas»). */
-  return { titulo: donde ? `A domicilio · ${donde}` : 'A domicilio', corto: nombre ?? zona ?? (numero || 'A domicilio') };
+export function quienDePedido(o: PedidoParaNombrar): { titulo: string; detalle: string[]; icono: string; tipo: string } {
+  const { icono, texto } = TIPO[o.order_type] ?? TIPO.PICKUP;
+  const mesa = o.order_type === 'DINE_IN' ? mesaDeFila(o) : null;
+  // El nombre de un pedido de mesa puede traer la mesa en que se tomó
+  // («Mesa 1 · Kevin»). Si la cuenta se movió, diría dos mesas distintas.
+  const nombre = (mesa != null ? o.customer_name?.replace(/^\s*mesa\s+\d+\s*(?:·\s*)?/i, '') : o.customer_name)?.trim() || null;
+  const titulo = mesa != null ? direccionDeMesa(mesa) : nombre ?? texto;
+  const detalle = [
+    mesa == null ? texto : null,
+    mesa != null ? nombre : null,
+    o.waiter_name?.trim() || (mesa != null ? 'Pidió por QR' : null),
+    o.order_type === 'DELIVERY' ? o.delivery_zone?.trim() : null,
+  ].filter((d, i, todos): d is string => !!d && d !== titulo && todos.indexOf(d) === i);
+  return { titulo, detalle, icono, tipo: texto };
 }
 
 export type NivelTiempo = 'bien' | 'aviso' | 'tarde';

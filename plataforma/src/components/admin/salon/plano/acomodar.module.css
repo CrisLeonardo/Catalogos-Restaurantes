@@ -1,0 +1,80 @@
+/* Acomodar: bandeja de piezas a la izquierda, el local a la derecha. */
+.taller { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+.barra { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; flex: none; }
+.niveles { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 3px; margin: -3px; }
+.otroNivel {
+  flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px;
+  border: 0; background: none; cursor: pointer; color: var(--u-text-2); font: 550 14px var(--ui-font-sans); white-space: nowrap;
+}
+.otroNivel:hover { color: var(--u-text); }
+.renombrar { flex: none; display: inline-flex; align-items: center; gap: 4px; }
+.renombrar input {
+  height: 44px; width: 168px; padding: 0 14px; border: 1px solid var(--adm-border-2); border-radius: 99px;
+  background: var(--adm-card); color: var(--u-text); font: 600 16px var(--ui-font-sans);
+}
+.renombrar button { min-height: 44px; padding: 0 10px; border: 0; background: none; cursor: pointer; color: var(--c-danger); font: 600 14px var(--ui-font-sans); white-space: nowrap; }
+.error { margin: 0 0 12px; padding: 11px 14px; border-radius: 11px; background: var(--c-danger-bg); color: var(--c-danger); font-size: 14px; font-weight: 600; }
+
+.mesa { flex: 1; min-height: 0; display: grid; grid-template-columns: 224px minmax(0, 1fr); gap: 16px; }
+.lado { min-height: 0; min-width: 0; overflow-y: auto; scrollbar-width: none; }
+.bandeja { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; align-content: start; }
+.bandeja button {
+  display: grid; justify-items: center; gap: 4px; padding: 8px 6px; cursor: pointer;
+  border: 1px solid var(--adm-border); border-radius: 12px; background: var(--adm-card); color: var(--u-text);
+  font: 550 13px var(--ui-font-sans); transition: border-color .15s;
+}
+.bandeja button:hover:not(:disabled) { border-color: var(--u-text-3); }
+.bandeja button:disabled { opacity: .45; cursor: default; }
+.bandeja svg { width: 100%; height: 58px; }
+.nota { margin: 12px 2px 0; font-size: 13px; line-height: 1.45; color: var(--u-text-2); }
+
+.lienzo {
+  display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden;
+  border: 1px solid var(--adm-border); border-radius: 16px; background: var(--adm-card);
+}
+.hueco { flex: 1; touch-action: none; }
+.dibujo { position: absolute; inset: 0; pointer-events: none; }
+.asa {
+  position: absolute; padding: 0; border: 0; border-radius: 14px; background: transparent; cursor: grab;
+  touch-action: none; -webkit-tap-highlight-color: transparent;
+}
+.asa:active { cursor: grabbing; }
+.asa:focus-visible { outline: 2.5px solid var(--adm-marca, #c2542f); outline-offset: 2px; }
+.pie {
+  flex: none; min-height: 60px; display: grid; place-items: center; padding: 7px 10px;
+  border-top: 1px solid var(--adm-border); color: var(--u-text-2); font-size: 14px; line-height: 1.35; text-align: center;
+}
+.pie p { margin: 0; }
+.mando { display: flex; align-items: center; gap: 14px; color: var(--u-text); font-size: 15px; white-space: nowrap; }
+.mas { display: inline-flex; align-items: center; }
+.mas > span { min-width: 58px; font-size: 14px; color: var(--u-text-2); font-variant-numeric: tabular-nums; }
+.mas > button { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 11px; background: none; color: var(--u-text); cursor: pointer; }
+.mas > button:hover:not(:disabled) { background: color-mix(in srgb, var(--u-text) 6%, transparent); }
+.mas > button:disabled { opacity: .35; cursor: default; }
+.nombre {
+  width: 150px; height: 44px; padding: 0 12px; border: 1px solid var(--adm-border-2); border-radius: 11px;
+  background: var(--adm-card); color: var(--u-text); font: 500 14px var(--ui-font-sans);
+}
+.enTel { display: none; }
+.cancelar { padding: 0 8px; }
+
+@media (max-width: 900px) {
+  /* Dos filas: los mandos arriba y los niveles abajo, sin recortar el nombre. */
+  .barra { flex-wrap: wrap; gap: 8px 6px; margin-bottom: 10px; }
+  .niveles { order: 2; flex: 1 0 100%; }
+  .cancelar { margin-left: auto; }
+  .barra > [data-pri]:nth-child(4) { margin-left: auto; }
+  .otroNivel span { display: none; }
+  .mesa { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 10px; }
+  .lado { order: 2; overflow: visible; }
+  .bandeja { display: flex; margin: 0 -14px; padding: 0 14px; overflow-x: auto; scrollbar-width: none; }
+  .bandeja button { flex: 0 0 92px; }
+  .bandeja svg { height: 46px; }
+  .nota { margin-top: 8px; }
+  .mando { gap: 4px; width: 100%; }
+  .nombre { flex: 1 1 0; width: 0; padding: 0 10px; font-size: 16px; }
+  .mas > span { text-align: center; }
+  .enPc { display: none; }
+  .enTel { display: inline; }
+  .pie { font-size: 13px; }
+}

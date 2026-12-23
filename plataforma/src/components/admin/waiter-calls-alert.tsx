@@ -41,6 +41,7 @@ export default function WaiterCallsAlert({
   restaurantId,
   muteChime = false,
   showCards = true,
+  resumida = false,
 }: {
   restaurantId: string;
   /** true en /admin/pedidos (vivo) y /admin/cocina — la tarjeta se sigue viendo, solo se silencia el chime. */
@@ -55,6 +56,8 @@ export default function WaiterCallsAlert({
    * desmontarlo para esconder la tarjeta dejaría al mesero sin chime.
    */
   showCards?: boolean;
+  /** Ahora y Cocina: una sola tarjeta, aunque llamen varias. «Ver» las abre todas. */
+  resumida?: boolean;
 }) {
   const [calls, setCalls] = useState<WaiterCall[]>([]);
   const [, setTick] = useState(0);
@@ -226,6 +229,26 @@ export default function WaiterCallsAlert({
   const MAX_VISIBLE = 3;
   // Más antiguas primero: son las mesas que llevan más tiempo esperando.
   const sorted = [...calls].sort((a, b) => a.created_at.localeCompare(b.created_at));
+  const nombre = (c: WaiterCall) => (c.table_number ? `Mesa ${c.table_number}` : 'Llamada al mesero');
+
+  if (resumida && !(showAll && sorted.length > 1)) {
+    const una = sorted[0];
+    const varias = sorted.length > 1;
+    return (
+      <div className="glass-solid anim-slide-up adm-pedido-nuevo" data-aviso>
+        <Icon name="bell" size={19} aria-hidden />
+        <p>
+          <b>{varias ? `${sorted.length} mesas te llaman` : nombre(una)}</b>
+          <span>{varias
+            ? sorted.map((c) => (c.table_number ? `Mesa ${c.table_number}` : 'Sin mesa')).join(', ')
+            : `${una.reason === 'bill' ? 'Pide la cuenta' : 'Necesita algo'} · ${timeAgo(una.created_at)}`}</span>
+        </p>
+        {varias
+          ? <button type="button" className="pase-boton" onClick={() => setShowAll(true)}>Ver</button>
+          : <button type="button" className="pase-boton" disabled={resolving} onClick={() => resolve(una.id)}>Atendido</button>}
+      </div>
+    );
+  }
   const visible = showAll ? sorted : sorted.slice(0, MAX_VISIBLE);
   const hiddenCount = sorted.length - visible.length;
 
@@ -271,7 +294,7 @@ export default function WaiterCallsAlert({
 
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--u-text)', lineHeight: 1.2 }}>
-              {c.table_number ? `Mesa ${c.table_number}` : 'Llamada al mesero'}
+              {nombre(c)}
             </div>
             <div style={{ fontSize: 11, color: 'var(--c-warn)', marginTop: 2 }}>
               {c.reason === 'bill' ? 'Pide la cuenta' : 'Necesita algo'} · {timeAgo(c.created_at)}

@@ -62,3 +62,20 @@ export function agruparPreparaciones(ordenes: OrderWithItems[], estacion: string
   }
   return [...grupos.values()];
 }
+
+/** «Por hacer»: cuántos de cada platillo faltan, sumando todas las comandas.
+ *  Un plato con distintas opciones es el mismo renglón: lo que cambia se lee
+ *  en su comanda. `lista` deja contar lo que se acaba de tocar. */
+export function totalesPorHacer(
+  ordenes: readonly OrderWithItems[], estacion: string, lista: (l: OrderItem) => boolean = (l) => !!l.cocina_preparada_at,
+): { plato: string; cantidad: number }[] {
+  const suma = new Map<string, number>();
+  for (const o of ordenes) {
+    if (etapaDe(o) !== 'preparacion') continue;
+    for (const l of lineasVivas(o, estacion)) {
+      if (!lista(l)) suma.set(l.name_snapshot, (suma.get(l.name_snapshot) ?? 0) + remainingQuantity(l, o.voids));
+    }
+  }
+  return [...suma].map(([plato, cantidad]) => ({ plato, cantidad }))
+    .sort((a, b) => b.cantidad - a.cantidad || a.plato.localeCompare(b.plato, 'es'));
+}

@@ -12,6 +12,9 @@ import OrdersPanel from '@/components/admin/orders-panel';
 import { getDrivers } from '@/lib/db/drivers';
 import { mesaDeFila, direccionDeMesa } from '@/lib/mesa';
 import { panelLink } from '@/lib/panel-links-server';
+import { anchoEstimadoDelModulo } from '@/lib/preferencias-aparato';
+import { ConteosDePedidos } from '@/components/admin/pedidos/barra';
+import { contarMesasQueEsperan } from '@/lib/db/conteos-pedidos';
 import { preferenciasDelAparato } from '@/lib/preferencias-aparato-server';
 import { resolveEffectiveRole } from '@/lib/db/membership';
 import { can } from '@/lib/permissions';
@@ -113,9 +116,14 @@ export default async function PedidosPage() {
      Devuelve {} donde no hay estaciones, que es como estaba todo hasta la
      fase 3 de M-07. */
   const idsVisibles = [...panelOrders.active, ...panelOrders.closedToday].map((o) => o.id);
-  const [fallosDeImpresion, resumen] = await Promise.all([
+  const aparato = await preferenciasDelAparato();
+  // La pestaña Mesas dice cuántas esperan, si esta persona la ve.
+  const veMesas = profile.role === 'SUPER_ADMIN' || puedeTomarPedido || can(efectivo.role, efectivo.permissions, 'mesas');
+  const [fallosDeImpresion, resumen, mesasQueEsperan] = await Promise.all([
+
     getFallosDeImpresion(restaurantId, panelOrders.active.map((o) => o.id), true),
     idsVisibles.length ? db.rpc('leogin_resumen_pedidos_vivos', { p_restaurante: restaurantId, p_pedidos: idsVisibles }) : { data: [] },
+    veMesas ? contarMesasQueEsperan(restaurantId, themeConfig) : undefined,
   ]);
   const resumenPorPedido: Record<string, ResumenPedidoVivo> = {};
   if (Array.isArray(resumen.data)) {
@@ -157,6 +165,8 @@ export default async function PedidosPage() {
     .map((d) => ({ id: d.id, nombre: d.nombre }));
 
   return (
+    <>
+    <ConteosDePedidos mesas={mesasQueEsperan} />
     <OrdersPanel
       activeOrders={panelOrders.active}
       closedToday={panelOrders.closedToday}
@@ -164,7 +174,7 @@ export default async function PedidosPage() {
       restaurantName={restaurantName}
       pedidosHoy={pedidosHoy}
       nuevoPedidoHref={nuevoPedidoHref}
-      anchoInicial={(await preferenciasDelAparato()).ancho}
+      anchoInicial={anchoEstimadoDelModulo(aparato.ancho, aparato.barraPlegada) - (aparato.ancho > 820 ? 48 : 28)}
       timezone={timezone}
       currency={{
         symbol: themeConfig.currencySymbol,
@@ -186,5 +196,6 @@ export default async function PedidosPage() {
       drivers={activeDrivers}
       times={times}
     />
+    </>
   );
 }

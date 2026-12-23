@@ -54,7 +54,25 @@ async function openBill(page: Page, mesa = 1, localSlug = slug) {
     await expect(page.getByRole('button', { name: /^Cobrar mesa/ }).first()).toBeVisible();
   }).toPass({ timeout: 90_000 });
   await page.getByRole('button', { name: /^Cobrar mesa/ }).first().click();
-  await expect(page.getByRole('tab', { name: 'Por platillos' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: /^Cobrar/ })).toBeVisible();
+}
+/** La cuenta se abre entera; dividirla es un toque más. Si ya se está
+ *  pagando por partes, se abre dividida. */
+async function dividir(page: Page, forma: 'Partes iguales' | 'Por platillos' | 'Otro monto') {
+  const pestana = page.getByRole('tab', { name: forma, exact: true });
+  const abrir = page.getByRole('button', { name: 'Dividir cuenta', exact: true });
+  await expect(pestana.or(abrir).first()).toBeVisible();
+  if (!(await pestana.isVisible())) await abrir.click();
+  await pestana.click();
+}
+/** Lo que se ve al terminar de cobrar: cuánto entró y si falta algo. */
+async function cobrado(page: Page, titulo: string, falta?: string) {
+  const hecho = page.getByRole('dialog', { name: titulo, exact: true });
+  await expect(hecho).toBeVisible();
+  if (falta) await expect(hecho.getByText(`La mesa sigue abierta · faltan ${falta}`, { exact: true })).toBeVisible();
+  else await expect(hecho.getByText(/La mesa sigue abierta/)).toHaveCount(0);
+  await hecho.getByRole('button', { name: 'Listo', exact: true }).click();
+  await expect(hecho).toBeHidden();
 }
 
 async function limpiarYLiberar(page: Page, mesa: number) {
@@ -85,8 +103,8 @@ test('1.4 · conserva puestos, borradores y la guarnición al recuperar un enví
     const url = `${origin}/panel/${slug}/mesero?mesa=13`;
     const abrirCarta = async () => {
       await page.goto(url, { waitUntil: 'domcontentloaded' });
-      await page.getByRole('button', { name: 'Agregar platillos', exact: true }).click();
-      await expect(page.getByRole('heading', { name: 'Favoritos del turno' })).toBeVisible();
+      await page.getByRole('button', { name: /^(Tomar pedido|Agregar platillos)$/ }).click();
+      await expect(page.getByRole('button', { name: 'Favoritos', exact: true })).toBeVisible();
     };
     const puesto = (n: number) => page.getByRole('button', { name: new RegExp(`^Puesto ${n} ·`) });
     await abrirCarta();
@@ -94,7 +112,7 @@ test('1.4 · conserva puestos, borradores y la guarnición al recuperar un enví
     await expect(puesto(2)).toHaveAccessibleName('Puesto 2 · Limonada');
     await expect(puesto(3)).toHaveAccessibleName('Puesto 3 · Pollo a la plancha');
 
-    await page.getByRole('button', { name: 'Preparar turno' }).click();
+    await page.getByRole('button', { name: 'Cambiar favoritos' }).click();
     const turno = page.getByRole('dialog', { name: 'Preparar turno' });
     await turno.getByLabel('Platillo con alias de trabajo').selectOption(pollo);
     await turno.getByLabel('Alias', { exact: true }).fill('plancha especial');
@@ -107,9 +125,9 @@ test('1.4 · conserva puestos, borradores y la guarnición al recuperar un enví
     await page.keyboard.press('Escape');
     const buscar = page.getByRole('textbox', { name: 'Buscar un platillo para agregar' });
     await buscar.fill('plancha especial');
-    await expect(page.locator('.sv-find-parsed')).toContainText('Pollo a la plancha');
+    await expect(page.locator('[data-interpretado]')).toContainText('Pollo a la plancha');
     await buscar.fill('cafe');
-    await expect(page.locator('.sv-find-parsed')).toContainText('Café de olla');
+    await expect(page.locator('[data-interpretado]')).toContainText('Café de olla');
     await buscar.press('Escape');
 
     const venta = check(await db.from('orders').insert({
@@ -138,16 +156,22 @@ test('1.4 · conserva puestos, borradores y la guarnición al recuperar un enví
     await opciones.getByRole('button', { name: 'Papas', exact: true }).click();
     await opciones.getByRole('textbox', { name: 'Nota para cocina' }).fill('Sin cebolla');
     await opciones.getByRole('button', { name: /^Agregar ·/ }).click();
-    const elegirMesa = (n: number) => page.locator('.sv-rail .sv-mesa')
-      .filter({ has: page.locator('.sv-mesa-n', { hasText: new RegExp(`^${n}$`) }) }).click();
-    for (const n of [14, 15]) { await elegirMesa(n); await puesto(1).click(); }
+    const elegirMesa = async (n: number) => {
+      await page.getByRole('button', { name: 'Volver al salón' }).first().click();
+      await page.getByRole('button', { name: new RegExp(`^Mesa ${n}\\b`) }).first().click();
+    };
+    for (const n of [14, 15]) {
+      // Tocar una mesa libre ya abre la carta.
+      await elegirMesa(n);
+      await puesto(1).click();
+    }
     await elegirMesa(13);
     const comanda = page.getByRole('region', { name: 'Comanda de la mesa' });
-    await expect(comanda.getByText('Nota · Sin cebolla')).toBeVisible();
+    await expect(comanda.getByText('Sin cebolla')).toBeVisible();
     await comanda.getByRole('button', { name: 'Cambiar las opciones de Pollo a la plancha' }).click();
     await opciones.getByRole('button', { name: /Ensalada/ }).click();
     await opciones.getByRole('button', { name: 'Guardar · Q63.00' }).click();
-    await expect(comanda.getByText('Q63.00 c/u')).toBeVisible();
+    await expect(comanda.getByText('Q63.00', { exact: true }).first()).toBeVisible();
 
     check(await db.from('products').update({ is_available: false, unavailable_at: new Date().toISOString() }).eq('id', pollo));
     /* El pie abre el resumen y desde ahí se envía (auditoría de error humano, EH-01). */
@@ -155,7 +179,7 @@ test('1.4 · conserva puestos, borradores y la guarnición al recuperar un enví
     const enviar = page.getByRole('dialog', { name: /^Revisar el pedido/ }).getByRole('button', { name: /^Enviar a cocina · Mesa 13/ });
     await revisar.click();
     await enviar.click();
-    await expect(comanda.locator('.sv-line-error')).toContainText('ya no está disponible');
+    await expect(comanda.locator('[data-error]')).toContainText('ya no está disponible');
     check(await db.from('products').update({ is_available: true, unavailable_at: null }).eq('id', pollo));
     let primerEnvio: string | undefined;
     let mismoIntento = false;
@@ -187,7 +211,9 @@ test('1.4 · conserva puestos, borradores y la guarnición al recuperar un enví
     expect(check(await db.from('order_items').select('note,options_snapshot').eq('order_id', pedidos[0].id)))
       .toMatchObject([{ note: 'Sin cebolla', options_snapshot: [expect.objectContaining({ choice: 'Ensalada' })] }]);
     await page.setViewportSize({ width: 390, height: 850 });
-    await expect(page.getByRole('button', { name: /Ver comanda.*saldo/ })).toBeVisible();
+    // En el teléfono, ya enviado, queda la comanda con su total y el cobro a mano.
+    await expect(page.getByText('Q63.00', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Cobrar mesa/ })).toBeVisible();
   } finally {
     await context.close();
     check(await db.from('profiles').update({ role: 'RESTAURANT_STAFF' }).eq('id', users[1].id));
@@ -243,8 +269,7 @@ test('1.6 · conserva el historial abierto y revela una incidencia fuera del fil
     const page = await context.newPage();
     await expect(async () => {
       await page.goto(`${origin}/panel/${slug}/pedidos`, { waitUntil: 'domcontentloaded' });
-      await expect(page.getByRole('region', { name: 'Pedidos que requieren atención' })
-        .getByText('1 pedido requiere atención', { exact: true })).toBeVisible();
+      await expect(page.getByRole('article', { name: 'Pedido AUD-R02' })).toBeVisible();
     }).toPass({ timeout: 60_000 });
     const tarjeta = page.getByRole('article', { name: 'Pedido AUD-R02' });
     const filtro = page.getByRole('button', { name: /^Comer en local/ });
@@ -253,9 +278,12 @@ test('1.6 · conserva el historial abierto y revela una incidencia fuera del fil
       await expect(filtro).toHaveAttribute('aria-pressed', 'true', { timeout: 1500 });
     }).toPass({ timeout: 15_000 });
     await expect(tarjeta).toHaveCount(0);
-    await expect(page.getByText('1 fuera de la vista actual')).toBeVisible();
-    await page.getByText('1 pedido requiere atención').click();
-    await page.getByRole('button', { name: 'AUD-R02 · Domicilio de prueba' }).click();
+    // Lo que va tarde y el filtro esconde se nombra en su propio filtro.
+    const aDomicilio = page.getByRole('button', { name: /^A domicilio/ });
+    await expect(aDomicilio).toContainText('1 tarde');
+    await aDomicilio.click();
+    await expect(tarjeta).toBeVisible();
+    await tarjeta.getByRole('button', { name: 'Historial de AUD-R02' }).click();
     const historial = page.getByRole('dialog', { name: 'Pedido AUD-R02' });
     await expect(historial.getByText('Sin cobro registrado')).toBeVisible();
     await expect(historial.getByText('Preparación terminada')).toBeVisible();
@@ -317,31 +345,34 @@ test('1.5 · prepara por puesto y conserva el orden de 30 comandas', async ({ br
       expect(original).toHaveLength(30);
     }).toPass({ timeout: 10_000 });
     const mesa = page.getByRole('article', { name: /Mesa 30$/ });
-    await expect(mesa).toContainText('retraso');
-    await page.getByRole('button', { name: /^Barra ·/ }).click();
+    await expect(mesa.getByLabel(/con retraso$/)).toBeVisible();
+    await page.getByRole('button', { name: /^Barra/ }).click();
     await expect(mesa).toContainText('Contiene lácteos');
     await mesa.getByRole('button', { name: 'Marcar mi parte lista' }).click();
-    await expect(mesa).toContainText('Parte lista. Pase coordina la salida.');
+    await expect(mesa).toContainText('Tu parte está lista');
     await page.getByRole('button', { name: 'Deshacer', exact: true }).click();
     await expect(mesa.getByRole('button', { name: 'Marcar mi parte lista' })).toBeVisible();
     await mesa.getByRole('button', { name: 'Marcar mi parte lista' }).click();
-    await expect(mesa).toContainText('Parte lista. Pase coordina la salida.');
-    await page.getByRole('button', { name: /^Pase/ }).click();
-    await expect(mesa).toContainText('Cocina caliente · pendiente');
+    await expect(mesa).toContainText('Tu parte está lista');
+    await page.getByRole('button', { name: /^Todo/ }).click();
+    await expect(mesa).toContainText('Cocina caliente');
     await expect(async () => expect(await orden()).toEqual(original)).toPass({ timeout: 10_000 });
     await page.getByRole('button', { name: /^Cocina caliente/ }).click();
     await mesa.getByRole('button', { name: 'Marcar mi parte lista' }).click();
-    await page.getByRole('button', { name: /^Pase/ }).click();
-    await expect(mesa).toContainText('Esperando salida');
+    await page.getByRole('button', { name: /^Todo/ }).click();
+    // Con todo listo pasa a «Por salir», fuera del tablero.
+    const sale = page.getByRole('listitem', { name: 'Por salir KDS-1' });
+    await expect(sale).toBeVisible();
+    await expect(mesa).toHaveCount(0);
     for (const width of [390, 768, 1280]) {
       await page.setViewportSize({ width, height: 900 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     }
     await page.getByRole('button', { name: 'Más opciones de Cocina' }).click();
-    await page.getByRole('button', { name: 'Probar sonido' }).click();
-    await expect(page.getByText('Prueba de sonido reproducida.')).toBeVisible();
-    await mesa.getByRole('button', { name: 'Confirmar salida' }).click();
-    await expect(mesa).toContainText('Salida confirmada para Servicio.');
+    await page.getByRole('menuitem', { name: 'Probar sonido' }).click();
+    await expect(page.getByText('Así suena una comanda nueva')).toBeVisible();
+    await sale.getByRole('button', { name: 'Confirmar salida' }).click();
+    await expect(sale).toHaveCount(0);
     expect(check(await db.from('orders').select('status,served_at').eq('id', id).single())).toEqual({ status: 'READY', served_at: null });
   } finally {
     await context.close();
@@ -367,8 +398,9 @@ test('1.3 · el plano y la comanda muestran pago, entrega y limpieza por separad
     await openBill(page, 12);
     await page.getByRole('button', { name: 'Tarjeta', exact: true }).click();
     await page.getByRole('button', { name: 'Cobrar Q32.00 con tarjeta', exact: true }).click();
+    await cobrado(page, 'Mesa 12 cobrada');
     await expect(page.getByText('Pagada · quedan pedidos por entregar.')).toBeVisible();
-    const mesa = page.getByRole('button', { name: /^Mesa 12 ·/ });
+    const mesa = page.getByRole('button', { name: /^Mesa 12\b/ });
     await expect(mesa).toBeVisible();
     await expect(page.getByRole('button', { name: 'Servido', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Pasar a limpieza', exact: true })).toHaveCount(0);
@@ -386,7 +418,7 @@ test('1.3 · el plano y la comanda muestran pago, entrega y limpieza por separad
     }
     await page.getByRole('button', { name: 'Servido', exact: true }).click();
     await limpiarYLiberar(page, 12);
-    await expect(mesa).toHaveAccessibleName(/^Mesa 12 · Libre/);
+    await expect(mesa).toHaveAccessibleName(/^Mesa 12.*[Ll]ibre/);
     expect(check(await db.from('order_payments').select('amount,method').eq('order_id', pedido.id)))
       .toEqual([{ amount: 32, method: 'CARD' }]);
   } finally { await context.close(); }
@@ -416,8 +448,8 @@ test('1.1 · un abono libre mixto deja la mesa abierta y registra los dos métod
     check(await db.from('order_items').insert({ order_id: order.id, name_snapshot: 'AUD Mixto', price_snapshot: 200,
       quantity: 1, subtotal: 200, served_at: new Date().toISOString() }));
     await openBill(page, 8, mixtoSlug);
-    await page.getByRole('tab', { name: 'Importe libre', exact: true }).click({ timeout: 5_000 });
-    await page.getByLabel('Importe a registrar', { exact: true }).fill('130');
+    await dividir(page, 'Otro monto');
+    await page.getByLabel('¿Cuánto va a pagar?', { exact: true }).fill('130');
     await page.getByRole('button', { name: 'Pago mixto', exact: true }).click();
     await page.getByLabel('Efectivo aplicado', { exact: true }).fill('50');
     await page.getByLabel('Tarjeta aplicada', { exact: true }).fill('80');
@@ -429,12 +461,12 @@ test('1.1 · un abono libre mixto deja la mesa abierta y registra los dos métod
     await expect(vuelto).toContainText('Q50.00');
     await expect(vuelto).toBeInViewport({ ratio: 1 });
     await page.getByRole('button', { name: 'Registrar Q130.00 en pago mixto', exact: true }).click();
-    await expect(page.getByText(/Q130\.00 cobrado · la mesa sigue abierta/)).toBeVisible();
+    await cobrado(page, 'Q130.00 cobrado', 'Q70.00');
     await expect(page.getByText('Consumo Q200.00 · pagado Q130.00 · por cobrar Q70.00', { exact: true })).toBeVisible();
     const rows = check(await db.from('order_payments').select('method,amount,cash_received').eq('order_id', order.id).order('method'));
     expect(rows).toEqual([{ method: 'CARD', amount: 80, cash_received: null }, { method: 'CASH', amount: 50, cash_received: 100 }]);
     await openBill(page, 8, mixtoSlug);
-    await expect(page.getByRole('dialog', { name: /^Cobrar/ }).getByText('Q70.00', { exact: true }).first()).toBeVisible();
+    await expect(page.getByRole('dialog', { name: /^Cobrar/ }).getByText('Por cobrar Q70.00', { exact: true })).toBeVisible();
     await page.getByText('Recibos de abonos', { exact: true }).click();
     await expect(page.getByText('Recibido Q100.00 · vuelto Q50.00', { exact: true })).toBeVisible();
     await page.getByText('Historial de cobros', { exact: true }).click();
@@ -461,15 +493,15 @@ test('1.1 · las partes pagadas sobreviven a recargar y el cierre se confirma ap
     check(await db.from('order_items').insert({ order_id: order.id, name_snapshot: 'AUD Partes', price_snapshot: 100,
       quantity: 1, subtotal: 100, served_at: new Date().toISOString() }));
     await openBill(page, 9);
-    const abrirPartes = () => page.getByRole('tab', { name: 'Partes iguales', exact: true }).click();
+    const abrirPartes = () => dividir(page, 'Partes iguales');
     await abrirPartes();
     await page.getByRole('button', { name: 'Una parte más' }).click();
-    await page.getByRole('button', { name: 'Guardar reparto', exact: true }).click();
+    await page.getByRole('button', { name: 'Dividir en 3', exact: true }).click();
     await page.getByRole('button', { name: /Parte 1.*Q33\.34/ }).click();
     await page.getByRole('button', { name: /Parte 2.*Q33\.33/ }).click();
     await page.getByRole('button', { name: 'Tarjeta', exact: true }).click();
     await page.getByRole('button', { name: 'Registrar Q66.67 con tarjeta', exact: true }).click();
-    await expect(page.getByText(/Q66\.67 cobrado · la mesa sigue abierta/)).toBeVisible();
+    await cobrado(page, 'Q66.67 cobrado', 'Q33.33');
     await openBill(page, 9);
     await abrirPartes();
     await expect(page.getByText('Parte 1 · Pagada', { exact: true })).toBeVisible();
@@ -477,7 +509,7 @@ test('1.1 · las partes pagadas sobreviven a recargar y el cierre se confirma ap
     await page.getByRole('button', { name: /Parte 3.*Q33\.33/ }).click();
     await page.getByRole('button', { name: 'Transferencia', exact: true }).click();
     await page.getByRole('button', { name: 'Registrar Q33.33 por transferencia', exact: true }).click();
-    await expect(page.getByText(/Q33\.33 cobrado · la mesa sigue abierta/)).toBeVisible();
+    await cobrado(page, 'Mesa 9 cobrada');
     expect(check(await db.from('orders').select('status').eq('id', order.id).single())?.status).toBe('SERVED');
     await page.getByRole('button', { name: /^Ver pagos/ }).click();
     await expect(page.getByText('Parte 3 · Pagada', { exact: true })).toBeVisible();
@@ -500,7 +532,7 @@ test('1.0 · el cobro mantiene el saldo y la acción visibles y contiene el foco
     const cobrar = hoja.getByRole('button', { name: 'Cobrar Q70.00 en efectivo', exact: true });
     await expect(cobrar).toBeInViewport({ ratio: 1 });
     await expect(cobrar).toHaveCSS('min-height', '56px');
-    await expect(hoja.getByText('Por cobrar', { exact: true })).toBeInViewport({ ratio: 1 });
+    await expect(hoja.getByText('Por cobrar Q70.00', { exact: true })).toBeInViewport({ ratio: 1 });
     await cobrar.focus();
     await page.keyboard.press('Tab');
     await expect.poll(() => hoja.evaluate((el) => el.contains(document.activeElement))).toBe(true);
@@ -518,20 +550,19 @@ test('dos empleados cobran un plato una vez; el saldo se cobra y la mesa se cier
       await login(context, users[i].email);
       const page = await context.newPage();
       await openBill(page);
-      await page.getByRole('tab', { name: 'Por platillos' }).click();
-      await page.getByRole('button', { name: /1× AUD Plato 52.*c\/u/ }).click();
+      await dividir(page, 'Por platillos');
+      await page.getByRole('button', { name: /1× AUD Plato 52.*Q52\.00/ }).click();
       await page.getByRole('button', { name: 'Tarjeta', exact: true }).click();
       return page;
     }));
     await Promise.all(pages.map((page) => page.getByRole('button', { name: /Cobrar Q52\.00 de esta parte/ }).click()));
     await expect.poll(async () => check(await db.from('order_payments').select('amount').eq('order_id', orderId))!.reduce((n, p) => n + Number(p.amount), 0)).toBe(52);
-    await expect(pages[0].getByText(/cobrado · la mesa sigue abierta/).or(pages[0].getByText(/ya están pagados|saldo cambió/)).first()).toBeVisible();
-    await expect(pages[1].getByText(/cobrado · la mesa sigue abierta/).or(pages[1].getByText(/ya están pagados|saldo cambió/)).first()).toBeVisible();
+    await expect(pages[0].getByText(/La mesa sigue abierta/).or(pages[0].getByText(/ya están pagados|saldo cambió/)).first()).toBeVisible();
+    await expect(pages[1].getByText(/La mesa sigue abierta/).or(pages[1].getByText(/ya están pagados|saldo cambió/)).first()).toBeVisible();
     await openBill(pages[0]);
-    await pages[0].getByRole('tab', { name: 'Cuenta completa', exact: true }).click();
     await pages[0].getByRole('button', { name: 'Tarjeta', exact: true }).click();
     await pages[0].getByRole('button', { name: /Cobrar Q18\.00/ }).click();
-    await expect(pages[0].getByText(/Q18\.00 cobrado · la mesa sigue abierta/)).toBeVisible();
+    await cobrado(pages[0], 'Mesa 1 cobrada');
     await limpiarYLiberar(pages[0], 1);
     const payments = check(await db.from('order_payments').select('amount,taken_by').eq('order_id', orderId))!;
     expect(payments.map((p) => Number(p.amount)).sort((a, b) => a - b)).toEqual([18, 52]);
@@ -553,8 +584,8 @@ test('0.15 · una respuesta perdida se recupera tras recargar con la identidad o
     await login(context, users[0].email);
     const page = await context.newPage();
     await openBill(page);
-    await page.getByRole('tab', { name: 'Por platillos' }).click();
-    await page.getByRole('button', { name: /1× AUD Reintento 52.*c\/u/ }).click();
+    await dividir(page, 'Por platillos');
+    await page.getByRole('button', { name: /1× AUD Reintento 52.*Q52\.00/ }).click();
     await page.getByRole('button', { name: 'Tarjeta', exact: true }).click();
     let lost = false;
     await page.route('**/*', async (route) => {
@@ -575,7 +606,8 @@ test('0.15 · una respuesta perdida se recupera tras recargar con la identidad o
     const original = check(await db.from('cobro_intentos').select('resultado').eq('restaurant_id', restaurantId).eq('intento_id', pending.id).single())!;
     const payments = check(await db.from('order_payments').select('*').eq('order_id', o.id));
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await expect(page.getByText(/Q52\.00 cobrado · la mesa sigue abierta/)).toBeVisible();
+    // Se recupera al terminar de cargar: en un equipo ocupado tarda más de 5 s.
+    await expect(page.getByText(/Q52\.00 cobrado · la mesa sigue abierta/)).toBeVisible({ timeout: 20_000 });
     expect(await page.evaluate((k) => localStorage.getItem(k), key)).toBeNull();
     expect(check(await db.from('order_payments').select('*').eq('order_id', o.id))).toEqual(payments);
     expect(check(await db.from('cobro_intentos').select('resultado').eq('restaurant_id', restaurantId).eq('intento_id', pending.id).single())).toEqual(original);
@@ -600,18 +632,18 @@ test('0.16 · un parcial y una ronda nueva se cierran cobrando el saldo de cada 
     await login(context, users[0].email);
     const page = await context.newPage();
     await openBill(page, 2);
-    await page.getByRole('tab', { name: 'Por platillos' }).click();
-    await page.getByRole('button', { name: /1× AUD Ronda 40.*c\/u/ }).click();
+    await dividir(page, 'Por platillos');
+    await page.getByRole('button', { name: /1× AUD Ronda 40.*Q40\.00/ }).click();
     await page.getByRole('button', { name: 'Tarjeta', exact: true }).click();
     await page.getByRole('button', { name: /Cobrar Q40\.00 de esta parte/ }).click();
-    await expect(page.getByText(/Q40\.00 cobrado · la mesa sigue abierta/)).toBeVisible();
+    await cobrado(page, 'Q40.00 cobrado', 'Q60.00');
     const previo = check(await db.from('order_payments').select('*').eq('order_id', first.id))!;
     expect(previo).toHaveLength(1);
     const second = await ronda([20], 'segunda');
     await openBill(page, 2);
     await page.getByRole('button', { name: 'Tarjeta', exact: true }).click();
     await page.getByRole('button', { name: /Cobrar Q80\.00/ }).click();
-    await expect(page.getByText(/Q80\.00 cobrado · la mesa sigue abierta/)).toBeVisible();
+    await cobrado(page, 'Mesa 2 cobrada');
     await limpiarYLiberar(page, 2);
     const pagos = check(await db.from('order_payments').select('*').in('order_id', [first.id, second.id]))!;
     expect(pagos.filter((p) => p.order_id === first.id).reduce((n, p) => n + Number(p.amount), 0)).toBe(100);
@@ -635,15 +667,16 @@ test('0.17 · el botón y Postgres conservan Q33.34 + Q33.33 + Q33.33', async ({
     const page = await context.newPage();
     for (let i = 0; i < 3; i++) {
       await openBill(page, 3);
-      await page.getByRole('tab', { name: 'Por platillos' }).click();
-      await page.getByRole('button', { name: new RegExp(`1× AUD Residuo ${i + 1}.*c/u`) }).click();
+      await dividir(page, 'Por platillos');
+      await page.getByRole('button', { name: new RegExp(`1× AUD Residuo ${i + 1}`) }).click();
       await page.getByRole('button', { name: 'Tarjeta', exact: true }).click();
       if (i < 2) {
         const amount = i === 0 ? '33.34' : '33.33';
         await page.getByRole('button', { name: `Cobrar Q${amount} de esta parte con tarjeta`, exact: true }).click();
-        await expect(page.getByText(/cobrado · la mesa sigue abierta/)).toBeVisible();
+        await cobrado(page, `Q${amount} cobrado`, i === 0 ? 'Q66.66' : 'Q33.33');
       } else {
         await page.getByRole('button', { name: 'Cobrar Q33.33 con tarjeta', exact: true }).click();
+        await cobrado(page, 'Mesa 3 cobrada');
         await limpiarYLiberar(page, 3);
       }
     }

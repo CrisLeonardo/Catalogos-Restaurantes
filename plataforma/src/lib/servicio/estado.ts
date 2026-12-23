@@ -29,7 +29,7 @@ import type { TableOccupancy, TableCall } from '@/lib/db/orders';
 import type { TableSeating } from '@/lib/db/table-sessions';
 import type { ReservaEnSalon } from '@/lib/db/reservaciones';
 import type { FloorPlan } from '@/lib/theme/defaults';
-import { fmtMin } from '@/lib/table-state';
+import { fmtMin, LLAMADA_EN_LIBRE_MIN } from '@/lib/table-state';
 
 /** En qué va la mesa. El orden es el de urgencia para el mesero. */
 export type EstadoServicio = 'borrador' | 'cocina' | 'listo' | 'pagada' | 'limpieza' | 'sentada' | 'libre';
@@ -52,10 +52,6 @@ export const ATENCION_LABEL: Record<'cuenta' | 'llamada', string> = {
   cuenta: 'Pidió la cuenta',
   llamada: 'Te llaman',
 };
-
-/** Los filtros de la fila superior del salón. */
-export const FILTROS = ['Todas', 'Mías', 'Con pedido', 'Falta servir', 'Por cobrar', 'Libres'] as const;
-export type FiltroSalon = (typeof FILTROS)[number];
 
 export interface MesaServicio {
   /** El número de mesa. Es la identidad: el QR, el pedido y la cuenta van por él. */
@@ -98,6 +94,11 @@ export interface MesaServicio {
   alergia: string | null;
   /** Cocina ya la marcó lista y nadie la ha llevado (auditoría 28-nov, MES-01). */
   listaParaLlevar?: boolean;
+  /** Desde cuándo espera el primer platillo listo (ISO), aunque otro siga en cocina. */
+  listaDesde?: string | null;
+  /** Minutos que lleva en cocina lo más viejo. No es lo mismo que `minutos`: una
+      mesa de una hora que acaba de pedir el postre no va tarde. */
+  minutosEnCocina?: number | null;
 }
 
 /** Lo que dice la mesa: «Listo para llevar» gana a «Falta servir» (MES-01):
@@ -140,9 +141,14 @@ function minutosDesde(iso: string | null | undefined, now: number | null): numbe
  * acaba de sentarse — pasó de verdad, con «Pidió la cuenta · 145 h» en
  * una mesa de diecisiete minutos (ver `lib/table-state.ts`).
  */
-function llamadaViva(call: TableCall | undefined, desde: string | null): TableCall | undefined {
+function llamadaViva(call: TableCall | undefined, desde: string | null, now: number | null): TableCall | undefined {
   if (!call) return undefined;
-  if (!desde) return call;
+  /* En una mesa libre solo cuenta la reciente, igual que en `tableState`: la
+     de hace horas es de gente que ya se fue. */
+  if (!desde) {
+    const m = minutosDesde(call.since, now);
+    return m != null && m > LLAMADA_EN_LIBRE_MIN ? undefined : call;
+  }
   const c = new Date(call.since).getTime();
   const d = new Date(desde).getTime();
   if (!Number.isFinite(c) || !Number.isFinite(d)) return call;
@@ -162,7 +168,8 @@ export function datosDelPlano(floorPlan: FloorPlan | null): Record<number, {
 }> {
   const out: Record<number, { zona: string | null; alias: string | null; sillas: number | null }> = {};
   if (!floorPlan?.enabled) return out;
-  const nivel = new Map(floorPlan.levels.map((l) => [l.id, l.name]));
+  // Con un solo salón, su nombre no distingue ninguna mesa.
+  const nivel = new Map(floorPlan.levels.length > 1 ? floorPlan.levels.map((l) => [l.id, l.name]) : []);
   for (const t of floorPlan.tables) {
     out[t.n] = {
       zona: nivel.get(t.level) ?? null,
@@ -189,7 +196,7 @@ export function mesasDeServicio(e: EntradaSalon): MesaServicio[] {
     const occ = e.occupancy[n];
     const seat = e.seatings[n];
     const sinEnviar = e.sinEnviar[n] ?? 0;
-    const qrPendiente = e.qrPendiente?.[n] ?? 0;
+    const qrPendiente = e.qrPendiente?.[n] ?? occ?.porConfirmar ?? 0;
     const meta = plano[n];
 
     /* Desde cuándo está ocupada: lo que ocurrió ANTES manda. Una mesa que
@@ -199,7 +206,7 @@ export function mesasDeServicio(e: EntradaSalon): MesaServicio[] {
       ? seat.seatedAt
       : (occ?.since ?? null);
 
-    const call = llamadaViva(e.calls[n], desde);
+    const call = llamadaViva(e.calls[n], desde, e.now);
 
     const saldo = Math.max(0, Math.round(((occ?.total ?? 0) - (occ?.paid ?? 0)) * 100) / 100);
     const pagada = !!occ && occ.paid != null && saldo === 0;
@@ -236,6 +243,8 @@ export function mesasDeServicio(e: EntradaSalon): MesaServicio[] {
       meseroId: occ?.waiterId ?? seat?.waiterId ?? null,
       alergia: seat?.allergies?.trim() || null,
       listaParaLlevar: occ?.status === 'READY',
+      listaDesde: occ?.readySince ?? null,
+      minutosEnCocina: minutosDesde(occ?.cocinaDesde, e.now),
     };
   };
 
@@ -252,42 +261,6 @@ export function mesasDeServicio(e: EntradaSalon): MesaServicio[] {
   for (const n of [...desbordadas].sort((a, b) => a - b)) out.push(una(n, true));
 
   return out;
-}
-
-/** ¿Esta mesa entra en el filtro elegido? */
-export function pasaFiltro(m: MesaServicio, filtro: FiltroSalon, yo: string | null = null): boolean {
-  switch (filtro) {
-    /* «Mis mesas», como la sección del mesero en Toast: las que tienen
-       pedido o turno a su nombre. Las libres no son de nadie y se buscan
-       en «Todas» o «Libres». */
-    case 'Mías': return yo != null && m.meseroId === yo;
-    case 'Con pedido': return m.platos > 0;
-    case 'Falta servir': return m.estado === 'cocina' || m.qrPendiente > 0;
-    case 'Por cobrar': return m.estado === 'listo';
-    case 'Libres': return m.estado === 'libre';
-    default: return true;
-  }
-}
-
-/**
- * El resumen de una línea: «7 libres · 2 por cobrar · 3 por servir».
- *
- * Los tres números que un mesero mira al entrar. «Por servir» cuenta
- * MESAS y no platos: lo que se recorre son mesas, y decir «11 por servir»
- * cuando son dos mesas manda a nadie a ninguna parte.
- */
-export function resumenDelSalon(mesas: MesaServicio[]): string {
-  const libres = mesas.filter((m) => m.estado === 'libre').length;
-  const porCobrar = mesas.filter((m) => m.estado === 'listo').length;
-  const porServir = mesas.filter((m) => m.estado === 'cocina').length;
-  const porLimpiar = mesas.filter((m) => m.estado === 'limpieza').length;
-  const partes = [`${libres} ${libres === 1 ? 'libre' : 'libres'}`];
-  if (porCobrar) partes.push(`${porCobrar} por cobrar`);
-  if (porServir) partes.push(`${porServir} por servir`);
-  if (porLimpiar) partes.push(`${porLimpiar} por limpiar`);
-  const piden = mesas.filter((m) => m.atencion).length;
-  if (piden) partes.push(`${piden} ${piden === 1 ? 'te llama' : 'te llaman'}`);
-  return partes.join(' · ');
 }
 
 /**
@@ -319,28 +292,4 @@ export function subtituloDeMesa(m: MesaServicio, corto = false): string {
   else if (m.estado === 'sentada' && !m.personas) partes.push('sin pedir');
   if (m.qrPendiente > 0) partes.push('QR nuevo');
   return partes.join(' · ');
-}
-
-/**
- * El orden del salón: primero lo que pide algo.
- *
- * Dentro de cada grupo manda el número, porque la mesa 4 está al lado de
- * la 5 y un mesero recorre el salón caminando. Entre grupos manda la
- * urgencia, porque en hora pico nadie busca «la mesa 7»: busca qué
- * atender primero.
- */
-const RANGO: Record<EstadoServicio, number> = {
-  borrador: 0, listo: 1, cocina: 2, limpieza: 3, pagada: 4, sentada: 5, libre: 6,
-};
-
-export function porUrgencia(mesas: MesaServicio[]): MesaServicio[] {
-  return [...mesas].sort((a, b) => {
-    // La mano levantada va delante de todo lo demás.
-    const manoA = a.atencion ? 0 : 1;
-    const manoB = b.atencion ? 0 : 1;
-    if (manoA !== manoB) return manoA - manoB;
-    const r = RANGO[a.estado] - RANGO[b.estado];
-    if (r !== 0) return r;
-    return a.n - b.n;
-  });
 }

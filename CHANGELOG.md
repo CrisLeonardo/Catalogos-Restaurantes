@@ -4,6 +4,17 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
+## Sin publicar · Pedidos más claro: el plano se dibuja solo
+Sin migraciones. Maqueta aprobada: [MAQUETA_PEDIDOS_RESTAURANTE_VIVO_2026-12-22](docs/diseno/MAQUETA_PEDIDOS_RESTAURANTE_VIVO_2026-12-22.html).
+- **El plano dibuja el restaurante.** Al agregar o mover una mesa, la cocina, la barra, la caja o los baños, las paredes, las ventanas y la puerta se acomodan solas alrededor. Una terraza se dibuja con piso de madera y plantas. Quien nunca acomodó su local ve sus mesas en un plano automático. «Acomodar» vive en la propia pantalla de Mesas; se retira el editor aparte de Ajustes.
+- **Mesas abre en el plano.** Cada mesa dice cuánto lleva y qué le falta; «Te necesitan» junta lo pendiente, primero lo más urgente, con su botón al lado. Queda la vista de lista; se retiran las fichas.
+- **Ahora.** Tres columnas (en el teléfono, una lista) con el pedido que más espera arriba. Se retira la gráfica «Quién espera más». Lo que va tarde y el filtro esconde se avisa en su propio filtro. Lo cerrado del día se abre con un toque, con lo que falta cobrar primero.
+- **Cocina.** Comandas más grandes, casilla por platillo, «Por hacer» suma lo repetido y «Por salir» aparta lo que ya está listo. Con varias estaciones, cada una ve lo suyo.
+- **Tomar pedido parte del plano.** Tocar una mesa libre abre la carta; tocar una ocupada, su comanda. Las acciones de cada platillo enviado (anular, mover) pasan a «···».
+- **Cobrar.** El total en grande y «¿Con cuánto paga?» con los billetes a la mano; al terminar dice cuánto vuelto entregar. Dividir la cuenta es un botón, no cuatro pestañas. Ahora y Caja usan la misma hoja; al entregar un pedido desde Ahora, «Entrega Q23.00 de vuelto» se queda a la vista 10 segundos (antes desaparecía con la tarjeta). Al quedar pagada, se quita solo el aviso «Pide la cuenta».
+- **Turno de práctica y Ayuda** describen las pantallas nuevas.
+- El aviso de pedidos nuevos ya no tapa «Cobrar mesa» ni «Revisar pedido».
+
 ## Sin publicar · Correcciones de diciembre (P0, P1 y P2)
 Sin migraciones. Detalle y pendientes: [PLAN_CORRECCIONES_DIC_2026-12-22](docs/planes/PLAN_CORRECCIONES_DIC_2026-12-22.md).
 - **Un solo dato por función.** La portada, `/planes` y `/descargas` leen de la misma fuente desde qué plan viene cada función: mesas y meseros desde Estándar; pedidos, encargos, cupones, caja e inventario desde Emprendedor; Leogin Escritorio desde Estándar.

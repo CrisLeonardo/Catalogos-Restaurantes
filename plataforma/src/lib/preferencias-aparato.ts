@@ -17,12 +17,10 @@ export const COOKIE_ANCHO = 'leogin-ancho';
 export const COOKIE_ANCHO_SERVICIO = 'leogin-servicio-ancho';
 /** «fino» (ratón) o «grueso» (dedo): decide si Tomar pedido enseña los atajos. */
 export const COOKIE_PUNTERO = 'leogin-puntero';
-/** Vista del tablero de Mesas: fichas, plano o lista. */
+/** Cómo se ve el salón en Mesas y en Tomar pedido: plano o lista. */
 export const COOKIE_SALON_VISTA = 'leogin-salon-vista';
 /** Cifra que muestra cada mesa del tablero. */
 export const COOKIE_SALON_METRICA = 'leogin-salon-metrica';
-/** Vista del salón en Tomar pedido: mesas o plano. */
-export const COOKIE_SERVICIO_VISTA = 'leogin-servicio-vista';
 /** Barra lateral de la PC y la tableta: «1» = plegada (solo iconos). */
 export const COOKIE_BARRA = 'leogin-barra-plegada';
 
@@ -41,7 +39,6 @@ export interface PreferenciasAparato {
   anchoServicio: string | null;
   salonVista: string | null;
   salonMetrica: string | null;
-  servicioVista: string | null;
   kiosk: Record<PantallaKiosk, boolean>;
   /** La barra lateral está plegada a iconos (solo por encima de 820 px). */
   barraPlegada: boolean;
@@ -53,7 +50,7 @@ export interface PreferenciasAparato {
 
 /** Sin preferencias (vista previa del editor, pruebas): la forma de PC. */
 export const PREFERENCIAS_POR_DEFECTO: PreferenciasAparato = {
-  ancho: 1440, anchoServicio: null, salonVista: null, salonMetrica: null, servicioVista: null,
+  ancho: 1440, anchoServicio: null, salonVista: null, salonMetrica: null,
   kiosk: { cocina: false, mesero: false, caja: false },
   barraPlegada: false,
   punteroFino: true, teclaMod: 'Ctrl',

@@ -1,7 +1,9 @@
 import { headers } from 'next/headers';
 import { getAdminContext } from '@/lib/db/admin';
 import { getRestaurantBySlug } from '@/lib/db/restaurants';
-import { PLANS, validPlanCode } from '@/lib/plans';
+import { resolveEffectiveRole } from '@/lib/db/membership';
+import { can } from '@/lib/permissions';
+import { PLANS, planPermiteTomarPedido, validPlanCode } from '@/lib/plans';
 import type { ThemeConfig } from '@/lib/theme/defaults';
 
 /**
@@ -29,6 +31,8 @@ export interface SalonData {
   /** Un ESTANDAR con el paquete "Local" depende igual de esta pantalla. */
   hasDineIn: boolean;
   isSuperAdmin: boolean;
+  /** Lo que ESTA persona puede hacer con una mesa, por su plan y su puesto. */
+  puede: { abrirServicio: boolean; pedir: boolean; cobrar: boolean; verCuenta: boolean; acomodar: boolean };
   /** URL pública del menú, para los códigos QR de mesa. */
   menuUrl: string | null;
   /** Zona horaria del restaurante: el día del salón no acaba a medianoche UTC. */
@@ -70,6 +74,13 @@ export async function getSalonData(): Promise<SalonData> {
   const protocol = rootDomain.includes('localhost') ? 'http' : 'https';
   const plan = PLANS[validPlanCode(planActual)];
 
+  const isSuperAdmin = ctx?.profile.role === 'SUPER_ADMIN';
+  const efectivo = ctx && restaurantId && !isSuperAdmin
+    ? await resolveEffectiveRole({ role: ctx.profile.role ?? '', permissions: ctx.profile.permissions ?? null }, restaurantId)
+    : null;
+  const tiene = (seccion: string) => isSuperAdmin || (!!efectivo && can(efectivo.role, efectivo.permissions, seccion));
+  const abrirServicio = isSuperAdmin || (!!efectivo && planPermiteTomarPedido(planActual, efectivo.role) && tiene('servicio'));
+
   return {
     restaurantId,
     slug,
@@ -77,7 +88,14 @@ export async function getSalonData(): Promise<SalonData> {
     hasWaiterPanel: plan.hasWaiterPanel,
     cupoMesas: plan.mesas,
     hasDineIn: config?.orderTypes.includes('dine_in') ?? false,
-    isSuperAdmin: ctx?.profile.role === 'SUPER_ADMIN',
+    isSuperAdmin,
+    puede: {
+      abrirServicio,
+      pedir: abrirServicio && tiene('mesero'),
+      cobrar: abrirServicio && tiene('caja.cobrar'),
+      verCuenta: tiene('mesero') || tiene('caja.cobrar'),
+      acomodar: tiene('ajustes') || tiene('mesas'),
+    },
     menuUrl: slug ? `${protocol}://${slug}.${rootDomain}` : null,
     timezone,
   };

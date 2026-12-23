@@ -657,7 +657,7 @@ export async function saveOrdersAndCurrency(input: {
     'tipEnabled' | 'tipPercent' | 'acceptsCard' |
     'currencySymbol' | 'currencyPosition' | 'locale' | 'animations'
   > & Partial<Pick<ThemeConfig,
-    'floorPlan' | 'kdsYellowMin' | 'kdsRedMin' | 'kdsConfirmFirst' |
+    'kdsYellowMin' | 'kdsRedMin' | 'kdsConfirmFirst' |
     'salonReadyMin' | 'salonUnpaidMin' | 'salonUnacceptedMin' |
     'autoConfirmEnabled' | 'autoConfirmMinutes' | 'tipOrderTypes' | 'deliveryFee' | 'deliveryMinOrder' | 'pedidoDeMesa' | 'pedidoPorWhatsapp' | 'etaRecogerMin' | 'etaDomicilioMin' | 'pasoLimpieza'
     | 'cocinaConPantalla' | 'entregaQuienPrepara'
@@ -701,7 +701,7 @@ export async function saveOrdersAndCurrency(input: {
 
   const existingConfig = (row?.config as Record<string, unknown>) ?? {};
   const previousOrderTypes = (existingConfig.orderTypes as OrderType[] | undefined) ?? input.patch.orderTypes;
-  const newConfig = { ...existingConfig, ...input.patch };
+  const newConfig: typeof input.patch & Record<string, unknown> = { ...existingConfig, ...input.patch };
   const mesasGuardadas = Number(existingConfig.dineInTableCount ?? DEFAULT_CONFIG.dineInTableCount);
   const mesasAntes = mesasHabilitadas(plan, mesasGuardadas);
   const mesasDespues = Number(input.patch.dineInTableCount ?? mesasAntes);
@@ -714,12 +714,12 @@ export async function saveOrdersAndCurrency(input: {
   }
   // Un ajuste que deja intacta la cantidad visible conserva las mesas guardadas de un plan anterior.
   newConfig.dineInTableCount = mesasDespues === mesasAntes ? mesasGuardadas : mesasDespues;
-  if (input.patch.floorPlan && cupo !== 'unlimited' && mesasGuardadas > cupo) {
-    const planoGuardado = existingConfig.floorPlan as ThemeConfig['floorPlan'];
-    newConfig.floorPlan = {
-      ...input.patch.floorPlan,
-      tables: [...input.patch.floorPlan.tables.filter((mesa) => mesa.n <= cupo), ...(planoGuardado?.tables ?? []).filter((mesa) => mesa.n > cupo)],
-    };
+  /* El plano se guarda en `guardarPlano` (Mesas › Acomodar). Aquí solo se
+     levantan de él las mesas que se quitan; las que un plan anterior dejó por
+     encima del cupo siguen guardadas. */
+  const planoGuardado = existingConfig.floorPlan as ThemeConfig['floorPlan'];
+  if (planoGuardado && mesasDespues < mesasAntes) {
+    newConfig.floorPlan = { ...planoGuardado, tables: planoGuardado.tables.filter((m) => m.n <= mesasDespues || m.n > mesasAntes) };
   }
   // Viene de un campo numérico del navegador: se acota igual que en el
   // esquema del pedido (0 a 10,000) para no guardar un negativo ni un NaN.

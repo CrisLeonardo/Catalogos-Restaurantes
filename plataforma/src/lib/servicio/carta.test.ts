@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { esPersonalizable, iniciales, quedanPocos, tinteDe } from './carta';
+import { esPersonalizable, iniciales, quedanPocos } from './carta';
 
 describe('iniciales', () => {
   it('dos iniciales sin contar «de» ni lo que va entre paréntesis', () => {
@@ -16,13 +16,6 @@ describe('iniciales', () => {
   it('no revienta con nombres raros', () => {
     expect(iniciales('  ')).toBe('');
     expect(iniciales('7up')).toBe('7U');
-  });
-});
-
-describe('tinteDe', () => {
-  it('el mismo nombre da siempre el mismo color', () => {
-    expect(tinteDe('Pepián')).toBe(tinteDe('Pepián'));
-    expect(tinteDe('Pepián')).toMatch(/^hsl\(\d+ 62% 52%\)$/);
   });
 });
 

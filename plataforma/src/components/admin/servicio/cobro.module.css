@@ -1,0 +1,68 @@
+/* Cobrar: el total, cómo pagan, con cuánto y el vuelto.
+   Maqueta: docs/diseno/pedidos-restaurante-vivo (22-dic-2026). */
+.hoja { --hoja-ancho: 420px; --hoja-superficie: var(--adm-overlay, var(--adm-card)); --hoja-foco: var(--adm-marca, #c2542f); border: 0; border-radius: 20px 20px 0 0; font-family: var(--ui-font-sans, var(--font-sans)); }
+@media (min-width: 768px) { .hoja { border-radius: 14px; box-shadow: var(--adm-shadow-xl); } }
+.hoja :global(.hoja-operativa-cabecera) { padding: 14px 10px 4px 20px; border: 0; gap: 0; }
+.hoja :global(.hoja-operativa-cabecera h2) { font-size: 20px; font-weight: 700; letter-spacing: -.015em; }
+.hoja :global(.hoja-operativa-cerrar) { min-width: 44px; min-height: 44px; border: 0; border-radius: 11px; background: none; }
+.hoja :global(.hoja-operativa-cuerpo) { padding: 0 20px 6px; }
+.hoja :global(.hoja-operativa-pie) { padding: 10px 20px max(20px, env(safe-area-inset-bottom, 0px)); border: 0; }
+.grande { margin: 0; font-size: 40px; line-height: 1.15; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.debajo { margin: 2px 0 0; font-size: 14px; line-height: 1.45; color: var(--u-text-2); font-variant-numeric: tabular-nums; }
+.cuerpo { display: grid; gap: 14px; padding-top: 14px; }
+.seg { display: flex; }
+.seg > button { flex: 1 1 auto; min-height: 44px; padding: 0 8px; }
+.seg > button[aria-selected='true'] { background: var(--adm-card); color: var(--u-text); box-shadow: var(--adm-shadow-xs); }
+.seg > button:disabled { cursor: not-allowed; opacity: .55; }
+.etiqueta { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
+.billetes { display: flex; flex-wrap: wrap; gap: 8px; }
+.billetes > button { flex: 1 1 58px; min-height: 48px; padding: 0 6px; font-size: 15px; font-variant-numeric: tabular-nums; }
+.billetes > button[aria-pressed='true'], .fila[aria-pressed='true'] { border-color: var(--adm-accent-fill); box-shadow: inset 0 0 0 1px var(--adm-accent-fill); }
+.campo {
+  width: 100%; height: 48px; padding: 0 12px; border: 1px solid var(--adm-border-2); border-radius: 11px; background: var(--adm-card); color: var(--u-text);
+  font: 600 16px var(--ui-font-sans); font-variant-numeric: tabular-nums;
+}
+.billetes > .campo { flex: 1 1 58px; width: 0; min-width: 0; text-align: center; }
+.campo::placeholder { color: var(--u-text-3); font-weight: 500; opacity: 1; }
+.campo:focus { outline: 2px solid var(--adm-marca, #c2542f); outline-offset: 1px; }
+.rotulo { display: grid; gap: 6px; font-size: 14px; font-weight: 600; }
+.vuelto { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 36px; font-size: 15px; color: var(--u-text-2); }
+.vuelto strong { font-size: 24px; letter-spacing: -.02em; color: var(--u-text); font-variant-numeric: tabular-nums; }
+.vuelto[data-sin] strong { color: var(--u-text-3); font-weight: 500; }
+.nota { margin: 0; font-size: 14px; line-height: 1.45; color: var(--u-text-2); }
+.mal { margin: 0; font-size: 14px; line-height: 1.45; font-weight: 500; color: var(--c-danger); }
+.pie { display: grid; gap: 8px; }
+.pie > button { width: 100%; }
+.pie > button[data-pri] { min-height: 56px; white-space: normal; }
+.modo { display: grid; gap: 8px; padding-top: 12px; }
+.modo:empty { display: none; }
+.partes { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.partes > button { width: 48px; min-height: 48px; padding: 0; }
+.fila {
+  width: 100%; min-height: 52px; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid var(--adm-border-2); border-radius: 11px;
+  background: var(--adm-card); color: var(--u-text); cursor: pointer; text-align: left; font: 500 15px/1.35 var(--ui-font-sans);
+}
+.fila:disabled { cursor: not-allowed; opacity: .55; }
+.fila > span:first-child { flex: 1; min-width: 0; }
+.fila i { font-style: normal; font-variant-numeric: tabular-nums; }
+.casilla { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border: 2px solid var(--adm-border-2); border-radius: 7px; }
+.fila[aria-pressed='true'] .casilla { border-color: var(--adm-marca-fill, #c2542f); background: var(--adm-marca-fill, #c2542f); color: var(--adm-on-marca, #fff); }
+.renglon { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--u-text-2); font-variant-numeric: tabular-nums; }
+.renglon[data-ok] { color: var(--c-ok); font-weight: 600; }
+.mas summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: 14px; font-weight: 600; color: var(--u-text-2); }
+.mas ul { list-style: none; margin: 0; padding: 0 0 8px; display: grid; gap: 12px; }
+.aviso { display: grid; gap: 8px; padding: 12px 14px; border-radius: 11px; background: var(--c-warn-bg); font-size: 14px; line-height: 1.45; }
+.aviso > div { display: flex; align-items: end; gap: 8px; }
+
+/* Cobrado */
+.listo { display: grid; justify-items: center; gap: 2px; padding: 10px 0 14px; text-align: center; }
+.listo > span { display: grid; place-items: center; width: 54px; height: 54px; margin-bottom: 8px; border-radius: 50%; background: var(--c-ok-bg); color: var(--c-ok); }
+.listo > h3 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.015em; }
+.listo > p { margin: 4px 0 0; font-size: 15px; line-height: 1.45; color: var(--u-text-2); font-variant-numeric: tabular-nums; }
+.final :global(.hoja-operativa-cabecera h2) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.final :global(.hoja-operativa-cabecera) { min-height: 0; padding-bottom: 0; }
+.final :global(.hoja-operativa-cerrar) { grid-column: 2; }
+.final .pie { grid-template-columns: 1fr 1fr; }
+.final .pie > button { min-height: 50px; }
+/* El mismo importe ya está marcado en un botón: aquí solo se repite. */
+.campo[data-de-boton]:not(:focus) { color: var(--u-text-3); font-weight: 500; }

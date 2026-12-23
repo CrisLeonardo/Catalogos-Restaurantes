@@ -23,8 +23,8 @@ import { isActivePath, type NavGroup } from '@/lib/admin-nav';
    PESTAÑAS DE SECCIÓN (rediseño 2026-08-21, Fase 3)
    ------------------------------------------------------------
    Lo que antes eran entradas sueltas de la barra lateral ahora son
-   pestañas dentro de su grupo. Cocina, Mesas y Tomar pedidos no son
-   seis sitios distintos: son cuatro caras de "Pedidos".
+   pestañas dentro de su grupo. Las de Pedidos van en la barra de
+   arriba (components/admin/pedidos/barra-superior.tsx).
 
    Las pestañas BLOQUEADAS se quedan a la vista, con candado. Es
    deliberado y es donde se movió la venta: en la barra lateral un
@@ -70,9 +70,7 @@ export default function SectionTabs({ group, pathname, preview = false }: Props)
     // `tablist` (que exige hijos `tab` y el lector anunciaba vacío). LZ-12.
     <nav className="admin-tabs" aria-label={group.label} ref={ref}>
       {group.items.map((it) => {
-        // «Mesas» lleva a servicio; el tablero de Mesas cuenta como la misma pestaña.
-        const active = isActivePath(pathname, it.href)
-          || (it.href === '/admin/mesero' && isActivePath(pathname, '/admin/mesas'));
+        const active = isActivePath(pathname, it.href);
         const content = (
           <>
             <span>{it.label}</span>

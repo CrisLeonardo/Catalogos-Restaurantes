@@ -31,6 +31,7 @@ import { ToastProvider, Toaster } from '@/components/ui/toast';
 import { isMeseroOnly } from '@/lib/permissions';
 import { buildNav, findGroup, barraMovil, destinoActivo, destinoDeGrupo, type DestinoBarra, type NavGroup } from '@/lib/admin-nav';
 import { HojaOperativa } from '@/components/ui/hoja-operativa';
+import PestanasDePedidos, { BotonTomarPedido } from '@/components/admin/pedidos/barra-superior';
 import SectionTabs from '@/components/admin/section-tabs';
 import CommandSearch from '@/components/admin/command-search';
 import AdminMoreMenu from '@/components/admin/admin-more-menu';
@@ -516,8 +517,11 @@ export default function AdminShell({
      Tomar pedido y Cocina no las tenían: al entrar no había forma de volver
      (auditoría 12-dic, P0-10). En pantalla completa el armazón no se pinta,
      y Cocina lleva su propio «← Pedidos». */
-  const showTabs = barra.modo === 'secciones' && !!activeGroup && !backToIndex && !activeGroup.index && activeGroup.items.length >= 2;
-  const showSubbar = backToIndex || showTabs;
+  const showTabs = barra.modo === 'secciones' && !!activeGroup && !backToIndex && !activeGroup.index && activeGroup.items.filter((it) => !it.accion).length >= 2;
+  /* Las de Pedidos van en la barra de arriba, no en una segunda franja
+     (docs/diseno/pedidos-restaurante-vivo, 22-dic-2026). */
+  const enPedidos = showTabs && activeGroup.key === 'pedidos';
+  const showSubbar = backToIndex || (showTabs && !enPedidos);
 
   /* Estando en una pestaña, el título de arriba dice el GRUPO ("Menú") y la
      pestaña activa dice la pantalla ("Platillos"): antes ambos decían lo
@@ -578,7 +582,7 @@ export default function AdminShell({
            notifications.tsx ya no suenan por su cuenta, así que no pueden
            encimarse dos chimes por el mismo pedido. Solo se mutea en cocina,
            que tiene su propio aviso (kitchen-display.tsx). */
-        <NewOrdersAlert restaurantId={restaurantId} muteChime={isKitchen} showCards={!isLive && !isKitchen} />
+        <NewOrdersAlert restaurantId={restaurantId} muteChime={isKitchen} showCards={!isLive && !isKitchen} resumida={isSalon} />
       )}
       {/* Pasa a cocina los pedidos programados que ya llegaron a su hora (209). */}
       {!preview && restaurantId && <LiberadorProgramados />}
@@ -590,7 +594,7 @@ export default function AdminShell({
            dejaba la alerta muda justamente en /admin/pedidos, la pantalla
            donde el staff pasa más tiempo. Solo se mutea en modo cocina (por
            diseño: ver notifications.tsx). */
-        <WaiterCallsAlert restaurantId={restaurantId} muteChime={isKitchen} showCards={!isSalon} />
+        <WaiterCallsAlert restaurantId={restaurantId} muteChime={isKitchen} showCards={!isSalon} resumida={isLive || isKitchen} />
       )}
     </div>
   );
@@ -946,8 +950,9 @@ export default function AdminShell({
       )}
 
       <div className="admin-main">
-        <div className="admin-topbar">
-          <h1 className="t-display" style={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{title}</h1>
+        <div className="admin-topbar" data-pedidos={enPedidos ? '1' : undefined}>
+          <h1 className="t-display" style={{ flex: enPedidos ? '0 1 auto' : 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{title}</h1>
+          {enPedidos && <PestanasDePedidos group={activeGroup} pathname={pathname} preview={preview} />}
           {/* Ayuda, instalar y tema: en escritorio viven aquí; en el teléfono
               caben tres cosas en la barra de título y no cinco, así que se
               recogen en el menú "⋯" (ver .adm-desk-only en globals.css). */}
@@ -955,11 +960,6 @@ export default function AdminShell({
             {!preview && helpSection && <HelpButton section={helpSection} />}
             {!preview && <AdminInstallPrompt />}
           </div>
-          {isLive && (
-            <Badge variant="accent" className="admin-live py-1.5">
-              <span style={{ width: 7, height: 7, borderRadius: 'var(--radius-full)', background: 'var(--adm-accent-500, var(--u-text))', boxShadow: '0 0 8px var(--adm-accent-500, var(--u-text))', animation: 'pulse-ring 2s infinite' }} /> En vivo
-            </Badge>
-          )}
           {/* Solo escritorio: en el teléfono no hay «pantalla completa» que
               valga y el botón le robaba el sitio al título («Tomar pedid…»). */}
           {!preview && kioskEligible && (
@@ -985,6 +985,7 @@ export default function AdminShell({
               <Icon name="bell" size={19} />
             </span>
           )}
+          {enPedidos && conBoton && !isWaiter && !isKitchen && <span className="adm-desk-only"><BotonTomarPedido /></span>}
           {/* Solo móvil: recoge lo que en escritorio está repartido entre la
               barra lateral (buscar, plan, cambiar de restaurante, sesión) y
               esta misma barra (ayuda, tema). */}
