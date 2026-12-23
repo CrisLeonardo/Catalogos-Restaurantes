@@ -1,25 +1,29 @@
 'use client';
 
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { syncRealtimeAuth } from '@/lib/supabase/realtime-auth';
 import { transicionCocina, reimprimirCopiaCocina, type AccionCocina } from '@/lib/actions/cocina';
-import { isAudioUnlocked, loadSoundSettings, playKitchenAttentionSound, playKitchenSound, primeAudio } from '@/lib/sounds';
+import { isAudioUnlocked, loadSoundSettings, playKitchenAttentionSound, playKitchenSound, primeAudio, tryAutoUnlockAudio } from '@/lib/sounds';
 import { remainingQuantity, type OrderWithItems } from '@/lib/db/orders';
 import type { OrderItem } from '@/types';
 import { esDeMesaSinConfirmar } from '@/lib/pedido/mesa-qr';
 import type { FalloDeImpresion } from '@/lib/db/print-stations';
-import { etiquetaDeMesa } from '@/lib/mesa';
 import { shortOrderNumber } from '@/lib/order-number';
 import { enEspera } from '@/lib/programados';
 import { useServiceMode } from '@/components/admin/service-mode';
 import { Icon } from '@/components/icons';
 import { AvisoFlotante, type TonoAviso } from '@/components/ui/aviso-flotante';
 import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { quienDePedido } from '@/components/pase/quien';
+import { usePublicarBarra } from '@/components/admin/pedidos/barra';
+import {
   PASE, GENERAL, etapaDe, estacionDe, lineasVivas, ultimaAnulacion, opcionesDe, alergenosDe,
-  agruparPreparaciones, type Etapa, type EstacionCocina,
+  agruparPreparaciones, totalesPorHacer, type EstacionCocina,
 } from '@/lib/cocina/tablero';
 import {
   hayComandaOlvidada, lineasResueltas, PLAZO_LINEA_MS, RECORDATORIO_MS, type LineaEnCamino,
@@ -35,16 +39,12 @@ type Props = {
   yellowMin: number;
   redMin: number;
   confirmFirst: boolean;
-  scheme: 'light' | 'dark';
   /** A dónde lleva «← Pedidos». */
   pedidosHref: string;
   /** Hora del servidor al leer: el reloj de cada comanda sale ya puesto. */
   ahoraInicial: number;
 };
 
-/* Los mismos nombres que Pedidos › Ahora (2026-12-12): un pedido se llama igual en las dos pantallas. */
-const etapas = { todas: 'Todas', espera: 'Nuevos', preparacion: 'En cocina', pase: 'Listos' } as const;
-type Filtro = keyof typeof etapas;
 type Comando = {
   pedido: OrderWithItems; accion: AccionCocina; lineas?: string[]; marca?: string | null;
 };
@@ -59,84 +59,19 @@ function minutos(ms: number): string {
   return (h > 0 ? h + ':' + String(m).padStart(2, '0') : String(m)) + ':' + String(s % 60).padStart(2, '0');
 }
 
-function useRelojCocina(desde: string | null, etapa: Etapa, amarillo: number, rojo: number, ahoraInicial: number) {
-  /* Arranca con la hora del servidor: así el tiempo ya está en el primer
-     pintado y no pasa de «—» a «12:03» cambiando de ancho (P0-5). */
-  const [ahora, setAhora] = useState<number | null>(ahoraInicial);
-  useEffect(() => {
-    if (!desde) return;
-    const primero = setTimeout(() => setAhora(Date.now()), 0);
-    const reloj = setInterval(() => setAhora(Date.now()), 1000);
-    return () => { clearTimeout(primero); clearInterval(reloj); };
-  }, [desde]);
-  const transcurrido = ahora !== null && desde ? ahora - Date.parse(desde) : null;
-  const tono: 'ok' | 'alerta' | 'aviso' | undefined = etapa === 'pase'
-    ? 'ok'
-    : transcurrido !== null && transcurrido >= rojo * 60_000
-      ? 'alerta'
-      : transcurrido !== null && transcurrido >= amarillo * 60_000
-        ? 'aviso'
-        : undefined;
-  const nombre = etapa === 'pase' ? 'Esperando salida' : etapa === 'espera' ? 'Desde el pedido' : 'En preparación';
-  const etiqueta = `${desde ? nombre : 'Sin hora de aceptación'}${tono === 'alerta' ? ' · retraso' : tono === 'aviso' ? ' · atención' : ''}`;
-  return { transcurrido, tono, etiqueta };
+/** Los minutos, para leerlos desde la plancha. */
+function reloj(min: number): [string, string] {
+  if (min < 100) return [String(min), 'min'];
+  if (min < 2880) return [Math.floor(min / 60) + ':' + String(min % 60).padStart(2, '0'), 'h'];
+  return [String(Math.floor(min / 1440)), 'días'];
 }
-
-const BandaEstado = memo(function BandaEstado({
-  desde, etapa, amarillo, rojo, ahoraInicial, onTono,
-}: {
-  desde: string | null; etapa: Etapa; amarillo: number; rojo: number; ahoraInicial: number;
-  onTono?: (tono: 'alerta' | 'aviso' | 'pase' | 'espera' | 'preparacion') => void;
-}) {
-  const { transcurrido, tono, etiqueta } = useRelojCocina(desde, etapa, amarillo, rojo, ahoraInicial);
-  useEffect(() => {
-    if (!onTono) return;
-    if (etapa === 'pase') onTono('pase');
-    else if (tono === 'alerta') onTono('alerta');
-    else if (tono === 'aviso') onTono('aviso');
-    else if (etapa === 'espera') onTono('espera');
-    else onTono('preparacion');
-  }, [etapa, tono, onTono]);
-
-  const icono = etapa === 'pase' ? 'checkCircle' : tono === 'alerta' ? 'alertCircle' : 'clock';
-  return (
-    <div className={styles.bandaEstado}>
-      <span className={styles.bandaEtiqueta}>
-        <Icon name={icono} size={15} aria-hidden />
-        <span>{etiqueta}</span>
-      </span>
-      <time className={styles.relojTiempo}>{transcurrido == null ? '—' : minutos(transcurrido)}</time>
-    </div>
-  );
-});
 
 function ordenarInicial(ordenes: OrderWithItems[]): string[] {
   const cerrada = (o: OrderWithItems) => etapaDe(o) === 'cancelada' || etapaDe(o) === 'salida';
   return [...ordenes].sort((a, b) => Number(cerrada(a)) - Number(cerrada(b))).map((o) => o.id);
 }
 
-function nombrePedido(o: OrderWithItems) {
-  if (o.order_type === 'DINE_IN') return etiquetaDeMesa(o);
-  return o.order_type === 'PICKUP' ? 'Para llevar' : 'A domicilio';
-}
-
-/* El esquema del tablero sigue al interruptor claro/oscuro del panel EN
-   VIVO. El servidor lo manda al cargar, pero el interruptor solo cambia
-   <html data-scheme>: sin esto, al cambiar de tema estando en Cocina el
-   tablero se quedaba con las reglas del esquema anterior sobre la paleta
-   nueva hasta recargar. */
-function useEsquemaDelPanel(inicial: 'light' | 'dark'): 'light' | 'dark' {
-  const [esquema, setEsquema] = useState(inicial);
-  useEffect(() => {
-    const html = document.documentElement;
-    const leer = () => setEsquema(html.dataset.scheme === 'dark' ? 'dark' : 'light');
-    leer();
-    const mo = new MutationObserver(leer);
-    mo.observe(html, { attributes: true, attributeFilter: ['data-scheme'] });
-    return () => mo.disconnect();
-  }, []);
-  return esquema;
-}
+const nombrePedido = (o: OrderWithItems) => quienDePedido(o).titulo;
 
 /** Hora de un toque. Solo se llama desde manejadores de eventos. */
 const horaDelToque = () => Date.now();
@@ -145,13 +80,12 @@ const horaDelToque = () => Date.now();
 const ECO_PROPIO_MS = 4000;
 
 export default function KitchenDisplay({
-  restaurantId, initialOrders, estaciones, fallos, rondas, yellowMin, redMin, confirmFirst, scheme: schemeInicial, pedidosHref, ahoraInicial,
+  restaurantId, initialOrders, estaciones, fallos, rondas, yellowMin, redMin, confirmFirst, pedidosHref, ahoraInicial,
 }: Props) {
-  const scheme = useEsquemaDelPanel(schemeInicial);
   const router = useRouter();
   const modo = useServiceMode();
   const [seleccion, setSeleccion] = useState(PASE);
-  const [filtro, setFiltro] = useState<Filtro>('todas');
+  const [resaltado, setResaltado] = useState<string | null>(null);
   const [ordenFijo, setOrdenFijo] = useState(() => ordenarInicial(initialOrders));
   const [aviso, setAviso] = useState<Aviso | null>(null);
   const [copia, setCopia] = useState<Copia | null>(null);
@@ -174,10 +108,18 @@ export default function KitchenDisplay({
   const vivoRef = useRef(false);
   useEffect(() => { vivoRef.current = vivo; }, [vivo]);
   const [silencio, setSilencio] = useState(false);
-  const [sonido, setSonido] = useState('');
   const [audioListo, setAudioListo] = useState(true);
-  useEffect(() => { setAudioListo(isAudioUnlocked()); }, []);
-  const [mas, setMas] = useState(false);
+  /* El navegador suelta el sonido con el primer toque: desde ahí el aviso
+     de «apagado» ya no es cierto. */
+  useEffect(() => {
+    let vivo = true;
+    const mirar = () => { void tryAutoUnlockAudio().then((listo) => { if (vivo) setAudioListo(listo); }); };
+    const alTocar = () => { primeAudio(); mirar(); };
+    mirar();
+    const eventos = ['click', 'keydown'] as const;
+    eventos.forEach((e) => document.addEventListener(e, alTocar, { once: true }));
+    return () => { vivo = false; eventos.forEach((e) => document.removeEventListener(e, alTocar)); };
+  }, []);
   const ajustes = useRef(loadSoundSettings());
   const muteKey = 'leogin:cocina:silencio:' + restaurantId;
 
@@ -202,18 +144,21 @@ export default function KitchenDisplay({
     });
   }, [initialOrders]);
 
-  const [relojProgramados, setRelojProgramados] = useState(() => Date.now());
+  /* Un reloj para todo el tablero. Arranca con la hora del servidor: el
+     tiempo ya está en el primer pintado (auditoría 12-dic, P0-5). */
+  const [ahora, setAhora] = useState(ahoraInicial);
   useEffect(() => {
-    const id = setInterval(() => setRelojProgramados(Date.now()), 30_000);
-    return () => clearInterval(id);
+    const primero = setTimeout(() => setAhora(Date.now()), 0);
+    const id = setInterval(() => setAhora(Date.now()), 10_000);
+    return () => { clearTimeout(primero); clearInterval(id); };
   }, []);
 
   const ordenes = useMemo(() => {
-    const ahora = new Date(relojProgramados);
-    const mapa = new Map(initialOrders.filter((o) => !enEspera(o, ahora)).map((o) => [o.id, o]));
+    const hora = new Date(ahora);
+    const mapa = new Map(initialOrders.filter((o) => !enEspera(o, hora)).map((o) => [o.id, o]));
     const vistos = new Set(ordenFijo);
     return [...ordenFijo.flatMap((id) => mapa.get(id) ?? []), ...[...mapa.values()].filter((o) => !vistos.has(o.id))];
-  }, [initialOrders, ordenFijo, relojProgramados]);
+  }, [initialOrders, ordenFijo, ahora]);
 
   useEffect(() => { ordenesRef.current = ordenes; }, [ordenes]);
 
@@ -341,11 +286,15 @@ export default function KitchenDisplay({
   async function probarSonido() {
     primeAudio();
     await new Promise((resolve) => setTimeout(resolve, 150));
-    if (!isAudioUnlocked()) { setAudioListo(false); setSonido('Sonido bloqueado. Los avisos visuales siguen activos.'); return; }
+    if (!isAudioUnlocked()) {
+      setAudioListo(false);
+      setAviso({ tono: 'error', titulo: 'Este aparato bloqueó el sonido', detalle: 'Los avisos en pantalla siguen activos.' });
+      return;
+    }
     const { kitchenVolume, kitchenRepeat } = ajustes.current;
     playKitchenSound(kitchenVolume || 0.5, kitchenRepeat, { force: true });
     setAudioListo(true);
-    setSonido('Prueba de sonido reproducida.');
+    setAviso({ tono: 'ok', titulo: 'Así suena una comanda nueva' });
   }
 
   async function actuar(cmd: Comando): Promise<void> {
@@ -427,30 +376,19 @@ export default function KitchenDisplay({
     return marca && (!o.cocina_anulacion_vista_at || o.cocina_anulacion_vista_at < marca) ? [{ o, marca }] : [];
   }), [ordenes]);
   const pendienteDeConfirmar = useMemo(() => new Set(anulaciones.map(({ o }) => o.id)), [anulaciones]);
-  const cerradaEnTablero = (o: OrderWithItems) => etapaDe(o) === 'cancelada' || etapaDe(o) === 'salida';
-
-  const delPuesto = useMemo(() => ordenes.filter((o) =>
-    !(etapaDe(o) === 'cancelada' && !pendienteDeConfirmar.has(o.id)) &&
-    (estacion === PASE || o.items.some((l) => estacionDe(l) === estacion)),
-  ), [ordenes, estacion, pendienteDeConfirmar]);
-
-  const conteoEtapas = useMemo(() => {
-    const c = { todas: delPuesto.length, espera: 0, preparacion: 0, pase: 0 };
-    for (const o of delPuesto) {
-      const e = etapaDe(o);
-      if (e === 'espera' || e === 'preparacion' || e === 'pase') c[e] += 1;
-    }
-    return c;
-  }, [delPuesto]);
-
-  const visibles = useMemo(() => ordenes.filter((o) =>
-    (filtro === 'todas' || etapaDe(o) === filtro) &&
-    !(filtro === 'todas' && etapaDe(o) === 'cancelada' && !pendienteDeConfirmar.has(o.id)) &&
-    (estacion === PASE || o.items.some((l) => estacionDe(l) === estacion)))
-    .sort((a, b) => Number(cerradaEnTablero(a)) - Number(cerradaEnTablero(b))),
-  [ordenes, filtro, estacion, pendienteDeConfirmar]);
-
-  const abiertas = ordenes.filter((o) => ['espera', 'preparacion', 'pase'].includes(etapaDe(o)));
+  /* Lo tocado en esta pantalla cuenta ya, antes de que llegue la lectura. */
+  const preparada = (l: OrderItem) => lineasEnCamino.get(l.id)?.lista ?? Boolean(l.cocina_preparada_at);
+  const porHacerDe = (id: string) => ordenes.filter((o) =>
+    ['espera', 'preparacion'].includes(etapaDe(o)) && lineasVivas(o, id).some((l) => !preparada(l))).length;
+  const enPreparacion = ordenes.filter((o) => ['espera', 'preparacion'].includes(etapaDe(o)) && o.items.some((l) => estacion === PASE || estacionDe(l) === estacion));
+  /* La parte ya terminada se queda al final por si hay que reabrirla. */
+  const terminada = (o: OrderWithItems) => estacion !== PASE && lineasVivas(o, estacion).every(preparada);
+  const comandas = [...enPreparacion.filter((o) => !terminada(o)), ...enPreparacion.filter(terminada)];
+  const porSalir = ordenes.filter((o) => etapaDe(o) === 'pase');
+  const totales = totalesPorHacer(ordenes, estacion, preparada);
+  const resalta = totales.some((t) => t.plato === resaltado) ? resaltado : null;
+  const abiertas = [...enPreparacion, ...porSalir];
+  usePublicarBarra({ cocina: ordenes.filter((o) => o.status === 'PREP').length });
 
   async function confirmarTodas() {
     for (const { o, marca } of anulaciones) {
@@ -460,212 +398,133 @@ export default function KitchenDisplay({
   }
 
   const grupos = useMemo(() => agruparPreparaciones(ordenes, estacion), [ordenes, estacion]);
-  const totalAgrupado = useMemo(() => grupos.reduce((s, g) => s + g.cantidad, 0), [grupos]);
-  const etapasVisibles = (Object.keys(etapas) as Filtro[]).filter((f) => f === 'todas' || f === filtro || conteoEtapas[f] > 0);
+
+  const masOpciones = (
+    <DropdownMenu>
+      <DropdownMenuTrigger className="pase-boton" data-ico aria-label="Más opciones de Cocina" title="Más opciones"><Icon name="more" size={18} /></DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem className="min-h-11" onClick={() => setResumenAbierto(true)}><Icon name="clock" size={15} /> Preparaciones y demoras</DropdownMenuItem>
+        <DropdownMenuItem className="min-h-11" onClick={() => void probarSonido()}><Icon name="volume" size={15} /> Probar sonido</DropdownMenuItem>
+        <DropdownMenuItem className="min-h-11" onClick={alternarSilencio}><Icon name={silencio ? 'check' : 'x'} size={15} /> {silencio ? 'Reactivar avisos' : 'Silenciar avisos'}</DropdownMenuItem>
+        {modo && !modo.active && <DropdownMenuItem className="min-h-11" onClick={modo.toggle}><Icon name="monitor" size={15} /> Pantalla completa</DropdownMenuItem>}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+  const sumas = totales.length > 0 && (
+    <div className={styles.suman} role="group" aria-label="Por hacer">
+      <b aria-hidden>Por hacer</b>
+      <div>
+        {totales.map((t) => (
+          <button key={t.plato} type="button" aria-pressed={resalta === t.plato} onClick={() => setResaltado(resalta === t.plato ? null : t.plato)}>
+            <strong>{t.cantidad}</strong> {t.plato}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
 
   return (
-    <section className={styles.cocina} data-esquema={scheme} aria-label="Tablero de Cocina">
+    <section className={styles.cocina} aria-label="Tablero de Cocina">
       <h1 className="sr-only">Cocina</h1>
 
-      <header className={styles.cabeceraBarra}>
-        {/* Fila 1: estaciones (si hay) o filtros directos + resumen + sonido + «⋯» */}
-        <div className={styles.fila}>
-          {/* El camino de vuelta cuando no hay pestañas encima (pantalla
-              completa, aparato de cocina): antes no había forma de salir de
-              Cocina (auditoría 12-dic, P0-10). Con las pestañas a la vista
-              sería un segundo camino al mismo sitio. */}
-          {!modo?.conPestanas && <Link
-            href={pedidosHref}
-            className={`${styles.boton} ${styles.volver}`}
-            onClick={() => { if (modo?.active) modo.toggle(); }}
-          >
-            <Icon name="chevronLeft" size={17} aria-hidden />
-            Pedidos
-          </Link>}
-          {porPuesto ? (
-            <nav className={styles.deslizable} aria-label="Pase y estaciones">
-              <button type="button" className={styles.pildora} aria-pressed={estacion === PASE}
-                onClick={() => { setSeleccion(PASE); setFiltro('todas'); }}>
-                Pase{abiertas.length > 0 ? <> <span className={styles.cuenta}>· {abiertas.length}</span></> : null}
-              </button>
-              {[...porEstacion].map(([id, nombre]) => {
-                const n = abiertas.filter((o) => lineasVivas(o, id).some((l) => !l.cocina_preparada_at)).length;
-                return (
-                  <button key={id} type="button" className={styles.pildora} aria-pressed={estacion === id}
-                    onClick={() => { setSeleccion(id); setFiltro('todas'); }}>
-                    {nombre}{n > 0 ? <> <span className={styles.cuenta}>· {n}</span></> : null}
-                  </button>
-                );
-              })}
-            </nav>
-          ) : (
-            <nav className={styles.deslizable} aria-label="Filtrar por etapa">
-              {etapasVisibles.map((f) => (
-                <button key={f} type="button" className={styles.pildora} aria-pressed={filtro === f}
-                  onClick={() => setFiltro(f)}>
-                  {etapas[f]}
-                  {conteoEtapas[f] > 0 && <span className={styles.cuenta}>{conteoEtapas[f]}</span>}
-                </button>
-              ))}
-            </nav>
-          )}
-
-          <div className={styles.herramientas}>
-            <button
-              type="button"
-              className={styles.iconoBtn}
-              onClick={() => setResumenAbierto(true)}
-              aria-label="Preparaciones agrupadas y demoras"
-            >
-              <Icon name="list" size={16} aria-hidden />
-              <span>Agrupado{totalAgrupado > 0 ? ` · ${totalAgrupado}` : ''}</span>
-            </button>
-            <button
-              type="button"
-              className={styles.iconoBtn}
-              data-alerta={silencio || !audioListo ? '1' : undefined}
-              onClick={() => { if (silencio) alternarSilencio(); else void probarSonido(); }}
-              aria-label={silencio ? 'Reactivar avisos sonoros' : !audioListo ? 'Activar sonido en este aparato' : 'Sonido de cocina'}
-              title={silencio ? 'Avisos silenciados' : !audioListo ? 'Activar sonido' : 'Sonido activo'}
-            >
-              <Icon name="volume" size={17} aria-hidden />
-            </button>
-            <button
-              type="button"
-              className={styles.iconoBtn}
-              aria-expanded={mas}
-              aria-controls="cocina-mas"
-              aria-label="Más opciones de Cocina"
-              onClick={() => setMas(!mas)}
-            >
-              <Icon name="more" size={18} aria-hidden />
-            </button>
-          </div>
-        </div>
-
-        {/* Fila 2 solo si hay estaciones múltiples y más de 1 etapa con pedidos */}
-        {porPuesto && etapasVisibles.length > 1 && (
-          <nav className={styles.deslizable} aria-label="Filtrar por etapa">
-            {etapasVisibles.map((f) => (
-              <button key={f} type="button" className={styles.pildora} aria-pressed={filtro === f}
-                onClick={() => setFiltro(f)}>
-                {etapas[f]}
-                {conteoEtapas[f] > 0 && <span className={styles.cuenta}>{conteoEtapas[f]}</span>}
-              </button>
-            ))}
-          </nav>
+      <div className={`pase-mandos ${styles.mandos}`}>
+        {/* El camino de vuelta cuando no hay pestañas encima (pantalla
+            completa, aparato de cocina): antes no había forma de salir de
+            Cocina (auditoría 12-dic, P0-10). */}
+        {!modo?.conPestanas && (
+          <Link href={pedidosHref} className="pase-boton" onClick={() => { if (modo?.active) modo.toggle(); }}>
+            <Icon name="chevronLeft" size={17} aria-hidden /> Pedidos
+          </Link>
         )}
-      </header>
-
-      {mas && (
-        <div id="cocina-mas" className={styles.mas}>
-          <div className={styles.acciones}>
-            <button type="button" className={styles.boton} onClick={() => void probarSonido()}>Probar sonido</button>
-            <button type="button" className={styles.boton} aria-pressed={silencio} onClick={alternarSilencio}>
-              {silencio ? 'Reactivar avisos' : 'Silenciar avisos'}
-            </button>
-            {modo && !modo.active && (
-              <button type="button" className={styles.boton} onClick={modo.toggle}>Modo servicio</button>
-            )}
+        {porPuesto ? (
+          <div className="pase-fichas" role="group" aria-label="Estación">
+            {[[PASE, 'Todo'] as const, ...porEstacion].map(([id, nombre]) => {
+              const n = id === PASE ? enCocina(ordenes) : porHacerDe(id);
+              return (
+                <button key={id} type="button" className="pase-ficha" aria-pressed={estacion === id} onClick={() => setSeleccion(id)}>
+                  {nombre} {n > 0 && <span>{n}</span>}
+                </button>
+              );
+            })}
           </div>
-          {sonido && <p className={styles.menor} role="status">{sonido}</p>}
-        </div>
-      )}
+        ) : sumas || <span className={styles.relleno} />}
+        {masOpciones}
+      </div>
 
-      {(
-        (online && conexion === 'respaldo') || !online || silencio || !audioListo || (!mas && !!sonido) || anulaciones.length > 0
-      ) && (
+      {((online && conexion === 'respaldo') || !online || silencio || !audioListo || anulaciones.length > 0) && (
         <div className={styles.avisos}>
-          {!online && (
-            <div className={styles.aviso} data-tono="aviso" role="status">
-              <span className={styles.avisoTexto}>Última vista conservada. Reconecta para actualizar el tablero.</span>
+          {!online && <p className={styles.aviso} role="status"><span>Sin conexión. Reconecta para actualizar el tablero.</span></p>}
+          {online && conexion === 'respaldo' && <p className={styles.aviso} role="status"><span>Sin avisos en vivo: las comandas pueden tardar unos segundos más.</span></p>}
+          {(silencio || !audioListo) && (
+            <div className={styles.aviso}>
+              <span role="status">{silencio ? 'Los avisos están en silencio.' : 'El sonido está apagado en este aparato.'}</span>
+              <button type="button" onClick={() => { if (silencio) alternarSilencio(); else void probarSonido(); }}>{silencio ? 'Reactivar avisos' : 'Activar sonido'}</button>
             </div>
           )}
-          {online && conexion === 'respaldo' && (
-            <div className={styles.aviso} data-tono="aviso" role="status">
-              <span className={styles.avisoTexto}>Actualización de respaldo: las comandas pueden tardar unos segundos más.</span>
-            </div>
-          )}
-          {silencio ? (
-            <div className={styles.aviso} data-tono="aviso">
-              <strong className={styles.avisoTexto} role="status">Avisos sonoros en silencio.</strong>
-              <button type="button" className={styles.boton} onClick={alternarSilencio}>Reactivar avisos</button>
-            </div>
-          ) : !audioListo ? (
-            <div className={styles.aviso} data-tono="aviso">
-              <strong className={styles.avisoTexto} role="status">{sonido || 'El sonido está apagado en este aparato.'}</strong>
-              <button type="button" className={styles.boton} onClick={() => void probarSonido()}>Activar sonido</button>
-            </div>
-          ) : (!mas && sonido) ? (
-            <p className={styles.menor} role="status">{sonido}</p>
-          ) : null}
-
           {anulaciones.length > 1 && (
-            <div className={styles.aviso} data-tono="alerta">
-              <strong className={styles.avisoTexto}>{anulaciones.length} anulaciones por confirmar</strong>
-              <button type="button" className={styles.boton} disabled={!online} onClick={() => void confirmarTodas()}>
-                Confirmar todas
-              </button>
+            <div className={styles.aviso} data-mal>
+              <span>{anulaciones.length} anulaciones por confirmar</span>
+              <button type="button" disabled={!online} onClick={() => void confirmarTodas()}>Confirmar todas</button>
             </div>
           )}
           {anulaciones.map(({ o, marca }) => (
-            <div key={o.id} className={styles.aviso} data-tono="alerta">
-              <div className={styles.avisoTexto}>
-                <strong>
-                  {o.status === 'CANCEL' ? 'Comanda cancelada' : 'Se anuló parte de la comanda'} · {nombrePedido(o)} · {shortOrderNumber(o.order_number)}
-                </strong>
-                {o.voids.at(-1)?.reason && <p>{o.voids.at(-1)?.reason}</p>}
-              </div>
-              <button
-                type="button"
-                className={styles.boton}
-                disabled={!online || pendientes.includes(o.id)}
-                onClick={() => void actuar({ pedido: o, accion: 'anulacion', marca })}
-              >
-                Confirmar anulación
-              </button>
+            <div key={o.id} className={styles.aviso} data-mal role="alert">
+              <span>
+                <b>{o.status === 'CANCEL' ? 'Comanda cancelada' : 'Se anuló parte de la comanda'} · {nombrePedido(o)} · {shortOrderNumber(o.order_number)}</b>
+                <small>{[
+                  'No prepares: ' + anulados(o).join(', '),
+                  o.voids.at(-1)?.reason,
+                ].filter(Boolean).join(' · ')}</small>
+              </span>
+              <button type="button" disabled={!online || pendientes.includes(o.id)}
+                onClick={() => void actuar({ pedido: o, accion: 'anulacion', marca })}>Confirmar anulación</button>
             </div>
           ))}
         </div>
       )}
 
-      <h2 className="sr-only">{estacion === PASE ? porPuesto ? 'Pase' : 'Comandas' : porEstacion.get(estacion)}</h2>
+      {porPuesto && sumas}
 
-      {visibles.length === 0 ? (
-        <div className={styles.vacio}>
-          <strong>Sin comandas pendientes</strong>
-          <p>
-            {confirmFirst && filtro === 'todas'
-              ? 'Los pedidos aparecen aquí en cuanto se aceptan.'
-              : 'No hay comandas en esta etapa ahora mismo.'}
-          </p>
-          {filtro !== 'todas' && (
-            <button type="button" className={styles.boton} onClick={() => setFiltro('todas')}>
-              Ver todas
-            </button>
-          )}
+      {comandas.length === 0 && porSalir.length === 0 ? (
+        <div className={styles.nada}>
+          <h2>{estacion === PASE ? 'Cocina al día' : 'Nada por preparar'}</h2>
+          <p>{confirmFirst ? 'Los pedidos aparecen aquí en cuanto se aceptan, con su sonido.' : 'Lo nuevo aparece aquí con su sonido.'}</p>
         </div>
       ) : (
-        <div className={styles.tablero}>
-          {visibles.map((o) => (
-            <TarjetaCocina
-              key={o.id}
-              pedido={o}
-              estacion={estacion}
-              nombres={porEstacion}
-              porPuesto={porPuesto}
-              ronda={rondas[o.id]}
-              amarillo={yellowMin}
-              rojo={redMin}
-              ahoraInicial={ahoraInicial}
-              anulacionPendiente={anulaciones.some(({ o: pendiente }) => pendiente.id === o.id)}
-              fallos={fallos[o.id]}
-              onCopia={(fallo) => setCopia({ pedido: o, fallo })}
-              bloqueado={!online || pendientes.includes(o.id)}
-              enCamino={lineasEnCamino}
-              actuar={actuar}
-            />
-          ))}
+        <div className={styles.linea} data-solo={porSalir.length === 0 || undefined}>
+          {porSalir.length > 0 && (
+            <section className={styles.salir}>
+              <h2>Por salir <b className="pase-n">{porSalir.length}</b></h2>
+              <ul>
+                {porSalir.map((o) => (
+                  <PorSalir key={o.id} pedido={o} ahora={ahora} preparada={preparada} enCamino={lineasEnCamino}
+                    bloqueado={!online || pendientes.includes(o.id)} anulacionPendiente={pendienteDeConfirmar.has(o.id)} actuar={actuar} />
+                ))}
+              </ul>
+            </section>
+          )}
+          <section className={styles.tablero} aria-label="En cocina">
+            {comandas.length === 0 && <p className={styles.hueco}>Nada por preparar</p>}
+            {comandas.map((o) => (
+              <TarjetaCocina
+                key={o.id}
+                pedido={o}
+                estacion={estacion}
+                nombres={porEstacion}
+                ronda={rondas[o.id]}
+                amarillo={yellowMin}
+                rojo={redMin}
+                ahora={ahora}
+                resaltado={resalta}
+                fallos={fallos[o.id]}
+                onCopia={(fallo) => setCopia({ pedido: o, fallo })}
+                bloqueado={!online || pendientes.includes(o.id)}
+                enCamino={lineasEnCamino}
+                preparada={preparada}
+                actuar={actuar}
+              />
+            ))}
+          </section>
         </div>
       )}
 
@@ -713,216 +572,159 @@ export default function KitchenDisplay({
   );
 }
 
+/** Comandas que Cocina tiene enfrente. */
+const enCocina = (ordenes: OrderWithItems[]) => ordenes.filter((o) => ['espera', 'preparacion'].includes(etapaDe(o))).length;
+
+/** Lo que ya no hay que preparar de una comanda, para el aviso. */
+function anulados(o: OrderWithItems): string[] {
+  return o.items.flatMap((l) => {
+    const n = o.status === 'CANCEL' ? l.quantity : l.quantity - remainingQuantity(l, o.voids);
+    return n > 0 ? [`${n}× ${l.name_snapshot}`] : [];
+  });
+}
+
+/** Un platillo: se toca entero para marcarlo, y otra vez para reabrirlo. */
+function Platillo({ pedido, linea: l, lista, enviando, bloqueado, resaltado, estacion, actuar }: {
+  pedido: OrderWithItems; linea: OrderItem; lista: boolean; enviando: boolean; bloqueado: boolean; resaltado: boolean;
+  /** El nombre de su estación, si hace falta decirlo. */
+  estacion?: string; actuar: (c: Comando) => Promise<void>;
+}) {
+  const cantidad = remainingQuantity(l, pedido.voids);
+  const opciones = opcionesDe(l);
+  const texto = (
+    <>
+      <b>{cantidad || l.quantity}</b>
+      <span>
+        <i>{l.name_snapshot}</i>
+        {opciones && <small>{opciones}</small>}
+        {l.note && <em>{l.note}</em>}
+        {alergenosDe(l).map((a) => <em key={a} data-mal><Icon name="alertCircle" size={14} aria-hidden /> {a}</em>)}
+        {cantidad === 0 ? <em data-mal>Anulado, no preparar</em> : cantidad < l.quantity && <em data-mal>{l.quantity - cantidad} de {l.quantity} se {l.quantity - cantidad === 1 ? 'anuló' : 'anularon'}</em>}
+        {estacion && !lista && <small>{estacion}</small>}
+      </span>
+    </>
+  );
+  /* Sin aceptar, anulado o ya en la mesa: se lee, no se marca. */
+  const puedeMarcar = pedido.status === 'PREP' && !lista && cantidad > 0;
+  const puedeReabrir = lista && cantidad > 0 && !l.served_at && (enviando || !!l.cocina_preparada_at);
+  if (!puedeMarcar && !puedeReabrir) {
+    return <li data-resalta={resaltado || undefined}><div className={styles.platillo} data-lista={lista || undefined} data-baja={cantidad === 0 || undefined}><span className={styles.caja} aria-hidden data-vacia>{lista && <Icon name="check" size={17} strokeWidth={2.5} />}</span>{texto}</div></li>;
+  }
+  return (
+    <li data-resalta={resaltado || undefined}>
+      <button
+        type="button"
+        className={styles.platillo}
+        data-lista={lista || undefined}
+        aria-pressed={lista}
+        aria-busy={enviando || undefined}
+        disabled={bloqueado || enviando}
+        aria-label={puedeMarcar ? `Marcar ${l.name_snapshot} listo` : `Reabrir ${l.name_snapshot}`}
+        onClick={() => void actuar({ pedido, accion: puedeMarcar ? 'preparar' : 'reabrir', lineas: [l.id], marca: puedeMarcar ? null : l.cocina_preparada_at })}
+      >
+        <span className={styles.caja} aria-hidden>{lista && <Icon name="check" size={17} strokeWidth={2.5} />}</span>
+        {texto}
+      </button>
+    </li>
+  );
+}
+
 function TarjetaCocina({
-  pedido, estacion, nombres, porPuesto, ronda, amarillo, rojo, ahoraInicial, bloqueado, enCamino, anulacionPendiente, fallos, onCopia, actuar,
+  pedido, estacion, nombres, ronda, amarillo, rojo, ahora, resaltado, bloqueado, enCamino, preparada, fallos, onCopia, actuar,
 }: {
-  pedido: OrderWithItems; estacion: string; nombres: Map<string, string>; porPuesto: boolean; ronda?: number; ahoraInicial: number;
-  amarillo: number; rojo: number; bloqueado: boolean; enCamino: ReadonlyMap<string, LineaEnCamino>; anulacionPendiente: boolean;
+  pedido: OrderWithItems; estacion: string; nombres: Map<string, string>; ronda?: number; ahora: number; resaltado: string | null;
+  amarillo: number; rojo: number; bloqueado: boolean; enCamino: ReadonlyMap<string, LineaEnCamino>; preparada: (l: OrderItem) => boolean;
   fallos?: FalloDeImpresion[]; onCopia: (f: FalloDeImpresion) => void; actuar: (c: Comando) => Promise<void>;
 }) {
-  const etapa = etapaDe(pedido);
+  const sinAceptar = etapaDe(pedido) === 'espera';
   const lineas = pedido.items.filter((l) => estacion === PASE || estacionDe(l) === estacion);
-  const vivas = lineasVivas(pedido, estacion);
-  /* Lo tocado en esta pantalla cuenta ya, antes de que llegue la lectura. */
-  const preparada = (l: OrderItem) => enCamino.get(l.id)?.lista ?? Boolean(l.cocina_preparada_at);
-  const porHacer = vivas.filter((l) => !preparada(l));
-  const hechas = vivas.length - porHacer.length;
-  const partes = [...new Set(lineasVivas(pedido).map(estacionDe))];
-  const desde = etapa === 'pase' ? pedido.ready_at : etapa === 'espera' ? pedido.created_at : pedido.accepted_at;
-  const cerrada = etapa === 'salida' || etapa === 'cancelada';
-  const hayAccion = etapa === 'preparacion' && porHacer.length > 0 && (estacion !== PASE || !porPuesto);
-  const puedeAlternarLinea = !cerrada && (estacion !== PASE || !porPuesto);
-
-  const [estadoVisual, setEstadoVisual] = useState<'alerta' | 'aviso' | 'pase' | 'espera' | 'preparacion'>(
-    etapa === 'pase' ? 'pase' : etapa === 'espera' ? 'espera' : 'preparacion',
-  );
-  const estadoCard = cerrada ? etapa : estadoVisual;
-
-  const ejecutar = (accion: AccionCocina, items?: string[], marca?: string | null) =>
-    void actuar({ pedido, accion, lineas: items, marca });
+  const porHacer = lineasVivas(pedido, estacion).filter((l) => !preparada(l));
+  const variasEstaciones = new Set(lineasVivas(pedido).map(estacionDe)).size > 1;
+  const min = Math.max(0, Math.floor((ahora - Date.parse((sinAceptar ? pedido.created_at : pedido.accepted_at) ?? pedido.created_at)) / 60_000));
+  const nivel = min >= rojo ? 'tarde' : min >= amarillo ? 'aviso' : 'bien';
+  const [cuanto, unidad] = reloj(min);
+  const quien = quienDePedido(pedido);
+  const tieneResaltado = resaltado != null && porHacer.some((l) => l.name_snapshot === resaltado);
 
   return (
     <article
       className={styles.comanda}
-      data-estado={estadoCard}
-      aria-label={'Comanda ' + shortOrderNumber(pedido.order_number) + ' · ' + nombrePedido(pedido)}
+      data-nivel={nivel}
+      data-apagada={(resaltado != null && !tieneResaltado) || undefined}
+      aria-label={'Comanda ' + shortOrderNumber(pedido.order_number) + ' · ' + quien.titulo}
     >
-      {cerrada ? (
-        <div className={styles.bandaEstado}>
-          <span className={styles.bandaEtiqueta}>
-            <Icon name={etapa === 'cancelada' ? 'alertCircle' : 'checkCircle'} size={15} aria-hidden />
-            <span>{etapa === 'cancelada' ? 'Cancelada' : 'Salida confirmada'}</span>
-          </span>
+      <header>
+        <div>
+          <h3>{quien.titulo}</h3>
+          <p>{[
+            pedido.es_prueba ? 'Prueba' : null, ...quien.detalle,
+            ronda && ronda > 1 ? 'Ronda ' + ronda : null, shortOrderNumber(pedido.order_number),
+          ].filter(Boolean).join(' · ')}</p>
         </div>
-      ) : (
-        <BandaEstado desde={desde} etapa={etapa} amarillo={amarillo} rojo={rojo} ahoraInicial={ahoraInicial} onTono={setEstadoVisual} />
-      )}
-
-      <header className={styles.cabecera}>
-        <div style={{ minWidth: 0 }}>
-          <h3>{nombrePedido(pedido)}</h3>
-          <p className={styles.menor}>
-            {pedido.es_prueba ? 'Prueba · ' : ''}
-            {shortOrderNumber(pedido.order_number)}
-            {ronda ? ' · ' + (ronda > 1 ? 'Ronda ' + ronda : 'Primera ronda') : ''}
-            {pedido.waiter_name ? ' · ' + pedido.waiter_name : ''}
-          </p>
-        </div>
-        {!cerrada && vivas.length > 1 && (
-          <span className={styles.progreso}>
-            {hechas} / {vivas.length} listos
-          </span>
-        )}
+        <strong aria-label={`${cuanto} ${unidad}${nivel === 'tarde' ? ', con retraso' : ''}`}>{cuanto}<small>{unidad}</small></strong>
       </header>
 
+      {pedido.notes && <p className={styles.nota}>{pedido.notes}</p>}
+
       <ul className={styles.lineas}>
-        {lineas.map((l) => {
-          const cantidad = remainingQuantity(l, pedido.voids);
-          const baja = etapa === 'cancelada' || cantidad === 0;
-          const lista = preparada(l) || etapa === 'pase' || etapa === 'salida';
-          const enviando = enCamino.has(l.id);
-          const opciones = opcionesDe(l);
-          const alergias = alergenosDe(l);
-          const puedeMarcar = hayAccion && !baja && !lista;
-          const puedeReabrir = puedeAlternarLinea && !baja && (enviando ? lista : Boolean(l.cocina_preparada_at)) && !l.served_at;
-          const interactiva = puedeMarcar || puedeReabrir;
-
-          const contenido = (
-            <>
-              {interactiva && (
-                <span className={styles.checkCaja} aria-hidden="true">
-                  <Icon name="check" size={14} strokeWidth={2.5} />
-                </span>
-              )}
-              <strong className={styles.cantidad}>{baja ? l.quantity : cantidad}×</strong>
-              <span className={styles.lineaCuerpo}>
-                <strong className={styles.plato}>{l.name_snapshot}</strong>
-                {opciones && <span className={styles.menor}>{opciones}</span>}
-                {(l.note || alergias.length > 0 || porPuesto || baja || l.served_at || (!baja && cantidad < l.quantity)) && (
-                  <span className={styles.etiquetas}>
-                    {l.note && <span className={styles.chipNota}>{l.note}</span>}
-                    {alergias.map((a) => (
-                      <span key={a} className={styles.chipAlergia}>
-                        <Icon name="alertCircle" size={12} aria-hidden />
-                        {a}
-                      </span>
-                    ))}
-                    {porPuesto && (
-                      <span className={styles.chipEstacion}>{nombres.get(estacionDe(l)) ?? 'Cocina general'}</span>
-                    )}
-                    {baja && <span className={styles.chipEstado} data-tono="alerta">Anulado · no preparar</span>}
-                    {!baja && l.served_at && <span className={styles.chipEstado} data-tono="ok">Entregado</span>}
-                    {!baja && !l.served_at && lista && !interactiva && (
-                      <span className={styles.chipEstado} data-tono="ok">Listo</span>
-                    )}
-                    {!baja && cantidad < l.quantity && (
-                      <span className={styles.chipEstado} data-tono="alerta">{l.quantity - cantidad} anuladas</span>
-                    )}
-                  </span>
-                )}
-              </span>
-            </>
-          );
-
-          return (
-            <li className={styles.lineaItem} key={l.id}>
-              {interactiva ? (
-                <button
-                  type="button"
-                  className={styles.lineaBtn}
-                  data-lista={lista ? '1' : '0'}
-                  aria-pressed={lista}
-                  aria-busy={enviando || undefined}
-                  data-enviando={enviando ? '1' : undefined}
-                  disabled={bloqueado || enviando}
-                  aria-label={puedeMarcar ? `Marcar ${l.name_snapshot} listo` : `Reabrir ${l.name_snapshot}`}
-                  onClick={() => {
-                    if (puedeMarcar) ejecutar('preparar', [l.id]);
-                    else if (puedeReabrir) ejecutar('reabrir', [l.id], l.cocina_preparada_at);
-                  }}
-                >
-                  {contenido}
-                </button>
-              ) : (
-                <div className={styles.lineaEstatica} data-lista={lista ? '1' : '0'} data-baja={baja ? '1' : '0'}>
-                  {contenido}
-                </div>
-              )}
-            </li>
-          );
-        })}
+        {lineas.map((l) => (
+          <Platillo key={l.id} pedido={pedido} linea={l} lista={preparada(l)} enviando={enCamino.has(l.id)} bloqueado={bloqueado}
+            resaltado={resaltado === l.name_snapshot && !preparada(l)}
+            estacion={estacion === PASE && variasEstaciones ? nombres.get(estacionDe(l)) ?? 'Cocina general' : undefined} actuar={actuar} />
+        ))}
       </ul>
-
-      {pedido.notes && <p className={styles.notaPedido}>Nota · {pedido.notes}</p>}
-
-      {estacion === PASE && porPuesto && !cerrada && partes.length > 0 && (
-        <ul className={styles.partes}>
-          {partes.map((id) => {
-            const lista = lineasVivas(pedido, id).every((l) => preparada(l) || etapa === 'pase');
-            return (
-              <li key={id} data-tono={lista ? 'ok' : undefined}>
-                <Icon name={lista ? 'check' : 'clock'} size={13} aria-hidden />
-                {nombres.get(id)} · {lista ? 'lista' : 'pendiente'}
-              </li>
-            );
-          })}
-        </ul>
-      )}
 
       {fallos?.map((fallo) => (
         <div className={styles.impresion} key={fallo.stationId}>
-          <span>Falló la impresión en {fallo.stationName}. La comanda está en Cocina.</span>
-          <button type="button" className={styles.boton} disabled={bloqueado} onClick={() => onCopia(fallo)}>
-            Reimprimir copia
-          </button>
+          <span>No imprimió en {fallo.stationName}</span>
+          <button type="button" disabled={bloqueado} onClick={() => onCopia(fallo)}>Reimprimir copia</button>
         </div>
       ))}
 
-      <footer className={styles.pie}>
-        {etapa === 'espera' ? (
-          <button
-            type="button"
-            className={styles.principal}
-            data-variante="info"
-            disabled={bloqueado}
-            onClick={() => ejecutar('aceptar')}
-          >
-            Aceptar para preparar
-          </button>
-        ) : hayAccion ? (
-          <button
-            type="button"
-            className={styles.principal}
-            disabled={bloqueado}
-            onClick={() => ejecutar('preparar', porHacer.map((l) => l.id))}
-          >
-            <Icon name="check" size={17} strokeWidth={2.5} aria-hidden />
-            {porPuesto ? 'Marcar mi parte lista' : 'Marcar pedido listo'}
-          </button>
-        ) : etapa === 'pase' && estacion === PASE ? (
-          <button
-            type="button"
-            className={styles.principal}
-            data-variante="ok"
-            disabled={bloqueado || anulacionPendiente}
-            onClick={() => ejecutar('salida')}
-          >
-            <Icon name="checkCircle" size={17} aria-hidden />
-            Confirmar salida
+      <footer>
+        {sinAceptar ? (
+          <button type="button" className="pase-boton" data-pri data-alto disabled={bloqueado} onClick={() => void actuar({ pedido, accion: 'aceptar' })}>Empezar a preparar</button>
+        ) : porHacer.length > 0 ? (
+          <button type="button" className="pase-boton" data-pri data-alto disabled={bloqueado}
+            onClick={() => void actuar({ pedido, accion: 'preparar', lineas: porHacer.map((l) => l.id) })}>
+            {estacion !== PASE && variasEstaciones ? 'Marcar mi parte lista' : 'Marcar todo listo'}
           </button>
         ) : (
-          <p className={styles.pieTexto}>
-            {etapa === 'cancelada'
-              ? (anulacionPendiente ? 'Confirma la anulación en el aviso.' : 'Anulación confirmada por Cocina.')
-              : etapa === 'salida'
-                ? 'Salida confirmada para Servicio.'
-                : etapa === 'pase' || estacion !== PASE
-                  ? 'Parte lista. Pase coordina la salida.'
-                  : 'Faltan líneas por terminar en las estaciones.'}
-          </p>
+          <p>{estacion !== PASE && variasEstaciones ? 'Tu parte está lista' : 'Lista'}</p>
         )}
       </footer>
     </article>
+  );
+}
+
+/** Ya está lista: falta que alguien se la lleve. Al tocar el nombre se ven
+ *  sus platillos, por si hay que reabrir uno. */
+function PorSalir({ pedido, ahora, preparada, enCamino, bloqueado, anulacionPendiente, actuar }: {
+  pedido: OrderWithItems; ahora: number; preparada: (l: OrderItem) => boolean; enCamino: ReadonlyMap<string, LineaEnCamino>;
+  bloqueado: boolean; anulacionPendiente: boolean; actuar: (c: Comando) => Promise<void>;
+}) {
+  const [abierta, setAbierta] = useState(false);
+  const min = pedido.ready_at ? Math.max(0, Math.floor((ahora - Date.parse(pedido.ready_at)) / 60_000)) : null;
+  const [cuanto, unidad] = reloj(min ?? 0);
+  const quien = quienDePedido(pedido);
+  return (
+    <li aria-label={'Por salir ' + shortOrderNumber(pedido.order_number)}>
+      <button type="button" className={styles.saleQuien} aria-expanded={abierta} onClick={() => setAbierta(!abierta)}>
+        <b>{quien.titulo}</b>
+        <small>{min == null ? 'Lista' : min < 1 ? 'Lista ahora' : `Lista hace ${cuanto} ${unidad}`}</small>
+      </button>
+      {abierta && (
+        <ul className={styles.lineas}>
+          {lineasVivas(pedido).map((l) => (
+            <Platillo key={l.id} pedido={pedido} linea={l} lista={enCamino.has(l.id) ? preparada(l) : true} enviando={enCamino.has(l.id)}
+              bloqueado={bloqueado} resaltado={false} actuar={actuar} />
+          ))}
+        </ul>
+      )}
+      <button type="button" className="pase-boton" data-ok disabled={bloqueado || anulacionPendiente}
+        title={anulacionPendiente ? 'Confirma primero la anulación' : undefined}
+        onClick={() => void actuar({ pedido, accion: 'salida' })}>Confirmar salida</button>
+    </li>
   );
 }
 
@@ -951,7 +753,7 @@ function DialogoResumen({
     >
       <header className={styles.dialogoCabecera}>
         <h2 id="kds-resumen-titulo">Preparaciones y demoras</h2>
-        <button type="button" className={styles.iconoBtn} onClick={onClose} aria-label="Cerrar resumen">
+        <button type="button" className="pase-boton" data-ico data-solo onClick={onClose} aria-label="Cerrar resumen">
           <Icon name="x" size={18} aria-hidden />
         </button>
       </header>
@@ -963,7 +765,7 @@ function DialogoResumen({
               <li key={i}>
                 <div className={styles.resumenFila}>
                   <strong>{g.cantidad}× {g.plato}</strong>
-                  <span className={styles.chipEstacion}>{porEstacion.get(g.estacion)}</span>
+                  <span className={styles.resumenSub}>{porEstacion.get(g.estacion)}</span>
                 </div>
                 <span className={styles.resumenSub}>{[...g.pedidos].map(shortOrderNumber).join(', ')}</span>
                 {(g.opciones || g.nota || g.alergias.length > 0) && (
@@ -975,7 +777,7 @@ function DialogoResumen({
             ))}
           </ul>
         ) : (
-          <p className={styles.menor}>Sin preparaciones pendientes.</p>
+          <p className={styles.resumenSub}>Sin preparaciones pendientes.</p>
         )}
 
         <p className={styles.seccionRotulo}>Demora por estación</p>
@@ -995,7 +797,7 @@ function DialogoResumen({
               <li key={id}>
                 <div className={styles.resumenFila}>
                   <strong>{nombre}</strong>
-                  <span className={styles.progreso}>{pend.length} pendientes</span>
+                  <span className={styles.resumenSub}>{pend.length} pendientes</span>
                 </div>
                 {antigua && (
                   <span className={styles.resumenSub}>
@@ -1013,7 +815,7 @@ function DialogoResumen({
         </ul>
       </div>
       <footer className={styles.dialogoPie}>
-        <button type="button" className={styles.principal} data-variante="info" onClick={onClose}>
+        <button type="button" className="pase-boton" data-pri data-alto onClick={onClose}>
           Volver a Cocina
         </button>
       </footer>
@@ -1058,13 +860,13 @@ function DialogoCopia({ restaurantId, copia, onClose, onEncolada }: {
     >
       <header className={styles.dialogoCabecera}>
         <h2 id="kds-copia-titulo">Reimprimir {shortOrderNumber(copia.pedido.order_number)}</h2>
-        <button type="button" className={styles.iconoBtn} onClick={onClose} aria-label="Cerrar diálogo">
+        <button type="button" className="pase-boton" data-ico data-solo onClick={onClose} aria-label="Cerrar diálogo">
           <Icon name="x" size={18} aria-hidden />
         </button>
       </header>
       <div className={styles.dialogoCuerpo}>
         <form id="kds-copia-form" onSubmit={(e) => void enviar(e)}>
-          <p className={styles.menor}>{copia.fallo.stationName} · El papel se marca como copia.</p>
+          <p className={styles.resumenSub}>{copia.fallo.stationName} · El papel se marca como copia.</p>
           <label htmlFor="kds-copia-motivo">Motivo de la copia</label>
           <textarea
             id="kds-copia-motivo"
@@ -1078,10 +880,10 @@ function DialogoCopia({ restaurantId, copia, onClose, onEncolada }: {
         </form>
       </div>
       <footer className={styles.dialogoPie}>
-        <button type="submit" form="kds-copia-form" className={styles.principal} disabled={ocupado || !motivo.trim()}>
+        <button type="submit" form="kds-copia-form" className="pase-boton" data-pri data-alto disabled={ocupado || !motivo.trim()}>
           {ocupado ? 'Encolando…' : 'Encolar copia'}
         </button>
-        <button type="button" className={styles.boton} onClick={onClose}>Volver a Cocina</button>
+        <button type="button" className="pase-boton" onClick={onClose}>Volver a Cocina</button>
       </footer>
     </dialog>
   );

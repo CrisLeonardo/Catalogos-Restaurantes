@@ -1,4 +1,4 @@
-import { cookies, headers } from 'next/headers';
+import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { getStaffUser } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
@@ -10,6 +10,8 @@ import { getPrintStations, getFallosDeImpresion } from '@/lib/db/print-stations'
 import { resolveTheme, type ThemeRow } from '@/lib/theme/resolve';
 import KitchenDisplay from '@/components/admin/kitchen-display';
 import { panelLink } from '@/lib/panel-links-server';
+import { ConteosDePedidos } from '@/components/admin/pedidos/barra';
+import { contarMesasQueEsperan, contarPedidosEnCurso } from '@/lib/db/conteos-pedidos';
 
 /* Fuera del componente: la regla de pureza no deja leer el reloj al pintar. */
 const horaDelServidor = () => Date.now();
@@ -47,7 +49,9 @@ export default async function CocinaPage() {
     getPrintStations(restaurantId),
   ]);
   const pedidosDeMesa = orders.filter((o) => o.order_type === 'DINE_IN').map((o) => o.id);
-  const [fallos, rondas] = await Promise.all([
+  const [enCurso, mesas, fallos, rondas] = await Promise.all([
+    contarPedidosEnCurso(restaurantId),
+    contarMesasQueEsperan(restaurantId, cfg),
     getFallosDeImpresion(restaurantId, orders.filter((o) => o.status === 'PREP' || o.status === 'READY')
       .map((o) => o.id), true),
     pedidosDeMesa.length > 0 ? db.rpc('leogin_rondas_cocina', {
@@ -58,13 +62,9 @@ export default async function CocinaPage() {
     ? Object.fromEntries(rondas.data.map(({ pedido, ronda }: { pedido: string; ronda: number }) => [pedido, ronda]))
     : {};
 
-  // Sigue el switch claro/oscuro del panel admin (cookie `admin-theme`), NO
-  // el tema del restaurante — la paleta de alto contraste del KDS es fija
-  // para legibilidad, pero antes ignoraba también este switch y se quedaba
-  // siempre oscura.
-  const scheme = (await cookies()).get('admin-theme')?.value === 'dark' ? 'dark' : 'light';
-
   return (
+    <>
+    <ConteosDePedidos ahora={enCurso.ahora} mesas={mesas} />
     <KitchenDisplay
       restaurantId={restaurantId}
       initialOrders={orders}
@@ -74,9 +74,9 @@ export default async function CocinaPage() {
       yellowMin={cfg.kdsYellowMin}
       redMin={cfg.kdsRedMin}
       confirmFirst={cfg.kdsConfirmFirst}
-      scheme={scheme}
       pedidosHref={await panelLink('/admin/pedidos')}
       ahoraInicial={horaDelServidor()}
     />
+    </>
   );
 }
