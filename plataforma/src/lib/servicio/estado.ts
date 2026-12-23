@@ -168,7 +168,8 @@ export function datosDelPlano(floorPlan: FloorPlan | null): Record<number, {
 }> {
   const out: Record<number, { zona: string | null; alias: string | null; sillas: number | null }> = {};
   if (!floorPlan?.enabled) return out;
-  const nivel = new Map(floorPlan.levels.map((l) => [l.id, l.name]));
+  // Con un solo salón, su nombre no distingue ninguna mesa.
+  const nivel = new Map(floorPlan.levels.length > 1 ? floorPlan.levels.map((l) => [l.id, l.name]) : []);
   for (const t of floorPlan.tables) {
     out[t.n] = {
       zona: nivel.get(t.level) ?? null,

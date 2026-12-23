@@ -152,7 +152,7 @@ describe('mesas fuera del salón configurado (M-03)', () => {
 describe('nombre, alias y zona', () => {
   const plano: FloorPlan = {
     enabled: true,
-    levels: [{ id: 'l1', name: 'Terraza' }],
+    levels: [{ id: 'l1', name: 'Terraza' }, { id: 'l2', name: 'Salón' }],
     tables: [{ n: 2, level: 'l1', x: 0.5, y: 0.5, seats: 6, label: 'Terraza 2' }],
   };
 
@@ -165,6 +165,12 @@ describe('nombre, alias y zona', () => {
     expect(m.zona).toBe('Terraza');
     expect(m.sillas).toBe(6);
     expect(m.etiqueta).toBe('Terraza 2 · cumpleaños de Sofi');
+  });
+
+  it('con un solo salón no repite su nombre en cada mesa', () => {
+    const m = mesasDeServicio(entrada({ floorPlan: { ...plano, levels: plano.levels.slice(0, 1) } })).find((x) => x.n === 2)!;
+    expect(m.zona).toBeNull();
+    expect(m.sillas).toBe(6);
   });
 
   it('la alergia sale del turno de la mesa, sin espacios de más', () => {
@@ -192,7 +198,7 @@ describe('subtítulo', () => {
   it('la mesa libre dice dónde está y para cuántos', () => {
     const plano: FloorPlan = {
       enabled: true,
-      levels: [{ id: 'l1', name: 'Barra' }],
+      levels: [{ id: 'l1', name: 'Barra' }, { id: 'l2', name: 'Salón' }],
       tables: [{ n: 1, level: 'l1', x: 0, y: 0, seats: 2 }],
     };
     const m = mesasDeServicio(entrada({ floorPlan: plano }))[0];

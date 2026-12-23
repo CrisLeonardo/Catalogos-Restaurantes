@@ -1963,6 +1963,8 @@ html[data-scheme="dark"] .pase-tab[data-activa], html[data-scheme="dark"] .pase-
     animation: pop-in 140ms var(--ease-entry) both;
   }}
 .sv-sheet-pad { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 18px 18px calc(22px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 16px; }
+/* La hoja se desplaza; sus piezas no se encogen para caber. */
+.sv-sheet-pad > * { flex-shrink: 0; }
 .sv-sheet-head { display: flex; align-items: flex-start; gap: 12px; }
 .sv-sheet-title { padding-top: 2px; font-size: 20px; line-height: 1.25; font-weight: 700; letter-spacing: -0.015em; }
 .sv-sheet-sub { font-size: 14px; line-height: 1.4; color: var(--u-text-2); margin-top: 2px; }
