@@ -129,7 +129,8 @@ export function PedidoDemo({ open, onClose, tipo, mesa, onEnviado, onEtapa }: {
       {/* Lo que sigue en un pedido de verdad (D12-15): datos fijos, solo para verlos. */}
       <section
         aria-label={`${entrega.titulo}, datos de ejemplo`}
-        style={{ background: 'var(--surface-2)', border: '1px solid var(--u-hair)', borderRadius: 'var(--m-r-md)', padding: '12px 14px' }}
+        className="m-surface"
+        style={{ borderRadius: 'var(--m-r-md)', padding: '12px 14px' }}
       >
         <div style={{ ...renglon, alignItems: 'center', marginBottom: 6 }}>
           <strong style={{ color: 'var(--u-text)' }}>{entrega.titulo}</strong>
