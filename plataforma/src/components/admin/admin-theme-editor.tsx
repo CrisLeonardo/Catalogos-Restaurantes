@@ -600,8 +600,9 @@ export default function AdminThemeEditor({ restaurantId, config: initialConfig, 
               <Toggle label="Etiquetas (Picante, Nuevo, Veggie…)" value={config.showTags} onChange={(v) => setC('showTags', v)} />
               <Toggle label="Favoritos como tarjeta destacada" value={config.featuredFavorites} onChange={(v) => setC('featuredFavorites', v)} />
               <Note>
-                Los platillos con etiqueta «Favorito» o «Destacado» se muestran en grande, a todo lo ancho
-                (máximo 3), para guiar al cliente hacia tus platillos estrella.
+                Los platillos con etiqueta «Favorito» o «Destacado» guían al cliente hacia tus platillos
+                estrella: en grande y a todo lo ancho (máximo 3) o, si tu carta se navega con botones de
+                categoría, en una sección «Favoritos» al inicio de «Todo» (de 2 a 4).
               </Note>
               <Toggle label="Sugerir acompañamientos («Acompáñalo con…»)" value={config.suggestPairings} onChange={(v) => setC('suggestPairings', v)} />
               <Note>
