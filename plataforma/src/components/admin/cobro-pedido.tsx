@@ -48,6 +48,8 @@ export default function CobroPedido({
   const [error, setError] = useState('');
   const enVuelo = useRef(false);
 
+  /* «Q100», como el billete: sin centavos caben los tres y «Otro» en la fila. */
+  const billete = (n: number) => money(n).replace(/[.,]00(?=\D*$)/, '');
   const total = centavos(saldo);
   const recibidoCent = recibido.trim() === '' ? null : leerCentavos(recibido);
   const efectivoInvalido = metodo === 'CASH' && recibido.trim() !== '' && (recibidoCent == null || recibidoCent < total);
@@ -115,7 +117,7 @@ export default function CobroPedido({
     >
       <Metodos valor={metodo} disabled={busy !== null} onElegir={setMetodo} />
       {metodo === 'CASH' ? (
-        <Efectivo total={total} recibido={recibido} setRecibido={setRecibido} disabled={busy !== null} redondear={money} money={money} />
+        <Efectivo total={total} recibido={recibido} setRecibido={setRecibido} disabled={busy !== null} redondear={billete} money={money} />
       ) : (
         <p className={css.nota}>{metodo === 'CARD' ? 'Pásala primero en tu terminal; aquí solo queda anotado.' : 'Confirma que la transferencia entró; aquí solo queda anotado.'}</p>
       )}
