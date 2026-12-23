@@ -816,8 +816,8 @@ export default function ServicioPanel({
     const n = copia.reduce((s, l) => s + l.quantity, 0);
     setAviso({
       text: faltan.length
-        ? `Otra ronda: ${n} al carrito. Sin ${faltan.join(', ')} (agotado o cambió en la carta).`
-        : `Otra ronda: ${n} ${n === 1 ? 'platillo' : 'platillos'} al carrito. Revisa y envía.`,
+        ? `Se agregaron ${n}. Faltó ${faltan.join(', ')}: está agotado o cambió en la carta.`
+        : `${n} ${n === 1 ? 'platillo agregado' : 'platillos agregados'}. Revisa y envía.`,
       bad: faltan.length > 0,
     });
   }, [ordersVivos, products, empujar, enLimpieza]);

@@ -999,6 +999,9 @@ html[data-scheme="dark"] .pase-tab[data-activa], html[data-scheme="dark"] .pase-
 .adm-float-alert > * { pointer-events: auto; }
 .adm-float-alert[data-side="left"]  { left: 16px; align-items: flex-start; }
 .adm-float-alert[data-side="right"] { right: 16px; }
+/* En Tomar pedido abajo están «Revisar pedido» y «Cobrar mesa»: el aviso
+   sale sobre la barra de arriba, donde no tapa nada del pedido. */
+.admin-shell:has(.adm-tomar) .adm-float-alert { top: calc(5px + env(safe-area-inset-top, 0px)); bottom: auto; }
 
 /* Mientras hay una tarjeta de «Pedido nuevo» flotando, el contenido gana su
    alto en el acolchado de abajo: antes tapaba los últimos ~90 px de

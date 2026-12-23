@@ -71,9 +71,10 @@ export default function LocalDibujado({
           <Postes limites={limites} />
           {!editor && (
             <>
-              <Planta x={x0 + 30} y={y1 - 30} r={17} />
-              <Planta x={x1 - 30} y={y1 - 30} r={17} />
-              <Planta x={x1 - 30} y={y0 + 30} r={17} />
+              {/* Una planta en cada esquina que esté libre. */}
+              {([[x0 + 30, y1 - 30], [x1 - 30, y1 - 30], [x1 - 30, y0 + 30]] as const)
+                .filter(([x, y]) => !trazo.cuartos.some(({ pieza: q }) => x + 24 > q.x && x - 24 < q.x + q.w && y + 24 > q.y && y - 24 < q.y + q.h))
+                .map(([x, y]) => <Planta key={`${n1(x)},${n1(y)}`} x={x} y={y} r={17} />)}
             </>
           )}
         </>
@@ -118,7 +119,7 @@ export default function LocalDibujado({
           </g>
         );
       })}
-      {!soloUrgente && trazo.cuartos.map((c) => <Letrero key={c.pieza.id} cuarto={c} px={px} corto={corto} />)}
+      {!soloUrgente && trazo.cuartos.map((c) => <Letrero key={c.pieza.id} cuarto={c} px={px} corto={corto} abajo={y1} />)}
 
       {/* Las mesas, y debajo de cada una lo que le pasa */}
       {local.mesas.map((m) => {
@@ -160,7 +161,11 @@ function Postes({ limites: { x0, y0, x1, y1 } }: { limites: Limites }) {
 }
 
 /** El nombre de cada cuarto, siempre derecho aunque el cuarto esté girado. */
-function Letrero({ cuarto: c, px, corto }: { cuarto: LocalTrazado['cuartos'][number]; px: number; corto: boolean }) {
+function Letrero({ cuarto: c, px, corto, abajo }: {
+  cuarto: LocalTrazado['cuartos'][number]; px: number; corto: boolean;
+  /** Dónde está la pared de abajo: pegado a ella, el nombre va encima. */
+  abajo: number;
+}) {
   const p = c.pieza;
   if (p.kind === 'wall' || p.kind === 'entrance') return null;
   const nombre = fixtureLabel(p as unknown as FloorFixture);
@@ -186,5 +191,6 @@ function Letrero({ cuarto: c, px, corto }: { cuarto: LocalTrazado['cuartos'][num
     if (corto) return null;
     return acostada ? texto(cx, c.atras === 'bottom' ? p.y - 16 : p.y + p.h + 16) : null;
   }
-  return texto(cx, cy + 34);
+  const debajo = p.y + p.h + 14;
+  return texto(cx, debajo + 8 * px > abajo ? p.y - 14 : debajo);
 }
