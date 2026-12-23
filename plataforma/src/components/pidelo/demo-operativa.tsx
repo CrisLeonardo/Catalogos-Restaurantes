@@ -1,7 +1,7 @@
 'use client';
 
 /* ============================================================
-   DEMO OPERATIVA · MOSTRADOR (Estándar) Y MESAS (Premium)
+   DEMO OPERATIVA · MOSTRADOR Y MESAS
    ------------------------------------------------------------
    Maqueta aprobada por el dueño el 2026-11-25:
    docs/diseno/MAQUETA_DEMO_POR_CASO_Y_CUPO_2026-11-25.html §1.
@@ -77,7 +77,7 @@ function AlMismoTiempo({ lineas, className }: { lineas: LineaEquipo[]; className
   );
 }
 
-export function DemoOperativa({ caso, platos, cartaHref, registroHref, plan, precio }: {
+export function DemoOperativa({ caso, platos, cartaHref, registroHref, plan, precio, invitacion }: {
   caso: CasoDemo;
   platos: PlatoDemo[];
   /** La carta del comensal y el pedido de prueba de siempre. */
@@ -87,6 +87,8 @@ export function DemoOperativa({ caso, platos, cartaHref, registroHref, plan, pre
   plan: string;
   /** «Q150 / mes», de la configuración vigente. */
   precio: string;
+  /** El botón final y su línea de precio (`invitacionDemo`). */
+  invitacion: { boton: string; detalle: string };
 }) {
   const pasos = PASOS[caso];
   const [estado, setEstado] = useState<EstadoDemo>(ESTADO_INICIAL);
@@ -424,7 +426,8 @@ export function DemoOperativa({ caso, platos, cartaHref, registroHref, plan, pre
 
           {conInvitacion && (
             <>
-              <a className={s.boton} href={registroHref}>Empezar con {plan}{precio ? ` · ${precio}` : ''}</a>
+              <a className={s.boton} href={registroHref}>{invitacion.boton}</a>
+              {invitacion.detalle && <p className={s.nota} style={{ textAlign: 'center' }}>{invitacion.detalle}</p>}
               <button type="button" className={s.botonSec} onClick={reiniciar}>Volver a empezar la demo</button>
             </>
           )}
