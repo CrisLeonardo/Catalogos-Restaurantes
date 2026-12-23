@@ -5,7 +5,7 @@ import { Price, PrimaryButton } from '@/components/menu/ui';
 import { useCart } from '@/lib/cart-context';
 import { useThemeConfig } from '@/lib/theme/context';
 import { formatPrice } from '@/lib/theme/resolve';
-import { etapaSiguiente, pedidoDesdeCarrito, salaValida, type EtapaDemo, type PedidoDemo, type TipoPedidoDemo } from '@/lib/pidelo';
+import { ENTREGA_DEMO, entregaDemo, envioDemo, etapaSiguiente, pedidoDesdeCarrito, salaValida, type EtapaDemo, type PedidoDemo, type TipoPedidoDemo } from '@/lib/pidelo';
 import { playOrderSound, primeAudio } from '@/lib/sounds';
 import { PanelEnVivo } from '@/components/pidelo/panel-en-vivo';
 import { useSala } from '@/components/pidelo/use-sala';
@@ -115,6 +115,10 @@ export function PedidoDemo({ open, onClose, tipo, mesa, onEnviado, onEtapa }: {
     onClose();
   }
 
+  const envio = envioDemo(tipo);
+  const entrega = entregaDemo(tipo, mesa);
+  const renglon = { display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, fontSize: 'var(--m-fs-sm)' } as const;
+
   const titulo = enviado ? '¡Así le llegó a la cocina!' : 'Tu pedido de prueba';
   const cuerpo = !enviado ? (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -122,11 +126,39 @@ export function PedidoDemo({ open, onClose, tipo, mesa, onEnviado, onEtapa }: {
         Es una demo: no se cobra ni se prepara nada. Envíalo y mira cómo lo recibe
         el restaurante{sala ? ', aquí y en la computadora' : ''}.
       </p>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-        <span style={{ color: 'var(--u-text-2)', fontSize: 'var(--m-fs-sm)' }}>
-          {items.reduce((n, i) => n + i.quantity, 0)} {items.length === 1 && items[0].quantity === 1 ? 'platillo' : 'platillos'}
-        </span>
-        <Price amount={total} size={20} />
+      {/* Lo que sigue en un pedido de verdad (D12-15): datos fijos, solo para verlos. */}
+      <section
+        aria-label={`${entrega.titulo}, datos de ejemplo`}
+        style={{ background: 'var(--surface-2)', border: '1px solid var(--u-hair)', borderRadius: 'var(--m-r-md)', padding: '12px 14px' }}
+      >
+        <div style={{ ...renglon, alignItems: 'center', marginBottom: 6 }}>
+          <strong style={{ color: 'var(--u-text)' }}>{entrega.titulo}</strong>
+          <span style={{ fontSize: 'var(--m-fs-xs)', fontWeight: 600, padding: '3px 9px', borderRadius: 99, border: '1px solid var(--u-hair-2, var(--u-hair))', color: 'var(--u-text-2)' }}>Ejemplo</span>
+        </div>
+        <dl style={{ margin: 0 }}>
+          {entrega.filas.map(([k, v]) => (
+            <div key={k} style={{ ...renglon, padding: '4px 0' }}>
+              <dt style={{ color: 'var(--u-text-2)' }}>{k}</dt>
+              <dd style={{ margin: 0, fontWeight: 600, color: 'var(--u-text)', textAlign: 'right' }}>{v}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <div style={{ ...renglon, color: 'var(--u-text-2)' }}>
+          <span>{items.reduce((n, i) => n + i.quantity, 0)} {items.length === 1 && items[0].quantity === 1 ? 'platillo' : 'platillos'}</span>
+          {envio > 0 && <Price amount={total} size={14} muted />}
+        </div>
+        {envio > 0 && (
+          <div style={{ ...renglon, color: 'var(--u-text-2)' }}>
+            <span>Envío a {ENTREGA_DEMO.zona}</span>
+            <Price amount={envio} size={14} muted />
+          </div>
+        )}
+        <div style={{ ...renglon, color: 'var(--u-text)' }}>
+          <strong style={{ fontSize: 'var(--m-fs-md)' }}>Total</strong>
+          <Price amount={total + envio} size={20} />
+        </div>
       </div>
       <label style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 'var(--m-fs-sm)', color: 'var(--u-text-2)' }}>
         ¿A nombre de quién?

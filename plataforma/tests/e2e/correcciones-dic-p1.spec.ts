@@ -45,10 +45,10 @@ test.describe('Correcciones dic-2026 · P1', () => {
   test.use({ actionTimeout: 8_000 });
   test.use({ viewport: { width: 390, height: 844 } });
 
-  for (const [caso, elegir, lugar] of [
-    ['', null, 'A domicilio'],
-    ['', 'Para llevar', 'Para llevar'],
-    ['?caso=mesas&vista=carta', null, 'Mesa 4'],
+  for (const [caso, elegir, lugar, pago, total] of [
+    ['', null, 'A domicilio', 'Efectivo al recibir', 43],
+    ['', 'Para llevar', 'Para llevar', 'Efectivo al recoger', 28],
+    ['?caso=mesas&vista=carta', null, 'Mesa 4', 'Al pedir la cuenta', 28],
   ] as const) {
     test(`D12-04, 05 y 07 · pedido «${lugar}» de la carta a la cocina y a Pedidos`, async ({ page }) => {
       await abrirCarta(page, `${demo}/${caso}`);
@@ -69,12 +69,20 @@ test.describe('Correcciones dic-2026 · P1', () => {
       await expect(hoja.getByText(/Fresa/).first()).toBeVisible();
       await foto(page, `carrito-${lugar}`);
       await hoja.getByRole('button', { name: /pedido|cocina|Pedir/i }).last().click();
+      // D12-15: entrega y pago de ejemplo; solo el nombre se puede escribir.
+      const prueba = page.getByRole('dialog', { name: 'Tu pedido de prueba' });
+      await expect(prueba.getByText('Ejemplo', { exact: true })).toBeVisible();
+      await expect(prueba.getByText(pago)).toBeVisible();
+      await expect(prueba.getByText('Envío a Zona 10')).toHaveCount(total === 43 ? 1 : 0);
+      await expect(prueba.locator('input, select, textarea')).toHaveCount(1);
+      await foto(page, `entrega-${lugar}`);
       await page.getByRole('button', { name: 'Enviar a la cocina' }).click();
 
       const cocina = page.getByRole('dialog', { name: '¡Así le llegó a la cocina!' });
       await expect(cocina.getByText(lugar, { exact: true })).toBeVisible();
       await expect(cocina.getByText(/1×\s*Malteada/)).toBeVisible();
       await expect(cocina.getByText('Fresa', { exact: true })).toBeVisible();
+      await expect(cocina.getByText(`Q${total}.00`, { exact: true })).toBeVisible();
       await foto(page, `cocina-${lugar}`);
       await cocina.getByRole('button', { name: 'Aceptar' }).click();
       await cocina.getByRole('button', { name: 'Seguir viendo la carta' }).click();
@@ -83,7 +91,7 @@ test.describe('Correcciones dic-2026 · P1', () => {
       await foto(page, `barra-${lugar}`);
       await irAPedidos(page);
       const pedido = page.getByRole('article', { name: 'Pedido #128' });
-      await expect(pedido.getByText(/1 platillo · Q\s?28/)).toBeVisible();
+      await expect(pedido.getByText(new RegExp(`1 platillo · Q\\s?${total}`))).toBeVisible();
       await pedido.getByRole('button', { name: /Ver detalle/ }).click();
       await expect(pedido.getByText(/Malteada/)).toBeVisible();
       await expect(pedido.getByText('Fresa')).toBeVisible();

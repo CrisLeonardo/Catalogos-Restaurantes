@@ -7,9 +7,9 @@ const carrito: CartItem[] = [{ lineId: 'a', productId: 'p2', name: 'Doble Bacon'
 const pedido = (tipo: TipoPedidoDemo) => pedidoDesdeCarrito(carrito, 'Ana', 1_000, { tipo, mesa: 4 });
 
 describe('el pedido en curso de la demo', () => {
-  it('Pedidos enseña los platillos y el total que se enviaron (2× Doble Bacon, Q136)', () => {
+  it('Pedidos enseña los platillos y el total que se enviaron (2× Doble Bacon, Q136 y Q15 de envío)', () => {
     const o = pedidoPublicoDemo(empezarDemo(pedido('DELIVERY'), 12));
-    expect(o).toMatchObject({ status: 'NEW', orderType: 'DELIVERY', total: 136, deliveryFee: 0 });
+    expect(o).toMatchObject({ status: 'NEW', orderType: 'DELIVERY', subtotal: 136, deliveryFee: 15, total: 151 });
     expect(o.items).toEqual([{ name: 'Doble Bacon', quantity: 2, subtotal: 136, options: null }]);
   });
 
