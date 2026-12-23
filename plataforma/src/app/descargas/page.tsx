@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { imagenesWeb } from '@/lib/og-web';
 import { marketingUrl, subdomainUrl, DEMO_SLUG } from '@/lib/tenant';
-import { primerPlanConImpresion } from '@/lib/plans';
+import { etiquetaPlan, nombrePlanMinimo } from '@/lib/planes-comparativa';
 import { Icon } from '@/components/icons';
 import { Leo } from '@/components/leo';
 import { LeoginMark } from '@/components/leogin-logo';
@@ -52,7 +52,7 @@ const BENEFICIOS: Beneficio[] = [
   {
     titulo: 'Cerrar no apaga tu local',
     texto: 'Ícono en el menú Inicio y en la bandeja del sistema con punto de estado vivo. Minimizarla o cerrarla no corta nada.',
-    etiqueta: 'En todos los planes',
+    etiqueta: etiquetaPlan('escritorio'),
     dibujo: (
       <div className="ed-dib-bandeja">
         <span className="ed-win-ico" aria-hidden>
@@ -89,8 +89,8 @@ const BENEFICIOS: Beneficio[] = [
   },
   {
     titulo: 'Imprime sin copiar tokens',
-    texto: `Conecta tu impresora térmica desde el panel, sin bajar programas aparte. Una impresora desde ${primerPlanConImpresion()}; una por estación en Premium.`,
-    etiqueta: `Desde ${primerPlanConImpresion()}`,
+    texto: `Conecta tu impresora térmica desde el panel, sin bajar programas aparte. Una impresora desde ${nombrePlanMinimo('printing')}; una por estación en ${nombrePlanMinimo('print-stations')}.`,
+    etiqueta: etiquetaPlan('printing'),
     dibujo: (
       <div className="pr-d pr-d-impr" aria-hidden>
         <span>
@@ -158,14 +158,14 @@ const ESCRITORIO_ITEMS = [
   'Todo lo del navegador en una ventana propia, sin pestañas que cerrar por error',
   'Ícono en la bandeja de Windows con punto de estado vivo (nube o respaldo local)',
   'Modo cocina a pantalla completa con acceso directo (--kds)',
-  `Impresión directa de comandas y recibos desde ${primerPlanConImpresion()} (con PC principal)`,
+  `Impresión directa de comandas y recibos desde ${nombrePlanMinimo('printing')} (con PC principal)`,
   'Respaldo local en tu Wi-Fi si se corta internet y sincronización automática al volver',
 ];
 
 const FAQS = [
   {
     q: '¿Tiene un costo aparte?',
-    a: 'No. Leogin Escritorio está incluido en tu cuenta de Leogin — no es un producto ni un cargo separado.',
+    a: `No. Leogin Escritorio está incluido desde el plan ${nombrePlanMinimo('escritorio')}, sin cargo aparte. En los demás planes usas tu panel desde el navegador.`,
   },
   {
     q: '¿Necesito crear otra cuenta para usarla?',
@@ -173,7 +173,7 @@ const FAQS = [
   },
   {
     q: '¿Funciona si se corta el internet?',
-    a: `Sí, si tu local tiene una PC principal configurada con el respaldo local: esa PC sigue recibiendo pedidos (y, desde ${primerPlanConImpresion()}, imprimiéndolos) mientras la nube no responde, y todo se sincroniza al volver la conexión. Esa PC y la red del local tienen que seguir encendidas. La configuramos contigo.`,
+    a: `Sí, si tu local tiene una PC principal configurada con el respaldo local: esa PC sigue recibiendo pedidos (y, desde ${nombrePlanMinimo('printing')}, imprimiéndolos) mientras la nube no responde, y todo se sincroniza al volver la conexión. Esa PC y la red del local tienen que seguir encendidas. La configuramos contigo.`,
   },
   {
     q: '¿Windows me va a mostrar una advertencia al instalar?',
@@ -181,7 +181,7 @@ const FAQS = [
   },
   {
     q: '¿Hay versión para Mac?',
-    a: `Todavía no: Leogin Escritorio es solo para Windows 10 y 11. En una Mac usas el panel completo desde el navegador: pedidos, cocina, caja y reportes. Lo que necesita Windows es la PC principal, que imprime las comandas sola (desde ${primerPlanConImpresion()}) y sirve de respaldo si se corta el internet. Si tu local tiene una PC con Windows configurada como principal, la Mac trabaja junto a ella: lo que pidas desde la Mac también sale impreso.`,
+    a: `Todavía no: Leogin Escritorio es solo para Windows 10 y 11. En una Mac usas el panel completo desde el navegador: pedidos, cocina, caja y reportes. Lo que necesita Windows es la PC principal, que imprime las comandas sola (desde ${nombrePlanMinimo('printing')}) y sirve de respaldo si se corta el internet. Si tu local tiene una PC con Windows configurada como principal, la Mac trabaja junto a ella: lo que pidas desde la Mac también sale impreso.`,
   },
   {
     q: '¿Cómo la desinstalo si ya no la necesito?',
@@ -236,7 +236,7 @@ export default function DescargasPage() {
                 </div>
 
                 <p className="pr-micro">
-                  Windows 10/11 (64 bits) · Instalador liviano (~10 MB) · Gratis, incluido en tu cuenta.
+                  Windows 10/11 (64 bits) · Instalador liviano (~10 MB) · Incluido desde {nombrePlanMinimo('escritorio')}.
                 </p>
 
                 <p className="ed-hero-ayuda">
@@ -326,7 +326,7 @@ export default function DescargasPage() {
                   imprimir y respaldar. Si lo apagas —incluso desde tu celular— se detiene solo sin borrar tus impresoras.
                 </p>
                 <div className="ed-red-chips">
-                  <span>Imprime desde {primerPlanConImpresion()}</span>
+                  <span>Imprime desde {nombrePlanMinimo('printing')}</span>
                   <span>Respaldo sin internet</span>
                   <span>Auto-actualizable</span>
                 </div>
@@ -547,7 +547,7 @@ export default function DescargasPage() {
                   <span><i>cocina o mostrador.</i></span>
                 </h2>
                 <p className="pr-lead pr-lead-claro">
-                  Gratis, incluida en tu cuenta de Leogin. Descárgala en cada PC Windows del local que necesites, inicia
+                  Incluida desde el plan {nombrePlanMinimo('escritorio')}, sin cargo aparte. Descárgala en cada PC Windows del local que necesites, inicia
                   sesión y empieza a despachar.
                 </p>
                 <div className="pr-hero-ctas">

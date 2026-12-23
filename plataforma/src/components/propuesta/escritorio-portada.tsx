@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { Icon } from '@/components/icons';
 import { LeoginMark } from '@/components/leogin-logo';
 import { LEOGIN_CORAL, LEOGIN_CREMA } from '@/lib/marca/trazos.mjs';
-import { primerPlanConImpresion } from '@/lib/plans';
+import { nombrePlanMinimo } from '@/lib/planes-comparativa';
 
 /* ============================================================
    ESCAPARATE EN PORTADA · «Leogin Escritorio»
@@ -26,7 +26,7 @@ const PUNTOS = [
   },
   {
     titulo: 'Imprime sola y aguanta sin red',
-    texto: `En la PC principal del local: comandas automáticas desde ${primerPlanConImpresion()} y respaldo local si se corta internet.`,
+    texto: `En la PC principal del local: comandas automáticas desde ${nombrePlanMinimo('printing')} y respaldo local si se corta internet.`,
   },
 ];
 
@@ -74,7 +74,7 @@ export function EscritorioPortada() {
               </a>
             </div>
             <p className="pr-micro">
-              Gratis, incluido en tu cuenta · Instalador liviano (~10 MB) · Sin permisos de administrador.
+              Incluido desde {nombrePlanMinimo('escritorio')} · Instalador liviano (~10 MB) · Sin permisos de administrador.
             </p>
           </div>
 
