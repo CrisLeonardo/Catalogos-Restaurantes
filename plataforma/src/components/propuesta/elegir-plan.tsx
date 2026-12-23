@@ -72,7 +72,7 @@ export function ElegirPlan({ planes, trialDays, contacto }: {
               <div className="pr-pcard-cab">
                 <span className="pr-pcard-nombre">{p.nombre}</span>
                 {esPremium ? (
-                  <em className="pr-pcard-chip">Más popular</em>
+                  <em className="pr-pcard-chip">Más completo</em>
                 ) : esElegido ? (
                   <em className="pr-pcard-chip pr-pcard-chip-para-ti">Para ti</em>
                 ) : null}

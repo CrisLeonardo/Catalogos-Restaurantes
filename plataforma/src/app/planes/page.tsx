@@ -249,7 +249,6 @@ export default async function PlanesPage() {
                       <Icon name={m.icon} size={18} />
                       <h3>{m.key === 'recetas' ? 'Recetas, ingredientes y compras' : m.label}</h3>
                     </div>
-                    {m.key === 'loyalty' && <span className="pr-prem-badge">Popular</span>}
                   </div>
                   <p>
                     {m.key === 'loyalty'
