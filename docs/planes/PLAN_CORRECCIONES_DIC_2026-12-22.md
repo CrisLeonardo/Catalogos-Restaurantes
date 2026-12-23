@@ -41,16 +41,16 @@ Las demos se probaron en Chromium con ventana de 500 px de ancho, no en un telé
 | D12-01 | P0 | La demo de mesas termina vendiendo Premium | ☑ 22 dic: `planDeLaDemo` e `invitacionDemo`. Prueba que recorre la demo |
 | D12-02 | P0 | La landing contradice a `/planes` | ☑ 22 dic: `lib/planes-comparativa.ts`. El código coincide con `/planes` en las 8 filas |
 | D12-03 | P0 | "Pedir de nuevo" falla sin avisar | ☑ 22 dic: `lib/menu/pedir-de-nuevo.ts`. También fallaba en las cartas reales |
-| D12-04 | P1 | Pedido #128 fantasma en la demo | ☐ |
-| D12-05 | P1 | La modalidad elegida no llega a cocina | ☐ |
-| D12-06 | P1 | El aviso de demo tapa las categorías | ☐ |
-| D12-07 | P1 | La demo no muestra opciones de platillo | ☐ |
-| D12-08 | P1 | El registro no menciona los 14 días gratis | ☐ |
-| D12-09 | P1 | Aclarar que Leogin no emite factura FEL | ☐ |
-| D12-10 | P1 | Términos y privacidad desactualizados | ☐ |
-| D12-11 | P1 | Etiqueta "Más popular" sin respaldo | ☐ |
+| D12-04 | P1 | Pedido #128 fantasma en la demo | ☑ 22 dic: `lib/demo-en-curso.ts`. No hay pedido hasta que el visitante lo envía |
+| D12-05 | P1 | La modalidad elegida no llega a cocina | ☑ 22 dic: `lugarDelPedido`. Una prueba por modalidad; el caso `mesas` abre en Mesa 4 |
+| D12-06 | P1 | El aviso de demo tapa las categorías | ☑ 22 dic: el aviso publica su alto en `--m-aviso`. En PC también tapaba el riel y «Tu pedido» |
+| D12-07 | P1 | La demo no muestra opciones de platillo | ◐ 22 dic: hecho y probado en local. Falta correr `supabase/actualizar_opciones_demo_rincon502.sql` en producción, con aprobación de Leonardo |
+| D12-08 | P1 | El registro no menciona los 14 días gratis | ☑ 22 dic: `signup-wizard.tsx` |
+| D12-09 | P1 | Aclarar que Leogin no emite factura FEL | ☑ 22 dic: `PREGUNTA_FEL`, la misma en la portada, `/planes` y Leo. El recibo dice «Este recibo no es una factura» |
+| D12-10 | P1 | Términos y privacidad desactualizados | ◐ 22 dic: «Gratis», días de gracia (los del código, 10 si no se cambian), facturas y guarda de compilación. Faltan los datos de Leonardo: responsable, NIT, dirección, reembolsos, IVA y correo de dominio |
+| D12-11 | P1 | Etiqueta "Más popular" sin respaldo | ☑ 22 dic: «Más completo»; «Popular» quitado de Lealtad, también en el panel |
 | D12-12 | P2 | Pantalla final vacía en la demo de mesas | ☐ |
-| D12-13 | P2 | Datos de ejemplo que no cuadran | ☐ |
+| D12-13 | P2 | Datos de ejemplo que no cuadran | ☐ El #97 ya suma Q166 (hecho con D12-03). Faltan #129 y los puntos de Papas con Queso |
 | D12-14 | P2 | "Todo" mezcla las categorías | ☐ |
 | D12-15 | P2 | La demo salta la entrega y el pago | ☐ |
 
@@ -125,22 +125,22 @@ Las demos se probaron en Chromium con ventana de 500 px de ancho, no en un telé
 - **Actual:** al abrir la demo por primera vez aparece "Recibido · #128 · Confirmando…", aunque el visitante no ha pedido nada. Al enviar un pedido de prueba propio (2× Doble Bacon, Q136), Pedidos sigue mostrando solo el #128 de Q139.
 - **Esperado:** en la primera visita no hay pedido en curso. Al enviar el pedido de prueba, ese mismo pedido aparece en la barra y en Pedidos, con sus platillos y su total. "Simular avance de cocina" actúa sobre él.
 - **Criterios:**
-  - [ ] Sesión nueva: sin barra de seguimiento.
-  - [ ] El total y los platillos enviados coinciden con los que muestra Pedidos.
+  - [x] Sesión nueva: sin barra de seguimiento.
+  - [x] El total y los platillos enviados coinciden con los que muestra Pedidos.
 
 ### D12-05 · La modalidad elegida no llega a cocina
 
 - **Actual:** con "A domicilio" seleccionado, la pantalla "¡Así le llegó a la cocina!" muestra **"Mesa 4"**. Además, `?caso=mesas&vista=carta` abre en "A domicilio".
 - **Esperado:** la comanda muestra la modalidad elegida ("A domicilio", "Para llevar" o "Mesa 4"). El caso `mesas` abre en "En mesa · Mesa 4".
-- **Criterio:** [ ] Una prueba por modalidad compara lo elegido con lo mostrado en cocina.
+- **Criterio:** [x] Una prueba por modalidad compara lo elegido con lo mostrado en cocina.
 
 ### D12-06 · El aviso de demo tapa las categorías
 
 - **Actual:** al bajar en la carta, la barra fija de categorías queda debajo del aviso superior y se ve cortada a la mitad (ventana de 500 px, aviso de unos 36 px de alto).
 - **Esperado:** la barra se fija debajo del aviso. Usa el alto real del aviso (variable CSS), no un número fijo, y respeta `env(safe-area-inset-top)`.
 - **Criterios:**
-  - [ ] Barra completa y tocable a 360, 390, 430 y 500 px, con y sin aviso.
-  - [ ] En las cartas reales, que no llevan aviso, no queda un hueco arriba.
+  - [x] Barra completa y tocable a 360, 390, 430 y 500 px, con y sin aviso.
+  - [x] En las cartas reales, que no llevan aviso, no queda un hueco arriba.
 
 ### D12-07 · La demo no muestra opciones de platillo
 
@@ -151,8 +151,8 @@ Las demos se probaron en Chromium con ventana de 500 px de ancho, no en un telé
   - Una pizza: tamaño, con la mediana en su precio actual.
   - Rincón Clásica: extras opcionales y "sin cebolla".
 - **Criterios:**
-  - [ ] No se puede agregar la malteada sin elegir sabor.
-  - [ ] La opción elegida aparece en el carrito y en la comanda de cocina.
+  - [x] No se puede agregar la malteada sin elegir sabor.
+  - [x] La opción elegida aparece en el carrito y en la comanda de cocina.
 
 ---
 
@@ -164,8 +164,8 @@ Las demos se probaron en Chromium con ventana de 500 px de ancho, no en un telé
 - **Actual:** "Plan elegido: **Estándar · Q149 / mes**. Lo confirmas antes de crear tu restaurante." No recuerda la prueba gratis, que es la promesa que trajo al visitante.
 - **Esperado:** "Plan elegido: **Estándar**. 14 días gratis, sin tarjeta; después Q149 / mes." Al pie del formulario: "¿Necesitas ayuda? Escríbenos por WhatsApp", con el número ya configurado.
 - **Criterios:**
-  - [ ] Visible en los tres planes de pago y ausente en Gratis.
-  - [ ] El enlace de WhatsApp indica en el mensaje que la persona viene del registro.
+  - [x] Visible en los tres planes de pago y ausente en Gratis.
+  - [x] El enlace de WhatsApp indica en el mensaje que la persona viene del registro.
 
 ### D12-09 · Aclarar que Leogin no emite factura FEL
 
@@ -177,8 +177,8 @@ Las demos se probaron en Chromium con ventana de 500 px de ancho, no en un telé
 
 - **Verifica además:** que el recibo impreso no use la palabra "factura" y que diga "Este recibo no es una factura". No se pudo revisar desde fuera.
 - **Criterios:**
-  - [ ] La misma respuesta aparece en ambas páginas y en lo que responde "Pregúntale a Leo", si usa una base de respuestas.
-  - [ ] No se promete una integración futura.
+  - [x] La misma respuesta aparece en ambas páginas y en lo que responde "Pregúntale a Leo", si usa una base de respuestas.
+  - [x] No se promete una integración futura.
 
 ### D12-10 · Términos y privacidad desactualizados
 
@@ -192,8 +192,8 @@ Las demos se probaron en Chromium con ventana de 500 px de ancho, no en un telé
 | Ambas | Contacto `leogin.gt@gmail.com` | Correo de dominio cuando exista, `TODO(leonardo)`. Centralizar en una constante |
 
 - **Criterios:**
-  - [ ] Ningún `TODO(leonardo)` llega a producción: la compilación falla si queda alguno en las páginas legales.
-  - [ ] Se actualiza la fecha de última modificación.
+  - [x] Ningún `TODO(leonardo)` llega a producción: la compilación falla si queda alguno en las páginas legales.
+  - [x] Se actualiza la fecha de última modificación.
 - **Nota:** conviene que un abogado revise la versión final.
 
 ### D12-11 · Etiqueta "Más popular" sin respaldo
@@ -201,7 +201,7 @@ Las demos se probaron en Chromium con ventana de 500 px de ancho, no en un telé
 - **Dónde:** plan Premium en la landing (tarjeta "Comanda 03" y sección de planes) y en `/planes`. También la etiqueta "Popular" en "Lealtad / Puntos".
 - **Actual:** afirma popularidad, pero el sitio no muestra clientes ni cifras.
 - **Esperado:** cambiarla por **"Más completo"**, que es cierto por definición. Quitar "Popular" de Lealtad. Se puede restaurar si Leonardo confirma que los datos lo respaldan.
-- **Criterio:** [ ] No queda "popular" en las páginas públicas.
+- **Criterio:** [x] No queda "popular" en las páginas públicas.
 
 ---
 
