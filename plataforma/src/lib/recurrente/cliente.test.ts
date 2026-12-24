@@ -7,10 +7,12 @@ vi.mock('@/lib/tenant', () => ({ rootDomainForUrls: () => dominio.valor }));
 import { crearCheckout, ErrorRecurrente, leerCheckout, modoRecurrente } from './cliente';
 
 const red = vi.fn();
-const PAGINA = {
-  id: 'ch_1', checkout_url: 'https://app.recurrente.com/checkout-session/ch_1', status: 'unpaid',
-  total_in_cents: 14950, currency: 'GTQ', live_mode: true, latest_intent: null,
+/* Como lo documenta docs.recurrente.com/openapi.json: `checkout_url` viene al
+   crear el checkout, no al consultarlo. */
+const CONSULTADO = {
+  id: 'ch_1', status: 'unpaid', total_in_cents: 14950, currency: 'GTQ', live_mode: true, latest_intent: null,
 };
+const PAGINA = { ...CONSULTADO, checkout_url: 'https://app.recurrente.com/checkout-session/ch_1' };
 const responde = (cuerpo: object, status = 200) => red.mockResolvedValue(new Response(JSON.stringify(cuerpo), { status }));
 
 beforeEach(() => {
@@ -43,7 +45,7 @@ describe('abrir la página de pago', () => {
 
   it('pide tarjeta o transferencia, de contado, por los centavos exactos', async () => {
     responde(PAGINA, 201);
-    expect(await crearCheckout(nuevo)).toMatchObject({ id: 'ch_1', importe: 149.5, estado: 'unpaid' });
+    expect(await crearCheckout(nuevo)).toMatchObject({ id: 'ch_1', url: PAGINA.checkout_url, importe: 149.5, estado: 'unpaid' });
     const [url, init] = red.mock.calls[0];
     expect(url).toBe('https://app.recurrente.com/api/checkouts');
     expect(init.headers).toMatchObject({ 'X-SECRET-KEY': 'sk_live_abc', 'Idempotency-Key': 'p1' });
@@ -59,6 +61,14 @@ describe('abrir la página de pago', () => {
     expect(red.mock.calls[0][0]).toMatch(/^https:\/\/app\.recurrente\.com\//);
   });
 
+  it.each([
+    ['no viene', undefined],
+    ['no es segura', 'http://sitio.com'],
+  ])('no manda a nadie a pagar si la dirección %s', async (_, checkout_url) => {
+    responde({ ...PAGINA, checkout_url }, 201);
+    await expect(crearCheckout(nuevo)).rejects.toMatchObject({ codigo: 'respuesta-inesperada: checkout_url' });
+  });
+
   it('dice por qué la rechazaron, sin la llave', async () => {
     responde({ message: 'x', code: 'amount_exceeds_unverified_limit' }, 422);
     const error = await crearCheckout(nuevo).catch((e) => e);
@@ -70,7 +80,7 @@ describe('abrir la página de pago', () => {
 
 describe('leer cómo va un pago', () => {
   it('trae estado, monto e intento', async () => {
-    responde({ ...PAGINA, status: 'paid', latest_intent: { id: 'in_9' } });
+    responde({ ...CONSULTADO, status: 'paid', latest_intent: { id: 'in_9' } });
     expect(await leerCheckout('ch_1')).toMatchObject({ estado: 'paid', importe: 149.5, moneda: 'GTQ', intento: 'in_9' });
   });
 
@@ -79,17 +89,16 @@ describe('leer cómo va un pago', () => {
     ['Transferencia en línea', { latest_intent: { id: 'in_9', type: 'bank_transfer' } }],
     ['Pago en línea', { latest_intent: null }],
   ])('dice con qué se pagó: %s', async (metodo, cambio) => {
-    responde({ ...PAGINA, status: 'paid', ...cambio });
+    responde({ ...CONSULTADO, status: 'paid', ...cambio });
     expect((await leerCheckout('ch_1')).metodo).toBe(metodo);
   });
 
   it.each([
-    ['es un pago simulado', { live_mode: false }],
-    ['el estado es uno que no conocemos', { status: 'refunded' }],
-    ['no trae monto', { total_in_cents: null }],
-    ['la página no es segura', { checkout_url: 'http://sitio.com' }],
-  ])('no lo da por bueno si %s', async (_, cambio) => {
-    responde({ ...PAGINA, status: 'paid', ...cambio });
-    await expect(leerCheckout('ch_1')).rejects.toBeInstanceOf(ErrorRecurrente);
+    ['es un pago simulado', { live_mode: false }, 'otro-ambiente'],
+    ['el estado es uno que no conocemos', { status: 'refunded' }, 'respuesta-inesperada: status'],
+    ['no trae monto', { total_in_cents: null }, 'respuesta-inesperada: total_in_cents'],
+  ])('no lo da por bueno si %s, y dice qué falló', async (_, cambio, codigo) => {
+    responde({ ...CONSULTADO, status: 'paid', ...cambio });
+    await expect(leerCheckout('ch_1')).rejects.toMatchObject({ codigo });
   });
 });
