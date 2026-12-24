@@ -13,6 +13,7 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
+import GrupoCuentas from '@/components/grupo-cuentas';
 import { Icon } from '@/components/icons-carta';
 import { Price, PrimaryButton } from '@/components/menu/ui';
 import { useThemeConfig, useThemeContent } from '@/lib/theme/context';
@@ -1001,6 +1002,7 @@ function ComandaVivaCard({
 
       {/* Desglose plegable de platillos */}
       <div style={{ padding: '12px 18px 16px' }}>
+        <GrupoCuentas pedido={order} restaurante={config.brandName} />
         <button
           type="button"
           onClick={() => setShowItems((v) => !v)}
@@ -1025,7 +1027,7 @@ function ComandaVivaCard({
             {order.items.map((item, i) => (
               <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
                 <span style={{ fontSize: 13.5, color: 'var(--u-text-2)', minWidth: 0 }}>
-                  <strong>{item.quantity}×</strong> {item.name}
+                  <strong>{item.quantity}×</strong> {item.name}{item.persona ? ` · ${item.persona}` : ''}
                   {item.options && item.options.length > 0 && (
                     <span style={{ display: 'block', fontSize: 12, color: 'var(--u-text-3)', marginTop: 1 }}>
                       {item.options.map((o) => (o.variant ? `${o.choice} (${o.variant})` : o.choice)).join(' · ')}

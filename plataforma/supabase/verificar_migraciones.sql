@@ -450,7 +450,15 @@ huellas(n, que, ok, cuando) as (values
      and to_regclass('public.cobro_aviso_envios') is not null
      and exists (select 1 from pg_proc where proname = 'leogin_sync_restaurant_status'
                  and prosrc ilike '%admin_override_suspend%'),
-     'antes del despliegue: sin ella no se puede cambiar de plan')
+     'antes del despliegue: sin ella no se puede cambiar de plan'),
+  ('223', 'pedido entre amigos: de quién es cada platillo, el grupo y sus partes (order_items.persona, pedidos_grupo)',
+     to_regclass('public.pedidos_grupo') is not null
+     and to_regclass('public.pedido_grupo_partes') is not null
+     and exists (select 1 from information_schema.columns where table_schema = 'public'
+                 and table_name = 'order_items' and column_name = 'persona')
+     and exists (select 1 from pg_proc where proname = 'place_order' and prosrc ilike '%persona%')
+     and to_regprocedure('public.leogin_grupo_guardar_parte(uuid,text,uuid,text,jsonb,int)') is not null,
+     'antes del despliegue: sin ella el carrito no ofrece «Pedir con más gente»')
 )
 select n as migracion,
        case when ok is null then '—' when ok then 'sí' else 'NO' end as aplicada,

@@ -77,6 +77,7 @@ export default async function AdminPedidosAjustesPage() {
           deliveryFee: resolved.config.deliveryFee,
           deliveryMinOrder: resolved.config.deliveryMinOrder ?? 0,
           pedidoPorWhatsapp: resolved.config.pedidoPorWhatsapp === true,
+          pedidoEntreAmigos: resolved.config.pedidoEntreAmigos !== false,
           etaRecogerMin: resolved.config.etaRecogerMin ?? 0,
           etaDomicilioMin: resolved.config.etaDomicilioMin ?? 0,
         }}

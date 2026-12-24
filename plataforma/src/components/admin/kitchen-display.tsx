@@ -19,6 +19,7 @@ import { AvisoFlotante, type TonoAviso } from '@/components/ui/aviso-flotante';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { porPersona } from '@/lib/pedido-grupo';
 import { quienDePedido } from '@/components/pase/quien';
 import { usePublicarBarra } from '@/components/admin/pedidos/barra';
 import {
@@ -667,11 +668,14 @@ function TarjetaCocina({
       {pedido.notes && <p className={styles.nota}>{pedido.notes}</p>}
 
       <ul className={styles.lineas}>
-        {lineas.map((l) => (
+        {(porPersona(lineas, (l) => l.persona) ?? [{ persona: null, items: lineas }]).map((g) => [
+          g.persona && <li key={`p-${g.persona}`} className={styles.persona}>{g.persona}</li>,
+          ...g.items.map((l) => (
           <Platillo key={l.id} pedido={pedido} linea={l} lista={preparada(l)} enviando={enCamino.has(l.id)} bloqueado={bloqueado}
             resaltado={resaltado === l.name_snapshot && !preparada(l)}
             estacion={estacion === PASE && variasEstaciones ? nombres.get(estacionDe(l)) ?? 'Cocina general' : undefined} actuar={actuar} />
-        ))}
+          )),
+        ])}
       </ul>
 
       {fallos?.map((fallo) => (

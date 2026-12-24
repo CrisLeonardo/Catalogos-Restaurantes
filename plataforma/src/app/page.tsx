@@ -32,6 +32,8 @@ import { regaloEnCartaEncendido, type RegaloCarta } from '@/lib/regalo-carta';
 import { resolverPlatillo, valorPlatillo } from '@/lib/menu/enlace-platillo';
 import { leerCartel } from '@/lib/db/carteles';
 import { esCodigo, estadoOferta, horaDe } from '@/lib/cartel';
+import { hayPedidoEntreAmigos, tarjetaDeGrupo } from '@/lib/db/pedido-grupo';
+import { conArticulo } from '@/lib/pedido-grupo';
 import { platilloEstrella } from '@/lib/menu/estrella';
 import { enlaceDeAlta, leerIntencion, type IntencionAlta } from '@/lib/alta';
 import { PLANS, hasPlanFeature, orderTypesForPlan, planPriceLabel, tieneMostrador } from '@/lib/plans';
@@ -104,6 +106,28 @@ export async function generateMetadata({
   /* El enlace de un platillo (CV-30) se presenta como ESE platillo: su
      nombre, su precio y su foto en la vista previa de WhatsApp o Facebook. */
   const busqueda = await searchParams;
+
+  /* El enlace de un pedido entre amigos (223): en el chat dice de quién es y
+     hasta qué hora se puede agregar. */
+  const grupo = busqueda.g ? await tarjetaDeGrupo(data.restaurant.id, busqueda.g).catch(() => null) : null;
+  if (grupo) {
+    const titulo = `Pedido de ${grupo.anfitrion} en ${name}`;
+    const desc = `Agrega lo tuyo antes de ${conArticulo(grupo.cierraAt, data.restaurant.timezone || 'America/Guatemala')}`;
+    const img = `${ogTarjeta}?g=${busqueda.g}`;
+    return {
+      title: titulo,
+      description: desc,
+      icons: favicon ? { icon: favicon, apple: favicon } : undefined,
+      openGraph: {
+        title: titulo, description: desc, url: `${menuUrl}/?g=${busqueda.g}`,
+        siteName: name, locale: 'es_GT', type: 'website',
+        images: [{ url: img, width: 1200, height: 630, type: 'image/jpeg', alt: titulo }],
+      },
+      twitter: { card: 'summary_large_image', title: titulo, description: desc, images: [img] },
+      robots: { index: false, follow: false },
+    };
+  }
+
   const platoId = platoDe(busqueda);
   if (platoId) {
     const menu = await getMenuDataCached(data.restaurant.id).catch(() => null);
@@ -436,6 +460,7 @@ export default async function Home({
         programados: puedeProgramar ? programadosRaw : null,
         puntosAlPagar,
         allowedOrderTypes: [...allowedOrderTypes],
+        pedidoEntreAmigos: data.resolved.config.pedidoEntreAmigos !== false && await hayPedidoEntreAmigos(),
         blockedReason: pausa ? 'paused' : (!isOpen && !puedeProgramar ? 'closed' : null),
       }
     : null;

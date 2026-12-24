@@ -1,5 +1,5 @@
 -- ============================================================
---  Huellas de las funciones críticas · hasta la migración 222
+--  Huellas de las funciones críticas · hasta la migración 223
 --  GENERADO por scripts/huellas-funciones.mjs --escribir. No editar a mano.
 --  ------------------------------------------------------------
 --  Pégalo en el editor SQL de Supabase (producción). Solo lee.

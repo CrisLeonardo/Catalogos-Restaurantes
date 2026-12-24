@@ -7,15 +7,34 @@ import { printTicket, isKitchenAutoPrintEnabled, markKitchenPrinted, hasPrinterC
 import { buildKitchenEscPos, ticketTime, ticketDateTime, type TicketFormat } from '@/lib/escpos';
 import { shortOrderNumber } from '@/lib/order-number';
 import { fmtCurrency, type PanelCurrency } from '@/lib/money';
+import { nombreConGrupo, porPersona } from '@/lib/pedido-grupo';
 
-function buildKitchenHtml(order: OrderWithItems, restaurantName: string, format: TicketFormat): string {
+/** Todo el texto del pedido, escapado: el nombre, la dirección y las notas
+    los escribe quien pide, y aquí se arma HTML con ellos. */
+export function textoSeguro<T>(v: T): T {
+  if (typeof v === 'string') return v.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`) as T;
+  if (Array.isArray(v)) return v.map(textoSeguro) as T;
+  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, textoSeguro(x)])) as T;
+  return v;
+}
+
+/** Los renglones, con el nombre de cada persona encima si el pedido es de
+    varias (migración 223). */
+function renglones(items: OrderWithItems['items'], nombre: (persona: string) => string, renglon: (item: OrderWithItems['items'][number]) => string): string {
+  return (porPersona(items, (i) => i.persona) ?? [{ persona: null, items }])
+    .map((g) => (g.persona ? nombre(g.persona) : '') + g.items.map(renglon).join('')).join('');
+}
+
+export function buildKitchenHtml(pedido: OrderWithItems, restaurante: string, format: TicketFormat): string {
+  const order = textoSeguro(pedido);
+  const restaurantName = textoSeguro(restaurante);
   const orderTypeLabel =
     order.order_type === 'PICKUP'  ? 'Para llevar' :
     order.order_type === 'DINE_IN' ? 'Comer en local' : 'A domicilio';
 
   const timeStr = ticketTime(order.created_at, format);
 
-  const itemsHtml = order.items.map((item) => {
+  const itemsHtml = renglones(order.items, (p) => `<div class="persona">${p}</div>`, (item) => {
     const opts = item.options_snapshot?.length
       ? `<div class="opts">– ${item.options_snapshot.map((o) => o.variant ? `${o.choice} (${o.variant})` : o.choice).join(' · ')}</div>`
       : '';
@@ -27,7 +46,7 @@ function buildKitchenHtml(order: OrderWithItems, restaurantName: string, format:
         <span class="qty">${item.quantity}×</span>
         <span class="item">${item.name_snapshot}</span>
       </div>${opts}${itemNote}`;
-  }).join('');
+  });
 
   const addressHtml = (() => {
     if (order.order_type === 'DELIVERY' && order.address)
@@ -56,6 +75,7 @@ function buildKitchenHtml(order: OrderWithItems, restaurantName: string, format:
   .sep-solid { border: none; border-top: 2px solid #000; margin: 8px 0; }
   .meta { font-size: 13px; margin: 3px 0; }
   .tag { display: inline-block; background: #000; color: #fff; padding: 3px 8px; border-radius: 4px; font-weight: 700; font-size: 13px; }
+  .persona { font-size: 18px; font-weight: 900; margin-top: 12px; }
   .row { display: flex; align-items: flex-start; gap: 6px; margin: 10px 0 3px; }
   .qty { font-size: 24px; font-weight: 900; min-width: 40px; }
   .item { font-size: 20px; font-weight: 700; line-height: 1.25; }
@@ -73,7 +93,7 @@ function buildKitchenHtml(order: OrderWithItems, restaurantName: string, format:
   <div class="order-num">${shortOrderNumber(order.order_number)}</div>
   <div class="meta">${timeStr} · <span class="tag">${orderTypeLabel}</span></div>
 </div>
-<div class="meta"><strong>Cliente:</strong> ${order.customer_name}</div>
+<div class="meta"><strong>Cliente:</strong> ${nombreConGrupo(order.customer_name, order.items)}</div>
 ${addressHtml}
 <hr class="sep-solid">
 ${itemsHtml}
@@ -115,7 +135,9 @@ export function showsPayment(order: { order_type: string; status: string }): boo
   return order.order_type !== 'DINE_IN' || order.status === 'DELIVERED';
 }
 
-export function buildReceiptHtml(order: OrderWithItems, currency: PanelCurrency, restaurantName: string, format: TicketFormat): string {
+export function buildReceiptHtml(pedido: OrderWithItems, currency: PanelCurrency, restaurante: string, format: TicketFormat): string {
+  const order = textoSeguro(pedido);
+  const restaurantName = textoSeguro(restaurante);
   function fmt(n: number) { return fmtCurrency(n, currency); }
 
   const orderTypeLabel =
@@ -124,7 +146,7 @@ export function buildReceiptHtml(order: OrderWithItems, currency: PanelCurrency,
 
   const dateStr = ticketDateTime(order.created_at, format);
 
-  const itemsHtml = order.items.map((item) => {
+  const itemsHtml = renglones(order.items, (p) => `<tr class="persona"><td colspan="3">${p}</td></tr>`, (item) => {
     const opts = item.options_snapshot?.length
       ? `<div class="opts">${item.options_snapshot.map((o) => o.variant ? `${o.choice} (${o.variant})` : o.choice).join(', ')}</div>`
       : '';
@@ -135,7 +157,7 @@ export function buildReceiptHtml(order: OrderWithItems, currency: PanelCurrency,
         <td class="desc">${item.name_snapshot}${opts}${itemNote}</td>
         <td class="amount">${fmt(Number(item.subtotal))}</td>
       </tr>`;
-  }).join('');
+  });
 
   const extraRows: string[] = [];
   if (Number(order.delivery_fee) > 0)
@@ -201,6 +223,7 @@ export function buildReceiptHtml(order: OrderWithItems, currency: PanelCurrency,
   .desc { padding: 0 4px; line-height: 1.35; }
   .opts { font-size: 10px; color: #666; }
   .amount { text-align: right; white-space: nowrap; font-weight: 600; vertical-align: top; padding-top: 2px; }
+  tr.persona td { font-weight: 700; padding-top: 6px; }
   tr.sub td { font-size: 11px; padding-top: 2px; }
   tr.discount td { color: #008800; }
   .total-row { font-size: 15px; font-weight: bold; border-top: 1px solid #000; padding-top: 5px; margin-top: 4px; display: flex; justify-content: space-between; }
@@ -221,7 +244,7 @@ export function buildReceiptHtml(order: OrderWithItems, currency: PanelCurrency,
 </div>
 <hr class="sep">
 <div class="label">Cliente</div>
-<div class="value">${order.customer_name}</div>
+<div class="value">${nombreConGrupo(order.customer_name, order.items)}</div>
 <div class="small">${order.customer_phone}</div>
 <div class="label" style="margin-top:5px">Tipo</div>
 <div class="value">${orderTypeLabel}</div>

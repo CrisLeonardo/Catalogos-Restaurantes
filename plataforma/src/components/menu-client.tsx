@@ -17,6 +17,9 @@ import BottomNav, { type NavTab } from '@/components/menu/bottom-nav';
 import { VitrinaBag, VitrinaTopBar } from '@/components/menu/vitrina-bar';
 import { useHojaEnHistorial, leerHojaGuardada, olvidarHojaGuardada } from '@/components/menu/use-hoja-en-historial';
 import { useCart, carritoGuardadoTieneAlgo } from '@/lib/cart-context';
+import { useGrupo } from '@/lib/grupo-context';
+import { sumaDe } from '@/lib/pedido-grupo';
+import { AvisoGrupo, TiraGrupo } from '@/components/menu/grupo/piezas';
 import { getScannedTable, watchScannedTable, isStandaloneLaunch } from '@/lib/table-session';
 import { getServiceMode, saveServiceMode, type SavedServiceMode } from '@/lib/customer-local';
 import { mesaExiste } from '@/lib/mesa-valida';
@@ -53,6 +56,8 @@ import type { MasPedido } from '@/lib/db/menu';
 /* Pantallas que solo se descargan cuando el comensal las abre (Pedidos,
    Puntos, Cuenta, Info del local y PedidoDemo). */
 const AccountSheet = dynamic(() => import('@/components/menu/account-sheet'));
+const PanelInvitado = dynamic(() => import('@/components/menu/grupo/panel-invitado'));
+const LateralGrupo = dynamic(() => import('@/components/menu/grupo/lateral-grupo'));
 const MyOrders = dynamic(() => import('@/components/my-orders'));
 const RewardsSection = dynamic(() => import('@/components/menu/rewards-section'));
 const InfoLocalSheet = dynamic(() => import('@/components/menu/info-local-sheet'));
@@ -144,13 +149,16 @@ export default function MenuClient({
   infoOpen = false, onOpenInfo, onCloseInfo, onTabChange,
 }: Props) {
   const { items, addItem, qtyOfProduct, total: cartTotal } = useCart();
+  /* Pedido entre amigos (migración 223): mientras dura, el carrito es lo de
+     esta persona en ese pedido. */
+  const grupo = useGrupo();
   const [selected, setSelected] = useState<ProdItem | null>(null);
   const [avisoAbierto, setAvisoAbierto] = useState<{ id: string; texto: string } | null>(null);
   const [editando, setEditando] = useState<CartItem | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
   /** Lo que «Pedir de nuevo» no pudo agregar; se dice dentro del carrito. */
   const [avisoRepetir, setAvisoRepetir] = useState<string | null>(null);
-  const [cartStep, setCartStep] = useState<'bolsa' | 'pago'>('bolsa');
+  const [cartStep, setCartStep] = useState<'bolsa' | 'pago' | 'grupo'>('bolsa');
   const [cartSubTab, setCartSubTab] = useState<'mio' | 'mesa'>('mio');
   const [rewardsOpen, setRewardsOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
@@ -341,7 +349,9 @@ export default function MenuClient({
   }, [categories]);
 
   function onAdd(product: ProdItem, sourceEl: HTMLElement) {
-    if (hasOptions(product)) { setCartOpen(false); setSelected(product); return; }
+    if (grupo.impedimento) { openBag('bolsa', 'mio'); return; }
+    // A quien invitaron se le pregunta su nombre en la ficha, una sola vez.
+    if (hasOptions(product) || (grupo.esInvitado && !grupo.persona)) { setCartOpen(false); setSelected(product); return; }
     addItem({ productId: product.id, name: product.name, price: product.price, image_url: product.image_url });
     if (config.animations) volarAlCarrito(sourceEl, product.image_url);
   }
@@ -377,7 +387,7 @@ export default function MenuClient({
   function openPedidos()  { setRewardsOpen(false); setAccountOpen(false); setPedidosOpen(true); resetScrollIfDeep(); }
   function closeOverlays() { setRewardsOpen(false); setAccountOpen(false); setPedidosOpen(false); resetScrollIfDeep(); }
 
-  function openBag(step: 'bolsa' | 'pago' = 'bolsa', subTab: 'mio' | 'mesa' = 'mio') {
+  function openBag(step: 'bolsa' | 'pago' | 'grupo' = 'bolsa', subTab: 'mio' | 'mesa' = 'mio') {
     setAvisoRepetir(null);
     setCartStep(step);
     setCartSubTab(subTab);
@@ -461,6 +471,14 @@ export default function MenuClient({
   ) : null;
 
   const canCheckoutInSheet = !demo && !!checkoutData && !checkoutData.blockedReason;
+  const restauranteNombre = checkoutData?.restaurantName ?? config.brandName;
+  /* En la mesa ya existe el pedido compartido por QR: aquí es para pedir a
+     domicilio o para recoger. */
+  const ofrecerGrupo = canCheckoutInSheet && grupo.disponible && !grupo.vista && !kiosk && !tableScanned
+    && allowedOrderTypes.some((t) => t !== 'dine_in');
+  const barra = grupo.esAnfitrion
+    ? { count: grupo.todo.reduce((n, i) => n + i.quantity, 0), total: sumaDe(grupo.todo) }
+    : { count, total: cartTotal };
 
   return (
     <>
@@ -514,8 +532,10 @@ export default function MenuClient({
       {/* ── PESTAÑA 1: MENÚ ── */}
       {activeTab === 'menu' && (
         <>
-          {/* Cápsula de servicio («¿Cómo vas a pedir?» + Mesero si hay QR de mesa) */}
-          {ordersEnabled && !esMuestra && !vitrina && !kiosk && (
+          {grupo.vista && <TiraGrupo onAbrir={() => openBag('bolsa', 'mio')} />}
+          {/* Cápsula de servicio («¿Cómo vas a pedir?» + Mesero si hay QR de mesa).
+              En un pedido entre amigos lo decide quien paga. */}
+          {ordersEnabled && !esMuestra && !vitrina && !kiosk && !grupo.esInvitado && (
             <ServiceBar
               mode={serviceMode}
               pendiente={!modoListo}
@@ -596,7 +616,7 @@ export default function MenuClient({
           )}
 
           {/* Bienvenida de puntos (solo si aplica) */}
-          {regaloCarta && googleAuthEnabled && loyaltyOn && ordersEnabled && restaurantId && !demo && !kiosk && !vitrina && (
+          {regaloCarta && googleAuthEnabled && loyaltyOn && ordersEnabled && restaurantId && !demo && !kiosk && !vitrina && !grupo.esInvitado && (
             <RegaloEnCarta restaurantId={restaurantId} regalo={regaloCarta} onPuntos={openRewards} />
           )}
 
@@ -672,7 +692,8 @@ export default function MenuClient({
           restaurantId={restaurantId}
           rewards={rewardsCatalog ?? []}
           googleAuthEnabled={googleAuthEnabled}
-          ordersEnabled={ordersEnabled}
+          // El pedido entre amigos lo paga otra persona: aquí no se canjea.
+          ordersEnabled={ordersEnabled && !grupo.esInvitado}
           embed
           onClose={closeOverlays}
           onOpenBag={() => openBag('bolsa', 'mio')}
@@ -714,6 +735,10 @@ export default function MenuClient({
           })()}
           acompanantes={editando ? [] : sheetPairings}
           linea={editando ?? undefined}
+          // En PC lo suyo ya está a la derecha: abrir la hoja lo repetiría.
+          onAgregado={grupo.esInvitado ? () => {
+            if (!document.querySelector('.m-pedido-lateral')?.getClientRects().length) openBag('bolsa', 'mio');
+          } : undefined}
           onClose={() => {
             setSelected(null);
             if (editando) { setEditando(null); setCartOpen(true); }
@@ -721,8 +746,15 @@ export default function MenuClient({
         />
       )}
 
-      {ordersEnabled && cartOpen && (
+      {!cartOpen && <AvisoGrupo flota />}
+
+      {ordersEnabled && cartOpen && grupo.esInvitado && restaurantId && (
+        <PanelInvitado restaurantId={restaurantId} restaurante={restauranteNombre} onClose={() => setCartOpen(false)} />
+      )}
+
+      {ordersEnabled && cartOpen && !grupo.esInvitado && (
         <CartPanel
+          ofrecerGrupo={ofrecerGrupo}
           avisoCanje={avisoCanje}
           avisoRepetir={avisoRepetir}
           sugerencias={cartPairings}
@@ -809,8 +841,12 @@ export default function MenuClient({
       )}
 
       {/* ── PANEL LATERAL PERSISTENTE EN PC (3 columnas en todas las pestañas) ── */}
-      {barraVisible && (
+      {barraVisible && grupo.vista && restaurantId && (
+        <LateralGrupo restaurantId={restaurantId} restaurante={restauranteNombre} onContinuar={() => openBag('pago', 'mio')} />
+      )}
+      {barraVisible && !grupo.vista && (
         <PedidoLateral
+          onAbrirGrupo={ofrecerGrupo ? () => openBag('grupo', 'mio') : undefined}
           avisoCanje={avisoCanje}
           onVer={() => openBag('bolsa', 'mio')}
           onCheckout={
@@ -845,12 +881,12 @@ export default function MenuClient({
       {barraVisible && (
         <div className="m-barra-telefono">
           <BottomNav
-            pedido={count > 0 ? {
-              count,
-              importe: formatPrice(cartTotal, config),
-              label: content.cart.barCta,
-              ariaLabel: `${content.cart.barCta} · ${count} ${count === 1 ? content.cart.itemsOne : content.cart.itemsMany} · ${formatPrice(cartTotal, config)}`,
-              puntosGanar: puntosBolsa > 0 ? puntosBolsa : undefined,
+            pedido={barra.count > 0 ? {
+              count: barra.count,
+              importe: formatPrice(barra.total, config),
+              label: grupo.esInvitado ? 'Lo tuyo' : content.cart.barCta,
+              ariaLabel: `${grupo.esInvitado ? 'Lo tuyo' : content.cart.barCta} · ${barra.count} ${barra.count === 1 ? content.cart.itemsOne : content.cart.itemsMany} · ${formatPrice(barra.total, config)}`,
+              puntosGanar: puntosBolsa > 0 && !grupo.vista ? puntosBolsa : undefined,
               onOpen: () => openBag('bolsa', 'mio'),
             } : null}
             active={activeTab}

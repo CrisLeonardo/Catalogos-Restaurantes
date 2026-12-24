@@ -15,16 +15,20 @@ import { useTenantPrefix } from '@/lib/tenant-client';
 import { useCart } from '@/lib/cart-context';
 import { useThemeConfig, useThemeContent } from '@/lib/theme/context';
 import { formatPrice } from '@/lib/theme/resolve';
+import { FilaAbrirGrupo } from '@/components/menu/grupo/piezas';
 
 export default function PedidoLateral({
   avisoCanje = null,
   onVer,
   onCheckout,
+  onAbrirGrupo,
 }: {
   avisoCanje?: string | null;
   onVer: () => void;
   /** Si se pasa, abrir el Checkout Express en hoja sin recargar página. */
   onCheckout?: () => void;
+  /** «Pedir con más gente» (223); sin él no se ofrece. */
+  onAbrirGrupo?: () => void;
 }) {
   const { items, total, count } = useCart();
   const config = useThemeConfig();
@@ -97,6 +101,7 @@ export default function PedidoLateral({
             <span>Total</span>
             <span className="ct-price" style={{ fontSize: 'var(--m-fs-lg)' }}>{formatPrice(total, config)}</span>
           </div>
+          {onAbrirGrupo && <FilaAbrirGrupo onClick={onAbrirGrupo} />}
 
           {avisoCanje ? (
             <p role="status" style={{ margin: 0, fontSize: 'var(--m-fs-xs)', color: 'var(--c-danger)', lineHeight: 1.45 }}>

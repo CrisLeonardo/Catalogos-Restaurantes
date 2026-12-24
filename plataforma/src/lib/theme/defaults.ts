@@ -257,6 +257,9 @@ export interface ThemeConfig {
       28-nov, P0-02). Apagado por omisión: el pedido cuenta en cuanto el
       servidor lo recibe; WhatsApp solo se abre si el cliente lo toca. */
   pedidoPorWhatsapp?: boolean;
+  /** «Pedir con más gente» en el carrito (migración 223): quien pide manda un
+      enlace y cada quien pone lo suyo; llega un solo pedido. Ausente = encendido. */
+  pedidoEntreAmigos?: boolean;
   /** Paso de limpieza (auditoría 28-nov, MES-03): con él, la mesa pagada
       queda «por limpiar» y alguien confirma antes de liberarla. Ausente =
       encendido (como siempre); los restaurantes nuevos nacen con él apagado:
@@ -516,6 +519,7 @@ export const DEFAULT_CONFIG: ThemeConfig = {
   portadaCompleta: false,
   pedidoDeMesa: false,
   pedidoPorWhatsapp: false,
+  pedidoEntreAmigos: true,
   // Encendido: así trabajaban todos hasta el 29-nov (MES-03). Los nuevos
   // nacen con `false` guardado (createAnotherRestaurant).
   pasoLimpieza: true,

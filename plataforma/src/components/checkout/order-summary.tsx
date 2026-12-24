@@ -16,7 +16,7 @@ export interface AppliedCoupon { discount: number; code: string }
    pintar la lista entera. Lo que se escribe en el cupón vive aquí dentro. */
 const OrderSummary = memo(function OrderSummary({
   restaurantId, items, total, pointsToRedeem, deliveryFee, discount, tipAmount, tipAvailable,
-  finalTotal, hasCoupons, appliedCoupon, onCouponChange, colapsable = false,
+  finalTotal, hasCoupons, appliedCoupon, onCouponChange, colapsable = false, soloTotales = false,
 }: {
   restaurantId: string;
   items: CartItem[];
@@ -32,6 +32,8 @@ const OrderSummary = memo(function OrderSummary({
   onCouponChange: (c: AppliedCoupon | null) => void;
   /** En Checkout Express (hoja): el comensal acaba de ver la bolsa; colapsa el detalle a 1 toque. */
   colapsable?: boolean;
+  /** La lista ya está arriba, separada por persona (pedido entre amigos, 223). */
+  soloTotales?: boolean;
 }) {
   const config = useThemeConfig();
   const content = useThemeContent();
@@ -49,7 +51,7 @@ const OrderSummary = memo(function OrderSummary({
       }}
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        {colapsable && (
+        {colapsable && !soloTotales && (
           <button
             type="button"
             onClick={() => setVerDetalle((v) => !v)}
@@ -66,7 +68,7 @@ const OrderSummary = memo(function OrderSummary({
             </span>
           </button>
         )}
-        {verDetalle && items.map((item) => (
+        {verDetalle && !soloTotales && items.map((item) => (
           <div key={item.lineId} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
             <span style={{ fontSize: 'var(--m-fs-md)', color: 'var(--u-text-2)', minWidth: 0, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
               {item.rewardId && <Icon name="gift" size={13} style={{ color: 'var(--brand-accent-ink)', flexShrink: 0 }} />}
@@ -84,7 +86,7 @@ const OrderSummary = memo(function OrderSummary({
               : <Price amount={item.price * item.quantity} size={13.5} muted />}
           </div>
         ))}
-        <div style={{ borderTop: '1px solid var(--u-hair)', paddingTop: 10, display: 'flex', flexDirection: 'column', gap: 7 }}>
+        <div style={{ ...(soloTotales ? {} : { borderTop: '1px solid var(--u-hair)', paddingTop: 10 }), display: 'flex', flexDirection: 'column', gap: 7 }}>
           {(deliveryFee > 0 || discount > 0 || tipAmount > 0) && (
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
               <span style={{ fontSize: 'var(--m-fs-sm)', color: 'var(--u-text-3)' }}>{content.cart.subtotal}</span>

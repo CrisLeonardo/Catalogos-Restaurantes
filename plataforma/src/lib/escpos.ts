@@ -5,6 +5,7 @@ import type { OrderWithItems } from '@/lib/db/orders';
 import { labelOf, countsAsCash } from '@/lib/payment-method';
 import { shortOrderNumber } from '@/lib/order-number';
 import type { PieRecibo } from '@/lib/atrae-clientes';
+import { nombreConGrupo, ordenarPorPersona } from '@/lib/pedido-grupo';
 
 // ── Fecha y hora del ticket ──────────────────────────────────────────────────
 /* Estos builders corren en DOS sitios con relojes distintos:
@@ -217,7 +218,10 @@ export function buildKitchenEscPos(
   b.align('left')
    .sep('=');
 
-  b.bold(true).line(order.customer_name).bold(false);
+  // Un pedido entre amigos (223): el papel separa los platillos por nombre,
+  // para empacarlos así. Con estaciones, cada papel lleva solo una parte de
+  // la gente: ahí no se dice cuántos son.
+  b.bold(true).line(opts.station?.parte ? order.customer_name : nombreConGrupo(order.customer_name, order.items)).bold(false);
 
   if (order.order_type === 'DINE_IN' && order.address) {
     const waiter = order.waiter_name ? `  Mesero: ${order.waiter_name}` : '';
@@ -228,7 +232,13 @@ export function buildKitchenEscPos(
 
   b.sep('-');
 
-  for (const item of order.items) {
+  let persona: string | null = null;
+  for (const item of ordenarPorPersona(order.items)) {
+    if (item.persona && item.persona !== persona) {
+      if (persona) b.sep('-');
+      b.bold(true).line(item.persona.toUpperCase()).bold(false);
+      persona = item.persona;
+    }
     b.bold(true).size(2).line(`${item.quantity}x ${item.name_snapshot}`).size(1).bold(false);
     if (item.options_snapshot?.length)
       b.line(`   > ${item.options_snapshot.map((o) => o.variant ? `${o.choice} (${o.variant})` : o.choice).join(', ')}`);
@@ -384,14 +394,19 @@ export function buildReceiptEscPos(
    .align('left')
    .sep('-');
 
-  b.line(order.customer_name);
+  b.line(nombreConGrupo(order.customer_name, order.items));
   if (order.customer_phone) b.line(order.customer_phone);
   if (order.order_type === 'DELIVERY' && order.address) b.line(order.address);
   if (order.order_type === 'DINE_IN' && order.address)  b.line(`Mesa: ${order.address}`);
 
   b.sep('-');
 
-  for (const item of order.items) {
+  let persona: string | null = null;
+  for (const item of ordenarPorPersona(order.items)) {
+    if (item.persona && item.persona !== persona) {
+      b.bold(true).line(item.persona).bold(false);
+      persona = item.persona;
+    }
     b.row(`${item.quantity}x ${item.name_snapshot}`, fm(Number(item.subtotal)));
     if (item.options_snapshot?.length)
       b.line(`   ${item.options_snapshot.map((o) => o.variant ? `${o.choice} (${o.variant})` : o.choice).join(', ')}`);

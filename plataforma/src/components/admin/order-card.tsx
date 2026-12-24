@@ -24,6 +24,7 @@ import { shortOrderNumber } from '@/lib/order-number';
 import { fmtCurrency, type PanelCurrency } from '@/lib/money';
 import { estadoDelCobro, type ResumenPedidoVivo } from '@/lib/pedidos-en-vivo';
 import { estacionDe, lineasVivas } from '@/lib/cocina/tablero';
+import { porPersona } from '@/lib/pedido-grupo';
 import { quienDePedido, tiempoEnEtapa } from '@/components/pase/quien';
 import AsignarRepartidor from '@/components/admin/asignar-repartidor';
 import CobroPedido from '@/components/admin/cobro-pedido';
@@ -326,7 +327,9 @@ export default function OrderCard({
       {order.notes && <p className={css.nota}>{order.notes}</p>}
 
       <ul className={css.lineas}>
-        {lineas.map(({ item, quedan: q, anuladas, precio }) => (
+        {(porPersona(lineas, (l) => l.item.persona) ?? [{ persona: null, items: lineas }]).map((g) => [
+          g.persona && <li key={`p-${g.persona}`} data-persona>{g.persona}</li>,
+          ...g.items.map(({ item, quedan: q, anuladas, precio }) => (
           <li key={item.id} data-anulada={q === 0 || undefined}>
             <b>{q || item.quantity}×</b>
             <span>
@@ -337,7 +340,8 @@ export default function OrderCard({
             </span>
             <i>{money(precio)}</i>
           </li>
-        ))}
+          )),
+        ])}
         {extras.map(([texto, monto]) => (
           <li key={texto} data-extra><b /><span>{texto}</span><i>{monto < 0 ? `−${money(-monto)}` : money(monto)}</i></li>
         ))}

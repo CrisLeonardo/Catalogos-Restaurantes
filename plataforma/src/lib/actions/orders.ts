@@ -39,6 +39,7 @@ import { isUnavailable } from '@/lib/product-availability';
 import { isPaymentMethod, type PaymentMethod } from '@/lib/payment-method';
 import { leerCartel, type CartelPublicado } from '@/lib/db/carteles';
 import { baseConCartel } from '@/lib/cartel';
+import { hayPedidoEntreAmigos } from '@/lib/db/pedido-grupo';
 import { hayColumnaMesa, direccionDeMesa } from '@/lib/db/mesa-columna';
 import { assertTableAccess } from '@/lib/auth/table-access';
 import { STATUS_LABEL } from '@/lib/order-status';
@@ -105,6 +106,8 @@ export type VerifiedOrderItem = {
   note?: string;
   /** Asiento al que se le apunta (migración 123); solo el panel de mesero. */
   seat?: number | null;
+  /** Quién lo pidió, en un pedido entre amigos (223). */
+  persona?: string | null;
   /** Solo lo usa createOrder (canje de recompensas); createWaiterOrder nunca los fija. */
   is_reward?: boolean;
   reward_id?: string | null;
@@ -180,6 +183,7 @@ async function verifyAndPriceItems(
       options: resolvedOpts.snapshot,
       note: item.note,
       seat: item.seat ?? null,
+      persona: item.persona || null,
     });
   }
 
@@ -752,6 +756,7 @@ export async function createOrder(
       subtotal:         i.price * i.quantity,
       options_snapshot: i.options.length > 0 ? i.options : null,
       note:             i.note || null,
+      ...(i.persona ? { persona: i.persona } : {}),
       ...(i.is_reward ? { is_reward: true, reward_id: i.reward_id } : {}),
     })),
   };
@@ -2738,6 +2743,8 @@ export interface PublicOrderItem {
   quantity: number;
   subtotal: number;
   options: OrderItemOption[] | null;
+  /** Quién lo pidió, en un pedido entre amigos (223). */
+  persona?: string | null;
 }
 
 export interface PublicOrder {
@@ -2754,6 +2761,7 @@ export interface PublicOrder {
   /** Puntos reales acreditados al entregar/servir este pedido (compra + bienvenida). */
   puntosGanados?: { compra: number; bienvenida: number };
   loyaltyDiscount: number;
+  propina?: number;
   total: number;
   createdAt: string;
   /** Horas reales de cada paso (auditoría 1.12, M06). */
@@ -2840,7 +2848,7 @@ export async function getPublicOrder(
   const { data } = await db
     .from('orders')
     .select(
-      'id, order_number, status, order_type, customer_name, subtotal, delivery_fee, discount, loyalty_points_redeemed, loyalty_discount, total, created_at, accepted_at, ready_at, served_at, delivered_at, restaurant_id, es_prueba, items:order_items(product_id, is_reward, name_snapshot, quantity, subtotal, options_snapshot, cocina_estacion_id, cocina_preparada_at)',
+      `id, order_number, status, order_type, customer_name, subtotal, delivery_fee, discount, loyalty_points_redeemed, loyalty_discount, tip, total, created_at, accepted_at, ready_at, served_at, delivered_at, restaurant_id, es_prueba, items:order_items(product_id, is_reward, name_snapshot, quantity, subtotal, options_snapshot, cocina_estacion_id, cocina_preparada_at${await hayPedidoEntreAmigos() ? ', persona' : ''})` as '*',
     )
     .eq('public_token', token)
     .single();
@@ -2876,6 +2884,7 @@ export async function getPublicOrder(
     puntosGanados: compraPts > 0 || bienvenidaPts > 0 ? { compra: compraPts, bienvenida: bienvenidaPts } : undefined,
     loyaltyPoints: Number(data.loyalty_points_redeemed ?? 0),
     loyaltyDiscount: Number(data.loyalty_discount ?? 0),
+    propina: Number(data.tip ?? 0),
     total: Number(data.total),
     createdAt: data.created_at as string,
     acceptedAt: (data.accepted_at as string | null) ?? null,
@@ -2893,6 +2902,7 @@ export async function getPublicOrder(
       quantity: Number(it.quantity),
       subtotal: Number(it.subtotal),
       options: (it.options_snapshot as OrderItemOption[] | null) ?? null,
+      persona: (it.persona as string | null | undefined) ?? null,
     })),
   };
 }

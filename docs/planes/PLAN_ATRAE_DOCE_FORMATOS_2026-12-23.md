@@ -3,7 +3,7 @@
 - **Fecha:** 23 de diciembre de 2026
 - **Origen:** el dueño pidió que Atrae clientes ayude de verdad a vender, con más variedad y más creatividad, y que sirva también para atraer restaurantes a Leogin. Pidió dejar de lado el sistema visual de Leogin en los carteles: son del restaurante, no del panel.
 - **Maqueta aprobada:** [MAQUETA_ATRAE_CLIENTES_QUE_VENDE_2026-12-23](../diseno/MAQUETA_ATRAE_CLIENTES_QUE_VENDE_2026-12-23.html)
-- **Estado:** etapa 1 fusionada (#313, `46c50760`). Etapas 2 y 3 construidas en `feat/atrae-que-vende`, con la migración 221. Etapa 4: maqueta por aprobar, [MAQUETA_ATRAE_ENTRE_AMIGOS_2026-12-23](../diseno/MAQUETA_ATRAE_ENTRE_AMIGOS_2026-12-23.html).
+- **Estado:** etapa 1 fusionada (#313, `46c50760`). Etapas 2 y 3 fusionadas (#314, `6d56711f`), con la migración 221. Etapa 4: el pedido entre amigos, aprobado y construido en `feat/pedido-entre-amigos` con la migración 223; «Te invito un plato» sigue sin aprobar. [MAQUETA_ATRAE_ENTRE_AMIGOS_2026-12-23](../diseno/MAQUETA_ATRAE_ENTRE_AMIGOS_2026-12-23.html).
 
 ## Etapa 1 · Doce formatos, video y `/antojo` (sin migraciones)
 
@@ -70,3 +70,20 @@ Si no hay datos suficientes, no se afirma nada de sus ventas.
 ## Etapa 4 · Que el cliente traiga a otro
 
 Pedido entre amigos y «Te invito un plato». Son funciones de la carta y se presentan con su propia maqueta: no se construyen sin que el dueño la apruebe.
+
+**Pedido entre amigos: construido** (aprobado el 23 de diciembre; quien lo abre le paga todo al restaurante y Leogin le dice cuánto le debe cada quien).
+
+| Pieza | Dónde vive |
+|---|---|
+| Tablas, `order_items.persona`, candados y purga a los 7 días | `plataforma/supabase/migrations/223_pedido_entre_amigos.sql` |
+| Reglas: nombres, horas, cuentas y mensajes | `plataforma/src/lib/pedido-grupo.ts` |
+| Abrir, agregar, quitar, alargar, cancelar y enviar | `plataforma/src/lib/actions/pedido-grupo.ts` |
+| Estado en el teléfono | `plataforma/src/lib/grupo-context.tsx` |
+| Pantallas | `plataforma/src/components/menu/grupo/`, `plataforma/src/components/grupo-cuentas.tsx` |
+
+- El envío usa `createOrder` con el id del grupo como `clientId`: mismas reglas de precio, horario y reparto, y un solo pedido aunque se toque dos veces.
+- Sin señal no se encola: se dice y se vuelve a tocar.
+- Quien fue invitado no canjea ni gana puntos; son de quien paga.
+- Falta probarlo en teléfonos reales, mandando el enlace por WhatsApp.
+
+**«Te invito un plato»: sin aprobar.** Falta decidir cómo se paga y cuándo vence.

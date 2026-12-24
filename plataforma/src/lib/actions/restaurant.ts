@@ -659,7 +659,7 @@ export async function saveOrdersAndCurrency(input: {
   > & Partial<Pick<ThemeConfig,
     'kdsYellowMin' | 'kdsRedMin' | 'kdsConfirmFirst' |
     'salonReadyMin' | 'salonUnpaidMin' | 'salonUnacceptedMin' |
-    'autoConfirmEnabled' | 'autoConfirmMinutes' | 'tipOrderTypes' | 'deliveryFee' | 'deliveryMinOrder' | 'pedidoDeMesa' | 'pedidoPorWhatsapp' | 'etaRecogerMin' | 'etaDomicilioMin' | 'pasoLimpieza'
+    'autoConfirmEnabled' | 'autoConfirmMinutes' | 'tipOrderTypes' | 'deliveryFee' | 'deliveryMinOrder' | 'pedidoDeMesa' | 'pedidoPorWhatsapp' | 'pedidoEntreAmigos' | 'etaRecogerMin' | 'etaDomicilioMin' | 'pasoLimpieza'
     | 'cocinaConPantalla' | 'entregaQuienPrepara'
   >>;
 }): Promise<SaveThemeResult> {
@@ -724,6 +724,7 @@ export async function saveOrdersAndCurrency(input: {
   // Viene de un campo numérico del navegador: se acota igual que en el
   // esquema del pedido (0 a 10,000) para no guardar un negativo ni un NaN.
   if ('pedidoPorWhatsapp' in input.patch) newConfig.pedidoPorWhatsapp = input.patch.pedidoPorWhatsapp === true;
+  if ('pedidoEntreAmigos' in input.patch) newConfig.pedidoEntreAmigos = input.patch.pedidoEntreAmigos !== false;
   if ('pasoLimpieza' in input.patch) newConfig.pasoLimpieza = input.patch.pasoLimpieza !== false;
   if ('cocinaConPantalla' in input.patch && PLANS[plan].hasKitchen) newConfig.cocinaConPantalla = input.patch.cocinaConPantalla !== false;
   else if (!PLANS[plan].hasKitchen) {

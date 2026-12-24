@@ -39,6 +39,9 @@ import { leerOrigen, olvidarOrigen } from '@/lib/origen-cliente';
 import { CuandoPedido, type ProgramadosCheckout } from '@/components/checkout/cuando-pedido';
 import { cuandoLargo } from '@/lib/programados';
 import PuntosAlPagarLinea, { type PuntosAlPagar } from '@/components/checkout/puntos-al-pagar';
+import { useGrupo } from '@/lib/grupo-context';
+import { ListaGrupo } from '@/components/menu/grupo/piezas';
+import { sumaDe } from '@/lib/pedido-grupo';
 
 const DeliveryMap = dynamic(() => import('./delivery-map'), {
   ssr: false,
@@ -125,7 +128,15 @@ export default function CheckoutForm({
   const content = useThemeContent();
   const checkoutTitleT = useText('heading', 'checkoutTitle');
   const avisoCanje = useAvisoCanje(restaurantId);
-  const { items, total, clearCart, pointsToRedeem, actualizarPrecios } = useCart();
+  const carrito = useCart();
+  const { clearCart, pointsToRedeem, actualizarPrecios } = carrito;
+  /* Pedido entre amigos (223): quien lo abrió paga lo de todos. Aquí solo
+     cambia de dónde salen los platillos y cómo se envía; la entrega, el pago
+     y las reglas son los de cualquier pedido. */
+  const grupo = useGrupo();
+  const enGrupo = grupo.esAnfitrion;
+  const items = enGrupo ? grupo.todo : carrito.items;
+  const total = enGrupo ? sumaDe(grupo.todo) : carrito.total;
   /* Si el servidor dice que cambió un precio (OP-02): el carrito toma los
      vigentes y el aviso nombra qué cambió, en la moneda de la carta. Las
      líneas de `items` del pedido son las del carrito sin recompensas, en el
@@ -158,7 +169,7 @@ export default function CheckoutForm({
   const typeOptions = kiosk
     ? [{ id: 'PICKUP' as const, label: content.checkout.pickup, icon: 'bag' }]
     : ([
-        effectiveOrderTypes.includes('dine_in') && (mostrador || hasScannedTable) && { id: 'DINE_IN' as const, label: content.checkout.dineIn, icon: 'utensils' },
+        effectiveOrderTypes.includes('dine_in') && !enGrupo && (mostrador || hasScannedTable) && { id: 'DINE_IN' as const, label: content.checkout.dineIn, icon: 'utensils' },
         effectiveOrderTypes.includes('delivery') && { id: 'DELIVERY'  as const, label: content.checkout.delivery, icon: 'truck' },
         effectiveOrderTypes.includes('pickup')   && { id: 'PICKUP'    as const, label: content.checkout.pickup, icon: 'bag' },
       ].filter(Boolean) as { id: OrderType; label: string; icon: string }[]);
@@ -326,6 +337,12 @@ export default function CheckoutForm({
     return () => { cancelled = true; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [restaurantId]);
+
+  // Sin perfil guardado, al menos el nombre con el que abrió el grupo.
+  const anfitrion = enGrupo ? grupo.vista?.anfitrion ?? '' : '';
+  useEffect(() => {
+    if (profileChecked && anfitrion) setName((n) => n || anfitrion);
+  }, [profileChecked, anfitrion]);
 
   /* El borrador se guarda mientras se escribe (y no antes de leer el que
      había, o lo pisaría vacío). */
@@ -543,9 +560,11 @@ export default function CheckoutForm({
 
     // «Lo de siempre» (CV-33): la próxima vez, este pedido a un toque. Nunca
     // en el kiosko: el aparato es de todos.
-    if (!isKioskMode()) guardarUltimoPedido(restaurantId, items, result.publicToken ?? undefined);
+    // En un pedido entre amigos, «lo de siempre» es lo suyo y no lo de todos.
+    if (!isKioskMode()) guardarUltimoPedido(restaurantId, carrito.items, result.publicToken ?? undefined);
     contarPaso(restaurantId, 'pedido');
     clearCart();
+    if (enGrupo) grupo.terminar();
     setStep('success');
     // En el kiosko la confirmación se queda a la vista: «Pedidos» saldría
     // vacío y el cliente no vería su número (ni correría el regreso al menú).
@@ -750,7 +769,7 @@ export default function CheckoutForm({
 
     /* El mismo carrito que se pidió hace menos de 3 minutos (EH-12): se
        pregunta una vez. «Pedirlo otra vez» vuelve a enviar sin preguntar. */
-    if (!isKioskMode() && !repetirAunAsi.current) {
+    if (!isKioskMode() && !enGrupo && !repetirAunAsi.current) {
       const igual = pedidoRecienteIgual(restaurantId, items);
       if (igual) {
         setRepetido(igual);
@@ -815,6 +834,25 @@ export default function CheckoutForm({
       orderTypeSnapshot: type,
     };
 
+    /* Pedido entre amigos: los platillos salen de la base, con el candado
+       puesto para que nadie agregue algo que no va. No pasa por la cola sin
+       señal: sin red se dice y se vuelve a tocar (no se repite, el servidor
+       reconoce el grupo). */
+    if (enGrupo) {
+      const { restaurantId: _r, items: _i, clientId: _c, ...resto } = payload;
+      void _r; void _i; void _c;
+      start(async () => {
+        const result = await grupo.enviar(resto);
+        if (result.error) {
+          clientIdRef.current = null;
+          setError(result.preciosCambiados ? avisoDePrecios(result.preciosCambiados, (n) => formatPrice(n, config)) : result.error);
+          return;
+        }
+        finishSuccess(result);
+      });
+      return;
+    }
+
     // WRITE-AHEAD: el pedido queda en la cola del dispositivo ANTES de
     // intentar cualquier red (finishSuccess lo quita al confirmarse). Bug
     // real reproducido en pruebas (2026-07-10, panel de mesero — misma
@@ -867,6 +905,7 @@ export default function CheckoutForm({
 
   /* ── Carrito vacío ── */
   if (items.length === 0 && step !== 'success' && step !== 'queued') {
+    if (enGrupo) return <ListaGrupo />;
     return <EmptyCart sugeridos={sugeridos} menuHref={tp('/')} />;
   }
 
@@ -917,7 +956,9 @@ export default function CheckoutForm({
         </div>
       )}
 
+      {enGrupo && <ListaGrupo />}
       <OrderSummary
+        soloTotales={enGrupo}
         restaurantId={restaurantId}
         items={items}
         total={total}
@@ -1539,7 +1580,7 @@ export default function CheckoutForm({
         <PrimaryButton size="lg" full iconRight="arrowRight" disabled={isPending || !!avisoCanje || !!problemaDomicilio} style={{ opacity: isPending || avisoCanje || problemaDomicilio ? 0.6 : 1, marginTop: 4 }}>
           {isPending ? 'Enviando…'
             : horaProgramada && programados ? `Programar para ${cuandoLargo(horaProgramada, new Date(), programados.timezone)}`
-            : `${content.checkout.confirm}${enHoja ? ` · ${formatPrice(finalTotal, config)}` : ''}`}
+            : `${enGrupo ? 'Enviar pedido' : content.checkout.confirm}${enHoja ? ` · ${formatPrice(finalTotal, config)}` : ''}`}
         </PrimaryButton>
       </form>
     </Wrapper>

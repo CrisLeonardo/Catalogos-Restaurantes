@@ -402,6 +402,8 @@ export interface OrderItem {
   cocina_estacion_id?: string | null;
   cocina_alergenos?: string[] | null;
   cocina_preparada_at?: string | null;
+  /** Quién lo pidió, en un pedido entre amigos (migración 223). */
+  persona?: string | null;
 }
 
 /* ── Carrito ──────────────────────────────────────────────── */

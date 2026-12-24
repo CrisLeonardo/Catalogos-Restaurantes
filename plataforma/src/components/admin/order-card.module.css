@@ -34,6 +34,8 @@
 
 .lineas { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; font-size: 15px; line-height: 1.35; }
 .lineas li { display: grid; grid-template-columns: 25px minmax(0, 1fr) auto; gap: 4px; }
+.lineas li[data-persona] { display: block; font-weight: 700; }
+.lineas li[data-persona]:not(:first-child) { margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--adm-border); }
 .lineas b { font-weight: 700; font-variant-numeric: tabular-nums; }
 .lineas i { color: var(--u-text-2); font-size: 14px; font-style: normal; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .lineas span { overflow-wrap: anywhere; }

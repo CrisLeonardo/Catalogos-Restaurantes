@@ -22,6 +22,8 @@ export const orderItemSchema = z.object({
    * hecha en vez de un rompecabezas al final de la noche.
    */
   seat: z.number().int().min(1).max(40).optional(),
+  /** Quién lo pidió, en un pedido entre amigos (migración 223). */
+  persona: z.string().max(24).transform((v) => v.trim()).optional(),
 });
 
 /**
@@ -156,7 +158,8 @@ const createOrderBase = z
     restaurantId: z.string().guid('ID de restaurante inválido'),
     items: z
       .array(orderItemSchema)
-      .max(50, 'Demasiados ítems')
+      // 50 alcanzaba para una persona; un pedido entre amigos (223) junta a varias.
+      .max(150, 'Demasiados ítems')
       .default([]),
     /**
      * Recompensas de lealtad canjeadas (migración 058). El cliente solo manda
