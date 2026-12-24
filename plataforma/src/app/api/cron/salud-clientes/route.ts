@@ -8,14 +8,19 @@
    su prueba gratis (204) y los de su mensualidad (222), y repasa los pagos
    en línea que no se llegaron a confirmar (224).
 
-   Autenticación: Authorization: Bearer <SALUD_CRON_SECRET>. Sin la variable
-   responde 404, como si no existiera.
+   Autenticación: Authorization: Bearer <pase>. Dos maneras de entrar:
 
-   El reloj: .github/workflows/salud-clientes.yml (gratis, cada hora), mismo
-   patrón que la cola FEL. Un monitor externo o un cron de Render sirven
-   igual: el endpoint no sabe quién lo llama.
+   · El reloj de la propia base (pg_cron, migración 225): cada hora crea un
+     pase de un solo uso que vence a los 10 minutos y llama aquí con él. No
+     hay clave que guardar. Es la que se enciende desde el super admin, y la
+     que deja escrito en `super_revisiones` cuándo corrió y cómo le fue.
+   · SALUD_CRON_SECRET, si está puesta: para un reloj de afuera
+     (.github/workflows/salud-clientes.yml).
+
+   Con un pase que no es ninguno de los dos responde 404, como si no existiera.
    ============================================================ */
 
+import { createHash } from 'node:crypto';
 import { createServiceClient } from '@/lib/supabase/service';
 import { getClientHealth } from '@/lib/db/client-health';
 import { alertasDeSalud, alertasPorAvisar } from '@/lib/client-health';
@@ -27,20 +32,44 @@ import { repasarPagosEnLinea } from '@/lib/db/pagos-en-linea';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-function autorizado(req: Request, esperado: string): boolean {
-  const header = req.headers.get('authorization') ?? '';
-  const token = header.startsWith('Bearer ') ? header.slice(7) : '';
-  if (token.length !== esperado.length) return false;
+function esLaClave(token: string, esperado: string | undefined): boolean {
+  if (!esperado || token.length !== esperado.length) return false;
   let diff = 0;
   for (let i = 0; i < token.length; i++) diff |= token.charCodeAt(i) ^ esperado.charCodeAt(i);
   return diff === 0;
 }
 
-export async function POST(req: Request) {
-  const esperado = process.env.SALUD_CRON_SECRET;
-  if (!esperado) return new Response('Not found', { status: 404 });
-  if (!autorizado(req, esperado)) return Response.json({ error: 'No autorizado.' }, { status: 401 });
+/** Un pase de la base: 64 cifras hexadecimales, y solo sirve una vez. */
+async function canjearPase(token: string): Promise<string | null> {
+  if (!/^[0-9a-f]{64}$/.test(token)) return null;
+  const huella = createHash('sha256').update(token).digest('hex');
+  const { data, error } = await createServiceClient().rpc('leogin_usar_pase_de_revision', { p_huella: huella });
+  return error ? null : ((data as string | null) ?? null);
+}
 
+export async function POST(req: Request) {
+  const cabecera = req.headers.get('authorization') ?? '';
+  const token = cabecera.startsWith('Bearer ') ? cabecera.slice(7) : '';
+  const revision = esLaClave(token, process.env.SALUD_CRON_SECRET) ? 'con-clave' : await canjearPase(token);
+  if (!revision) return new Response('Not found', { status: 404 });
+
+  let res: Response;
+  try {
+    res = await revisar();
+  } catch (e) {
+    console.error('[revision] falló:', e);
+    res = Response.json({ ok: false, error: 'La revisión se interrumpió.' }, { status: 500, headers: { 'Cache-Control': 'no-store' } });
+  }
+  if (revision !== 'con-clave') {
+    const { error } = await createServiceClient().from('super_revisiones')
+      .update({ terminada_en: new Date().toISOString(), bien: res.ok, resultado: await res.clone().json() })
+      .eq('id', revision);
+    if (error) console.error('[revision] no se pudo anotar:', error.message);
+  }
+  return res;
+}
+
+async function revisar(): Promise<Response> {
   // Antes que los avisos: a quien ya pagó no se le escribe que debe.
   const enLinea = await repasarPagosEnLinea();
   const [salud, pruebas, cobros] = await Promise.all([getClientHealth(), enviarAvisosDePrueba(), enviarAvisosDeCobro()]);
