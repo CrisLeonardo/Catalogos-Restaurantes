@@ -10,6 +10,8 @@ import { isOperatorSessionStale, OPERATOR_COOKIE } from '@/lib/auth/operator-ses
 import { isSessionStale, SESSION_SEEN_COOKIE } from '@/lib/auth/session-activity';
 import { CAMBIO_OBLIGATORIO, debeCambiarContrasena } from '@/lib/auth/password-change-rules';
 import { decideTenantAccess } from '@/lib/auth/tenant-guard';
+import { exigirPase } from '@/lib/auth/pase-panel';
+import FranjaSoporte from '@/components/admin/franja-soporte';
 import { destinoDelPanelEnPausa } from '@/lib/auth/acceso-cobro';
 import { resolveEffectiveRole } from '@/lib/db/membership';
 import { authPathFor } from '@/lib/tenant';
@@ -97,6 +99,7 @@ export default async function WaiterLayout({ children }: { children: React.React
       : null,
   });
   if (!access.allow) redirect(access.redirectTo);
+  const pase = await exigirPase(profile.role as string, user.id, tenantData?.restaurant.id ?? null);
 
   // SUPER_ADMIN no tiene restaurant_id propio: lo resuelve el subdominio (que
   // el candado de arriba ya validó).
@@ -148,6 +151,7 @@ export default async function WaiterLayout({ children }: { children: React.React
       // El recorrido de bienvenida habla de Menú y Ajustes: aquí tapaba las mesas.
       tourEnEspera
       isOperatorSession={isOperatorSession}
+      franja={pase && <FranjaSoporte local={restaurantName} cambios={pase.modo === 'cambios'} />}
     >
       {isOperatorSession && <OperatorHeartbeat profileId={user.id} />}
       <SessionHeartbeat />

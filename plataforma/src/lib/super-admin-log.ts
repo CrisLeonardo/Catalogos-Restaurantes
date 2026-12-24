@@ -70,6 +70,10 @@ export type AccionSuper =
   | 'restaurante.cobros-guardados'
   | 'restaurante.plan'
   | 'restaurante.estado'
+  // Entrar al panel de un cliente. Solo se ve aquí.
+  | 'panel.entrar'
+  | 'panel.cambios'
+  | 'panel.salir'
   // Grupos
   | 'grupo.borrar'
   | 'grupo.agregar'

@@ -20,6 +20,8 @@ import { isOperatorSessionStale, OPERATOR_COOKIE } from '@/lib/auth/operator-ses
 import { isSessionStale, SESSION_SEEN_COOKIE } from '@/lib/auth/session-activity';
 import { CAMBIO_OBLIGATORIO, debeCambiarContrasena } from '@/lib/auth/password-change-rules';
 import { decideTenantAccess } from '@/lib/auth/tenant-guard';
+import { exigirPase } from '@/lib/auth/pase-panel';
+import FranjaSoporte from '@/components/admin/franja-soporte';
 import { destinoDelPanelEnPausa } from '@/lib/auth/acceso-cobro';
 import { getMyMemberships } from '@/lib/db/membership';
 import { emailEnabled } from '@/lib/email';
@@ -107,6 +109,8 @@ export default async function AdminProtectedLayout({
       : null,
   });
   if (!access.allow) redirect(access.redirectTo);
+  // El equipo de Leogin entra con pase, que se pide en la ficha del cliente.
+  const pase = await exigirPase(profile.role, ctx.userId, tenantData?.restaurant.id ?? null);
 
   // ── Candado de SECCIÓN (SEC-06) ────────────────────────────────────
   // Los permisos por sección solo escondían enlaces: un mesero que tecleaba
@@ -210,6 +214,7 @@ export default async function AdminProtectedLayout({
       hasMultipleRestaurants={memberships.length > 1}
       tourEnEspera={tourEnEspera}
       isOperatorSession={isOperatorSession}
+      franja={pase && <FranjaSoporte local={restaurantName} cambios={pase.modo === 'cambios'} />}
     >
       {needsEmailVerification && <VerifyEmailBanner email={user.email ?? null} />}
       {groupReturnUrl && (

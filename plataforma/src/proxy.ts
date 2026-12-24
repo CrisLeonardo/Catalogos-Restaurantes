@@ -28,6 +28,7 @@ import {
   sessionCookieNames,
 } from "@/lib/supabase/cookies";
 import { analiticaConfig } from "@/lib/analytics";
+import { CABECERA_SOPORTE, PASE_COOKIE, partesDelPase, soloMira } from "@/lib/super/solo-mirar";
 
 /**
  * Proxy (Next.js 16 — antes llamado "middleware"):
@@ -80,6 +81,7 @@ const INTERNAL_HEADERS = [
   "x-tenant-stable-id",
   "x-pathname",
   "x-nonce",
+  CABECERA_SOPORTE,
 ] as const;
 
 export async function proxy(request: NextRequest) {
@@ -356,6 +358,17 @@ export async function proxy(request: NextRequest) {
   // más abajo (evita que la sesión de un restaurante se filtre a otro bajo el
   // mismo dominio raíz).
   if (stableId) requestHeaders.set("x-tenant-stable-id", stableId);
+  // El equipo de Leogin dentro del panel de un cliente (lib/super/solo-mirar.ts).
+  // Las /api del panel no llevan el restaurante en la ruta: sale del Referer.
+  const pase = partesDelPase(request.cookies.get(PASE_COOKIE)?.value);
+  if (pase) {
+    const panel = panelRewritePath !== null || adminSub
+      ? slug
+      : pathname.startsWith("/api/")
+        ? safeUrlPathname(request.headers.get("referer"))?.match(/^\/panel\/([a-z0-9-]+)/i)?.[1]?.toLowerCase() ?? null
+        : null;
+    if (panel) requestHeaders.set(CABECERA_SOPORTE, `${soloMira(pase, panel) ? "ver" : "cambios"}~${pase.usuario}`);
+  }
 
   // 3) Rewrite para subdominio admin.*
   //    admin.mi-restaurante.leogin.online/       → /admin/

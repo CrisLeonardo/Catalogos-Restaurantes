@@ -73,6 +73,15 @@ const ACCION: Record<AccionSuper, {
   'acceso.quitar': {
     conObjetivo: 'Quitó el acceso', solo: 'Quitó su acceso', icon: 'trash', grave: true, borraElObjetivo: true,
   },
+  'panel.entrar': {
+    conObjetivo: 'Entró a mirar el panel de', solo: 'Entró a mirar su panel', icon: 'monitor',
+  },
+  'panel.cambios': {
+    conObjetivo: 'Pidió hacer cambios en el panel de', solo: 'Pidió hacer cambios en su panel', icon: 'edit',
+  },
+  'panel.salir': {
+    conObjetivo: 'Salió del panel de', solo: 'Salió de su panel', icon: 'logOut',
+  },
   'restaurante.borrar': {
     conObjetivo: 'Borró el restaurante', solo: 'Borró su restaurante', icon: 'trash', grave: true, borraElObjetivo: true,
   },

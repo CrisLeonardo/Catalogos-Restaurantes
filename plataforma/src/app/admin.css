@@ -166,6 +166,27 @@ html[data-admin-area] input[type="checkbox"] { accent-color: var(--adm-marca-fil
   color: var(--admin-panel-btn-text);
   box-shadow: var(--adm-shadow-accent);
 }
+/* La franja del equipo de Leogin en el panel de un cliente. Se queda arriba:
+   es lo que dice que esto no es tu panel. */
+.franja-soporte {
+  position: sticky; top: 0; z-index: 21; display: flex; align-items: center; gap: 8px;
+  min-height: 56px; padding: 6px 24px; flex-shrink: 0; background: #17161a; color: #f5f3ef;
+}
+html:not([data-scheme="light"]) .franja-soporte { background: #24221f; }
+.franja-soporte[data-cambios] { background: #c2542f; color: #fff; }
+.franja-soporte p { flex: 1; min-width: 0; margin: 0; }
+.franja-soporte :is(b, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.franja-soporte b { font-size: 14px; font-weight: 600; }
+.franja-soporte small { font-size: 12px; opacity: .88; }
+.franja-soporte button {
+  min-height: 44px; padding: 0 14px; border: 0; border-radius: 11px; cursor: pointer; flex-shrink: 0;
+  background: #f5f3ef; color: #17161a; font: 600 14px/1 var(--ui-font-sans);
+}
+.franja-soporte button[data-suave] { background: none; color: inherit; box-shadow: inset 0 0 0 1px currentColor; }
+.franja-soporte button:disabled { opacity: .6; }
+.franja-soporte button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.franja-soporte + .admin-topbar { top: 56px; }
+@media (max-width: 820px) { .franja-soporte { padding: 6px 12px; } .franja-soporte button { padding: 0 11px; font-size: 13px; } }
 .admin-topbar {
   min-height: 64px; display: flex; align-items: center; gap: 14px; padding: 0 24px;
   border-bottom: 1px solid var(--admin-panel-hair); position: sticky; top: 0; z-index: 20;

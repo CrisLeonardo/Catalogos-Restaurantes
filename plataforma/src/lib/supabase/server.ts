@@ -5,6 +5,7 @@ import { cookies, headers } from "next/headers";
 import { DINER_COOKIE_NAME, WALLET_COOKIE_NAME, cookieDomainForHost, defaultStorageKey, dinerStableCookiePath, isCodeVerifierCookie, sessionCookieNames } from "@/lib/supabase/cookies";
 import { aalDelToken, pasoSegundoFactor, type Aal } from "@/lib/auth/segundo-factor-policy";
 import { autenticadoEnMs } from "@/lib/auth/reauth-policy";
+import { fetchDelServidor } from "@/lib/super/fetch-servidor";
 
 export { DINER_COOKIE_NAME, WALLET_COOKIE_NAME };
 
@@ -60,7 +61,7 @@ async function createWithCookieName(cookieName?: string, ocultarSesionPrevia = f
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
-      ...(cookieName ? { cookieOptions: { name: cookieName } } : {}),
+      ...(cookieName ? { cookieOptions: { name: cookieName } } : { global: { fetch: fetchDelServidor } }),
       cookies: {
         getAll() {
           const todas = cookieStore.getAll();

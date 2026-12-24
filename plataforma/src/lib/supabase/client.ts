@@ -1,6 +1,7 @@
 import { createBrowserClient } from "@supabase/ssr";
 import { DINER_COOKIE_NAME, WALLET_COOKIE_NAME, cookieDomainForHost } from "@/lib/supabase/cookies";
 import { getStableLinkPrefix } from "@/lib/tenant-client";
+import { esEscritura, respuestaSoloMirar } from "@/lib/super/solo-mirar";
 
 /**
  * Clientes Supabase para el NAVEGADOR (Client Components, Realtime).
@@ -55,12 +56,21 @@ function dominioDeCookie(): string | undefined {
    —por nombre de cookie— conserva la ventaja de no rehacer el cliente en
    cada render.
    ------------------------------------------------------------------ */
+/** Quien entró a un panel solo a mirar tampoco escribe desde el navegador
+    (la franja de soporte pone la marca). Ver lib/super/solo-mirar.ts. */
+function fetchDelNavegador(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const url = input instanceof Request ? input.url : String(input);
+  if (window.__leoginSoloMirar && esEscritura(url, init?.method)) return Promise.resolve(respuestaSoloMirar());
+  return fetch(input, init);
+}
+
 function nuevoCliente(cookieOptions: Record<string, unknown>) {
   return createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
       isSingleton: false,
+      global: { fetch: fetchDelNavegador },
       ...(Object.keys(cookieOptions).length > 0 ? { cookieOptions } : {}),
     },
   );

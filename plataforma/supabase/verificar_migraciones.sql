@@ -469,7 +469,13 @@ huellas(n, que, ok, cuando) as (values
                  and table_name = 'invoices' and column_name = 'anulado_motivo')
      and exists (select 1 from pg_trigger where tgname = 'invoices_no_se_borra')
      and (select relrowsecurity from pg_class where oid = 'public.rate_limit_buckets'::regclass),
-     'antes del despliegue: sin ella no se puede anular un cobro')
+     'antes del despliegue: sin ella no se puede anular un cobro'),
+  ('226', 'clientes del super admin: cartas de muestra, actividad de 30 días y nombre «Leogin»',
+     to_regprocedure('public.leogin_super_clientes()') is not null
+     and exists (select 1 from information_schema.columns where table_schema = 'public'
+                 and table_name = 'restaurants' and column_name = 'es_muestra')
+     and exists (select 1 from pg_trigger where tgname = 'profiles_super_admin_se_llama_leogin'),
+     'antes del despliegue: sin ella el super admin no lista clientes')
 )
 select n as migracion,
        case when ok is null then '—' when ok then 'sí' else 'NO' end as aplicada,
