@@ -58,6 +58,7 @@ export default function PagaTuPlan({ restaurantId, amount, currency, vencido, ve
   const [pending, start] = useTransition();
   const [abriendo, abrir] = useTransition();
   const [errorPago, setErrorPago] = useState<string | null>(null);
+  const salioAPagar = useRef(false);
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -99,19 +100,29 @@ export default function PagaTuPlan({ restaurantId, amount, currency, vencido, ve
       const r = await pagarEnLinea(restaurantId).catch(() => ({ error: 'Sin conexión. Revisa tu internet e inténtalo de nuevo.' }));
       if ('error' in r) return setErrorPago(r.error);
       if ('pagado' in r) return router.refresh();
+      salioAPagar.current = true;
       window.location.assign(r.url);
       // El botón sigue ocupado hasta que el teléfono cambie de página.
       await new Promise((listo) => setTimeout(listo, 8000));
     });
   }
 
-  /* Volver con «Atrás» puede traer esta página congelada, tal como quedó al
-     salir a pagar: se recarga para que diga cómo va ese pago. */
+  /* Volver sin pasar por el regreso de Recurrente deja esta pantalla tal como
+     quedó al salir: con «Atrás» llega congelada y, en la app instalada, la
+     página de pago se abre encima y al cerrarla aparece esta. Se pone al día
+     para que no ofrezca pagar lo que ya se pagó. */
   useEffect(() => {
-    const alVolver = (e: PageTransitionEvent) => { if (e.persisted) window.location.reload(); };
-    window.addEventListener('pageshow', alVolver);
-    return () => window.removeEventListener('pageshow', alVolver);
-  }, []);
+    const congelada = (e: PageTransitionEvent) => { if (e.persisted) window.location.reload(); };
+    const deVuelta = () => { if (salioAPagar.current && document.visibilityState === 'visible') router.refresh(); };
+    window.addEventListener('pageshow', congelada);
+    window.addEventListener('focus', deVuelta);
+    document.addEventListener('visibilitychange', deVuelta);
+    return () => {
+      window.removeEventListener('pageshow', congelada);
+      window.removeEventListener('focus', deVuelta);
+      document.removeEventListener('visibilitychange', deVuelta);
+    };
+  }, [router]);
 
   const revisando = enviado || enRevision;
 
