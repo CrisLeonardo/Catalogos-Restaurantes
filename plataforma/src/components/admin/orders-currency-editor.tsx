@@ -40,7 +40,7 @@ type Patch = Pick<ThemeConfig,
   'kdsYellowMin' | 'kdsRedMin' | 'kdsConfirmFirst' |
   'salonReadyMin' | 'salonUnpaidMin' | 'salonUnacceptedMin' |
   'autoConfirmEnabled' | 'autoConfirmMinutes' | 'deliveryFee'
-> & Partial<Pick<ThemeConfig, 'deliveryMinOrder' | 'pedidoPorWhatsapp' | 'etaRecogerMin' | 'etaDomicilioMin'
+> & Partial<Pick<ThemeConfig, 'deliveryMinOrder' | 'pedidoPorWhatsapp' | 'pedidoEntreAmigos' | 'etaRecogerMin' | 'etaDomicilioMin'
   | 'pasoLimpieza' | 'cocinaConPantalla' | 'entregaQuienPrepara'>>;
 
 const ORDER_TYPE_LABEL: Record<ThemeConfig['orderTypes'][number], string> = {
@@ -316,6 +316,14 @@ export default function OrdersCurrencyEditor({ restaurantId, config: initial }: 
                 : 'El pedido llega aquí y cuenta en cuanto el cliente lo envía. Solo ve «¿Dudas? Escríbele al restaurante».'}
               value={patch.pedidoPorWhatsapp === true}
               onChange={(v) => set('pedidoPorWhatsapp', v)}
+            />
+          )}
+          {!patch.orderTypes.every((t) => t === 'dine_in') && (
+            <ToggleRow
+              label="Pedidos entre amigos"
+              desc="Tu cliente manda un enlace y cada quien pone lo suyo. Te llega un solo pedido, separado por nombre, y paga una persona."
+              value={patch.pedidoEntreAmigos !== false}
+              onChange={(v) => set('pedidoEntreAmigos', v)}
             />
           )}
         </List>

@@ -1,5 +1,5 @@
 {
-  "hasta_migracion": "222",
+  "hasta_migracion": "223",
   "funciones": {
     "leogin_abrir_cobro_al_contratar(p_restaurante uuid, p_antes numeric)": "08710e7392e43e303e18e706955d96d5",
     "leogin_apply_auto_price(p_restaurant_id uuid)": "e2c814ab06b0022ad78ca52efea85ada",

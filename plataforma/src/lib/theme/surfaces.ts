@@ -78,7 +78,7 @@ export const OPERATIONAL_KEYS = [
   'kdsYellowMin', 'kdsRedMin', 'kdsConfirmFirst',
   'salonReadyMin', 'salonUnpaidMin', 'salonUnacceptedMin',
   'currencySymbol', 'currencyPosition', 'locale',
-  'floorPlan', 'pedidoPorWhatsapp', 'etaRecogerMin', 'etaDomicilioMin', 'pasoLimpieza', 'deliveryFeeTiers',
+  'floorPlan', 'pedidoPorWhatsapp', 'pedidoEntreAmigos', 'etaRecogerMin', 'etaDomicilioMin', 'pasoLimpieza', 'deliveryFeeTiers',
   'cocinaConPantalla', 'entregaQuienPrepara',
 ] as const satisfies readonly Key[];
 
