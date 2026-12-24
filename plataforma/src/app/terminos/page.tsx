@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-const UPDATED = '22 de diciembre de 2026';
+const UPDATED = '24 de diciembre de 2026';
 
 export default async function TerminosPage() {
   // El plazo que aplica la suspensión automática (billing_grace_days).
@@ -88,6 +88,10 @@ export default async function TerminosPage() {
           Trabajamos para mantener la Plataforma disponible y segura, pero el servicio se presta “tal
           cual” y puede tener interrupciones por mantenimiento, fallas de terceros o causas de fuerza
           mayor. No garantizamos disponibilidad ininterrumpida.
+        </LegalP>
+        <LegalP>
+          Para dar soporte y cuidar el servicio, el equipo de Leogin puede entrar al panel del
+          restaurante.
         </LegalP>
       </LegalSection>
 
