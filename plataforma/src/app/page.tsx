@@ -184,7 +184,8 @@ export async function generateMetadata({
     twitter: usarTarjeta
       ? { card: 'summary_large_image', title: `${name} — Menú`, description, images: [ogTarjeta] }
       : { card: 'summary', title: `${name} — Menú`, description },
-    robots: { index: true, follow: false },
+    // Una carta de muestra no compite en buscadores con el restaurante de verdad (226).
+    robots: { index: data.restaurant.es_muestra !== true, follow: false },
   };
 }
 
