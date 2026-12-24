@@ -1,5 +1,5 @@
 -- ============================================================
---  Huellas de las funciones críticas · hasta la migración 223
+--  Huellas de las funciones críticas · hasta la migración 224
 --  GENERADO por scripts/huellas-funciones.mjs --escribir. No editar a mano.
 --  ------------------------------------------------------------
 --  Pégalo en el editor SQL de Supabase (producción). Solo lee.
@@ -24,6 +24,7 @@ with esperadas(firma, huella) as (
     ('leogin_confirmar_cambio_de_plan(p_restaurante uuid, p_actor uuid, p_anterior text, p_nuevo text, p_nombre text, p_modulos_anteriores jsonb, p_modulos_nuevos jsonb, p_modos_anteriores jsonb, p_modos_nuevos jsonb, p_importe numeric, p_moneda text)', '17189f5f13f24c787df7fe821d24662e'),
     ('leogin_confirmar_cierre_caja(p_restaurant uuid, p_revision bigint, p_ultimo uuid, p_hasta timestamp with time zone, p_abierto uuid, p_fila jsonb, p_gastos uuid[], p_actor uuid)', '5dbf0c7dec10cd0a8097bf75e9a95c72'),
     ('leogin_confirmar_cierre_caja_con_recibo(p_restaurant uuid, p_revision bigint, p_ultimo uuid, p_hasta timestamp with time zone, p_abierto uuid, p_fila jsonb, p_gastos uuid[], p_actor uuid, p_intento uuid, p_solicitud jsonb, p_recibo jsonb)', 'b7a8b0f5b8a8173959928ce436de0919'),
+    ('leogin_confirmar_pago_en_linea(p_checkout text, p_importe numeric, p_moneda text, p_intento text, p_metodo text)', 'bd596f3dcdbf47d084017891c64efd62'),
     ('leogin_confirmar_prueba_de_plan(p_restaurante uuid, p_actor uuid, p_plan text, p_importe numeric, p_vencimiento timestamp with time zone, p_acepta boolean)', 'ed225b8a0b00ca711ff252c4f37fba6c'),
     ('leogin_confirmar_traspaso_caja(p_restaurant uuid, p_corte uuid, p_recibe uuid)', 'c481caed1baa6a5a95eef38f62f85765'),
     ('leogin_contexto_pago_mesa(p_restaurant uuid, p_mesa integer)', '20313c85c98b07cf5e25f3700515e3bc'),

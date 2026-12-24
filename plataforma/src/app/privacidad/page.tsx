@@ -57,6 +57,11 @@ export default function PrivacidadPage() {
           proveedores de infraestructura (alojamiento y base de datos) que tratan los datos por
           nuestra cuenta bajo medidas de seguridad. No vendemos datos personales a terceros.
         </LegalP>
+        <LegalP>
+          Cuando un restaurante paga en línea su mensualidad de Leogin, el pago se hace en la página
+          de Recurrente, que lo procesa. Leogin recibe si se pagó, cuánto y por qué medio; no recibe
+          ni guarda los datos de la tarjeta.
+        </LegalP>
       </LegalSection>
 
       <LegalSection n={5} title="Almacenamiento en tu dispositivo">

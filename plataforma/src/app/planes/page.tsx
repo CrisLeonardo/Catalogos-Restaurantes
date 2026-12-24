@@ -22,6 +22,7 @@ import type { PlanCode, PlanPricing } from '@/lib/plans';
 import { planIncluye, type FuncionPlan } from '@/lib/planes-comparativa';
 import { ACTIVATABLE_MODULES } from '@/lib/modules';
 import { getEffectivePlanPricing } from '@/lib/db/billing';
+import { modoRecurrente } from '@/lib/recurrente/cliente';
 import { PREGUNTA_FEL } from '@/lib/ayuda/preguntas-publicas';
 import { fmtMoney } from '@/lib/money';
 import { marketingUrl, subdomainUrl, DEMO_SLUG } from '@/lib/tenant';
@@ -150,7 +151,9 @@ function buildFaqs(pricing: PlanPricing) {
     },
     {
       q: '¿Cómo pago mi plan?',
-      a: 'Cada mes, por transferencia o depósito bancario. En tu panel, en Mi suscripción, ves la cuenta, tu código de pago y subes la foto del comprobante; lo revisamos y queda pagado. No necesitas tarjeta.',
+      a: modoRecurrente()
+        ? 'Cada mes, con tarjeta o transferencia. En tu panel, en Mi suscripción, tocas Pagar y se confirma solo. No guardamos tu tarjeta ni te cobramos sin que lo hagas tú.'
+        : 'Cada mes, por transferencia o depósito bancario. En tu panel, en Mi suscripción, ves la cuenta, tu código de pago y subes la foto del comprobante; lo revisamos y queda pagado. No necesitas tarjeta.',
     },
     { q: PREGUNTA_FEL.q, a: PREGUNTA_FEL.a },
   ];

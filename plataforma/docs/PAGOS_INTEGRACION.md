@@ -1,79 +1,71 @@
-# Integración de pagos — cómo cobra Leogin sus suscripciones
+# Pagos: cómo cobra Leogin sus mensualidades
 
-> Estado actual (2026-06-27): el cobro es **manual** — el restaurante paga por
-> transferencia/depósito y tú registras el pago en `/super/cobros` o en la ficha
-> del restaurante. Esto ya funciona y es suficiente para los primeros clientes.
->
-> Este documento es el **plan para automatizar el cobro** cuando tengas volumen.
-> Nada de esto está "conectado" todavía: es el scaffold + la guía.
+> Vigente desde el 2026-12-23 (migración 224). Antes este documento era el plan; ahora describe lo que hay.
 
----
+El dueño entra a **Mi suscripción** (o a **Mi cuenta › Pagos** si está en pausa) y tiene dos caminos:
 
-## 1. Qué ya existe (base sobre la que se construye)
+| Camino | Quién confirma | Qué cuesta |
+|---|---|---|
+| **Pagar** en la página de [Recurrente](https://recurrente.com), con tarjeta o transferencia | Se confirma solo | Tarjeta: 4.5% + Q2 por pago con cuenta comercial (5.25% + Q2 con cuenta personal). Transferencia: sin comisión. Tarifas vistas el 2026-12-23 |
+| **Transferir directo a la cuenta de Leogin** con su código y subir el comprobante | El Super Admin, en Finanzas › Comprobantes | Nada |
 
-- **Facturas** (`invoices`): conceptos MONTHLY/SETUP/PRORATE/OTHER, estados
-  PENDING/PAID/CANCELLED, `due_date`, `paid_at`, `payment_method`.
-- **Generación automática** de la mensualidad por `pg_cron` (mig. 035) y el motor
-  `leogin_billing_cron()` (genera + procesa impago/suspensión).
-- **Acción `markInvoicePaid`** (`lib/actions/billing.ts`): marca una factura como
-  pagada. Hoy la usa el super admin a mano; mañana la llamará el webhook de pago.
-- **Sistema de API keys** (mig. 051 + `lib/api-keys.ts`): llaves con hash que
-  Leogin emite a integradores. Útil si algún día expones tu propia API.
+Leogin absorbe la comisión: el dueño paga lo mismo por cualquiera de los dos. No hay cuotas ni cobro automático: cada mes lo paga el dueño con un toque. El número de tarjeta se escribe en la página de Recurrente y nunca pasa por Leogin.
 
-## 2. Pasarela recomendada para Guatemala
+## Encenderlo
 
-**[Recurrente](https://recurrente.com)** es la opción más directa para un SaaS en GT:
-- Cobros recurrentes (suscripciones) y pagos únicos.
-- Acepta tarjeta y transferencias locales; deposita a cuenta bancaria GT.
-- Tiene webhooks y checkout hospedado (no manejas datos de tarjeta → menos PCI).
+1. Aplicar la migración `224_pago_en_linea.sql`.
+2. En Recurrente, **Configuración › Desarrolladores y API**: copiar la llave secreta (`sk_live_…`).
+3. Ahí mismo, **Webhooks**: agregar `https://distleogin.com/api/recurrente/webhook` con los eventos `intent.succeeded`, `intent.pending` e `intent.failed`, y copiar su secreto (`whsec_…`).
+4. En Render, **Environment**: `RECURRENTE_SECRET_KEY` y `RECURRENTE_WEBHOOK_SECRET`. Nunca en la base, en el repositorio ni en un chat.
+5. En **Super › Configuración › Soporte**, «Cobro en línea con Recurrente» debe decir **Conectado**.
+6. Hacer un pago real pequeño y ver que el cobro aparece como pagado.
 
-Alternativas: **Stripe** (excelente DX, pero el cobro/payout a cuentas GT es más
-complicado), o pasarelas de bancos locales (Visanet/NeoNet) si ya tienes contrato.
+Para apagarlo basta con quitar `RECURRENTE_SECRET_KEY`: el botón desaparece y queda la transferencia directa. Los textos de la web, los correos y la suscripción cambian solos según esté o no la llave. Si hay pagos en camino, conviene esperar a que terminen: sin la llave no se pueden confirmar.
 
-> Recomendación: empieza con **checkout hospedado + webhook** de Recurrente. Es lo
-> más rápido y seguro (no tocas números de tarjeta).
+**Cuenta sin verificar.** Recurrente limita a Q500 en total lo que cobra una cuenta sin verificar. Al pasarse no deja abrir más pagos; Leogin le avisa al Super Admin y el dueño ve que puede transferir directo.
 
-## 3. Arquitectura de la integración (cuando la actives)
+## Cómo funciona
 
 ```
-Restaurante  →  Checkout hospedado (Recurrente)  →  paga
-                                                     │ webhook firmado
-                                                     ▼
-                          /api/webhooks/recurrente  →  verifica firma
-                                                     →  marca invoice PAID
-                                                     →  leogin_sync_restaurant_status (reactiva si estaba suspendido)
+Dueño toca «Pagar» ─► pagos_en_linea (uno en curso por restaurante) ─► página de Recurrente
+                                                                              │
+     aviso firmado /api/recurrente/webhook ─┐                                 │ paga
+     el dueño regresa (?pago=<id>)         ─┼─► se le pregunta a Recurrente ◄─┘
+     repaso de cada hora (salud-clientes)  ─┘            │
+                                                         ▼
+                        leogin_confirmar_pago_en_linea ─► cobros pagados y restaurante reactivado
 ```
 
-### Reglas de oro de seguridad
-1. **Secretos de la pasarela en variables de entorno**, NUNCA en la base de datos
-   ni en `api_keys`:
-   - `RECURRENTE_PUBLIC_KEY`, `RECURRENTE_SECRET_KEY`, `RECURRENTE_WEBHOOK_SECRET`.
-2. **Verifica SIEMPRE la firma del webhook** antes de tocar nada (evita que
-   alguien marque facturas como pagadas con un POST falso).
-3. **Idempotencia**: un webhook puede llegar dos veces. Usa el id del evento /
-   de la factura para no aplicar el pago dos veces (la factura ya en PAID no se
-   reprocesa).
-4. Responde rápido (2xx) y haz el trabajo pesado de forma asíncrona si hace falta.
+- **Nunca se cree en el aviso.** Solo dice qué pago mirar; si está pagado y por cuánto se le pregunta a Recurrente.
+- **Una sola vez.** Los tres caminos pueden llegar juntos: Postgres lo registra una vez, con candado.
+- **Sin cobro doble.** Hay una página en curso por restaurante. Si cambia lo que debe, la vieja se cierra. Con un comprobante en revisión no se abre ninguna.
+- **Llave de prueba.** `sk_test_…` solo vale en `localhost`. En producción es como no tenerla, porque cualquiera saldaría su mensualidad con la tarjeta de prueba.
 
-## 4. Pasos concretos para implementarlo
+| Estado (`pagos_en_linea.status`) | Qué significa |
+|---|---|
+| `ABIERTO` | Tiene su página de pago |
+| `EN_CAMINO` | Ya pagó y falta que el banco lo acredite |
+| `PAGADO` | Confirmado, con sus cobros marcados |
+| `POR_REVISAR` | El dinero entró, pero no cuadra con lo pendiente |
+| `VENCIDO` | La página caducó o se cambió por otra |
 
-1. Crear cuenta en Recurrente y obtener las llaves → ponerlas en Render como env vars.
-2. Al generar/mostrar una factura MONTHLY, crear (o reutilizar) un **checkout/suscripción**
-   en Recurrente y guardar su id en la factura (columna nueva `external_ref`).
-3. Botón "Pagar en línea" en `/admin/suscripcion` que abra ese checkout.
-4. Endpoint `app/api/webhooks/recurrente/route.ts`:
-   - `runtime = 'nodejs'`.
-   - Lee el cuerpo crudo, verifica la firma con `RECURRENTE_WEBHOOK_SECRET`.
-   - En `payment.succeeded` → busca la factura por `external_ref` y llama a la
-     lógica equivalente a `markInvoicePaid` (con service role) + `leogin_sync_restaurant_status`.
-   - Aplica el rate-limit de `lib/rate-limit.ts` por IP.
-5. Migración para `invoices.external_ref text` + índice.
-6. Pruebas con el modo *test* de Recurrente antes de producción.
+## Lo que se hace a mano
 
-## 5. ¿Para qué sirve el sistema de API keys entonces?
+- **Pago por revisar.** Aparece en Super › Finanzas › Comprobantes con el número para buscarlo en Recurrente, y llega un aviso al teléfono. Se devuelve allá y se toca «Ya lo resolví», que no mueve dinero.
+- **Reembolsos y contracargos.** Se atienden en Recurrente. Si hay que volver a cobrar, se crea el cobro desde la ficha del restaurante.
 
-`api_keys` (mig. 051) es para cuando **tú** quieras exponer una API a terceros
-(un integrador, un panel externo, una app de socio). Esas llaves se emiten desde
-`/super/configuracion`, se guardan **hasheadas**, y se verifican en cada request
-con `verifyApiKey()` (ver el endpoint de ejemplo `app/api/v1/me/route.ts`).
-No las confundas con los secretos de la pasarela (esos van en env).
+## Dónde está
+
+| Qué | Archivo |
+|---|---|
+| Cliente de la API y firma del aviso | `src/lib/recurrente/` |
+| Abrir el pago y ver cómo va | `src/lib/actions/pago-en-linea.ts` |
+| Confirmar y repasar | `src/lib/db/pagos-en-linea.ts` |
+| Aviso de Recurrente | `src/app/api/recurrente/webhook/route.ts` |
+| Pruebas contra Postgres | `tests/integration/pago-en-linea.test.ts` |
+
+Para ensayar sin internet, `RECURRENTE_API_URL` apunta a un servidor local que imite la API; solo se lee en `localhost`.
+
+## Las llaves de API de Leogin son otra cosa
+
+`api_keys` (migración 051) es para que un tercero use la API de Leogin. Se emiten desde Super › Configuración, se guardan con hash y se verifican con `verifyApiKey()`. Las de Recurrente van en variables de entorno.

@@ -8,6 +8,7 @@ import { getPricingSettings, getRestaurantPlanPresentation } from '@/lib/db/bill
 import { getPlatformContactSettings } from '@/lib/actions/super-admin';
 import { ultimoComprobante } from '@/lib/db/comprobantes';
 import CobroPendiente from '@/components/admin/cobro-pendiente';
+import VueltaDePago from '@/components/admin/vuelta-de-pago';
 import { fmtMoney } from '@/lib/money';
 import { fechaCorta } from '@/lib/dates';
 import { diaDelCobro, proximoCobro } from '@/lib/cobro-fechas';
@@ -31,7 +32,8 @@ export const dynamic = 'force-dynamic';
 
 const ESTADO: Record<string, string> = { PENDING: 'Pendiente', PAID: 'Pagado', CANCELLED: 'Anulado' };
 
-export default async function PagosPage() {
+export default async function PagosPage({ searchParams }: { searchParams: Promise<{ pago?: string | string[] }> }) {
+  const { pago } = await searchParams;
   const { data: { user } } = await getStaffUser();
   if (!user) redirect('/admin/login');
 
@@ -46,10 +48,8 @@ export default async function PagosPage() {
     ? await Promise.all([getPlatformContactSettings(), getPricingSettings()])
     : [null, null];
 
-  return (
-    <div className={s.inicio}>
-      <h1 className={s.hola}>Pagos</h1>
-      <p className={s.linea}>Lo que pagas por cada restaurante.</p>
+  const lista = (
+    <>
       {filas.length === 0 && <p className={s.linea}>Todavía no tienes restaurantes propios.</p>}
       {filas.map(({ c, billing, plan, enPausa, comprobante }) => {
         const { config, invoices, pendingTotal, currency } = billing;
@@ -106,6 +106,14 @@ export default async function PagosPage() {
           </Fragment>
         );
       })}
+    </>
+  );
+
+  return (
+    <div className={s.inicio}>
+      <h1 className={s.hola}>Pagos</h1>
+      <p className={s.linea}>Lo que pagas por cada restaurante.</p>
+      {typeof pago === 'string' ? <VueltaDePago pagoId={pago}>{lista}</VueltaDePago> : lista}
     </div>
   );
 }

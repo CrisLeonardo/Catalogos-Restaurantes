@@ -1,6 +1,7 @@
 import PagaTuPlan from '@/components/admin/paga-tu-plan';
 import AvisoLectura from '@/components/admin/aviso-lectura';
 import { isOverdue } from '@/lib/db/billing';
+import { pagoEnLineaDe } from '@/lib/db/pagos-en-linea';
 import type { MyBilling } from '@/lib/actions/billing';
 import type { getPlatformContactSettings } from '@/lib/actions/super-admin';
 import type { ultimoComprobante } from '@/lib/db/comprobantes';
@@ -28,12 +29,13 @@ interface Props {
   recibePedidos: boolean;
 }
 
-export default function CobroPendiente({
+export default async function CobroPendiente({
   restaurantId, restaurantName, billing, contacto, comprobante, graciaGeneral, recibePedidos,
 }: Props) {
   const { config, invoices, pendingTotal, currency } = billing;
   if (pendingTotal <= 0) return null;
   const pendientes = invoices.filter((i) => i.status === 'PENDING');
+  const enLinea = await pagoEnLineaDe(restaurantId, pendingTotal, currency);
 
   /* «Enviar comprobante»: WhatsApp de soporte (Super › Configuración) o, si
      no está, el del entorno. Con el monto y el restaurante ya escritos. */
@@ -58,6 +60,8 @@ export default function CobroPendiente({
       <PagaTuPlan
         restaurantId={restaurantId}
         amount={pendingTotal}
+        enLinea={enLinea.disponible}
+        enCamino={enLinea.enCamino}
         currency={currency}
         vencido={pendientes.some((i) => isOverdue(i))}
         vence={lineaDeVencimiento(pendientes, config?.grace_days ?? graciaGeneral, {

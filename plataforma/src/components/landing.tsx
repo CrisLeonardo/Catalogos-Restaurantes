@@ -6,6 +6,7 @@ import { SiteHeader, SiteFooter, SectionHead, contactHref, CONTACT_ICON, CONTACT
 import { subdomainUrl, DEMO_SLUG } from '@/lib/tenant';
 import { PLANS, PUBLIC_PLANS, planPriceQ, planPresentation, configAsistidaCopy, type PlanPricing } from '@/lib/plans';
 import { frecuentesPublicas, preguntasPublicas } from '@/lib/ayuda/preguntas-publicas';
+import { modoRecurrente } from '@/lib/recurrente/cliente';
 import { AsistenteLeoPublico } from '@/components/asistente-leo/publico';
 import { getEffectivePlanPricing } from '@/lib/db/billing';
 import { getLandingProof } from '@/lib/db/landing';
@@ -237,7 +238,7 @@ export default async function LeoginLanding() {
         <section id="preguntas-frecuentes" className="lp-shell lp-section lp-diferido">
           <SectionHead eyebrow="Dudas" title="Preguntas frecuentes" center />
           <div style={{ maxWidth: 820, margin: '30px auto 0' }}>
-            <AsistenteLeoPublico temas={preguntasPublicas(pricing, demoUrl)} soporteHref={ctaHref} />
+            <AsistenteLeoPublico temas={preguntasPublicas(pricing, demoUrl, modoRecurrente() !== null)} soporteHref={ctaHref} />
             {frecuentesPublicas(pricing).map((f) => (
               <details key={f.q} className="lp-faq">
                 <summary>

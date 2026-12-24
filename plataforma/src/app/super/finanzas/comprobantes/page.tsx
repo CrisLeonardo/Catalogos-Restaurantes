@@ -3,6 +3,8 @@ import { Card } from '@/components/ui/card';
 import { Icon } from '@/components/icons';
 import ComprobanteRevision from '@/components/super/comprobante-revision';
 import { comprobantesPorRevisar } from '@/lib/db/comprobantes';
+import { pagosEnLineaPorRevisar } from '@/lib/db/pagos-en-linea';
+import PagoPorRevisar from '@/components/super/pago-por-revisar';
 import AvisoLectura from '@/components/admin/aviso-lectura';
 import { codigoDePago } from '@/lib/pago-plan';
 import { fmtMoney } from '@/lib/money';
@@ -13,8 +15,40 @@ export const dynamic = 'force-dynamic';
 
 /* Bandeja de comprobantes de transferencia que suben los restaurantes desde
    «Mi suscripción» (plan 2026-10-28, §3). Aprobar marca pagadas las facturas
-   que cubría el envío; rechazar deja un motivo que el dueño ve. */
+   que cubría el envío; rechazar deja un motivo que el dueño ve. Arriba, solo
+   si hay, los pagos en línea que entraron y no cuadraron (migración 224). */
 export default async function ComprobantesPage() {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <PagosPorRevisar />
+      <Comprobantes />
+    </div>
+  );
+}
+
+async function PagosPorRevisar() {
+  const pagos = await pagosEnLineaPorRevisar();
+  if (!pagos) {
+    return <AvisoLectura estado="error" que="los pagos en línea por revisar" noConcluir="Puede haber un pago que no cuadró: reintenta en un momento." />;
+  }
+  return pagos.map((p) => (
+    <Card key={p.id} className="p-5" style={{ border: '1px solid var(--c-warn-line)' }}>
+      <div className="adm-label" style={{ color: 'var(--c-warn)' }}>Pago en línea por revisar</div>
+      <Link
+        href={`/super/restaurantes/${p.restaurantId}/cobro`}
+        style={{ fontSize: 16, fontWeight: 700, color: 'var(--u-text)', textDecoration: 'none' }}
+      >
+        {p.restaurantName} · {fmtMoney(p.importe, p.moneda)}
+      </Link>
+      <p style={{ fontSize: 13, color: 'var(--u-text-3)', margin: '4px 0 0', lineHeight: 1.5 }}>
+        {p.nota} Entró el {fechaCorta(p.pagadoEn)}.{p.intento && <> Búscalo en Recurrente como <span className="t-mono">{p.intento}</span> para devolverlo.</>}
+      </p>
+      <PagoPorRevisar id={p.id} />
+    </Card>
+  ));
+}
+
+async function Comprobantes() {
   const { estado, items } = await comprobantesPorRevisar();
 
   /* Un error ya no se pinta «No hay comprobantes por revisar» (auditoría

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maqueta · Pagar la mensualidad con Recurrente</title>
+<style>
+:root{--bg:#f2f1ee;--card:#fff;--hover:#faf9f7;--b:rgba(28,22,16,.12);--b2:rgba(28,22,16,.20);--t:#17161a;--t2:rgba(23,22,26,.82);--t3:rgba(23,22,26,.72);--t4:rgba(23,22,26,.64);--fill:#17161a;--on:#fff;--marca:#c2542f;--ok:#14532d;--okb:#e3f3e8;--okl:#a9d8b8;--warn:#78350f;--warnl:#e6c27e;--warnb:#fbf1dc;--sh:0 1px 2px rgba(28,22,16,.07),0 3px 10px rgba(28,22,16,.06)}
+.osc{--bg:#0c0b0a;--card:#1a1917;--hover:#211f1c;--b:rgba(255,245,235,.11);--b2:rgba(255,245,235,.18);--t:#f5f3ef;--t2:rgba(245,243,239,.8);--t3:rgba(245,243,239,.66);--t4:rgba(245,243,239,.56);--fill:#f5f3ef;--on:#17161a;--marca:#e0714a;--ok:#4ade80;--okb:#16291c;--okl:#2c5a3c;--warn:#fbbf24;--warnl:#6b5320;--warnb:#2b2413;--sh:none}
+*{box-sizing:border-box}body{margin:0;background:#dedbd4;font:14px/1.5 Geist,Inter,system-ui,sans-serif;color:#17161a;padding:36px 28px 60px}
+main{max-width:1320px;margin:auto}h1{font-size:28px;line-height:1.2;margin:0 0 8px;letter-spacing:-.02em}h2{font-size:20px;margin:44px 0 4px}.sub{max-width:720px;margin:0 0 18px;color:#4c4943}
+.fila{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}figure{margin:0;width:390px;max-width:100%}figcaption{font-weight:700;font-size:15px;margin-bottom:10px}figcaption small{display:block;font-weight:400;font-size:13px;color:#4c4943}
+.tel{background:var(--bg);color:var(--t);border-radius:28px;border:1px solid rgba(0,0,0,.18);overflow:hidden;padding-bottom:20px}
+.barra{height:52px;display:flex;align-items:center;gap:10px;padding:0 16px;background:var(--card);border-bottom:1px solid var(--b);font-weight:650;font-size:16px;margin-bottom:16px}
+.c{background:var(--card);border:1px solid var(--b);border-radius:18px;padding:20px;margin:0 14px 14px;box-shadow:var(--sh)}.c.w{border-color:var(--warnl)}.c.o{border-color:var(--okl)}
+.l{font-size:12px;font-weight:650;color:var(--t3)}.w .l{color:var(--warn)}.o .l{color:var(--ok)}
+.m{font-size:28px;font-weight:600;line-height:1.05;margin-top:4px;font-variant-numeric:tabular-nums}.v{font-size:13px;color:var(--t3);margin:6px 0 0}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:56px;border-radius:14px;background:var(--fill);color:var(--on);font-weight:650;font-size:16px;margin-top:18px}
+.btn.s{min-height:40px;width:auto;display:inline-flex;font-size:13px;padding:0 16px;margin-top:12px}.btn.x{background:var(--card);color:var(--t);border:1px solid var(--b2)}
+.n{font-size:13px;color:var(--t3);margin:10px 0 0}.pl{display:flex;justify-content:space-between;align-items:center;min-height:48px;border-top:1px solid var(--b);margin:16px -20px -20px;padding:0 20px;font-weight:600;font-size:14px}.pl span:last-child{color:var(--t4)}
+.p{display:grid;grid-template-columns:28px 1fr;gap:12px;margin-top:16px}.p i{width:28px;height:28px;border-radius:50%;background:var(--t);color:var(--card);display:grid;place-items:center;font:800 13px/1 inherit;font-style:normal}.p b{font-size:15px}.p small{display:block;font-size:13px;color:var(--t3)}
+.d{border:1px solid var(--b);border-radius:14px;padding:10px 14px;margin-top:8px;font-size:14px;font-weight:600}.d em{display:block;font-style:normal;font-size:11px;color:var(--t4)}.d div+div{margin-top:6px}.cam{border:1px solid var(--b2);border-radius:14px;min-height:44px;display:flex;align-items:center;padding:0 14px;margin-top:8px;font-weight:600;font-size:13px}
+.plan h3{margin:4px 0 0;font-size:22px}.est{display:flex;gap:12px}.pto{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--okb);color:var(--ok);font-weight:800}.pto.w{background:var(--warnb);color:var(--warn)}.est b{font-size:16px}
+.pc{background:var(--bg);color:var(--t);border-radius:16px;padding:24px;flex:1 1 560px;max-width:646px;border:1px solid rgba(0,0,0,.15)}.pc .c{margin:0}.pc .btn:not(.s){width:auto;display:inline-flex;padding:0 28px}
+.rec{display:inline-block;background:#17161a;color:#fff;border-radius:99px;font-size:12px;font-weight:650;padding:2px 10px;margin-left:6px}table{border-collapse:collapse;background:#fff;border-radius:14px;overflow:hidden;max-width:760px;width:100%}td,th{padding:10px 14px;text-align:left;border-bottom:1px solid #e6e2da;font-size:14px;vertical-align:top}th{font-size:13px;color:#4c4943}tr:last-child td{border:0}
+@media(max-width:640px){body{padding:20px 12px}}
+</style></head><body><main>
+<h1>Pagar la mensualidad con Recurrente</h1>
+<p class="sub">Quién entra: el dueño de un restaurante, casi siempre desde el teléfono y el día que le vence. A qué entra: a pagar y quitárselo de encima. Datos de ejemplo.</p>
+
+<h2>Mi suscripción, en el teléfono</h2>
+<p class="sub">Hoy son tres pasos fuera de la pantalla: abrir el banco, copiar dos datos y volver a subir una foto. Después falta que la apruebes.</p>
+<div class="fila">
+<figure><figcaption>Hoy<small>Transferir, volver y subir la foto. Esperar la revisión.</small></figcaption><div class="tel"><div class="barra">Mi suscripción</div>
+<div class="c w"><div class="l">Paga tu mensualidad</div><div class="m">Q149.00</div><p class="v">Vence hoy.</p>
+<div class="p"><i>1</i><div><b>Transfiere Q149.00</b><div class="d"><div><em>Banco</em>Banrural</div><div><em>Número de cuenta</em>0000-000000-0</div><div><em>A nombre de</em>Nombre del titular</div></div></div></div>
+<div class="p"><i>2</i><div><b>Escribe tu código en la descripción</b><small>Así sabemos que el pago es tuyo.</small><div class="d"><em>Tu código de pago</em>LG-7F3A21</div></div></div>
+<div class="p"><i>3</i><div><b>Sube tu comprobante</b><small>Una foto o captura de la transferencia, o el PDF del banco.</small><div class="cam">Elegir foto o PDF</div></div></div>
+<div class="btn">Enviar comprobante</div></div></div></figure>
+
+<figure><figcaption>A · Un botón, tarjeta o transferencia <span class="rec">Recomendada</span><small>Las dos en Recurrente. Se confirman solas.</small></figcaption><div class="tel"><div class="barra">Mi suscripción</div>
+<div class="c w"><div class="l">Paga tu mensualidad</div><div class="m">Q149.00</div><p class="v">Vence hoy.</p>
+<div class="btn">Pagar Q149.00</div>
+<p class="n">Con tarjeta o transferencia, en la página segura de Recurrente. Se confirma solo: no mandas comprobante.</p>
+<div class="pl"><span>Transferir directo a la cuenta de Leogin</span><span>⌄</span></div></div>
+<div class="c plan"><div class="l">Tu plan actual</div><h3>Estándar</h3><p class="v">Q149.00 al mes</p></div></div></figure>
+
+<figure><figcaption>B · Tarjeta aparte de la transferencia<small>La transferencia sigue con comprobante y la apruebas tú.</small></figcaption><div class="tel"><div class="barra">Mi suscripción</div>
+<div class="c w"><div class="l">Paga tu mensualidad</div><div class="m">Q149.00</div><p class="v">Vence hoy.</p>
+<div class="btn">Pagar Q149.00 con tarjeta</div>
+<p class="n">En la página segura de Recurrente. Se confirma al momento.</p>
+<div class="pl"><span>Pagar por transferencia</span><span>⌄</span></div></div>
+<div class="c plan"><div class="l">Tu plan actual</div><h3>Estándar</h3><p class="v">Q149.00 al mes</p></div></div></figure>
+</div>
+<p class="sub" style="margin-top:14px">En A y B, la fila de abajo abre los mismos tres pasos de hoy. Nada se quita.</p>
+
+<h2>Qué cambia para ti</h2>
+<table><tr><th></th><th>A</th><th>B</th></tr>
+<tr><td>Pago con tarjeta de Q149</td><td>Recibes Q140.29 (4.5% + Q2)</td><td>Recibes Q140.29</td></tr>
+<tr><td>Transferencia de Q149</td><td>Recibes Q149.00 en tu saldo de Recurrente; de ahí lo retiras a tu banco</td><td>Q149.00 directo a tu banco</td></tr>
+<tr><td>Quién confirma la transferencia</td><td>Se confirma sola</td><td>Tú, revisando la foto</td></tr></table>
+
+<h2>Al volver de pagar</h2>
+<p class="sub">Regresa a la misma pantalla y ve en qué quedó.</p>
+<div class="fila">
+<figure><figcaption>Pagó<small>Un momento después de volver.</small></figcaption><div class="tel"><div class="barra">Mi suscripción</div><div class="c o"><div class="est"><span class="pto">✓</span><div><b>Recibimos tu pago</b><p class="v" style="margin-top:2px">Tu recibo está abajo, en el historial de cobros.</p></div></div></div></div></figure>
+<figure><figcaption>Transferencia en camino<small>El banco todavía no la acredita.</small></figcaption><div class="tel"><div class="barra">Mi suscripción</div><div class="c w"><div class="est"><span class="pto w">↻</span><div><b>Tu pago va en camino</b><p class="v" style="margin-top:2px">Cuando el banco lo acredite, aquí aparece como pagado. No tienes que mandar nada.</p></div></div></div></div></figure>
+<figure><figcaption>Volvió sin pagar<small>Todo queda igual y puede intentarlo otra vez.</small></figcaption><div class="tel osc"><div class="barra">Mi suscripción</div><div class="c w"><div class="l">Paga tu mensualidad</div><div class="m">Q149.00</div><p class="v">Vence hoy.</p><div class="btn">Pagar Q149.00</div><p class="n">Con tarjeta o transferencia, en la página segura de Recurrente. Se confirma solo: no mandas comprobante.</p><div class="pl"><span>Transferir directo a la cuenta de Leogin</span><span>⌄</span></div></div></div></figure>
+</div>
+
+<h2>En la computadora</h2>
+<div class="fila"><div class="pc"><div class="c w"><div class="l">Paga tu mensualidad</div><div class="m">Q149.00</div><p class="v">Vence hoy.</p><div class="btn">Pagar Q149.00</div><p class="n">Con tarjeta o transferencia, en la página segura de Recurrente. Se confirma solo: no mandas comprobante.</p><div class="pl"><span>Transferir directo a la cuenta de Leogin</span><span>⌄</span></div></div></div></div>
+
+<h2>Tu Super Admin</h2>
+<p class="sub">Dos piezas chicas. La primera te dice si quedó bien conectado; la segunda solo aparece si un pago no cuadra.</p>
+<div class="fila">
+<div class="pc"><p class="l" style="margin:0 0 8px">Configuración › Soporte, junto a tu cuenta de banco</p><div class="c"><b style="font-size:15px">Cobro en línea con Recurrente</b><p class="v">Conectado. Los restaurantes ya pueden pagar con tarjeta o transferencia.</p></div></div>
+<div class="pc"><p class="l" style="margin:0 0 8px">Finanzas › Comprobantes, solo si pasa</p><div class="c w"><div class="l">Pago en línea por revisar</div><b style="font-size:16px">Rincón 502 · Q149.00</b><p class="v">Esos cobros ya no estaban pendientes: puede ser un pago doble. Búscalo en Recurrente como in_abc123 para devolverlo.</p><span class="btn s x">Ya lo resolví</span></div></div>
+</div>
+</main></body></html>

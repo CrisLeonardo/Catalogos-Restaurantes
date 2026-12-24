@@ -27,11 +27,11 @@ import {
    docs/diseno/MAQUETA_CAMBIO_DE_PLAN_EN_PRUEBA_2026-11-25.html.
    ============================================================ */
 
-/* Cómo se paga hoy la mensualidad: transferencia o depósito con comprobante
-   (components/admin/paga-tu-plan.tsx). TODO(leonardo): si se elige un
-   proveedor de cobro con tarjeta, cambiar este texto y el paso de pago. */
-const COMO_SE_PAGA = (hoy: boolean) =>
-  `Por transferencia o depósito. ${hoy ? 'Al confirmar' : 'Cuando se genere el cobro'}, aquí arriba verás la cuenta, tu código de pago y dónde subir el comprobante. Queda pendiente de pago hasta que lo revisemos.`;
+/* Cómo se paga la mensualidad (components/admin/paga-tu-plan.tsx): con
+   Recurrente conectado, en línea; si no, transferencia con comprobante. */
+const COMO_SE_PAGA = (hoy: boolean, enLinea: boolean) => enLinea
+  ? `Con tarjeta o transferencia. ${hoy ? 'Al confirmar' : 'Cuando se genere el cobro'}, aquí arriba verás el botón para pagar.`
+  : `Por transferencia o depósito. ${hoy ? 'Al confirmar' : 'Cuando se genere el cobro'}, aquí arriba verás la cuenta, tu código de pago y dónde subir el comprobante. Queda pendiente de pago hasta que lo revisemos.`;
 
 interface Props {
   restaurantId: string;
@@ -45,6 +45,8 @@ interface Props {
   sinPrueba?: MotivoSinPrueba;
   /** Cuándo se cobra si contrata ahora un plan de pago: «hoy» o «1 dic 2026». */
   primerCobro: string;
+  /** ¿Está conectado el pago en línea con Recurrente? */
+  pagoEnLinea: boolean;
   /** Ya tiene mensualidad: cambia el precio, no empieza a pagar. */
   yaPaga: boolean;
   /** Prueba voluntaria en curso: vencimiento y si ya confirmó la contratación. */
@@ -52,7 +54,7 @@ interface Props {
   currentPresentation?: ReturnType<typeof planPresentation> | null;
 }
 
-export default function CambiarPlan({ restaurantId, planActual, pricing, esDueno, enPrueba, puedeProbar = false, sinPrueba = null, primerCobro, yaPaga, pruebaEnCurso = null, currentPresentation }: Props) {
+export default function CambiarPlan({ restaurantId, planActual, pricing, esDueno, enPrueba, puedeProbar = false, sinPrueba = null, primerCobro, pagoEnLinea, yaPaga, pruebaEnCurso = null, currentPresentation }: Props) {
   const router = useRouter();
   const [elegido, setElegido] = useState<PlanCode | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -169,7 +171,7 @@ export default function CambiarPlan({ restaurantId, planActual, pricing, esDueno
             <dl className="adm-resumen-cobro">
               <div><dt>Mensualidad</dt><dd className="t-mono">{preview.monthlyLabel}</dd></div>
               <div><dt>{yaPaga ? 'Próximo cobro' : 'Primer cobro'}</dt><dd>{primerCobro === 'hoy' ? 'Hoy' : `El ${primerCobro}`}</dd></div>
-              <div><dt>Cómo pagas</dt><dd>{COMO_SE_PAGA(primerCobro === 'hoy')}</dd></div>
+              <div><dt>Cómo pagas</dt><dd>{COMO_SE_PAGA(primerCobro === 'hoy', pagoEnLinea)}</dd></div>
             </dl>
           )}
           {pierde.length > 0 && (

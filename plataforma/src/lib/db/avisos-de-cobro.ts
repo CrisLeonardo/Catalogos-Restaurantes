@@ -18,6 +18,7 @@ import 'server-only';
 import { createServiceClient } from '@/lib/supabase/service';
 import { emailEnabled, sendEmail, type MailMessage } from '@/lib/email';
 import { rootDomainForUrls } from '@/lib/tenant';
+import { modoRecurrente } from '@/lib/recurrente/cliente';
 import { fmtMoney } from '@/lib/money';
 import { hoyEnGuatemala } from '@/lib/cobro-fechas';
 
@@ -51,6 +52,7 @@ function diaLargo(ymd: string): string {
 /** El correo de un aviso. Aparte para poder leerlo en una prueba. */
 export function correoDeCobro(a: Omit<Aviso, 'factura' | 'reserva'>, hoy: string = hoyEnGuatemala()): MailMessage {
   const monto = fmtMoney(Number(a.importe), a.moneda);
+  const enLinea = modoRecurrente() !== null;
   const cta = { label: 'Pagar mi mensualidad', url: enlaceSuscripcion(a.slug) };
   if (a.tipo === 'por-vencer') {
     const cuando = a.vence === hoy ? 'hoy' : `el ${diaLargo(a.vence)}`;
@@ -59,7 +61,9 @@ export function correoDeCobro(a: Omit<Aviso, 'factura' | 'reserva'>, hoy: string
       to: a.correo, subject: titulo, heading: titulo, cta,
       body: [
         `El pago de ${a.nombre} es de ${monto}.`,
-        'En Mi suscripción están la cuenta para transferir, tu código de pago y dónde subir el comprobante.',
+        enLinea
+          ? 'Lo pagas en Mi suscripción con tarjeta o transferencia, y se confirma solo.'
+          : 'En Mi suscripción están la cuenta para transferir, tu código de pago y dónde subir el comprobante.',
       ],
     };
   }
@@ -71,7 +75,9 @@ export function correoDeCobro(a: Omit<Aviso, 'factura' | 'reserva'>, hoy: string
       a.limite >= hoy
         ? `Si lo pagas a más tardar ${a.limite === hoy ? 'hoy' : `el ${diaLargo(a.limite)}`}, tus pedidos en línea siguen sin pausa.`
         : 'Págalo para que tus pedidos en línea sigan sin pausa.',
-      'Si ya pagaste, sube el comprobante en Mi suscripción y lo revisamos.',
+      enLinea
+        ? 'Lo pagas en Mi suscripción con tarjeta o transferencia. Si ya transferiste a la cuenta de Leogin, sube ahí el comprobante.'
+        : 'Si ya pagaste, sube el comprobante en Mi suscripción y lo revisamos.',
     ],
   };
 }

@@ -44,6 +44,12 @@ describe('correoDeCobro', () => {
     expect(cuerpo).toContain('venció el 26 de diciembre');
     expect(cuerpo).toContain('a más tardar el 5 de enero');
   });
+
+  it('con el pago en línea conectado no manda a subir un comprobante para pagar', () => {
+    vi.stubEnv('RECURRENTE_SECRET_KEY', 'sk_live_x');
+    expect(correoDeCobro(aviso, '2026-12-23').body[1]).toBe('Lo pagas en Mi suscripción con tarjeta o transferencia, y se confirma solo.');
+    vi.unstubAllEnvs();
+  });
 });
 
 describe('enviarAvisosDeCobro', () => {

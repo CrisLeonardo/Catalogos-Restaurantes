@@ -8,6 +8,7 @@ import { conEvento, EVENTOS } from '@/lib/analytics';
 import { getEffectivePlanPricing } from '@/lib/db/billing';
 import { getLandingProof } from '@/lib/db/landing';
 import { frecuentesPublicas, preguntasPublicas } from '@/lib/ayuda/preguntas-publicas';
+import { modoRecurrente } from '@/lib/recurrente/cliente';
 import { enlaceDeAlta, type PlanAlta } from '@/lib/alta';
 import { PLANS, planPriceQ, planesDeLaWeb, configAsistidaCopy } from '@/lib/plans';
 import { subdomainUrl, DEMO_SLUG } from '@/lib/tenant';
@@ -294,7 +295,7 @@ export async function PortadaContenido({ abrirVideoAlEntrar = false }: { abrirVi
               <h2 className="pr-h2" data-pr-titulo>
                 <span><i>Lo que todos</i></span>{' '}<span><i>preguntan.</i></span>
               </h2>
-              <AsistenteLeoPublico temas={preguntasPublicas(pricing, demoUrl)} soporteHref={ctaHref} />
+              <AsistenteLeoPublico temas={preguntasPublicas(pricing, demoUrl, modoRecurrente() !== null)} soporteHref={ctaHref} />
             </div>
             <div className="pr-faq-lista">
               {preguntas.map((f) => (
