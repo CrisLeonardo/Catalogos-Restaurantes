@@ -462,7 +462,14 @@ huellas(n, que, ok, cuando) as (values
   ('224', 'pagar la mensualidad de Leogin en línea (Recurrente)',
      to_regclass('public.pagos_en_linea') is not null
      and to_regprocedure('public.leogin_confirmar_pago_en_linea(text,numeric,text,text,text)') is not null,
-     'antes del despliegue: sin ella no aparece el pago en línea')
+     'antes del despliegue: sin ella no aparece el pago en línea'),
+  ('225', 'control del super admin: anular cobros con motivo y revisión de cada hora sin claves',
+     to_regclass('public.super_revisiones') is not null
+     and exists (select 1 from information_schema.columns where table_schema = 'public'
+                 and table_name = 'invoices' and column_name = 'anulado_motivo')
+     and exists (select 1 from pg_trigger where tgname = 'invoices_no_se_borra')
+     and (select relrowsecurity from pg_class where oid = 'public.rate_limit_buckets'::regclass),
+     'antes del despliegue: sin ella no se puede anular un cobro')
 )
 select n as migracion,
        case when ok is null then '—' when ok then 'sí' else 'NO' end as aplicada,

@@ -6,6 +6,7 @@
    ============================================================ */
 
 import { useActionState, useState, useTransition } from 'react';
+import { useIdentidad } from '@/components/super/identidad';
 import { Icon } from '@/components/icons';
 import { createApiKeyAction, revokeApiKeyAction, type ApiKeyCreateResult } from '@/lib/actions/api-keys';
 import type { ApiKeyRow } from '@/lib/api-keys';
@@ -45,7 +46,7 @@ export default function ApiKeysManager({ initialKeys }: { initialKeys: ApiKeyRow
       )}
 
       {/* Form de creación */}
-      <form action={action} style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 22 }}>
+      <form data-delicado action={action} style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 22 }}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12 }}>
           <div>
             <label style={labelStyle}>Nombre</label>
@@ -106,6 +107,7 @@ function CopyRow({ token }: { token: string }) {
 
 function KeyRow({ k }: { k: ApiKeyRow }) {
   const [isPending, start] = useTransition();
+  const asegurar = useIdentidad();
   const [revoked, setRevoked] = useState(!!k.revoked_at);
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0', borderBottom: '1px solid var(--u-hair)', opacity: revoked ? 0.55 : 1 }}>
@@ -122,7 +124,7 @@ function KeyRow({ k }: { k: ApiKeyRow }) {
         <button
           type="button"
           disabled={isPending}
-          onClick={() => start(async () => { const r = await revokeApiKeyAction(k.id); if (!r.error) setRevoked(true); })}
+          onClick={() => start(async () => { if (!(await asegurar())) return; const r = await revokeApiKeyAction(k.id); if (!r.error) setRevoked(true); })}
           className="press"
           style={{ flexShrink: 0, padding: '6px 12px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--c-danger-line)', background: 'var(--c-danger-bg)', color: 'var(--c-danger)', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}
         >

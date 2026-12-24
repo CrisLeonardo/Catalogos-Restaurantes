@@ -86,6 +86,7 @@ export default async function FichaAvanzadoPage({
           </div>
           <DeleteButton
             action={deleteRestaurant}
+            delicado
             hiddenFields={{ id: row.id }}
             label="Eliminar"
             confirm={`¿Eliminar «${row.name}»?`}

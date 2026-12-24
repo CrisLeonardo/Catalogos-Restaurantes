@@ -77,7 +77,7 @@ export default function PricingSettingsForm({ pricing }: { pricing: PricingSetti
     : null;
 
   return (
-    <form action={action} style={{ display: 'flex', flexDirection: 'column', gap: 14, maxWidth: 820 }}>
+    <form data-delicado action={action} style={{ display: 'flex', flexDirection: 'column', gap: 14, maxWidth: 820 }}>
 
       {/* Aviso de alcance: esto ES el precio publicado */}
       <Card style={{ padding: '13px 16px', display: 'flex', gap: 10, alignItems: 'flex-start', border: '1px solid color-mix(in srgb, var(--brand-accent) 30%, transparent)' }}>

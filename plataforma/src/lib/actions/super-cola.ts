@@ -11,6 +11,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { currentSuperAdmin } from '@/lib/auth/super-admin-guard';
+import { logSuper, type AccionSuper } from '@/lib/super-admin-log';
 import { faltaLaTabla } from '@/lib/db/migracion-ausente';
 import { eventosDelAsunto, type EventoSuper } from '@/lib/db/super-cola';
 
@@ -55,6 +56,8 @@ async function guardar(
     clave: fila.clave, restaurant_id: fila.restaurantId, tipo: evento.tipo, texto: evento.texto,
     autor: actorId, autor_nombre: actorEmail,
   });
+  const accion: AccionSuper = evento.tipo === 'pospuso' ? 'cola.posponer' : 'cola.resolver';
+  await logSuper(sesion, { action: accion, targetRestaurantId: fila.restaurantId, meta: { asunto: fila.clave, nota: evento.texto } });
   refrescar(fila.restaurantId);
   return { ok: true };
 }
@@ -109,6 +112,7 @@ export async function reabrirAsunto(input: { clave: string; restaurantId: string
     clave, restaurant_id: restaurantId, tipo: 'reabrio', texto: null,
     autor: sesion.actorId, autor_nombre: sesion.actorEmail,
   });
+  await logSuper(sesion, { action: 'cola.reabrir', targetRestaurantId: restaurantId, meta: { asunto: clave } });
   refrescar(restaurantId);
   return { ok: true };
 }
@@ -131,6 +135,7 @@ export async function anotarSoporte(input: {
     autor: sesion.actorId, autor_nombre: sesion.actorEmail,
   });
   if (error) return { error: faltaLaTabla(error) ? SIN_187 : 'No se pudo guardar la nota. Inténtalo de nuevo.' };
+  await logSuper(sesion, { action: 'cola.nota', targetRestaurantId: restaurantId, meta: { asunto: clave, nota: texto } });
   refrescar(restaurantId);
   return { ok: true };
 }

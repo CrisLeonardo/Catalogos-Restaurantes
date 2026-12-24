@@ -14,6 +14,7 @@ import AdminThemeToggle from '@/components/admin/theme-toggle';
 import { LeoginMark } from '@/components/leogin-logo';
 import { ToastProvider, Toaster } from '@/components/ui/toast';
 import CapsuleNavigation, { type CapsuleDestination } from '@/components/ui/capsule-navigation';
+import { ConIdentidad } from '@/components/super/identidad';
 import { HojaOperativa } from '@/components/ui/hoja-operativa';
 
 /* `corto`: etiqueta de la cápsula móvil. Tres destinos frecuentes quedan
@@ -67,6 +68,7 @@ export default function SuperShell({ children }: { children: React.ReactNode }) 
 
   return (
     <ToastProvider>
+    <ConIdentidad>
     <div className="admin-shell super-shell">
       <aside className="admin-sidebar">
         <Link
@@ -158,6 +160,7 @@ export default function SuperShell({ children }: { children: React.ReactNode }) 
         </div>
       </HojaOperativa>}
     </div>
+    </ConIdentidad>
     <Toaster />
     </ToastProvider>
   );

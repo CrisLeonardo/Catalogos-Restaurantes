@@ -70,7 +70,7 @@ export default function AccountDanger({
               : 'Apaga a la PERSONA, no a un local. Sus restaurantes siguen funcionando y cobrando; lo que se corta es que ella entre — y que abra más.'}
           </p>
         </div>
-        <form action={action}>
+        <form action={action} data-delicado>
           <input type="hidden" name="userId" value={userId} />
           <input type="hidden" name="suspender" value={suspendida ? 'false' : 'true'} />
           <Button type="submit" variant={suspendida ? 'secondary' : 'destructive'} disabled={pending}>
@@ -140,6 +140,7 @@ export default function AccountDanger({
         {!bloqueado && (
           <DeleteButton
             action={borrar}
+            delicado
             hiddenFields={{ userId }}
             label="Borrar la cuenta"
             confirm={`¿Borrar la cuenta de ${email ?? 'esta persona'}?`}

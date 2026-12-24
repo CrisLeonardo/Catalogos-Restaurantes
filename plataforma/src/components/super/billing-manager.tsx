@@ -7,7 +7,7 @@
    · Lista las facturas y permite registrar el pago.
    ============================================================ */
 
-import { useActionState, useCallback, useEffect, useState } from 'react';
+import { useActionState, useCallback, useEffect, useState, useTransition } from 'react';
 import { Glass } from '@/components/glass';
 import { fmtMoney } from '@/lib/money';
 import { downloadReceipt } from '@/lib/receipt';
@@ -21,7 +21,7 @@ import {
   createManualInvoice,
   markInvoicePaid,
   markInvoiceUnpaid,
-  deleteInvoice,
+  voidInvoice,
   type BillingState,
 } from '@/lib/actions/billing';
 import type { BillingConfig, Invoice } from '@/lib/db/billing';
@@ -36,7 +36,7 @@ const CONCEPT_LABEL: Record<string, string> = {
 const STATUS_META: Record<string, { label: string; color: string; bg: string }> = {
   PENDING: { label: 'Pendiente', color: 'var(--c-warn)', bg: 'var(--c-warn-bg)' },
   PAID: { label: 'Pagado', color: 'var(--c-ok)', bg: 'var(--c-ok-bg)' },
-  CANCELLED: { label: 'Cancelado', color: '#94a3b8', bg: 'color-mix(in srgb, var(--u-text) 8%, transparent)' },
+  CANCELLED: { label: 'Anulado', color: '#94a3b8', bg: 'color-mix(in srgb, var(--u-text) 8%, transparent)' },
 };
 
 const optionStyle: React.CSSProperties = { color: '#000', background: '#fff' };
@@ -379,6 +379,7 @@ function InvoiceRow({
   const overdue = cobroVencido(inv);
   const meta = STATUS_META[inv.status] ?? STATUS_META.PENDING;
   const [payOpen, setPayOpen] = useState(false);
+  const [corregir, setCorregir] = useState(false);
   const reportarPago = useCallback((resultado: { ok: boolean; msg: string }) => {
     onResult(resultado);
     if (resultado.ok) setPayOpen(false);
@@ -438,17 +439,50 @@ function InvoiceRow({
                   Recibo PDF
                 </button>
               )}
-              <ActionButton action={markInvoiceUnpaid} hidden={{ invoiceId: inv.id, restaurantId }} label="Marcar pendiente" onResult={onResult} />
             </>
           )}
-          <ActionButton action={deleteInvoice} hidden={{ invoiceId: inv.id, restaurantId }} label="Eliminar" onResult={onResult} danger />
+          {inv.status !== 'CANCELLED' && (
+            <button type="button" onClick={() => setCorregir((v) => !v)} aria-expanded={corregir} className="press" style={miniBtn('var(--u-text-2)')}>
+              {inv.status === 'PAID' ? 'Volver a pendiente' : 'Anular'}
+            </button>
+          )}
         </div>
       </div>
 
       {payOpen && inv.status === 'PENDING' && (
         <PayForm inv={inv} restaurantId={restaurantId} onResult={reportarPago} />
       )}
+      {inv.anulado_motivo && <p style={{ margin: 0, fontSize: 12, color: 'var(--u-text-3)' }}>Anulado: {inv.anulado_motivo}</p>}
+      {corregir && inv.status !== 'CANCELLED' && (
+        <CorregirForm inv={inv} restaurantId={restaurantId} onResult={(r) => { onResult(r); if (r.ok) setCorregir(false); }} />
+      )}
     </div>
+  );
+}
+
+/** Anular un cobro pendiente o deshacer un pago: siempre con su motivo. */
+function CorregirForm({
+  inv, restaurantId, onResult,
+}: { inv: Invoice; restaurantId: string; onResult: (t: { ok: boolean; msg: string }) => void }) {
+  const pagado = inv.status === 'PAID';
+  const [pending, start] = useTransition();
+  const enviar = (formData: FormData) => start(async () => {
+    const r = await (pagado ? markInvoiceUnpaid : voidInvoice)(null, formData);
+    if (r && 'ok' in r) onResult({ ok: true, msg: r.msg ?? 'Listo.' });
+    else if (r) onResult({ ok: false, msg: r.error });
+  });
+  return (
+    <form data-delicado action={enviar} style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'flex-end', paddingTop: 4 }}>
+      <input type="hidden" name="invoiceId" value={inv.id} />
+      <input type="hidden" name="restaurantId" value={restaurantId} />
+      <label style={{ flex: '1 1 220px' }}>
+        <span style={labelStyle}>{pagado ? 'Por qué vuelve a estar pendiente' : 'Por qué lo anulas'}</span>
+        <input name="motivo" required minLength={3} maxLength={200} className="adm-field" placeholder={pagado ? 'Registré el pago en otro local' : 'Se cobró dos veces'} />
+      </label>
+      <button type="submit" disabled={pending} className="press" style={miniBtn('var(--c-danger)')}>
+        {pending ? 'Guardando…' : pagado ? 'Volver a pendiente' : 'Anular el cobro'}
+      </button>
+    </form>
   );
 }
 
@@ -514,6 +548,7 @@ function PrecioVigenteBanner({
         La tarifa vigente de {planName} es {nuevo}/mes.
       </div>
       <form
+        data-delicado
         action={action}
         onSubmit={confirmSubmit({
           title: `¿Pasar este restaurante a ${nuevo}/mes?`,
@@ -556,7 +591,7 @@ function SuspensionBanner({
           Se reactiva solo al registrar el pago, o puedes habilitarlo manualmente.
         </span>
       </div>
-      <form action={formAction} style={{ flexShrink: 0 }}>
+      <form data-delicado action={formAction} style={{ flexShrink: 0 }}>
         <input type="hidden" name="restaurantId" value={restaurantId} />
         <button type="submit" disabled={pending} className="press" style={{
           padding: '8px 16px', borderRadius: 'var(--radius-full)', fontWeight: 700, fontSize: 12,

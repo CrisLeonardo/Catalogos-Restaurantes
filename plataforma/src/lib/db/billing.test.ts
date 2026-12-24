@@ -14,7 +14,7 @@ const BASE_INVOICE: Invoice = {
   paid_at: null,
   paid_amount: null,
   payment_method: null,
-  notes: null,
+  notes: null, anulado_motivo: null,
   created_at: '2026-08-01T00:00:00Z',
 };
 

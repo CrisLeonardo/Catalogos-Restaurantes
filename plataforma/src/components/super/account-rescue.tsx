@@ -109,7 +109,7 @@ function ResetPasswordCard({
         aunque la historia suene convincente.
       </Aviso>
 
-      <form action={action} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
+      <form data-delicado action={action} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
         <input type="hidden" name="userId" value={cuenta.id} />
         <label style={{ flex: '1 1 100%', display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 13, color: 'var(--u-text-2)', cursor: 'pointer' }}>
           <input type="checkbox" name="identidadConfirmada" required style={{ marginTop: 3 }} />
@@ -218,7 +218,7 @@ function ChangeEmailCard({ cuenta }: { cuenta: RescueAccount }) {
         </Aviso>
       )}
 
-      <form action={action} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
+      <form data-delicado action={action} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
         <input type="hidden" name="userId" value={cuenta.id} />
         <div style={{ flex: '1 1 260px', minWidth: 0 }}>
           <label htmlFor="rescue-email" style={labelStyle}>Correo nuevo</label>
@@ -261,7 +261,7 @@ function VerifyEmailCard({ cuenta }: { cuenta: RescueAccount }) {
       titulo="Dar el correo por bueno"
       descripcion="Cuando te consta por teléfono que el buzón es suyo pero el enlace nunca llegó — se fue a spam, o todavía no hay proveedor de correo. Sin esto la cuenta se queda marcada «sin verificar» para siempre aunque sepas que está bien."
     >
-      <form action={action}>
+      <form action={action} data-delicado>
         <input type="hidden" name="userId" value={cuenta.id} />
         <Button type="submit" variant="secondary" disabled={pending}>
           {pending ? 'Guardando…' : 'Confirmo que es suyo'}

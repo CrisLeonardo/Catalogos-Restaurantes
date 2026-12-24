@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 export default function SuspenderPorImpago({ restaurantId }: { restaurantId: string }) {
   const [state, action, pending] = useActionState<SuperState, FormData>(suspenderPorImpago, null);
   return (
-    <form action={action} style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+    <form data-delicado action={action} style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
       <input type="hidden" name="id" value={restaurantId} />
       <Button variant="destructive" size="sm" type="submit" disabled={pending}>
         {pending ? 'Suspendiendo…' : 'Suspender ahora'}

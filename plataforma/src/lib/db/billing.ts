@@ -117,6 +117,8 @@ export interface Invoice {
   paid_amount: number | null;
   payment_method: string | null;
   notes: string | null;
+  /** Por qué se anuló (mig. 225). Solo lo ve el super admin. */
+  anulado_motivo: string | null;
   created_at: string;
 }
 
@@ -143,6 +145,7 @@ function normInvoice(row: Record<string, unknown>): Invoice {
     paid_amount: row.paid_amount != null ? Number(row.paid_amount) : null,
     payment_method: (row.payment_method as string | null) ?? null,
     notes: (row.notes as string | null) ?? null,
+    anulado_motivo: (row.anulado_motivo as string | null) ?? null,
     created_at: row.created_at as string,
   };
 }

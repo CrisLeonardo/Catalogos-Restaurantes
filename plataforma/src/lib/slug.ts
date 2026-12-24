@@ -20,6 +20,7 @@ export function slugify(text: string): string {
 export const RESERVED_SLUGS = [
   'demo', 'www', 'admin', 'api', 'app', 'super', 'preview', 'login',
   'central', 'registro', 'signup', 'cuenta', 'soporte', 'ayuda', 'blog',
+  'control',
 ];
 
 /** Valida un slug de subdominio; devuelve mensaje de error o null si es válido. */

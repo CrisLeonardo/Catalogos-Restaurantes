@@ -6,7 +6,7 @@ import { headers } from 'next/headers';
 import { leerPapel } from '@/lib/permisos-trabajo';
 import { createServiceClient } from '@/lib/supabase/service';
 import { diaDeCobroDelAlta } from '@/lib/billing-signup';
-import { verifySuperAdmin, currentSuperAdmin } from '@/lib/auth/super-admin-guard';
+import { currentSuperAdmin, NO_AUTORIZADO, superAdminConfirmado, verifySuperAdmin } from '@/lib/auth/super-admin-guard';
 import { logSuper } from '@/lib/super-admin-log';
 import { faltaLaTabla } from '@/lib/db/migracion-ausente';
 import { revalidatePath, updateTag } from 'next/cache';
@@ -18,7 +18,7 @@ import { logChannelChanges } from '@/lib/db/channel-history';
 import { slugify, validateSlug, crossSlugCollision, slugAliasOfOther } from '@/lib/slug';
 import type { ThemeConfig, ThemeContent, OrderType } from '@/lib/theme/defaults';
 
-export type SuperState = { error: string } | null;
+export type SuperState = { error: string; reauth?: true } | null;
 export type SaveThemeResult = { error?: string; ok?: boolean };
 
 // Generación/validación de slugs vive en lib/slug.ts (compartido con el
@@ -28,8 +28,9 @@ export async function createRestaurant(
   prevState: SuperState,
   formData: FormData,
 ): Promise<SuperState> {
-  const db = await verifySuperAdmin();
-  if (!db) return { error: 'No autorizado.' };
+  const sesion = await currentSuperAdmin();
+  if (!sesion) return NO_AUTORIZADO;
+  const { db } = sesion;
 
   const name = (formData.get('name') as string)?.trim();
   if (!name) return { error: 'El nombre es requerido.' };
@@ -85,6 +86,8 @@ export async function createRestaurant(
   await db.rpc('leogin_apply_auto_price', { p_restaurant_id: restaurant.id });
   await db.rpc('leogin_abrir_cobro_al_contratar', { p_restaurante: restaurant.id, p_antes: 0 });
 
+  await logSuper(sesion, { action: 'restaurante.crear', targetRestaurantId: restaurant.id as string, targetLabel: name, meta: { slug } });
+
   revalidatePath('/super/restaurantes');
   redirect(`/super/restaurantes/${restaurant.id}?new=1`);
 }
@@ -93,8 +96,9 @@ export async function updateRestaurantBasic(
   prevState: SuperState,
   formData: FormData,
 ): Promise<SuperState> {
-  const db = await verifySuperAdmin();
-  if (!db) return { error: 'No autorizado.' };
+  const sesion = await currentSuperAdmin();
+  if (!sesion) return NO_AUTORIZADO;
+  const { db } = sesion;
 
   const id = formData.get('id') as string;
   const name = (formData.get('name') as string)?.trim();
@@ -110,22 +114,18 @@ export async function updateRestaurantBasic(
   if (usado) return { error: usado };
 
   const status = formData.get('status') as string;
-  const { data: antes } = await db.from('restaurants').select('status').eq('id', id).maybeSingle();
+  const { data: antes } = await db.from('restaurants').select('name, slug, tagline, address, whatsapp_number, contact_email, status').eq('id', id).maybeSingle();
 
-  const { error } = await db
-    .from('restaurants')
-    .update({
-      name,
-      slug,
-      tagline: (formData.get('tagline') as string)?.trim() || null,
-      address: (formData.get('address') as string)?.trim() || null,
-      whatsapp_number:
-        (formData.get('whatsapp_number') as string)?.trim() || null,
-      contact_email:
-        (formData.get('contact_email') as string)?.trim() || null,
-      status,
-    })
-    .eq('id', id);
+  const despues: Record<string, string | null> = {
+    name,
+    slug,
+    tagline: (formData.get('tagline') as string)?.trim() || null,
+    address: (formData.get('address') as string)?.trim() || null,
+    whatsapp_number: (formData.get('whatsapp_number') as string)?.trim() || null,
+    contact_email: (formData.get('contact_email') as string)?.trim() || null,
+    status,
+  };
+  const { error } = await db.from('restaurants').update(despues).eq('id', id);
 
   if (error) {
     if (
@@ -135,6 +135,16 @@ export async function updateRestaurantBasic(
       return { error: `El slug "${slug}" ya existe.` };
     }
     return { error: error.message };
+  }
+
+  const cambios = Object.keys(despues)
+    .filter((k) => ((antes as Record<string, string | null> | null)?.[k] ?? null) !== despues[k])
+    .map((k) => ({ que: k, antes: (antes as Record<string, string | null> | null)?.[k] ?? null, despues: despues[k] }));
+  if (cambios.length) {
+    await logSuper(sesion, {
+      action: cambios.some((c) => c.que === 'status') ? 'restaurante.estado' : 'restaurante.datos',
+      targetRestaurantId: id, targetLabel: name, meta: { cambios },
+    });
   }
 
   // Cambiar el estado a mano deja de ser «por impago»: suspendido así, la
@@ -224,8 +234,9 @@ export async function updateRestaurantThemeSuper(
   prevState: SuperState,
   formData: FormData,
 ): Promise<SuperState> {
-  const db = await verifySuperAdmin();
-  if (!db) return { error: 'No autorizado.' };
+  const sesion = await currentSuperAdmin();
+  if (!sesion) return NO_AUTORIZADO;
+  const { db } = sesion;
 
   const restaurantId = formData.get('restaurantId') as string;
 
@@ -245,6 +256,7 @@ export async function updateRestaurantThemeSuper(
     .eq('restaurant_id', restaurantId);
 
   if (error) return { error: error.message };
+  await logSuper(sesion, { action: 'restaurante.apariencia', targetRestaurantId: restaurantId });
 
   revalidatePath('/super/restaurantes');
   revalidatePath(`/super/restaurantes/${restaurantId}`, 'layout');
@@ -262,8 +274,9 @@ export async function saveRestaurantTheme(input: {
   content: ThemeContent;
   customCss: string;
 }): Promise<SaveThemeResult> {
-  const db = await verifySuperAdmin();
-  if (!db) return { error: 'No autorizado.' };
+  const sesion = await currentSuperAdmin();
+  if (!sesion) return NO_AUTORIZADO;
+  const { db } = sesion;
 
   const { restaurantId, config, content, customCss } = input;
   if (!restaurantId) return { error: 'Restaurante inválido.' };
@@ -307,11 +320,12 @@ export async function saveRestaurantTheme(input: {
 
   if (error) return { error: error.message };
 
+  await logSuper(sesion, { action: 'restaurante.apariencia', targetRestaurantId: restaurantId });
+
   // Bitácora legible (activity_log) — el registro que sostiene el cobro
   // (restaurant_channel_log) lo escribe un trigger en restaurant_themes,
-  // no esta llamada (ver channel-history.ts). Sin actor: verifySuperAdmin
-  // ya validó la sesión pero no expone el user id, y no vale la pena un
-  // segundo round-trip de auth solo para esta entrada informativa.
+  // no esta llamada (ver channel-history.ts). Sin actor: esa bitácora la
+  // lee el dueño; quién fue queda en la del super admin, arriba.
   await logChannelChanges(restaurantId, previousOrderTypes, config.orderTypes, null);
 
   revalidatePath(`/super/restaurantes/${restaurantId}`, 'layout');
@@ -348,8 +362,9 @@ export async function saveThemeTemplate(input: {
   content: ThemeContent;
   customCss: string;
 }): Promise<{ error?: string; template?: ThemeTemplate }> {
-  const db = await verifySuperAdmin();
-  if (!db) return { error: 'No autorizado.' };
+  const sesion = await currentSuperAdmin();
+  if (!sesion) return NO_AUTORIZADO;
+  const { db } = sesion;
 
   const name = input.name?.trim();
   if (!name) return { error: 'Ponle un nombre a la plantilla.' };
@@ -367,14 +382,18 @@ export async function saveThemeTemplate(input: {
     .single();
 
   if (error) return { error: error.message };
+  await logSuper(sesion, { action: 'plantilla.guardar', targetLabel: name });
   return { template: data as ThemeTemplate };
 }
 
 export async function deleteThemeTemplate(id: string): Promise<{ error?: string }> {
-  const db = await verifySuperAdmin();
-  if (!db) return { error: 'No autorizado.' };
-  const { error } = await db.from('theme_templates').delete().eq('id', id);
-  return error ? { error: error.message } : {};
+  const sesion = await currentSuperAdmin();
+  if (!sesion) return NO_AUTORIZADO;
+  const { db } = sesion;
+  const { data, error } = await db.from('theme_templates').delete().eq('id', id).select('name').maybeSingle();
+  if (error) return { error: error.message };
+  await logSuper(sesion, { action: 'plantilla.borrar', targetLabel: (data?.name as string | null) ?? null });
+  return {};
 }
 
 /* ── Duplicar restaurante ───────────────────────────────────
@@ -382,8 +401,9 @@ export async function deleteThemeTemplate(id: string): Promise<{ error?: string 
    (suspendido, sin usuarios) para arrancar un cliente en minutos. */
 
 export async function duplicateRestaurant(formData: FormData) {
-  const db = await verifySuperAdmin();
-  if (!db) return;
+  const sesion = await currentSuperAdmin();
+  if (!sesion) return;
+  const { db } = sesion;
 
   const id = formData.get('id') as string;
   if (!id) return;
@@ -475,6 +495,8 @@ export async function duplicateRestaurant(formData: FormData) {
     );
   }
 
+  await logSuper(sesion, { action: 'restaurante.duplicar', targetRestaurantId: copy.id as string, meta: { desde: source.name } });
+
   revalidatePath('/super/restaurantes');
   redirect(`/super/restaurantes/${copy.id}?new=1`);
 }
@@ -483,8 +505,9 @@ export async function duplicateRestaurant(formData: FormData) {
  *  y el QR siguen, dejan de entrar pedidos y el pago lo reactiva solo. Antes
  *  solo cambiaba el estado, que escondía la carta y no se deshacía al pagar. */
 export async function suspenderPorImpago(_prev: SuperState, formData: FormData): Promise<SuperState> {
-  const sesion = await currentSuperAdmin();
-  if (!sesion) return { error: 'No autorizado.' };
+  const paso = await superAdminConfirmado();
+  if ('fallo' in paso) return paso.fallo;
+  const { sesion } = paso;
   const { db } = sesion;
 
   const id = String(formData.get('id') ?? '').trim();
@@ -509,8 +532,9 @@ export async function suspenderPorImpago(_prev: SuperState, formData: FormData):
 }
 
 export async function deleteRestaurant(formData: FormData) {
-  const sesion = await currentSuperAdmin();
-  if (!sesion) return;
+  const paso = await superAdminConfirmado();
+  if ('fallo' in paso) throw new Error(paso.fallo.error);
+  const { sesion } = paso;
   const { db } = sesion;
 
   const id = formData.get('id') as string;
@@ -549,8 +573,9 @@ export async function createRestaurantUser(
   prevState: SuperState,
   formData: FormData,
 ): Promise<SuperState> {
-  const sesion = await currentSuperAdmin();
-  if (!sesion) return { error: 'No autorizado.' };
+  const paso = await superAdminConfirmado();
+  if ('fallo' in paso) return paso.fallo;
+  const { sesion } = paso;
   const { db } = sesion;
 
   const restaurantId = (formData.get('restaurantId') as string)?.trim();
@@ -643,8 +668,9 @@ export async function resetRestaurantUserPassword(
   prevState: SuperState,
   formData: FormData,
 ): Promise<SuperState> {
-  const sesion = await currentSuperAdmin();
-  if (!sesion) return { error: 'No autorizado.' };
+  const paso = await superAdminConfirmado();
+  if ('fallo' in paso) return paso.fallo;
+  const { sesion } = paso;
   const { db } = sesion;
 
   const userId = formData.get('userId') as string;
@@ -704,8 +730,9 @@ export async function resetRestaurantUserPassword(
 }
 
 export async function deleteRestaurantUser(formData: FormData) {
-  const sesion = await currentSuperAdmin();
-  if (!sesion) return;
+  const paso = await superAdminConfirmado();
+  if ('fallo' in paso) throw new Error(paso.fallo.error);
+  const { sesion } = paso;
   const { db } = sesion;
 
   const userId = formData.get('userId') as string;
@@ -747,8 +774,9 @@ export async function updateOrderTypes(
   restaurantId: string,
   orderTypes: OrderType[],
 ): Promise<{ error?: string; ok?: boolean }> {
-  const db = await verifySuperAdmin();
-  if (!db) return { error: 'No autorizado.' };
+  const sesion = await currentSuperAdmin();
+  if (!sesion) return NO_AUTORIZADO;
+  const { db } = sesion;
   if (!restaurantId) return { error: 'Restaurante inválido.' };
 
   // Leemos la config existente para hacer un merge parcial (no pisar otros campos).
@@ -771,6 +799,7 @@ export async function updateOrderTypes(
   // (restaurant_channel_log) lo escribe un trigger en restaurant_themes,
   // no esta llamada (ver channel-history.ts).
   await logChannelChanges(restaurantId, previousOrderTypes, orderTypes, null);
+  await logSuper(sesion, { action: 'restaurante.canales', targetRestaurantId: restaurantId, meta: { antes: previousOrderTypes, despues: orderTypes } });
 
   revalidatePath(`/super/restaurantes/${restaurantId}`, 'layout');
   return { ok: true };
@@ -784,12 +813,14 @@ export async function updateOrderTypes(
    trabajo de soporte. */
 
 export async function assignRestaurantToOrg(formData: FormData) {
-  const db = await verifySuperAdmin();
-  if (!db) return;
+  const sesion = await currentSuperAdmin();
+  if (!sesion) return;
+  const { db } = sesion;
   const orgId = (formData.get('orgId') as string)?.trim();
   const restaurantId = (formData.get('restaurantId') as string)?.trim();
   if (!orgId || !restaurantId) return;
   await db.from('restaurants').update({ organization_id: orgId }).eq('id', restaurantId);
+  await logSuper(sesion, { action: 'grupo.agregar', targetRestaurantId: restaurantId, meta: { organizationId: orgId } });
   // El conteo de sucursales Premium cambió → recalcula precios automáticos.
   await db.rpc('leogin_apply_auto_price_all');
   revalidatePath(`/super/grupos/${orgId}`);
@@ -797,12 +828,14 @@ export async function assignRestaurantToOrg(formData: FormData) {
 }
 
 export async function unassignRestaurant(formData: FormData) {
-  const db = await verifySuperAdmin();
-  if (!db) return;
+  const sesion = await currentSuperAdmin();
+  if (!sesion) return;
+  const { db } = sesion;
   const orgId = (formData.get('orgId') as string)?.trim();
   const restaurantId = (formData.get('restaurantId') as string)?.trim();
   if (!restaurantId) return;
   await db.from('restaurants').update({ organization_id: null }).eq('id', restaurantId);
+  await logSuper(sesion, { action: 'grupo.sacar', targetRestaurantId: restaurantId, meta: { organizationId: orgId || null } });
   // El conteo de sucursales Premium cambió → recalcula precios automáticos.
   await db.rpc('leogin_apply_auto_price_all');
   if (orgId) revalidatePath(`/super/grupos/${orgId}`);
@@ -815,8 +848,9 @@ export async function unassignRestaurant(formData: FormData) {
    cuenta sin credenciales aparte. */
 
 export async function deleteOrganization(formData: FormData) {
-  const sesion = await currentSuperAdmin();
-  if (!sesion) return;
+  const paso = await superAdminConfirmado();
+  if ('fallo' in paso) throw new Error(paso.fallo.error);
+  const { sesion } = paso;
   const { db } = sesion;
   const id = (formData.get('id') as string)?.trim();
   if (!id) return;
@@ -868,15 +902,17 @@ export async function getPlatformContactSettings(): Promise<PlatformContactSetti
   };
 }
 
-export type PlatformSettingsState = { saved: true } | { error: string } | null;
+export type PlatformSettingsState = { saved: true } | { error: string; reauth?: true } | null;
 
 /** Guarda los datos de contacto del soporte (solo Super Admin). */
 export async function savePlatformSettings(
   prevState: PlatformSettingsState,
   formData: FormData,
 ): Promise<PlatformSettingsState> {
-  const db = await verifySuperAdmin();
-  if (!db) return { error: 'No autorizado.' };
+  const paso = await superAdminConfirmado();
+  if ('fallo' in paso) return paso.fallo;
+  const { sesion } = paso;
+  const { db } = sesion;
 
   const whatsapp = String(formData.get('support_whatsapp') ?? '').trim();
   const email = String(formData.get('support_email') ?? '').trim();
@@ -899,17 +935,20 @@ export async function savePlatformSettings(
   if (whatsapp && !/^\+?[\d\s\-()+]{7,20}$/.test(whatsapp))
     return { error: 'El número de WhatsApp no es válido (solo dígitos, +, espacios y guiones).' };
 
-  const { error } = await db.from('platform_settings').upsert(
-    [
-      { key: 'support_whatsapp', value: whatsapp },
-      { key: 'support_email', value: email },
-      { key: 'payment_instructions', value: pago },
-      ...Object.entries(cuenta).map(([key, value]) => ({ key, value })),
-    ],
-    { onConflict: 'key' },
-  );
+  const filas = [
+    { key: 'support_whatsapp', value: whatsapp },
+    { key: 'support_email', value: email },
+    { key: 'payment_instructions', value: pago },
+    ...Object.entries(cuenta).map(([key, value]) => ({ key, value })),
+  ];
+  const { data: previas } = await db.from('platform_settings').select('key, value').in('key', filas.map((f) => f.key));
+  const { error } = await db.from('platform_settings').upsert(filas, { onConflict: 'key' });
 
   if (error) return { error: error.message };
+  // A qué cuenta te pagan: si alguien la cambia, aquí queda la de antes.
+  const antes = new Map((previas ?? []).map((f) => [f.key as string, f.value as string]));
+  const cambios = filas.filter((f) => (antes.get(f.key) ?? '') !== f.value).map((f) => ({ que: f.key, antes: antes.get(f.key) ?? '', despues: f.value }));
+  if (cambios.length) await logSuper(sesion, { action: 'ajustes.contacto', targetLabel: 'Tu contacto y tu cuenta', meta: { cambios } });
 
   // Estas claves viven en la misma fila que lee getPricingSettings(), que
   // cachea `platform_settings` entera entre peticiones: hay que invalidar

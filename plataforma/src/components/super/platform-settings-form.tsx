@@ -28,7 +28,7 @@ export default function PlatformSettingsForm({ settings }: Props) {
   const hint = { fontSize: 12, color: 'var(--u-text-4)', margin: 0, lineHeight: 1.5 } as const;
 
   return (
-    <form ref={ref} action={action} style={{ maxWidth: 560 }}>
+    <form data-delicado ref={ref} action={action} style={{ maxWidth: 560 }}>
       <Card style={{ padding: '20px 22px', display: 'flex', flexDirection: 'column', gap: 18 }}>
         <h3 style={{ fontSize: 15, fontWeight: 700, color: 'var(--u-text)', margin: 0 }}>
           Datos de contacto del soporte

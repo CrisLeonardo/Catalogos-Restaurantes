@@ -188,6 +188,7 @@ function UserRow({
         {user.memberRole ? (
           <DeleteButton
             action={revokeMembership}
+            delicado
             hiddenFields={{ userId: user.id, restaurantId }}
             label="Quitar de aquí"
             confirm={`¿Quitarle a ${user.email ?? 'esta persona'} el acceso a este restaurante?`}
@@ -196,6 +197,7 @@ function UserRow({
         ) : (
           <DeleteButton
             action={deleteRestaurantUser}
+            delicado
             hiddenFields={{ userId: user.id, restaurantId }}
             label="Quitar"
             confirm={`¿Quitar el acceso de ${user.email ?? 'este usuario'}?`}
@@ -228,6 +230,7 @@ function ResetPasswordForm({
 
   return (
     <form
+      data-delicado
       action={formAction}
       style={{
         marginTop: 12,
@@ -316,7 +319,7 @@ function RoleSelect({
   const [state, formAction, isPending] = useActionState(changeMembershipRole, emptyMembership);
 
   return (
-    <form action={formAction} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+    <form data-delicado action={formAction} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
       <input type="hidden" name="restaurantId" value={restaurantId} />
       <input type="hidden" name="userId" value={userId} />
       <select
@@ -365,7 +368,7 @@ function GrantAccessForm({ restaurantId }: { restaurantId: string }) {
         arriba. En ese orden — un local no puede quedarse sin ninguna persona dueña.
       </p>
 
-      <form action={formAction} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
+      <form data-delicado action={formAction} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
         <input type="hidden" name="restaurantId" value={restaurantId} />
         <div style={{ flex: '1 1 220px', minWidth: 0 }}>
           <label htmlFor="grant_email" style={labelStyle}>Su correo de Leogin</label>
@@ -422,6 +425,7 @@ function AddUserForm({
       <p style={{ ...labelStyle, marginBottom: 12 }}>Crear un acceso nuevo</p>
 
       <form
+        data-delicado
         action={formAction}
         style={{ display: 'flex', flexDirection: 'column', gap: 12 }}
       >

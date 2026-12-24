@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Card } from '@/components/ui/card';
 import { Icon } from '@/components/icons';
 import { EmptyState } from '@/components/super/ui';
+import { fmtMoney } from '@/lib/money';
 import type { LogRow } from '@/lib/db/super-admin-log';
 import type { AccionSuper } from '@/lib/super-admin-log';
 
@@ -97,6 +98,84 @@ const ACCION: Record<AccionSuper, {
   'cobro.en-linea-resuelto': {
     conObjetivo: 'Resolvió el pago en línea de', solo: 'Resolvió un pago en línea', icon: 'checkCircle',
   },
+  'restaurante.crear': {
+    conObjetivo: 'Creó el restaurante', solo: 'Creó el restaurante', icon: 'plus',
+  },
+  'restaurante.duplicar': {
+    conObjetivo: 'Creó una copia:', solo: 'Creó una copia', icon: 'plus',
+  },
+  'restaurante.datos': {
+    conObjetivo: 'Cambió los datos de', solo: 'Cambió sus datos', icon: 'edit',
+  },
+  'restaurante.apariencia': {
+    conObjetivo: 'Cambió la apariencia de', solo: 'Cambió la apariencia', icon: 'edit',
+  },
+  'restaurante.canales': {
+    conObjetivo: 'Cambió cómo recibe pedidos', solo: 'Cambió cómo recibe pedidos', icon: 'edit',
+  },
+  'grupo.agregar': {
+    conObjetivo: 'Metió en un grupo a', solo: 'Lo metió en un grupo', icon: 'users',
+  },
+  'grupo.sacar': {
+    conObjetivo: 'Sacó de su grupo a', solo: 'Lo sacó de su grupo', icon: 'users',
+  },
+  'cobro.configurar': {
+    conObjetivo: 'Cambió el cobro de', solo: 'Cambió su cobro', icon: 'wallet',
+  },
+  'cobro.precio-vigente': {
+    conObjetivo: 'Pasó al precio vigente a', solo: 'Lo pasó al precio vigente', icon: 'wallet',
+  },
+  'cobro.crear': {
+    conObjetivo: 'Creó un cobro para', solo: 'Creó un cobro', icon: 'wallet',
+  },
+  'cobro.generar-mes': {
+    conObjetivo: 'Generó los cobros del mes', solo: 'Generó los cobros del mes', icon: 'wallet',
+  },
+  'cobro.pagado': {
+    conObjetivo: 'Registró un pago de', solo: 'Registró un pago', icon: 'checkCircle',
+  },
+  'cobro.reabrir': {
+    conObjetivo: 'Volvió a dejar pendiente un pago de', solo: 'Volvió a dejar pendiente un pago', icon: 'alertCircle', grave: true,
+  },
+  'cobro.anular': {
+    conObjetivo: 'Anuló un cobro de', solo: 'Anuló un cobro', icon: 'trash', grave: true,
+  },
+  'cobro.habilitar': {
+    conObjetivo: 'Habilitó, sin haber pagado, a', solo: 'Lo habilitó sin haber pagado', icon: 'checkCircle',
+  },
+  'ajustes.precios': {
+    conObjetivo: 'Cambió', solo: 'Cambió los precios o las reglas de cobro', icon: 'settings',
+  },
+  'ajustes.contacto': {
+    conObjetivo: 'Cambió', solo: 'Cambió tu contacto o la cuenta donde te pagan', icon: 'settings',
+  },
+  'ajustes.portada': {
+    conObjetivo: 'Cambió', solo: 'Cambió la portada de la web', icon: 'settings',
+  },
+  'plantilla.guardar': {
+    conObjetivo: 'Guardó la plantilla', solo: 'Guardó una plantilla', icon: 'edit',
+  },
+  'plantilla.borrar': {
+    conObjetivo: 'Borró la plantilla', solo: 'Borró una plantilla', icon: 'trash',
+  },
+  'llave.crear': {
+    conObjetivo: 'Creó la llave', solo: 'Creó una llave', icon: 'key', grave: true,
+  },
+  'llave.revocar': {
+    conObjetivo: 'Revocó una llave', solo: 'Revocó una llave', icon: 'key',
+  },
+  'cola.posponer': {
+    conObjetivo: 'Pospuso un pendiente de', solo: 'Pospuso un pendiente', icon: 'clock',
+  },
+  'cola.resolver': {
+    conObjetivo: 'Dio por resuelto un pendiente de', solo: 'Dio por resuelto un pendiente', icon: 'checkCircle',
+  },
+  'cola.reabrir': {
+    conObjetivo: 'Reabrió un pendiente de', solo: 'Reabrió un pendiente', icon: 'alertCircle',
+  },
+  'cola.nota': {
+    conObjetivo: 'Anotó algo sobre', solo: 'Dejó una nota', icon: 'edit',
+  },
 };
 
 export default function LogList({
@@ -185,6 +264,14 @@ function LogRowCard({ row, ocultarObjetivo }: { row: LogRow; ocultarObjetivo: bo
   );
 }
 
+const CAMPO: Record<string, string> = {
+  name: 'nombre', slug: 'dirección', tagline: 'lema', address: 'ubicación', whatsapp_number: 'WhatsApp',
+  contact_email: 'correo', status: 'estado', support_whatsapp: 'tu WhatsApp', support_email: 'tu correo',
+  payment_instructions: 'cómo pagan', pay_bank: 'banco', pay_account_type: 'tipo de cuenta',
+  pay_account_number: 'número de cuenta', pay_account_holder: 'a nombre de', billing_grace_days: 'días de gracia',
+  billing_auto_suspend: 'suspensión automática', billing_auto_generate: 'cobros automáticos',
+};
+
 const PAPEL: Record<string, string> = {
   OWNER: 'dueño', MANAGER: 'gerente', STAFF: 'personal', WAITER: 'mesero',
 };
@@ -202,9 +289,23 @@ function detalle(row: LogRow): string | null {
     const n = Number(m.cuantos);
     return `${n} ${n === 1 ? 'cobro' : 'cobros'}, antes de borrarlo`;
   }
-  if (row.action === 'restaurante.estado') {
+  if (row.action === 'restaurante.estado' && m.estado) {
     return m.estado === 'suspended' ? 'suspendido' : 'activo';
   }
+  if (Array.isArray(m.cambios)) {
+    const c = m.cambios as { que: string; antes: unknown; despues: unknown }[];
+    const uno = (x: (typeof c)[number]) => `${CAMPO[x.que] ?? x.que}: ${x.antes || 'vacío'} → ${x.despues || 'vacío'}`;
+    return c.length > 3 ? `${c.slice(0, 3).map(uno).join(' · ')} y ${c.length - 3} más` : c.map(uno).join(' · ');
+  }
+  if (row.action === 'cobro.anular' || row.action === 'cobro.reabrir') {
+    const antes = m.antes as { paid_amount?: number } | null | undefined;
+    const monto = Number(m.amount ?? antes?.paid_amount ?? 0);
+    return [monto ? fmtMoney(monto, 'GTQ') : null, m.motivo ? String(m.motivo) : null].filter(Boolean).join(' · ') || null;
+  }
+  if (row.action === 'cobro.pagado') return `${fmtMoney(Number(m.monto ?? 0), 'GTQ')} · ${String(m.metodo ?? '')}`;
+  if (row.action === 'cobro.crear') return `${String(m.concepto ?? 'cobro')} · ${fmtMoney(Number(m.monto ?? 0), 'GTQ')}`;
+  if (row.action === 'cobro.generar-mes') return `${Number(m.cobros ?? 0)} ${Number(m.cobros) === 1 ? 'cobro' : 'cobros'}`;
+  if (row.action === 'cola.nota' || row.action === 'cola.posponer' || row.action === 'cola.resolver') return m.nota ? String(m.nota) : null;
   if (row.action === 'acceso.crear' && m.rol) {
     return m.rol === 'RESTAURANT_OWNER' ? 'como dueño' : 'como personal';
   }

@@ -29,14 +29,14 @@
    ============================================================ */
 
 import { revalidatePath } from 'next/cache';
-import { currentSuperAdmin, type SuperAdminSession } from '@/lib/auth/super-admin-guard';
+import { superAdminConfirmado, type SuperAdminSession } from '@/lib/auth/super-admin-guard';
 import { logSuper } from '@/lib/super-admin-log';
 import { findAccountIdByEmail, getAccountById } from '@/lib/db/accounts';
 import { LEGACY_ROLE } from '@/lib/membership-roles';
 import { dejariaSinDueño } from '@/lib/membership-rules';
 import { leerPapel } from '@/lib/permisos-trabajo';
 
-export type MembershipState = { error: string } | { ok: string } | null;
+export type MembershipState = { error: string; reauth?: true } | { ok: string } | null;
 
 /**
  * ¿Quedaría el local sin ningún dueño si esta persona deja de serlo?
@@ -65,8 +65,9 @@ export async function grantMembership(
   prevState: MembershipState,
   formData: FormData,
 ): Promise<MembershipState> {
-  const sesion = await currentSuperAdmin();
-  if (!sesion) return { error: 'No autorizado.' };
+  const paso = await superAdminConfirmado();
+  if ('fallo' in paso) return paso.fallo;
+  const { sesion } = paso;
   const { db } = sesion;
 
   const restaurantId = (formData.get('restaurantId') as string)?.trim();
@@ -131,8 +132,9 @@ export async function changeMembershipRole(
   prevState: MembershipState,
   formData: FormData,
 ): Promise<MembershipState> {
-  const sesion = await currentSuperAdmin();
-  if (!sesion) return { error: 'No autorizado.' };
+  const paso = await superAdminConfirmado();
+  if ('fallo' in paso) return paso.fallo;
+  const { sesion } = paso;
   const { db } = sesion;
 
   const restaurantId = (formData.get('restaurantId') as string)?.trim();
@@ -189,8 +191,9 @@ export async function changeMembershipRole(
 /* ── Quitar el acceso a ESTE local ──────────────────────────── */
 
 export async function revokeMembership(formData: FormData) {
-  const sesion = await currentSuperAdmin();
-  if (!sesion) return;
+  const paso = await superAdminConfirmado();
+  if ('fallo' in paso) throw new Error(paso.fallo.error);
+  const { sesion } = paso;
   const { db } = sesion;
 
   const restaurantId = (formData.get('restaurantId') as string)?.trim();

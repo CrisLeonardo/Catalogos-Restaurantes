@@ -57,9 +57,14 @@ export type AccionSuper =
   | 'acceso.rol'
   | 'acceso.contrasena'
   | 'acceso.quitar'
-  // El restaurante. Crear y duplicar NO se registran: no son
-  // irreversibles ni tocan la cuenta de nadie, y una bitácora que
-  // apunta todo es una que nadie lee.
+  // El restaurante. Desde la auditoría del 24-dic TODO cambio deja nota:
+  // la pantalla se filtra por dinero, accesos y entradas, así que apuntar
+  // de más ya no la hace ilegible y apuntar de menos sí deja huecos.
+  | 'restaurante.crear'
+  | 'restaurante.duplicar'
+  | 'restaurante.datos'
+  | 'restaurante.apariencia'
+  | 'restaurante.canales'
   | 'restaurante.borrar'
   // Lo que Leogin le cobró, copiado aquí antes de borrarlo (lib/borrar-local.ts).
   | 'restaurante.cobros-guardados'
@@ -67,10 +72,34 @@ export type AccionSuper =
   | 'restaurante.estado'
   // Grupos
   | 'grupo.borrar'
+  | 'grupo.agregar'
+  | 'grupo.sacar'
   // Comprobantes de pago de la mensualidad (Paga tu plan)
   | 'cobro.aprobar'
   | 'cobro.rechazar'
-  | 'cobro.en-linea-resuelto';
+  | 'cobro.en-linea-resuelto'
+  // La mensualidad de cada local
+  | 'cobro.configurar'
+  | 'cobro.precio-vigente'
+  | 'cobro.crear'
+  | 'cobro.generar-mes'
+  | 'cobro.pagado'
+  | 'cobro.reabrir'
+  | 'cobro.anular'
+  | 'cobro.habilitar'
+  // Lo que vale para toda la plataforma
+  | 'ajustes.precios'
+  | 'ajustes.contacto'
+  | 'ajustes.portada'
+  | 'plantilla.guardar'
+  | 'plantilla.borrar'
+  | 'llave.crear'
+  | 'llave.revocar'
+  // La cola de trabajo
+  | 'cola.posponer'
+  | 'cola.resolver'
+  | 'cola.reabrir'
+  | 'cola.nota';
 
 export type EntradaDeBitacora = {
   action: AccionSuper;
@@ -78,7 +107,8 @@ export type EntradaDeBitacora = {
   targetUserId?: string | null;
   /** Sobre qué local. */
   targetRestaurantId?: string | null;
-  /** Su correo o su nombre, para que la fila se lea sin resolver nada. */
+  /** Su correo o su nombre, para que la fila se lea sin resolver nada. Si falta
+   *  y hay local, se congela el nombre que tiene ahora. */
   targetLabel?: string | null;
   /** Detalle de la acción. Nunca contraseñas ni tokens. */
   meta?: Record<string, unknown> | null;
@@ -97,13 +127,18 @@ export async function logSuper(
 ): Promise<void> {
   try {
     const db = createServiceClient();
+    let etiqueta = entrada.targetLabel ?? null;
+    if (!etiqueta && entrada.targetRestaurantId) {
+      const { data } = await db.from('restaurants').select('name').eq('id', entrada.targetRestaurantId).maybeSingle();
+      etiqueta = (data?.name as string | null) ?? null;
+    }
     const { error } = await db.from('super_admin_log').insert({
       actor_id: sesion.actorId,
       actor_email: sesion.actorEmail,
       action: entrada.action,
       target_user_id: entrada.targetUserId ?? null,
       target_restaurant_id: entrada.targetRestaurantId ?? null,
-      target_label: entrada.targetLabel ?? null,
+      target_label: etiqueta,
       meta: entrada.meta ?? null,
       ip: clientIp(await headers()),
     });

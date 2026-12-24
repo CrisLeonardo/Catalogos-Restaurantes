@@ -84,7 +84,7 @@ export default async function GrupoDetailPage({ params }: { params: Promise<{ id
       </div>
 
       {/* Eliminar */}
-      <form action={deleteOrganization} style={{ marginTop: 8 }}>
+      <form data-delicado action={deleteOrganization} style={{ marginTop: 8 }}>
         <input type="hidden" name="id" value={org.id} />
         <button type="submit" className="press" style={{ fontSize: 13, color: 'var(--c-danger)', background: 'var(--c-danger-bg)', border: '1px solid var(--c-danger-line)', borderRadius: 'var(--radius-md)', padding: '10px 16px', cursor: 'pointer' }}>
           Eliminar grupo (las sucursales quedan independientes)
