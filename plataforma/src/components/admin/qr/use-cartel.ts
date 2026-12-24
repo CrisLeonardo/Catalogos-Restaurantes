@@ -29,8 +29,10 @@ export interface Cartel {
 /* Todo lo que un platillo necesita para salir en uno de los doce formatos:
    cuál toca, con qué datos y sus fotos ya cargadas. Lo usan la pieza abierta,
    el mosaico de «Platillo» y la tarjeta «Hoy toca». */
-export function useCartel({ pieza, atrae, edicion, respuestas = NADA, foto, hoy }: {
+export function useCartel({ pieza, atrae, edicion, respuestas = NADA, foto, hoy, ofertaPuesta = false }: {
   pieza: Pieza | null; atrae: DatosAtrae; edicion: Edicion | undefined; respuestas?: RespuestasFormato; foto: string | null; hoy: Date | null;
+  /** La oferta de «La hora del antojo» ya está en la carta: su texto lleva el enlace. */
+  ofertaPuesta?: boolean;
 }): Cartel {
   const platillo = pieza?.tipo === 'platillo' ? atrae.platillos.find((p) => p.id === pieza.ref) : undefined;
   const elegidos = edicion?.otros;
@@ -66,7 +68,7 @@ export function useCartel({ pieza, atrae, edicion, respuestas = NADA, foto, hoy 
   });
   const otros = id === 'pizarra' ? delMenu : id === 'lucha' ? conFoto.slice(0, 1) : conFoto;
   const falta = id ? faltaEnFormato(id, respuestas, otros.length, precio) : null;
-  const texto = id && platillo ? textoDeFormato(id, datosDe(id), enlaceDelPlatillo(atrae.enlace, platillo, atrae.platillos)) : '';
+  const texto = id && platillo ? textoDeFormato(id, datosDe(id), id === 'hora' && !ofertaPuesta ? '' : enlaceDelPlatillo(atrae.enlace, platillo, atrae.platillos)) : '';
 
   return { id, formatos, datosDe, fotos, otros, falta, texto };
 }

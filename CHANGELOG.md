@@ -4,6 +4,13 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
+## Sin publicar · Atrae clientes dice qué vende y qué publicar cada día
+**Migración 221** (`221_carteles_que_venden.sql`): antes del despliegue, después de la 220. Plan: [PLAN_ATRAE_DOCE_FORMATOS_2026-12-23](docs/planes/PLAN_ATRAE_DOCE_FORMATOS_2026-12-23.md), etapas 2 y 3.
+- **Cuánto vendió cada cartel.** Cada uno lleva su propio enlace; en Redes se ve cuántos lo abrieron, cuántos pedidos trajo y, para quien ve Métricas, cuánto vendió en 30 días.
+- **Una oferta que se cobra sola.** En «La hora del antojo» se activa el precio por horas: quien entra por ese enlace lo ve puesto, con el normal tachado, y se quita solo al terminar. El precio lo decide el servidor. No vale desde el QR de una mesa. Quien prefiera cobrarla a mano puede seguir haciéndolo.
+- **Hoy toca, con motivo.** La sugerencia dice por qué: quedan pocas, ayer se acabó, a esa hora casi no entran pedidos, hace días que nadie lo pide, se acerca una fecha. «Otra idea» pasa a la siguiente.
+- **Tu semana, ya pensada.** Siete carteles listos en Redes, uno por día.
+
 ## Sin publicar · El cobro de Leogin, sin sorpresas
 Migración 222, **antes** del despliegue: sin ella no se puede cambiar de plan. No depende de la 221 ni toca cobros que ya existen.
 - **El primer cobro nace al contratar.** Vence ese día y ese queda como día de cobro. Antes lo creaba el corte de la mañana siguiente, ya vencido, y quien venía de Gratis debía desde el día en que se registró. Vale para el alta, el cambio de plan y lo que se hace desde Super. Arrepentirse el mismo día sin pagar no deja deuda, y ninguna mensualidad nace vencida.

@@ -1,6 +1,7 @@
 'use client';
 
 import { useId } from 'react';
+import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { numeroDelPrecio, type DatoExtra, type RespuestasFormato } from '@/lib/formatos-atrae';
 import type { DatosAtrae, PlatilloAtrae } from '@/lib/atrae-clientes';
@@ -9,10 +10,23 @@ import s from './redes.module.css';
 
 const HORAS = Array.from({ length: 24 }, (_, h) => h);
 
+/** La oferta que se cobra sola (migración 221): en qué va y qué se puede hacer. */
+export interface OfertaSola {
+  estado: 'por-activar' | 'puesta' | 'a-mano';
+  ocupada: boolean;
+  error: string | null;
+  /** Falta el precio o las horas no cuadran. */
+  incompleta: boolean;
+  activar: () => void;
+  quitar: () => void;
+  /** «Prefiero cobrarla yo» y su regreso. */
+  aMano: (v: boolean) => void;
+}
+
 /* El dato que cinco de los doce formatos necesitan para decir la verdad. Va
    a la vista, debajo de la tira, y no dentro de «Editar»: sin él no se puede
    compartir. */
-export function DatosDelFormato({ pide, platillo, atrae, otros, setOtros, respuestas, setRespuestas }: {
+export function DatosDelFormato({ pide, platillo, atrae, otros, setOtros, respuestas, setRespuestas, oferta }: {
   pide: DatoExtra;
   platillo: PlatilloAtrae | undefined;
   atrae: DatosAtrae;
@@ -21,6 +35,8 @@ export function DatosDelFormato({ pide, platillo, atrae, otros, setOtros, respue
   setOtros: (ids: string[]) => void;
   respuestas: RespuestasFormato;
   setRespuestas: (r: RespuestasFormato) => void;
+  /** null = en este restaurante la oferta solo la cobra el dueño. */
+  oferta: OfertaSola | null;
 }) {
   const id = useId();
   const set = (c: Partial<RespuestasFormato>) => setRespuestas({ ...respuestas, ...c });
@@ -59,7 +75,8 @@ export function DatosDelFormato({ pide, platillo, atrae, otros, setOtros, respue
   if (pide === 'oferta') {
     return (
       <div className={s.datos}>
-        <div className={s.datosTres}>
+        <fieldset className={s.datosTres} disabled={oferta?.estado === 'puesta' || oferta?.ocupada}>
+          <legend className="sr-only">La oferta</legend>
           <label className={s.campo} htmlFor={`${id}-d`}>Desde
             <select id={`${id}-d`} className="adm-field" value={respuestas.desde ?? 15} onChange={(e) => set({ desde: Number(e.target.value) })}>
               {HORAS.map((h) => <option key={h} value={h}>{hora12(`${h}:00`)}</option>)}
@@ -74,8 +91,25 @@ export function DatosDelFormato({ pide, platillo, atrae, otros, setOtros, respue
             <input id={`${id}-p`} className="adm-field" inputMode="decimal" maxLength={8} defaultValue={respuestas.precioOferta ?? ''} placeholder={platillo ? `Menos de ${platillo.precioTexto}` : ''}
               onChange={(e) => set({ precioOferta: numero(e.target.value) })} />
           </label>
-        </div>
-        <small className={s.nota}>Esta oferta la cobras tú: en tu carta en línea el precio sigue igual.</small>
+        </fieldset>
+        {oferta?.estado === 'puesta' ? (
+          <>
+            <p className={s.lista} role="status">Ya está puesta: de {hora12(`${respuestas.desde ?? 15}:00`)} a {hora12(`${respuestas.hasta ?? 17}:00`)}, quien entre por tu enlace la ve a ese precio. Ahora compártela.</p>
+            <button type="button" className={s.enlace} disabled={oferta.ocupada} onClick={oferta.quitar}>{oferta.ocupada ? 'Quitando…' : 'Quitar la oferta'}</button>
+          </>
+        ) : oferta?.estado === 'por-activar' ? (
+          <>
+            <small className={s.nota}>Quien entre por tu enlace la verá puesta a esas horas, y se quita sola. Por teléfono o en el local la cobras tú.</small>
+            <Button type="button" size="touch" className="w-full" disabled={oferta.incompleta || oferta.ocupada} onClick={oferta.activar}>{oferta.ocupada ? 'Activando…' : 'Activar la oferta'}</Button>
+            <button type="button" className={s.enlace} onClick={() => oferta.aMano(true)}>Prefiero cobrarla yo</button>
+          </>
+        ) : (
+          <>
+            <small className={s.nota}>Esta oferta la cobras tú: en tu carta en línea el precio sigue igual.</small>
+            {oferta && <button type="button" className={s.enlace} onClick={() => oferta.aMano(false)}>Que se cobre sola</button>}
+          </>
+        )}
+        {oferta?.error && <p className={s.aviso} role="alert">{oferta.error}</p>}
       </div>
     );
   }

@@ -116,10 +116,11 @@ describe('lo que acompaña', () => {
     expect(enlaceDelPlatillo('https://rincon.distleogin.com', uno, [uno, { id: 'p9', nombre: 'Puyazo a la Parrilla' }])).toContain('platillo=p1&');
   });
 
-  it('la oferta no manda a la carta, donde el precio es el normal', () => {
-    const t = textoDeFormato('hora', datos({ respuestas: { precioOferta: 75 } }), enlace);
-    expect(t).toContain('Q75');
-    expect(t).not.toContain('http');
+  it('la oferta lleva el enlace solo cuando quedó puesta en la carta', () => {
+    const d = datos({ respuestas: { precioOferta: 75 } });
+    expect(textoDeFormato('hora', d, '')).toMatch(/Q75.*Responde y te lo apartamos/);
+    expect(textoDeFormato('hora', d, '')).not.toContain('http');
+    expect(textoDeFormato('hora', d, enlace)).toContain(`ya con ese precio 👉 ${enlace}`);
   });
 
   it('una reseña sin nombre se firma como un cliente', () => {

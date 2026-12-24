@@ -21,6 +21,7 @@
    ============================================================ */
 
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import AssetImage from '@/components/asset-image';
 import { Button } from '@/components/ui/button';
 import { HojaOperativa } from '@/components/ui/hoja-operativa';
@@ -49,9 +50,15 @@ import {
   type PlatilloAtrae,
 } from '@/lib/atrae-clientes';
 import type { Formato } from '@/lib/documents/estado-art';
-import { formatoPorId, type FormatoId, type RespuestasFormato } from '@/lib/formatos-atrae';
+import { DE_MUESTRA, formatoPorId, type FormatoId, type RespuestasFormato } from '@/lib/formatos-atrae';
+import { edicionDeIdea, semanaDeIdeas, type Idea, type SenalesAtrae } from '@/lib/ideas-atrae';
+import { mejorFormato, type ResultadoCartel } from '@/lib/cartel';
+import { activarOferta, quitarOferta } from '@/lib/actions/carteles';
 import { MiniFormato } from '@/components/formatos/mini-formato';
-import { DatosDelFormato } from './datos-formato';
+import { DatosDelFormato, type OfertaSola } from './datos-formato';
+import { QueVendio } from './que-vendio';
+import { TuSemana } from './tu-semana';
+import { usePublicar } from './use-publicar';
 import { TiraFormatos } from './tira-formatos';
 import { useCartel, type Cartel } from './use-cartel';
 import { VideoFormato } from './video-formato';
@@ -67,11 +74,19 @@ interface Props {
   accent: string;
   hasLogo: boolean;
   atrae: DatosAtrae;
-  /** La que llega abierta desde Hoy («Más ideas»). */
+  /** La que llega abierta desde Hoy, con el formato que pedía su motivo. */
   piezaInicial?: string | null;
+  ideaInicial?: IdeaAbierta | null;
+  /** Sus ventas de cuatro semanas, para decir por qué conviene cada cartel; null si no se leyeron. */
+  senales: SenalesAtrae | null;
+  /** Los carteles de los últimos días y lo que trajeron. */
+  resultados: ResultadoCartel[];
   /** Se compartió o se descargó: la tarjeta de Hoy se va por hoy. */
   onListo: () => void;
 }
+
+/** Lo que una idea le pide al cartel que abre. */
+export type IdeaAbierta = Pick<Idea, 'formato' | 'fijo' | 'respuestas'>;
 
 function useEsPc(): boolean | null {
   const [es, setEs] = useState<boolean | null>(null);
@@ -89,7 +104,7 @@ type Paso = 'tipos' | 'platillo' | 'premio';
 /** En qué sale la pieza. El video solo existe para los doce formatos. */
 type Salida = Formato | 'video';
 
-export function AtraeRedes({ restaurantId, restaurantName, accent, hasLogo, atrae, piezaInicial, onListo }: Props) {
+export function AtraeRedes({ restaurantId, restaurantName, accent, hasLogo, atrae, piezaInicial, ideaInicial = null, senales, resultados, onListo }: Props) {
   const toast = useToastManager();
   const esPc = useEsPc();
   // La fecha es la del aparato (el horario y la sugerida dependen del día).
@@ -97,7 +112,9 @@ export function AtraeRedes({ restaurantId, restaurantName, accent, hasLogo, atra
   useEffect(() => { setHoy(new Date()); }, []);
 
   const piezas = useMemo(() => (hoy ? catalogoDePiezas(atrae, hoy) : []), [atrae, hoy]);
-  const sugerida = useMemo(() => (hoy ? piezaSugerida(piezas, hoy) : null), [piezas, hoy]);
+  const semana = useMemo(() => (hoy ? semanaDeIdeas({ datos: atrae, senales, mejor: mejorFormato(resultados) }, hoy) : []), [atrae, hoy, resultados, senales]);
+  const ideaDeHoy = semana[0]?.idea ?? null;
+  const sugerida = useMemo(() => ideaDeHoy?.pieza ?? (hoy ? piezaSugerida(piezas, hoy) : null), [ideaDeHoy, piezas, hoy]);
   const tipos = useMemo(() => (hoy ? tiposDePublicacion(piezas, sugerida, hoy) : []), [piezas, sugerida, hoy]);
   // El platillo de hoy para «Sugerido hoy»: el mismo del mosaico.
   const platilloDeHoy = tipos.find((x) => x.tipo === 'platillo')?.muestra.ref ?? null;
@@ -106,6 +123,9 @@ export function AtraeRedes({ restaurantId, restaurantName, accent, hasLogo, atra
   const [busqueda, setBusqueda] = useState('');
   const [cuantas, setCuantas] = useState(TANDA);
   const [abierta, setAbierta] = useState<string | null>(piezaInicial ?? null);
+  // La idea con que se abrió: manda en el formato hasta que el dueño toca algo.
+  const [elegida, setElegida] = useState<IdeaAbierta | null>(ideaInicial);
+  const [tocada, setTocada] = useState(false);
   const [salida, setSalida] = useState<Salida>('publicacion');
   const [haceVideo, setHaceVideo] = useState(false);
   const [editando, setEditando] = useState(false);
@@ -145,6 +165,8 @@ export function AtraeRedes({ restaurantId, restaurantName, accent, hasLogo, atra
   // En la PC siempre hay una abierta: la que llegó, o la de hoy.
   const clave = abierta ?? (esPc ? sugerida?.clave ?? null : null);
   const pieza = piezas.find((p) => p.clave === clave) ?? null;
+  const idea = abierta ? elegida : ideaDeHoy;
+  const edicionAbierta = pieza && idea && !tocada ? edicionDeIdea({ ...idea, pieza, motivo: '' }, ediciones[pieza.clave]) : pieza ? ediciones[pieza.clave] : undefined;
 
   const fotoDe = useCallback((p: Pieza): string | null => {
     const e = ediciones[p.clave];
@@ -161,7 +183,7 @@ export function AtraeRedes({ restaurantId, restaurantName, accent, hasLogo, atra
     foto: muestraPlatillo ? fotoDe(muestraPlatillo) : null,
   });
 
-  const abrir = (p: Pieza) => { setAbierta(p.clave); setEditando(false); };
+  const abrir = (p: Pieza, i: IdeaAbierta | null = null) => { setAbierta(p.clave); setElegida(i); setTocada(false); setEditando(false); };
   const irA = (sig: Paso) => { setPaso(sig); setBusqueda(''); setCuantas(TANDA); };
 
   if (!hoy || esPc === null) return <div className={s.tipos} aria-busy="true"><span className={s.esqueleto} /><span className={s.esqueleto} /><span className={s.esqueleto} /><span className={s.esqueleto} /></div>;
@@ -172,7 +194,8 @@ export function AtraeRedes({ restaurantId, restaurantName, accent, hasLogo, atra
   /* Paso 1: qué publicar. */
   const pasoTipos = (
     <div className={s.lado}>
-      <h3 className={s.pregunta}>¿Qué quieres publicar?</h3>
+      <TuSemana semana={semana} atrae={atrae} ediciones={ediciones} accent={accent} onElegir={(i) => abrir(i.pieza, i)} />
+      <h3 className={s.pregunta}>O elige qué publicar</h3>
       <ul className={s.tipos}>
         {tipos.map((t) => {
           const m = t.muestra;
@@ -197,13 +220,13 @@ export function AtraeRedes({ restaurantId, restaurantName, accent, hasLogo, atra
                   color={colorDe(ediciones[m.clave], accent)}
                   cartel={t.tipo === 'platillo' ? cartelDeMuestra : null}
                 />
-                <span className={s.tipoNombre}><span>{t.nombre}{sugerida?.tipo === t.tipo && <em className={s.hoy}>Hoy</em>}</span><small>{t.detalle}</small></span>
+                <span className={s.tipoNombre}><span>{t.nombre}</span><small>{t.detalle}</small></span>
               </button>
             </li>
           );
         })}
       </ul>
-      {!esPc && <p className={s.ayuda}>Leogin marca con «Hoy» lo que conviene publicar hoy. Tú eliges.</p>}
+      <QueVendio restaurantId={restaurantId} resultados={resultados} atrae={atrae} zona={atrae.horario?.zona ?? 'America/Guatemala'} ahora={hoy.getTime()} />
     </div>
   );
 
@@ -296,8 +319,9 @@ export function AtraeRedes({ restaurantId, restaurantName, accent, hasLogo, atra
       {esPc && izquierda}
       {pieza && (
         <PiezaAbierta
-          key={pieza.clave}
+          key={`${pieza.clave}:${idea?.formato ?? ''}`}
           pieza={pieza}
+          iniciales={idea?.respuestas}
           atrae={atrae}
           restaurantId={restaurantId}
           restaurantName={restaurantName}
@@ -307,8 +331,9 @@ export function AtraeRedes({ restaurantId, restaurantName, accent, hasLogo, atra
           salida={salida}
           setSalida={setSalida}
           haceVideo={haceVideo}
-          edicion={ediciones[pieza.clave]}
+          edicion={edicionAbierta}
           setEdicion={(e) => {
+            setTocada(true);
             const sig = { ...ediciones };
             if (e && Object.keys(e).length) sig[pieza.clave] = e; else delete sig[pieza.clave];
             guardarEdiciones(sig);
@@ -367,10 +392,13 @@ function Muestra({ antetitulo, titulo, foto, estilo, color, cartel }: {
 
 /* ── La pieza abierta: vista previa, acciones y editor ─────────────── */
 function PiezaAbierta({
-  pieza, atrae, restaurantId, restaurantName, accent, hasLogo, hoy, salida, setSalida, haceVideo, edicion, setEdicion, foto, fotoTel, setFotoTel,
+  pieza, iniciales, atrae, restaurantId, restaurantName, accent, hasLogo, hoy, salida, setSalida, haceVideo, edicion, setEdicion, foto, fotoTel, setFotoTel,
   esPc, editando, setEditando, puedeCompartir, elegido, onVolver, onListo,
 }: {
-  pieza: Pieza; atrae: DatosAtrae; restaurantId: string; restaurantName: string; accent: string; hasLogo: boolean;
+  pieza: Pieza;
+  /** Lo que ya sabe la idea con que se abrió (cuántas quedan, las horas flojas…). */
+  iniciales?: RespuestasFormato;
+  atrae: DatosAtrae; restaurantId: string; restaurantName: string; accent: string; hasLogo: boolean;
   hoy: Date; salida: Salida; setSalida: (x: Salida) => void; haceVideo: boolean;
   edicion: Edicion | undefined; setEdicion: (e: Edicion | undefined) => void;
   foto: string | null; fotoTel: string | null; setFotoTel: (url: string | null) => void;
@@ -390,8 +418,14 @@ function PiezaAbierta({
 
   const platillo = pieza.tipo === 'platillo' ? atrae.platillos.find((x) => x.id === pieza.ref) : undefined;
   // Lo que se contesta para hoy (cuántas quedan, la oferta…): no se guarda.
-  const [respuestas, setRespuestas] = useState<RespuestasFormato>(() => ({ quedan: platillo?.quedan ?? undefined, resena: atrae.resenas?.[0]?.texto }));
-  const cartel = useCartel({ pieza, atrae, edicion, respuestas, foto, hoy });
+  const [respuestas, setRespuestas] = useState<RespuestasFormato>(() => ({ quedan: platillo?.quedan ?? undefined, resena: atrae.resenas?.[0]?.texto, ...iniciales }));
+  // La oferta de «La hora del antojo» puesta en la carta (migración 221).
+  const router = useRouter();
+  const [ofertaPuesta, setOfertaPuesta] = useState(false);
+  const [cobroYo, setCobroYo] = useState(false);
+  const [ofertaOcupada, setOfertaOcupada] = useState(false);
+  const [errorOferta, setErrorOferta] = useState<string | null>(null);
+  const cartel = useCartel({ pieza, atrae, edicion, respuestas, foto, hoy, ofertaPuesta });
   const enVideo = salida === 'video' && !!cartel.id && haceVideo;
   const formato: Formato = salida === 'publicacion' ? 'publicacion' : 'estado';
   // El formato queda elegido junto con lo que se le cambia: mañana no salta a otro.
@@ -401,7 +435,13 @@ function PiezaAbierta({
   const textos = aplicarEdicion(original, edicion);
   const estilo = edicion?.estilo && estilosPosibles(!!foto).includes(edicion.estilo) ? edicion.estilo : estiloInicial(pieza, !!foto);
   const color = colorDe(edicion, accent);
-  const acompana = cartel.id ? cartel.texto : textoParaAcompanar(pieza, atrae);
+  const publicar = usePublicar(restaurantId, pieza, cartel.id, textos.titulo, cartel.id ? cartel.texto : textoParaAcompanar(pieza, atrae));
+  const acompana = publicar.texto;
+  const seCobraSola = cartel.id === 'hora' && !!atrae.cobraOferta && !!platillo && !platillo.precioSuma;
+  // Con la oferta sin activar, el cartel todavía no se comparte.
+  const porActivar = seCobraSola && !cobroYo && !ofertaPuesta;
+  const falta = cartel.falta ?? (porActivar ? 'Activa la oferta o elige cobrarla tú.' : null);
+  const salio = (nombre: string, compartida: boolean) => { publicar.registrar(); onListo(nombre, compartida); };
   const base = `${cartel.id ? `${cartel.id}-` : ''}${nombreDeArchivo(pieza.nombre)}-${nombreDeArchivo(restaurantName)}`;
   const archivo = `${formato}-${base}.png`;
 
@@ -454,7 +494,7 @@ function PiezaAbierta({
     try {
       const blob = await new Promise<Blob>((ok, mal) => canvas.toBlob((b) => (b ? ok(b) : mal(new Error('blob'))), 'image/png'));
       await navigator.share({ files: [new File([blob], archivo, { type: 'image/png' })], text: acompana });
-      onListo(archivo, true);
+      salio(archivo, true);
     } catch (e) {
       // Cerrar la hoja de compartir no es un error.
       if (!(e instanceof DOMException && e.name === 'AbortError')) setError('No se pudo compartir. Descárgala y súbela desde WhatsApp.');
@@ -471,7 +511,7 @@ function PiezaAbierta({
     try {
       const art = await import('@/lib/documents/qr-art');
       await art.descargarPng(canvas, archivo);
-      onListo(archivo, false);
+      salio(archivo, false);
     } catch {
       setError('No se pudo guardar la imagen. Vuelve a intentarlo.');
     } finally {
@@ -482,6 +522,7 @@ function PiezaAbierta({
   async function copiar() {
     try {
       await navigator.clipboard.writeText(acompana);
+      if (!falta) publicar.registrar();
       setCopiado(true);
       setTimeout(() => setCopiado(false), 2200);
     } catch {
@@ -489,7 +530,40 @@ function PiezaAbierta({
     }
   }
 
-  const listo = !!previa && !armando && !ocupado && !cartel.falta;
+  async function activar() {
+    if (!publicar.cartel || !respuestas.precioOferta) return;
+    setOfertaOcupada(true);
+    setErrorOferta(null);
+    const f = new Date();
+    const r = await activarOferta(restaurantId, publicar.cartel, {
+      precio: respuestas.precioOferta, desde: respuestas.desde ?? DE_MUESTRA.desde, hasta: respuestas.hasta ?? DE_MUESTRA.hasta,
+      fecha: `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, '0')}-${String(f.getDate()).padStart(2, '0')}`,
+    }).catch(() => ({ error: 'No se pudo activar. Revisa tu conexión y vuelve a intentarlo.' }));
+    setOfertaOcupada(false);
+    if ('error' in r) { setErrorOferta(r.error); return; }
+    setOfertaPuesta(true);
+    router.refresh();
+  }
+
+  async function quitar() {
+    if (!publicar.codigo) return;
+    setOfertaOcupada(true);
+    setErrorOferta(null);
+    const r = await quitarOferta(restaurantId, publicar.codigo).catch(() => ({ error: 'No se pudo quitar. Revisa tu conexión y vuelve a intentarlo.' }));
+    setOfertaOcupada(false);
+    if ('error' in r) { setErrorOferta(r.error); return; }
+    setOfertaPuesta(false);
+    router.refresh();
+  }
+
+  const ofertaSola: OfertaSola | null = seCobraSola ? {
+    estado: ofertaPuesta ? 'puesta' : cobroYo ? 'a-mano' : 'por-activar',
+    ocupada: ofertaOcupada, error: errorOferta, incompleta: !!cartel.falta || !publicar.cartel,
+    activar: () => void activar(), quitar: () => void quitar(),
+    aMano: (v) => { setCobroYo(v); setErrorOferta(null); },
+  } : null;
+
+  const listo = !!previa && !armando && !ocupado && !falta;
   const imagen = (
     <div className={s.previa} data-formato={formato} aria-busy={armando}>
       {previa
@@ -526,7 +600,7 @@ function PiezaAbierta({
       {cartel.id && formatoPorId(cartel.id).pide && (
         <DatosDelFormato
           pide={formatoPorId(cartel.id).pide!} platillo={platillo} atrae={atrae} otros={cartel.otros}
-          setOtros={(ids) => setDelCartel({ ...edicion, otros: ids })} respuestas={respuestas} setRespuestas={setRespuestas}
+          setOtros={(ids) => setDelCartel({ ...edicion, otros: ids })} respuestas={respuestas} setRespuestas={setRespuestas} oferta={ofertaSola}
         />
       )}
       {pieza.tipo === 'platillo' && !foto && <p className={s.ayuda}>Ponle una foto en «Editar» y salen los doce formatos.</p>}
@@ -566,8 +640,8 @@ function PiezaAbierta({
       {enVideo && cartel.id && datosCartel ? (
         <>
           <VideoFormato
-            id={cartel.id} datos={datosCartel} fotos={cartel.fotos} esPc={esPc} falta={cartel.falta}
-            archivo={`video-${base}.mp4`} texto={acompana} enMedio={enMedio} editar={botonEditar} onListo={onListo}
+            id={cartel.id} datos={datosCartel} fotos={cartel.fotos} esPc={esPc} falta={falta}
+            archivo={`video-${base}.mp4`} texto={acompana} enMedio={enMedio} editar={botonEditar} onListo={salio}
           />
           {textoAparte}
         </>

@@ -313,8 +313,8 @@ export function textoDeFormato(id: FormatoId, d: DatosFormato, enlace: string): 
     case 'lucha': return `¿1 ${p.corto} o 2 ${d.otros[0]?.corto ?? ''}? Responde 1 o 2 🔥`;
     case 'pizarra': return `Almuerzo de hoy: ${[p, ...d.otros.slice(0, 2)].map((x) => x.corto).join(', ')}.${pide}`;
     case 'quedan': return d.quedan === 1 ? `Queda 1 porción de ${bajo}.${pide}` : `Quedan ${d.quedan} porciones de ${bajo}.${pide}`;
-    // Sin enlace a propósito: en la carta el precio sigue siendo el normal.
-    case 'hora': return `Solo de ${horaCorta(d.oferta.desde)} a ${horaCorta(d.oferta.hasta)}: ${bajo} a ${d.oferta.precio} (antes ${p.precio}) ⏰ Responde y te lo apartamos.`;
+    // Con enlace solo si la oferta quedó puesta en la carta: ahí sale ya con ese precio.
+    case 'hora': return `Solo de ${horaCorta(d.oferta.desde)} a ${horaCorta(d.oferta.hasta)}: ${bajo} a ${d.oferta.precio} (antes ${p.precio}) ⏰ ${enlace ? `Pídelo aquí, ya con ese precio 👉 ${enlace}` : 'Responde y te lo apartamos.'}`;
     case 'servilleta': return `«${d.resena.texto}» ¡Gracias! 🙌${pide}`;
   }
 }

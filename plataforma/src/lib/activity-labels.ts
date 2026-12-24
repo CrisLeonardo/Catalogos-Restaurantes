@@ -244,6 +244,11 @@ function queHizo(r: ActivityLike): string {
     }
     case 'platillo_duplicado':
       return `duplicó el platillo «${e}» (la copia quedó oculta)`;
+    case 'oferta': {
+      if (m.evento === 'quitada') return `quitó la oferta de ${e}`;
+      const precio = num(m.precio), normal = num(m.normal);
+      return `activó una oferta por horas de ${e}${precio != null && normal != null ? ` (Q${normal} → Q${precio})` : ''}`;
+    }
     case 'cupon': {
       const cuanto = descuentoDeCupon(m.tipo, m.valor);
       switch (m.evento) {

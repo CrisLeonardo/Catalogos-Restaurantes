@@ -37,6 +37,8 @@ import { getCustomerIdByAuthUser, resolveDinerAuthUserId } from '@/lib/db/loyalt
 import { resolveItemOptions } from '@/lib/order-options';
 import { isUnavailable } from '@/lib/product-availability';
 import { isPaymentMethod, type PaymentMethod } from '@/lib/payment-method';
+import { leerCartel, type CartelPublicado } from '@/lib/db/carteles';
+import { baseConCartel } from '@/lib/cartel';
 import { hayColumnaMesa, direccionDeMesa } from '@/lib/db/mesa-columna';
 import { assertTableAccess } from '@/lib/auth/table-access';
 import { STATUS_LABEL } from '@/lib/order-status';
@@ -122,13 +124,18 @@ async function verifyAndPriceItems(
   restaurantId: string,
   items: CreateOrderInput['items'],
   notAvailableSuffix = '',
+  /** El cartel por el que entró el comensal (221): su oferta, si está en sus horas. */
+  porCartel?: { cartel: Promise<CartelPublicado | null>; enMesa: boolean },
 ): Promise<{ error: string } | { items: VerifiedOrderItem[] }> {
   const productIds = [...new Set(items.map((i) => i.productId))];
-  const { data: dbProducts, error: productsError } = await db
-    .from('products')
-    .select('id, name, price, cost, is_available, unavailable_at, vuelve_at, track_stock, stock, options')
-    .eq('restaurant_id', restaurantId)
-    .in('id', productIds);
+  const [{ data: dbProducts, error: productsError }, cartel] = await Promise.all([
+    db
+      .from('products')
+      .select('id, name, price, cost, is_available, unavailable_at, vuelve_at, track_stock, stock, options')
+      .eq('restaurant_id', restaurantId)
+      .in('id', productIds),
+    porCartel?.cartel ?? null,
+  ]);
 
   if (productsError) return { error: productsError.message };
 
@@ -158,10 +165,14 @@ async function verifyAndPriceItems(
     );
     if ('error' in resolvedOpts) return { error: resolvedOpts.error };
 
+    const base = baseConCartel({
+      precio: Number(product.price), delta: resolvedOpts.delta, visto: item.price, productId: product.id as string,
+      oferta: cartel?.oferta, ahora, enMesa: porCartel?.enMesa,
+    });
     verifiedItems.push({
       productId: product.id as string,
       name: product.name as string,
-      price: Number(product.price) + resolvedOpts.delta,
+      price: base + resolvedOpts.delta,
       // Costo congelado al vender (margen histórico). El costo es del producto
       // base; las variantes/extras no llevan costo propio por ahora.
       cost: product.cost != null ? Number(product.cost) : null,
@@ -314,6 +325,7 @@ export async function createOrder(
   const programadoPara = parsed.data.programadoPara?.trim() || null;
 
   const db = createServiceClient();
+  const cartelP = parsed.data.cartel ? leerCartel(restaurantId, parsed.data.cartel, db).catch(() => null) : Promise.resolve(null);
 
   /* «Pedir» es el botón del comensal, y cada consulta es una ida y vuelta
      de Render a la base. Iban EN FILA —reintento, límite, sesión, lealtad,
@@ -373,7 +385,7 @@ export async function createOrder(
     // SEGURIDAD: los precios NUNCA se toman del cliente (serían falsificables).
     // Se leen de la BD (base + deltas de opciones), validando que cada producto
     // pertenezca a ESTE restaurante y siga disponible. Los snapshots se congelan.
-    verifyAndPriceItems(db, restaurantId, items, ' Actualiza tu carrito.'),
+    verifyAndPriceItems(db, restaurantId, items, ' Actualiza tu carrito.', { cartel: cartelP, enMesa: customer.type === 'DINE_IN' && !!customer.tableNumber }),
     // El costo de envío también se resuelve en el servidor (tema del restaurante).
     db
       .from('restaurant_themes')
@@ -810,9 +822,12 @@ export async function createOrder(
   /* La pieza de «Atrae clientes» que lo trajo (migración 215), igual que la
      marca de prueba: desde el servidor, porque el candado no deja que el
      navegador la escriba. Un pedido de prueba no cuenta. Si no se puede
-     guardar —sin la 215— el pedido sigue: solo se pierde la cifra. */
-  if (parsed.data.origen && !esPrueba) {
-    const { error: sinOrigen } = await db.from('orders').update({ origen: parsed.data.origen }).eq('id', order.id).eq('restaurant_id', restaurantId);
+     guardar —sin la 215— el pedido sigue: solo se pierde la cifra. Con el
+     código de un cartel ya registrado se guarda además cuál fue (221). */
+  const cartel = await cartelP;
+  if ((cartel || parsed.data.origen) && !esPrueba) {
+    const marca = cartel ? { origen: 'estado', cartel_id: cartel.id } : { origen: parsed.data.origen };
+    const { error: sinOrigen } = await db.from('orders').update(marca).eq('id', order.id).eq('restaurant_id', restaurantId);
     if (sinOrigen) console.error('[atrae clientes] no se pudo guardar el origen', order.id, sinOrigen.message);
   }
 

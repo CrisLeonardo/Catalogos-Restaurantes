@@ -115,7 +115,7 @@ export const GUIDED_TOURS: GuidedTourDef[] = [
         target: 'clientes',
         path: '/admin/qr',
         title: 'Que te pidan por tu carta',
-        desc: 'Aquí están las imágenes para tu estado de WhatsApp, tu código QR para imprimir y el mensaje para responder «¿me manda el menú?». Está en Clientes.',
+        desc: 'Aquí están los carteles para tu estado de WhatsApp, lo que vendió cada uno, tu código QR para imprimir y el mensaje para responder «¿me manda el menú?». Está en Clientes.',
       },
       {
         target: 'qr-enlace',

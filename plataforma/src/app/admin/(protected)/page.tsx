@@ -32,7 +32,9 @@ import { ServicioHoy } from '@/components/admin/hoy/servicio-hoy';
 import { PrimerPedido } from '@/components/admin/hoy/primer-pedido';
 import { EnlaceCarta } from '@/components/admin/hoy/enlace-carta';
 import { HoyToca } from '@/components/admin/hoy/hoy-toca';
-import { leerDatosAtrae, tocaHoyAtrae } from '@/lib/db/atrae';
+import { leerDatosAtrae, leerResenasParaPublicar, tocaHoyAtrae } from '@/lib/db/atrae';
+import { resultadosDeCarteles, senalesDeAtrae } from '@/lib/db/carteles';
+import { mejorFormato } from '@/lib/cartel';
 import { pidenEnLinea } from '@/lib/qr-material';
 import { getCajaState } from '@/lib/actions/finanzas';
 import { getPedidosVivos, getAvanceGuia, getCierresDelDia, getSemana } from '@/lib/db/hoy-etapa';
@@ -180,14 +182,20 @@ export default async function AdminHomePage({ searchParams }: {
   /* «Hoy toca» (Atrae clientes, fase 5): la pieza del día, los días que
      nadie la ha compartido. No el primer día ni sin permiso de Atrae. */
   const atrae = restaurant && resolved && etapa !== 'nuevo' && allow('qr') && await tocaHoyAtrae(restaurant.id, timezone)
-    ? await leerDatosAtrae(
-        restaurant,
-        resolved.config,
-        pidenEnLinea({ pedidos: ordersEnabled, orderTypes: resolved.config.orderTypes ?? [] }),
-      ).catch(() => null)
+    ? await Promise.all([
+        leerDatosAtrae(
+          restaurant,
+          resolved.config,
+          pidenEnLinea({ pedidos: ordersEnabled, orderTypes: resolved.config.orderTypes ?? [] }),
+        ),
+        // Los motivos de cada idea: sus ventas, lo que dijeron sus clientes y qué cartel le funciona.
+        senalesDeAtrae(restaurant.id, timezone),
+        isModuleActive(mod, modSettings, 'encuestas') && allow('encuestas') ? leerResenasParaPublicar(restaurant.id) : Promise.resolve([]),
+        resultadosDeCarteles(restaurant.id, 30, false),
+      ]).then(([datos, senales, resenas, resultados]) => ({ datos: { ...datos, resenas }, senales, mejor: mejorFormato(resultados) })).catch(() => null)
     : null;
   const hoyToca = (en: 'movil' | 'pc') => atrae && restaurant ? (
-    <HoyToca en={en} restaurantId={restaurant.id} atrae={atrae}
+    <HoyToca en={en} restaurantId={restaurant.id} atrae={atrae.datos} senales={atrae.senales} mejor={atrae.mejor}
       accent={resolved?.config.colorAccent || '#D97757'} hasLogo={!!resolved?.config.logoUrl} />
   ) : null;
 

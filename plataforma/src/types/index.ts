@@ -177,6 +177,17 @@ export interface ProductOptionGroup {
   choices: ProductOptionChoice[];
 }
 
+/** Una oferta de «Atrae clientes» puesta en la carta. Activa, `price` ya es el rebajado. */
+export interface OfertaEnCarta {
+  activa: boolean;
+  normal: number;
+  precio: number;
+  /** ISO. */
+  desde: string;
+  hasta: string;
+  zona: string;
+}
+
 export interface Product {
   id: string;
   restaurant_id: string;
@@ -204,6 +215,8 @@ export interface Product {
   agotado_motivo?: string | null;
   /** Sólo en la carta pública/Servicio: agotado por no tener existencias. */
   sin_existencias?: boolean;
+  /** Sólo en la carta pública: la oferta del cartel por el que entró (221). */
+  oferta?: OfertaEnCarta;
   /** false = oculto permanentemente del menú hasta que el restaurante lo reactive. */
   is_active: boolean;
   // Inventario (migración 021)

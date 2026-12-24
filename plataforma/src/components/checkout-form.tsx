@@ -803,7 +803,7 @@ export default function CheckoutForm({
       tipAccepted: showTip,
       clientId: clientIdRef.current,
       ...(pasePrueba ? { prueba: pasePrueba } : {}),
-      ...(origen ? { origen } : {}),
+      ...(origen ? { origen: origen.origen, ...(origen.cartel ? { cartel: origen.cartel } : {}) } : {}),
       ...(horaProgramada ? { programadoPara: horaProgramada } : {}),
     };
     pendingPayloadRef.current = payload;

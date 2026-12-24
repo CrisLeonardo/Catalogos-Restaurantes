@@ -8,7 +8,7 @@ import { useId, useState } from 'react';
 import Link from 'next/link';
 import { Icon } from '@/components/icons-carta';
 import { usePrice, useThemeConfig, useThemeContent, useText } from '@/lib/theme/context';
-import { formatAmountCarta, roleSize } from '@/lib/theme/resolve';
+import { formatAmountCarta, formatPriceCarta, roleSize } from '@/lib/theme/resolve';
 import { marcarOrigen } from '@/lib/menu/origen-ficha';
 
 /* ── Superficie de una pieza de la carta ──────────────────────
@@ -84,6 +84,7 @@ export function Price({
   muted = false,
   style,
   desde = false,
+  antes,
 }: {
   amount: number;
   size?: number;
@@ -91,6 +92,8 @@ export function Price({
   style?: CSSProperties;
   /** «desde Q10»: hay opciones que suben el precio (auditoría 28-nov, MENU-03). */
   desde?: boolean;
+  /** El precio normal, tachado, cuando hay una oferta puesta. */
+  antes?: number;
 }) {
   const { symbol, position } = usePrice();
   const config = useThemeConfig();
@@ -116,6 +119,11 @@ export function Price({
       {position === 'prefix' && sym}
       {format(amount)}
       {position === 'suffix' && sym}
+      {antes != null && antes > amount && (
+        <s aria-label={`Antes ${formatPriceCarta(antes, config)}`} style={{ marginLeft: 7, fontSize: `max(12px, ${(sz * 0.72).toFixed(2)}px)`, fontWeight: 500, color: 'var(--u-text-2)' }}>
+          {formatPriceCarta(antes, config)}
+        </s>
+      )}
     </span>
   );
 }

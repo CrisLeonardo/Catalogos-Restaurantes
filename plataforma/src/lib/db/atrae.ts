@@ -8,9 +8,11 @@ import { formatPriceCarta } from '@/lib/theme/resolve';
 import { diaDeNegocio } from '@/lib/caja/dia';
 import { corteDelRestaurante } from '@/lib/db/dia-negocio';
 import { lineaDeDescripcion } from '@/lib/formatos-atrae';
+import { precioSuma } from '@/lib/ideas-atrae';
 import { listoElDe, puntosDelPlatillo, tocaRecordar, type DatosAtrae, type LealtadAtrae, type PlatilloAtrae, type PremioAtrae } from '@/lib/atrae-clientes';
 import type { HourExceptions, WeeklyHours } from '@/lib/hours';
 import type { ThemeConfig } from '@/lib/theme/defaults';
+import type { ProductOptionGroup } from '@/types';
 
 /* Lo que las piezas de «Atrae clientes» pueden decir de un restaurante:
    todos sus platillos, sus premios y su horario (galería, 2026-12-08).
@@ -95,7 +97,7 @@ async function leerPlatillos(restaurantId: string, config: ThemeConfig, lealtad:
       getMasPedidosSemanaCached(restaurantId),
       createServiceClient()
         .from('products')
-        .select('id, name, price, image_url, loyalty_points, created_at, description, track_stock, stock')
+        .select('id, name, price, image_url, loyalty_points, created_at, description, track_stock, stock, options')
         .eq('restaurant_id', restaurantId)
         .eq('is_active', true)
         .eq('is_available', true)
@@ -103,7 +105,7 @@ async function leerPlatillos(restaurantId: string, config: ThemeConfig, lealtad:
         .limit(300),
     ]);
     if (error || !data?.length) return [];
-    const filas = data as { id: string; name: string; price: number; image_url: string | null; loyalty_points: number | null; created_at: string | null; description: string | null; track_stock: boolean | null; stock: number | null }[];
+    const filas = data as { id: string; name: string; price: number; image_url: string | null; loyalty_points: number | null; created_at: string | null; description: string | null; track_stock: boolean | null; stock: number | null; options: ProductOptionGroup[] | null }[];
     const lugar = new Map(masPedidos.map((m, i) => [m.id, i]));
     const desde = Date.now() - DIAS_NUEVO * 86_400_000;
     const orden = (p: (typeof filas)[number]) => (p.image_url ? 0 : 10_000) + (lugar.get(p.id) ?? 1_000);
@@ -120,6 +122,7 @@ async function leerPlatillos(restaurantId: string, config: ThemeConfig, lealtad:
         nuevo: !!p.created_at && new Date(p.created_at).getTime() >= desde,
         quedan: p.track_stock && p.stock !== null && p.stock >= 1 ? Math.floor(p.stock) : null,
         linea: lineaDeDescripcion(p.description),
+        precioSuma: precioSuma(p.options),
       }));
   } catch {
     return [];

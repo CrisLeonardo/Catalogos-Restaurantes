@@ -7,6 +7,8 @@ import { leerDatosAtrae, leerResenasParaPublicar } from '@/lib/db/atrae';
 import { resolveModuleContext } from '@/lib/modules-server';
 import { can } from '@/lib/permissions';
 import { pedidosPorOrigen } from '@/lib/db/origenes';
+import { resultadosDeCarteles, senalesDeAtrae } from '@/lib/db/carteles';
+import { ideaDeLaUrl } from '@/lib/ideas-atrae';
 import { diaDeNegocio } from '@/lib/caja/dia';
 import { corteDelRestaurante } from '@/lib/db/dia-negocio';
 import { rangoDePeriodo } from '@/lib/periodo';
@@ -20,8 +22,9 @@ export const metadata = { title: 'Atrae clientes – Panel admin' };
    restaurante tiene encendido: Lealtad con un premio, pedidos en línea y
    un platillo con foto. Una lectura que falla deja la pieza fuera, nunca
    inventa un dato. */
-export default async function QRPage({ searchParams }: { searchParams: Promise<{ pieza?: string | string[] }> }) {
-  const { pieza } = await searchParams;
+export default async function QRPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const params = await searchParams;
+  const { pieza } = params;
   const ctx = await getAdminContext();
   const slug = (await headers()).get('x-tenant-slug') ?? ctx?.restaurant?.slug ?? null;
   const data = slug ? await getRestaurantBySlug(slug) : null;
@@ -43,12 +46,16 @@ export default async function QRPage({ searchParams }: { searchParams: Promise<{
   const encendido = { pedidos: modules.orders === true, orderTypes };
   const enLinea = pidenEnLinea(encendido);
 
-  const [datos, resenas, trajo] = await Promise.all([
+  const puede = (llave: string) => !!ctx && can(ctx.profile.role, ctx.profile.permissions, llave);
+  const [datos, resenas, trajo, senales, resultados] = await Promise.all([
     leerDatosAtrae(restaurant, config, enLinea),
-    ctx && can(ctx.profile.role, ctx.profile.permissions, 'encuestas') ? leerResenas(restaurant.id) : Promise.resolve([]),
+    puede('encuestas') ? leerResenas(restaurant.id) : Promise.resolve([]),
     modules.orders === true ? leerLoQueTrajo(restaurant.id, restaurant.timezone) : Promise.resolve([]),
+    senalesDeAtrae(restaurant.id, restaurant.timezone || 'America/Guatemala'),
+    resultadosDeCarteles(restaurant.id, DIAS_TRAJO, puede('metricas')),
   ]);
-  const atrae = { ...datos, resenas };
+  // La oferta cambia lo que se cobra: pide poder tocar el menú o los cupones.
+  const atrae = { ...datos, resenas, cobraOferta: enLinea && (puede('menu') || puede('cupones')) };
   const enlaceCorto = subdomainUrl(restaurant.slug);
   const frases = frasesDelCartel({ ...encendido, puntos: !!atrae.lealtad?.premio });
 
@@ -65,6 +72,9 @@ export default async function QRPage({ searchParams }: { searchParams: Promise<{
       trajo={trajo}
       diasTrajo={DIAS_TRAJO}
       piezaInicial={typeof pieza === 'string' && pieza.length <= 80 ? pieza : null}
+      ideaInicial={ideaDeLaUrl(params)}
+      senales={senales}
+      resultados={resultados}
       /* ALTA-04: el enlace a los QR por mesa llevaba a una pantalla
          bloqueada en Básico, En línea y Estándar. Solo se ofrece si el
          salón está disponible (mismo candado que Ajustes › Salón). */
