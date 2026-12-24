@@ -44,7 +44,6 @@ export type EstadoCheckout = 'unpaid' | 'paid' | 'payment_in_progress' | 'expire
 
 export interface Checkout {
   id: string;
-  url: string;
   estado: EstadoCheckout;
   /** Lo que cobra o cobró, en quetzales o dólares. */
   importe: number;
@@ -90,19 +89,21 @@ async function pedir(metodo: 'GET' | 'POST' | 'PATCH', ruta: string, cuerpo?: ob
 
 const ESTADOS: readonly string[] = ['unpaid', 'paid', 'payment_in_progress', 'expired'];
 
+/** Al registro va qué campo no vino como se esperaba, nunca su valor. */
+const inesperada = (campo: string) => new ErrorRecurrente(200, `respuesta-inesperada: ${campo}`);
+
 function leer({ datos, modo }: { datos: Record<string, unknown>; modo: ModoRecurrente }): Checkout {
-  const { id, checkout_url: url, status, total_in_cents: total, currency, live_mode: vivo } = datos;
-  const urlValida = typeof url === 'string' && (url.startsWith('https://') || (esDesarrollo() && url.startsWith('http://localhost')));
-  if (typeof id !== 'string' || !urlValida || typeof status !== 'string' || !ESTADOS.includes(status)
-    || !Number.isInteger(total) || typeof currency !== 'string') {
-    throw new ErrorRecurrente(200, 'respuesta-inesperada');
-  }
+  const { id, status, total_in_cents: total, currency, live_mode: vivo } = datos;
+  if (typeof id !== 'string') throw inesperada('id');
+  if (typeof status !== 'string' || !ESTADOS.includes(status)) throw inesperada('status');
+  if (!Number.isInteger(total)) throw inesperada('total_in_cents');
+  if (typeof currency !== 'string') throw inesperada('currency');
   // Un pago simulado nunca puede saldar una mensualidad de verdad.
   if (vivo !== (modo === 'vivo')) throw new ErrorRecurrente(200, 'otro-ambiente');
   const intento = datos.latest_intent as { id?: unknown; type?: unknown } | null | undefined;
   const conTarjeta = !!(datos.payment_method as { card?: unknown } | null | undefined)?.card;
   return {
-    id, url: url as string, estado: status as EstadoCheckout,
+    id, estado: status as EstadoCheckout,
     importe: (total as number) / 100, moneda: currency,
     intento: typeof intento?.id === 'string' ? intento.id : null,
     metodo: conTarjeta ? 'Tarjeta' : /bank/i.test(String(intento?.type ?? '')) ? 'Transferencia en línea' : 'Pago en línea',
@@ -120,8 +121,9 @@ export interface NuevoCheckout {
   vence: string;
 }
 
-export async function crearCheckout(n: NuevoCheckout): Promise<Checkout> {
-  return leer(await pedir('POST', '/checkouts', {
+/** Solo al crearlo viene la dirección de la página: al consultarlo, no. */
+export async function crearCheckout(n: NuevoCheckout): Promise<Checkout & { url: string }> {
+  const respuesta = await pedir('POST', '/checkouts', {
     items: [{
       name: n.concepto,
       amount_in_cents: Math.round(n.importe * 100),
@@ -137,7 +139,12 @@ export async function crearCheckout(n: NuevoCheckout): Promise<Checkout> {
     cancel_url: n.alVolver,
     expires_at: n.vence,
     metadata: { pago_leogin: n.pagoId },
-  }, n.pagoId));
+  }, n.pagoId);
+  const url = respuesta.datos.checkout_url;
+  if (typeof url !== 'string' || !(url.startsWith('https://') || (esDesarrollo() && url.startsWith('http://localhost')))) {
+    throw inesperada('checkout_url');
+  }
+  return { ...leer(respuesta), url };
 }
 
 const rutaDe = (id: string) => `/checkouts/${encodeURIComponent(id)}`;

@@ -46,6 +46,11 @@
     "un-lugar:render": "node scripts/un-lugar/render.mjs",
     "un-lugar:web": "node scripts/un-lugar/web.mjs"
   },
+  "overrides": {
+    "@remotion/renderer@4.0.543": {
+      "ws": "8.23.0"
+    }
+  },
   "allowScripts": {
     "esbuild": false
   }

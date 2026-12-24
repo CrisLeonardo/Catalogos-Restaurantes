@@ -10,7 +10,11 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 tauri = { version = "2", features = ["tray-icon", "image-png"] }
-tauri-plugin-updater = "2"
+# Sin la función `zip` (viene activada por defecto): publicamos el instalador
+# como .exe firmado (`createUpdaterArtifacts: true`), nunca comprimido, y así
+# el crate `zip` —con alertas críticas en la 4.x— no entra al programa. Si algún
+# día se publica un .nsis.zip, hay que volver a activarla.
+tauri-plugin-updater = { version = "2", default-features = false, features = ["rustls-tls"] }
 tauri-plugin-dialog = "2"
 tauri-plugin-opener = "2"
 tauri-plugin-autostart = "2"

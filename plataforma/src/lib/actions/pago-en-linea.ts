@@ -123,7 +123,7 @@ export async function pagarEnLinea(restaurantId: string): Promise<RespuestaPago>
   }
 }
 
-async function guardarPagina(db: Db, id: string, c: Checkout, importe: number, moneda: string): Promise<RespuestaPago> {
+async function guardarPagina(db: Db, id: string, c: Checkout & { url: string }, importe: number, moneda: string): Promise<RespuestaPago> {
   if (c.importe !== importe || c.moneda !== moneda) {
     registrarFalloDePago('abrir', new Error('Recurrente abrió el pago por otro monto'));
     await vencerCheckout(c.id).catch(() => {});
