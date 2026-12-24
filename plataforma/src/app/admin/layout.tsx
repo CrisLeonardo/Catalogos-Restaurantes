@@ -5,6 +5,7 @@ import '../admin.css';
 /* Mundo «El pase»: solo actúa bajo html[data-mundo]. */
 import '../pase.css';
 import MundoDeRuta from '@/components/pase/mundo-de-ruta';
+import DocumentoDelPanel from '@/components/documento-del-panel';
 
 /**
  * Layout raíz del área /admin/.
@@ -17,5 +18,5 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function AdminPublicLayout({ children }: { children: React.ReactNode }) {
-  return <><MundoDeRuta />{children}</>;
+  return <><DocumentoDelPanel /><MundoDeRuta />{children}</>;
 }

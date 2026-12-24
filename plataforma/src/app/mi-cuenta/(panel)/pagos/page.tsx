@@ -1,5 +1,4 @@
 import { Fragment } from 'react';
-import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getStaffUser } from '@/lib/supabase/server';
 import { getMyRestaurantCards } from '@/lib/db/membership';
@@ -60,7 +59,9 @@ export default async function PagosPage({ searchParams }: { searchParams: Promis
               <div style={{ padding: '14px 14px 10px', display: 'grid', gap: 4 }}>
                 <span id={`pago-${c.restaurantId}`} className={s.nombre}>{c.name}</span>
                 <span className={s.meta}>
-                  <b>{plan?.name ?? 'Gratis'}</b> · {plan?.monthlyLabel ?? 'Gratis'}
+                  <b>{plan?.name ?? 'Gratis'}</b>
+                  {/* En el plan Gratis el precio repetía el nombre: «Gratis · Gratis». */}
+                  {plan && plan.monthlyLabel !== plan.name && <> · {plan.monthlyLabel}</>}
                   {!enPausa && config?.active && config.monthly_fee > 0 && <> · próximo cobro {diaDelCobro(proximoCobro(config.billing_day, invoices))}</>}
                 </span>
                 {pendingTotal > 0 && (
@@ -85,11 +86,13 @@ export default async function PagosPage({ searchParams }: { searchParams: Promis
                 </ul>
               )}
               {!enPausa && (
-                <Link href={`${adminUrl(c.slug)}/suscripcion`} className={s.accion} style={{ borderTop: '1px solid var(--adm-border)' }}>
+                /* `<a>` y no `<Link>`: el panel se pinta con otro `<html>`
+                   (ver components/documento-del-panel.tsx). */
+                <a href={`${adminUrl(c.slug)}/suscripcion`} className={s.accion} style={{ borderTop: '1px solid var(--adm-border)' }}>
                   <Icon name="creditCard" size={18} />
                   <span>{pendingTotal > 0 ? 'Pagar o ver cobros' : 'Ver suscripción y cobros'}</span>
                   <Icon name="chevronRight" size={16} className={s.chevron} />
-                </Link>
+                </a>
               )}
             </section>
             {enPausa && comprobante && contacto && ajustes && (
