@@ -2776,6 +2776,9 @@ export interface PublicOrder {
   /** Pedido programado (209): para cuándo y si el local ya lo aceptó. */
   programadoPara?: string | null;
   programadoAceptado?: boolean;
+  /** Cuándo pasa a cocina y la zona horaria del local, para decirle la hora. */
+  prepararDesde?: string | null;
+  zona?: string | null;
 }
 
 /**
@@ -2859,8 +2862,11 @@ export async function getPublicOrder(
   /* La hora programada (209) en su propia consulta: donde la migración no
      ha corrido, la de arriba no puede caerse por pedirla. */
   const { data: prog } = await db
-    .from('orders').select('programado_para, programado_aceptado_at').eq('id', data.id).maybeSingle();
-  const programacion = prog as { programado_para?: string | null; programado_aceptado_at?: string | null } | null;
+    .from('orders').select('programado_para, preparar_desde, programado_aceptado_at, restaurants(timezone)').eq('id', data.id).maybeSingle();
+  const programacion = prog as unknown as {
+    programado_para?: string | null; preparar_desde?: string | null; programado_aceptado_at?: string | null;
+    restaurants?: { timezone?: string | null } | null;
+  } | null;
 
   // Solo los abonos reales de este pedido. El saldo total de la cuenta sigue siendo privado.
   const { data: abonos } = data.status === 'DELIVERED' || data.status === 'SERVED'
@@ -2873,6 +2879,8 @@ export async function getPublicOrder(
   return {
     programadoPara: programacion?.programado_para ?? null,
     programadoAceptado: !!programacion?.programado_aceptado_at,
+    prepararDesde: programacion?.preparar_desde ?? null,
+    zona: programacion?.restaurants?.timezone ?? null,
     orderId: data.id as string,
     orderNumber: data.order_number as string,
     status: data.status as OrderStatus,

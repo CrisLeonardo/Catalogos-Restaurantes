@@ -1,6 +1,6 @@
 /** Seguimiento del comensal (auditoría 1.12, M06). */
 import { describe, expect, it } from 'vitest';
-import { minutosSinAceptar, pasosDelSeguimiento, type TextosSeguimiento } from './seguimiento';
+import { minutosSinAceptar, pasosDelProgramado, pasosDelSeguimiento, type TextosSeguimiento } from './seguimiento';
 
 const T: TextosSeguimiento = {
   recibido: 'Recibido', preparando: 'En preparación', listo: 'Listo', listoRecoger: 'Listo para recoger',
@@ -25,17 +25,6 @@ describe('pasos del seguimiento', () => {
     expect(pasos[4].label).toBe('Comida servida');
   });
 
-  it('programado: sin repetir la espera, y aceptado deja de decir que falta aceptarlo', () => {
-    const programado = { ...base, status: 'NEW' as const, orderType: 'PICKUP' as const, programadoPara: '2026-11-09T21:30:00Z' };
-    const sinAceptar = pasosDelSeguimiento(programado, T);
-    expect(sinAceptar[0]).toMatchObject({ estado: 'activo', detalle: null });
-    expect(sinAceptar[1].estado).toBe('pendiente');
-
-    const aceptado = pasosDelSeguimiento({ ...programado, programadoAceptado: true }, T);
-    expect(aceptado.map((x) => `${x.clave}:${x.estado}`)).toEqual(['recibido:hecho', 'aceptado:activo', 'preparando:pendiente', 'listo:pendiente', 'final:pendiente']);
-    expect(aceptado.every((x) => x.detalle === null)).toBe(true);
-  });
-
   it('a domicilio pasa por «En camino» y termina «Entregado»', () => {
     expect(resumen({ ...base, status: 'TRANSIT', orderType: 'DELIVERY' }))
       .toEqual(['recibido:hecho', 'aceptado:hecho', 'preparando:hecho', 'listo:hecho', 'camino:activo', 'final:pendiente']);
@@ -49,5 +38,26 @@ describe('aviso si no lo aceptan', () => {
     expect(minutosSinAceptar({ ...base, status: 'NEW', orderType: 'PICKUP' }, creado + 9 * 60_000)).toBeNull();
     expect(minutosSinAceptar({ ...base, status: 'NEW', orderType: 'PICKUP' }, creado + 12 * 60_000)).toBe(12);
     expect(minutosSinAceptar({ ...base, status: 'PREP', orderType: 'PICKUP' }, creado + 30 * 60_000)).toBeNull();
+  });
+});
+
+describe('un programado que espera su hora', () => {
+  const textos = { listoRecoger: 'Listo para recoger', camino: 'En camino' };
+  const base = { orderType: 'PICKUP' as const, createdAt: '2026-12-24T19:02:00Z', prepararDesde: '2026-12-24T21:10:00Z' };
+  const zona = 'America/Guatemala';
+
+  it('sin aceptar: enviado y a la espera, sin prometer a qué hora entra a cocina', () => {
+    const pasos = pasosDelProgramado({ ...base, aceptado: false }, textos, zona);
+    expect(pasos.map((x) => [x.label, x.estado])).toEqual([
+      ['Enviado', 'activo'], ['Aceptado', 'pendiente'], ['Se prepara antes de tu hora', 'pendiente'], ['Listo para recoger', 'pendiente'],
+    ]);
+    expect(pasos[0].detalle).toMatch(/^a la 1:02\sp\.\sm\.$/);
+  });
+
+  it('aceptado: dice desde cuándo se prepara; a domicilio termina en camino', () => {
+    const pasos = pasosDelProgramado({ ...base, aceptado: true }, textos, zona);
+    expect(pasos.map((x) => x.estado)).toEqual(['hecho', 'activo', 'pendiente', 'pendiente']);
+    expect(pasos[2].label).toMatch(/^Se prepara desde las 3:10\sp\.\sm\.$/);
+    expect(pasosDelProgramado({ ...base, orderType: 'DELIVERY', aceptado: true }, textos, zona)[3].label).toBe('En camino');
   });
 });
