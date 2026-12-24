@@ -10,6 +10,15 @@ Sin migraciones.
 - **Capítulos.** Siguen siendo seis; el tercero ahora es «Tu página, tu app y domicilio» y todos saltan a su tiempo nuevo.
 - **Archivos en carpeta nueva** (`public/en-su-lugar-agil/`), para que nadie siga viendo el anterior. La portada, el bucle y la imagen de WhatsApp son los mismos. Se retira `public/en-su-lugar/`.
 
+## Sin publicar · Atrae clientes: doce formatos, video y carteles gratis
+Sin migraciones. Plan: [PLAN_ATRAE_DOCE_FORMATOS_2026-12-23](docs/planes/PLAN_ATRAE_DOCE_FORMATOS_2026-12-23.md).
+- **Doce formatos para cada platillo.** El rótulo, la camioneta, la lotería, el recibo, ¿qué es?, la noticia, la portada, el duelo, la pizarra del día, quedan pocas, la hora del antojo y la servilleta. Se escogen deslizando debajo de la vista previa, ya con el platillo puesto. Si nadie escoge, sale uno distinto cada día; quien había cambiado la suya con el editor la conserva y «Clásico» sigue ahí. Los premios, los avisos y los platillos sin foto no cambian.
+- **En video.** Cada formato se mueve y se descarga como MP4 vertical de unos seis segundos, sin sonido, donde el navegador sabe hacerlo.
+- **Cinco formatos piden un dato** (el rival, el almuerzo, cuántas quedan, la oferta, lo que dijo un cliente) y no se comparten sin él. Las reseñas de cinco estrellas se ofrecen solo a quien puede ver Encuestas y salen sin nombre.
+- **El texto que acompaña** abre ese platillo en la carta y cuenta como llegada desde el estado.
+- **Hoy** sugiere el platillo en el formato del día.
+- **`distleogin.com/antojo`.** Los mismos doce carteles para cualquiera, gratis y sin cuenta. La foto no sale del aparato y cada cartel dice dónde se hizo.
+
 ## Sin publicar · Pedidos más claro: el plano se dibuja solo
 Sin migraciones. Maqueta aprobada: [MAQUETA_PEDIDOS_RESTAURANTE_VIVO_2026-12-22](docs/diseno/MAQUETA_PEDIDOS_RESTAURANTE_VIVO_2026-12-22.html).
 - **El plano dibuja el restaurante.** Al agregar o mover una mesa, la cocina, la barra, la caja o los baños, las paredes, las ventanas y la puerta se acomodan solas alrededor. Una terraza se dibuja con piso de madera y plantas. Quien nunca acomodó su local ve sus mesas en un plano automático. «Acomodar» vive en la propia pantalla de Mesas; se retira el editor aparte de Ajustes.

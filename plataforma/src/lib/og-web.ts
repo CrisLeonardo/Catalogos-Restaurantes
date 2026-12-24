@@ -15,9 +15,9 @@
 import type { Metadata } from 'next';
 import { marketingUrl } from '@/lib/tenant';
 
-export type PaginaWeb = 'portada' | 'planes' | 'vende-en-linea' | 'registro' | 'descargas';
+export type PaginaWeb = 'portada' | 'planes' | 'vende-en-linea' | 'registro' | 'descargas' | 'antojo';
 
-export const PAGINAS_WEB: PaginaWeb[] = ['portada', 'planes', 'vende-en-linea', 'registro', 'descargas'];
+export const PAGINAS_WEB: PaginaWeb[] = ['portada', 'planes', 'vende-en-linea', 'registro', 'descargas', 'antojo'];
 
 export function esPaginaWeb(valor: string): valor is PaginaWeb {
   return (PAGINAS_WEB as string[]).includes(valor);

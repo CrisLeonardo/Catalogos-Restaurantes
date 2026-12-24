@@ -1,8 +1,12 @@
 'use client';
 
 /* ============================================================
-   ATRAE CLIENTES › REDES: GALERÍA Y EDITOR (plan 2026-12-08)
+   ATRAE CLIENTES › REDES: GALERÍA Y EDITOR (planes 2026-12-08 y 12-23)
    ------------------------------------------------------------
+   Un platillo con foto sale en uno de los doce formatos (el que toca hoy
+   o el que elija el dueño), en imagen o en video; los premios, los avisos
+   y lo que no tiene foto, en el diseño clásico. Reglas de los formatos en
+   `lib/formatos-atrae.ts` y dibujo en `lib/documents/formatos-art.ts`.
    Maqueta aprobada: docs/diseno/MAQUETA_ATRAE_Y_PUNTOS_2026-12-08.html
      · Galería: todas las piezas a la vista (una por platillo, una por
        premio y los avisos), con filtros. Leogin marca una con «Hoy», pero
@@ -45,6 +49,12 @@ import {
   type PlatilloAtrae,
 } from '@/lib/atrae-clientes';
 import type { Formato } from '@/lib/documents/estado-art';
+import { formatoPorId, type FormatoId, type RespuestasFormato } from '@/lib/formatos-atrae';
+import { MiniFormato } from '@/components/formatos/mini-formato';
+import { DatosDelFormato } from './datos-formato';
+import { TiraFormatos } from './tira-formatos';
+import { useCartel, type Cartel } from './use-cartel';
+import { VideoFormato } from './video-formato';
 import s from './redes.module.css';
 
 const PC = '(min-width: 1024px)';
@@ -76,6 +86,8 @@ function useEsPc(): boolean | null {
 }
 
 type Paso = 'tipos' | 'platillo' | 'premio';
+/** En qué sale la pieza. El video solo existe para los doce formatos. */
+type Salida = Formato | 'video';
 
 export function AtraeRedes({ restaurantId, restaurantName, accent, hasLogo, atrae, piezaInicial, onListo }: Props) {
   const toast = useToastManager();
@@ -94,7 +106,8 @@ export function AtraeRedes({ restaurantId, restaurantName, accent, hasLogo, atra
   const [busqueda, setBusqueda] = useState('');
   const [cuantas, setCuantas] = useState(TANDA);
   const [abierta, setAbierta] = useState<string | null>(piezaInicial ?? null);
-  const [formato, setFormato] = useState<Formato>('publicacion');
+  const [salida, setSalida] = useState<Salida>('publicacion');
+  const [haceVideo, setHaceVideo] = useState(false);
   const [editando, setEditando] = useState(false);
   const [ediciones, setEdiciones] = useState<Record<string, Edicion>>({});
   const [fotosTel, setFotosTel] = useState<Record<string, string>>({});
@@ -118,6 +131,12 @@ export function AtraeRedes({ restaurantId, restaurantName, accent, hasLogo, atra
     }
   }, []);
 
+  useEffect(() => {
+    let vivo = true;
+    void import('@/lib/documents/formatos-video').then((v) => { if (vivo) setHaceVideo(v.puedeHacerVideo()); }).catch(() => undefined);
+    return () => { vivo = false; };
+  }, []);
+
   // Las fotos del teléfono se sueltan al salir.
   const fotosRef = useRef<Record<string, string>>({});
   useEffect(() => { fotosRef.current = fotosTel; }, [fotosTel]);
@@ -133,6 +152,14 @@ export function AtraeRedes({ restaurantId, restaurantName, accent, hasLogo, atra
     if (e?.fotoDe) return atrae.platillos.find((x) => x.id === e.fotoDe)?.foto ?? p.foto;
     return p.foto;
   }, [atrae.platillos, ediciones, fotosTel]);
+
+  // El mosaico de «Platillo» enseña el cartel de hoy, no una plantilla.
+  const muestraPlatillo = tipos.find((t) => t.tipo === 'platillo')?.muestra ?? null;
+  const cartelDeMuestra = useCartel({
+    pieza: muestraPlatillo, atrae, hoy,
+    edicion: muestraPlatillo ? ediciones[muestraPlatillo.clave] : undefined,
+    foto: muestraPlatillo ? fotoDe(muestraPlatillo) : null,
+  });
 
   const abrir = (p: Pieza) => { setAbierta(p.clave); setEditando(false); };
   const irA = (sig: Paso) => { setPaso(sig); setBusqueda(''); setCuantas(TANDA); };
@@ -168,9 +195,9 @@ export function AtraeRedes({ restaurantId, restaurantName, accent, hasLogo, atra
                   foto={foto}
                   estilo={ediciones[m.clave]?.estilo ?? estiloInicial(m, !!foto)}
                   color={colorDe(ediciones[m.clave], accent)}
-                  hoy={sugerida?.tipo === t.tipo}
+                  cartel={t.tipo === 'platillo' ? cartelDeMuestra : null}
                 />
-                <span className={s.tipoNombre}>{t.nombre}<small>{t.detalle}</small></span>
+                <span className={s.tipoNombre}><span>{t.nombre}{sugerida?.tipo === t.tipo && <em className={s.hoy}>Hoy</em>}</span><small>{t.detalle}</small></span>
               </button>
             </li>
           );
@@ -276,8 +303,10 @@ export function AtraeRedes({ restaurantId, restaurantName, accent, hasLogo, atra
           restaurantName={restaurantName}
           accent={accent}
           hasLogo={hasLogo}
-          formato={formato}
-          setFormato={setFormato}
+          hoy={hoy}
+          salida={salida}
+          setSalida={setSalida}
+          haceVideo={haceVideo}
           edicion={ediciones[pieza.clave]}
           setEdicion={(e) => {
             const sig = { ...ediciones };
@@ -317,14 +346,20 @@ export function AtraeRedes({ restaurantId, restaurantName, accent, hasLogo, atra
 }
 
 /* ── La muestra de cada tipo: HTML, no canvas ─────────────────────── */
-function Muestra({ antetitulo, titulo, foto, estilo, color, hoy }: {
-  antetitulo: string; titulo: string; foto: string | null; estilo: Estilo; color: string; hoy: boolean;
+function Muestra({ antetitulo, titulo, foto, estilo, color, cartel }: {
+  antetitulo: string; titulo: string; foto: string | null; estilo: Estilo; color: string; cartel: Cartel | null;
 }) {
+  if (cartel?.id) {
+    return (
+      <span className={s.muestra} data-cartel="">
+        <MiniFormato id={cartel.id} datos={cartel.datosDe(cartel.id)} fotos={cartel.fotos} alto={1350} ancho={432} />
+      </span>
+    );
+  }
   const conFoto = !!foto && estilo !== 'color';
   return (
     <span className={s.muestra} data-foto={conFoto || undefined} style={conFoto ? undefined : { background: color }}>
       {conFoto && <AssetImage src={foto!} alt="" fill sizes="200px" style={{ objectFit: 'cover' }} />}
-      {hoy && <span className={s.hoy}>Hoy</span>}
       <span className={s.muestraTexto}><small>{antetitulo}</small>{titulo}</span>
     </span>
   );
@@ -332,11 +367,11 @@ function Muestra({ antetitulo, titulo, foto, estilo, color, hoy }: {
 
 /* ── La pieza abierta: vista previa, acciones y editor ─────────────── */
 function PiezaAbierta({
-  pieza, atrae, restaurantId, restaurantName, accent, hasLogo, formato, setFormato, edicion, setEdicion, foto, fotoTel, setFotoTel,
+  pieza, atrae, restaurantId, restaurantName, accent, hasLogo, hoy, salida, setSalida, haceVideo, edicion, setEdicion, foto, fotoTel, setFotoTel,
   esPc, editando, setEditando, puedeCompartir, elegido, onVolver, onListo,
 }: {
   pieza: Pieza; atrae: DatosAtrae; restaurantId: string; restaurantName: string; accent: string; hasLogo: boolean;
-  formato: Formato; setFormato: (f: Formato) => void;
+  hoy: Date; salida: Salida; setSalida: (x: Salida) => void; haceVideo: boolean;
   edicion: Edicion | undefined; setEdicion: (e: Edicion | undefined) => void;
   foto: string | null; fotoTel: string | null; setFotoTel: (url: string | null) => void;
   esPc: boolean; editando: boolean; setEditando: (v: boolean) => void; puedeCompartir: boolean;
@@ -353,17 +388,32 @@ function PiezaAbierta({
   const logo = useRef<Promise<HTMLImageElement | null> | null>(null);
   const turno = useRef(0);
 
+  const platillo = pieza.tipo === 'platillo' ? atrae.platillos.find((x) => x.id === pieza.ref) : undefined;
+  // Lo que se contesta para hoy (cuántas quedan, la oferta…): no se guarda.
+  const [respuestas, setRespuestas] = useState<RespuestasFormato>(() => ({ quedan: platillo?.quedan ?? undefined, resena: atrae.resenas?.[0]?.texto }));
+  const cartel = useCartel({ pieza, atrae, edicion, respuestas, foto, hoy });
+  const enVideo = salida === 'video' && !!cartel.id && haceVideo;
+  const formato: Formato = salida === 'publicacion' ? 'publicacion' : 'estado';
+  // El formato queda elegido junto con lo que se le cambia: mañana no salta a otro.
+  const setDelCartel = (e: Edicion | undefined) => setEdicion(e && cartel.id ? { ...e, formato: e.formato ?? cartel.id } : e);
+
   const original = useMemo(() => textosDePieza(pieza, atrae), [pieza, atrae]);
   const textos = aplicarEdicion(original, edicion);
   const estilo = edicion?.estilo && estilosPosibles(!!foto).includes(edicion.estilo) ? edicion.estilo : estiloInicial(pieza, !!foto);
   const color = colorDe(edicion, accent);
-  const acompana = textoParaAcompanar(pieza, atrae);
-  const archivo = `${formato}-${nombreDeArchivo(pieza.nombre)}-${nombreDeArchivo(restaurantName)}.png`;
+  const acompana = cartel.id ? cartel.texto : textoParaAcompanar(pieza, atrae);
+  const base = `${cartel.id ? `${cartel.id}-` : ''}${nombreDeArchivo(pieza.nombre)}-${nombreDeArchivo(restaurantName)}`;
+  const archivo = `${formato}-${base}.png`;
 
   // La vista previa es el archivo: el mismo canvas que se comparte. Al
   // escribir se espera un momento para no redibujar en cada letra.
-  const firma = JSON.stringify([textos, estilo, color, foto, formato]);
+  const datosCartel = cartel.id ? cartel.datosDe(cartel.id) : null;
+  const firma = JSON.stringify([cartel.id, datosCartel ?? [textos, estilo, color], foto, formato]);
+  const fotosCartel = cartel.fotos;
+  const esperando = !!cartel.id && !fotosCartel;
   useEffect(() => {
+    // El video se dibuja en su propio lienzo, y sin las fotos todavía no hay nada que pintar.
+    if (enVideo || esperando) return;
     const yo = ++turno.current;
     let url: string | null = null;
     setArmando(true);
@@ -371,8 +421,14 @@ function PiezaAbierta({
       try {
         const [art, est] = await Promise.all([import('@/lib/documents/qr-art'), import('@/lib/documents/estado-art')]);
         if (!logo.current) logo.current = hasLogo ? art.cargarLogo(restaurantId) : Promise.resolve(null);
-        const [imgLogo, imgFoto] = await Promise.all([logo.current, est.cargarFoto(foto)]);
-        const canvas = await est.dibujarPieza(pieza.tipo, textos, { restaurantName, direccion: atrae.direccion, accent: color, logo: imgLogo, foto: imgFoto }, { estilo, formato });
+        let canvas: HTMLCanvasElement;
+        if (cartel.id && datosCartel && fotosCartel) {
+          const doce = await import('@/lib/documents/formatos-art');
+          canvas = await doce.dibujarFormato(cartel.id, datosCartel, fotosCartel, est.FORMATOS[formato].h);
+        } else {
+          const [imgLogo, imgFoto] = await Promise.all([logo.current, est.cargarFoto(foto)]);
+          canvas = await est.dibujarPieza(pieza.tipo, textos, { restaurantName, direccion: atrae.direccion, accent: color, logo: imgLogo, foto: imgFoto }, { estilo, formato });
+        }
         const href = await art.vistaPrevia(canvas);
         if (yo !== turno.current) { URL.revokeObjectURL(href); return; }
         url = href;
@@ -386,9 +442,9 @@ function PiezaAbierta({
       }
     }, 180);
     return () => { clearTimeout(t); if (url) URL.revokeObjectURL(url); };
-    // `firma` resume textos, estilo, color, foto y formato.
+    // `firma` resume el cartel o los textos, el estilo, el color, la foto y el formato.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [firma, pieza.tipo, restaurantId, restaurantName, hasLogo, atrae.direccion]);
+  }, [firma, fotosCartel, enVideo, esperando, pieza.tipo, restaurantId, restaurantName, hasLogo, atrae.direccion]);
 
   async function compartir() {
     const canvas = lienzo.current;
@@ -433,21 +489,61 @@ function PiezaAbierta({
     }
   }
 
-  const listo = !!previa && !armando && !ocupado;
+  const listo = !!previa && !armando && !ocupado && !cartel.falta;
   const imagen = (
     <div className={s.previa} data-formato={formato} aria-busy={armando}>
       {previa
         // eslint-disable-next-line @next/next/no-img-element -- es un blob local, no una imagen optimizable
-        ? <img src={previa} alt={`Vista previa: ${textos.titulo}`} style={armando ? { opacity: 0.6 } : undefined} />
+        ? <img src={previa} alt={cartel.id ? `Vista previa: ${formatoPorId(cartel.id).nombre}, ${textos.titulo}` : `Vista previa: ${textos.titulo}`} style={armando ? { opacity: 0.6 } : undefined} />
         : <span className={s.cargando} data-formato={formato} aria-label="Armando la vista previa" />}
     </div>
   );
 
   const editor = (
     <Editor
-      pieza={pieza} atrae={atrae} original={original} edicion={edicion} setEdicion={setEdicion}
-      estilo={estilo} hayFoto={!!foto} accent={accent} fotoTel={fotoTel} setFotoTel={setFotoTel}
+      pieza={pieza} atrae={atrae} original={original} edicion={edicion} setEdicion={setDelCartel} cartel={cartel.id}
+      frase={datosCartel?.frase ?? ''} estilo={estilo} hayFoto={!!foto} accent={accent} fotoTel={fotoTel} setFotoTel={setFotoTel}
     />
+  );
+
+  const botonEditar = (
+    <Button type="button" variant="secondary" size="touch" onClick={() => setEditando(!editando)} aria-expanded={editando}>
+      {editando && esPc ? 'Cerrar edición' : 'Editar'}
+    </Button>
+  );
+
+  /* Entre la vista previa y los botones: cómo se ve y en qué sale. */
+  const salidas: [Salida, string][] = [['publicacion', 'Publicación'], ['estado', 'Estado'], ...(cartel.id && haceVideo ? [['video', 'Video'] as [Salida, string]] : [])];
+  const marcada: Salida = enVideo ? 'video' : formato;
+  const enMedio = (
+    <>
+      {cartel.formatos.length > 0 && (
+        <TiraFormatos
+          formatos={cartel.formatos} elegido={cartel.id} datosDe={cartel.datosDe} fotosDe={() => cartel.fotos}
+          onElegir={(id: FormatoId | 'clasico') => setEdicion({ ...edicion, formato: id })}
+        />
+      )}
+      {cartel.id && formatoPorId(cartel.id).pide && (
+        <DatosDelFormato
+          pide={formatoPorId(cartel.id).pide!} platillo={platillo} atrae={atrae} otros={cartel.otros}
+          setOtros={(ids) => setDelCartel({ ...edicion, otros: ids })} respuestas={respuestas} setRespuestas={setRespuestas}
+        />
+      )}
+      {pieza.tipo === 'platillo' && !foto && <p className={s.ayuda}>Ponle una foto en «Editar» y salen los doce formatos.</p>}
+      {cartel.falta && <p className={s.falta} role="status">{cartel.falta}</p>}
+      <div className={s.seg} role="radiogroup" aria-label="En qué la publicas">
+        {salidas.map(([x, nombre]) => (
+          <button key={x} type="button" role="radio" aria-checked={marcada === x} onClick={() => setSalida(x)}>{nombre}</button>
+        ))}
+      </div>
+    </>
+  );
+  const textoAparte = !puedeCompartir && (
+    <div className={s.texto}>
+      <span>Texto para acompañarla</span>
+      <p>{acompana}</p>
+      <button type="button" className={s.enlace} onClick={copiar}>{copiado ? 'Copiado' : 'Copiar el texto'}</button>
+    </div>
   );
 
   return (
@@ -467,11 +563,18 @@ function PiezaAbierta({
           <button type="button" className={s.enlace} onClick={elegido.onCambiar}>Cambiar</button>
         </div>
       )}
+      {enVideo && cartel.id && datosCartel ? (
+        <>
+          <VideoFormato
+            id={cartel.id} datos={datosCartel} fotos={cartel.fotos} esPc={esPc} falta={cartel.falta}
+            archivo={`video-${base}.mp4`} texto={acompana} enMedio={enMedio} editar={botonEditar} onListo={onListo}
+          />
+          {textoAparte}
+        </>
+      ) : (
+      <>
       {imagen}
-      <div className={s.seg} role="radiogroup" aria-label="Formato">
-        <button type="button" role="radio" aria-checked={formato === 'publicacion'} onClick={() => setFormato('publicacion')}>Publicación</button>
-        <button type="button" role="radio" aria-checked={formato === 'estado'} onClick={() => setFormato('estado')}>Estado</button>
-      </div>
+      {enMedio}
 
       {error && <p className={s.aviso} role="alert">{error}</p>}
 
@@ -481,9 +584,7 @@ function PiezaAbierta({
             {ocupado ? 'Preparando…' : 'Compartir'}
           </Button>
           <div className={s.dos}>
-            <Button type="button" variant="secondary" size="touch" onClick={() => setEditando(!editando)} aria-expanded={editando}>
-              {editando && esPc ? 'Cerrar edición' : 'Editar'}
-            </Button>
+            {botonEditar}
             <Button type="button" variant="secondary" size="touch" disabled={!listo} onClick={descargar}>Descargar</Button>
           </div>
         </>
@@ -493,25 +594,21 @@ function PiezaAbierta({
             <Button type="button" size="touch" disabled={!listo} onClick={descargar} data-tour-step="qr-descargar">
               {ocupado ? 'Preparando…' : 'Descargar'}
             </Button>
-            <Button type="button" variant="secondary" size="touch" onClick={() => setEditando(!editando)} aria-expanded={editando}>
-              {editando && esPc ? 'Cerrar edición' : 'Editar'}
-            </Button>
+            {botonEditar}
           </div>
-          <div className={s.texto}>
-            <span>Texto para acompañarla</span>
-            <p>{acompana}</p>
-            <button type="button" className={s.enlace} onClick={copiar}>{copiado ? 'Copiado' : 'Copiar el texto'}</button>
-          </div>
+          {textoAparte}
         </>
       )}
-
-      {esPc && editando && <div className={s.editorPc}>{editor}</div>}
 
       <p className={s.ayuda}>
         {formato === 'estado'
           ? <>1080 × 1920 px, para tu estado de WhatsApp o tus historias. {puedeCompartir ? 'Compartir abre WhatsApp: elige «Mi estado».' : 'Desde el teléfono la compartes directo.'}</>
           : '1080 × 1350 px, para publicar en Instagram o Facebook.'}
       </p>
+      </>
+      )}
+
+      {esPc && editando && <div className={s.editorPc}>{editor}</div>}
 
       {!esPc && editando && (
         <HojaOperativa
@@ -520,7 +617,7 @@ function PiezaAbierta({
           onClose={() => setEditando(false)}
           footer={<Button type="button" size="action" className="w-full" onClick={() => setEditando(false)}>Listo</Button>}
         >
-          <div className={s.hojaPrevia}>{imagen}</div>
+          {!enVideo && <div className={s.hojaPrevia}>{imagen}</div>}
           {editor}
         </HojaOperativa>
       )}
@@ -529,9 +626,11 @@ function PiezaAbierta({
 }
 
 /* ── Editar: lo justo para que sea suya, sin volverse Canva ─────────── */
-function Editor({ pieza, atrae, original, edicion, setEdicion, estilo, hayFoto, accent, fotoTel, setFotoTel }: {
+function Editor({ pieza, atrae, original, edicion, setEdicion, cartel, frase, estilo, hayFoto, accent, fotoTel, setFotoTel }: {
   pieza: Pieza; atrae: DatosAtrae; original: ReturnType<typeof textosDePieza>; edicion: Edicion | undefined;
-  setEdicion: (e: Edicion | undefined) => void; estilo: Estilo; hayFoto: boolean; accent: string;
+  setEdicion: (e: Edicion | undefined) => void;
+  /** Con uno de los doce formatos se cambian el nombre, la frase y la foto; el estilo y el color son del clásico. */
+  cartel: FormatoId | null; frase: string; estilo: Estilo; hayFoto: boolean; accent: string;
   fotoTel: string | null; setFotoTel: (url: string | null) => void;
 }) {
   const id = useId();
@@ -554,22 +653,30 @@ function Editor({ pieza, atrae, original, edicion, setEdicion, estilo, hayFoto, 
     if (!f || !f.type.startsWith('image/')) return;
     setFotoTel(URL.createObjectURL(f));
     // Con foto nueva, que se vea: si estaba en color liso, pasa a foto completa.
-    if (estilo === 'color') set({ estilo: 'foto' });
+    if (e.estilo === 'color') set({ estilo: 'foto' });
     setVerFotos(false);
   }
 
   return (
     <div className={s.editor}>
-      <label className={s.campo} htmlFor={`${id}-ante`}>Frase de arriba
-        <input id={`${id}-ante`} className="adm-field" maxLength={60} value={e.antetitulo ?? ''} placeholder={original.antetitulo}
-          onChange={(x) => set({ antetitulo: x.target.value })} />
-      </label>
-      <label className={s.campo} htmlFor={`${id}-tit`}>Título
+      {!cartel && (
+        <label className={s.campo} htmlFor={`${id}-ante`}>Frase de arriba
+          <input id={`${id}-ante`} className="adm-field" maxLength={60} value={e.antetitulo ?? ''} placeholder={original.antetitulo}
+            onChange={(x) => set({ antetitulo: x.target.value })} />
+        </label>
+      )}
+      <label className={s.campo} htmlFor={`${id}-tit`}>{cartel ? 'Nombre en el cartel' : 'Título'}
         <input id={`${id}-tit`} className="adm-field" maxLength={90} value={e.titulo ?? ''} placeholder={original.titulo}
           onChange={(x) => set({ titulo: x.target.value })} />
       </label>
+      {cartel === 'loteria' && (
+        <label className={s.campo} htmlFor={`${id}-frase`}>Frase
+          <input id={`${id}-frase`} className="adm-field" maxLength={48} value={e.frase ?? ''} placeholder={frase}
+            onChange={(x) => set({ frase: x.target.value })} />
+        </label>
+      )}
 
-      {hayFoto && (
+      {hayFoto && !cartel && (
         <div className={s.campo} role="radiogroup" aria-label="Estilo">
           Estilo
           <div className={s.seg}>
@@ -580,7 +687,7 @@ function Editor({ pieza, atrae, original, edicion, setEdicion, estilo, hayFoto, 
         </div>
       )}
 
-      <div className={s.campo}>
+      {!cartel && <div className={s.campo}>
         Color
         <div className={s.colores} role="radiogroup" aria-label="Color">
           {colores.map((c, i) => (
@@ -588,7 +695,7 @@ function Editor({ pieza, atrae, original, edicion, setEdicion, estilo, hayFoto, 
               style={{ background: c }} onClick={() => set({ color: i === 0 ? undefined : i })} />
           ))}
         </div>
-      </div>
+      </div>}
 
       <div className={s.campo}>
         <div className={s.filaFoto}>
@@ -606,7 +713,7 @@ function Editor({ pieza, atrae, original, edicion, setEdicion, estilo, hayFoto, 
                 {fotosCarta.map((p) => (
                   <li key={p.id}>
                     <button type="button" aria-pressed={!fotoTel && (e.fotoDe ?? (pieza.tipo === 'platillo' ? pieza.ref : undefined)) === p.id}
-                      aria-label={p.nombre} onClick={() => { setFotoTel(null); set({ fotoDe: p.id, estilo: estilo === 'color' ? 'foto' : e.estilo }); setVerFotos(false); }}>
+                      aria-label={p.nombre} onClick={() => { setFotoTel(null); set({ fotoDe: p.id, estilo: e.estilo === 'color' ? 'foto' : e.estilo }); setVerFotos(false); }}>
                       <AssetImage src={p.foto!} alt="" fill sizes="80px" style={{ objectFit: 'cover' }} />
                     </button>
                   </li>
@@ -618,13 +725,13 @@ function Editor({ pieza, atrae, original, edicion, setEdicion, estilo, hayFoto, 
         )}
       </div>
 
-      {original.precio && (
+      {original.precio && !cartel && (
         <div className={s.interruptor}>
           <span>Mostrar el precio</span>
           <Switch checked={e.verPrecio !== false} onCheckedChange={(v) => set({ verPrecio: v ? undefined : false })} aria-label="Mostrar el precio" />
         </div>
       )}
-      {tienePuntos && (
+      {tienePuntos && !cartel && (
         <div className={s.interruptor}>
           <span>Mostrar los puntos</span>
           <Switch checked={e.verPuntos !== false} onCheckedChange={(v) => set({ verPuntos: v ? undefined : false })} aria-label="Mostrar los puntos" />

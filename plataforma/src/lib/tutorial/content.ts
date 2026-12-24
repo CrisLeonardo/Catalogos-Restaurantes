@@ -326,16 +326,17 @@ export const TUTORIAL_SECTIONS: TutorialSectionDef[] = [
   {
     id: 'qr',
     title: 'Atrae clientes',
-    description: 'Imágenes para tu estado, tu código QR y el mensaje que lleva a tus clientes a pedir por tu carta.',
+    description: 'Carteles y videos de tus platillos, tu código QR y el mensaje que lleva a tus clientes a pedir por tu carta.',
     icon: 'image',
     planLevel: 'all',
     steps: [
       {
         id: 'ver-qr',
-        title: 'Una imagen para tu estado',
+        title: 'Un cartel para tu estado',
         description:
-          'En Redes, Leogin arma cada día una imagen con tus datos: tu premio, tu platillo más pedido o tus puntos de bienvenida. Compártela en tu estado de WhatsApp; quien la vea te responde «MENÚ».',
+          'En Redes, escoge un platillo con foto y desliza los doce formatos: el rótulo, la camioneta, la lotería, el recibo… Leogin sugiere uno distinto cada día. También hay imágenes de tu premio, tus puntos y tu horario.',
         route: 'Clientes → Atrae clientes → Redes',
+        tip: 'Toca «Video» para que el cartel se mueva. Dura unos seis segundos y sirve para tu estado, tus historias o un reel.',
       },
       {
         id: 'descargar',

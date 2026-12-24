@@ -24,7 +24,7 @@ export function Cabecera({
 }: {
   demoUrl: string;
   contacto: string;
-  rutaActual?: 'inicio' | 'planes' | 'descargas' | 'en-linea' | 'legal';
+  rutaActual?: 'inicio' | 'planes' | 'descargas' | 'en-linea' | 'legal' | 'antojo';
 }) {
   const [abajo, setAbajo] = useState(false);
   const [abierto, setAbierto] = useState(false);
