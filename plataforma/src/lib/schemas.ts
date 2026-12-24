@@ -200,6 +200,11 @@ const createOrderBase = z
      */
     origen: z.enum(['estado', 'bolsa', 'ticket', 'mensaje']).optional(),
     /**
+     * El código del cartel por el que entró (migración 221). Si tiene una
+     * oferta en sus horas, el servidor la busca y pone ese precio.
+     */
+    cartel: z.string().max(12).optional(),
+    /**
      * Pedido programado (migración 209): la hora ISO a la que lo quieren.
      * El servidor la valida contra las horas que de verdad se ofrecen
      * (lib/programados); sin ella, el pedido es «lo antes posible».

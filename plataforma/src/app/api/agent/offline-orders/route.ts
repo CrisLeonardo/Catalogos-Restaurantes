@@ -29,9 +29,15 @@ import { resolveItemOptions } from '@/lib/order-options';
 import { isUnavailable } from '@/lib/product-availability';
 import { resolveTheme, computeTip, type ThemeRow } from '@/lib/theme/resolve';
 import { sendPushToRestaurant } from '@/lib/push';
+import { leerCartel } from '@/lib/db/carteles';
+import { baseConCartel } from '@/lib/cartel';
 import type { ProductOptionGroup, OrderItemOption } from '@/types';
 
 export const runtime = 'nodejs';
+
+/** El pedido se tomó sin internet y llega después: la oferta de un cartel se
+    respeta un día más, y solo si fue el precio que vio el comensal. */
+const GRACIA_SIN_INTERNET_MS = 24 * 60 * 60 * 1000;
 
 type Db = ReturnType<typeof createServiceClient>;
 
@@ -98,6 +104,8 @@ async function syncOne(db: Db, agent: AgentIdentity, rawOrder: unknown): Promise
   // Misma regla que el menú y que createOrder (lib/product-availability.ts).
   const ahora = Date.now();
 
+  const cartel = parsed.data.cartel ? await leerCartel(restaurantId, parsed.data.cartel, db).catch(() => null) : null;
+
   const productById = new Map((dbProducts ?? []).map((p) => [p.id as string, p]));
   const verifiedItems: {
     productId: string; name: string; price: number; cost: number | null;
@@ -119,7 +127,10 @@ async function syncOne(db: Db, agent: AgentIdentity, rawOrder: unknown): Promise
     verifiedItems.push({
       productId: product.id as string,
       name: product.name as string,
-      price: Number(product.price) + resolvedOpts.delta,
+      price: resolvedOpts.delta + baseConCartel({
+        precio: Number(product.price), delta: resolvedOpts.delta, visto: item.price, productId: product.id as string,
+        oferta: cartel?.oferta, ahora, enMesa: true, graciaMs: GRACIA_SIN_INTERNET_MS,
+      }),
       cost: product.cost != null ? Number(product.cost) : null,
       quantity: item.quantity,
       options: resolvedOpts.snapshot,

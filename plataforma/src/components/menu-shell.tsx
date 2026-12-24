@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { setScannedTable, isStandaloneLaunch } from '@/lib/table-session';
 import { capturarPasePrueba, leerPasePrueba } from '@/lib/pedido-prueba-cliente';
 import { capturarOrigen } from '@/lib/origen-cliente';
+import { contarVisitaDeCartel } from '@/lib/actions/carteles';
+import { useOfertaCartel, type CartelDeEntrada } from '@/components/menu/use-oferta-cartel';
 import { mesaExiste } from '@/lib/mesa-valida';
 import { CartProvider } from '@/lib/cart-context';
 import { ThemeProvider } from '@/lib/theme/context';
@@ -57,6 +59,8 @@ interface Props {
   initialPlato?: string | null;
   /** «Lo más pedido» (CV-31). */
   masPedidos?: MasPedido[];
+  /** El cartel de «Atrae clientes» por el que entró (migración 221). */
+  cartel?: CartelDeEntrada | null;
   /** Estados del día (CV-32). */
   estados?: EstadoDelDia[];
   /** Encargos y galería de trabajos realizados (mig. 211). */
@@ -102,7 +106,7 @@ interface Props {
   restaurantInfo?: RestaurantInfoData | null;
 }
 
-export default function MenuShell({ config, content, categories, products, restaurantId, ordersEnabled, isOpen = true, reopenHint = null, cierraEn = null, timezone = 'America/Guatemala', initialMesa, initialPlato = null, masPedidos = [], estados = [], encargos = null, encargosOrdersEnabled = false, initialVistaEncargos = false, initialTrabajoId = null, llamadaMeseroEnabled = false, loyaltyOn = false, rewardsCatalog = null, googleAuthEnabled = false, whatsappNumber = null, restaurantLat = null, restaurantLng = null, deliveryRadiusKm = null, aceptaProgramados = false, googleReviewUrl = null, menuLanguages = [], archivo = [], muestra = false, pausa = null, puntosCarta = null, regaloCarta = null, checkoutData = null, restaurantInfo = null }: Props) {
+export default function MenuShell({ config, content, categories, products: carta, restaurantId, ordersEnabled, isOpen = true, reopenHint = null, cierraEn = null, timezone = 'America/Guatemala', initialMesa, initialPlato = null, masPedidos = [], cartel = null, estados = [], encargos = null, encargosOrdersEnabled = false, initialVistaEncargos = false, initialTrabajoId = null, llamadaMeseroEnabled = false, loyaltyOn = false, rewardsCatalog = null, googleAuthEnabled = false, whatsappNumber = null, restaurantLat = null, restaurantLng = null, deliveryRadiusKm = null, aceptaProgramados = false, googleReviewUrl = null, menuLanguages = [], archivo = [], muestra = false, pausa = null, puntosCarta = null, regaloCarta = null, checkoutData = null, restaurantInfo = null }: Props) {
   const [infoOpen, setInfoOpen] = useState(false);
   /* Pedidos, Puntos y Cuenta son pantallas propias: la portada (en la Vitrina,
      un cartel de pantalla entera), los avisos de la carta y el pie de la
@@ -119,9 +123,12 @@ export default function MenuShell({ config, content, categories, products, resta
   const [enPrueba, setEnPrueba] = useState(false);
   useEffect(() => {
     capturarPasePrueba(restaurantId);
-    capturarOrigen(restaurantId);
+    const abierto = capturarOrigen(restaurantId, cartel?.oferta ?? null);
+    if (abierto && !muestra) void contarVisitaDeCartel(restaurantId, abierto).catch(() => {});
     setEnPrueba(!!leerPasePrueba(restaurantId));
-  }, [restaurantId]);
+  }, [restaurantId, cartel, muestra]);
+  // Va después de guardar el origen: de ahí lee la oferta quien vuelve sin el enlace.
+  const products = useOfertaCartel(restaurantId, carta, cartel, timezone, !ordersEnabled || !!initialMesa);
   /* Una pausa con hora de fin termina sola: la carta se recarga a esa hora
      y vuelven el carrito y los botones, sin que el comensal tenga que saberlo. */
   useEffect(() => {

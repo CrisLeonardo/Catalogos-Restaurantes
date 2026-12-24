@@ -24,7 +24,8 @@ import { Tag, QtyStepper, PrimaryButton, Price } from '@/components/menu/ui';
 import { FrasePuntos } from '@/components/menu/puntos-pastilla';
 import { useCart } from '@/lib/cart-context';
 import { useThemeConfig, useThemeContent, useText } from '@/lib/theme/context';
-import { formatPrice } from '@/lib/theme/resolve';
+import { formatPrice, formatPriceCarta } from '@/lib/theme/resolve';
+import { horaDe } from '@/lib/cartel';
 import { useEdicion } from '@/lib/vitrina/use-edicion';
 import { edicionPermitePedir, fechaCorta } from '@/lib/vitrina/edicion';
 import { DIETARY_TAG_MAP } from '@/lib/dietary-tags';
@@ -35,12 +36,12 @@ import { useTenantPrefix } from '@/lib/tenant-client';
 import { crecerDesdeOrigen } from '@/lib/menu/origen-ficha';
 import { irACategoria } from '@/lib/menu/ir-a-categoria';
 import CifraQueCuenta from '@/components/menu/cifra-que-cuenta';
-import type { CartItem, CartItemOption, Product, ProductOptionGroup } from '@/types';
+import type { CartItem, CartItemOption, OfertaEnCarta, Product, ProductOptionGroup } from '@/types';
 import {
   cabeOtra, grupoEsObligatorio, grupoPendiente, reglaDeGrupo, seleccionDeLinea, seleccionInicial, textoPendiente, variantesDeLinea,
 } from '@/lib/menu/opciones';
 
-type ProdItem = Pick<Product, 'id' | 'category_id' | 'name' | 'name_en' | 'description' | 'description_en' | 'price' | 'image_url' | 'icon' | 'tags' | 'dietary_tags' | 'options' | 'loyalty_points'> & AvailabilityFields;
+type ProdItem = Pick<Product, 'id' | 'category_id' | 'name' | 'name_en' | 'description' | 'description_en' | 'price' | 'image_url' | 'icon' | 'tags' | 'dietary_tags' | 'options' | 'loyalty_points' | 'oferta'> & AvailabilityFields;
 
 /** Variante inicial de cada componente con variantes: la primera. El precio
     SIEMPRE usó la primera como fallback — sin esto, la píldora no se veía
@@ -53,6 +54,19 @@ function initialVariants(groups: ProductOptionGroup[]): Record<string, string> {
     }
   }
   return sel;
+}
+
+/** Entró por un cartel con oferta: hasta cuándo vale, o desde cuándo. */
+function AvisoOferta({ oferta: o, es }: { oferta: OfertaEnCarta; es: boolean }) {
+  const config = useThemeConfig();
+  const desde = horaDe(o.desde, o.zona), hasta = horaDe(o.hasta, o.zona);
+  return (
+    <p style={{ fontSize: 14, lineHeight: 1.45, color: 'var(--u-text)', fontWeight: 600 }}>
+      {o.activa
+        ? (es ? `Este precio vence hoy a las ${hasta} Ya está puesto: no hay que escribir ningún código.` : `This price ends today at ${hasta} It is already applied: no code needed.`)
+        : (es ? `Hoy, de ${desde} a ${hasta}, cuesta ${formatPriceCarta(o.precio, config)}.` : `Today from ${desde} to ${hasta} it costs ${formatPriceCarta(o.precio, config)}.`)}
+    </p>
+  );
 }
 
 export default function ProductSheet({
@@ -163,6 +177,7 @@ export default function ProductSheet({
   }, [groups, selected, variantSelected]);
 
   const unitPrice = product.price + chosenOptions.reduce((s, o) => s + o.priceDelta, 0);
+  const antes = product.oferta?.activa ? unitPrice + product.oferta.normal - product.oferta.precio : undefined;
   const elegidos = acompanantes.filter((a) => extras.has(a.id));
   const extrasTotal = elegidos.reduce((s, a) => s + a.price, 0);
 
@@ -238,7 +253,7 @@ export default function ProductSheet({
         </>
       ) : (
         <div style={{ flex: 1, display: 'flex', justifyContent: 'flex-end' }}>
-          <Price amount={unitPrice} size={24} />
+          <Price amount={unitPrice} antes={antes} size={24} />
         </div>
       )}
     </div>
@@ -292,9 +307,10 @@ export default function ProductSheet({
           <p className="hoja-platillo-descripcion">{description}</p>
         )}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-          {ordersEnabled ? <Price amount={unitPrice} size={22} /> : <span />}
+          {ordersEnabled ? <Price amount={unitPrice} antes={antes} size={22} /> : <span />}
           <CompartirPlato clave={enlace ?? product.id} nombre={name} es={es} />
         </div>
+        {ordersEnabled && product.oferta && !isUnavailable(product) && <AvisoOferta oferta={product.oferta} es={es} />}
         {!isUnavailable(product) && <FrasePuntos precio={unitPrice} propios={product.loyalty_points} es={es} />}
         {product.dietary_tags && product.dietary_tags.length > 0 && (
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>

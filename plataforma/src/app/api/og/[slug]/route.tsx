@@ -6,6 +6,8 @@ import { isAllowedAssetUrl } from '@/lib/asset-url';
 import { buildThemeVars, formatPriceCarta } from '@/lib/theme/resolve';
 import { resolverPlatillo, valorPlatillo } from '@/lib/menu/enlace-platillo';
 import { platilloEstrella } from '@/lib/menu/estrella';
+import { leerCartel } from '@/lib/db/carteles';
+import { esCodigo, estadoOferta, horaDe } from '@/lib/cartel';
 
 // Evita que libvips acumule buffers en RAM o dispare hilos extra en Render (512 MB).
 sharp.cache(false);
@@ -23,7 +25,10 @@ sharp.concurrency(1);
  * next/og no decodifica WebP (las fotos lo son), así que la foto se pasa
  * antes por sharp a JPEG.
  *
- * GET / HEAD /api/og/[slug][?platillo=<id>]
+ * Con `&c=<código>` de un cartel que lleva oferta, el precio es el de la
+ * oferta y dice sus horas (migración 221).
+ *
+ * GET / HEAD /api/og/[slug][?platillo=<id>[&c=<código>]]
  */
 
 const CACHE_CONTROL = 'public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400';
@@ -97,7 +102,7 @@ async function renderizarJpeg(imagen: ImageResponse): Promise<Uint8Array> {
   return new Uint8Array(jpg);
 }
 
-async function generarPortada(slug: string, platoId: string | null, reqUrl: string): Promise<Uint8Array | null> {
+async function generarPortada(slug: string, platoId: string | null, codigo: string | null, reqUrl: string): Promise<Uint8Array | null> {
   const data = await getRestaurantBySlugCached(slug).catch(() => null);
   if (!data) return null;
 
@@ -115,7 +120,11 @@ async function generarPortada(slug: string, platoId: string | null, reqUrl: stri
     const plato = resolverPlatillo(platoId, menu?.products ?? []);
     if (plato) {
       const foto = plato.image_url ? await fotoJpeg(plato.image_url, reqUrl) : null;
-      const precio = formatPriceCarta(Number(plato.price), cfg);
+      const oferta = codigo ? (await leerCartel(data.restaurant.id, codigo).catch(() => null))?.oferta : null;
+      const vale = oferta && oferta.productId === plato.id && estadoOferta(oferta, Date.now()) !== 'terminada' ? oferta : null;
+      const zona = data.restaurant.timezone || 'America/Guatemala';
+      const precio = formatPriceCarta(vale ? vale.precio : Number(plato.price), cfg);
+      const horas = vale ? `Hoy, de ${horaDe(vale.desde, zona)} a ${horaDe(vale.hasta, zona)}` : null;
       const tam = plato.name.length > 30 ? 56 : plato.name.length > 18 ? 68 : 84;
       const img = new ImageResponse(
         (
@@ -128,6 +137,7 @@ async function generarPortada(slug: string, platoId: string | null, reqUrl: stri
               <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
                 <div style={{ fontSize: tam, fontWeight: 700, lineHeight: 1.04, letterSpacing: -1.5 }}>{plato.name}</div>
                 <div style={{ fontSize: 44, fontWeight: 700 }}>{precio}</div>
+                {horas && <div style={{ fontSize: 30, opacity: 0.85 }}>{horas}</div>}
               </div>
               <div style={{ display: 'flex' }}>
                 <div style={{ display: 'flex', alignItems: 'center', padding: '16px 30px', borderRadius: 999, background: acento, color: sobreAcento, fontSize: 30, fontWeight: 700 }}>
@@ -204,15 +214,18 @@ async function generarPortada(slug: string, platoId: string | null, reqUrl: stri
   return renderizarJpeg(img);
 }
 
-async function obtenerPortada(slug: string, platoId: string | null, reqUrl: string): Promise<Uint8Array | null> {
-  const clave = `${slug}:${platoId ?? ''}`;
+async function obtenerPortada(slug: string, req: Request): Promise<Uint8Array | null> {
+  const params = new URL(req.url).searchParams, c = params.get('c');
+  const platoId = valorPlatillo(params.get('platillo'));
+  const codigo = platoId && esCodigo(c) ? c : null;
+  const clave = `${slug}:${platoId ?? ''}:${codigo ?? ''}`;
   const enCache = leerCache(clave);
   if (enCache) return enCache;
 
   const pendiente = enVuelo.get(clave);
   if (pendiente) return pendiente;
 
-  const promesa = encolarRender(() => generarPortada(slug, platoId, reqUrl))
+  const promesa = encolarRender(() => generarPortada(slug, platoId, codigo, req.url))
     .then((bytes) => {
       if (bytes) guardarCache(clave, bytes);
       return bytes;
@@ -238,16 +251,14 @@ function respuestaBytes(bytes: Uint8Array, soloCabeceras: boolean): Response {
 
 export async function GET(req: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const platoId = valorPlatillo(new URL(req.url).searchParams.get('platillo'));
-  const bytes = await obtenerPortada(slug, platoId, req.url);
+  const bytes = await obtenerPortada(slug, req);
   if (!bytes) return new Response('No encontrado', { status: 404 });
   return respuestaBytes(bytes, false);
 }
 
 export async function HEAD(req: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const platoId = valorPlatillo(new URL(req.url).searchParams.get('platillo'));
-  const bytes = await obtenerPortada(slug, platoId, req.url);
+  const bytes = await obtenerPortada(slug, req);
   if (!bytes) return new Response(null, { status: 404 });
   return respuestaBytes(bytes, true);
 }

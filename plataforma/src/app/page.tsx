@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { cache } from 'react';
 import { headers } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { BranchSelector, MenuShell, DemoOperativa, CartaNoCargo } from '@/components/islas-de-la-raiz';
@@ -29,6 +30,8 @@ import { puntosEnCartaEncendido, type ReglaPuntos } from '@/lib/puntos-platillo'
 import { isGoogleAuthEnabled } from '@/lib/auth-config';
 import { regaloEnCartaEncendido, type RegaloCarta } from '@/lib/regalo-carta';
 import { resolverPlatillo, valorPlatillo } from '@/lib/menu/enlace-platillo';
+import { leerCartel } from '@/lib/db/carteles';
+import { esCodigo, estadoOferta, horaDe } from '@/lib/cartel';
 import { platilloEstrella } from '@/lib/menu/estrella';
 import { enlaceDeAlta, leerIntencion, type IntencionAlta } from '@/lib/alta';
 import { PLANS, hasPlanFeature, orderTypesForPlan, planPriceLabel, tieneMostrador } from '@/lib/plans';
@@ -47,6 +50,10 @@ import { metadataPortada } from '@/lib/seo/portada-metadata';
 function platoDe(params: Record<string, string | string[] | undefined>): string | null {
   return valorPlatillo(params.platillo);
 }
+
+/** El cartel del enlace, una sola lectura para la vista previa y la carta. */
+const cartelDe = cache((restaurantId: string, codigo: string) => leerCartel(restaurantId, codigo).catch(() => null));
+const ahoraMs = () => Date.now();
 
 export async function generateMetadata({
   searchParams,
@@ -96,15 +103,24 @@ export async function generateMetadata({
 
   /* El enlace de un platillo (CV-30) se presenta como ESE platillo: su
      nombre, su precio y su foto en la vista previa de WhatsApp o Facebook. */
-  const platoId = platoDe(await searchParams);
+  const busqueda = await searchParams;
+  const platoId = platoDe(busqueda);
   if (platoId) {
     const menu = await getMenuDataCached(data.restaurant.id).catch(() => null);
     const plato = resolverPlatillo(platoId, menu?.products ?? []);
     if (plato) {
-      const precio = formatPriceCarta(Number(plato.price), data.resolved.config);
-      const titulo = `${plato.name} · ${precio} — ${name}`;
+      /* Con el enlace de un cartel que lleva oferta, la vista previa dice ese
+         precio y hasta qué hora, no el normal (migración 221). */
+      const codigo = esCodigo(busqueda.c) ? busqueda.c : null;
+      const oferta = codigo ? (await cartelDe(data.restaurant.id, codigo))?.oferta : null;
+      const vale = oferta && oferta.productId === plato.id && estadoOferta(oferta, ahoraMs()) !== 'terminada' ? oferta : null;
+      const zona = data.restaurant.timezone || 'America/Guatemala';
+      const precio = formatPriceCarta(vale ? vale.precio : Number(plato.price), data.resolved.config);
+      const titulo = vale
+        ? `${plato.name} a ${precio}, hoy de ${horaDe(vale.desde, zona)} a ${horaDe(vale.hasta, zona)} — ${name}`
+        : `${plato.name} · ${precio} — ${name}`;
       const desc = plato.description || `Pídelo en línea en ${name}.`;
-      const img = `${ogTarjeta}?platillo=${platoId}`;
+      const img = `${ogTarjeta}?platillo=${platoId}${vale ? `&c=${codigo}` : ''}`;
       return {
         title: titulo,
         description: desc,
@@ -320,6 +336,8 @@ export default async function Home({
   // Encargos y galería (migración 211): si falla o no aplica, la carta sigue igual.
   const encargosP = getEncargosCartaCached(data.restaurant.id).catch(() => null);
   const ordersEnabled = data.restaurant.modules?.orders === true;
+  // El cartel de «Atrae clientes» por el que entró, con su oferta (221).
+  const cartelP = esCodigo(params.c) ? cartelDe(data.restaurant.id, params.c) : Promise.resolve(null);
   const mod = data.restaurant.modules as Record<string, boolean> | null;
   const modSettings = data.restaurant.module_settings ?? null;
   const loyaltyOn = isModuleActive(mod, modSettings, 'loyalty');
@@ -463,6 +481,8 @@ export default async function Home({
   if (lanzamiento && cfg.showStockLeft && edicion.estado === 'abierta' && edicion.abre !== null) {
     productos = withStockTotal(productos, await getVendidosDesdeCached(data.restaurant.id, new Date(edicion.abre).toISOString()));
   }
+  const cartel = await cartelP;
+  const cartelDeEntrada = cartel ? { oferta: cartel.oferta, estado: cartel.oferta ? estadoOferta(cartel.oferta, ahoraMs()) : null } : null;
   const archivo = lanzamiento ? await getArchivoVitrinaCached(data.restaurant.id) : [];
 
   return (
@@ -482,6 +502,7 @@ export default async function Home({
       timezone={tz}
       initialMesa={initialMesa}
       initialPlato={initialPlato}
+      cartel={cartelDeEntrada}
       masPedidos={await masPedidosP}
       estados={await estadosP}
       encargos={await encargosP}

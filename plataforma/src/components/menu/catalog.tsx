@@ -45,7 +45,7 @@ import { antojosDisponibles, coincideAntojo, type AntojoId } from '@/lib/menu/an
 import { marcarOrigen } from '@/lib/menu/origen-ficha';
 
 type CatItem = Pick<Category, 'id' | 'name' | 'icon' | 'name_en'> & { availability?: WeeklyHours | null };
-type ProdItem = Pick<Product, 'id' | 'category_id' | 'name' | 'name_en' | 'description' | 'description_en' | 'price' | 'image_url' | 'icon' | 'tags' | 'dietary_tags' | 'options' | 'loyalty_points'> & {
+type ProdItem = Pick<Product, 'id' | 'category_id' | 'name' | 'name_en' | 'description' | 'description_en' | 'price' | 'image_url' | 'icon' | 'tags' | 'dietary_tags' | 'options' | 'loyalty_points' | 'oferta'> & {
   is_available?: boolean | null;
   unavailable_at?: string | null;
   vuelve_at?: string | null;
@@ -83,6 +83,11 @@ function displayPrice(p: ProdItem): number {
       0,
     );
   return p.price + comboDelta;
+}
+
+/** Con la oferta de un cartel puesta, el precio normal para tacharlo. */
+function precioAntes(p: ProdItem): number | undefined {
+  return p.oferta?.activa ? displayPrice(p) + p.oferta.normal - p.oferta.precio : undefined;
 }
 
 /** ¿Puede costar más que el precio que se ve? (MENU-03) Una opción que no es
@@ -1730,7 +1735,7 @@ function ProductTile({ p, icon, qty, ordersEnabled, forceUnavailable = false, on
         <DietaryBadges keys={p.dietary_tags} />
         <div className="m-foot">
           <span style={{ display: 'flex', flexDirection: 'column' }}>
-            <Price amount={displayPrice(p)} desde={precioVariable(p)} size={14} muted={unavail} />
+            <Price amount={displayPrice(p)} antes={precioAntes(p)} desde={precioVariable(p)} size={14} muted={unavail} />
             <PuntosPastilla precio={displayPrice(p)} propios={p.loyalty_points} apagado={unavail} />
             {unavail && avisoResto(aviso) && <small className="m-vuelve">{avisoResto(aviso)}</small>}
           </span>
@@ -1776,7 +1781,7 @@ function MosaicTile({ p, icon, qty, ordersEnabled, forceUnavailable = false, onA
         <DietaryBadges keys={p.dietary_tags} />
         <div className="m-foot">
           <span style={{ display: 'flex', flexDirection: 'column' }}>
-            <Price amount={displayPrice(p)} desde={precioVariable(p)} size={14} muted={unavail} />
+            <Price amount={displayPrice(p)} antes={precioAntes(p)} desde={precioVariable(p)} size={14} muted={unavail} />
             <PuntosPastilla precio={displayPrice(p)} propios={p.loyalty_points} apagado={unavail} />
             {unavail && avisoResto(aviso) && <small className="m-vuelve">{avisoResto(aviso)}</small>}
           </span>
@@ -1851,7 +1856,7 @@ function FeaturedTile({ p, icon, qty, ordersEnabled, forceUnavailable = false, w
         <DietaryBadges keys={p.dietary_tags} />
         <div className="m-foot">
           <span style={{ display: 'flex', flexDirection: 'column' }}>
-            <Price amount={displayPrice(p)} desde={precioVariable(p)} size={wideFeat ? 19 : 16} muted={unavail} />
+            <Price amount={displayPrice(p)} antes={precioAntes(p)} desde={precioVariable(p)} size={wideFeat ? 19 : 16} muted={unavail} />
             <PuntosPastilla precio={displayPrice(p)} propios={p.loyalty_points} apagado={unavail} />
             {unavail && avisoResto(aviso) && <small className="m-vuelve">{avisoResto(aviso)}</small>}
           </span>
@@ -1991,7 +1996,7 @@ function ProductRow({ p, icon, qty, ordersEnabled, forceUnavailable = false, onA
         </div>
         {description && <div className="line-clamp-2 ct-product-desc m-desc">{description}</div>}
         <DietaryBadges keys={p.dietary_tags} size={12} />
-        <Price amount={displayPrice(p)} desde={precioVariable(p)} size={14} muted={unavail} />
+        <Price amount={displayPrice(p)} antes={precioAntes(p)} desde={precioVariable(p)} size={14} muted={unavail} />
         <PuntosPastilla precio={displayPrice(p)} propios={p.loyalty_points} apagado={unavail} />
       </div>
       {ordersEnabled && !unavail && <AddControl p={p} qty={qty} onAdd={onAdd} onOpen={(prod) => onOpen(prod, null)} />}
@@ -2035,7 +2040,7 @@ function TextRow({ p, qty, ordersEnabled, forceUnavailable = false, onAdd, onOpe
           {/* 16 y no 14 (§4.3; fase 4, F4-15): en la carta sin fotos el precio
               es lo que se compara de un vistazo. */}
           <PuntosPastilla precio={displayPrice(p)} propios={p.loyalty_points} apagado={unavail} />
-          <Price amount={displayPrice(p)} desde={precioVariable(p)} size={16} muted={unavail} />
+          <Price amount={displayPrice(p)} antes={precioAntes(p)} desde={precioVariable(p)} size={16} muted={unavail} />
         </div>
         {description && (
           <div className="ct-product-desc m-desc" style={{ marginTop: 'var(--m-sp-1)', maxWidth: '46em' }}>
