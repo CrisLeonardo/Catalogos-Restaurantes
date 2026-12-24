@@ -83,6 +83,7 @@ export async function createRestaurant(
     ...diaDeCobroDelAlta(),
   });
   await db.rpc('leogin_apply_auto_price', { p_restaurant_id: restaurant.id });
+  await db.rpc('leogin_abrir_cobro_al_contratar', { p_restaurante: restaurant.id, p_antes: 0 });
 
   revalidatePath('/super/restaurantes');
   redirect(`/super/restaurantes/${restaurant.id}?new=1`);
@@ -108,6 +109,9 @@ export async function updateRestaurantBasic(
   const usado = await slugAliasOfOther(db, slug, id);
   if (usado) return { error: usado };
 
+  const status = formData.get('status') as string;
+  const { data: antes } = await db.from('restaurants').select('status').eq('id', id).maybeSingle();
+
   const { error } = await db
     .from('restaurants')
     .update({
@@ -119,7 +123,7 @@ export async function updateRestaurantBasic(
         (formData.get('whatsapp_number') as string)?.trim() || null,
       contact_email:
         (formData.get('contact_email') as string)?.trim() || null,
-      status: formData.get('status') as string,
+      status,
     })
     .eq('id', id);
 
@@ -131,6 +135,12 @@ export async function updateRestaurantBasic(
       return { error: `El slug "${slug}" ya existe.` };
     }
     return { error: error.message };
+  }
+
+  // Cambiar el estado a mano deja de ser «por impago»: suspendido así, la
+  // carta se oculta y un pago no lo reactiva (lib/db/restaurants.ts).
+  if (antes && antes.status !== status) {
+    await db.from('restaurant_billing').update({ suspended_for_nonpayment: false }).eq('restaurant_id', id);
   }
 
   revalidatePath('/super/restaurantes');
@@ -176,11 +186,10 @@ export async function updateRestaurantPlan(
   // El plan de ANTES se lee antes de pisarlo: sin eso la bitácora dice que
   // alguien cambió el plan pero no desde cuál, que es la mitad de la
   // pregunta cuando un cliente reclama su factura.
-  const { data: previo } = await db
-    .from('restaurants')
-    .select('name, plan_actual')
-    .eq('id', id)
-    .maybeSingle();
+  const [{ data: previo }, { data: cobroPrevio }] = await Promise.all([
+    db.from('restaurants').select('name, plan_actual').eq('id', id).maybeSingle(),
+    db.from('restaurant_billing').select('monthly_fee').eq('restaurant_id', id).maybeSingle(),
+  ]);
 
   const { error } = await db
     .from('restaurants')
@@ -197,7 +206,14 @@ export async function updateRestaurantPlan(
   });
 
   // El plan determina el precio: refresca la mensualidad si está en automático.
+  // Si venía de Gratis, abre su primer cobro hoy, igual que al contratar solo.
   await db.rpc('leogin_apply_auto_price', { p_restaurant_id: id });
+  if (previo?.plan_actual !== plan_actual) {
+    const { error: cobroErr } = await db.rpc('leogin_abrir_cobro_al_contratar', {
+      p_restaurante: id, p_antes: Number(cobroPrevio?.monthly_fee ?? 0),
+    });
+    if (cobroErr) return { error: `El plan cambió, pero no se abrió su cobro: ${cobroErr.message}` };
+  }
 
   revalidatePath('/super/restaurantes');
   revalidatePath(`/super/restaurantes/${id}`, 'layout');
@@ -463,29 +479,33 @@ export async function duplicateRestaurant(formData: FormData) {
   redirect(`/super/restaurantes/${copy.id}?new=1`);
 }
 
-/** Suspender / reactivar en un clic (desde Finanzas → Cobranza). */
-export async function setRestaurantStatusSuper(formData: FormData) {
+/** «Suspender ahora» de Finanzas → Cobranza. Marca que es POR IMPAGO: la carta
+ *  y el QR siguen, dejan de entrar pedidos y el pago lo reactiva solo. Antes
+ *  solo cambiaba el estado, que escondía la carta y no se deshacía al pagar. */
+export async function suspenderPorImpago(_prev: SuperState, formData: FormData): Promise<SuperState> {
   const sesion = await currentSuperAdmin();
-  if (!sesion) return;
+  if (!sesion) return { error: 'No autorizado.' };
   const { db } = sesion;
 
-  const id = (formData.get('id') as string)?.trim();
-  const status = formData.get('status') === 'suspended' ? 'suspended' : 'active';
-  if (!id) return;
+  const id = String(formData.get('id') ?? '').trim();
+  if (!id) return { error: 'Restaurante inválido.' };
 
   const { data: previo } = await db.from('restaurants').select('name').eq('id', id).maybeSingle();
-  await db.from('restaurants').update({ status }).eq('id', id);
+  const { error } = await db.rpc('leogin_suspender_por_impago', { p_restaurant_id: id });
+  if (error) return { error: error.code === 'LGP01' ? error.message : 'No se pudo suspender. Inténtalo de nuevo.' };
 
   await logSuper(sesion, {
     action: 'restaurante.estado',
     targetRestaurantId: id,
     targetLabel: (previo?.name as string | null) ?? null,
-    meta: { estado: status },
+    meta: { estado: 'suspended', motivo: 'impago' },
   });
 
+  updateTag(`restaurant:${id}`);
   revalidatePath('/super/restaurantes');
   revalidatePath('/super/finanzas', 'layout');
   revalidatePath(`/super/restaurantes/${id}`, 'layout');
+  return null;
 }
 
 export async function deleteRestaurant(formData: FormData) {

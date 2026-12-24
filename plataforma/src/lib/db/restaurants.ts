@@ -22,7 +22,7 @@ export function soloCartaPorImpago(restaurant: Restaurant): Restaurant {
 }
 
 /** ¿Esta fila de `restaurants` (con su cobro embebido) se puede mostrar? */
-function estadoPublico(fila: { status: string; restaurant_billing?: unknown }): 'activa' | 'solo-carta' | 'oculta' {
+export function estadoPublico(fila: { status: string; restaurant_billing?: unknown }): 'activa' | 'solo-carta' | 'oculta' {
   if (fila.status === 'active') return 'activa';
   const cobro = Array.isArray(fila.restaurant_billing) ? fila.restaurant_billing[0] : fila.restaurant_billing;
   const porImpago = (cobro as { suspended_for_nonpayment?: boolean } | null)?.suspended_for_nonpayment === true;

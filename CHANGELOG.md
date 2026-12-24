@@ -11,6 +11,15 @@ Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop 
 - **Hoy toca, con motivo.** La sugerencia dice por qué: quedan pocas, ayer se acabó, a esa hora casi no entran pedidos, hace días que nadie lo pide, se acerca una fecha. «Otra idea» pasa a la siguiente.
 - **Tu semana, ya pensada.** Siete carteles listos en Redes, uno por día.
 
+## Sin publicar · El cobro de Leogin, sin sorpresas
+Migración 222, **antes** del despliegue: sin ella no se puede cambiar de plan. No depende de la 221 ni toca cobros que ya existen.
+- **El primer cobro nace al contratar.** Vence ese día y ese queda como día de cobro. Antes lo creaba el corte de la mañana siguiente, ya vencido, y quien venía de Gratis debía desde el día en que se registró. Vale para el alta, el cambio de plan y lo que se hace desde Super. Arrepentirse el mismo día sin pagar no deja deuda, y ninguna mensualidad nace vencida.
+- **«Suspender ahora» suspende por impago.** Dejan de entrar pedidos, pero la carta y el QR siguen visibles, y el pago lo reactiva solo. Antes escondía la carta y no se deshacía al pagar. Cobranza solo lo ofrece cuando ya pasaron los días de gracia.
+- **El dueño en pausa puede pagar.** Su panel le decía «No pudimos abrir ese restaurante»; ahora lo lleva a Mi cuenta › Pagos, con la cuenta, el código y el comprobante. A su personal se le dice que está en pausa, sin contarle la deuda.
+- **Correos al dueño.** Tres días antes de vencer, una vez más si sigue pendiente, y cuando se aprueba o se rechaza su pago, con el motivo.
+- **Una sola fecha.** Mi suscripción, Mi cuenta y Super dicen el mismo día de cobro, en hora de Guatemala, y hasta cuándo se puede pagar sin que se pausen los pedidos.
+- **Super.** «Habilitar manualmente» ya no va dentro de otro formulario.
+
 ## Sin publicar · El video dice «tu propia app, sin descargar nada»
 Sin migraciones.
 - **Portada y `/video`.** El video de presentación «En su lugar» pasa de 2 min 4 s a 1 min 57 s: va un poco más ágil y suma dos escenas antes del domicilio. «Tu propia página, con tu nombre» y «Tu propia app, sin descargar nada»: el cliente abre la app del restaurante y pide a domicilio desde su casa. Aprobado por el dueño el 23 de diciembre.

@@ -1,7 +1,9 @@
 import 'server-only';
 
 import { createClient } from '@/lib/supabase/server';
-import { resolveEffectiveRole } from '@/lib/db/membership';
+import { createServiceClient } from '@/lib/supabase/service';
+import { getMyMembership, resolveEffectiveRole } from '@/lib/db/membership';
+import { estadoPublico } from '@/lib/db/restaurants';
 
 /**
  * ¿Quien llama puede ver y pagar el cobro de ESTE restaurante?
@@ -60,4 +62,28 @@ export async function duenoDelRestaurante(restaurantId: string): Promise<string 
   const esDueno = efectivo.role === 'RESTAURANT_OWNER'
     && (efectivo.isMember || profile?.restaurant_id === restaurantId);
   return esDueno ? user.id : null;
+}
+
+/**
+ * A dónde mandar a quien quiso abrir el panel de un restaurante en pausa por
+ * impago. El panel solo abre restaurantes activos y a todos les decía «No
+ * pudimos abrir ese restaurante», también al dueño que entraba a pagar.
+ *  · dueño    → Mi cuenta › Pagos, donde puede pagarlo;
+ *  · personal → Mi cuenta, que le dice que está en pausa sin contarle la
+ *    deuda: eso es cosa del dueño.
+ * Null en cualquier otro caso (activo, suspendido por otra razón, ajeno), y
+ * entonces decide el candado de siempre.
+ */
+export async function destinoDelPanelEnPausa(slug: string | null | undefined): Promise<string | null> {
+  if (!slug) return null;
+  const { data } = await createServiceClient()
+    .from('restaurants')
+    .select('id, status, restaurant_billing(suspended_for_nonpayment)')
+    .eq('slug', slug)
+    .maybeSingle();
+  if (!data || estadoPublico(data) !== 'solo-carta') return null;
+  const miembro = await getMyMembership(data.id as string);
+  if (!miembro) return null;
+  // La misma condición con que Pagos elige qué restaurantes enseña.
+  return miembro.role === 'OWNER' ? '/mi-cuenta/pagos' : '/mi-cuenta?acceso=en-pausa';
 }

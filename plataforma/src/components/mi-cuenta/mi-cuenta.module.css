@@ -28,6 +28,11 @@
   --chart-base: color-mix(in srgb, var(--u-text) 15%, transparent);
 }
 
+/* admin.css no se carga aquí: estas dos clases las usa la tarjeta de pago que
+   Pagos comparte con Mi suscripción. */
+.marco :global(.adm-label) { font-size: 12.5px; font-weight: 600; line-height: 1.35; color: var(--u-text-3); }
+.marco :global(.adm-action-link) { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; font-weight: 600; text-decoration: none; color: var(--brand-accent-ink); }
+
 /* ── Pestañas: Restaurantes · Finanzas ──────────────────────── */
 .pestanas { display: flex; gap: 2px; padding: 3px; margin: 0 0 20px; max-width: 360px; border-radius: 14px; background: var(--surface-2); }
 .pestana {

@@ -11,8 +11,11 @@
      · los modos de pedido del tema según el nuevo plan;
      · la mensualidad, si está en automático (leogin_apply_auto_price).
 
-   Sin prorrateo: el precio nuevo cuenta desde el próximo corte, que es
-   lo que se le dice al confirmar. Se avisa a Leogin por correo.
+   Quien viene de Gratis abre su primera mensualidad en ese momento: vence
+   ese día y desde entonces ese es su día de cobro (migración 222). Entre
+   planes de pago no hay prorrateo: el precio nuevo cuenta desde el próximo
+   corte. Las dos cosas se le dicen antes de confirmar. Se avisa a Leogin
+   por correo.
    ============================================================ */
 
 import { revalidatePath, updateTag } from 'next/cache';
@@ -85,7 +88,7 @@ export async function cambiarMiPlan(
     ? await db.rpc('leogin_iniciar_prueba_de_plan', cambio)
     : enPrueba
       ? await db.rpc('leogin_cambiar_plan_en_prueba', { ...cambio, p_anterior: confirmacion.planActual })
-      : await db.rpc('leogin_confirmar_cambio_de_plan', {
+      : await db.rpc('leogin_contratar_plan', {
           ...cambio, p_anterior: confirmacion.planActual, p_moneda: confirmacion.moneda,
         });
   if (error) return { error: error.code === 'LGP01' ? error.message : 'No se pudo cambiar el plan. Inténtalo de nuevo.' };

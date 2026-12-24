@@ -443,7 +443,14 @@ huellas(n, que, ok, cuando) as (values
      and exists (select 1 from pg_proc where proname = 'leogin_candado_pedido' and prosrc ilike '%cartel_id%')
      and to_regprocedure('public.leogin_visita_cartel(uuid, text)') is not null
      and to_regprocedure('public.leogin_atrae_senales(uuid, text)') is not null,
-     'antes del despliegue: sin ella los carteles no se cuentan y la oferta no se puede activar')
+     'antes del despliegue: sin ella los carteles no se cuentan y la oferta no se puede activar'),
+  ('222', 'cobro de Leogin: primer cobro al contratar, suspensión por impago y avisos por correo',
+     to_regprocedure('public.leogin_contratar_plan(uuid,uuid,text,text,text,jsonb,jsonb,jsonb,jsonb,numeric,text)') is not null
+     and to_regprocedure('public.leogin_suspender_por_impago(uuid)') is not null
+     and to_regclass('public.cobro_aviso_envios') is not null
+     and exists (select 1 from pg_proc where proname = 'leogin_sync_restaurant_status'
+                 and prosrc ilike '%admin_override_suspend%'),
+     'antes del despliegue: sin ella no se puede cambiar de plan')
 )
 select n as migracion,
        case when ok is null then '—' when ok then 'sí' else 'NO' end as aplicada,
