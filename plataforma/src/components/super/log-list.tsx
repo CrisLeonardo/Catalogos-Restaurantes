@@ -94,6 +94,9 @@ const ACCION: Record<AccionSuper, {
   'cobro.rechazar': {
     conObjetivo: 'Rechazó el comprobante de pago de', solo: 'Rechazó un comprobante de pago', icon: 'alertCircle',
   },
+  'cobro.en-linea-resuelto': {
+    conObjetivo: 'Resolvió el pago en línea de', solo: 'Resolvió un pago en línea', icon: 'checkCircle',
+  },
 };
 
 export default function LogList({

@@ -73,6 +73,8 @@ export const FUNCIONES_CRITICAS = [
   'leogin_fuera_de_plazo',
   'leogin_suspender_por_impago',
   'leogin_tomar_avisos_de_cobro',
+  // Pago en línea por Recurrente (migración 224)
+  'leogin_confirmar_pago_en_linea',
   // Permisos
   'leogin_puede',
   'leogin_permisos_por_trabajo',

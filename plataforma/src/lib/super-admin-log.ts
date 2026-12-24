@@ -69,7 +69,8 @@ export type AccionSuper =
   | 'grupo.borrar'
   // Comprobantes de pago de la mensualidad (Paga tu plan)
   | 'cobro.aprobar'
-  | 'cobro.rechazar';
+  | 'cobro.rechazar'
+  | 'cobro.en-linea-resuelto';
 
 export type EntradaDeBitacora = {
   action: AccionSuper;

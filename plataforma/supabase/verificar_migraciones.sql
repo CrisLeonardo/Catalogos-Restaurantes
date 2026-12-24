@@ -458,7 +458,11 @@ huellas(n, que, ok, cuando) as (values
                  and table_name = 'order_items' and column_name = 'persona')
      and exists (select 1 from pg_proc where proname = 'place_order' and prosrc ilike '%persona%')
      and to_regprocedure('public.leogin_grupo_guardar_parte(uuid,text,uuid,text,jsonb,int)') is not null,
-     'antes del despliegue: sin ella el carrito no ofrece «Pedir con más gente»')
+     'antes del despliegue: sin ella el carrito no ofrece «Pedir con más gente»'),
+  ('224', 'pagar la mensualidad de Leogin en línea (Recurrente)',
+     to_regclass('public.pagos_en_linea') is not null
+     and to_regprocedure('public.leogin_confirmar_pago_en_linea(text,numeric,text,text,text)') is not null,
+     'antes del despliegue: sin ella no aparece el pago en línea')
 )
 select n as migracion,
        case when ok is null then '—' when ok then 'sí' else 'NO' end as aplicada,
