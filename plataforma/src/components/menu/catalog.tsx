@@ -973,11 +973,14 @@ export default function Catalog({
       )}
       {!searching && totalItems > 0 && leyendaDieta.length > 0 && (
         <p className="t-mute" style={{ margin: '28px 0 0', fontSize: 'var(--m-fs-xs)', lineHeight: 1.6, textAlign: 'center' }}>
-          {leyendaDieta.map((t, i) => (
+          {/* El espacio va fuera de cada etiqueta: es donde se parte el renglón.
+              Sin él, con cinco etiquetas la carta quedaba más ancha que el teléfono. */}
+          {leyendaDieta.map((t, i) => [
+            i > 0 && ' · ',
             <span key={t.key} style={{ whiteSpace: 'nowrap' }}>
-              {i > 0 && ' · '}<span aria-hidden>{t.icon}</span> {locale === 'en' ? t.labelEn : t.label}
-            </span>
-          ))}
+              <span aria-hidden>{t.icon}</span> {locale === 'en' ? t.labelEn : t.label}
+            </span>,
+          ])}
         </p>
       )}
     </div>
