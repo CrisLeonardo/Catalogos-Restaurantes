@@ -30,6 +30,14 @@ const HOY = `(now() at time zone 'America/Guatemala')::date`;
 const uno = async (q: string, p: unknown[] = []) => (await sql.query(q, p)).rows[0];
 const diaDeHoy = async () => (await uno(`select least(28, extract(day from ${HOY})::int) as d`)).d as number;
 
+/** Una cuenta propia de la prueba: en el CI la base nace sin usuarios. */
+async function cuenta() {
+  const id = randomUUID();
+  const correo = `${id}@prueba.test`;
+  await sql.query(`insert into auth.users (id, email, aud, role) values ($1, $2, 'authenticated', 'authenticated')`, [id, correo]);
+  return { id, correo };
+}
+
 /** Un local en Gratis, registrado otro día: el caso que nacía vencido. */
 async function gratis(diaDeCobro = 1) {
   const id = randomUUID();
@@ -136,11 +144,11 @@ describe('contratar un plan (222)', () => {
   it('la prueba gratis sigue sin crear ningún cobro', async () => {
     await ajuste('prueba_voluntaria_activa', '1');
     const r = await gratis();
-    const { id: dueno } = await uno('select id from auth.users limit 1');
+    const dueno = await cuenta();
     await sql.query('alter table restaurant_billing disable trigger leogin_validar_prueba_del_dueno');
     await sql.query(
       `select public.leogin_iniciar_prueba_de_plan($1, $2, 'EN_LINEA', 'Plan', '{"catalog": true}', '{"catalog": true}', '["pickup"]', '["pickup"]', 99)`,
-      [r, dueno]);
+      [r, dueno.id]);
     expect(await mensualidades(r)).toEqual([]);
   });
 
@@ -209,10 +217,9 @@ describe('avisos de cobro (222)', () => {
     // Solo cuenta lo de esta prueba: la base local puede traer otros cobros.
     await sql.query(`update invoices set status = 'CANCELLED' where status = 'PENDING'`);
     const deuda = await conDeuda(diasVencida);
-    const user = randomUUID();
-    await sql.query(`insert into auth.users (id, email, aud, role) values ($1, $2, 'authenticated', 'authenticated')`, [user, `${user}@prueba.test`]);
-    await sql.query(`insert into restaurant_members (user_id, restaurant_id, role, status) values ($1, $2, 'OWNER', 'active')`, [user, deuda.id]);
-    return { ...deuda, correo: `${user}@prueba.test` };
+    const dueno = await cuenta();
+    await sql.query(`insert into restaurant_members (user_id, restaurant_id, role, status) values ($1, $2, 'OWNER', 'active')`, [dueno.id, deuda.id]);
+    return { ...deuda, correo: dueno.correo };
   }
 
   it('avisa tres días antes, una sola vez', async () => {
