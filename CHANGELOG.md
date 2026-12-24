@@ -5,15 +5,18 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
 ## Sin publicar · La mensualidad se paga en línea
-**Migración 224** (`224_pago_en_linea.sql`): antes del despliegue, después de la 223. El botón aparece solo cuando están las dos llaves de Recurrente en Render; mientras, todo sigue como hoy. Maqueta aprobada (opción A): [MAQUETA_PAGO_EN_LINEA_RECURRENTE_2026-12-23](docs/diseno/MAQUETA_PAGO_EN_LINEA_RECURRENTE_2026-12-23.html). Cómo encenderlo: [PAGOS_INTEGRACION](plataforma/docs/PAGOS_INTEGRACION.md).
+**Migración 224** (`224_pago_en_linea.sql`): antes del despliegue, después de la 223. El botón aparece al poner `RECURRENTE_SECRET_KEY` en Render; mientras, todo sigue como hoy. Maqueta aprobada (opción A): [MAQUETA_PAGO_EN_LINEA_RECURRENTE_2026-12-23](docs/diseno/MAQUETA_PAGO_EN_LINEA_RECURRENTE_2026-12-23.html). Cómo encenderlo: [PAGOS_INTEGRACION](plataforma/docs/PAGOS_INTEGRACION.md).
 - **Un botón en vez de tres pasos.** «Pagar Q149.00» lleva a la página segura de Recurrente, con tarjeta o transferencia. Se confirma solo, sin comprobante, y si el restaurante estaba en pausa se reactiva. La transferencia directa a la cuenta de Leogin sigue ahí, plegada debajo.
 - **Se sabe en qué quedó.** Al volver dice si se recibió el pago, si la transferencia va en camino o si todavía no se ve.
 - **No se cobra dos veces.** Hay una sola página de pago por restaurante, y con un comprobante en revisión no se abre ninguna. Si aun así entra dinero que no cuadra, no se pierde: aparece en Super › Finanzas › Comprobantes para devolverlo.
 - **Super › Configuración › Soporte** dice si Recurrente quedó conectado y qué falta.
 - **La tarjeta no pasa por Leogin.** Se escribe en Recurrente; la página de privacidad ya lo dice.
 
-## Sin publicar · Pedido entre amigos
-**Migración 223** (`223_pedido_entre_amigos.sql`): antes del despliegue, después de la 222. Sin ella la carta sigue igual y no ofrece la función. Maqueta aprobada: [MAQUETA_ATRAE_ENTRE_AMIGOS_2026-12-23](docs/diseno/MAQUETA_ATRAE_ENTRE_AMIGOS_2026-12-23.html).
+## v0.58.0 · 2026-12-24 · Atrae clientes que vende, pedido entre amigos, Pedidos más claro y cuatro planes
+PR #294 a #302, #304, #307 a #309 y #311 a #316. **Migraciones 220, 221, 222 y 223**, en ese orden y antes del despliegue.
+
+### Pedido entre amigos
+PR #316. **Migración 223** (`223_pedido_entre_amigos.sql`): antes del despliegue, después de la 222. Sin ella la carta sigue igual y no ofrece la función. Maqueta aprobada: [MAQUETA_ATRAE_ENTRE_AMIGOS_2026-12-23](docs/diseno/MAQUETA_ATRAE_ENTRE_AMIGOS_2026-12-23.html).
 - **Un enlace y cada quien pone lo suyo.** En el carrito, «Pedir con más gente»: se escoge hasta qué hora pueden agregar y se manda al chat del grupo. Quien lo abre escoge de la carta y escribe su nombre, sin cuenta ni descargar nada. Quien pide solo hace los mismos toques de siempre.
 - **Paga una persona.** Quien lo abrió ve la lista de todos separada por nombre, la envía y la paga. Después Leogin le dice cuánto le debe cada quien y arma el mensaje con la cuenta.
 - **Al restaurante le llega un solo pedido**, «Marcos y 2 más», con los platillos separados por persona en Pedidos, en Cocina y en el papel. Mientras escogen no le llega nada.
@@ -23,15 +26,15 @@ Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop 
 - **La carta ya no se ensancha.** Con cinco o más etiquetas de dieta, el último renglón no se partía y toda la carta quedaba más ancha que el teléfono.
 - **El recibo del navegador** escribe tal cual lo que puso el cliente en su nombre, dirección y notas, sin interpretarlo como código.
 
-## Sin publicar · Atrae clientes dice qué vende y qué publicar cada día
-**Migración 221** (`221_carteles_que_venden.sql`): antes del despliegue, después de la 220. Plan: [PLAN_ATRAE_DOCE_FORMATOS_2026-12-23](docs/planes/PLAN_ATRAE_DOCE_FORMATOS_2026-12-23.md), etapas 2 y 3.
+### Atrae clientes dice qué vende y qué publicar cada día
+PR #314. **Migración 221** (`221_carteles_que_venden.sql`): antes del despliegue, después de la 220. Plan: [PLAN_ATRAE_DOCE_FORMATOS_2026-12-23](docs/planes/PLAN_ATRAE_DOCE_FORMATOS_2026-12-23.md), etapas 2 y 3.
 - **Cuánto vendió cada cartel.** Cada uno lleva su propio enlace; en Redes se ve cuántos lo abrieron, cuántos pedidos trajo y, para quien ve Métricas, cuánto vendió en 30 días.
 - **Una oferta que se cobra sola.** En «La hora del antojo» se activa el precio por horas: quien entra por ese enlace lo ve puesto, con el normal tachado, y se quita solo al terminar. El precio lo decide el servidor. No vale desde el QR de una mesa. Quien prefiera cobrarla a mano puede seguir haciéndolo.
 - **Hoy toca, con motivo.** La sugerencia dice por qué: quedan pocas, ayer se acabó, a esa hora casi no entran pedidos, hace días que nadie lo pide, se acerca una fecha. «Otra idea» pasa a la siguiente.
 - **Tu semana, ya pensada.** Siete carteles listos en Redes, uno por día.
 
-## Sin publicar · El cobro de Leogin, sin sorpresas
-Migración 222, **antes** del despliegue: sin ella no se puede cambiar de plan. No depende de la 221 ni toca cobros que ya existen.
+### El cobro de Leogin, sin sorpresas
+PR #315. Migración 222, **antes** del despliegue: sin ella no se puede cambiar de plan. No depende de la 221 ni toca cobros que ya existen.
 - **El primer cobro nace al contratar.** Vence ese día y ese queda como día de cobro. Antes lo creaba el corte de la mañana siguiente, ya vencido, y quien venía de Gratis debía desde el día en que se registró. Vale para el alta, el cambio de plan y lo que se hace desde Super. Arrepentirse el mismo día sin pagar no deja deuda, y ninguna mensualidad nace vencida.
 - **«Suspender ahora» suspende por impago.** Dejan de entrar pedidos, pero la carta y el QR siguen visibles, y el pago lo reactiva solo. Antes escondía la carta y no se deshacía al pagar. Cobranza solo lo ofrece cuando ya pasaron los días de gracia.
 - **El dueño en pausa puede pagar.** Su panel le decía «No pudimos abrir ese restaurante»; ahora lo lleva a Mi cuenta › Pagos, con la cuenta, el código y el comprobante. A su personal se le dice que está en pausa, sin contarle la deuda.
@@ -39,14 +42,14 @@ Migración 222, **antes** del despliegue: sin ella no se puede cambiar de plan. 
 - **Una sola fecha.** Mi suscripción, Mi cuenta y Super dicen el mismo día de cobro, en hora de Guatemala, y hasta cuándo se puede pagar sin que se pausen los pedidos.
 - **Super.** «Habilitar manualmente» ya no va dentro de otro formulario.
 
-## Sin publicar · El video dice «tu propia app, sin descargar nada»
-Sin migraciones.
+### El video dice «tu propia app, sin descargar nada»
+PR #312. Sin migraciones.
 - **Portada y `/video`.** El video de presentación «En su lugar» pasa de 2 min 4 s a 1 min 57 s: va un poco más ágil y suma dos escenas antes del domicilio. «Tu propia página, con tu nombre» y «Tu propia app, sin descargar nada»: el cliente abre la app del restaurante y pide a domicilio desde su casa. Aprobado por el dueño el 23 de diciembre.
 - **Capítulos.** Siguen siendo seis; el tercero ahora es «Tu página, tu app y domicilio» y todos saltan a su tiempo nuevo.
 - **Archivos en carpeta nueva** (`public/en-su-lugar-agil/`), para que nadie siga viendo el anterior. La portada, el bucle y la imagen de WhatsApp son los mismos. Se retira `public/en-su-lugar/`.
 
-## Sin publicar · Atrae clientes: doce formatos, video y carteles gratis
-Sin migraciones. Plan: [PLAN_ATRAE_DOCE_FORMATOS_2026-12-23](docs/planes/PLAN_ATRAE_DOCE_FORMATOS_2026-12-23.md).
+### Atrae clientes: doce formatos, video y carteles gratis
+PR #313. Sin migraciones. Plan: [PLAN_ATRAE_DOCE_FORMATOS_2026-12-23](docs/planes/PLAN_ATRAE_DOCE_FORMATOS_2026-12-23.md).
 - **Doce formatos para cada platillo.** El rótulo, la camioneta, la lotería, el recibo, ¿qué es?, la noticia, la portada, el duelo, la pizarra del día, quedan pocas, la hora del antojo y la servilleta. Se escogen deslizando debajo de la vista previa, ya con el platillo puesto. Si nadie escoge, sale uno distinto cada día; quien había cambiado la suya con el editor la conserva y «Clásico» sigue ahí. Los premios, los avisos y los platillos sin foto no cambian.
 - **En video.** Cada formato se mueve y se descarga como MP4 vertical de unos seis segundos, sin sonido, donde el navegador sabe hacerlo.
 - **Cinco formatos piden un dato** (el rival, el almuerzo, cuántas quedan, la oferta, lo que dijo un cliente) y no se comparten sin él. Las reseñas de cinco estrellas se ofrecen solo a quien puede ver Encuestas y salen sin nombre.
@@ -54,8 +57,8 @@ Sin migraciones. Plan: [PLAN_ATRAE_DOCE_FORMATOS_2026-12-23](docs/planes/PLAN_AT
 - **Hoy** sugiere el platillo en el formato del día.
 - **`distleogin.com/antojo`.** Los mismos doce carteles para cualquiera, gratis y sin cuenta. La foto no sale del aparato y cada cartel dice dónde se hizo.
 
-## Sin publicar · Pedidos más claro: el plano se dibuja solo
-Sin migraciones. Maqueta aprobada: [MAQUETA_PEDIDOS_RESTAURANTE_VIVO_2026-12-22](docs/diseno/MAQUETA_PEDIDOS_RESTAURANTE_VIVO_2026-12-22.html).
+### Pedidos más claro: el plano se dibuja solo
+PR #311. Sin migraciones. Maqueta aprobada: [MAQUETA_PEDIDOS_RESTAURANTE_VIVO_2026-12-22](docs/diseno/MAQUETA_PEDIDOS_RESTAURANTE_VIVO_2026-12-22.html).
 - **El plano dibuja el restaurante.** Al agregar o mover una mesa, la cocina, la barra, la caja o los baños, las paredes, las ventanas y la puerta se acomodan solas alrededor. Una terraza se dibuja con piso de madera y plantas. Quien nunca acomodó su local ve sus mesas en un plano automático. «Acomodar» vive en la propia pantalla de Mesas; se retira el editor aparte de Ajustes.
 - **Mesas abre en el plano.** Cada mesa dice cuánto lleva y qué le falta; «Te necesitan» junta lo pendiente, primero lo más urgente, con su botón al lado. Queda la vista de lista; se retiran las fichas.
 - **Ahora.** Tres columnas (en el teléfono, una lista) con el pedido que más espera arriba. Se retira la gráfica «Quién espera más». Lo que va tarde y el filtro esconde se avisa en su propio filtro. Lo cerrado del día se abre con un toque, con lo que falta cobrar primero.
@@ -65,8 +68,8 @@ Sin migraciones. Maqueta aprobada: [MAQUETA_PEDIDOS_RESTAURANTE_VIVO_2026-12-22]
 - **Turno de práctica y Ayuda** describen las pantallas nuevas.
 - El aviso de pedidos nuevos ya no tapa «Cobrar mesa» ni «Revisar pedido».
 
-## Sin publicar · Correcciones de diciembre (P0, P1 y P2)
-Sin migraciones. Detalle y pendientes: [PLAN_CORRECCIONES_DIC_2026-12-22](docs/planes/PLAN_CORRECCIONES_DIC_2026-12-22.md).
+### Correcciones de diciembre (P0, P1 y P2)
+PR #307, #308 y #309. Sin migraciones. Detalle y pendientes: [PLAN_CORRECCIONES_DIC_2026-12-22](docs/planes/PLAN_CORRECCIONES_DIC_2026-12-22.md).
 - **Un solo dato por función.** La portada, `/planes` y `/descargas` leen de la misma fuente desde qué plan viene cada función: mesas y meseros desde Estándar; pedidos, encargos, cupones, caja e inventario desde Emprendedor; Leogin Escritorio desde Estándar.
 - **La demo de mesas ofrece Estándar**, con los días de prueba y el precio vigentes, en vez de Premium.
 - **«Pedir de nuevo»** conserva las opciones del platillo, cobra el precio de hoy y dice qué ya no está disponible. Antes lo quitaba sin avisar y podía agregar otro platillo de nombre parecido.
@@ -79,59 +82,70 @@ Sin migraciones. Detalle y pendientes: [PLAN_CORRECCIONES_DIC_2026-12-22](docs/p
 - **Carta Clásica.** «Todo» agrupa los platillos por categoría con su título y empieza con los favoritos (de 2 a 4). Aplica a todos los restaurantes con esa estructura.
 - **Demo.** La de mesas termina con un resumen de lo que hizo el visitante y ayuda por WhatsApp. Antes de enviar se ve un ejemplo de entrega, envío y pago; solo se puede escribir el nombre.
 
-## Sin publicar · Video «En su lugar» en la portada
-Sin migraciones.
+### Video «En su lugar» en la portada
+PR #304. Sin migraciones.
 - **Portada.** El video de presentación pasa de «Todo Leogin» (3 min 43 s) a «En su lugar» (2 min 4 s): la regla de la cocina, cada cosa en su lugar, llevada a todo el negocio, con pantallas reales de la demo Rincón 502. Voz y música de ElevenLabs aprobadas por el dueño. Guion y licencia: [GUION_VIDEO_EN_SU_LUGAR_2026-12-22](docs/negocio/GUION_VIDEO_EN_SU_LUGAR_2026-12-22.md).
 - **El enlace propio sigue igual.** `/video` abre el reproductor al entrar y, al compartirlo por WhatsApp, enseña su portada: ahora una imagen hecha para eso (`compartir.jpg`, 1200 × 630) que dice que es un video de 2 minutos.
 - **En el teléfono.** El video nuevo es horizontal: la ventana lo enseña a todo el ancho, invita a girar el teléfono y ofrece los seis capítulos; acostado ocupa el alto de la pantalla. Se descarga una versión más ligera (18 MB frente a 25 MB en PC). El botón de reproducir ya no tapa el logotipo de la portada.
 - **Archivos en carpeta nueva** (`public/en-su-lugar/`), para que nadie siga viendo la portada anterior. Se retira `public/todo-leogin/`.
 
-## Sin publicar · Cuatro planes de Leogin
-
-**Migración 220** (`220_cuatro_planes_leogin.sql`). Aplícala antes de desplegar la web con la nueva oferta y verifica la 217 para Compras.
+### Cuatro planes de Leogin
+PR #299 a #302. **Migración 220** (`220_cuatro_planes_leogin.sql`). Aplícala antes de desplegar la web con la nueva oferta y verifica la 217 para Compras.
 
 - **Gratis, Emprendedor Q99, Estándar Q149 y Premium Q299.** La portada y Planes conservan el diseño aprobado y muestran los tres planes de pago arriba de la franja Gratis. Se mantienen el 0 % de comisión por venta y los 14 días de prueba sin tarjeta sujeto a las reglas vigentes de elegibilidad.
 - **Cupos y funciones por plan.** Emprendedor tiene un usuario, cinco mesas, pedidos, caja e inventario básico. Estándar añade cocina y meseros dentro de tres usuarios y diez mesas. Premium incluye lista de compras, recetas, fidelización, reservas y analítica sin cupo comercial de mesas o usuarios.
 - **Cambios de plan.** Se conservan las tarifas ya pactadas y los datos del salón. Una baja con mesas o pedidos que quedarían fuera del nuevo plan pide cerrar esas operaciones primero.
 
-## Sin publicar · El kiosko muestra el número de pedido
-Sin migraciones.
+### Leo, rediseñado
+Sin migraciones. PR #298.
+- **La mascota y el logo son una sola figura.** Leo toma la silueta de «La Comanda», en terracota, con guantes, zapatos y su timbre. Cambia en la web, en la ayuda y en los videos.
+
+### La web se comparte mejor
+Sin migraciones. PR #295, #296 y #297.
+- **`distleogin.com/video`.** El video de presentación tiene su propio enlace: abre el reproductor al entrar y, por WhatsApp, enseña su portada en vez de la carta de la demo.
+- **La carta con foto vuelve a verse al compartirla.** Con un platillo favorito con foto, la tarjeta pesaba entre 575 y 943 KB y WhatsApp la descartaba sin avisar. Ahora es un JPEG ligero de la misma medida.
+- **Un enlace compartido muchas veces a la vez no satura el servidor.** Las tarjetas se dibujan de una en una y las últimas se guardan en memoria.
+
+### El kiosko muestra el número de pedido
+PR #294. Sin migraciones.
 - **Al confirmar en el kiosko se ve el número de pedido.** Desde el rediseño de la carta (9-dic) la hoja se cerraba sola y saltaba a «Pedidos», que en el kiosko sale vacío («Aún no tienes pedidos»): el cliente no veía su número y la pantalla no volvía sola al menú. Ahora se queda la confirmación con el número y el aviso de que lo llaman al mostrador; a los 45 s vuelve sola al menú.
 - **«Hacer otro pedido» deja el kiosko limpio.** Era un enlace a la misma página y no hacía nada; ahora recarga, como el regreso automático.
 - En el kiosko la confirmación ya no dice «Te avisamos aquí»: ese aparato no sigue el pedido.
 
-## Sin publicar · Un cobro, una vez (auditoría externa H99, H113 y H50)
+## v0.57.1 · 2026-12-16 · Auditoría externa: cola sin conexión segura y un cobro, una vez
+
+### Un cobro, una vez (auditoría externa H99, H113 y H50)
 Sin migraciones: usa la función de cobro único de la 207, ya aplicada en producción.
 - **Servicio ya no cobra dos veces un pedido para llevar.** Si se guardaba el pago y fallaba la entrega, volver a tocar «Cobrar» anotaba otro pago (Q150 por una venta de Q75); dos toques a la vez, igual. Ahora cobra con la misma función que Pedidos: bloquea el pedido y solo cobra lo que falte.
 - **El kiosko no deja confirmar dos veces el mismo pedido.** Tras un corte, el pedido pendiente se reenviaba a escondidas y el carrito seguía lleno, listo para confirmarlo otra vez. Si el carrito es justo el de ese pedido, ahora se retoma en pantalla («Aún no se envía» y luego la confirmación con su número), como en la carta.
 - **La mesa compartida no suma dos veces la misma sopa.** Repetir «Sumar lo mío a la mesa» tras perder la respuesta duplicaba la línea. Cada intento lleva su identidad y el servidor ignora lo que ya entró; pedir otra sopa a propósito sigue funcionando.
 
-## Sin publicar · Agente 0.8.1: la cola sin conexión ya no se pierde
+### Agente 0.8.1: la cola sin conexión ya no se pierde
 Sin migraciones. Solo el agente de impresión (`agent-v0.8.1`); hay que publicarlo para que llegue a las PC. Corrige los dos P0 de la auditoría externa del 16-dic (H1 y H84).
 - **Una lectura fallida ya no borra los pedidos pendientes.** Si el antivirus o un respaldo tenían ocupado el archivo del hub un instante, el agente lo leía como vacío y al refrescar la carta guardaba una cola vacía. Ahora reintenta la lectura y, si sigue fallando, no escribe nada.
 - **El hub ya no confirma un pedido que no guardó.** Si no puede guardarlo, responde «no se pudo» sin imprimir, y el teléfono del mesero o del comensal lo conserva en su propia cola para reintentarlo.
 - **Archivo dañado.** Si el archivo del hub no se puede interpretar, se aparta una copia íntegra para recuperarla a mano y el hub sigue funcionando.
 - `npm test` del agente suma 8 comprobaciones que repiten ambos fallos.
 
-## Sin publicar · Programar pedido con rueda en la carta
+## v0.57.0 · 2026-12-15 · Programar pedido con rueda en la carta
 Sin migraciones. Maqueta aprobada (versión B3): [MAQUETA_PROGRAMAR_PEDIDO_2026-12-15](docs/diseno/MAQUETA_PROGRAMAR_PEDIDO_2026-12-15.html).
 - **Adiós a la sopa de horas.** «Programar» en el checkout ya no muestra pastillas de día que se salen de la pantalla ni hasta 54 casillas de hora en una caja con scroll propio. Ahora hay atajos de un toque («En 1 hora», «Cena de hoy», «Almuerzo mañana»), la semana en 7 columnas con los días cerrados tachados y una rueda compacta de hora y minutos.
 - **El momento del día a la par de la hora.** Junto a la rueda dice 🌅 Desayuno, ☀️ Mediodía, ☕ Tarde o 🌙 Noche, y cambia solo al girar.
 - **Sin pasos de más.** Al elegir «Programar» la rueda ya marca la primera hora libre; al cambiar de día se conserva la hora si existe, y los minutos que no se pueden pedir se saltan solos. Las horas siguen saliendo del horario del local y el servidor las vuelve a validar.
 
-## Sin publicar · Sonidos de Leogin grabados
+## v0.56.0 · 2026-12-15 · Sonidos de Leogin grabados
 Sin migraciones. Maqueta para oír antes y después: [MAQUETA_SONIDOS_LEOGIN_OPUS_2026-12-14](docs/diseno/MAQUETA_SONIDOS_LEOGIN_OPUS_2026-12-14.html).
 - **Una familia sonora propia.** Los avisos dejan de ser pitidos sintetizados: marimba, celesta, campana, taza y bloque de madera grabados con ElevenLabs y afinados en do mayor sobre el motivo de Leogin (do·sol·la). Pedido nuevo, llamar al mesero, comanda en cocina y pedido enviado del comensal suenan distintos entre sí pero de la misma casa.
 - **Cocina distingue lo urgente.** Una comanda cancelada u olvidada tiene su propio aviso (bloque de madera y dos notas que bajan) en vez de reutilizar el del mesero.
 - **Nunca se queda callado.** Si el archivo no carga a tiempo, suena la versión sintetizada con las mismas notas; los cinco archivos pesan unos 89 KB en total y el service worker los guarda.
 
-## Sin publicar · Acento neutro, aviso nuevo y barra plegable
+## v0.55.0 · 2026-12-14 · Acento neutro, aviso nuevo y barra plegable
 Sin migraciones. Maqueta aprobada: [MAQUETA_NEUTRO_AVISO_BARRA_2026-12-14](docs/diseno/MAQUETA_NEUTRO_AVISO_BARRA_2026-12-14.html).
 - **Negro como color principal en todo Leogin.** Botones, pestañas activas y el «+» pasan a tinta (negro en claro, hueso en oscuro). El coral se queda en los detalles: la rayita de la sección activa, puntos, foco y todas las casillas. La carta del comensal y la web pública no cambian.
 - **Un aviso que se lee.** El aviso de Cocina salía a media pantalla con letra verde oscura ilegible. Ahora todos los avisos del panel salen abajo, encima de la barra, en colores invertidos, con título, detalle y «Deshacer» grande; se pausan al pasar el puntero y se cierran con Escape o deslizando hacia abajo.
 - **Barra lateral plegable en PC y tableta.** Se pliega a solo iconos con el botón junto al nombre o Ctrl/⌘+B; cada icono dice su nombre al pasar el puntero. Se recuerda en cada aparato y Tomar pedido aprovecha el espacio.
 
-## Sin publicar · Pedidos estables al cargar (auditoría del 12-dic, bloque 4)
+## v0.54.0 · 2026-12-14 · Pedidos estables al cargar (auditoría del 12-dic, bloque 4)
 Sin migraciones.
 - **Las pantallas ya no saltan al abrir.** Ahora, Mesas, Tomar pedido y Cocina llegan del servidor en su forma: la vista elegida, el ancho, el modo cocina y la hora ya vienen puestos. Cocina pasa de 0,022 de desplazamiento a 0, y Tomar pedido de 0,18 a 0 al cambiar de tamaño de ventana.
 - **La conexión es un punto, no un bloque.** «En vivo» va junto a la hora; mientras conecta no se muestra nada, y el aviso de respaldo solo sale si pasan 10 s sin conexión.
@@ -139,14 +153,16 @@ Sin migraciones.
 - **Todo se toca con el dedo.** En el teléfono y la tableta, cada control de Pedidos mide al menos 44 px, y 48 en Cocina. Con ratón, el panel conserva su tamaño. La comanda de Ahora no cambia de aspecto.
 - **Los toques responden.** Los botones de Tomar pedido y Mesas se notan al presionar, las pestañas muestran que están abriendo y «Aceptar» de un programado ya no acepta dos veces.
 
-## Sin publicar · Pedidos con camino de vuelta (auditoría del 12-dic, bloque 3)
+## v0.53.0 · 2026-12-14 · Pedidos más rápidos, sólidos y con camino de vuelta (auditoría del 12-dic, bloques 1 a 3)
+
+### Pedidos con camino de vuelta (auditoría del 12-dic, bloque 3)
 Sin migraciones.
 - **Ahora · Mesas · Cocina en las tres pantallas.** Tomar pedido y Cocina ya no se quedan sin pestañas; a pantalla completa, Cocina lleva «← Pedidos» (48 px), que además sale de ese modo.
 - **«← Mesas» en Tomar pedido** cuando se llegó desde el tablero de Mesas, y «Agregar» abre directamente la carta de esa mesa.
 - **Atrás cierra la hoja abierta** (Mesas en el teléfono, Tomar pedido y «Más») en vez de salir de la pantalla.
 - **«+ Nuevo pedido» en la PC (tecla N)**, a la derecha de los filtros de Ahora, para quien puede tomar pedidos. En el teléfono sigue el «+» de abajo. Ctrl K encuentra «nuevo pedido» y «para llevar».
 
-## Sin publicar · Pedidos más sólidos (auditoría del 12-dic, bloque 2)
+### Pedidos más sólidos (auditoría del 12-dic, bloque 2)
 Sin migraciones.
 - **Cocina no se queda callada.** Una comanda nueva suena aunque se haya caído la conexión en vivo, y la que nadie acepta se recuerda cada 45 s pasado el primer minuto.
 - **Cocina no pierde toques.** Cada plato tocado se ve marcado al instante y se guarda en orden; la comanda ya no se bloquea entera mientras responde el servidor.
@@ -156,7 +172,7 @@ Sin migraciones.
 - **Sin pedidos duplicados del mesero.** Si el mismo pedido llega dos veces, el segundo devuelve el que ya existe.
 - **Los errores se ven.** Si no se pueden leer las mesas, la pantalla lo dice con «Intentar de nuevo» en vez de pintar el salón vacío; Cocina y Tomar pedido tienen su propia pantalla de error.
 
-## Sin publicar · Pedidos más rápidos (auditoría del 12-dic, bloque 1)
+### Pedidos más rápidos (auditoría del 12-dic, bloque 1)
 **Migración 219** (`219_indices_pedidos_vivos.sql`, solo índices). Se puede aplicar antes o después de desplegar. Auditoría: [AUDITORIA_PEDIDOS_PROFESIONAL_2026-12-12](docs/auditorias/AUDITORIA_PEDIDOS_PROFESIONAL_2026-12-12.md).
 - **Ahora responde al instante.** «Marcar listo», «Servido» y los demás avances mueven la comanda en cuanto se tocan (antes, 5 s). «Deshacer» sigue igual: el cambio sale al servidor a los 4 s y, si se deshace antes, no sale nada. La comanda no cambia de diseño.
 - **Menos peticiones.** Un toque en Ahora pasa de 30 peticiones a 1, en Mesas de 29 a 2 y en Cocina de 30 a 3. Los cambios que llegan en vivo se aplican sin volver a leer la pantalla, el eco de la propia acción ya no provoca otra lectura y los enlaces del menú se precargan al acercar el dedo o el puntero, no tras cada cambio.
@@ -165,7 +181,7 @@ Sin migraciones.
 - **El costo de los platillos ya no llega a la pantalla del mesero.**
 - **Índices** para los pedidos abiertos, los entregados, las salidas de cocina y los anulados.
 
-## Sin publicar · «El pase»: colores del panel y arreglos de comanda y riel
+## v0.52.0 · 2026-12-12 · «El pase»: colores del panel y arreglos de comanda y riel
 Sin migraciones. Pedidos, Mesas y Cocina se quedan con la forma del rediseño, pero vuelven a los colores y las letras del resto del panel (decisión del dueño).
 - **Colores del panel.** Se quita la paleta de papel crema y tinta negra: el fondo vuelve al del resto del panel, las tarjetas son blancas, «Tomar pedido», los filtros elegidos y la mesa que pidió la cuenta usan el coral del panel, y los estados usan los colores de siempre (azul nuevo, ámbar en cocina, verde listo, rojo tarde). Se quitan también las letras Bricolage Grotesque e Instrument Sans y las pestañas propias. Cocina vuelve a sus propios colores.
 - **Tema oscuro.** Todo sigue el interruptor claro/oscuro. Antes Pedidos salía en papel con las reglas del tema oscuro encima, y Cocina en claro salía oscura: la mezcla de colores. Cocina cambia en vivo, sin recargar.
@@ -175,7 +191,7 @@ Sin migraciones. Pedidos, Mesas y Cocina se quedan con la forma del rediseño, p
 - **Mesas.** La mesa que pidió la cuenta muestra su número, y la mesa libre del plano se distingue en oscuro.
 - Al navegar, la pantalla ya no sale un instante con el aspecto de la anterior.
 
-## Sin publicar · Pedidos con «El pase» (piloto del rediseño)
+## v0.51.0 · 2026-12-12 · Pedidos con «El pase» (piloto del rediseño)
 Sin migraciones. Maqueta: [MAQUETA_PEDIDOS_REDISENO_2026-12-12](docs/diseno/MAQUETA_PEDIDOS_REDISENO_2026-12-12.html). Ignora a propósito el sistema visual de `leogin-diseno` (decisión del dueño); el plan para el resto de Leogin va aparte (PR #279).
 - **Papel y tinta, un color por etapa** (los colores se retiraron en los arreglos de arriba; queda un color por etapa). Ahora, Mesas y Tomar pedidos pasan a papel cálido y tinta; cobalto = Nuevos, azafrán = En cocina, verde = Listos, tomate = pasado de tiempo. Letras Bricolage Grotesque e Instrument Sans, solo en el área de personal.
 - **El riel del tiempo.** Arriba del tablero, cada pedido es una marca: más a la izquierda, más pasado del límite de su etapa. Tocar una marca lleva a su comanda. En el teléfono va en puntos.
@@ -184,7 +200,9 @@ Sin migraciones. Maqueta: [MAQUETA_PEDIDOS_REDISENO_2026-12-12](docs/diseno/MAQU
 - **Cocina en oscuro**: se mira de lejos y con calor. El botón principal es verde «Listo». (Desde los arreglos de arriba sigue el interruptor claro/oscuro y vuelve a sus colores.)
 - **Cómo se aísla:** `lib/mundo-pase.ts` dice qué rutas usan el mundo nuevo; el atributo va en `<html data-mundo>` para que hojas y diálogos también cambien. El resto del panel no cambia.
 
-## Sin publicar · Pedidos en dos formas: Directo y Por etapas
+## v0.50.0 · 2026-12-12 · Pedidos en dos formas, carta rediseñada, lista de compras y puntos por platillo
+
+### Pedidos en dos formas: Directo y Por etapas
 **Migración 218** (`218_entregar_sin_listo.sql`). Aplícala **antes** de desplegar: sin ella, «Quien prepara también entrega» falla al avanzar un pedido desde «En cocina» («Ese paso no corresponde…»); lo demás funciona. Maqueta: [MAQUETA_PEDIDOS_DOS_MODOS_2026-12-12](docs/diseno/MAQUETA_PEDIDOS_DOS_MODOS_2026-12-12.html). Registro: [REGISTRO_PEDIDOS_DOS_FORMAS_2026-12-12](docs/registros/REGISTRO_PEDIDOS_DOS_FORMAS_2026-12-12.md).
 - **Ajustes › Pedidos y cobro › ¿Cómo trabaja tu equipo?** Dos formas ya armadas, **Directo** (fondas, mostrador) y **Por etapas** (salón con meseros), que mueven juntas cinco respuestas: los pedidos en línea pasan solos a cocina, hay pantalla en la cocina, cocina solo ve lo confirmado, quien prepara también entrega y registrar la limpieza de la mesa. Si se cambia una a mano, dice «Personalizado». El paso de limpieza se mudó aquí desde Ajustes › Salón. Los restaurantes existentes quedan como estaban.
 - **Entregar sin «Listo».** Con «Quien prepara también entrega», la tarjeta en «En cocina» ofrece directamente «Servido en mesa», «Entregar y cobrar» o «Salió a entregar». `ready_at` queda vacío: los tiempos de cocina solo cuentan lo que sí se marcó.
@@ -194,25 +212,25 @@ Sin migraciones. Maqueta: [MAQUETA_PEDIDOS_REDISENO_2026-12-12](docs/diseno/MAQU
 - **Arreglo: segunda ronda rápida.** Una ronda enviada en el segundo en que la anterior de la misma mesa se confirmaba se quedaba en el carrito sin aviso. Ahora sale.
 - **Sin cambios:** «Revisar pedido» sigue antes de enviar a cocina (decisión del dueño).
 
-## Sin publicar · Programación sin recalcular la semana al abrir la carta
+### Programación sin recalcular la semana al abrir la carta
 Sin migraciones ni cambios visuales.
 - **Carta y checkout:** comprueban si existe una hora programable y terminan en la primera válida. Antes generaban todas las opciones y etiquetas de siete días solo para decidir si podían mostrar la programación.
 - **Al confirmar:** se valida la hora elegida directamente contra los mismos límites, intervalos y horarios, con datos actuales. El selector conserva la lista completa.
 - **Fechas:** se reutilizan hasta 64 motores de formato por idioma/zona/opciones; las fechas y la disponibilidad se recalculan siempre. [Mediciones y pruebas](docs/auditorias/AUDITORIA_PROGRAMACION_Y_CARGA_2026-12-11.md).
 
-## Desplegado · Carga de la carta y del panel
+### Carga de la carta y del panel
 Sin migraciones ni cambios visuales. [Mediciones y validación](docs/auditorias/AUDITORIA_CARGA_Y_CONSULTAS_2026-12-10.md).
 - **Carta:** lee restaurante y tema juntos, comparte las lecturas de platillos/metadatos y empieza puntos, cupones, reparto y conexión local junto con la carta. La disponibilidad del campo de cupón pasa de dos consultas sucesivas a una.
 - **Panel:** lee aparato, precios y membresías en paralelo. Pedidos reutiliza restaurante y tema del contexto de la petición; Catálogo reutiliza la configuración del restaurante. Se conservan controles de acceso y datos frescos.
 
-## Sin publicar · Lista de compras (fase 1)
+### Lista de compras (fase 1)
 **Migración 217** (`217_lista_de_compras.sql`). Aplícala **antes** de desplegar: sin ella la pantalla dice «Compras todavía no está lista» y no rompe nada más. Plan: [PLAN_LISTA_DE_COMPRAS_2026-12-07](docs/planes/PLAN_LISTA_DE_COMPRAS_2026-12-07.md).
 - **`Menú › Compras`.** Para Premium y Pro (con «Recetas e ingredientes»). Arma la lista con lo que falta para llegar a «Tener siempre» de cada insumo y platillo con existencia, redondeado a como se compra (caja, bolsa, paquete), agrupada por proveedor y con el gasto aproximado.
 - **En el mercado.** Se marca lo comprado con un toque, se corrige la cantidad o el precio, se agrega algo a mano y se comparte por WhatsApp. Sin señal, lo marcado queda en el teléfono y se envía al volver.
 - **Contar y guardar.** «Contar» fija la existencia (queda en el kárdex como conteo) y rearma la lista. «Guardar lo comprado» crea una compra recibida por proveedor, sube la existencia y recalcula el costo promedio. «Proveedores» pasa al «⋯» de Compras.
 - **Encargado.** El puesto trae ahora la tarea «Proveedores y compras», así que el encargado también lleva la lista. A los encargados ya guardados el dueño se la marca en su ficha.
 
-## Sin publicar · Rediseño nativo del menú digital y tema por defecto Leogin
+### Rediseño nativo del menú digital y tema por defecto Leogin
 Sin migraciones.
 - **Navegación nativa y 3 columnas en PC.** Barra inferior fija de 4 pestañas (**Menú**, **Pedidos**, **Puntos**, **Cuenta**) cuyas etiquetas nunca se ocultan; cuando hay artículos en la bolsa, aparece una píldora flotante encima con cantidad, pronóstico de puntos y total. En escritorio, el riel izquierdo y **Tu pedido** (con miniaturas) permanecen visibles al cambiar entre pestañas, sin cortinas de pantalla completa.
 - **Modalidad desde el segundo 1 e información del local.** Nueva cápsula superior para elegir A domicilio, Para llevar o Mesa (con el botón de mesero integrado al costado cuando hay QR) y botón `ⓘ` en la cabecera con horarios, dirección, Google Maps, WhatsApp e idioma. Carril unificado *Para pedir rápido* y stepper inline en tarjetas simples.
@@ -220,7 +238,7 @@ Sin migraciones.
 - **Pedidos (Comanda Viva), Puntos (Tarjeta del Club) y Cuenta limpia.** Seguimiento protagonista en vivo con riel horizontal, avance de platos, corte de ticket y *Pedir de nuevo* en 1 toque; tarjeta de club con barra hacia el próximo premio, reglas (`¿Cómo gano?`), separación de premios canjeables vs próximos e historial de movimientos; perfil personal con filas *tocar para editar* (mapa montado solo en su hoja) sin accesos de billetera Leogin.
 - **Nuevo diseño insignia `Leogin` por defecto.** Nueva paleta `leogin` con la estética de la web pública («La comanda viva»: papel `#f5f0e6`, tarjetas `#fffcf5`, tinta `#17161a`, coral `#c2542f`, grano de papel y tipografía `Unbounded` + `Instrument Serif` + `JetBrains Mono`), aplicada por defecto a restaurantes nuevos y a la demo en vivo.
 
-## Sin publicar · Que pidan por Leogin: el regalo antes de pedir, Atrae en dos pasos y «Te extrañamos»
+### Que pidan por Leogin: el regalo antes de pedir, Atrae en dos pasos y «Te extrañamos»
 Sin migraciones. Maqueta aprobada: [MAQUETA_QUE_PIDAN_POR_LEOGIN_2026-12-08](docs/diseno/MAQUETA_QUE_PIDAN_POR_LEOGIN_2026-12-08.html) (§1, §2, §3 e I2).
 - **El regalo, arriba de la carta.** Con Lealtad configurada, pedidos en línea y entrada con Google, quien no ha entrado ve «20 puntos de regalo · Entra y tu primer pedido suma el doble» (según lo que el restaurante tenga) con el botón de Google ahí mismo. La «×» la quita 7 días en ese teléfono. Quien ya entró ve solo su saldo, que abre los premios.
 - **Al pagar, cuántos puntos da este pedido.** Encima de «Confirmar pedido»: sin cuenta, «Con tu cuenta, este pedido suma 4 puntos · si es tu primer pedido aquí: el doble y 20 de regalo (28 en total)» y el botón de Google (vuelve al pago con su carrito); con cuenta, una línea. Misma regla que acredita el servidor.
@@ -228,25 +246,25 @@ Sin migraciones. Maqueta aprobada: [MAQUETA_QUE_PIDAN_POR_LEOGIN_2026-12-08](doc
 - **Atrae clientes › Redes en dos pasos.** Primero «¿Qué quieres publicar?» (Platillo, Premio, Bienvenida, Pide sin llamar, Horario de hoy, cada uno con su muestra y «Hoy» en el que conviene); al tocar Platillo, «¿Cuál platillo?» con buscador, el sugerido de hoy, los más pedidos y toda la carta. La pieza abierta muestra el elegido con «Cambiar». En PC, dos columnas.
 - **Clientes › Te extrañamos.** Quienes tienen puntos, teléfono y más de 30 días sin pedir, de más a menos puntos. Cada uno con WhatsApp y un mensaje con su saldo real y lo que le falta para el premio más cercano. Uno por uno, nada sale solo; al escribirle sale de la lista 30 días en ese aparato.
 
-## Sin publicar · Puntos por platillo en la carta y barra de navegación en la Vitrina
+### Puntos por platillo en la carta y barra de navegación en la Vitrina
 Sin migraciones. Maqueta aprobada: [MAQUETA_PUNTOS_POR_PLATILLO_Y_BARRA_VITRINA_2026-12-08](docs/diseno/MAQUETA_PUNTOS_POR_PLATILLO_Y_BARRA_VITRINA_2026-12-08.html).
 - **Cuántos puntos da cada platillo.** Con Lealtad activa y configurada, cada platillo dice «+5 pts» junto al precio (sobre la foto, en la Vitrina) y al abrirlo, «Con este platillo sumas 5 puntos». Es la misma regla con la que se acredita el pedido: los puntos propios del platillo si los tiene, si no los de la regla general, hacia abajo; si no llega a 1 punto no se dice nada. Va encendido por defecto y se apaga en Lealtad › Reglas («Mostrar en la carta cuántos puntos da cada platillo»); se guarda en `module_settings.loyalty.puntosEnCarta`.
 - **Vitrina con barra de abajo.** Menú, Pedidos, Puntos y Cuenta, la misma barra de la carta común; antes estaban detrás de los «⋯» de arriba y nadie las encontraba. El carrito no se mueve: «Bolsa · N» sigue arriba y la píldora «Ver carrito →» sube sobre la barra. El «⋯» queda solo con el idioma. Sin pedidos ni puntos no hay barra; en kiosko tampoco.
 
-## Sin publicar · Accesos del primer día: enlace de la carta, Atrae clientes e instalar
+### Accesos del primer día: enlace de la carta, Atrae clientes e instalar
 Sin migraciones.
 - **Enlace de la carta en Hoy.** Quien acaba de crear su restaurante ve, en su primera pantalla, el enlace de su menú digital con «Copiar enlace» y «WhatsApp». Antes solo se podía copiar entrando a Atrae clientes.
 - **Atrae clientes sale de Ajustes.** Pasa a ser pestaña de Clientes (y aparece en «Más» del teléfono bajo Clientes). Misma pantalla, mismo permiso; las guías y el tutorial dicen la ruta nueva.
 - **Instalar la carta, siempre con una salida.** El aviso solo salía en Android con Chrome y en Safari de iPhone. Ahora también en PC (Chrome/Edge), en cualquier navegador de iPhone/iPad y, en Android donde el navegador no avisa (el de WhatsApp o Instagram, Firefox, Samsung), a los 8 s muestra los pasos a mano.
 
-## Sin publicar · Atrae clientes elegible y editable · premios con foto
+### Atrae clientes elegible y editable · premios con foto
 Sin migraciones. Plan: [PLAN_ATRAE_Y_PUNTOS_2026-12-08](docs/planes/PLAN_ATRAE_Y_PUNTOS_2026-12-08.md). Maqueta aprobada: [MAQUETA_ATRAE_Y_PUNTOS_2026-12-08](docs/diseno/MAQUETA_ATRAE_Y_PUNTOS_2026-12-08.html).
 - **Premios con foto.** Un premio es «un platillo de tu carta» (con su foto, que se mantiene al día) u «otra cosa» con foto propia. Puntos sugeridos según el precio, vista de cómo lo verá el cliente, lista con miniaturas y canjes de los últimos 30 días, y «Empieza con estos tres» cuando no hay ninguno.
 - **Corregido en Lealtad.** El resumen contaba solo los descuentos a mano y no los premios canjeados desde la carta; al guardar un premio no se comprobaba que el platillo fuera del restaurante.
 - **Atrae clientes › Redes es una galería.** Una pieza por cada platillo (cualquiera, no solo el más pedido), una por premio y los avisos (bienvenida, «Pide sin llamar», «Hoy abrimos…»), con filtros y la sugerida de hoy marcada. Se quita «Otra idea»: el dueño elige.
 - **Editar sin complicarse.** Frase, título, estilo (foto completa, color liso o foto en tarjeta), cinco colores, foto de la carta o del teléfono (no se sube) y si se ven precio y puntos. Cualquier pieza sale en estado (9:16) o publicación (4:5). Lo editado se guarda en el aparato. «Hoy toca» sale como se editó y «Más ideas» abre la galería.
 
-## Sin publicar · Atrae clientes: que el comensal pida por Leogin
+## v0.49.0 · 2026-12-08 · Atrae clientes: que el comensal pida por Leogin
 **Migración 215** (`supabase/migrations/215_origen_del_pedido.sql`): se aplica **antes** del despliegue. Si el código llega primero, el pedido sale igual y solo se pierde la cifra de qué pieza lo trajo. En todos los planes. Plan: [PLAN_ATRAE_CLIENTES_2026-12-07](docs/archivo/planes-cerrados/PLAN_ATRAE_CLIENTES_2026-12-07.md). Maquetas aprobadas: [MAQUETA_ATRAE_CLIENTES_2026-12-07](docs/diseno/MAQUETA_ATRAE_CLIENTES_2026-12-07.html) y [fase 5](docs/diseno/MAQUETA_ATRAE_CLIENTES_FASE5_2026-12-07.html).
 - **Piezas listas con los datos del restaurante.** Atrae clientes (antes «QR») arma la imagen para el estado de WhatsApp con su premio, su platillo estrella, su bienvenida o «pide sin llamar», el cartel para la mesa y el mensaje para sus contactos. Cada pieza lleva un «hecho con leogin» discreto; el mensaje de WhatsApp no.
 - **Tarjetitas para la bolsa.** Ocho por hoja carta, con QR y dirección, para pasar a la carta propia a quien pidió por teléfono, en el mostrador o por una app con comisión.
@@ -254,17 +272,19 @@ Sin migraciones. Plan: [PLAN_ATRAE_Y_PUNTOS_2026-12-08](docs/planes/PLAN_ATRAE_Y
 - **Cuánto trae cada pieza.** Los enlaces llevan `?o=estado`, `bolsa`, `ticket` o `mensaje` (sin datos personales); el pedido guarda de dónde vino. El dueño lo ve al pie de cada pestaña («12 pedidos llegaron por tu mensaje en los últimos 30 días») y en Métricas.
 - **«Hoy toca» en Hoy.** Los días en que nadie compartió nada, Hoy sugiere la pieza del día con «Compartir» (en el teléfono) o «Descargar» (en la PC) y «Otra idea». Desaparece hasta mañana al compartir, descargar o tocar «Hoy no». Sin notificaciones.
 
-## Sin publicar · Portada nueva «La comanda viva»
+## v0.48.0 · 2026-12-07 · Portada nueva «La comanda viva», video «Todo Leogin» y asistente Leo
+
+### Portada nueva «La comanda viva»
 - **Portada.** La web pública (dominio raíz) se rediseña: el hero trae un pedido de verdad que se hace, se cocina y se cobra sin salir de la primera pantalla; una escena fija cuenta la noche entera con comandas; el precio se lee como un recibo. Mismo titular, marca y paleta de Leogin. Con teclado, lector de pantalla y «reducir movimiento» funciona sin trucos de animación; axe sin violaciones de 320 a 1440 px.
 - **Para quien no es técnico.** Nuevas secciones «Qué es Leogin» (hoy sin sistema contra con Leogin, y cómo funciona en cuatro pasos), «Qué incluye» (nueve tarjetas con dibujo y plan) y «Empezar toma unos minutos» (tres pasos), todo con palabras de todos los días.
 - **Sin cobro de implementación.** La web ya no anuncia un cobro por la configuración asistida: dice siempre «Te ayudamos a configurarlo sin costo», y el valor de fábrica de Estándar y Premium pasa de Q300 a Q0. El campo interno de la ficha del restaurante no cambia.
 - **Técnico.** El proxy reescribe `/` del dominio raíz a `/portada`, así su CSS no viaja con la carta de los restaurantes (que comparte `/`). `landing.tsx` queda como respaldo. Dependencias nuevas: `gsap` y `lenis` (se cargan solo en pantallas anchas con puntero fino). Sin migraciones.
 
-## Sin publicar · Video «Todo Leogin» en la portada
+### Video «Todo Leogin» en la portada
 - **Portada: se veía la imagen vieja.** Quien ya había visitado la web seguía viendo la imagen de portada del video anterior hasta el reproducir, porque el navegador guarda 31 días las imágenes optimizadas y la dirección no había cambiado. Los archivos pasan de `public/un-lugar/` a `public/todo-leogin/` para que todos descarguen los nuevos. Sin migraciones.
 - **Portada.** El video de presentación de 50 s se reemplaza por «Todo Leogin» (3 min 43 s): qué es Leogin y todo lo que abarca, con pantallas reales de la demo Rincón 502. Horizontal en pantallas anchas y vertical nativo (9:16) en el teléfono; con la voz del dueño (clonada en ElevenLabs) y música generadas con ElevenLabs (licencia por confirmar antes de fusionar). Sin migraciones. Guion y cómo se genera: [GUION_VIDEO_TODO_LEOGIN_2026-12-05](docs/negocio/GUION_VIDEO_TODO_LEOGIN_2026-12-05.md).
 
-## Sin publicar · Asistente Leo
+### Asistente Leo
 - **Web y panel.** Leo responde preguntas frecuentes, reconoce variantes de escritura y orienta hacia las guías y la atención de Leogin. Las respuestas comerciales usan las tarifas configuradas.
 - **Privacidad.** Las consultas nuevas de Ayuda no se guardan ni se incorporan al borrador de contacto. Los registros anteriores siguen sujetos a su tratamiento existente.
 - **Diagnóstico de pedidos.** Se inicia a petición, consulta el restaurante de la sesión y limita la frecuencia. No requiere migraciones nuevas.
