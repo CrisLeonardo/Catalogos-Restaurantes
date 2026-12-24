@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maqueta · Mesa en «Comer aquí» y pedido programado</title>
+<style>
+  :root{
+    --pag:#F2F1EE; --pag-t:#17161A; --pag-t2:#5E5A55; --pag-b:#E1DED8;
+    --bg:#161512; --s1:#22211D; --s2:#2C2A25; --t:#F5F3EF; --t2:#C9C4BC; --t3:#918B82;
+    --hair:#3A3732; --on:#F5F3EF; --on-t:#17161A; --acc:#C8602F; --ok:#5FBF82; --warn:#3A2E17; --warn-b:#6B5424;
+  }
+  body.claro{ --bg:#FBF8F3; --s1:#FFFFFF; --s2:#F0ECE4; --t:#1C1A17; --t2:#4C4842; --t3:#77716A; --hair:#E2DCD2; --on:#1C1A17; --on-t:#FFFFFF; --warn:#FFF4DC; --warn-b:#E8CE8C; }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font:14px/1.45 system-ui,"Segoe UI",sans-serif;background:var(--pag);color:var(--pag-t);padding:28px 20px 60px}
+  header,section,.decisiones{max-width:1240px;margin:0 auto}
+  h1{font-size:24px;line-height:1.2} h2{font-size:18px;margin:36px 0 4px}
+  .sub{color:var(--pag-t2);max-width:760px;margin-top:6px}
+  .tema{margin-top:12px;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--pag-b);background:#fff;font:600 13px system-ui;cursor:pointer}
+  .fila{display:flex;gap:20px;flex-wrap:wrap;margin-top:14px;align-items:flex-start}
+  .col{width:360px;max-width:100%}
+  .rot{display:flex;gap:8px;align-items:center;font-weight:700;margin-bottom:8px}
+  .rot i{font-style:normal;font-size:11px;padding:2px 8px;border-radius:999px;background:#E1DED8}
+  .rot i.p{background:#17161A;color:#fff}
+  .tel{background:var(--bg);color:var(--t);border-radius:28px;border:1px solid var(--hair);padding:18px 16px;display:flex;flex-direction:column;gap:12px;min-height:420px}
+  .nota{font-size:13px;color:var(--pag-t2);margin-top:8px}
+  .k{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--t3)}
+  .h{font-size:20px;font-weight:800}
+  .g{display:grid;gap:8px} .g3{grid-template-columns:repeat(3,1fr)} .g2{grid-template-columns:repeat(2,1fr)}
+  .op{border:1px solid var(--hair);background:var(--s1);border-radius:14px;min-height:48px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;font-weight:600;padding:6px}
+  .op small{font-weight:400;font-size:12px;color:var(--t3)}
+  .op.on{background:var(--on);color:var(--on-t);border-color:transparent} .op.on small{color:var(--on-t);opacity:.7}
+  .btn{min-height:52px;border-radius:16px;background:var(--on);color:var(--on-t);display:flex;align-items:center;justify-content:center;font-weight:800;gap:8px;text-align:center;padding:6px 12px}
+  .btn.off{background:var(--s2);color:var(--t3)}
+  .btn.sec{background:transparent;color:var(--t);border:1px solid var(--hair)}
+  .caja{border:1px solid var(--hair);background:var(--s1);border-radius:16px;padding:12px 14px}
+  .aviso{border:1px solid var(--warn-b);background:var(--warn);border-radius:14px;padding:10px 12px;font-size:13px}
+  .mesas{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+  .mesas span{height:48px;border-radius:12px;border:1px solid var(--hair);background:var(--s1);display:grid;place-items:center;font-weight:800;font-size:16px}
+  .mesas span.on{background:var(--on);color:var(--on-t)}
+  .num{width:46px;height:46px;border-radius:10px;background:var(--on);color:var(--on-t);display:grid;place-items:center;font-size:22px;font-weight:800;flex:none}
+  .r{display:flex;align-items:center;gap:12px} .r.e{justify-content:space-between}
+  .cam{height:250px;border-radius:18px;background:#000;display:grid;place-items:center;position:relative;color:#fff}
+  .cam b{width:170px;height:170px;border:3px solid #fff;border-radius:20px;display:block}
+  .cam span{position:absolute;bottom:12px;font-size:13px}
+  .paso{display:flex;gap:12px;align-items:flex-start;min-height:44px}
+  .nodo{width:30px;height:30px;border-radius:10px;background:var(--s2);color:var(--t3);display:grid;place-items:center;font-size:13px;flex:none}
+  .nodo.ok{background:var(--on);color:var(--on-t)} .nodo.ya{background:var(--acc);color:#fff}
+  .paso b{display:block} .paso small{color:var(--t3)} .paso.p b{color:var(--t3)}
+  .chip{align-self:flex-start;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--s2);color:var(--t2)}
+  .chip.ok{color:var(--ok)}
+  .gran{font-size:30px;font-weight:800;line-height:1.1}
+  .dias{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+  .dias span{height:52px;border-radius:12px;background:var(--s2);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px;font-weight:700}
+  .dias span b{font-size:16px} .dias span.on{background:var(--on);color:var(--on-t)}
+  .rueda{background:var(--s2);border-radius:18px;padding:6px 14px;display:flex;gap:14px;align-items:center;font-size:22px;font-weight:700}
+  .tambor{display:grid;text-align:center;line-height:1.8} .tambor i{font-style:normal;color:var(--t3);font-size:18px}
+  .pie{margin-top:auto;display:flex;flex-direction:column;gap:8px}
+  .barra{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;font-size:12px;font-weight:600;color:var(--t3);border-top:1px solid var(--hair);padding-top:10px}
+  .hoja{background:var(--s1);border:1px solid var(--hair);border-radius:20px;padding:14px;display:grid;gap:10px}
+  .decisiones{margin-top:40px;background:#fff;border:1px solid var(--pag-b);border-radius:18px;padding:20px}
+  .decisiones ol{margin:10px 0 0 20px;display:grid;gap:10px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Mesa en «Comer aquí» y pedido programado</h1>
+  <p class="sub">Antes y propuesta, en teléfono. En PC la carta conserva su columna, así que se ve igual. Los colores los pone cada restaurante. Nada de esto está construido todavía.</p>
+  <button class="tema" onclick="document.body.classList.toggle('claro')">Ver en claro / oscuro</button>
+</header>
+
+<section>
+  <h2>1 · ¿En qué mesa estás?</h2>
+  <p class="sub">Hoy, si el cliente no entró por el QR de su mesa, «Comer aquí» no aparece o el pedido se manda sin mesa.</p>
+  <div class="fila">
+    <div class="col">
+      <div class="rot"><i>Antes</i> Sin mesa</div>
+      <div class="tel">
+        <div class="k">Tipo de pedido</div>
+        <div class="g g3"><div class="op on">Comer aquí</div><div class="op">A domicilio</div><div class="op">Para llevar</div></div>
+        <div class="k">Tu nombre</div><div class="caja" style="color:var(--t3)">¿Cómo te llamas?</div>
+        <div class="pie"><div class="btn">Enviar pedido · Q35.00</div></div>
+      </div>
+      <p class="nota">Cocina no sabe a qué mesa llevarlo.</p>
+    </div>
+    <div class="col">
+      <div class="rot"><i class="p">Propuesta</i> Pide la mesa</div>
+      <div class="tel">
+        <div class="g g3"><div class="op on">Comer aquí</div><div class="op">A domicilio</div><div class="op">Para llevar</div></div>
+        <div class="k">¿En qué mesa estás?</div>
+        <div class="btn sec">▣ Escanear el QR de la mesa</div>
+        <div class="mesas"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span><span>13</span><span>14</span><span>15</span><span>16</span><span>17</span><span>18</span><span>19</span><span>20</span></div>
+        <div class="pie"><div class="btn off">Elige tu mesa para enviar</div></div>
+      </div>
+      <p class="nota">Un toque en el número, o escanear. Salen solo las mesas que tiene el local.</p>
+    </div>
+    <div class="col">
+      <div class="rot"><i class="p">Propuesta</i> Escaneando</div>
+      <div class="tel">
+        <div class="r e"><div class="h">Apunta al QR</div><div class="chip">Cerrar</div></div>
+        <div class="cam"><b></b><span>El QR que está en tu mesa</span></div>
+        <div class="caja" style="font-size:13px;color:var(--t2)">La primera vez el teléfono pide permiso para usar la cámara. Si dices que no, eliges el número.</div>
+        <div class="pie"><div class="btn sec">Mejor elijo el número</div></div>
+      </div>
+      <p class="nota">Se lee dentro de la carta: no se abre otra página ni se pierde el pedido.</p>
+    </div>
+    <div class="col">
+      <div class="rot"><i class="p">Propuesta</i> Con mesa</div>
+      <div class="tel">
+        <div class="g g3"><div class="op on">Comer aquí</div><div class="op">A domicilio</div><div class="op">Para llevar</div></div>
+        <div class="k">Tu mesa</div>
+        <div class="caja r"><div class="num">4</div><div style="flex:1"><b>Mesa 4</b><div style="font-size:12px;color:var(--t3)">Leída del QR</div></div><u>Cambiar</u></div>
+        <div style="color:var(--t2);font-weight:600">＋ Agregar nombre, nota o preferencia</div>
+        <div class="pie"><div class="btn">Enviar a mi mesa · Q35.00</div></div>
+      </div>
+      <p class="nota">Quien entra por el QR de su mesa ve esto de una vez, como hoy.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>2 · Cómo se ve un pedido programado después de enviarlo</h2>
+  <p class="sub">Hoy el título grande dice «Recibido», como un pedido para ya, y la hora va en letra chica. (El «esperando que lo acepten» que seguía saliendo después de aceptado ya lo corregí aparte.)</p>
+  <div class="fila">
+    <div class="col">
+      <div class="rot"><i>Antes</i></div>
+      <div class="tel">
+        <span class="chip ok">● En curso</span>
+        <div class="h">Recibido</div>
+        <div style="font-size:13px;color:var(--t2)"><b>Programado para hoy 3:30 p. m.</b> Esperando confirmación.</div>
+        <div class="paso"><span class="nodo ya">▤</span><div><b>Recibido</b><small>13:02</small></div></div>
+        <div class="paso p"><span class="nodo">♨</span><b>Cocina</b></div>
+        <div class="paso p"><span class="nodo">▢</span><b>Listo</b></div>
+        <div class="paso p"><span class="nodo">✓</span><b>Entregado</b></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="rot"><i class="p">Propuesta</i> Sin aceptar</div>
+      <div class="tel">
+        <span class="chip">Programado · Para llevar</span>
+        <div class="gran">Hoy<br>3:30 p. m.</div>
+        <div style="color:var(--t2)">Esperando que Rincón 502 lo acepte. Te avisamos aquí.</div>
+        <div class="paso"><span class="nodo ya">▤</span><div><b>Enviado</b><small>a la 1:02 p. m.</small></div></div>
+        <div class="paso p"><span class="nodo">✓</span><b>Aceptado</b></div>
+        <div class="paso p"><span class="nodo">♨</span><b>Se prepara antes de tu hora</b></div>
+        <div class="paso p"><span class="nodo">▢</span><b>Listo para recoger</b></div>
+        <div class="pie"><div class="btn sec">Cancelar pedido</div></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="rot"><i class="p">Propuesta</i> Aceptado</div>
+      <div class="tel">
+        <span class="chip ok">✓ Aceptado</span>
+        <div class="gran">Hoy<br>3:30 p. m.</div>
+        <div style="color:var(--t2)">Puedes cerrar esta pantalla. Ven a recogerlo a tu hora.</div>
+        <div class="paso"><span class="nodo ok">✓</span><div><b>Enviado</b><small>a la 1:02 p. m.</small></div></div>
+        <div class="paso"><span class="nodo ya">✓</span><b>Aceptado</b></div>
+        <div class="paso p"><span class="nodo">♨</span><b>Se prepara desde las 3:10 p. m.</b></div>
+        <div class="paso p"><span class="nodo">▢</span><b>Listo para recoger</b></div>
+      </div>
+      <p class="nota">A domicilio: «Te llega a tu hora».</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>3 · Elegir la hora</h2>
+  <p class="sub">La rueda aprobada el 15-dic se queda. Cambia cuánto se ve de entrada.</p>
+  <div class="fila">
+    <div class="col">
+      <div class="rot"><i>Antes</i> Todo a la vez</div>
+      <div class="tel">
+        <div class="k">¿Cuándo lo quieres?</div>
+        <div class="g g2"><div class="op">Lo antes posible<small>En cuanto esté listo</small></div><div class="op on">Programar<small>Tú eliges</small></div></div>
+        <div class="g g3"><div class="op">En 1 hora<small>2:15 p. m.</small></div><div class="op">Cena de hoy<small>7:30 p. m.</small></div><div class="op">Almuerzo mañana<small>12:30 p. m.</small></div></div>
+        <div class="dias"><span class="on">HOY<b>24</b></span><span>MAÑ<b>25</b></span><span>SÁB<b>26</b></span><span>DOM<b>27</b></span><span>LUN<b>28</b></span><span>MAR<b>29</b></span><span>MIÉ<b>30</b></span></div>
+        <div class="rueda"><div class="tambor"><i>&nbsp;</i>1<i>2</i></div>:<div class="tambor"><i>15</i>30<i>45</i></div><small>p. m.</small><small style="margin-left:auto">☀️ Mediodía</small></div>
+        <div class="pie"><div class="btn">Programar para hoy 1:30 p. m.</div></div>
+      </div>
+      <p class="nota">Tres formas de elegir lo mismo, y ya viene marcada una hora que el cliente no escogió.</p>
+    </div>
+    <div class="col">
+      <div class="rot"><i class="p">Propuesta</i> Atajos primero</div>
+      <div class="tel">
+        <div class="k">¿Cuándo lo quieres?</div>
+        <div class="g g2"><div class="op">Lo antes posible<small>En cuanto esté listo</small></div><div class="op on">Programar<small>Tú eliges</small></div></div>
+        <div class="g g2"><div class="op">En 1 hora<small>2:15 p. m.</small></div><div class="op">Cena de hoy<small>7:30 p. m.</small></div><div class="op">Almuerzo mañana<small>12:30 p. m.</small></div><div class="op">Otra hora<small>Día y hora</small></div></div>
+        <div class="pie"><div class="btn off">Elige la hora</div></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="rot"><i class="p">Propuesta</i> Tocó «Otra hora»</div>
+      <div class="tel">
+        <div class="k">¿Cuándo lo quieres?</div>
+        <div class="g g2"><div class="op">Lo antes posible</div><div class="op on">Programar</div></div>
+        <div class="dias"><span class="on">HOY<b>24</b></span><span>MAÑ<b>25</b></span><span>SÁB<b>26</b></span><span>DOM<b>27</b></span><span>LUN<b>28</b></span><span>MAR<b>29</b></span><span>MIÉ<b>30</b></span></div>
+        <div class="rueda"><div class="tambor"><i>&nbsp;</i>1<i>2</i></div>:<div class="tambor"><i>15</i>30<i>45</i></div><small>p. m.</small><small style="margin-left:auto">☀️ Mediodía</small></div>
+        <u style="font-size:13px;color:var(--t2)">Volver a los atajos</u>
+        <div class="pie"><div class="btn">Programar para hoy 1:30 p. m.</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>4 · El aviso de instalar tapa «Ver carrito»</h2>
+  <div class="fila">
+    <div class="col">
+      <div class="rot"><i>Antes</i></div>
+      <div class="tel" style="min-height:300px">
+        <div class="caja">Papas a la Francesa con Queso · 1</div>
+        <div class="pie"><div class="hoja"><b>Instala Rincón 502</b><span style="font-size:13px;color:var(--t2)">1. Abre el menú del navegador…<br>2. Agregar a pantalla de inicio…<br>3. Confirma…</span><div class="btn sec">Entendido</div></div></div>
+      </div>
+      <p class="nota">Sale a los pocos segundos y cubre el botón para pedir.</p>
+    </div>
+    <div class="col">
+      <div class="rot"><i class="p">Propuesta</i></div>
+      <div class="tel" style="min-height:300px">
+        <div class="caja">Papas a la Francesa con Queso · 1</div>
+        <div class="pie"><div class="btn">Ver carrito · Q35.00</div><div class="barra"><span>Menú</span><span>Pedidos</span><span>Puntos</span><span>Cuenta</span></div></div>
+      </div>
+      <p class="nota">Mientras hay algo en el carrito no sale. Se ofrece cuando el carrito está vacío, por ejemplo después de enviar el pedido.</p>
+    </div>
+  </div>
+</section>
+
+<div class="decisiones">
+  <b>Lo que decides (mi recomendación va primero)</b>
+  <ol>
+    <li><b>Mesa obligatoria en «Comer aquí».</b> Sí, siempre que el local tenga mesas; el servidor también la exige. Otra opción: dejar un «No veo el número» para locales que no numeran.</li>
+    <li><b>Elegir el número a mano.</b> Sí, además del QR (lo pediste). Ojo: cualquiera podría mandar un pedido a una mesa sin estar ahí; si eso te preocupa, se deja solo el QR.</li>
+    <li><b>Escáner dentro de la carta.</b> Sí. Requiere permitir la cámara en la carta (hoy está bloqueada) y sumar un lector de QR que solo se descarga al tocar «Escanear».</li>
+    <li><b>Seguimiento del programado</b> (parte 2). Sí, con la hora en grande. Otra opción: dejarlo como está, ya con la corrección.</li>
+    <li><b>Elegir la hora</b> (parte 3). Atajos primero y sin hora marcada de antemano. Otra opción: dejar la pantalla como la aprobaste.</li>
+    <li><b>Aviso de instalar</b> (parte 4). No mostrarlo con algo en el carrito.</li>
+  </ol>
+</div>
+</body>
+</html>
