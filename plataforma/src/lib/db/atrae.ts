@@ -7,6 +7,7 @@ import { createServiceClient } from '@/lib/supabase/service';
 import { formatPriceCarta } from '@/lib/theme/resolve';
 import { diaDeNegocio } from '@/lib/caja/dia';
 import { corteDelRestaurante } from '@/lib/db/dia-negocio';
+import { lineaDeDescripcion } from '@/lib/formatos-atrae';
 import { listoElDe, puntosDelPlatillo, tocaRecordar, type DatosAtrae, type LealtadAtrae, type PlatilloAtrae, type PremioAtrae } from '@/lib/atrae-clientes';
 import type { HourExceptions, WeeklyHours } from '@/lib/hours';
 import type { ThemeConfig } from '@/lib/theme/defaults';
@@ -94,7 +95,7 @@ async function leerPlatillos(restaurantId: string, config: ThemeConfig, lealtad:
       getMasPedidosSemanaCached(restaurantId),
       createServiceClient()
         .from('products')
-        .select('id, name, price, image_url, loyalty_points, created_at')
+        .select('id, name, price, image_url, loyalty_points, created_at, description, track_stock, stock')
         .eq('restaurant_id', restaurantId)
         .eq('is_active', true)
         .eq('is_available', true)
@@ -102,7 +103,7 @@ async function leerPlatillos(restaurantId: string, config: ThemeConfig, lealtad:
         .limit(300),
     ]);
     if (error || !data?.length) return [];
-    const filas = data as { id: string; name: string; price: number; image_url: string | null; loyalty_points: number | null; created_at: string | null }[];
+    const filas = data as { id: string; name: string; price: number; image_url: string | null; loyalty_points: number | null; created_at: string | null; description: string | null; track_stock: boolean | null; stock: number | null }[];
     const lugar = new Map(masPedidos.map((m, i) => [m.id, i]));
     const desde = Date.now() - DIAS_NUEVO * 86_400_000;
     const orden = (p: (typeof filas)[number]) => (p.image_url ? 0 : 10_000) + (lugar.get(p.id) ?? 1_000);
@@ -117,7 +118,35 @@ async function leerPlatillos(restaurantId: string, config: ThemeConfig, lealtad:
         masPedido: lugar.get(p.id) === 0,
         lugar: lugar.get(p.id) ?? null,
         nuevo: !!p.created_at && new Date(p.created_at).getTime() >= desde,
+        quedan: p.track_stock && p.stock !== null && p.stock >= 1 ? Math.floor(p.stock) : null,
+        linea: lineaDeDescripcion(p.description),
       }));
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Lo que escribieron los últimos clientes que dieron cinco estrellas, para el
+ * formato «La servilleta». Solo el primer nombre, y la pantalla no lo pone
+ * hasta que el dueño dice que tiene permiso. Quien llama comprueba que esta
+ * persona puede ver Encuestas.
+ */
+export async function leerResenasParaPublicar(restaurantId: string): Promise<{ texto: string; quien: string | null }[]> {
+  try {
+    const { data, error } = await createServiceClient()
+      .from('order_ratings')
+      .select('comment, customer_name')
+      .eq('restaurant_id', restaurantId)
+      .eq('rating', 5)
+      .not('comment', 'is', null)
+      .order('created_at', { ascending: false })
+      .limit(20);
+    if (error || !data) return [];
+    return (data as { comment: string | null; customer_name: string | null }[])
+      .map((r) => ({ texto: r.comment?.replace(/\s+/g, ' ').trim() ?? '', quien: r.customer_name?.trim().split(/\s+/)[0] || null }))
+      .filter((r) => r.texto.length >= 8 && r.texto.length <= 110)
+      .slice(0, 5);
   } catch {
     return [];
   }
