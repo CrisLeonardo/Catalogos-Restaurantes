@@ -28,8 +28,8 @@ export type ModoRecurrente = 'vivo' | 'prueba';
 /** La llave que se puede usar aquí, o null si no hay pago en línea. */
 function llave(): { valor: string; modo: ModoRecurrente } | null {
   const valor = (process.env.RECURRENTE_SECRET_KEY ?? '').trim();
-  if (/^sk_live_\w+$/.test(valor)) return { valor, modo: 'vivo' };
-  if (/^sk_test_\w+$/.test(valor) && esDesarrollo()) return { valor, modo: 'prueba' };
+  if (/^sk_live_\S+$/.test(valor)) return { valor, modo: 'vivo' };
+  if (/^sk_test_\S+$/.test(valor) && esDesarrollo()) return { valor, modo: 'prueba' };
   return null;
 }
 

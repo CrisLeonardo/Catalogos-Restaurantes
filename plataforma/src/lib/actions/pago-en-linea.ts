@@ -138,7 +138,9 @@ async function guardarPagina(db: Db, id: string, c: Checkout, importe: number, m
 }
 
 /** Al volver de Recurrente: ¿ya quedó? */
-export async function comoVaMiPago(pagoId: string): Promise<ResultadoPago | 'error'> {
+export async function comoVaMiPago(deLaUrl: string): Promise<ResultadoPago | 'error'> {
+  // Por si Recurrente le agrega algo a la dirección de regreso.
+  const pagoId = deLaUrl.slice(0, 36);
   if (!UUID_RE.test(pagoId)) return 'desconocido';
   const db = createServiceClient();
   const { data: pago, error } = await db.from('pagos_en_linea')

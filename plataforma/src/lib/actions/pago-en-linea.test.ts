@@ -185,6 +185,12 @@ describe('comoVaMiPago', () => {
     expect(h.confirmar).toHaveBeenCalledExactlyOnceWith('ch_1');
   });
 
+  it('reconoce el pago aunque la dirección de regreso traiga algo pegado', async () => {
+    h.colas = new Map([['pagos_en_linea', [fila]]]);
+    h.confirmar.mockResolvedValue('pagado');
+    expect(await comoVaMiPago(`${PAGO}?checkout_id=ch_1`)).toBe('pagado');
+  });
+
   it('a quien no es el dueño no le dice nada', async () => {
     h.colas = new Map([['pagos_en_linea', [fila]]]);
     h.dueno.mockResolvedValue(null);
