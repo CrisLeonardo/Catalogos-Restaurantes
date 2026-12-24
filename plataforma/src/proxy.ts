@@ -741,7 +741,8 @@ export async function proxy(request: NextRequest) {
     response.headers.set("Cache-Control", "no-store");
   }
 
-  applySecurityHeaders(response.headers, csp);
+  const destino = rewriteUrl?.pathname ?? pathname;
+  applySecurityHeaders(response.headers, csp, !!slug && !/^\/(admin|super)(\/|$)/.test(destino));
   return response;
 }
 
@@ -990,7 +991,7 @@ function buildCsp(nonce: string): string {
  * Cabeceras de seguridad para toda la app.
  * HSTS solo en producción (en localhost rompería el dev por http).
  */
-function applySecurityHeaders(headers: Headers, csp: string): void {
+function applySecurityHeaders(headers: Headers, csp: string, conCamara: boolean): void {
   // La misma política que viajó en el request: el nonce del header y el de
   // los <script> que renderizó Next tienen que coincidir, o el navegador
   // bloquea la página entera.
@@ -1002,7 +1003,8 @@ function applySecurityHeaders(headers: Headers, csp: string): void {
   headers.set('X-Frame-Options', 'SAMEORIGIN');
   headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
   headers.set('X-DNS-Prefetch-Control', 'on');
-  headers.set('Permissions-Policy', 'camera=(), microphone=(), payment=(), geolocation=(self)');
+  // La cámara, solo en la carta: para escanear el QR de la mesa.
+  headers.set('Permissions-Policy', `camera=${conCamara ? '(self)' : '()'}, microphone=(), payment=(), geolocation=(self)`);
 
   if (process.env.NODE_ENV === 'production') {
     headers.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');

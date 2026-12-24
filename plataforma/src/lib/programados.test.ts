@@ -4,7 +4,7 @@ import {
   anticipoDe, cuandoLargo, enEspera, fraseProgramado, esHoraProgramable, faltaPara, franjasProgramables, hora12,
   horaDeMostradorValida, horaDesdeAhora, prepararDesde,
   hayHorasProgramables, esHoraProgramableAhora, type ConfigProgramacion,
-  semanaProgramable, momentoDelDia, minutoCercano,
+  semanaProgramable, momentoDelDia, minutoCercano, fechaCompleta,
 } from './programados';
 
 const TZ = 'America/Guatemala'; // UTC-6, sin horario de verano
@@ -16,6 +16,10 @@ const HORARIO: WeeklyHours = {
 const gt = (local: string) => new Date(`${local}-06:00`);
 
 describe('pedidos programados', () => {
+  it('para WhatsApp dice la fecha entera y la hora, sin «hoy» ni «mañana»', () => {
+    expect(fechaCompleta(gt('2026-12-24T15:30:00').toISOString(), TZ)).toMatch(/^jueves,? 24 de diciembre, 3:30 p\. m\.$/);
+  });
+
   it('el anticipo es el tiempo estimado del local, nunca menos de 20 minutos', () => {
     expect(anticipoDe(null)).toBe(20);
     expect(anticipoDe(15)).toBe(20);

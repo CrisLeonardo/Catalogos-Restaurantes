@@ -143,6 +143,7 @@ export default async function CheckoutPage() {
         <CheckoutForm
           restaurantId={restaurant.id}
           restaurantName={restaurant.name}
+          slug={slug}
           whatsappNumber={restaurant.orders_whatsapp_enabled === false ? null : (restaurant.orders_whatsapp || restaurant.whatsapp_number)}
           deliveryZones={zones.map((z) => ({ nombre: z.nombre, tarifa: z.tarifa }))}
           restaurantLat={restaurant.location_lat}

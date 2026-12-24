@@ -3,11 +3,11 @@
 /* «¿Cuándo lo quieres?» del checkout (migración 209).
 
    Rediseño aprobado por el dueño el 2026-12-15, versión B3 de
-   docs/diseno/MAQUETA_PROGRAMAR_PEDIDO_2026-12-15.html: atajos de un toque,
-   la semana en 7 columnas (los días cerrados tachados) y una rueda compacta
-   de hora y minutos con el momento del día a la par («🌅 Desayuno»,
-   «☀️ Mediodía», «☕ Tarde», «🌙 Noche») que cambia solo al girar.
-   Reemplaza las pastillas de día y la cuadrícula de horas sueltas.
+   docs/diseno/MAQUETA_PROGRAMAR_PEDIDO_2026-12-15.html: la semana en 7
+   columnas (los días cerrados tachados) y una rueda compacta de hora y
+   minutos con el momento del día a la par («🌅 Desayuno», «☀️ Mediodía»,
+   «☕ Tarde», «🌙 Noche») que cambia solo al girar. Sus atajos de un toque
+   se quitaron el 2026-12-24 (dueño): solo «Lo antes posible» o «Programar».
 
    Las horas siguen saliendo del horario del local (lib/programados), de 15
    en 15, hasta 7 días; el servidor las vuelve a calcular al recibir el
@@ -47,28 +47,6 @@ const h12 = (h: number) => h % 12 || 12;
 const sufijo = (h: number) => (h < 12 ? 'a. m.' : 'p. m.');
 const doble = (n: number) => String(n).padStart(2, '0');
 
-interface Atajo { titulo: string; iso: string; clave: string; texto: string }
-
-/** Lo que más se pide, si cabe en el horario: «En 1 hora», «Cena de hoy»… */
-function atajosDe(franjas: DiaProgramable[], ahora: number): Atajo[] {
-  const out: Atajo[] = [];
-  const hoy = franjas.find((d) => d.etiqueta === 'Hoy');
-  const manana = franjas.find((d) => d.etiqueta === 'Mañana');
-  const texto = (x: HoraProgramable) => { const { h, m } = hm(x); return `${h12(h)}:${doble(m)} ${sufijo(h)}`; };
-  const en = (d: DiaProgramable | undefined, h: number, m: number) => d?.horas.find((x) => { const v = hm(x); return v.h === h && v.m === m; });
-  if (hoy) {
-    const enUna = hoy.horas.find((x) => new Date(x.iso).getTime() >= ahora + 60 * 60_000);
-    if (enUna) out.push({ titulo: 'En 1 hora', iso: enUna.iso, clave: hoy.clave, texto: texto(enUna) });
-    const cena = en(hoy, 19, 30);
-    if (cena && cena.iso !== enUna?.iso) out.push({ titulo: 'Cena de hoy', iso: cena.iso, clave: hoy.clave, texto: texto(cena) });
-  }
-  const almuerzo = en(manana, 12, 30);
-  if (manana && almuerzo) out.push({ titulo: 'Almuerzo mañana', iso: almuerzo.iso, clave: manana.clave, texto: texto(almuerzo) });
-  const cenaManana = en(manana, 19, 30);
-  if (manana && cenaManana && out.length < 3) out.push({ titulo: 'Cena mañana', iso: cenaManana.iso, clave: manana.clave, texto: texto(cenaManana) });
-  return out;
-}
-
 export function CuandoPedido({ cfg, tipo, programar, onProgramar, valor, onCambio, activeBg, activeText, error }: {
   cfg: ProgramadosCheckout;
   tipo: 'PICKUP' | 'DELIVERY';
@@ -90,7 +68,6 @@ export function CuandoPedido({ cfg, tipo, programar, onProgramar, valor, onCambi
     hours: cfg.hours, exceptions: cfg.exceptions, timezone: cfg.timezone, ahora: new Date(ahora), anticipoMin: cfg.anticipo[tipo],
   }), [cfg, tipo, ahora]);
   const semana = useMemo(() => semanaProgramable(new Date(ahora), cfg.timezone), [ahora, cfg.timezone]);
-  const atajos = useMemo(() => atajosDe(franjas, ahora), [franjas, ahora]);
 
   /* El día sale de la hora elegida; sin hora, del día tocado o el primero. */
   const [diaTocado, setDiaTocado] = useState<string | null>(null);
@@ -147,26 +124,6 @@ export function CuandoPedido({ cfg, tipo, programar, onProgramar, valor, onCambi
 
       {programar && diaVisible && (
         <>
-          {atajos.length > 0 && (
-            <div aria-label="Atajos" style={{ display: 'flex', gap: 8, overflowX: 'auto', scrollbarWidth: 'none', paddingBottom: 2 }}>
-              {atajos.map((a) => {
-                const on = valor === a.iso;
-                return (
-                  <button key={a.titulo} type="button" className="press" aria-pressed={on}
-                    onClick={() => { setDiaTocado(a.clave); onCambio(a.iso); }}
-                    style={{
-                      flex: 'none', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1, padding: '8px 14px',
-                      borderRadius: 'var(--m-r-md)', cursor: 'pointer', font: 'inherit', textAlign: 'left',
-                      border: `1px solid ${on ? 'transparent' : 'var(--u-hair-2)'}`, background: on ? activeBg : 'var(--surface-1)', color: on ? activeText : 'var(--u-text)',
-                    }}>
-                    <span style={{ fontWeight: 600, fontSize: 'var(--m-fs-sm)' }}>{a.titulo}</span>
-                    <span style={{ fontSize: 'var(--m-fs-xs)', opacity: 0.7, fontVariantNumeric: 'tabular-nums' }}>{a.texto}</span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
           <div role="radiogroup" aria-label="Día" style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 4 }}>
             {semana.map((s) => {
               const abierto = franjas.some((d) => d.clave === s.clave);
@@ -304,12 +261,32 @@ function Tambor({ etiqueta, items, elegido, onElegir }: {
     };
   }, [asentar]);
 
-  const mover = (paso: number) => {
+  const mover = useCallback((paso: number) => {
+    const { items, elegido, onElegir } = ultimo.current;
     const libres = items.filter((x) => x.libre);
     const pos = libres.findIndex((x) => x.valor === elegido);
     const sig = libres[pos + paso];
     if (sig) onElegir(sig.valor);
-  };
+  }, []);
+
+  /* Ratón en PC: cada muesca de la ruedita desplazaba 100 px y la hora
+     saltaba de dos en dos. Ahora una muesca es una hora (el touchpad, que
+     manda pasitos, se acumula). El dedo no pasa por aquí. */
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let acumulado = 0;
+    const rueda = (e: WheelEvent) => {
+      if (e.ctrlKey) return; // zoom del navegador
+      e.preventDefault();
+      acumulado += e.deltaMode === 0 ? e.deltaY : e.deltaY * FILA;
+      if (Math.abs(acumulado) < FILA) return;
+      mover(Math.sign(acumulado));
+      acumulado = 0;
+    };
+    el.addEventListener('wheel', rueda, { passive: false });
+    return () => el.removeEventListener('wheel', rueda);
+  }, [mover]);
 
   return (
     <div ref={ref} role="listbox" aria-label={etiqueta} tabIndex={0}

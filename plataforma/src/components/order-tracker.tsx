@@ -26,9 +26,9 @@ import { useTenantPrefix } from '@/lib/tenant-client';
 import type { OrderStatus } from '@/types';
 import { waDigits } from '@/lib/reminder';
 import { minutosSinAceptar, pasosDelSeguimiento } from '@/lib/pedido/seguimiento';
+import ProgramadoEnEspera from '@/components/pedido-programado-en-espera';
 import { RatingBox } from '@/components/checkout/checkout-success';
 import { numeroCorto } from '@/components/checkout/checkout-model';
-import { fraseProgramado } from '@/lib/programados';
 
 /* Superficie sólida del tema: el texto del tema mezclado con su fondo, sin
    transparencia ni desenfoque (antes era vidrio). */
@@ -215,15 +215,10 @@ export default function OrderTracker({
         )}
         {/* Programado (209): mientras espera su hora, eso es lo que importa. */}
         {programado && (
-          <p className="note" style={{ marginTop: 8, display: 'flex', gap: 8, alignItems: 'flex-start' }}>
-            <Icon name="clock" size={15} style={{ flexShrink: 0, marginTop: 2 }} />
-            <span>
-              <strong>{fraseProgramado(programado, new Date(), Intl.DateTimeFormat().resolvedOptions().timeZone)}</strong>{' '}
-              {order.programadoAceptado
-                ? `${config.brandName} ya lo aceptó. Empiezan a prepararlo un rato antes de esa hora.`
-                : `Esperando que ${config.brandName} lo acepte.`}
-            </span>
-          </p>
+          <div style={{ ...SOLIDA, padding: '18px', marginTop: 10 }}>
+            <ProgramadoEnEspera pedido={order} local={config.brandName}
+              textos={{ listoRecoger: content.tracking.statusReadyPickup, camino: content.tracking.statusTransit }} />
+          </div>
         )}
         {!cancelled && !TERMINAL.includes(order.status) && !programado && (
           <p className="t-serif" style={{ fontStyle: 'italic', fontSize: 15.5, color: 'var(--u-text-2)', marginTop: 6 }}>{subtitle}</p>
@@ -380,7 +375,7 @@ export default function OrderTracker({
           </div>
           )}
         </div>
-      ) : (
+      ) : programado ? null : (
         /* Timeline */
         <ol style={{ ...SOLIDA, listStyle: 'none', margin: '0 0 18px', padding: '20px 18px', display: 'flex', flexDirection: 'column' }} aria-label="Estado del pedido">
           {pasos.map((paso, i) => {

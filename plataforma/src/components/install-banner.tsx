@@ -13,12 +13,14 @@
      los pasos a mano. Antes no salía NADA y el dueño que acababa de crear
      su carta no tenía cómo instalarla (2026-12-08).
    Se omite si la app ya está instalada (standalone) o si el
-   usuario ya descartó el banner (localStorage, 30 días).
+   usuario ya descartó el banner (localStorage, 30 días). Y espera
+   mientras haya algo en el carrito: tapaba «Ver carrito» (2026-12-24).
    ============================================================ */
 
 import { useEffect, useRef, useState } from 'react';
 import { Glass } from '@/components/glass';
 import { Icon } from '@/components/icons-carta';
+import { useCart } from '@/lib/cart-context';
 
 /* ── Tipos ──────────────────────────────────────────────── */
 type Platform = 'ios' | 'native' | 'manual';
@@ -309,6 +311,7 @@ export default function InstallBanner({ brandName }: Props) {
   const [platform, setPlatform] = useState<Platform | null>(null);
   const [visible, setVisible] = useState(false);
   const deferredPrompt = useRef<BeforeInstallPromptEvent | null>(null);
+  const pidiendo = useCart().items.length > 0;
 
   useEffect(() => {
     if (isInStandaloneMode()) return;
@@ -364,7 +367,7 @@ export default function InstallBanner({ brandName }: Props) {
     setVisible(false);
   }
 
-  if (!visible || !platform) return null;
+  if (!visible || !platform || pidiendo) return null;
 
   return (
     <div

@@ -64,6 +64,14 @@ export function cuandoLargo(iso: string, ahora: Date, timezone: string): string 
   return `${dia.toLowerCase()} ${hora12(fecha, timezone)}`;
 }
 
+/** «jueves, 24 de diciembre, 3:30 p. m.»: la fecha entera, para un mensaje
+ * que puede leerse otro día («hoy» y «mañana» ahí engañan). */
+export function fechaCompleta(iso: string, timezone: string): string {
+  const fecha = new Date(iso);
+  const dia = formatoFecha('es-GT', { timeZone: timezone, weekday: 'long', day: 'numeric', month: 'long' }).format(fecha);
+  return `${dia}, ${hora12(fecha, timezone)}`;
+}
+
 /** «Programado para hoy 7:00 p. m.» con un solo punto final («p. m.» ya lo trae). */
 export function fraseProgramado(iso: string, ahora: Date, timezone: string): string {
   const frase = `Programado para ${cuandoLargo(iso, ahora, timezone)}`;

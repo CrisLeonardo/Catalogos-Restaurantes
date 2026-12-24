@@ -11,6 +11,7 @@
    (decisión del dueño, 2026-11-09).
    ============================================================ */
 
+import { hora12 } from '@/lib/programados';
 import type { OrderStatus } from '@/types';
 
 export const MINUTOS_PARA_AVISAR = 10;
@@ -71,6 +72,31 @@ export function pasosDelSeguimiento(p: PedidoParaSeguir, t: TextosSeguimiento): 
   if (domicilio) pasos.push({ clave: 'camino', label: t.camino, estado: estado(3, 3), hora: null, detalle: null });
   pasos.push({ clave: 'final', label: mesa ? t.servido : t.entregado, estado: n >= 4 ? 'hecho' : 'pendiente', hora: n >= 4 ? p.finishedAt ?? null : null, detalle: null });
   return pasos;
+}
+
+/** «a las 3:10 p. m.», «a la 1:02 p. m.». */
+const conLa = (antes: 'a' | 'desde', hora: string) => `${antes} ${hora.startsWith('1:') ? 'la' : 'las'} ${hora}`;
+
+/**
+ * Los pasos de un programado que espera su hora (209; dueño, 2026-12-24).
+ * Sigue en NEW hasta que pasa a cocina, así que no le sirven los de un
+ * pedido para ya: ni «Recibido, esperando» ni las etapas sin fecha.
+ */
+export function pasosDelProgramado(
+  p: { orderType: PedidoParaSeguir['orderType']; createdAt: string; aceptado: boolean; prepararDesde?: string | null },
+  t: Pick<TextosSeguimiento, 'listoRecoger' | 'camino'>,
+  zona: string,
+): Paso[] {
+  const hora = (iso: string) => hora12(new Date(iso), zona);
+  return [
+    { clave: 'recibido', label: 'Enviado', estado: p.aceptado ? 'hecho' : 'activo', hora: null, detalle: conLa('a', hora(p.createdAt)) },
+    { clave: 'aceptado', label: 'Aceptado', estado: p.aceptado ? 'activo' : 'pendiente', hora: null, detalle: null },
+    { clave: 'preparando', label: p.aceptado && p.prepararDesde ? `Se prepara ${conLa('desde', hora(p.prepararDesde))}` : 'Se prepara antes de tu hora',
+      estado: 'pendiente', hora: null, detalle: null },
+    p.orderType === 'DELIVERY'
+      ? { clave: 'camino', label: t.camino, estado: 'pendiente', hora: null, detalle: null }
+      : { clave: 'listo', label: t.listoRecoger, estado: 'pendiente', hora: null, detalle: null },
+  ];
 }
 
 /** Minutos que lleva «Recibido» sin que lo acepten, o null si no aplica o aún no toca avisar. */

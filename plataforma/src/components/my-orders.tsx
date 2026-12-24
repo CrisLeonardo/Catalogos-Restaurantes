@@ -29,8 +29,9 @@ import {
 import { getLocalOrders, addLocalOrder, type LocalOrderRef } from '@/lib/customer-local';
 import { useStableLinkPrefix } from '@/lib/tenant-client';
 import { minutosSinAceptar, pasosDelSeguimiento } from '@/lib/pedido/seguimiento';
+import ProgramadoEnEspera from '@/components/pedido-programado-en-espera';
+import { cuandoLargo } from '@/lib/programados';
 import { numeroCorto } from '@/components/checkout/checkout-model';
-import { fraseProgramado } from '@/lib/programados';
 import { waDigits } from '@/lib/reminder';
 import type { LineaAnterior } from '@/lib/menu/pedir-de-nuevo';
 import type { PedidoAnteriorDemo } from '@/lib/demo-pedidos';
@@ -446,6 +447,8 @@ export default function MyOrders({
             const detail = o.token ? details[o.token] : undefined;
             const status = detail?.status;
             const isActive = status !== undefined && LIVE_STATUSES.includes(status);
+            // Uno programado que espera su hora no es un «Recibido»: dice para cuándo.
+            const paraLaHora = status === 'NEW' ? detail?.programadoPara : null;
             const summary = o.itemsSummary || (detail?.items?.length ? summarizeItems(detail.items) : '');
             const modeText = tipoLabel(detail?.orderType ?? o.orderType);
             const date = new Date(o.createdAt);
@@ -482,18 +485,20 @@ export default function MyOrders({
                         <span
                           style={{
                             fontSize: 12, fontWeight: 700, padding: '2px 8px', borderRadius: 99,
-                            background: isActive ? 'var(--c-ok-bg)' : status === 'CANCEL' ? 'var(--c-danger-bg)' : 'var(--surface-2)',
-                            color: isActive ? 'var(--c-ok)' : status === 'CANCEL' ? 'var(--c-danger)' : 'var(--u-text-3)',
+                            background: paraLaHora && !detail?.programadoAceptado ? 'var(--surface-2)' : isActive ? 'var(--c-ok-bg)' : status === 'CANCEL' ? 'var(--c-danger-bg)' : 'var(--surface-2)',
+                            color: paraLaHora && !detail?.programadoAceptado ? 'var(--u-text-2)' : isActive ? 'var(--c-ok)' : status === 'CANCEL' ? 'var(--c-danger)' : 'var(--u-text-3)',
                           }}
                         >
-                          {statusLabel(status)}
+                          {paraLaHora ? (detail?.programadoAceptado ? 'Aceptado' : 'Programado') : statusLabel(status)}
                         </span>
                       ) : null}
                       {modeText && (
                         <span style={{ fontSize: 12, color: 'var(--u-text-3)' }}>{modeText}</span>
                       )}
                     </div>
-                    <div style={{ fontSize: 12, color: 'var(--u-text-4)', marginTop: 3 }}>{when}</div>
+                    <div style={{ fontSize: 12, color: 'var(--u-text-4)', marginTop: 3 }}>
+                      {paraLaHora ? `Para ${cuandoLargo(paraLaHora, new Date(), detail?.zona || 'America/Guatemala')}` : when}
+                    </div>
                   </div>
                   {o.total > 0 && <Price amount={o.total} size={15} />}
                 </div>
@@ -722,11 +727,12 @@ function ComandaVivaCard({
                 display: 'inline-flex', alignItems: 'center', gap: 6,
                 padding: '4px 10px', borderRadius: 999,
                 fontSize: 12, fontWeight: 700,
-                background: isLive ? 'var(--c-ok-bg)' : cancelled ? 'var(--c-danger-bg)' : 'var(--surface-2)',
-                color: isLive ? 'var(--c-ok)' : cancelled ? 'var(--c-danger)' : 'var(--u-text-2)',
+                background: programado && !order.programadoAceptado ? 'var(--surface-2)' : isLive ? 'var(--c-ok-bg)' : cancelled ? 'var(--c-danger-bg)' : 'var(--surface-2)',
+                color: programado && !order.programadoAceptado ? 'var(--u-text-2)' : isLive ? 'var(--c-ok)' : cancelled ? 'var(--c-danger)' : 'var(--u-text-2)',
               }}
             >
-              {isLive && (
+              {programado && order.programadoAceptado && <Icon name="check" size={12} strokeWidth={3} />}
+              {isLive && !programado && (
                 <span
                   aria-hidden
                   style={{
@@ -736,7 +742,7 @@ function ComandaVivaCard({
                   }}
                 />
               )}
-              {isLive ? 'En curso' : cancelled ? content.tracking.statusCancel : 'Completado'}
+              {programado ? (order.programadoAceptado ? 'Aceptado' : 'Programado') : isLive ? 'En curso' : cancelled ? content.tracking.statusCancel : 'Completado'}
             </span>
             <span
               style={{
@@ -752,17 +758,17 @@ function ComandaVivaCard({
           </span>
         </div>
 
+        {programado && (
+          <ProgramadoEnEspera pedido={order} local={config.brandName}
+            textos={{ listoRecoger: content.tracking.statusReadyPickup, camino: content.tracking.statusTransit }} />
+        )}
+
         {/* Titular de estado + tiempo / platos listos */}
-        <div>
+        {!programado && <div>
           <h2 className="t-display" style={{ fontSize: 'var(--m-fs-xl)', lineHeight: 1.15, margin: 0, color: 'var(--u-text)' }}>
             {cancelled ? content.tracking.statusCancel : activePaso?.label || content.tracking.title}
           </h2>
-          {programado ? (
-            <p style={{ margin: '6px 0 0', fontSize: 'var(--m-fs-sm)', color: 'var(--u-text-2)', lineHeight: 1.45 }}>
-              <strong>{fraseProgramado(programado, new Date(), Intl.DateTimeFormat().resolvedOptions().timeZone)}</strong>{' '}
-              {order.programadoAceptado ? 'Ya fue aceptado.' : 'Esperando confirmación.'}
-            </p>
-          ) : isLive ? (
+          {isLive ? (
             <p style={{ margin: '5px 0 0', fontSize: 'var(--m-fs-sm)', color: 'var(--u-text-3)', lineHeight: 1.45 }}>
               {order.status === 'PREP' && order.platos && order.platos.total > 0
                 ? `${order.platos.listos} de ${order.platos.total} ${order.platos.total === 1 ? 'platillo listo' : 'platillos listos'} en cocina`
@@ -786,10 +792,10 @@ function ComandaVivaCard({
               />
             </div>
           )}
-        </div>
+        </div>}
 
         {/* Riel horizontal de hitos */}
-        {!cancelled && (
+        {!cancelled && !programado && (
           <div style={{ position: 'relative', paddingTop: 4 }} aria-label="Etapas del pedido">
             {/* Línea de fondo y progreso */}
             <div

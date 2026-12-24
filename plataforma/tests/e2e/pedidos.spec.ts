@@ -129,15 +129,17 @@ for (const plan of ['ESTANDAR', 'PREMIUM'] as const) test(`${plan === 'ESTANDAR'
     // Sin mesa escaneada, «Comer aquí» se ofrece pero no llega elegido.
     await expect(page.getByRole('button', { name: 'Comer aquí' })).toHaveAttribute('aria-pressed', 'false');
     await page.getByRole('button', { name: 'Comer aquí' }).click();
-    await page.getByPlaceholder('¿Cómo te llamas?').fill('Cliente de mostrador');
-    await page.getByPlaceholder('5xxx xxxx').fill('55551234');
-    await page.getByRole('button', { name: 'Confirmar pedido' }).click();
+    // Comer en el local pide la mesa: sin ella no se envía.
+    await page.getByRole('button', { name: 'Escribe tu mesa para enviar' }).click();
+    await expect(page.getByText('Dinos en qué mesa estás')).toBeVisible();
+    await page.getByPlaceholder('Número de mesa').fill('3');
+    await page.getByRole('button', { name: 'Enviar a mi mesa' }).click();
     await expect(page.getByText('¡Pedido enviado!')).toBeVisible({ timeout: 60_000 });
 
     const { data, error } = await admin.from('orders').select('order_type, table_number')
       .eq('restaurant_id', local.id).single();
     expect(error).toBeNull();
-    expect(data).toEqual({ order_type: 'DINE_IN', table_number: null });
+    expect(data).toEqual({ order_type: 'DINE_IN', table_number: 3 });
   } finally {
     await cleanupTenant(local);
   }

@@ -9,6 +9,7 @@ import type { PuntosAlPagar } from '@/components/checkout/puntos-al-pagar';
  */
 export interface CheckoutMenuData {
   restaurantName: string;
+  slug: string | null;
   whatsappNumber: string | null;
   deliveryZones: { nombre: string; tarifa: number }[];
   hasCoupons: boolean;

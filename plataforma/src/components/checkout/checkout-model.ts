@@ -1,5 +1,6 @@
 import { formatPrice } from '@/lib/theme/resolve';
 import type { ThemeConfig, ThemeContent } from '@/lib/theme/defaults';
+import { fechaCompleta } from '@/lib/programados';
 
 /* ============================================================
    CHECKOUT — lo que no es pantalla
@@ -112,7 +113,7 @@ export function numeroCorto(orderNumber: string): string {
 }
 
 export function buildWhatsAppUrl({
-  whatsappNumber, config, content, orderNumber, snap, form,
+  whatsappNumber, config, content, orderNumber, snap, form, programado = null,
 }: {
   whatsappNumber: string | null;
   config: ThemeConfig;
@@ -120,6 +121,8 @@ export function buildWhatsAppUrl({
   orderNumber: string;
   snap: PendingSnapshot;
   form: WhatsAppForm;
+  /** Pedido programado (209): sin la hora, el local lo preparaba ya. */
+  programado?: { iso: string; timezone: string } | null;
 }): string | null {
   if (!whatsappNumber) return null;
   const type = snap.orderTypeSnapshot;
@@ -140,6 +143,7 @@ export function buildWhatsAppUrl({
   // con fuente de emoji desactualizada salen como el cuadro "�".
   const lines: string[] = [
     `🍴 Nuevo pedido *${orderNumber}*`, '',
+    ...(programado ? [`🕒 *PROGRAMADO para ${fechaCompleta(programado.iso, programado.timezone)}*`, ''] : []),
     `👤 ${form.name}`, `📱 ${form.phone}`,
     `📦 ${where}`, '',
     '📋 Pedido:',
