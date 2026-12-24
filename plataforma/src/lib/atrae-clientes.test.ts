@@ -179,6 +179,14 @@ describe('editar una pieza', () => {
   it('lo guardado en el aparato se limpia', () => {
     expect(leerEdiciones('basura')).toEqual({});
     expect(leerEdiciones({
+      a: { formato: 'recibo', frase: 'Se acaba rápido', otros: ['p2', 'p3'] },
+      b: { formato: 'clasico' },
+      c: { formato: 'inventado', frase: 7, otros: ['p2', 5] },
+    })).toEqual({
+      a: { formato: 'recibo', frase: 'Se acaba rápido', otros: ['p2', 'p3'] },
+      b: { formato: 'clasico' },
+    });
+    expect(leerEdiciones({
       'platillo:pepian': { titulo: 'x'.repeat(200), estilo: 'neón', color: 2, verPrecio: 'sí', fotoDe: 'hilachas' },
       vacia: { nada: 1 },
     })).toEqual({ 'platillo:pepian': { titulo: 'x'.repeat(90), color: 2, fotoDe: 'hilachas' } });
@@ -235,6 +243,8 @@ describe('textos para copiar', () => {
   it('las marcas con mayúsculas se respetan dentro de la frase', () => {
     expect(enFrase('Horchata gratis')).toBe('horchata gratis');
     expect(enFrase('Coca-Cola gratis')).toBe('Coca-Cola gratis');
+    expect(enFrase('Alitas BBQ')).toBe('alitas BBQ');
+    expect(enFrase('Doble Bacon')).toBe('Doble Bacon');
   });
 });
 

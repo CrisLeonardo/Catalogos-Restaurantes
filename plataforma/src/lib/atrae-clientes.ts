@@ -20,6 +20,7 @@
    ============================================================ */
 
 import type { DayKey, HourExceptions, WeeklyHours } from '@/lib/hours';
+import type { FormatoId } from '@/lib/formatos-atrae';
 
 /** De qué habla una pieza. */
 export type TipoPieza = 'premio' | 'platillo' | 'bienvenida' | 'sin-llamar' | 'horario';
@@ -116,6 +117,10 @@ export interface PlatilloAtrae {
   lugar?: number | null;
   /** Entró a la carta en los últimos 14 días. */
   nuevo: boolean;
+  /** Las porciones que marca su existencia; null si no la lleva (o si se acabó). */
+  quedan?: number | null;
+  /** El primer renglón de su descripción, para «La portada». */
+  linea?: string;
 }
 
 export interface PremioAtrae {
@@ -142,6 +147,8 @@ export interface DatosAtrae {
   platillos: PlatilloAtrae[];
   /** Los premios activos con existencias (vacío sin Lealtad o con el catálogo apagado). */
   premios: PremioAtrae[];
+  /** Lo que escribieron los clientes que dieron cinco estrellas, para «La servilleta». */
+  resenas?: { texto: string; quien: string | null }[];
   /** El horario semanal, para «Hoy abrimos…»; null sin horario. */
   horario: { semana: WeeklyHours | null; excepciones: HourExceptions | null; zona: string } | null;
 }
@@ -236,6 +243,8 @@ const puntosTexto = (n: number) => `${n} ${n === 1 ? 'punto' : 'puntos'}`;
 /** «Horchata» → «horchata» dentro de una frase; «Coca-Cola» se queda igual. */
 export function enFrase(t: string): string {
   const primera = t.split(/\s+/)[0] ?? '';
+  // «Doble Bacon» está escrito como nombre propio: «doble Bacon» se vería mal.
+  if (/\s\p{Lu}\p{Ll}/u.test(t)) return t;
   return primera.slice(1) === primera.slice(1).toLowerCase() ? t.charAt(0).toLowerCase() + t.slice(1) : t;
 }
 
@@ -245,7 +254,7 @@ export function premioGratis(titulo: string): string {
   return /\bgratis\b/i.test(t) ? t : `${t} gratis`;
 }
 
-function modosDeEntrega(d: Pick<DatosAtrae, 'llevar' | 'domicilio'>): string {
+export function modosDeEntrega(d: Pick<DatosAtrae, 'llevar' | 'domicilio'>): string {
   if (d.llevar && d.domicilio) return 'a domicilio o para llevar';
   return d.domicilio ? 'a domicilio' : 'para llevar';
 }
@@ -368,6 +377,12 @@ export interface Edicion {
   verPuntos?: boolean;
   /** Otra foto de la carta (id del platillo). */
   fotoDe?: string;
+  /** Uno de los doce formatos o el diseño clásico; sin elegir, el del día (`formatoDePieza`). */
+  formato?: FormatoId | 'clasico';
+  /** La frase del cartel (la de la lotería). */
+  frase?: string;
+  /** Los otros platillos del cartel (rival del duelo, menú del almuerzo): sus ids. */
+  otros?: string[];
 }
 
 /** El estilo con que sale una pieza que nadie ha tocado. */
@@ -399,6 +414,14 @@ export function aplicarEdicion(t: TextosPieza, e: Edicion | undefined): TextosPi
 
 const MAX_TEXTO = 90;
 
+/* La lista vive aquí (y no se importa de `formatos-atrae.ts`, que ya importa
+   este módulo) para no cruzar los dos; el tipo avisa si falta alguno. */
+const IDS_DE_FORMATO: Record<FormatoId, true> = {
+  rotulo: true, camioneta: true, loteria: true, recibo: true, quees: true, periodico: true, revista: true,
+  lucha: true, pizarra: true, quedan: true, hora: true, servilleta: true,
+};
+const esIdDeFormato = (x: unknown): x is FormatoId => typeof x === 'string' && Object.hasOwn(IDS_DE_FORMATO, x);
+
 /** Lo guardado en el aparato, limpio: lo que no se entiende se descarta. */
 export function leerEdiciones(raw: unknown): Record<string, Edicion> {
   if (!raw || typeof raw !== 'object') return {};
@@ -414,6 +437,9 @@ export function leerEdiciones(raw: unknown): Record<string, Edicion> {
     if (typeof x.verPrecio === 'boolean') e.verPrecio = x.verPrecio;
     if (typeof x.verPuntos === 'boolean') e.verPuntos = x.verPuntos;
     if (typeof x.fotoDe === 'string' && x.fotoDe.length <= 64) e.fotoDe = x.fotoDe;
+    if (x.formato === 'clasico' || esIdDeFormato(x.formato)) e.formato = x.formato;
+    if (typeof x.frase === 'string') e.frase = x.frase.slice(0, MAX_TEXTO);
+    if (Array.isArray(x.otros) && x.otros.length <= 2 && x.otros.every((o) => typeof o === 'string' && o.length <= 64)) e.otros = x.otros as string[];
     if (Object.keys(e).length) out[clave] = e;
   }
   return out;
