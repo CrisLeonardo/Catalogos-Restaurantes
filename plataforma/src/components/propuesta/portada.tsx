@@ -132,7 +132,7 @@ export async function PortadaContenido({ abrirVideoAlEntrar = false }: { abrirVi
         </div>
         </section>
 
-        {/* ── 2 · Video de presentación («En su lugar», 2:04) ── */}
+        {/* ── 2 · Video de presentación («En su lugar», 1:57) ── */}
         <VideoPresentacion abrirAlEntrar={abrirVideoAlEntrar} />
 
         {/* ── 3 · Qué es Leogin, en palabras de todos los días ── */}

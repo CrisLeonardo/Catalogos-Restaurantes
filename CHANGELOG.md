@@ -4,6 +4,12 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
+## Sin publicar · El video dice «tu propia app, sin descargar nada»
+Sin migraciones.
+- **Portada y `/video`.** El video de presentación «En su lugar» pasa de 2 min 4 s a 1 min 57 s: va un poco más ágil y suma dos escenas antes del domicilio. «Tu propia página, con tu nombre» y «Tu propia app, sin descargar nada»: el cliente abre la app del restaurante y pide a domicilio desde su casa. Aprobado por el dueño el 23 de diciembre.
+- **Capítulos.** Siguen siendo seis; el tercero ahora es «Tu página, tu app y domicilio» y todos saltan a su tiempo nuevo.
+- **Archivos en carpeta nueva** (`public/en-su-lugar-agil/`), para que nadie siga viendo el anterior. La portada, el bucle y la imagen de WhatsApp son los mismos. Se retira `public/en-su-lugar/`.
+
 ## Sin publicar · Atrae clientes: doce formatos, video y carteles gratis
 Sin migraciones. Plan: [PLAN_ATRAE_DOCE_FORMATOS_2026-12-23](docs/planes/PLAN_ATRAE_DOCE_FORMATOS_2026-12-23.md).
 - **Doce formatos para cada platillo.** El rótulo, la camioneta, la lotería, el recibo, ¿qué es?, la noticia, la portada, el duelo, la pizarra del día, quedan pocas, la hora del antojo y la servilleta. Se escogen deslizando debajo de la vista previa, ya con el platillo puesto. Si nadie escoge, sale uno distinto cada día; quien había cambiado la suya con el editor la conserva y «Clásico» sigue ahí. Los premios, los avisos y los platillos sin foto no cambian.
