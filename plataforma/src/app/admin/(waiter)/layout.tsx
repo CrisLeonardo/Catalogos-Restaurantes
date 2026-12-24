@@ -10,6 +10,7 @@ import { isOperatorSessionStale, OPERATOR_COOKIE } from '@/lib/auth/operator-ses
 import { isSessionStale, SESSION_SEEN_COOKIE } from '@/lib/auth/session-activity';
 import { CAMBIO_OBLIGATORIO, debeCambiarContrasena } from '@/lib/auth/password-change-rules';
 import { decideTenantAccess } from '@/lib/auth/tenant-guard';
+import { destinoDelPanelEnPausa } from '@/lib/auth/acceso-cobro';
 import { resolveEffectiveRole } from '@/lib/db/membership';
 import { authPathFor } from '@/lib/tenant';
 import { preferenciasDelAparato } from '@/lib/preferencias-aparato-server';
@@ -63,6 +64,11 @@ export default async function WaiterLayout({ children }: { children: React.React
   if (debeCambiarContrasena(user)) redirect(CAMBIO_OBLIGATORIO);
 
   const tenantData = tenantSlug ? await getRestaurantBySlug(tenantSlug) : null;
+  // En pausa por impago: el dueño va a pagar, no a un «no pudimos abrir».
+  if (!tenantData) {
+    const enPausa = await destinoDelPanelEnPausa(tenantSlug);
+    if (enPausa) redirect(enPausa);
+  }
 
   // Qué es esta persona EN ESTE restaurante (migración 113). Se resuelve
   // ANTES de comprobar el permiso 'mesero': quien es mesero en la sucursal B
