@@ -121,6 +121,8 @@ export interface PlatilloAtrae {
   quedan?: number | null;
   /** El primer renglón de su descripción, para «La portada». */
   linea?: string;
+  /** Su precio sale de sumar partes: la oferta no se puede cobrar sola. */
+  precioSuma?: boolean;
 }
 
 export interface PremioAtrae {
@@ -149,6 +151,8 @@ export interface DatosAtrae {
   premios: PremioAtrae[];
   /** Lo que escribieron los clientes que dieron cinco estrellas, para «La servilleta». */
   resenas?: { texto: string; quien: string | null }[];
+  /** Esta persona puede dejar puesta en la carta la oferta de «La hora del antojo» (221). */
+  cobraOferta?: boolean;
   /** El horario semanal, para «Hoy abrimos…»; null sin horario. */
   horario: { semana: WeeklyHours | null; excepciones: HourExceptions | null; zona: string } | null;
 }

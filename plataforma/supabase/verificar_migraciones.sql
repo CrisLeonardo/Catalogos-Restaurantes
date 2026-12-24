@@ -435,7 +435,15 @@ huellas(n, que, ok, cuando) as (values
                  and tgname = 'orders_validar_mesa_del_plan' and tgenabled = 'O')
      and exists (select 1 from pg_trigger where tgrelid = to_regclass('public.print_jobs')
                  and tgname = 'print_jobs_validar_plan' and tgenabled = 'O'),
-     'antes del despliegue de los cuatro planes')
+     'antes del despliegue de los cuatro planes'),
+  ('221', 'carteles que venden: visitas, pedidos y oferta por cartel (atrae_carteles, orders.cartel_id)',
+     to_regclass('public.atrae_carteles') is not null
+     and exists (select 1 from information_schema.columns where table_schema = 'public'
+                 and table_name = 'orders' and column_name = 'cartel_id')
+     and exists (select 1 from pg_proc where proname = 'leogin_candado_pedido' and prosrc ilike '%cartel_id%')
+     and to_regprocedure('public.leogin_visita_cartel(uuid, text)') is not null
+     and to_regprocedure('public.leogin_atrae_senales(uuid, text)') is not null,
+     'antes del despliegue: sin ella los carteles no se cuentan y la oferta no se puede activar')
 )
 select n as migracion,
        case when ok is null then '—' when ok then 'sí' else 'NO' end as aplicada,
