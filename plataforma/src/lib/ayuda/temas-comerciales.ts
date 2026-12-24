@@ -98,7 +98,7 @@ function preguntasDeFunciones(): PreguntaPublica[] {
   });
 }
 
-export function temasComercialesAdicionales(pricing: PlanPricing, demoUrl: string): PreguntaPublica[] {
+export function temasComercialesAdicionales(pricing: PlanPricing, demoUrl: string, pagoEnLinea = false): PreguntaPublica[] {
   const tema = (id: string, q: string, a: string, frases: string[], enlace = PLANES): PreguntaPublica =>
     ({ id, q, a, frases, enlace });
 
@@ -110,7 +110,9 @@ export function temasComercialesAdicionales(pricing: PlanPricing, demoUrl: strin
       ? `Si tu restaurante reúne las condiciones, los planes con pedidos ofrecen ${pricing.trialDays} días de prueba sin tarjeta. Si no confirmas la mensualidad, al vencer regresas a Gratis y tu carta sigue disponible.`
       : 'Puedes conocer Leogin con el plan Gratis gratuito. Consulta en Planes el precio de los planes con pedidos.',
     ['prueba gratis', 'dias de prueba', 'periodo de prueba', 'mes gratis', 'piden tarjeta para probar', 'pagar para probar', 'probar gratis', 'se acaba la prueba', 'gratis antes de pagar']),
-    tema('pago-plan', '¿Cómo pago la mensualidad?', 'Se paga por transferencia o depósito bancario. En Mi suscripción ves los datos de pago y subes el comprobante para revisión.',
+    tema('pago-plan', '¿Cómo pago la mensualidad?', pagoEnLinea
+      ? 'En Mi suscripción, con tarjeta o transferencia. Pagas en la página segura de Recurrente y se confirma solo.'
+      : 'Se paga por transferencia o depósito bancario. En Mi suscripción ves los datos de pago y subes el comprobante para revisión.',
       ['pagar mi plan', 'pagar la mensualidad', 'como pago mi plan', 'como pago el plan', 'pagar leogin', 'deposito bancario', 'comprobante de pago', 'pago de suscripcion']),
     tema('baja-plan', '¿Cómo cancelo un plan?', 'Cambia a Gratis desde Mi suscripción para detener los cobros futuros. La carta y el QR siguen gratis. Lo ya facturado queda pendiente.',
       ['cancelar suscripcion', 'cancelar mi suscripcion', 'cancelar el plan', 'dar de baja', 'dejar de pagar', 'quiero cancelar', 'anular suscripcion'],

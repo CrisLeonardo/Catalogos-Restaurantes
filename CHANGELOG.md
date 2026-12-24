@@ -4,6 +4,14 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
+## Sin publicar · La mensualidad se paga en línea
+**Migración 224** (`224_pago_en_linea.sql`): antes del despliegue, después de la 223. El botón aparece solo cuando están las dos llaves de Recurrente en Render; mientras, todo sigue como hoy. Maqueta aprobada (opción A): [MAQUETA_PAGO_EN_LINEA_RECURRENTE_2026-12-23](docs/diseno/MAQUETA_PAGO_EN_LINEA_RECURRENTE_2026-12-23.html). Cómo encenderlo: [PAGOS_INTEGRACION](plataforma/docs/PAGOS_INTEGRACION.md).
+- **Un botón en vez de tres pasos.** «Pagar Q149.00» lleva a la página segura de Recurrente, con tarjeta o transferencia. Se confirma solo, sin comprobante, y si el restaurante estaba en pausa se reactiva. La transferencia directa a la cuenta de Leogin sigue ahí, plegada debajo.
+- **Se sabe en qué quedó.** Al volver dice si se recibió el pago, si la transferencia va en camino o si todavía no se ve.
+- **No se cobra dos veces.** Hay una sola página de pago por restaurante, y con un comprobante en revisión no se abre ninguna. Si aun así entra dinero que no cuadra, no se pierde: aparece en Super › Finanzas › Comprobantes para devolverlo.
+- **Super › Configuración › Soporte** dice si Recurrente quedó conectado y qué falta.
+- **La tarjeta no pasa por Leogin.** Se escribe en Recurrente; la página de privacidad ya lo dice.
+
 ## Sin publicar · Pedido entre amigos
 **Migración 223** (`223_pedido_entre_amigos.sql`): antes del despliegue, después de la 222. Sin ella la carta sigue igual y no ofrece la función. Maqueta aprobada: [MAQUETA_ATRAE_ENTRE_AMIGOS_2026-12-23](docs/diseno/MAQUETA_ATRAE_ENTRE_AMIGOS_2026-12-23.html).
 - **Un enlace y cada quien pone lo suyo.** En el carrito, «Pedir con más gente»: se escoge hasta qué hora pueden agregar y se manda al chat del grupo. Quien lo abre escoge de la carta y escribe su nombre, sin cuenta ni descargar nada. Quien pide solo hace los mismos toques de siempre.

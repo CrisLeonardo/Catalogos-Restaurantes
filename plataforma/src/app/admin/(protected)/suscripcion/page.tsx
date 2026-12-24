@@ -28,6 +28,8 @@ import { getPlatformContactSettings } from '@/lib/actions/super-admin';
 import { ultimoComprobante } from '@/lib/db/comprobantes';
 import { codigoDePago } from '@/lib/pago-plan';
 import CobroPendiente from '@/components/admin/cobro-pendiente';
+import VueltaDePago from '@/components/admin/vuelta-de-pago';
+import { modoRecurrente } from '@/lib/recurrente/cliente';
 import CambiarPlan from '@/components/admin/cambiar-plan';
 import PruebaDePlan from '@/components/admin/prueba-de-plan';
 import { duenoDelRestaurante } from '@/lib/auth/acceso-cobro';
@@ -48,7 +50,8 @@ function upgradeHref(restaurantName: string, targetPlan: string): string {
   return contactoHref(msg);
 }
 
-export default async function SuscripcionPage() {
+export default async function SuscripcionPage({ searchParams }: { searchParams: Promise<{ pago?: string | string[] }> }) {
+  const { pago } = await searchParams;
   const ctx = await getAdminContext();
   if (!ctx) redirect('/admin/login');
   if (!can(ctx.profile.role, ctx.profile.permissions, 'suscripcion')) redirect(await panelLink('/admin'));
@@ -134,6 +137,18 @@ export default async function SuscripcionPage() {
   const isLocalDev = rootDomain.includes('localhost');
   const planesUrl = `${isLocalDev ? 'http' : 'https'}://${rootDomain}/planes`;
 
+  const pendiente = (
+    <CobroPendiente
+      restaurantId={restaurantId}
+      restaurantName={restaurantName}
+      billing={billingResult}
+      contacto={contacto}
+      comprobante={comprobante}
+      graciaGeneral={ajustes.graceDays}
+      recibePedidos={currentPlan !== 'BASICO'}
+    />
+  );
+
   return (
     <div className="anim-fade-up" style={{ display: 'flex', flexDirection: 'column', gap: 18, maxWidth: 640 }}>
 
@@ -183,15 +198,7 @@ export default async function SuscripcionPage() {
       {/* ── Paga tu mensualidad ──────────────────────────────────
           Arriba de todo: si hay algo que pagar, es lo primero que el dueño
           viene a hacer aquí, y antes ni sabía cómo (plan 2026-10-28, §3). */}
-      <CobroPendiente
-        restaurantId={restaurantId}
-        restaurantName={restaurantName}
-        billing={billingResult}
-        contacto={contacto}
-        comprobante={comprobante}
-        graciaGeneral={ajustes.graceDays}
-        recibePedidos={currentPlan !== 'BASICO'}
-      />
+      {typeof pago === 'string' ? <VueltaDePago pagoId={pago}>{pendiente}</VueltaDePago> : pendiente}
 
       {/* ── Tu plan actual ───────────────────────────────────── */}
       <Card className="p-5">
@@ -276,6 +283,7 @@ export default async function SuscripcionPage() {
         enPrueba={onTrial}
         puedeProbar={puedeProbar}
         sinPrueba={sinPrueba}
+        pagoEnLinea={modoRecurrente() !== null}
         primerCobro={diaDelCobro(cobroAlContratar(config, invoices))}
         yaPaga={(config?.monthly_fee ?? 0) > 0}
         pruebaEnCurso={enPruebaVoluntaria && config?.trial_ends_at
@@ -341,10 +349,11 @@ export default async function SuscripcionPage() {
 
           <Card className="p-3.5" style={{ fontSize: 12, color: 'var(--u-text-3)', lineHeight: 1.5 }}>
             {config.monthly_fee > 0 && <>Tu mensualidad vence el día {config.billing_day} de cada mes. </>}
-            Pagas por transferencia con tu código{' '}
-            <strong className="t-mono" style={{ color: 'var(--u-text-2)' }}>{codigoDePago(restaurantId)}</strong>.
-            Subes el comprobante aquí y, al revisarlo, el cobro aparece como{' '}
-            <strong style={{ color: 'var(--c-ok)' }}>Pagado</strong>.
+            {modoRecurrente()
+              ? 'Pagas aquí con tarjeta o transferencia y se confirma solo. Si prefieres transferir directo a la cuenta de Leogin, usa tu código '
+              : 'Pagas por transferencia con tu código '}
+            <strong className="t-mono" style={{ color: 'var(--u-text-2)' }}>{codigoDePago(restaurantId)}</strong>{' '}
+            y sube el comprobante: al revisarlo, el cobro aparece como <strong style={{ color: 'var(--c-ok)' }}>Pagado</strong>.
           </Card>
 
           {/* Las tres preguntas que el dueño hace antes de comprometerse

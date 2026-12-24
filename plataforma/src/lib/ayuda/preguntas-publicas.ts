@@ -69,7 +69,7 @@ export function frecuentesPublicas(pricing: PlanPricing): PreguntaPublica[] {
     },
   ];
 }
-export function preguntasPublicas(pricing: PlanPricing, demoUrl: string): PreguntaPublica[] {
+export function preguntasPublicas(pricing: PlanPricing, demoUrl: string, pagoEnLinea = false): PreguntaPublica[] {
   return [
     ...primerosPasosPublicosLeo(demoUrl),
     {
@@ -91,6 +91,6 @@ export function preguntasPublicas(pricing: PlanPricing, demoUrl: string): Pregun
     },
     ...escenariosPublicosLeo(pricing),
     ...frecuentesPublicas(pricing),
-    ...temasComercialesAdicionales(pricing, demoUrl),
+    ...temasComercialesAdicionales(pricing, demoUrl, pagoEnLinea),
   ];
 }

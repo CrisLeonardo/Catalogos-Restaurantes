@@ -159,6 +159,7 @@ Estas 4 bastan para que la app arranque. Los módulos que hablan con terceros pi
 |-----|----------|----------|
 | `LEOGIN_SECRET_KEY` | Cifra en la base los secretos que Leogin guarda por cuenta del restaurante (token de WhatsApp, credenciales del certificador FEL). 32 bytes: `openssl rand -base64 32` | No se pueden guardar esos secretos. La facturación en modo Manual sigue funcionando |
 | `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET` | Canal de WhatsApp (F1A/F1B) | El canal no opera |
+| `RECURRENTE_SECRET_KEY`, `RECURRENTE_WEBHOOK_SECRET` | Cobro en línea de la mensualidad, con tarjeta o transferencia. Pasos en [PAGOS_INTEGRACION](../../plataforma/docs/PAGOS_INTEGRACION.md) | El dueño paga por transferencia directa y sube su comprobante. Sin el secreto del webhook, un pago se confirma cuando el dueño vuelve o en el repaso de cada hora |
 | `FEL_CRON_SECRET` | Autentica el disparador de la cola de facturas | El endpoint responde 401 siempre (cerrado por defecto, no abierto) |
 | `QZ_PRIVATE_KEY_B64` | Firma para impresión silenciosa | Imprime igual, pero QZ pide permiso la 1ª vez por sesión |
 
