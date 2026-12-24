@@ -106,6 +106,7 @@ export function SiteFooter({ home = false }: { home?: boolean }) {
             <a href={anchor('casos')} className="pr-footer-link">Elige tu caso</a>
             <Link href="/planes" className="pr-footer-link">Planes y precios</Link>
             <Link href="/descargas" className="pr-footer-link">Leogin Escritorio</Link>
+            <Link href="/antojo" className="pr-footer-link">Carteles gratis</Link>
             <a href={demoUrl} className="pr-footer-link">Demo en vivo</a>
           </FooterCol>
 

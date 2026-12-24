@@ -23,6 +23,8 @@ import {
   type Edicion,
   type Pieza,
 } from '@/lib/atrae-clientes';
+import { formatoPorId, type DatosFormato, type FormatoId } from '@/lib/formatos-atrae';
+import { useCartel } from '@/components/admin/qr/use-cartel';
 
 /* «Hoy toca» (Atrae clientes, fase 5; maqueta aprobada el 2026-12-07).
    La pieza del día ya lista, en Hoy, los días que nadie del restaurante
@@ -32,6 +34,8 @@ import {
    quitan hasta mañana en todos los aparatos (`marcarAtraeListo`).
    Sale como el dueño la dejó editada en este aparato; «Más ideas» abre la
    galería de Atrae clientes con esta pieza elegida (plan 2026-12-08).
+   Un platillo sale en uno de los doce formatos, otro cada día (plan
+   2026-12-23): aquí solo los que no piden un dato.
 
    Hoy la pone en dos lugares: en el teléfono después del dinero, en la PC
    arriba de la columna derecha. Solo se arma la del lugar que se ve (la
@@ -110,9 +114,21 @@ function Tarjeta({
     }
   }, []);
 
+  // Un formato que pide un dato de hoy (cuántas quedan, la oferta) se arma en Atrae clientes; aquí toca el del día.
+  const edicionDeHoy = useMemo(() => {
+    const f = edicion?.formato;
+    const pide = f && f !== 'clasico' ? formatoPorId(f).pide : undefined;
+    return pide && pide !== 'rival' && pide !== 'menu' ? { ...edicion, formato: undefined } : edicion;
+  }, [edicion]);
+  const fotoDeHoy = pieza ? (edicion?.fotoDe ? atrae.platillos.find((x) => x.id === edicion.fotoDe)?.foto ?? pieza.foto : pieza.foto) : null;
+  const cartel = useCartel({ pieza, atrae, edicion: edicionDeHoy, foto: fotoDeHoy, hoy });
+  const datosCartel = cartel.id && !cartel.falta ? cartel.datosDe(cartel.id) : null;
+  const firmaCartel = datosCartel ? JSON.stringify([cartel.id, datosCartel]) : null;
+  const fotosCartel = cartel.fotos;
+
   // La miniatura es la pieza de verdad: el mismo lienzo que se comparte.
   useEffect(() => {
-    if (!pieza) return;
+    if (!pieza || (firmaCartel && !fotosCartel)) return;
     let vivo = true;
     let url: string | null = null;
     setPrevia(null);
@@ -120,9 +136,19 @@ function Tarjeta({
     (async () => {
       try {
         const [art, est] = await Promise.all([import('@/lib/documents/qr-art'), import('@/lib/documents/estado-art')]);
+        if (firmaCartel && fotosCartel) {
+          const doce = await import('@/lib/documents/formatos-art');
+          const [id, datos] = JSON.parse(firmaCartel) as [FormatoId, DatosFormato];
+          const canvas = await doce.dibujarFormato(id, datos, fotosCartel, doce.ALTO_ESTADO);
+          const href = await art.vistaPrevia(canvas);
+          if (!vivo) { URL.revokeObjectURL(href); return; }
+          url = href;
+          lienzo.current = canvas;
+          setPrevia(href);
+          return;
+        }
         if (!logo.current) logo.current = hasLogo ? art.cargarLogo(restaurantId) : Promise.resolve(null);
-        const src = edicion?.fotoDe ? atrae.platillos.find((x) => x.id === edicion.fotoDe)?.foto ?? pieza.foto : pieza.foto;
-        const [imgLogo, imgFoto] = await Promise.all([logo.current, est.cargarFoto(src)]);
+        const [imgLogo, imgFoto] = await Promise.all([logo.current, est.cargarFoto(fotoDeHoy)]);
         const estilo = edicion?.estilo && estilosPosibles(!!imgFoto).includes(edicion.estilo) ? edicion.estilo : estiloInicial(pieza, !!imgFoto);
         const canvas = await est.dibujarPieza(pieza.tipo, aplicarEdicion(textosDePieza(pieza, atrae), edicion), {
           restaurantName: atrae.restaurantName,
@@ -141,7 +167,7 @@ function Tarjeta({
       }
     })();
     return () => { vivo = false; if (url) URL.revokeObjectURL(url); };
-  }, [accent, atrae, edicion, hasLogo, pieza, restaurantId]);
+  }, [accent, atrae, edicion, firmaCartel, fotoDeHoy, fotosCartel, hasLogo, pieza, restaurantId]);
 
   if (oculta || !pieza) return null;
 
@@ -161,7 +187,7 @@ function Tarjeta({
     setError(null);
     try {
       const blob = await new Promise<Blob>((ok, mal) => canvas.toBlob((b) => (b ? ok(b) : mal(new Error('blob'))), 'image/png'));
-      await navigator.share({ files: [new File([blob], archivo, { type: 'image/png' })], text: textoParaAcompanar(pieza, atrae) });
+      await navigator.share({ files: [new File([blob], archivo, { type: 'image/png' })], text: datosCartel ? cartel.texto : textoParaAcompanar(pieza, atrae) });
       listo();
     } catch (e) {
       // Cerrar la hoja de compartir no es un error.

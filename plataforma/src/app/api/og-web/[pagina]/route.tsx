@@ -9,7 +9,7 @@ import {
 
 /**
  * TARJETA AL COMPARTIR LA WEB PÚBLICA (WEB-UX-11, ver lib/og-web.ts)
- * GET /api/og-web/{portada|planes|vende-en-linea|registro|descargas}
+ * GET /api/og-web/{portada|planes|vende-en-linea|registro|descargas|antojo}
  *
  * La promesa de cada página y, donde aplica, su precio vigente (el de
  * /super/configuracion, igual que la página). Si la lectura de precios
@@ -53,6 +53,8 @@ function tarjeta(pagina: PaginaWeb, precios: PlanPricing | null): Tarjeta {
       return { etiqueta: 'Crea tu cuenta', titulo: 'Tu menú en línea, en vivo hoy mismo.', pie: 'Sin instalar nada', pildora: 'Empieza gratis' };
     case 'descargas':
       return { etiqueta: 'Leogin Escritorio', titulo: 'Tu restaurante, instalado en tu PC.', pie: 'Lo instalamos contigo', pildora: 'Windows 10 y 11' };
+    case 'antojo':
+      return { etiqueta: 'Carteles gratis', titulo: 'Tu platillo, en doce carteles.', pie: 'Para WhatsApp, Instagram y Facebook', pildora: 'Sin cuenta' };
   }
 }
 

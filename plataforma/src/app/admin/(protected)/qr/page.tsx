@@ -3,7 +3,9 @@ import { getAdminContext } from '@/lib/db/admin';
 import { getRestaurantBySlug } from '@/lib/db/restaurants';
 import { stableMenuSlugUrl, subdomainUrl } from '@/lib/tenant';
 import { frasesDelCartel, pidenEnLinea } from '@/lib/qr-material';
-import { leerDatosAtrae } from '@/lib/db/atrae';
+import { leerDatosAtrae, leerResenasParaPublicar } from '@/lib/db/atrae';
+import { resolveModuleContext } from '@/lib/modules-server';
+import { can } from '@/lib/permissions';
 import { pedidosPorOrigen } from '@/lib/db/origenes';
 import { diaDeNegocio } from '@/lib/caja/dia';
 import { corteDelRestaurante } from '@/lib/db/dia-negocio';
@@ -41,10 +43,12 @@ export default async function QRPage({ searchParams }: { searchParams: Promise<{
   const encendido = { pedidos: modules.orders === true, orderTypes };
   const enLinea = pidenEnLinea(encendido);
 
-  const [atrae, trajo] = await Promise.all([
+  const [datos, resenas, trajo] = await Promise.all([
     leerDatosAtrae(restaurant, config, enLinea),
+    ctx && can(ctx.profile.role, ctx.profile.permissions, 'encuestas') ? leerResenas(restaurant.id) : Promise.resolve([]),
     modules.orders === true ? leerLoQueTrajo(restaurant.id, restaurant.timezone) : Promise.resolve([]),
   ]);
+  const atrae = { ...datos, resenas };
   const enlaceCorto = subdomainUrl(restaurant.slug);
   const frases = frasesDelCartel({ ...encendido, puntos: !!atrae.lealtad?.premio });
 
@@ -72,6 +76,16 @@ export default async function QRPage({ searchParams }: { searchParams: Promise<{
 }
 
 const DIAS_TRAJO = 30;
+
+/** Los comentarios de cinco estrellas; vacío si Encuestas está apagado. */
+async function leerResenas(restaurantId: string) {
+  try {
+    const mc = await resolveModuleContext('encuestas');
+    return mc.ok && mc.restaurantId === restaurantId ? await leerResenasParaPublicar(restaurantId) : [];
+  } catch {
+    return [];
+  }
+}
 
 /** Los pedidos que trajo cada pieza en los últimos 30 días (fase 4); vacío si falla. */
 async function leerLoQueTrajo(restaurantId: string, timezone: string | null) {
