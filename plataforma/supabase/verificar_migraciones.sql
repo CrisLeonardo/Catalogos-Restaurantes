@@ -435,7 +435,14 @@ huellas(n, que, ok, cuando) as (values
                  and tgname = 'orders_validar_mesa_del_plan' and tgenabled = 'O')
      and exists (select 1 from pg_trigger where tgrelid = to_regclass('public.print_jobs')
                  and tgname = 'print_jobs_validar_plan' and tgenabled = 'O'),
-     'antes del despliegue de los cuatro planes')
+     'antes del despliegue de los cuatro planes'),
+  ('222', 'cobro de Leogin: primer cobro al contratar, suspensión por impago y avisos por correo',
+     to_regprocedure('public.leogin_contratar_plan(uuid,uuid,text,text,text,jsonb,jsonb,jsonb,jsonb,numeric,text)') is not null
+     and to_regprocedure('public.leogin_suspender_por_impago(uuid)') is not null
+     and to_regclass('public.cobro_aviso_envios') is not null
+     and exists (select 1 from pg_proc where proname = 'leogin_sync_restaurant_status'
+                 and prosrc ilike '%admin_override_suspend%'),
+     'antes del despliegue: sin ella no se puede cambiar de plan')
 )
 select n as migracion,
        case when ok is null then '—' when ok then 'sí' else 'NO' end as aplicada,

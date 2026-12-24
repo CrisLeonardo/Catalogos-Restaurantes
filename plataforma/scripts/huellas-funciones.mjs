@@ -66,6 +66,13 @@ export const FUNCIONES_CRITICAS = [
   'leogin_bajar_a_tarifa_vigente',
   'leogin_generate_monthly_invoices',
   'leogin_process_overdue',
+  // Primer cobro, suspensión por impago y avisos (migración 222)
+  'leogin_contratar_plan',
+  'leogin_abrir_cobro_al_contratar',
+  'leogin_sync_restaurant_status',
+  'leogin_fuera_de_plazo',
+  'leogin_suspender_por_impago',
+  'leogin_tomar_avisos_de_cobro',
   // Permisos
   'leogin_puede',
   'leogin_permisos_por_trabajo',
