@@ -88,6 +88,8 @@ export default async function AdminHomePage({ searchParams }: {
   const ctx = await getAdminContext();
   if (!ctx) redirect('/admin/login');
   const { profile } = ctx;
+  // Leogin entra a dar soporte: las fiestas y los hitos son del dueño.
+  const esLeogin = profile.role === 'SUPER_ADMIN';
 
   const slug = (await headers()).get('x-tenant-slug');
 
@@ -645,7 +647,7 @@ export default async function AdminHomePage({ searchParams }: {
       {encabezado}
 
       {/* El pedido número 1 del restaurante es una fiesta (P3). */}
-      {ordersEnabled && restaurantId && (
+      {ordersEnabled && restaurantId && !esLeogin && (
         <FiestaPrimerPedido restaurantId={restaurantId} restaurantName={brandName} />
       )}
 
@@ -703,7 +705,7 @@ export default async function AdminHomePage({ searchParams }: {
           <div className="flex min-w-0 flex-col gap-6">
             {hoyToca('pc')}
             {/* Un hito alcanzado: 100 pedidos, el primer mes, un año (P6). */}
-            {hitos?.hito && restaurantId && (ordersEnabled || !hitos.hito.clave.startsWith('pedidos')) && (
+            {hitos?.hito && restaurantId && !esLeogin && (ordersEnabled || !hitos.hito.clave.startsWith('pedidos')) && (
               <HitoTarjeta restaurantId={restaurantId} hito={hitos.hito} />
             )}
             {tendencia}

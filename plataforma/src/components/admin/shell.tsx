@@ -645,7 +645,7 @@ export default function AdminShell({
             <Suspense fallback={null}><AvisoAparatoListo uso={usoAparato} /></Suspense>
             <ServiceModeContext.Provider value={servicio}>{children}</ServiceModeContext.Provider>
           </div>
-          {!preview && <LoginWelcomeToast restaurantName={restaurantName} userName={userName} roleLabel={roleLabel} />}
+          {!preview && !franja && <LoginWelcomeToast restaurantName={restaurantName} userName={userName} roleLabel={roleLabel} />}
           {avisosFlotantes}
         </div>
         <Toaster />
@@ -1059,8 +1059,10 @@ export default function AdminShell({
       )}
       {/* El tour enseña los seis destinos de la barra. Sin barra (el mesero
           puro) no hay nada que señalar: eran cinco pasos sobre Menú y
-          Ajustes, pantallas que esa persona no puede abrir. */}
-      {!sinBarra && <WelcomeTour restaurantName={restaurantName} preview={preview} enEspera={tourEnEspera}
+          Ajustes, pantallas que esa persona no puede abrir. Tampoco le sale
+          al equipo de Leogin (`franja`): no es su primera vez, y le tapaba
+          la salida. */}
+      {!sinBarra && !franja && <WelcomeTour restaurantName={restaurantName} preview={preview} enEspera={tourEnEspera}
         practicaHref={barra.conBoton ? enlace('/admin/mesero/practica') : null} />}
       {!preview && <LoginWelcomeToast restaurantName={restaurantName} userName={userName} roleLabel={roleLabel} />}
       {/* Tours guiados del centro de ayuda ("Ver en mi panel") — el host vive
