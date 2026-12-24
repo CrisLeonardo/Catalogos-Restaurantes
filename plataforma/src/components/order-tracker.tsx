@@ -15,6 +15,7 @@
 
 import { useEffect, useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
+import GrupoCuentas from '@/components/grupo-cuentas';
 import { Icon } from '@/components/icons';
 import { Price, PrimaryButton } from '@/components/menu/ui';
 import { useThemeConfig, useThemeContent, useText } from '@/lib/theme/context';
@@ -429,6 +430,8 @@ export default function OrderTracker({
         </ol>
       )}
 
+      <div style={{ marginBottom: 18 }}><GrupoCuentas pedido={order} restaurante={config.brandName} /></div>
+
       {/* Resumen del pedido */}
       <div style={{ ...SOLIDA, overflow: 'hidden', marginBottom: 18 }}>
         <div className="m-ticket-cut" aria-hidden />
@@ -437,7 +440,7 @@ export default function OrderTracker({
           {order.items.map((item, i) => (
             <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
               <span style={{ fontSize: 13, color: 'var(--u-text-2)', minWidth: 0 }}>
-                {item.quantity}× {item.name}
+                {item.quantity}× {item.name}{item.persona ? ` · ${item.persona}` : ''}
                 {item.options && item.options.length > 0 && (
                   <span style={{ display: 'block', fontSize: 11.5, color: 'var(--u-text-3)', marginTop: 1 }}>
                     {item.options.map((o) => o.variant ? `${o.choice} (${o.variant})` : o.choice).join(' · ')}

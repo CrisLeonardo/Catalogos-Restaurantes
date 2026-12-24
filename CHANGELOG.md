@@ -4,6 +4,17 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
+## Sin publicar · Pedido entre amigos
+**Migración 223** (`223_pedido_entre_amigos.sql`): antes del despliegue, después de la 222. Sin ella la carta sigue igual y no ofrece la función. Maqueta aprobada: [MAQUETA_ATRAE_ENTRE_AMIGOS_2026-12-23](docs/diseno/MAQUETA_ATRAE_ENTRE_AMIGOS_2026-12-23.html).
+- **Un enlace y cada quien pone lo suyo.** En el carrito, «Pedir con más gente»: se escoge hasta qué hora pueden agregar y se manda al chat del grupo. Quien lo abre escoge de la carta y escribe su nombre, sin cuenta ni descargar nada. Quien pide solo hace los mismos toques de siempre.
+- **Paga una persona.** Quien lo abrió ve la lista de todos separada por nombre, la envía y la paga. Después Leogin le dice cuánto le debe cada quien y arma el mensaje con la cuenta.
+- **Al restaurante le llega un solo pedido**, «Marcos y 2 más», con los platillos separados por persona en Pedidos, en Cocina y en el papel. Mientras escogen no le llega nada.
+- **Se cuida solo.** Si alguien cambia algo justo antes de enviar, se avisa y no se manda; dos toques no lo duplican; los precios los decide el servidor. Es para domicilio y para llevar: en la mesa ya existe el pedido por QR. Los enlaces se borran a los 7 días.
+- **Interruptor** en Ajustes › Pedidos y cobro, encendido.
+- **La nota del platillo ya no se pierde.** «Sin cebolla» desaparecía del carrito al recargar la página.
+- **La carta ya no se ensancha.** Con cinco o más etiquetas de dieta, el último renglón no se partía y toda la carta quedaba más ancha que el teléfono.
+- **El recibo del navegador** escribe tal cual lo que puso el cliente en su nombre, dirección y notas, sin interpretarlo como código.
+
 ## Sin publicar · Atrae clientes dice qué vende y qué publicar cada día
 **Migración 221** (`221_carteles_que_venden.sql`): antes del despliegue, después de la 220. Plan: [PLAN_ATRAE_DOCE_FORMATOS_2026-12-23](docs/planes/PLAN_ATRAE_DOCE_FORMATOS_2026-12-23.md), etapas 2 y 3.
 - **Cuánto vendió cada cartel.** Cada uno lleva su propio enlace; en Redes se ve cuántos lo abrieron, cuántos pedidos trajo y, para quien ve Métricas, cuánto vendió en 30 días.

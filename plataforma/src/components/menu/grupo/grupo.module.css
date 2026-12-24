@@ -1,0 +1,102 @@
+/* Pedido entre amigos: todo con la paleta y las medidas de la carta. */
+
+.fila {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 10px 14px;
+  border: 1px solid var(--u-hair); border-radius: var(--m-r-md); background: var(--surface-2);
+  color: var(--u-text); font: inherit; text-align: left; cursor: pointer;
+}
+.fila > span { flex: 1; min-width: 0; }
+.fila b { display: block; font-size: var(--m-fs-md); font-weight: 700; }
+.fila small { display: block; font-size: var(--m-fs-sm); color: var(--u-text-3); }
+.fila svg { flex-shrink: 0; color: var(--u-text-3); }
+
+.columna { display: flex; flex-direction: column; gap: 14px; }
+
+.chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.chips button {
+  min-height: 52px; border: 1.5px solid var(--u-hair-2); border-radius: var(--m-r-md); background: var(--surface-1);
+  color: var(--u-text); font: inherit; font-size: var(--m-fs-lg); font-weight: 700; font-variant-numeric: tabular-nums; cursor: pointer;
+}
+.chips button[aria-pressed="true"] { background: var(--u-text); border-color: var(--u-text); color: var(--brand-bg); }
+
+.campo { display: flex; flex-direction: column; gap: 6px; width: 100%; font-size: var(--m-fs-sm); font-weight: 600; color: var(--u-text); }
+.campo input {
+  width: 100%; min-height: 48px; padding: 0 14px; border: 1px solid var(--u-hair-2); border-radius: var(--m-r-md);
+  background: var(--surface-1); color: var(--u-text); font: inherit; font-size: max(16px, var(--m-fs-md)); font-weight: 600;
+}
+.campo input[aria-invalid="true"] { border-color: var(--c-danger, #ff6b6b); }
+
+.tira {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px;
+  margin: 4px 0 14px; padding: 8px 16px; border: 1px solid var(--u-hair-2); border-radius: var(--m-r-md);
+  background: var(--u-text); color: var(--brand-bg); font: inherit; font-size: var(--m-fs-sm); text-align: left; cursor: pointer;
+}
+.tira b { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tira span { flex-shrink: 0; font-variant-numeric: tabular-nums; }
+
+.aviso {
+  display: flex; align-items: center; gap: 10px; padding: 10px 14px; border: 1px solid var(--u-hair-2); border-radius: var(--m-r-md);
+  background: color-mix(in srgb, var(--brand-bg) 93%, var(--brand-text)); color: var(--u-text); font-size: var(--m-fs-sm); line-height: 1.45;
+}
+.aviso > span { flex: 1; min-width: 0; }
+.flota {
+  position: fixed; z-index: 95; top: calc(12px + env(safe-area-inset-top, 0px)); left: 16px; right: 16px;
+  max-width: 440px; margin: 0 auto; box-shadow: 0 10px 28px -14px rgb(0 0 0 / 0.45);
+}
+
+.tarjeta { border-radius: var(--m-r-lg); padding: 4px 14px; }
+.persona {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-top: 12px;
+  font-size: var(--m-fs-md); font-weight: 700; color: var(--u-text);
+}
+.persona:not(:first-child) { margin-top: 8px; border-top: 1px solid var(--u-hair); }
+.persona > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.linea {
+  display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: var(--m-fs-md); color: var(--u-text-2); line-height: 1.35;
+}
+.linea > span { flex: 1; min-width: 0; padding: 4px 0; }
+.linea small, .platillo small { display: block; font-size: var(--m-fs-xs); color: var(--u-text-3); }
+.quitar {
+  flex-shrink: 0; width: 44px; height: 44px; margin-right: -12px; border: none; border-radius: var(--m-r-sm); background: none;
+  color: var(--u-text-3); display: grid; place-items: center; cursor: pointer;
+}
+.quitar:disabled { opacity: .4; }
+
+.platillo { display: flex; align-items: center; gap: 12px; min-height: 68px; padding: 8px 0; font-size: var(--m-fs-md); color: var(--u-text); }
+.platillo + .platillo { border-top: 1px solid var(--u-hair); }
+.platillo > span:nth-child(2) { flex: 1; min-width: 0; font-weight: 600; line-height: 1.35; }
+.foto {
+  position: relative; flex-shrink: 0; width: 52px; height: 52px; overflow: hidden; border-radius: var(--m-r-sm);
+  background: var(--surface-3); color: var(--u-text-3); display: grid; place-items: center;
+}
+.mini {
+  flex-shrink: 0; min-height: 44px; padding: 0 14px; border: 1px solid var(--u-hair-2); border-radius: var(--m-r-md); background: none;
+  color: var(--u-text); font: inherit; font-size: var(--m-fs-sm); font-weight: 700; cursor: pointer;
+}
+
+.texto { margin: 0; font-size: var(--m-fs-md); line-height: 1.5; color: var(--u-text-2); }
+.texto b { color: var(--u-text); font-variant-numeric: tabular-nums; }
+.bien { margin: 0; font-size: var(--m-fs-md); font-weight: 600; line-height: 1.45; color: var(--c-ok); }
+.mal { margin: 0; font-size: var(--m-fs-sm); line-height: 1.45; color: var(--c-danger, #ff6b6b); }
+.secundario {
+  display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; padding: 0 16px;
+  border: 1px solid var(--u-hair-2); border-radius: var(--m-r-lg); background: var(--surface-2); color: var(--u-text);
+  font: inherit; font-size: var(--m-fs-md); font-weight: 700; cursor: pointer;
+}
+.enlace {
+  align-self: center; min-height: 44px; padding: 0 12px; border: none; background: none; color: var(--u-text-3);
+  font: inherit; font-size: var(--m-fs-sm); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+}
+.copia { display: block; margin-top: 6px; overflow-wrap: anywhere; user-select: all; color: var(--u-text); }
+
+.fila:focus-visible, .chips button:focus-visible, .campo input:focus-visible, .tira:focus-visible, .quitar:focus-visible,
+.mini:focus-visible, .secundario:focus-visible, .enlace:focus-visible {
+  outline: 2px solid var(--brand-accent-ink, var(--brand-accent)); outline-offset: 2px;
+}
+
+/* PC: el pedido del grupo donde va el carrito. */
+.lateral { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.lateral h2 { margin: 0; font-size: var(--m-fs-lg); font-weight: 700; }
+.lateral .rollo { min-height: 0; overflow-y: auto; }
+.lateral .tarjeta { padding: 0; border: none; background: none; box-shadow: none; }
+.totales { display: flex; align-items: baseline; justify-content: space-between; padding-top: 10px; border-top: 1px solid var(--u-hair); font-weight: 700; }

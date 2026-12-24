@@ -25,6 +25,8 @@ import type { SavedServiceMode } from '@/lib/customer-local';
 import type { ReglaPuntos } from '@/lib/puntos-platillo';
 import { puntosDePlatillo } from '@/lib/puntos-platillo';
 import MesaCompartida from '@/components/menu/mesa-compartida';
+import { useGrupo } from '@/lib/grupo-context';
+import { AbrirGrupo, CabeceraAnfitrion, FilaAbrirGrupo, PieAnfitrion, type Envio } from '@/components/menu/grupo/piezas';
 
 /* El motor de checkout solo baja cuando el comensal pulsa «Continuar al pago». */
 const CheckoutForm = dynamic(() => import('@/components/checkout-form'), {
@@ -81,6 +83,7 @@ export function CartPanel({
   serviceMode = null,
   puntosCarta = null,
   onOrderConfirmed,
+  ofrecerGrupo = false,
 }: {
   avisoCanje?: string | null;
   /** «Ya no está disponible: … Agregamos el resto.» (Pedir de nuevo). */
@@ -91,7 +94,7 @@ export function CartPanel({
   onPedirDemo?: () => void;
   onEditar?: (item: CartItem) => void;
   /** Permite abrir directamente en Checkout Express (p. ej. desde PC «Tu pedido»). */
-  initialStep?: 'bolsa' | 'pago';
+  initialStep?: 'bolsa' | 'pago' | 'grupo';
   /** Permite abrir directo en la pestaña «Toda la mesa». */
   initialSubTab?: 'mio' | 'mesa';
   restaurantId?: string;
@@ -104,11 +107,17 @@ export function CartPanel({
   puntosCarta?: ReglaPuntos | null;
   /** Cuando el Checkout Express confirma un pedido: avisa para ir a Comanda Viva. */
   onOrderConfirmed?: (token: string | null) => void;
+  /** Enseña «Pedir con más gente» (migración 223). */
+  ofrecerGrupo?: boolean;
 }) {
   const { items, addItem, updateQuantity, removeItem, total, count, pointsToRedeem } = useCart();
-  const [paso, setPaso] = useState<'bolsa' | 'pago'>(() =>
-    initialStep === 'pago' && checkoutData && !checkoutData.blockedReason && !onPedirDemo ? 'pago' : 'bolsa',
+  const [paso, setPaso] = useState<'bolsa' | 'pago' | 'grupo'>(() =>
+    initialStep !== 'bolsa' && checkoutData && !checkoutData.blockedReason && !onPedirDemo ? initialStep : 'bolsa',
   );
+  /* Pedido entre amigos: quien lo abrió ve siempre la lista de todos con el
+     pago debajo; su carrito es una parte de ella. */
+  const grupo = useGrupo();
+  const [envio, setEnvio] = useState<Envio>(null);
   const [subTab, setSubTab] = useState<'mio' | 'mesa'>(initialSubTab);
   const [quitado, setQuitado] = useState<CartItem | null>(null);
 
@@ -142,12 +151,29 @@ export function CartPanel({
     ? items.filter((i) => !i.rewardId).reduce((s, i) => s + puntosDePlatillo(i.price, null, puntosCarta) * i.quantity, 0)
     : 0;
 
-  // En Checkout Express el botón de confirmar vive dentro de CheckoutForm.
-  if (paso === 'pago' && canInlineCheckout && checkoutData && restaurantId) {
+  if (paso === 'grupo' && !grupo.esAnfitrion && restaurantId) {
     return (
       <HojaOperativa
-        label={content.checkout.title}
-        title={
+        label="¿Hasta qué hora pueden agregar?"
+        title={<span className="t-display" style={{ fontSize: 20 }}>¿Hasta qué hora pueden agregar?</span>}
+        closeLabel={es ? 'Cerrar' : 'Close'}
+        className="hoja-platillo hoja-carrito hoja-checkout"
+        deslizarParaCerrar
+        onClose={onClose}
+        footer={null}
+      >
+        <AbrirGrupo restaurantId={restaurantId} onAbierto={(e) => { setEnvio(e); setPaso('pago'); }} />
+      </HojaOperativa>
+    );
+  }
+
+  // En Checkout Express el botón de confirmar vive dentro de CheckoutForm.
+  if ((paso === 'pago' || grupo.esAnfitrion) && canInlineCheckout && checkoutData && restaurantId) {
+    const tituloGrupo = grupo.vista && grupo.esAnfitrion ? `Pedido de ${grupo.vista.anfitrion}` : null;
+    return (
+      <HojaOperativa
+        label={tituloGrupo ?? content.checkout.title}
+        title={tituloGrupo ? <span className="t-display" style={{ fontSize: 22 }}>{tituloGrupo}</span> : (
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
             <button
               type="button"
@@ -164,12 +190,13 @@ export function CartPanel({
             </button>
             <span className="t-display" style={{ fontSize: 20 }}>{content.checkout.title}</span>
           </span>
-        }
+        )}
         closeLabel={es ? 'Cerrar' : 'Close'}
         className="hoja-platillo hoja-carrito hoja-checkout"
         onClose={onClose}
         footer={null}
       >
+        {tituloGrupo && <div style={{ display: 'grid', gap: 8, marginBottom: 12 }}><CabeceraAnfitrion envio={envio} /></div>}
         <CheckoutForm
           restaurantId={restaurantId}
           restaurantName={checkoutData.restaurantName}
@@ -194,6 +221,7 @@ export function CartPanel({
           }}
           onVolverMenu={onClose}
         />
+        {tituloGrupo && <PieAnfitrion envio={envio} onEnvio={setEnvio} onCancelado={() => setPaso('bolsa')} />}
       </HojaOperativa>
     );
   }
@@ -364,6 +392,10 @@ export function CartPanel({
                   )}
                 </div>
               ))}
+
+              {ofrecerGrupo && canInlineCheckout && grupo.disponible && (
+                <FilaAbrirGrupo es={es} onClick={() => setPaso('grupo')} />
+              )}
 
               {/* Pronóstico de puntos dentro de la bolsa */}
               {puntosEstimados > 0 && (

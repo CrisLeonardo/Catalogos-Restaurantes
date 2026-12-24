@@ -8,12 +8,16 @@
 
 import { createContext, useContext, type ReactNode } from 'react';
 import { Icon } from '@/components/icons-carta';
+import { useGrupo } from '@/lib/grupo-context';
 import { puntosDePlatillo, type ReglaPuntos } from '@/lib/puntos-platillo';
 
 const PuntosCartaContext = createContext<ReglaPuntos | null>(null);
 
 export function PuntosCartaProvider({ regla, children }: { regla: ReglaPuntos | null; children: ReactNode }) {
-  return <PuntosCartaContext.Provider value={regla}>{children}</PuntosCartaContext.Provider>;
+  // En un pedido entre amigos los puntos son de quien paga: a quien
+  // invitaron no se le prometen.
+  const { esInvitado } = useGrupo();
+  return <PuntosCartaContext.Provider value={esInvitado ? null : regla}>{children}</PuntosCartaContext.Provider>;
 }
 
 /** Los puntos de una unidad del platillo, o 0 si la carta no los muestra. */

@@ -8,6 +8,8 @@ import { resolverPlatillo, valorPlatillo } from '@/lib/menu/enlace-platillo';
 import { platilloEstrella } from '@/lib/menu/estrella';
 import { leerCartel } from '@/lib/db/carteles';
 import { esCodigo, estadoOferta, horaDe } from '@/lib/cartel';
+import { tarjetaDeGrupo } from '@/lib/db/pedido-grupo';
+import { esCodigoGrupo } from '@/lib/pedido-grupo';
 
 // Evita que libvips acumule buffers en RAM o dispare hilos extra en Render (512 MB).
 sharp.cache(false);
@@ -102,7 +104,7 @@ async function renderizarJpeg(imagen: ImageResponse): Promise<Uint8Array> {
   return new Uint8Array(jpg);
 }
 
-async function generarPortada(slug: string, platoId: string | null, codigo: string | null, reqUrl: string): Promise<Uint8Array | null> {
+async function generarPortada(slug: string, platoId: string | null, codigo: string | null, codigoGrupo: string | null, reqUrl: string): Promise<Uint8Array | null> {
   const data = await getRestaurantBySlugCached(slug).catch(() => null);
   if (!data) return null;
 
@@ -113,6 +115,40 @@ async function generarPortada(slug: string, platoId: string | null, codigo: stri
   const acento = cfg.colorAccent;
   const sobreAcento = cfg.onAccent;
   const nombre = data.restaurant.name;
+
+  /* ── Un pedido entre amigos (migración 223): de quién es y su platillo.
+     La hora va en el texto del enlace, no aquí: puede alargarse. ── */
+  const grupo = codigoGrupo ? await tarjetaDeGrupo(data.restaurant.id, codigoGrupo).catch(() => null) : null;
+  if (grupo) {
+    const menu = grupo.productId ? await getMenuDataCached(data.restaurant.id).catch(() => null) : null;
+    const suyo = menu?.products.find((p) => p.id === grupo.productId)?.image_url;
+    const foto = suyo ? await fotoJpeg(suyo, reqUrl) : null;
+    const titulo = `Pedido de ${grupo.anfitrion}`;
+    const img = new ImageResponse(
+      (
+        <div style={{ width: '100%', height: '100%', display: 'flex', background: fondo, color: tinta }}>
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: '64px 56px 64px 72px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 14, fontSize: 28, opacity: 0.72 }}>
+              <div style={{ width: 14, height: 14, borderRadius: 999, background: acento }} />
+              {nombre}
+            </div>
+            <div style={{ fontSize: titulo.length > 18 ? 72 : 88, fontWeight: 700, lineHeight: 1.04, letterSpacing: -1.5 }}>{titulo}</div>
+            <div style={{ display: 'flex' }}>
+              <div style={{ display: 'flex', alignItems: 'center', padding: '16px 30px', borderRadius: 999, background: acento, color: sobreAcento, fontSize: 30, fontWeight: 700 }}>
+                Agrega lo tuyo →
+              </div>
+            </div>
+          </div>
+          {foto && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={foto} width={530} height={630} alt="" style={{ width: 530, height: 630, objectFit: 'cover' }} />
+          )}
+        </div>
+      ),
+      { width: 1200, height: 630 },
+    );
+    return renderizarJpeg(img);
+  }
 
   /* ── Un platillo ── */
   if (platoId) {
@@ -218,14 +254,16 @@ async function obtenerPortada(slug: string, req: Request): Promise<Uint8Array | 
   const params = new URL(req.url).searchParams, c = params.get('c');
   const platoId = valorPlatillo(params.get('platillo'));
   const codigo = platoId && esCodigo(c) ? c : null;
-  const clave = `${slug}:${platoId ?? ''}:${codigo ?? ''}`;
+  const g = params.get('g');
+  const codigoGrupo = esCodigoGrupo(g) ? g : null;
+  const clave = `${slug}:${platoId ?? ''}:${codigo ?? ''}:${codigoGrupo ?? ''}`;
   const enCache = leerCache(clave);
   if (enCache) return enCache;
 
   const pendiente = enVuelo.get(clave);
   if (pendiente) return pendiente;
 
-  const promesa = encolarRender(() => generarPortada(slug, platoId, codigo, req.url))
+  const promesa = encolarRender(() => generarPortada(slug, platoId, codigo, codigoGrupo, req.url))
     .then((bytes) => {
       if (bytes) guardarCache(clave, bytes);
       return bytes;

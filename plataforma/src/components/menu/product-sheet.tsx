@@ -23,6 +23,8 @@ import { BrandPattern, seedFromString } from '@/components/brand-pattern';
 import { Tag, QtyStepper, PrimaryButton, Price } from '@/components/menu/ui';
 import { FrasePuntos } from '@/components/menu/puntos-pastilla';
 import { useCart } from '@/lib/cart-context';
+import { useGrupo } from '@/lib/grupo-context';
+import { CampoNombre, nombreConocido, recordarNombre } from '@/components/menu/grupo/piezas';
 import { useThemeConfig, useThemeContent, useText } from '@/lib/theme/context';
 import { formatPrice, formatPriceCarta } from '@/lib/theme/resolve';
 import { horaDe } from '@/lib/cartel';
@@ -70,7 +72,7 @@ function AvisoOferta({ oferta: o, es }: { oferta: OfertaEnCarta; es: boolean }) 
 }
 
 export default function ProductSheet({
-  product, icon, ordersEnabled, onClose, acompanantes = [], linea, onGuardado, aviso, categoria = null, enlace,
+  product, icon, ordersEnabled, onClose, acompanantes = [], linea, onGuardado, onAgregado, aviso, categoria = null, enlace,
 }: {
   product: ProdItem;
   icon: string;
@@ -81,6 +83,8 @@ export default function ProductSheet({
   /** «Cambiar» desde el carrito (1.11, M04): esta línea se reemplaza en su lugar. */
   linea?: CartItem;
   onGuardado?: () => void;
+  /** Se agregó algo nuevo: en un pedido entre amigos abre «Ya está lo tuyo». */
+  onAgregado?: () => void;
   /** No se puede pedir ahora (agotado o fuera de horario): la ficha se abre
       para leer y dice por qué, en vez de «Agregar» (CV-10). */
   aviso?: string | null;
@@ -189,6 +193,12 @@ export default function ProductSheet({
     });
   }
   const firstMissing = grupoPendiente(groups, selected);
+  /* Pedido entre amigos (223): a quien invitaron se le pregunta su nombre
+     una sola vez, con el primer platillo. */
+  const grupo = useGrupo();
+  const pideNombre = grupo.esInvitado && !grupo.persona && !linea;
+  const [quien, setQuien] = useState(() => (grupo.vista ? nombreConocido(grupo.restaurantId).nombre : ''));
+  const [faltaQuien, setFaltaQuien] = useState(false);
   const missingRequired = firstMissing !== null;
 
   function add() {
@@ -212,17 +222,27 @@ export default function ProductSheet({
       onGuardado?.();
       return;
     }
+    if (pideNombre) {
+      if (!quien.trim()) {
+        setFaltaQuien(true);
+        document.getElementById('ficha-quien')?.focus();
+        return;
+      }
+      recordarNombre(quien.trim());
+      grupo.ponerPersona(quien);
+    }
     addItem(item, qty);
     for (const a of elegidos) {
       addItem({ productId: a.id, name: a.name, price: a.price, image_url: a.image_url ?? null });
     }
     onClose();
+    onAgregado?.();
   }
 
   const usePhoto = product.image_url && config.productArt !== 'pattern';
   // Si llegó sin aviso (un enlace directo, «Cambiar» desde el carrito…) pero
   // está agotado, igual se dice: nunca un «Agregar» que el servidor rechaza.
-  const noSePide = aviso ?? (!linea && isUnavailable(product) ? content.product.soldOut : null);
+  const noSePide = aviso ?? grupo.impedimento ?? (!linea && isUnavailable(product) ? content.product.soldOut : null);
 
   const pie = (
     <div className="hoja-platillo-accion">
@@ -241,6 +261,10 @@ export default function ProductSheet({
         </div>
       ) : ordersEnabled ? (
         <>
+          {pideNombre && (
+            <CampoNombre id="ficha-quien" etiqueta="¿Quién lo pide?" valor={quien} falta={faltaQuien}
+              onCambio={(v) => { setQuien(v); setFaltaQuien(false); }} />
+          )}
           <QtyStepper value={qty} size="lg" onMinus={() => setQty(Math.max(1, qty - 1))} onPlus={() => setQty(qty + 1)} />
           {/* Con algo pendiente el botón lo dice («Elige término») y lleva
               al grupo; antes sólo se aclaraba (D04). */}
@@ -248,6 +272,7 @@ export default function ProductSheet({
             style={{ flex: 1, ...(missingRequired ? { background: 'var(--surface-2)', color: 'var(--u-text)', boxShadow: 'inset 0 0 0 1px var(--u-hair-2)' } : {}) }}>
             {firstMissing
               ? textoPendiente(firstMissing, selected, es ? 'es' : 'en')
+              : grupo.esInvitado && !linea ? `Agregar al pedido de ${grupo.vista?.anfitrion}`
               : <>{linea ? (es ? 'Guardar cambios' : 'Save changes') : content.product.add} · <span className="t-mono" style={{ fontWeight: 700, color: 'inherit' }}><CifraQueCuenta valor={unitPrice * qty + (linea ? 0 : extrasTotal)} formato={(n) => formatPrice(n, config)} /></span></>}
           </PrimaryButton>
         </>

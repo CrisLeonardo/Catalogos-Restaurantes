@@ -20,6 +20,8 @@ export interface CheckoutMenuData {
   puntosAlPagar: PuntosAlPagar | null;
   /** Modalidades permitidas por el plan + reparto confirmado (misma regla que /checkout). */
   allowedOrderTypes: OrderType[];
+  /** «Pedir con más gente» (migración 223): encendido y con las tablas puestas. */
+  pedidoEntreAmigos: boolean;
   /** Si el local está cerrado y no acepta programados (o pausado), el motivo. */
   blockedReason: 'paused' | 'closed' | null;
 }

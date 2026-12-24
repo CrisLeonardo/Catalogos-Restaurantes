@@ -8,6 +8,7 @@ import { contarVisitaDeCartel } from '@/lib/actions/carteles';
 import { useOfertaCartel, type CartelDeEntrada } from '@/components/menu/use-oferta-cartel';
 import { mesaExiste } from '@/lib/mesa-valida';
 import { CartProvider } from '@/lib/cart-context';
+import { GrupoProvider } from '@/lib/grupo-context';
 import { ThemeProvider } from '@/lib/theme/context';
 import { LocaleProvider } from '@/lib/locale/context';
 import Portada from '@/components/menu/portada';
@@ -198,6 +199,13 @@ export default function MenuShell({ config, content, categories, products: carta
     <ThemeProvider config={cfg} content={content}>
       <LocaleProvider restaurantId={restaurantId} extraLanguages={menuLanguages}>
       <CartProvider restaurantId={restaurantId}>
+      <GrupoProvider
+        restaurantId={restaurantId}
+        restaurante={checkoutData?.restaurantName ?? cfg.brandName}
+        zona={timezone}
+        activo={!muestra && pedidos && !!checkoutData?.pedidoEntreAmigos}
+        disponible={!checkoutData?.blockedReason}
+      >
       <PuntosCartaProvider regla={puntosCarta}>
         {!muestra && <OfflineSupport />}
         {!muestra && <VisitTracker restaurantId={restaurantId} />}
@@ -296,6 +304,7 @@ export default function MenuShell({ config, content, categories, products: carta
         </main>
         {!muestra && <InstallBanner brandName={cfg.brandName} />}
       </PuntosCartaProvider>
+      </GrupoProvider>
       </CartProvider>
       </LocaleProvider>
     </ThemeProvider>

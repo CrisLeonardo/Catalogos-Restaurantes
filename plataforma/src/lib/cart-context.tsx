@@ -5,6 +5,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
 } from 'react';
 import type { CartItem, CartItemOption } from '@/types';
@@ -61,6 +62,17 @@ interface CartContextValue {
   pointsToRedeem: number;
   /** ¿Hay alguna recompensa en el carrito? */
   hasRewards: boolean;
+  /** Código del pedido entre amigos al que pertenece este carrito (223);
+      null = el carrito de siempre. */
+  almacen: string | null;
+  /**
+   * Cambia de carrito: el de un pedido entre amigos o el de siempre (null).
+   * Con `llevar`, esas líneas pasan al nuevo y el anterior queda vacío; sin
+   * él se abre lo que ese carrito tenía guardado y el anterior se conserva.
+   */
+  usarAlmacen: (codigo: string | null, llevar?: CartItem[]) => void;
+  /** Reemplaza el carrito entero por lo que quedó guardado en el grupo. */
+  ponerTodo: (items: CartItem[]) => void;
 }
 
 const CartContext = createContext<CartContextValue | null>(null);
@@ -71,18 +83,29 @@ function migrate(stored: unknown): CartItem[] {
   return (stored as Partial<CartItem>[])
     .filter((i) => i && typeof i.productId === 'string' && typeof i.price === 'number')
     .map((i) => ({
-      lineId: i.lineId ?? buildLineId(i.productId!, i.options, i.rewardId),
+      lineId: i.lineId ?? buildLineId(i.productId!, i.options, i.rewardId, i.note),
       productId: i.productId!,
       name: i.name ?? '',
       price: i.price!,
       quantity: i.rewardId ? 1 : Math.max(1, Number(i.quantity) || 1),
       image_url: i.image_url ?? null,
       options: i.options,
+      // Sin esto «sin cebolla» se perdía al recargar la carta.
+      ...(typeof i.note === 'string' && i.note.trim() ? { note: i.note } : {}),
       ...(i.rewardId ? { rewardId: i.rewardId, pointsCost: Number(i.pointsCost) || 0 } : {}),
     }));
 }
 
-const cartKey = (restaurantId: string) => `cart-${restaurantId}`;
+const cartKey = (restaurantId: string, almacen: string | null = null) =>
+  `cart-${restaurantId}${almacen ? `-g-${almacen}` : ''}`;
+
+function leerItems(key: string): CartItem[] {
+  try {
+    return migrate(JSON.parse(localStorage.getItem(key) ?? '[]'));
+  } catch {
+    return [];
+  }
+}
 
 /**
  * ¿Quedó algo en el carrito guardado de este restaurante? Lee el almacén
@@ -119,19 +142,34 @@ export function CartProvider({
   children: React.ReactNode;
   restaurantId: string;
 }) {
-  const key = cartKey(restaurantId);
+  const [almacen, setAlmacen] = useState<string | null>(null);
+  /* El efecto de quien elige el carrito (GrupoProvider, más adentro) corre
+     ANTES que el de aquí abajo: por esta marca se rehidrata el correcto. */
+  const almacenRef = useRef<string | null>(null);
+  const key = cartKey(restaurantId, almacen);
   const [items, setItems] = useState<CartItem[]>([]);
 
   // Rehidratar desde localStorage una sola vez al montar.
   // Intencional: el estado inicial debe ser [] en el servidor (SSR) y
   // llenarse solo en el cliente, para evitar mismatch de hidratación.
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem(key);
+    const guardado = leerItems(cartKey(restaurantId, almacenRef.current));
+    if (guardado.length) setItems(guardado);
+  }, [restaurantId]);
 
-      if (stored) setItems(migrate(JSON.parse(stored)));
-    } catch {}
-  }, [key]);
+  const usarAlmacen = useCallback((codigo: string | null, llevar?: CartItem[]) => {
+    const anterior = cartKey(restaurantId, almacenRef.current);
+    const nuevo = cartKey(restaurantId, codigo);
+    if (llevar) {
+      try {
+        localStorage.setItem(nuevo, JSON.stringify(llevar));
+        if (anterior !== nuevo) localStorage.removeItem(anterior);
+      } catch {}
+    }
+    almacenRef.current = codigo;
+    setAlmacen(codigo);
+    setItems(llevar ?? leerItems(nuevo));
+  }, [restaurantId]);
 
   const save = (next: CartItem[]) => {
     try { localStorage.setItem(key, JSON.stringify(next)); } catch {}
@@ -186,6 +224,11 @@ export function CartProvider({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
+  const ponerTodo = useCallback((next: CartItem[]) => {
+    setItems(save(next));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+
   const clearCart = useCallback(() => {
     setItems([]);
     try { localStorage.removeItem(key); } catch {}
@@ -204,7 +247,7 @@ export function CartProvider({
 
   return (
     <CartContext.Provider
-      value={{ items, addItem, replaceItem, removeItem, updateQuantity, actualizarPrecios, clearCart, total, count, qtyOfProduct, pointsToRedeem, hasRewards }}
+      value={{ items, addItem, replaceItem, removeItem, updateQuantity, actualizarPrecios, clearCart, total, count, qtyOfProduct, pointsToRedeem, hasRewards, almacen, usarAlmacen, ponerTodo }}
     >
       {children}
     </CartContext.Provider>
