@@ -450,6 +450,7 @@ export default async function Home({
   const checkoutData: CheckoutMenuData | null = ordersEnabled
     ? {
         restaurantName: data.restaurant.name,
+        slug,
         whatsappNumber: data.restaurant.orders_whatsapp_enabled === false ? null : whatsappNumber,
         deliveryZones: deliveryZones.map((z) => ({ nombre: z.nombre, tarifa: z.tarifa })),
         hasCoupons,

@@ -537,7 +537,7 @@ const CONTENT_FIELDS: Record<keyof ThemeContent, [string, string][]> = {
     ['phone', 'Teléfono'], ['phonePh', 'Placeholder teléfono'],
     ['address', 'Dirección'], ['addressPh', 'Placeholder dirección'],
     ['notes', 'Notas'], ['notesPh', 'Placeholder notas'],
-    ['mesa', 'Mesa: etiqueta'], ['mesaDetected', 'Mesa: detectada'], ['mesaNotFound', 'Mesa: no encontrada'],
+    ['mesa', 'Mesa: etiqueta'], ['mesaDetected', 'Mesa: detectada'],
     ['courseLabel', 'Servicio: etiqueta'], ['courseNone', 'Servicio: sin preferencia'],
     ['payLabel', 'Pago: etiqueta'],
     ['payCash', 'Pago: efectivo (delivery)'], ['payCashSub', 'Pago: sub-texto efectivo delivery'],

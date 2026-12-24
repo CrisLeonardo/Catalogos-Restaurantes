@@ -81,6 +81,7 @@ import {
   ShrimpIcon,
   SandwichIcon,
   EggIcon,
+  QrCodeIcon,
 } from '@hugeicons/core-free-icons';
 
 export const ICONOS_CARTA: Record<string, IconSvgElement> = {
@@ -148,7 +149,7 @@ export const ICONOS_CARTA: Record<string, IconSvgElement> = {
   shrimp: ShrimpIcon,
   sandwich: SandwichIcon,
   egg: EggIcon,
-  ticket: Ticket01Icon,
+  qr: QrCodeIcon, ticket: Ticket01Icon,
   globe: GlobalIcon,
   logOut: Logout01Icon,
   mapPin: MapPinIcon,

@@ -65,7 +65,7 @@
 <body>
 <header>
   <h1>Mesa en «Comer aquí» y pedido programado</h1>
-  <p class="sub">Antes y propuesta, en teléfono. En PC la carta conserva su columna, así que se ve igual. Los colores los pone cada restaurante. Nada de esto está construido todavía.</p>
+  <p class="sub">Antes y propuesta, en teléfono. En PC la carta conserva su columna, así que se ve igual. Los colores los pone cada restaurante. Aprobado y construido el 24-dic.</p>
   <button class="tema" onclick="document.body.classList.toggle('claro')">Ver en claro / oscuro</button>
 </header>
 
@@ -88,19 +88,19 @@
       <div class="tel">
         <div class="g g3"><div class="op on">Comer aquí</div><div class="op">A domicilio</div><div class="op">Para llevar</div></div>
         <div class="k">¿En qué mesa estás?</div>
-        <div class="btn sec">▣ Escanear el QR de la mesa</div>
-        <div class="mesas"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span><span>13</span><span>14</span><span>15</span><span>16</span><span>17</span><span>18</span><span>19</span><span>20</span></div>
-        <div class="pie"><div class="btn off">Elige tu mesa para enviar</div></div>
+        <div style="display:flex;gap:8px"><div class="caja" style="flex:1;color:var(--t3)">Número de mesa</div><div class="btn sec">▣ Escanear</div></div>
+        <div style="font-size:12px;color:var(--t3)">Está en tu mesa, junto al QR.</div>
+        <div class="pie"><div class="btn off">Escribe tu mesa para enviar</div></div>
       </div>
-      <p class="nota">Un toque en el número, o escanear. Salen solo las mesas que tiene el local.</p>
+      <p class="nota">Escribe el número, o escanea. Un número que el local no tiene se avisa al escribirlo.</p>
     </div>
     <div class="col">
       <div class="rot"><i class="p">Propuesta</i> Escaneando</div>
       <div class="tel">
         <div class="r e"><div class="h">Apunta al QR</div><div class="chip">Cerrar</div></div>
         <div class="cam"><b></b><span>El QR que está en tu mesa</span></div>
-        <div class="caja" style="font-size:13px;color:var(--t2)">La primera vez el teléfono pide permiso para usar la cámara. Si dices que no, eliges el número.</div>
-        <div class="pie"><div class="btn sec">Mejor elijo el número</div></div>
+        <div class="caja" style="font-size:13px;color:var(--t2)">La primera vez el teléfono pide permiso para usar la cámara. Si dices que no, escribes el número.</div>
+        <div class="pie"><div class="btn sec">Mejor escribo el número</div></div>
       </div>
       <p class="nota">Se lee dentro de la carta: no se abre otra página ni se pierde el pedido.</p>
     </div>
@@ -165,7 +165,7 @@
 
 <section>
   <h2>3 · Elegir la hora</h2>
-  <p class="sub">La rueda aprobada el 15-dic se queda. Cambia cuánto se ve de entrada.</p>
+  <p class="sub">La rueda aprobada el 15-dic se queda. Se quitan los atajos: decisión del 24-dic.</p>
   <div class="fila">
     <div class="col">
       <div class="rot"><i>Antes</i> Todo a la vez</div>
@@ -177,25 +177,22 @@
         <div class="rueda"><div class="tambor"><i>&nbsp;</i>1<i>2</i></div>:<div class="tambor"><i>15</i>30<i>45</i></div><small>p. m.</small><small style="margin-left:auto">☀️ Mediodía</small></div>
         <div class="pie"><div class="btn">Programar para hoy 1:30 p. m.</div></div>
       </div>
-      <p class="nota">Tres formas de elegir lo mismo, y ya viene marcada una hora que el cliente no escogió.</p>
     </div>
     <div class="col">
-      <div class="rot"><i class="p">Propuesta</i> Atajos primero</div>
+      <div class="rot"><i class="p">Aprobado</i> Al entrar</div>
       <div class="tel">
         <div class="k">¿Cuándo lo quieres?</div>
-        <div class="g g2"><div class="op">Lo antes posible<small>En cuanto esté listo</small></div><div class="op on">Programar<small>Tú eliges</small></div></div>
-        <div class="g g2"><div class="op">En 1 hora<small>2:15 p. m.</small></div><div class="op">Cena de hoy<small>7:30 p. m.</small></div><div class="op">Almuerzo mañana<small>12:30 p. m.</small></div><div class="op">Otra hora<small>Día y hora</small></div></div>
-        <div class="pie"><div class="btn off">Elige la hora</div></div>
+        <div class="g g2"><div class="op on">Lo antes posible<small>En cuanto esté listo</small></div><div class="op">Programar<small>Tú eliges</small></div></div>
+        <div class="pie"><div class="btn">Confirmar pedido · Q35.00</div></div>
       </div>
     </div>
     <div class="col">
-      <div class="rot"><i class="p">Propuesta</i> Tocó «Otra hora»</div>
+      <div class="rot"><i class="p">Aprobado</i> Tocó «Programar»</div>
       <div class="tel">
         <div class="k">¿Cuándo lo quieres?</div>
         <div class="g g2"><div class="op">Lo antes posible</div><div class="op on">Programar</div></div>
         <div class="dias"><span class="on">HOY<b>24</b></span><span>MAÑ<b>25</b></span><span>SÁB<b>26</b></span><span>DOM<b>27</b></span><span>LUN<b>28</b></span><span>MAR<b>29</b></span><span>MIÉ<b>30</b></span></div>
         <div class="rueda"><div class="tambor"><i>&nbsp;</i>1<i>2</i></div>:<div class="tambor"><i>15</i>30<i>45</i></div><small>p. m.</small><small style="margin-left:auto">☀️ Mediodía</small></div>
-        <u style="font-size:13px;color:var(--t2)">Volver a los atajos</u>
         <div class="pie"><div class="btn">Programar para hoy 1:30 p. m.</div></div>
       </div>
     </div>
@@ -225,14 +222,14 @@
 </section>
 
 <div class="decisiones">
-  <b>Lo que decides (mi recomendación va primero)</b>
+  <b>Decidido el 24-dic</b>
   <ol>
-    <li><b>Mesa obligatoria en «Comer aquí».</b> Sí, siempre que el local tenga mesas; el servidor también la exige. Otra opción: dejar un «No veo el número» para locales que no numeran.</li>
-    <li><b>Elegir el número a mano.</b> Sí, además del QR (lo pediste). Ojo: cualquiera podría mandar un pedido a una mesa sin estar ahí; si eso te preocupa, se deja solo el QR.</li>
-    <li><b>Escáner dentro de la carta.</b> Sí. Requiere permitir la cámara en la carta (hoy está bloqueada) y sumar un lector de QR que solo se descarga al tocar «Escanear».</li>
-    <li><b>Seguimiento del programado</b> (parte 2). Sí, con la hora en grande. Otra opción: dejarlo como está, ya con la corrección.</li>
-    <li><b>Elegir la hora</b> (parte 3). Atajos primero y sin hora marcada de antemano. Otra opción: dejar la pantalla como la aprobaste.</li>
-    <li><b>Aviso de instalar</b> (parte 4). No mostrarlo con algo en el carrito.</li>
+    <li><b>Mesa obligatoria en «Comer aquí»</b>; el servidor también la exige.</li>
+    <li><b>Un solo campo para escribir el número</b> y el escáner al lado. Sin cuadrícula de mesas.</li>
+    <li><b>Escáner dentro de la carta</b>, con permiso de cámara solo en la carta.</li>
+    <li><b>Seguimiento del programado</b> con la hora en grande.</li>
+    <li><b>Elegir la hora:</b> solo «Lo antes posible» y «Programar».</li>
+    <li><b>Aviso de instalar:</b> no sale con algo en el carrito.</li>
   </ol>
 </div>
 </body>

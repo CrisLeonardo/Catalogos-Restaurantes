@@ -661,7 +661,6 @@ export interface ThemeContent {
     // Mesa (dine_in)
     mesa: string;             // "Tu mesa"
     mesaDetected: string;     // "Detectada al escanear el QR"
-    mesaNotFound: string;     // "No se detectó mesa. Escanea el QR de tu mesa para continuar."
     // Preferencia de servicio
     courseLabel: string;      // "Preferencia de servicio"
     courseNone: string;       // "Sin preferencia"
@@ -782,7 +781,6 @@ export const DEFAULT_CONTENT: ThemeContent = {
     notesPh: 'Sin cebolla, extra picante…',
     mesa: 'Tu mesa',
     mesaDetected: 'Detectada al escanear el QR',
-    mesaNotFound: 'No se detectó mesa. Escanea el QR de tu mesa para continuar.',
     courseLabel: 'Preferencia de servicio',
     courseNone: 'Sin preferencia',
     payLabel: 'Pago',

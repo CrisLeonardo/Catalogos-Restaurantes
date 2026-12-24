@@ -660,6 +660,12 @@ export async function createOrder(
 
   const themeConfig = resolveTheme((themeRow as ThemeRow) ?? null, undefined, { plan: restaurant.plan_actual as string }).config;
 
+  /* Comer en el local pide la mesa (dueño, 2026-12-24): sin ella cocina no
+     sabe a dónde llevarlo. */
+  if (customer.type === 'DINE_IN' && customer.tableNumber === undefined && themeConfig.dineInTableCount > 0) {
+    return { error: 'Dinos en qué mesa estás para pedir para comer en el local.' };
+  }
+
   // Una mesa que no existe o queda fuera del cupo no recibe pedidos nuevos.
   if (customer.type === 'DINE_IN' && customer.tableNumber !== undefined
       && !mesaExiste(customer.tableNumber, themeConfig.dineInTableCount)) {

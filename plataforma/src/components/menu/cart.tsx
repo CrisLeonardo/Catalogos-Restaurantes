@@ -200,6 +200,7 @@ export function CartPanel({
         <CheckoutForm
           restaurantId={restaurantId}
           restaurantName={checkoutData.restaurantName}
+          slug={checkoutData.slug}
           whatsappNumber={checkoutData.whatsappNumber}
           deliveryZones={checkoutData.deliveryZones}
           restaurantLat={restaurantLat}

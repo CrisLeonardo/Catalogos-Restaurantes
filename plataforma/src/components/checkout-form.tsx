@@ -20,7 +20,9 @@ import { esElMismoCarrito, getQueuedOrders, pedidoParaRetomar, removeQueuedOrder
 import { leerBorrador, guardarBorrador, borrarBorrador } from '@/lib/checkout-borrador';
 import { tryHubOrder, warmUpHub } from '@/lib/hub-fallback';
 import { problemaDeTelefono } from '@/lib/schemas';
-import { getScannedTable, clearScannedTable, watchScannedTable } from '@/lib/table-session';
+import { getScannedTable, setScannedTable, clearScannedTable, watchScannedTable } from '@/lib/table-session';
+import { mesaExiste } from '@/lib/mesa-valida';
+import MesaPedido from '@/components/checkout/mesa-pedido';
 import { isKioskMode, saltaASeguimientoAlConfirmar } from '@/lib/kiosk';
 import { guardarUltimoPedido, pedidoRecienteIgual } from '@/lib/menu/lo-de-siempre';
 import { contarPaso } from '@/lib/menu/embudo';
@@ -60,6 +62,8 @@ const DeliveryMap = dynamic(() => import('./delivery-map'), {
 interface Props {
   restaurantId: string;
   restaurantName: string;
+  /** Para reconocer el QR de una mesa de este local. */
+  slug?: string | null;
   whatsappNumber: string | null;
   /** Zonas de cobertura con su tarifa (migración 103/104). La tarifa se
    *  muestra aquí, pero el cobro real lo recalcula el servidor contra la BD. */
@@ -104,6 +108,7 @@ type Step = 'form' | 'success' | 'queued';
 export default function CheckoutForm({
   restaurantId,
   restaurantName,
+  slug = null,
   whatsappNumber,
   deliveryZones = [],
   restaurantLat,
@@ -277,7 +282,19 @@ export default function CheckoutForm({
      lo demás sigue a un toque en «Agregar nombre, nota o preferencia». */
   const [detallesMesa, setDetallesMesa] = useState(false);
   const [cambiarTipo, setCambiarTipo] = useState(false);
-  const enMesa = type === 'DINE_IN' && !!tableNumber && !kiosk;
+  /* Comer en el local pide la mesa (dueño, 2026-12-24): escrita o del QR.
+     Solo la del QR esconde el tipo de pedido: quien la escribe acaba de
+     elegirlo y la pantalla no debe cambiarle bajo el dedo. */
+  const [mesaPorQr, setMesaPorQr] = useState(false);
+  const mesaPorQrRef = useRef(false);
+  function ponerMesa(numero: number | null, deQr: boolean) {
+    mesaPorQrRef.current = deQr;
+    setMesaPorQr(deQr);
+    setTableNumber(numero);
+  }
+  const enMesa = type === 'DINE_IN' && !kiosk && config.dineInTableCount > 0;
+  const mesaValida = mesaExiste(tableNumber, config.dineInTableCount);
+  const porQr = enMesa && mesaPorQr && mesaValida;
   const verDetalles = !enMesa || detallesMesa;
   const pideContacto = type !== 'DINE_IN' || (mostrador && !enMesa);
 
@@ -361,7 +378,7 @@ export default function CheckoutForm({
     if (n != null && n <= config.dineInTableCount) {
       setHasScannedTable(true);
       setType('DINE_IN');
-      setTableNumber(n);
+      ponerMesa(n, true);
     }
     // Y se re-valida el TTL mientras la página sigue viva (PWA dormida que
     // vuelve horas después): al vencer, "Comer en local" desaparece y el tipo
@@ -370,9 +387,10 @@ export default function CheckoutForm({
       const valid = t != null && t <= config.dineInTableCount;
       setHasScannedTable(valid);
       if (valid) {
-        setTableNumber(t);
+        ponerMesa(t, true);
       } else {
-        setTableNumber(null);
+        // La mesa escrita a mano no es de esta sesión: no se borra al volver.
+        if (mesaPorQrRef.current) ponerMesa(null, false);
         setType((prev) => {
           if (prev !== 'DINE_IN' || mostrador) return prev;
           return config.orderTypes.includes('delivery') ? 'DELIVERY' : 'PICKUP';
@@ -423,7 +441,8 @@ export default function CheckoutForm({
     zone:    type === 'DELIVERY' && zonesActive && !zone ? 'Elige tu zona' : '',
     geo:     geoActive && (deliveryLat === undefined || deliveryLng === undefined)
               ? 'Coloca tu ubicación en el mapa' : '',
-    table:   type === 'DINE_IN' && !mostrador && !tableNumber ? 'Escanea el QR de tu mesa para continuar' : '',
+    table:   !enMesa || mesaValida ? ''
+              : tableNumber === null ? 'Dinos en qué mesa estás' : `No hay mesa ${tableNumber} en este local`,
   };
 
   // Envío: manda la tarifa de la zona elegida; sin zonas configuradas (o antes
@@ -759,6 +778,8 @@ export default function CheckoutForm({
     setRepetido(null);
     if (!valid) {
       setTried(true);
+      // Un dato mal puesto dentro de lo plegado no puede quedar escondido.
+      if (errs.phone || errs.name) setDetallesMesa(true);
       /* En el teléfono los errores quedaban arriba, fuera de la pantalla, y
          parecía que el botón no hacía nada (auditoría 28-nov, CHK-01). */
       const form = e.currentTarget as HTMLFormElement;
@@ -980,7 +1001,7 @@ export default function CheckoutForm({
 
       <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         {/* Tipo de pedido */}
-        {typeOptions.length > 1 && (!enMesa || cambiarTipo) && (
+        {typeOptions.length > 1 && (!porQr || cambiarTipo) && (
           <div>
             <label className="t-kicker" style={{ fontSize: 'var(--m-fs-xs)', textShadow: labelShadow }}>{content.checkout.typeLabel}</label>
             <div className="glass-quiet" style={{ display: 'flex', padding: 4, borderRadius: 'var(--m-r-md)', marginTop: 'var(--m-sp-2)' }}>
@@ -995,6 +1016,25 @@ export default function CheckoutForm({
               })}
             </div>
           </div>
+        )}
+
+        {enMesa && (
+          <MesaPedido
+            local={{ restaurantId, slug }}
+            totalMesas={config.dineInTableCount}
+            numero={tableNumber}
+            porQr={porQr}
+            etiqueta={content.checkout.mesa}
+            detectada={content.checkout.mesaDetected}
+            // Un número que no existe se dice al escribirlo, no al enviar.
+            error={tried || tableNumber !== null ? errs.table : ''}
+            puedeCambiar={mostrador}
+            onEscribir={(n) => ponerMesa(n, false)}
+            onCambiar={() => { clearScannedTable(restaurantId); setHasScannedTable(false); ponerMesa(null, false); }}
+            onEscaneada={(n) => { setScannedTable(restaurantId, n); setHasScannedTable(true); ponerMesa(n, true); }}
+            activeBg={activeBg}
+            activeText={activeText}
+          />
         )}
 
         {/* Aviso de reglas de domicilio (canje solo con puntos o mínimo de pedido) */}
@@ -1103,7 +1143,7 @@ export default function CheckoutForm({
 
         <FormSection glass={config.checkoutFormGlass}>
 
-        {welcomeBack && !contactoListo && (
+        {verDetalles && welcomeBack && !contactoListo && (
           <div className="glass-quiet" style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '10px 14px', borderRadius: 'var(--radius-lg)', fontSize: 'var(--m-fs-sm)', color: 'var(--u-text-2)' }}>
             <Icon name="checkCircle" size={15} style={{ flexShrink: 0, color: 'var(--u-text-3)' }} />
             ¡Hola de nuevo, {name.split(' ')[0]}! Completamos tus datos por ti.
@@ -1162,45 +1202,6 @@ export default function CheckoutForm({
         )}
         </>))}
 
-        {/* ── Mesa asignada por QR (solo lectura) ── */}
-        {type === 'DINE_IN' && (!mostrador || enMesa) && (
-          <div>
-            <label className="t-kicker" style={{ fontSize: 'var(--m-fs-xs)', textShadow: labelShadow }}>{content.checkout.mesa}</label>
-            {tableNumber ? (
-              <div style={{
-                display: 'flex', alignItems: 'center', gap: 13, marginTop: 8,
-                padding: '13px 16px', borderRadius: 'var(--m-r-md)',
-                background: 'var(--surface-1)',
-                border: '1px solid var(--u-hair-2)',
-              }}>
-                <div style={{
-                  width: 46, height: 46, borderRadius: 'var(--m-r-sm)', flexShrink: 0,
-                  display: 'grid', placeItems: 'center',
-                  background: activeBg, color: activeText,
-                  fontWeight: 700, fontSize: 'var(--m-fs-2xl)',
-                }}>
-                  {tableNumber}
-                </div>
-                <div>
-                  <div style={{ fontWeight: 600, fontSize: 'var(--m-fs-md)', color: 'var(--u-text)' }}>Mesa {tableNumber}</div>
-                  <div style={{ fontSize: 'var(--m-fs-xs)', color: 'var(--u-text-3)', marginTop: 2 }}>{content.checkout.mesaDetected}</div>
-                </div>
-              </div>
-            ) : (
-              <div style={{
-                marginTop: 8, padding: '12px 14px', borderRadius: 'var(--m-r-md)',
-                background: 'var(--c-warn-bg)', border: '1px solid var(--c-warn-line)',
-                fontSize: 'var(--m-fs-sm)', color: 'var(--u-text-3)', lineHeight: 1.5,
-              }}>
-                {content.checkout.mesaNotFound}
-              </div>
-            )}
-            {tried && errs.table && (
-              <p data-campo-error role="alert" style={{ fontSize: 'var(--m-fs-xs)', color: 'var(--c-danger, #ff6b6b)', marginTop: 7 }}>{errs.table}</p>
-            )}
-          </div>
-        )}
-
         {/* ── DINE_IN: preferencia de servicio ── */}
         {enMesa && !detallesMesa && (
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2 }}>
@@ -1208,7 +1209,7 @@ export default function CheckoutForm({
               style={{ display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 'var(--m-tap)', padding: 0, background: 'none', border: 'none', cursor: 'pointer', color: 'var(--brand-accent-ink, var(--u-text))', fontWeight: 600, fontSize: 'var(--m-fs-sm)' }}>
               <Icon name="plus" size={16} /> Agregar nombre, nota o preferencia
             </button>
-            {typeOptions.length > 1 && !cambiarTipo && (
+            {porQr && typeOptions.length > 1 && !cambiarTipo && (
               <button type="button" onClick={() => setCambiarTipo(true)} className="press t-mute"
                 style={{ minHeight: 'var(--m-tap)', padding: 0, background: 'none', border: 'none', cursor: 'pointer', fontSize: 'var(--m-fs-sm)', color: 'var(--u-text-3)', textDecoration: 'underline' }}>
                 ¿No estás en el local? Cambiar tipo de pedido
@@ -1584,7 +1585,8 @@ export default function CheckoutForm({
         <PrimaryButton size="lg" full iconRight="arrowRight" disabled={isPending || !!avisoCanje || !!problemaDomicilio} style={{ opacity: isPending || avisoCanje || problemaDomicilio ? 0.6 : 1, marginTop: 4 }}>
           {isPending ? 'Enviando…'
             : horaProgramada && programados ? `Programar para ${cuandoLargo(horaProgramada, new Date(), programados.timezone)}`
-            : `${enGrupo ? 'Enviar pedido' : content.checkout.confirm}${enHoja ? ` · ${formatPrice(finalTotal, config)}` : ''}`}
+            : enMesa && !mesaValida ? 'Escribe tu mesa para enviar'
+            : `${enMesa ? 'Enviar a mi mesa' : enGrupo ? 'Enviar pedido' : content.checkout.confirm}${enHoja ? ` · ${formatPrice(finalTotal, config)}` : ''}`}
         </PrimaryButton>
       </form>
     </Wrapper>
