@@ -1,5 +1,6 @@
 import { mesaDeFila, direccionDeMesa } from '@/lib/mesa';
 import { stageClock } from '@/lib/order-status';
+import { nombreConGrupo } from '@/lib/pedido-grupo';
 import type { OrderStatus } from '@/types';
 
 type PedidoParaNombrar = {
@@ -9,6 +10,8 @@ type PedidoParaNombrar = {
   table_number?: number | null;
   delivery_zone?: string | null;
   waiter_name?: string | null;
+  /** Un pedido entre amigos (223) se llama «Marcos y 2 más». */
+  items?: readonly { persona?: string | null }[] | null;
 };
 
 const TIPO: Record<string, { icono: string; texto: string }> = {
@@ -30,7 +33,8 @@ export function quienDePedido(o: PedidoParaNombrar): { titulo: string; detalle: 
   const mesa = o.order_type === 'DINE_IN' ? mesaDeFila(o) : null;
   // El nombre de un pedido de mesa puede traer la mesa en que se tomó
   // («Mesa 1 · Kevin»). Si la cuenta se movió, diría dos mesas distintas.
-  const nombre = (mesa != null ? o.customer_name?.replace(/^\s*mesa\s+\d+\s*(?:·\s*)?/i, '') : o.customer_name)?.trim() || null;
+  const cliente = (mesa != null ? o.customer_name?.replace(/^\s*mesa\s+\d+\s*(?:·\s*)?/i, '') : o.customer_name)?.trim() || null;
+  const nombre = cliente && nombreConGrupo(cliente, o.items);
   const titulo = mesa != null ? direccionDeMesa(mesa) : nombre ?? texto;
   const detalle = [
     mesa == null ? texto : null,
