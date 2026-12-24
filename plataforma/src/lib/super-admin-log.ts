@@ -56,6 +56,7 @@ export type AccionSuper =
   | 'acceso.dar'
   | 'acceso.rol'
   | 'acceso.contrasena'
+  | 'acceso.pin'
   | 'acceso.quitar'
   // El restaurante. Desde la auditoría del 24-dic TODO cambio deja nota:
   // la pantalla se filtra por dinero, accesos y entradas, así que apuntar

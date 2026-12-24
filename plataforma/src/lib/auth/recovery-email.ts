@@ -76,7 +76,8 @@ export function recuperacionAutomatica(): boolean {
   return emailEnabled() || recoveryViaSupabase();
 }
 
-export async function sendRecoveryEmail(email: string): Promise<RecoveryResult> {
+/** `bienvenida`: el mismo enlace para quien estrena la cuenta que le abrió Leogin. */
+export async function sendRecoveryEmail(email: string, motivo: 'recuperar' | 'bienvenida' = 'recuperar'): Promise<RecoveryResult> {
   if (!emailEnabled()) {
     if (!recoveryViaSupabase()) return { ok: false, reason: 'sin-proveedor' };
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;

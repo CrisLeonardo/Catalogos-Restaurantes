@@ -16,7 +16,7 @@ const DIR = join(process.cwd(), 'src', 'lib', 'actions');
 const archivos = readdirSync(DIR).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts'));
 
 /** Solo leen. */
-const LECTURAS = new Set(['listThemeTemplates', 'getApiKeys', 'historiaDelAsunto']);
+const LECTURAS = new Set(['indiceDelBuscador', 'listThemeTemplates', 'getApiKeys', 'historiaDelAsunto', 'descargarCobrosDelMes']);
 
 type Accion = { archivo: string; nombre: string; cuerpo: string };
 const acciones: Accion[] = archivos.flatMap((archivo) => {

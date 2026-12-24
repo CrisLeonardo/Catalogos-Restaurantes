@@ -1,95 +1,116 @@
 'use server';
 
+import { randomBytes } from 'node:crypto';
 import { borrarLocal } from '@/lib/borrar-local';
 import { clientIp } from '@/lib/rate-limit';
 import { headers } from 'next/headers';
 import { leerPapel } from '@/lib/permisos-trabajo';
 import { createServiceClient } from '@/lib/supabase/service';
-import { diaDeCobroDelAlta } from '@/lib/billing-signup';
+import { newRestaurantBilling } from '@/lib/billing-signup';
+import { findAccountIdByEmail } from '@/lib/db/accounts';
+import { motivoSinPrueba } from '@/lib/db/prueba-del-dueno';
+import { sendRecoveryEmail } from '@/lib/auth/recovery-email';
+import { findTemplate } from '@/lib/theme/templates';
 import { currentSuperAdmin, NO_AUTORIZADO, superAdminConfirmado, verifySuperAdmin } from '@/lib/auth/super-admin-guard';
 import { logSuper } from '@/lib/super-admin-log';
 import { faltaLaTabla } from '@/lib/db/migracion-ausente';
 import { revalidatePath, updateTag } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { PRICING_SETTINGS_TAG } from '@/lib/db/billing';
+import { getPricingSettings, PRICING_SETTINGS_TAG } from '@/lib/db/billing';
 import { ACTIVATABLE_MODULES } from '@/lib/modules';
-import { withPlanFloor, PLAN_ORDER, type PlanCode } from '@/lib/plans';
+import { esPlanPublico, mesasHabilitadas, withPlanFloor, PLAN_ORDER, type PlanCode } from '@/lib/plans';
 import { logChannelChanges } from '@/lib/db/channel-history';
-import { slugify, validateSlug, crossSlugCollision, slugAliasOfOther } from '@/lib/slug';
-import type { ThemeConfig, ThemeContent, OrderType } from '@/lib/theme/defaults';
+import { slugify, validateSlug, crossSlugCollision, slugAliasOfOther, uniqueSlug } from '@/lib/slug';
+import { DEFAULT_CONFIG, type ThemeConfig, type ThemeContent, type OrderType } from '@/lib/theme/defaults';
 
-export type SuperState = { error: string; reauth?: true } | null;
+export type SuperState = { error?: string; reauth?: true; ok?: string } | null;
 export type SaveThemeResult = { error?: string; ok?: boolean };
 
 // Generación/validación de slugs vive en lib/slug.ts (compartido con el
 // registro self-serve para aplicar exactamente las mismas reglas).
 
-export async function createRestaurant(
-  prevState: SuperState,
-  formData: FormData,
-): Promise<SuperState> {
-  const sesion = await currentSuperAdmin();
-  if (!sesion) return NO_AUTORIZADO;
+/**
+ * Alta de un cliente desde el control: el local, su prueba y el acceso del
+ * dueño en un solo paso. Nace igual que si lo hubiera creado el dueño desde
+ * Mi cuenta. Una carta de muestra no lleva dueño, ni prueba, ni cobro.
+ */
+export async function createRestaurant(prevState: SuperState, formData: FormData): Promise<{ error?: string; reauth?: true; ok?: string; id?: string } | null> {
+  const paso = await superAdminConfirmado();
+  if ('fallo' in paso) return paso.fallo;
+  const { sesion } = paso;
   const { db } = sesion;
 
-  const name = (formData.get('name') as string)?.trim();
-  if (!name) return { error: 'El nombre es requerido.' };
+  const name = String(formData.get('name') ?? '').trim();
+  const muestra = formData.get('es_muestra') === 'on';
+  const correo = muestra ? '' : String(formData.get('email') ?? '').trim().toLowerCase();
+  const whatsapp = String(formData.get('whatsapp') ?? '').trim() || null;
+  const plan = formData.get('plan');
+  if (name.length < 2 || name.length > 80) return { error: 'Escribe el nombre del local.' };
+  if (!esPlanPublico(plan)) return { error: 'Elige un plan.' };
+  if (!muestra && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) return { error: 'Escribe el correo del dueño.' };
+  if (whatsapp && !/^\+?[\d\s\-()]{7,20}$/.test(whatsapp)) return { error: 'El WhatsApp no es válido.' };
+  const base = slugify(name);
+  if (!base || validateSlug(base)) return { error: 'Con ese nombre no se puede armar la dirección de su carta. Prueba con otro.' };
+  const slug = await uniqueSlug(db, base);
 
-  const slug =
-    (formData.get('slug') as string)?.trim().toLowerCase() || slugify(name);
-  if (!slug) return { error: 'No se pudo generar un slug válido.' };
-  const slugError = validateSlug(slug);
-  if (slugError) return { error: slugError };
-  const collision = await crossSlugCollision(db, slug, 'restaurants');
-  if (collision) return { error: collision };
-  const usado = await slugAliasOfOther(db, slug);
-  if (usado) return { error: usado };
+  // Se deshace en orden inverso si algo falla: nunca queda un alta a medias.
+  let duenoNuevo: string | null = null;
+  let localId: string | null = null;
+  const deshacer = async (error: string): Promise<SuperState> => {
+    if (localId) await db.from('restaurants').delete().eq('id', localId);
+    if (duenoNuevo) await db.auth.admin.deleteUser(duenoNuevo);
+    return { error };
+  };
 
-  const { data: restaurant, error: rErr } = await db
-    .from('restaurants')
-    .insert({
-      name,
-      slug,
-      tagline: (formData.get('tagline') as string)?.trim() || null,
-      whatsapp_number:
-        (formData.get('whatsapp_number') as string)?.trim() || null,
-      contact_email:
-        (formData.get('contact_email') as string)?.trim() || null,
-    })
-    .select('id')
-    .single();
-
-  if (rErr) {
-    if (
-      rErr.message.includes('unique') ||
-      rErr.message.includes('duplicate')
-    ) {
-      return { error: `El slug "${slug}" ya existe. Elige otro.` };
-    }
-    return { error: rErr.message };
+  let dueno = correo ? await findAccountIdByEmail(correo) : null;
+  if (correo && !dueno) {
+    // La contraseña la elige con el enlace que le llega: esta no la sabe nadie.
+    const { data, error } = await db.auth.admin.createUser({ email: correo, password: randomBytes(24).toString('base64url'), email_confirm: true });
+    if (error || !data?.user) return { error: 'No se pudo crear su cuenta. Revisa el correo: puede que ya lo use como cliente de otro restaurante.' };
+    duenoNuevo = dueno = data.user.id;
   }
 
-  await db.from('restaurant_themes').insert({
-    restaurant_id: restaurant.id,
-    brand_name: name,
+  const template = findTemplate('leogin');
+  const { data: local, error: errLocal } = await db.from('restaurants').insert({
+    name, slug, plan_actual: plan, modules: withPlanFloor(plan, { multi_branch: false }), status: 'active', onboarding_done: false,
+    contact_email: correo || null, whatsapp_number: whatsapp, orders_whatsapp: whatsapp, es_muestra: muestra,
+  }).select('id').single();
+  if (errLocal || !local) return deshacer('No se pudo crear el local. Inténtalo de nuevo.');
+  const id = localId = local.id as string;
+
+  const [precios, sinPrueba] = await Promise.all([getPricingSettings(), dueno ? motivoSinPrueba(dueno) : null]);
+  const tipos: OrderType[] = plan === 'BASICO' ? ['pickup'] : plan === 'PREMIUM' ? ['dine_in', 'delivery', 'pickup'] : ['pickup', 'dine_in'];
+  const { error: errTema } = await db.from('restaurant_themes').insert({
+    restaurant_id: id, brand_name: name,
+    config: {
+      ...(template ? structuredClone(template.config) : {}), orderTypes: tipos, pasoLimpieza: false,
+      ...(plan !== 'BASICO' ? { dineInTableCount: mesasHabilitadas(plan, DEFAULT_CONFIG.dineInTableCount) } : {}),
+    },
   });
-
-  // Cobro listo desde el día 1: modo automático según el plan (default Básico).
-  // El precio se calcula y guarda con leogin_apply_auto_price (mig. 035).
-  await db.from('restaurant_billing').insert({
-    restaurant_id: restaurant.id,
-    auto_price: true,
-    active: true,
-    // Vence en el aniversario del alta, no el día 1 ya pasado (LZ-01).
-    ...diaDeCobroDelAlta(),
+  const { error: errCobro } = errTema ? { error: errTema } : await db.from('restaurant_billing').insert({
+    restaurant_id: id,
+    ...newRestaurantBilling({ planCode: plan, trialDays: muestra || sinPrueba ? 0 : precios.trialDays, ownerId: dueno ?? undefined }),
   });
-  await db.rpc('leogin_apply_auto_price', { p_restaurant_id: restaurant.id });
-  await db.rpc('leogin_abrir_cobro_al_contratar', { p_restaurante: restaurant.id, p_antes: 0 });
+  if (errCobro) return deshacer(errCobro.code === 'LGP01' ? errCobro.message : 'No se pudo preparar su plan. Inténtalo de nuevo.');
+  await db.rpc('leogin_apply_auto_price', { p_restaurant_id: id });
 
-  await logSuper(sesion, { action: 'restaurante.crear', targetRestaurantId: restaurant.id as string, targetLabel: name, meta: { slug } });
+  if (dueno) {
+    // El perfil ya existe si tiene otro local: su restaurante de casa no se toca.
+    const { error: errPerfil } = duenoNuevo
+      ? await db.from('profiles').insert({ id: dueno, restaurant_id: id, role: 'RESTAURANT_OWNER' })
+      : { error: null };
+    const { error: errAcceso } = errPerfil ? { error: errPerfil } : await db.from('restaurant_members').insert({ user_id: dueno, restaurant_id: id, role: 'OWNER', status: 'active' });
+    if (errAcceso) return deshacer('No se pudo darle acceso al dueño. Inténtalo de nuevo.');
+    await db.rpc('leogin_abrir_cobro_al_contratar', { p_restaurante: id, p_antes: 0 });
+  }
 
-  revalidatePath('/super/restaurantes');
-  redirect(`/super/restaurantes/${restaurant.id}?new=1`);
+  await logSuper(sesion, { action: 'restaurante.crear', targetUserId: dueno, targetRestaurantId: id, targetLabel: name, meta: { slug, plan, muestra } });
+  revalidatePath('/super', 'layout');
+
+  if (muestra) return { ok: 'Carta de muestra creada', id };
+  if (!duenoNuevo) return { ok: 'Cliente creado. Entra con la cuenta que ya tenía', id };
+  const envio = await sendRecoveryEmail(correo, 'bienvenida');
+  return { ok: envio.ok ? `Cliente creado. Su acceso va en camino a ${correo}` : 'Cliente creado. Falta entregarle su acceso: no salió el correo', id };
 }
 
 export async function updateRestaurantBasic(
@@ -113,8 +134,7 @@ export async function updateRestaurantBasic(
   const usado = await slugAliasOfOther(db, slug, id);
   if (usado) return { error: usado };
 
-  const status = formData.get('status') as string;
-  const { data: antes } = await db.from('restaurants').select('name, slug, tagline, address, whatsapp_number, contact_email, status').eq('id', id).maybeSingle();
+  const { data: antes } = await db.from('restaurants').select('name, slug, tagline, address, whatsapp_number, contact_email').eq('id', id).maybeSingle();
 
   const despues: Record<string, string | null> = {
     name,
@@ -123,7 +143,6 @@ export async function updateRestaurantBasic(
     address: (formData.get('address') as string)?.trim() || null,
     whatsapp_number: (formData.get('whatsapp_number') as string)?.trim() || null,
     contact_email: (formData.get('contact_email') as string)?.trim() || null,
-    status,
   };
   const { error } = await db.from('restaurants').update(despues).eq('id', id);
 
@@ -142,20 +161,14 @@ export async function updateRestaurantBasic(
     .map((k) => ({ que: k, antes: (antes as Record<string, string | null> | null)?.[k] ?? null, despues: despues[k] }));
   if (cambios.length) {
     await logSuper(sesion, {
-      action: cambios.some((c) => c.que === 'status') ? 'restaurante.estado' : 'restaurante.datos',
+      action: 'restaurante.datos',
       targetRestaurantId: id, targetLabel: name, meta: { cambios },
     });
   }
 
-  // Cambiar el estado a mano deja de ser «por impago»: suspendido así, la
-  // carta se oculta y un pago no lo reactiva (lib/db/restaurants.ts).
-  if (antes && antes.status !== status) {
-    await db.from('restaurant_billing').update({ suspended_for_nonpayment: false }).eq('restaurant_id', id);
-  }
-
   revalidatePath('/super/restaurantes');
   revalidatePath(`/super/restaurantes/${id}`, 'layout');
-  redirect(`/super/restaurantes/${id}/informacion?saved=info`);
+  return { ok: 'Datos guardados' };
 }
 
 export async function updateRestaurantPlan(
@@ -227,7 +240,7 @@ export async function updateRestaurantPlan(
 
   revalidatePath('/super/restaurantes');
   revalidatePath(`/super/restaurantes/${id}`, 'layout');
-  redirect(`/super/restaurantes/${id}/plan?saved=plan`);
+  return { ok: previo?.plan_actual === plan_actual ? 'Funciones guardadas' : 'Plan cambiado' };
 }
 
 export async function updateRestaurantThemeSuper(
@@ -661,13 +674,10 @@ export async function createRestaurantUser(
   });
 
   revalidatePath(`/super/restaurantes/${restaurantId}`, 'layout');
-  redirect(`/super/restaurantes/${restaurantId}/accesos?saved=user`);
+  return { ok: 'Acceso creado. Entrégale su contraseña' };
 }
 
-export async function resetRestaurantUserPassword(
-  prevState: SuperState,
-  formData: FormData,
-): Promise<SuperState> {
+export async function deleteRestaurantUser(prevState: SuperState, formData: FormData): Promise<SuperState> {
   const paso = await superAdminConfirmado();
   if ('fallo' in paso) return paso.fallo;
   const { sesion } = paso;
@@ -675,69 +685,7 @@ export async function resetRestaurantUserPassword(
 
   const userId = formData.get('userId') as string;
   const restaurantId = formData.get('restaurantId') as string;
-  const password = (formData.get('password') as string) ?? '';
-
-  if (password.length < 8)
-    return { error: 'La contraseña debe tener al menos 8 caracteres.' };
-  // ACC-04: sin confirmar de dónde vino la petición, no (también aquí, no
-  // solo en la pantalla).
-  if (formData.get('identidadConfirmada') !== 'on') {
-    return { error: 'Primero confirma que la petición vino del número registrado del local.' };
-  }
-
-  // Verificar que el usuario pertenece a ESTE restaurante y no es super admin.
-  const { data: prof } = await db
-    .from('profiles')
-    .select('role, restaurant_id')
-    .eq('id', userId)
-    .single();
-
-  if (!prof || prof.role === 'SUPER_ADMIN') return { error: 'No autorizado.' };
-
-  /* Pertenecer es CUALQUIERA de las dos cosas. Con solo `restaurant_id` esto
-     rechazaba justo a quien venía a rescatar: el dueño del modelo nuevo lo
-     tiene en null y su vínculo vive en `restaurant_members` (migración 113).
-     Así que el último recurso —"llama a Leogin y que te repongan la
-     contraseña"— devolvía "No autorizado" y no quedaba ninguna salida. */
-  let pertenece = prof.restaurant_id === restaurantId;
-  if (!pertenece) {
-    const { data: member } = await db
-      .from('restaurant_members')
-      .select('user_id')
-      .eq('user_id', userId)
-      .eq('restaurant_id', restaurantId)
-      .eq('status', 'active')
-      .maybeSingle();
-    pertenece = !!member;
-  }
-  if (!pertenece) return { error: 'No autorizado.' };
-
-  // ACC-05: repuesta por Leogin (y mandada por WhatsApp) → se cambia al entrar.
-  const { error } = await db.auth.admin.updateUserById(userId, { password, app_metadata: { debe_cambiar_contrasena: true } });
-  if (error) return { error: error.message };
-
-  // La contraseña no se registra. Solo que se cambió, a quién y cuándo.
-  const { data: quien } = await db.auth.admin.getUserById(userId);
-  await logSuper(sesion, {
-    action: 'acceso.contrasena',
-    targetUserId: userId,
-    targetRestaurantId: restaurantId,
-    targetLabel: quien.user?.email ?? null,
-  });
-
-  revalidatePath(`/super/restaurantes/${restaurantId}`, 'layout');
-  redirect(`/super/restaurantes/${restaurantId}/accesos?saved=pass`);
-}
-
-export async function deleteRestaurantUser(formData: FormData) {
-  const paso = await superAdminConfirmado();
-  if ('fallo' in paso) throw new Error(paso.fallo.error);
-  const { sesion } = paso;
-  const { db } = sesion;
-
-  const userId = formData.get('userId') as string;
-  const restaurantId = formData.get('restaurantId') as string;
-  if (!userId) return;
+  if (!userId) return { error: 'Persona inválida.' };
 
   // Solo borrar logins de ESTE restaurante; nunca un super admin.
   const { data: prof } = await db
@@ -747,14 +695,15 @@ export async function deleteRestaurantUser(formData: FormData) {
     .single();
 
   if (!prof || prof.role === 'SUPER_ADMIN' || prof.restaurant_id !== restaurantId)
-    return;
+    return { error: 'Esa persona no tiene acceso a este local.' };
 
   // El correo, antes de que deje de existir.
   const { data: quien } = await db.auth.admin.getUserById(userId);
   const correo = quien.user?.email ?? null;
 
   // Borra el usuario de Auth; el profile cae por FK on delete cascade.
-  await db.auth.admin.deleteUser(userId);
+  const { error: borrarErr } = await db.auth.admin.deleteUser(userId);
+  if (borrarErr) return { error: 'No se pudo quitar. Inténtalo de nuevo.' };
 
   await logSuper(sesion, {
     action: 'acceso.quitar',
@@ -764,6 +713,7 @@ export async function deleteRestaurantUser(formData: FormData) {
   });
 
   revalidatePath(`/super/restaurantes/${restaurantId}`, 'layout');
+  return { ok: 'Ya no tiene acceso' };
 }
 
 /**
@@ -812,34 +762,21 @@ export async function updateOrderTypes(
    aquí es mover una sucursal de grupo o deshacer uno, que sigue siendo
    trabajo de soporte. */
 
-export async function assignRestaurantToOrg(formData: FormData) {
+/** Mueve un local a un grupo, o lo saca (`orgId` vacío). El precio puede cambiar: se recalcula. */
+export async function moverDeGrupo(prevState: SuperState, formData: FormData): Promise<SuperState> {
   const sesion = await currentSuperAdmin();
-  if (!sesion) return;
+  if (!sesion) return NO_AUTORIZADO;
   const { db } = sesion;
-  const orgId = (formData.get('orgId') as string)?.trim();
-  const restaurantId = (formData.get('restaurantId') as string)?.trim();
-  if (!orgId || !restaurantId) return;
-  await db.from('restaurants').update({ organization_id: orgId }).eq('id', restaurantId);
-  await logSuper(sesion, { action: 'grupo.agregar', targetRestaurantId: restaurantId, meta: { organizationId: orgId } });
+  const orgId = String(formData.get('orgId') ?? '').trim() || null;
+  const restaurantId = String(formData.get('restaurantId') ?? '').trim();
+  if (!restaurantId) return { error: 'Elige un local.' };
+  const { data: local, error } = await db.from('restaurants').update({ organization_id: orgId }).eq('id', restaurantId).select('name').maybeSingle();
+  if (error || !local) return { error: 'No se pudo guardar. Inténtalo de nuevo.' };
+  await logSuper(sesion, { action: orgId ? 'grupo.agregar' : 'grupo.sacar', targetRestaurantId: restaurantId, targetLabel: local.name as string, meta: { organizationId: orgId } });
   // El conteo de sucursales Premium cambió → recalcula precios automáticos.
   await db.rpc('leogin_apply_auto_price_all');
-  revalidatePath(`/super/grupos/${orgId}`);
-  revalidatePath('/super/finanzas', 'layout');
-}
-
-export async function unassignRestaurant(formData: FormData) {
-  const sesion = await currentSuperAdmin();
-  if (!sesion) return;
-  const { db } = sesion;
-  const orgId = (formData.get('orgId') as string)?.trim();
-  const restaurantId = (formData.get('restaurantId') as string)?.trim();
-  if (!restaurantId) return;
-  await db.from('restaurants').update({ organization_id: null }).eq('id', restaurantId);
-  await logSuper(sesion, { action: 'grupo.sacar', targetRestaurantId: restaurantId, meta: { organizationId: orgId || null } });
-  // El conteo de sucursales Premium cambió → recalcula precios automáticos.
-  await db.rpc('leogin_apply_auto_price_all');
-  if (orgId) revalidatePath(`/super/grupos/${orgId}`);
-  revalidatePath('/super/finanzas', 'layout');
+  revalidatePath('/super', 'layout');
+  return { ok: orgId ? 'Sucursal agregada' : 'Ya no es parte del grupo' };
 }
 
 /* Crear a mano la cuenta del "jefe del grupo" también se retiró. Era el
@@ -847,16 +784,17 @@ export async function unassignRestaurant(formData: FormData) {
    restaurantes ya es su dueño, y el consolidado lo ve desde su propia Mi
    cuenta sin credenciales aparte. */
 
-export async function deleteOrganization(formData: FormData) {
+export async function deleteOrganization(prevState: SuperState, formData: FormData): Promise<SuperState> {
   const paso = await superAdminConfirmado();
-  if ('fallo' in paso) throw new Error(paso.fallo.error);
+  if ('fallo' in paso) return paso.fallo;
   const { sesion } = paso;
   const { db } = sesion;
   const id = (formData.get('id') as string)?.trim();
-  if (!id) return;
+  if (!id) return { error: 'Grupo inválido.' };
   const { data: previo } = await db.from('organizations').select('name').eq('id', id).maybeSingle();
   // Las sucursales quedan independientes (organization_id → null por FK).
-  await db.from('organizations').delete().eq('id', id);
+  const { error } = await db.from('organizations').delete().eq('id', id);
+  if (error) return { error: 'No se pudo eliminar. Inténtalo de nuevo.' };
 
   await logSuper(sesion, {
     action: 'grupo.borrar',
@@ -864,8 +802,8 @@ export async function deleteOrganization(formData: FormData) {
     meta: { organizationId: id },
   });
 
-  revalidatePath('/super/grupos');
-  redirect('/super/grupos');
+  revalidatePath('/super', 'layout');
+  redirect('/super/restaurantes');
 }
 
 /* ── Configuración de la plataforma (datos de soporte) ─────────────── */

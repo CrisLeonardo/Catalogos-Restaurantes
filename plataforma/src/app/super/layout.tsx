@@ -7,6 +7,8 @@ import { isSessionStale, SESSION_SEEN_COOKIE } from '@/lib/auth/session-activity
 import SessionHeartbeat from '@/components/admin/session-heartbeat';
 import SuperShell from '@/components/super/shell';
 import DocumentoDelPanel from '@/components/documento-del-panel';
+import { getControl } from '@/lib/db/control';
+import { preferenciasDelAparato } from '@/lib/preferencias-aparato-server';
 
 export default async function SuperLayout({
   children,
@@ -41,8 +43,12 @@ export default async function SuperLayout({
 
   if (profile?.role !== 'SUPER_ADMIN') redirect('/admin');
 
+  const { barraPlegada } = await preferenciasDelAparato();
+  // Sin `await`: el marco sale ya y el número de pendientes llega cuando llega.
+  const pendientes = getControl().then((c) => c.cola.asuntos.length, () => 0);
+
   return (
-    <SuperShell>
+    <SuperShell plegada={barraPlegada} pendientes={pendientes}>
       <DocumentoDelPanel />
       <SessionHeartbeat />
       {children}

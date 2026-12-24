@@ -130,7 +130,8 @@ export function currentPeriod(date = new Date()): string {
 const CONCEPTS: InvoiceConcept[] = ['MONTHLY', 'SETUP', 'PRORATE', 'OTHER'];
 const STATUSES: InvoiceStatus[] = ['PENDING', 'PAID', 'CANCELLED'];
 
-function normInvoice(row: Record<string, unknown>): Invoice {
+/** Una fila de `invoices` tal como la entrega la base, con sus tipos. */
+export function normInvoice(row: Record<string, unknown>): Invoice {
   return {
     id: row.id as string,
     restaurant_id: row.restaurant_id as string,

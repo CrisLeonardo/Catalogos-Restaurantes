@@ -17,80 +17,92 @@ function rest(p: Partial<SaludRestaurante> = {}): SaludRestaurante {
 
 function cobro(p: Partial<CobroDeRestaurante> = {}): CobroDeRestaurante {
   return {
-    restaurantId: RID2, nombre: 'Comedor Ana', activo: true, planNombre: 'Estándar', pendiente: 398,
-    vencido: true, vencidoDesde: '2026-11-13', sinTarifa: false, pruebaDias: null, pendienteTexto: 'Q398.00',
-    ...p,
+    restaurantId: RID2, nombre: 'Comedor Ana', activo: true, planNombre: 'Estándar', moneda: 'GTQ',
+    vencido: 398, vencidoDesde: '2026-11-13', sinTarifa: false, pruebaDias: null, porRevisar: null, ...p,
   };
 }
 
-const sinGuardados = new Map<string, EstadoGuardado>();
+const armar = (p: Partial<Parameters<typeof armarCola>[0]> = {}) => armarCola({
+  restaurantes: [], cuentas: [], cobros: [], guardados: new Map<string, EstadoGuardado>(), ahora: AHORA, ...p,
+});
 
 describe('armarCola', () => {
-  it('junta la PC caída y las impresiones fallidas del mismo restaurante en un asunto', () => {
-    const cola = armarCola({
+  it('junta la PC caída y las comandas sin imprimir del mismo local en un asunto, y va en «Ahora»', () => {
+    const { asuntos } = armar({
       restaurantes: [rest({ pcActiva: true, pcVistoEn: '2026-11-18T17:40:00Z', impresionesFallidas24h: 4 })],
-      cuentas: [], cobros: [], guardados: sinGuardados, ahora: AHORA,
+      duenos: new Map([[RID, 'Marta Lidia Coc']]),
     });
-    const servicio = cola.grupos.find((g) => g.tipo === 'servicio');
-    expect(servicio?.asuntos).toHaveLength(1);
-    expect(servicio?.asuntos[0].resumen).toBe('La PC no responde · 4 impresiones fallidas');
-    expect(servicio?.asuntos[0].evidencia).toHaveLength(2);
-    expect(servicio?.asuntos[0].tono).toBe('danger');
+    expect(asuntos).toHaveLength(1);
+    expect(asuntos[0]).toMatchObject({
+      cuando: 'ahora', boton: 'Escribirle',
+      frase: 'Su PC no responde y está en horario de servicio. 4 comandas no se imprimieron en las últimas 24 horas.',
+    });
+    expect(asuntos[0].evidencia).toHaveLength(2);
+    expect(asuntos[0].mensaje).toMatch(/^Hola Marta, te escribo de Leogin\. .*con internet\? .*con papel\?$/);
   });
 
-  it('un cobro vencido es un asunto de cobranza con su antigüedad', () => {
-    const cola = armarCola({ restaurantes: [], cuentas: [], cobros: [cobro()], guardados: sinGuardados, ahora: AHORA });
-    const a = cola.grupos[0].asuntos[0];
-    expect(cola.grupos[0].tipo).toBe('cobranza');
-    expect(a.resumen).toBe('Vencido Q398.00 · Estándar');
-    expect(antiguedad(a.desde, AHORA)).toBe('5 días');
+  it('una PC que lleva días sin conectarse no es una emergencia', () => {
+    const { asuntos } = armar({ restaurantes: [rest({ pcActiva: true, pcVistoEn: '2026-11-10T17:40:00Z' })] });
+    expect(asuntos[0].cuando).toBe('calma');
+  });
+
+  it('un cobro vencido va en «Esta semana», con su antigüedad y el mensaje escrito', () => {
+    const { asuntos } = armar({ cobros: [cobro()] });
+    expect(asuntos[0]).toMatchObject({ cuando: 'semana', boton: 'Recordar pago', frase: 'Debe Q398.00 desde el 13 de noviembre.' });
+    expect(asuntos[0].mensaje).toContain('Q398.00');
+    expect(antiguedad(asuntos[0].desde, AHORA)).toBe('5 días');
+  });
+
+  it('si ya mandó su comprobante se revisa el pago, no se le recuerda que debe', () => {
+    const { asuntos } = armar({ cobros: [cobro({ porRevisar: { importe: 398, desde: '2026-11-18T15:00:00Z', enLinea: false } })] });
+    expect(asuntos).toHaveLength(1);
+    expect(asuntos[0]).toMatchObject({ cuando: 'ahora', tipo: 'revision', boton: 'Revisar pago', mensaje: null });
+  });
+
+  it('un pago por revisar se ve aunque el local esté en pausa; lo que debe, no', () => {
+    const pausado = { activo: false };
+    expect(armar({ cobros: [cobro(pausado)] }).asuntos).toHaveLength(0);
+    expect(armar({ cobros: [cobro({ ...pausado, porRevisar: { importe: 149, desde: '2026-11-18T15:00:00Z', enLinea: true } })] }).asuntos).toHaveLength(1);
+  });
+
+  it('la prueba por terminar dice cuánto le queda', () => {
+    const { asuntos } = armar({ cobros: [cobro({ vencido: 0, vencidoDesde: null, pruebaDias: 3 })] });
+    expect(asuntos[0]).toMatchObject({ cuando: 'semana', plazo: 'quedan 3 días', frase: 'Su prueba termina en 3 días.' });
+    expect(armar({ cobros: [cobro({ vencido: 0, pruebaDias: 9 })] }).asuntos).toHaveLength(0);
   });
 
   it('resuelto con la misma evidencia no vuelve; con otra evidencia vuelve marcado', () => {
-    const base = armarCola({ restaurantes: [], cuentas: [], cobros: [cobro()], guardados: sinGuardados, ahora: AHORA });
-    const firma = base.grupos[0].asuntos[0].firma;
-    const resuelto = new Map<string, EstadoGuardado>([[`cobranza:${RID2}`, { estado: 'resuelto', hasta: null, motivo: null, evidencia: firma }]]);
-
-    const igual = armarCola({ restaurantes: [], cuentas: [], cobros: [cobro()], guardados: resuelto, ahora: AHORA });
-    expect(igual.total).toBe(0);
-    expect(igual.resueltos).toBe(1);
-
-    const otroCobro = armarCola({ restaurantes: [], cuentas: [], cobros: [cobro({ pendiente: 747, pendienteTexto: 'Q747.00' })], guardados: resuelto, ahora: AHORA });
-    expect(otroCobro.total).toBe(1);
-    expect(otroCobro.grupos[0].asuntos[0].volvio).toBe('evidencia');
+    const { firma } = armar({ cobros: [cobro()] }).asuntos[0];
+    const guardados = new Map<string, EstadoGuardado>([[`cobranza:${RID2}`, { estado: 'resuelto', hasta: null, motivo: null, evidencia: firma }]]);
+    expect(armar({ cobros: [cobro()], guardados })).toMatchObject({ asuntos: [], resueltos: 1 });
+    expect(armar({ cobros: [cobro({ vencido: 747 })], guardados }).asuntos[0].volvio).toBe('evidencia');
   });
 
   it('pospuesto se aparta hasta su fecha y luego vuelve', () => {
-    const base = armarCola({ restaurantes: [], cuentas: [], cobros: [cobro()], guardados: sinGuardados, ahora: AHORA });
-    const firma = base.grupos[0].asuntos[0].firma;
-    const pospuesto = new Map<string, EstadoGuardado>([[`cobranza:${RID2}`, {
+    const { firma } = armar({ cobros: [cobro()] }).asuntos[0];
+    const guardados = new Map<string, EstadoGuardado>([[`cobranza:${RID2}`, {
       estado: 'pospuesto', hasta: '2026-11-20T12:00:00Z', motivo: 'Espera un pago', evidencia: firma,
     }]]);
-
-    const antes = armarCola({ restaurantes: [], cuentas: [], cobros: [cobro()], guardados: pospuesto, ahora: AHORA });
-    expect(antes.total).toBe(0);
+    const antes = armar({ cobros: [cobro()], guardados });
+    expect(antes.asuntos).toHaveLength(0);
     expect(antes.pospuestos[0].motivo).toBe('Espera un pago');
-
-    const despues = armarCola({ restaurantes: [], cuentas: [], cobros: [cobro()], guardados: pospuesto, ahora: new Date('2026-11-21T00:00:00Z').getTime() });
-    expect(despues.total).toBe(1);
-    expect(despues.grupos[0].asuntos[0].volvio).toBe('fecha');
+    const despues = armar({ cobros: [cobro()], guardados, ahora: new Date('2026-11-21T00:00:00Z').getTime() });
+    expect(despues.asuntos[0].volvio).toBe('fecha');
   });
 
-  it('sin pedidos es seguimiento, no un cliente perdido', () => {
-    const cola = armarCola({
-      restaurantes: [rest({ ultimoPedidoEn: '2026-11-09T12:00:00Z' })],
-      cuentas: [], cobros: [], guardados: sinGuardados, ahora: AHORA,
-    });
-    expect(cola.grupos[0].tipo).toBe('seguimiento');
-    expect(cola.grupos[0].asuntos[0].resumen).toBe('Lleva 9 días sin pedidos');
+  it('sin pedidos es seguimiento, sin prisa', () => {
+    const { asuntos } = armar({ restaurantes: [rest({ ultimoPedidoEn: '2026-11-09T12:00:00Z' })] });
+    expect(asuntos[0]).toMatchObject({ tipo: 'seguimiento', cuando: 'calma', frase: 'Lleva 9 días sin pedidos.' });
   });
 
-  it('pone primero el servicio afectado', () => {
-    const cola = armarCola({
-      restaurantes: [rest({ pcActiva: true, pcVistoEn: '2026-11-18T17:30:00Z' })],
-      cuentas: [], cobros: [cobro()], guardados: sinGuardados, ahora: AHORA,
-    });
-    expect(cola.grupos.map((g) => g.tipo)).toEqual(['servicio', 'cobranza']);
+  it('una cuenta a medias se ve, sin mensaje de WhatsApp porque no hay teléfono', () => {
+    const { asuntos } = armar({ cuentas: [{ userId: 'u1', email: 'ana@ejemplo.com', nombre: 'Ana', creadaEn: '2026-11-15T12:00:00Z' }] });
+    expect(asuntos[0]).toMatchObject({ nombre: 'Ana', boton: 'Ver cuenta', mensaje: null, href: '/super/cuentas/u1' });
+  });
+
+  it('pone primero lo de «Ahora»', () => {
+    const { asuntos } = armar({ restaurantes: [rest({ pcActiva: true, pcVistoEn: '2026-11-18T17:30:00Z' })], cobros: [cobro()] });
+    expect(asuntos.map((a) => a.cuando)).toEqual(['ahora', 'semana']);
   });
 });
 

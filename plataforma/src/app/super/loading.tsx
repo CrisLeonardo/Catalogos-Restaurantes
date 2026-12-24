@@ -1,7 +1,7 @@
 import PageSkeleton from '@/components/admin/page-skeleton';
+import { Vista, Zona } from '@/components/super/control/piezas';
 
-/* Mismo problema que el panel admin: /super/finanzas y /super/restaurantes
-   tardan y no daban ninguna señal de que la navegación había arrancado. */
+/** Señal de que la pantalla ya viene, mientras se juntan los datos. */
 export default function SuperLoading() {
-  return <PageSkeleton label="el panel" cards={4} />;
+  return <Vista><span /><Zona><PageSkeleton label="el control" cards={4} /></Zona></Vista>;
 }

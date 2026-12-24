@@ -190,27 +190,30 @@ export async function changeMembershipRole(
 
 /* ── Quitar el acceso a ESTE local ──────────────────────────── */
 
-export async function revokeMembership(formData: FormData) {
+export async function revokeMembership(prevState: MembershipState, formData: FormData): Promise<MembershipState> {
   const paso = await superAdminConfirmado();
-  if ('fallo' in paso) throw new Error(paso.fallo.error);
+  if ('fallo' in paso) return paso.fallo;
   const { sesion } = paso;
   const { db } = sesion;
 
   const restaurantId = (formData.get('restaurantId') as string)?.trim();
   const userId = (formData.get('userId') as string)?.trim();
-  if (!restaurantId || !userId) return;
+  if (!restaurantId || !userId) return { error: 'Datos incompletos.' };
 
   const detalle = await getAccountById(userId);
-  if (detalle.estado !== 'ok') return;
-  if (detalle.cuenta.role === 'SUPER_ADMIN') return;
+  if (detalle.estado !== 'ok') return { error: 'Esa cuenta ya no existe.' };
+  if (detalle.cuenta.role === 'SUPER_ADMIN') return { error: 'No autorizado.' };
 
-  if (await seQuedaSinDueño(db, restaurantId, userId)) return;
+  if (await seQuedaSinDueño(db, restaurantId, userId)) {
+    return { error: 'Es la única persona dueña de este local. Nombra dueño a otra antes de quitarla.' };
+  }
 
-  await db
+  const { error } = await db
     .from('restaurant_members')
     .delete()
     .eq('user_id', userId)
     .eq('restaurant_id', restaurantId);
+  if (error) return { error: 'No se pudo quitar. Inténtalo de nuevo.' };
 
   // Y el puntero del camino viejo, si apuntaba aquí: dejarlo puesto le
   // devolvería el acceso por la otra puerta, que es la que siguen mirando
@@ -229,4 +232,5 @@ export async function revokeMembership(formData: FormData) {
 
   revalidatePath(`/super/restaurantes/${restaurantId}`, 'layout');
   revalidatePath(`/super/cuentas/${userId}`);
+  return { ok: 'Ya no tiene acceso a este local' };
 }

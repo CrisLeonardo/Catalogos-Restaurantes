@@ -70,6 +70,9 @@ const ACCION: Record<AccionSuper, {
   'acceso.contrasena': {
     conObjetivo: 'Repuso la contraseña del acceso', solo: 'Repuso la contraseña de su acceso', icon: 'key',
   },
+  'acceso.pin': {
+    conObjetivo: 'Cambió el PIN de', solo: 'Cambió su PIN', icon: 'key',
+  },
   'acceso.quitar': {
     conObjetivo: 'Quitó el acceso', solo: 'Quitó su acceso', icon: 'trash', grave: true, borraElObjetivo: true,
   },
