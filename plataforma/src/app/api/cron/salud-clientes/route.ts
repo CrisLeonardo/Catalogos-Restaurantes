@@ -4,7 +4,8 @@
    Revisa la salud de todos los restaurantes (lib/client-health.ts) y manda
    al celular del Super Admin lo GRAVE — la PC del local caída en horario de
    servicio, muchas comandas sin imprimir — sin repetir el mismo aviso antes
-   de HORAS_ENTRE_AVISOS.
+   de HORAS_ENTRE_AVISOS. El mismo reloj manda los correos al dueño: los de
+   su prueba gratis (204) y los de su mensualidad (222).
 
    Autenticación: Authorization: Bearer <SALUD_CRON_SECRET>. Sin la variable
    responde 404, como si no existiera.
@@ -19,6 +20,7 @@ import { getClientHealth } from '@/lib/db/client-health';
 import { alertasDeSalud, alertasPorAvisar } from '@/lib/client-health';
 import { sendPushToSuperAdmins } from '@/lib/push';
 import { enviarAvisosDePrueba } from '@/lib/db/avisos-de-prueba';
+import { enviarAvisosDeCobro } from '@/lib/db/avisos-de-cobro';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -37,7 +39,8 @@ export async function POST(req: Request) {
   if (!esperado) return new Response('Not found', { status: 404 });
   if (!autorizado(req, esperado)) return Response.json({ error: 'No autorizado.' }, { status: 401 });
 
-  const [salud, pruebas] = await Promise.all([getClientHealth(), enviarAvisosDePrueba()]);
+  const [salud, pruebas, cobros] = await Promise.all([getClientHealth(), enviarAvisosDePrueba(), enviarAvisosDeCobro()]);
+  const fallidos = pruebas.fallidos + cobros.fallidos;
   if (salud.estado === 'falta-migracion') {
     return Response.json({ ok: true, faltaMigracion: true, avisos: 0 }, { headers: { 'Cache-Control': 'no-store' } });
   }
@@ -77,7 +80,7 @@ export async function POST(req: Request) {
   await db.from('super_alertas_enviadas').delete().lt('enviada_en', new Date(Date.now() - 7 * 86_400_000).toISOString());
 
   return Response.json(
-    { ok: pruebas.fallidos === 0, alertas: alertas.length, graves: graves.length, avisadas: nuevas.length, aparatos, avisosPrueba: pruebas },
-    { status: pruebas.fallidos ? 503 : 200, headers: { 'Cache-Control': 'no-store' } },
+    { ok: fallidos === 0, alertas: alertas.length, graves: graves.length, avisadas: nuevas.length, aparatos, avisosPrueba: pruebas, avisosCobro: cobros },
+    { status: fallidos ? 503 : 200, headers: { 'Cache-Control': 'no-store' } },
   );
 }

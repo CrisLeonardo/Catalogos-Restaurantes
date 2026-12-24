@@ -20,6 +20,7 @@ import { isOperatorSessionStale, OPERATOR_COOKIE } from '@/lib/auth/operator-ses
 import { isSessionStale, SESSION_SEEN_COOKIE } from '@/lib/auth/session-activity';
 import { CAMBIO_OBLIGATORIO, debeCambiarContrasena } from '@/lib/auth/password-change-rules';
 import { decideTenantAccess } from '@/lib/auth/tenant-guard';
+import { destinoDelPanelEnPausa } from '@/lib/auth/acceso-cobro';
 import { getMyMemberships } from '@/lib/db/membership';
 import { emailEnabled } from '@/lib/email';
 import type { Restaurant } from '@/types';
@@ -60,6 +61,11 @@ export default async function AdminProtectedLayout({
     tenantSlug ? getRestaurantBySlug(tenantSlug) : Promise.resolve(null),
   ]);
   if (!ctx) redirect(authPathFor('/admin/login', tenantSlug));
+  // En pausa por impago: el dueño va a pagar, no a un «no pudimos abrir».
+  if (!tenantData) {
+    const enPausa = await destinoDelPanelEnPausa(tenantSlug);
+    if (enPausa) redirect(enPausa);
+  }
 
   const { profile } = ctx;
 

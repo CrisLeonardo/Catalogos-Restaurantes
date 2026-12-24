@@ -30,7 +30,8 @@ import {
 /* Cómo se paga hoy la mensualidad: transferencia o depósito con comprobante
    (components/admin/paga-tu-plan.tsx). TODO(leonardo): si se elige un
    proveedor de cobro con tarjeta, cambiar este texto y el paso de pago. */
-const COMO_SE_PAGA = 'Por transferencia o depósito. Cuando se genere el cobro, aquí arriba verás la cuenta, tu código de pago y dónde subir el comprobante. Queda pendiente de pago hasta que lo revisemos.';
+const COMO_SE_PAGA = (hoy: boolean) =>
+  `Por transferencia o depósito. ${hoy ? 'Al confirmar' : 'Cuando se genere el cobro'}, aquí arriba verás la cuenta, tu código de pago y dónde subir el comprobante. Queda pendiente de pago hasta que lo revisemos.`;
 
 interface Props {
   restaurantId: string;
@@ -42,14 +43,16 @@ interface Props {
   puedeProbar?: boolean;
   /** Por qué este dueño ya no lleva prueba aquí (migración 205). */
   sinPrueba?: MotivoSinPrueba;
-  /** «1 dic 2026» */
-  proximoCorte: string | null;
+  /** Cuándo se cobra si contrata ahora un plan de pago: «hoy» o «1 dic 2026». */
+  primerCobro: string;
+  /** Ya tiene mensualidad: cambia el precio, no empieza a pagar. */
+  yaPaga: boolean;
   /** Prueba voluntaria en curso: vencimiento y si ya confirmó la contratación. */
   pruebaEnCurso?: { endsAt: string; confirmada: boolean } | null;
   currentPresentation?: ReturnType<typeof planPresentation> | null;
 }
 
-export default function CambiarPlan({ restaurantId, planActual, pricing, esDueno, enPrueba, puedeProbar = false, sinPrueba = null, proximoCorte, pruebaEnCurso = null, currentPresentation }: Props) {
+export default function CambiarPlan({ restaurantId, planActual, pricing, esDueno, enPrueba, puedeProbar = false, sinPrueba = null, primerCobro, yaPaga, pruebaEnCurso = null, currentPresentation }: Props) {
   const router = useRouter();
   const [elegido, setElegido] = useState<PlanCode | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -79,11 +82,12 @@ export default function CambiarPlan({ restaurantId, planActual, pricing, esDueno
       });
       if ('error' in r) return setError(r.error);
       setHecho(iniciaPrueba ? 'Tu prueba empezó.'
-        : terminaPrueba ? 'Tu prueba terminó. Tu carta sigue en Básico.'
+        : terminaPrueba ? 'Tu prueba terminó. Tu carta sigue en el plan Gratis.'
         : cambiaPrueba ? `Ahora pruebas ${PLANS[r.plan].name}.`
         : `Listo: ya estás en ${PLANS[r.plan].name}.`);
       setElegido(null);
-      if (iniciaPrueba || cambiaPrueba) window.scrollTo(0, 0);
+      // Arriba queda lo que sigue: la prueba, o la cuenta para pagar.
+      if (iniciaPrueba || cambiaPrueba || (cobraMensualidad && primerCobro === 'hoy')) window.scrollTo(0, 0);
       router.refresh();
     });
   }
@@ -164,8 +168,8 @@ export default function CambiarPlan({ restaurantId, planActual, pricing, esDueno
           {cobraMensualidad && (
             <dl className="adm-resumen-cobro">
               <div><dt>Mensualidad</dt><dd className="t-mono">{preview.monthlyLabel}</dd></div>
-              <div><dt>Primer cobro</dt><dd>{proximoCorte ? (proximoCorte === 'hoy' ? 'Hoy' : `El ${proximoCorte}`) : 'En tu próximo corte'}</dd></div>
-              <div><dt>Cómo pagas</dt><dd>{COMO_SE_PAGA}</dd></div>
+              <div><dt>{yaPaga ? 'Próximo cobro' : 'Primer cobro'}</dt><dd>{primerCobro === 'hoy' ? 'Hoy' : `El ${primerCobro}`}</dd></div>
+              <div><dt>Cómo pagas</dt><dd>{COMO_SE_PAGA(primerCobro === 'hoy')}</dd></div>
             </dl>
           )}
           {pierde.length > 0 && (
@@ -180,7 +184,7 @@ export default function CambiarPlan({ restaurantId, planActual, pricing, esDueno
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <Button type="button" variant={terminaPrueba ? 'outline' : 'primary'} onClick={confirmar} disabled={pending} className="rounded-adm-full">
               {pending ? 'Guardando…'
-                : terminaPrueba ? 'Terminar prueba y volver a Básico'
+                : terminaPrueba ? 'Terminar prueba y volver a Gratis'
                 : cambiaPrueba ? `Probar ${PLANS[elegido].name}`
                 : iniciaPrueba ? 'Iniciar prueba' : `Confirmar cambio a ${PLANS[elegido].name}`}
             </Button>

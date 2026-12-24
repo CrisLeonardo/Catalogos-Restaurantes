@@ -367,6 +367,13 @@ export async function createAnotherRestaurant(
     return { error: 'No se pudo terminar de crear el restaurante. Inténtalo de nuevo.' };
   }
 
+  /* Sin prueba, el alta le dijo «tu primer cobro vence hoy»: se abre ahora
+     (migración 222). Si falla, el alta sigue y lo crea el corte de mañana. */
+  if (planCode !== 'BASICO') {
+    const { error: primerCobroErr } = await db.rpc('leogin_abrir_cobro_al_contratar', { p_restaurante: restaurantId, p_antes: 0 });
+    if (primerCobroErr) console.error('[alta] no se abrió el primer cobro', restaurantId, primerCobroErr.message);
+  }
+
   // ── La membresía de dueño ──────────────────────────────────
   // Esto es lo que hace que aparezca en Mi cuenta y que pueda entrar. NO se
   // toca `profiles.restaurant_id`: su restaurante "de casa" sigue siendo el

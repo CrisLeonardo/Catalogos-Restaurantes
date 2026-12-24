@@ -77,6 +77,18 @@ describe('alta comercial', () => {
     expect(eliminar).not.toHaveBeenCalled();
   });
 
+  /* Migración 222: el alta dice «tu primer cobro vence hoy» y así nace. */
+  it('un plan de pago abre su primer cobro; Básico no, y si falla el alta sigue', async () => {
+    const abrir = ['leogin_abrir_cobro_al_contratar', { p_restaurante: id, p_antes: 0 }];
+    await alta('BASICO');
+    expect(mocks.precio).not.toHaveBeenCalledWith(...abrir);
+    mocks.precio.mockImplementation(async (rpc: string) => rpc === abrir[0] ? fallo : { data: null, error: null });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await alta('EN_LINEA')).toEqual({ url: '/panel/cafe-de-prueba?welcome=1' });
+    expect(mocks.precio).toHaveBeenCalledWith(...abrir);
+    expect(eliminar).not.toHaveBeenCalled();
+  });
+
   /* Auditoría 28-nov, ONB-01 y MES-03. */
   it('con pedidos nace con horario y sin paso de limpieza; uno mal formado se rechaza', async () => {
     await alta();

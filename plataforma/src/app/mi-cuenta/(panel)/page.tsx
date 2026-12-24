@@ -90,7 +90,9 @@ export default async function MiCuentaPage({ searchParams }: { searchParams: Pro
         ? 'No tienes acceso a ese restaurante. Elige uno de tus restaurantes o pide al dueño que te invite.'
         : acceso === 'no-disponible'
           ? 'No pudimos abrir ese restaurante. Revisa la dirección o elige uno de tus restaurantes.'
-          : null}
+          : acceso === 'en-pausa'
+            ? 'Ese restaurante está en pausa por ahora. Pregúntale al dueño.'
+            : null}
     />
   );
 }

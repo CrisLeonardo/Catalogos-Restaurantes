@@ -9,7 +9,8 @@ import {
   type Invoice,
 } from '@/lib/db/billing';
 import { PLANS, capabilityStateLabel, nextPlan, planPresentation, type PlanCode } from '@/lib/plans';
-import { getEffectivePlanPricing, getRestaurantPlanPresentation } from '@/lib/db/billing';
+import { getEffectivePlanPricing, getPricingSettings, getRestaurantPlanPresentation } from '@/lib/db/billing';
+import { cobroAlContratar, diaDelCobro, proximoCobro } from '@/lib/cobro-fechas';
 import { rootDomainForUrls } from '@/lib/tenant';
 import { fmtMoney } from '@/lib/money';
 import { Icon } from '@/components/icons';
@@ -26,15 +27,14 @@ import { conMesesLegibles, fechaCorta } from '@/lib/dates';
 import { getPlatformContactSettings } from '@/lib/actions/super-admin';
 import { ultimoComprobante } from '@/lib/db/comprobantes';
 import { codigoDePago } from '@/lib/pago-plan';
-import PagaTuPlan from '@/components/admin/paga-tu-plan';
+import CobroPendiente from '@/components/admin/cobro-pendiente';
 import CambiarPlan from '@/components/admin/cambiar-plan';
 import PruebaDePlan from '@/components/admin/prueba-de-plan';
 import { duenoDelRestaurante } from '@/lib/auth/acceso-cobro';
 import { motivoSinPrueba } from '@/lib/db/prueba-del-dueno';
 import { estadoDelTope } from '@/lib/tope-pedidos';
 import { pedidosDelMes } from '@/lib/db/tope-pedidos';
-import AvisoLectura from '@/components/admin/aviso-lectura';
-import { contactoHref, CONTACT_WHATSAPP } from '@/lib/contacto';
+import { contactoHref } from '@/lib/contacto';
 
 export const metadata = { title: 'Mi suscripción – Panel admin' };
 export const dynamic = 'force-dynamic';
@@ -42,21 +42,6 @@ export const dynamic = 'force-dynamic';
 const CONCEPT_LABEL: Record<string, string> = {
   MONTHLY: 'Mensualidad', SETUP: 'Implementación', PRORATE: 'Prorrateo', OTHER: 'Cobro',
 };
-
-
-function nextChargeLabel(billingDay: number): string {
-  const now = new Date();
-  let y = now.getUTCFullYear();
-  let m = now.getUTCMonth();
-  const day = Math.min(28, Math.max(1, billingDay || 1));
-  // «28 nov 2026» el mismo 28 de noviembre se leía como una fecha futura
-  // (auditoría 28-nov, P0-05): se dice «hoy».
-  if (now.getUTCDate() === day) return 'hoy';
-  if (now.getUTCDate() > day) { m += 1; if (m > 11) { m = 0; y += 1; } }
-  // «1 nov 2026»: «1 de noviembre 2026» no cabía en su cifra y se cortaba
-  // con «…» hasta en escritorio (auditoría 2026-10-02, AJU-13).
-  return fechaCorta(`${y}-${String(m + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`);
-}
 
 function upgradeHref(restaurantName: string, targetPlan: string): string {
   const msg = `Hola, quiero actualizar mi plan a ${targetPlan} para ${restaurantName}`;
@@ -84,13 +69,14 @@ export default async function SuscripcionPage() {
   }
   if (!restaurantId) redirect('/admin/login');
 
-  const [billingResult, contract, pricing, contacto, comprobante, dueno] = await Promise.all([
+  const [billingResult, contract, pricing, contacto, comprobante, dueno, ajustes] = await Promise.all([
     getMyBilling(restaurantId),
     getRestaurantPlanPresentation(restaurantId),
     getEffectivePlanPricing(),
     getPlatformContactSettings(),
     ultimoComprobante(restaurantId),
     duenoDelRestaurante(restaurantId),
+    getPricingSettings(),
   ]);
   const esDueno = !!dueno;
   const { config, invoices, pendingTotal, currency } = billingResult;
@@ -115,8 +101,6 @@ export default async function SuscripcionPage() {
   const tope = planInfo?.monthlyOrderCap
     ? estadoDelTope(currentPlan, await pedidosDelMes(restaurantId, (restRow?.timezone as string | null) ?? 'America/Guatemala'))
     : null;
-  const pending = invoices.filter((i) => i.status === 'PENDING');
-  const hasOverdue = pending.some((i) => isOverdue(i));
   const onTrial = isOnTrial(config);
   const trialLeft = trialDaysLeft(config);
   const pruebaVoluntaria = config?.trial_started_at != null;
@@ -132,13 +116,6 @@ export default async function SuscripcionPage() {
     : 0;
 
   const pedidosHref = pendientesDePrueba > 0 ? await panelLink('/admin/pedidos') : null;
-
-  /* «Enviar comprobante»: WhatsApp de soporte (Super › Configuración) o, si
-     no está, el del entorno. Con el monto y el restaurante ya escritos. */
-  const waPago = (contacto.support_whatsapp || CONTACT_WHATSAPP || '').replace(/[^\d]/g, '');
-  const comprobanteHref = pendingTotal > 0 && waPago
-    ? `https://wa.me/${waPago}?text=${encodeURIComponent(`Hola, soy de ${restaurantName}. Te envío el comprobante de pago de ${fmtMoney(pendingTotal, currency)}.`)}`
-    : null;
 
   const includedCount = contract.includedCount;
   const planFeatures = contract.capabilities;
@@ -167,7 +144,7 @@ export default async function SuscripcionPage() {
       )}
       {pedidosHref && (
         <Card className="p-5">
-          <h2 className="text-[16px] font-semibold">Tu carta sigue en Básico</h2>
+          <h2 className="text-[16px] font-semibold">Tu carta sigue en el plan Gratis</h2>
           <p className="mt-1 text-[14px] text-adm-text-3">Puedes resolver los pedidos que recibiste durante la prueba.</p>
           <a href={pedidosHref} className={buttonVariants({ size: 'touch', className: 'mt-3 no-underline' })}>Ver pedidos</a>
         </Card>
@@ -206,37 +183,15 @@ export default async function SuscripcionPage() {
       {/* ── Paga tu mensualidad ──────────────────────────────────
           Arriba de todo: si hay algo que pagar, es lo primero que el dueño
           viene a hacer aquí, y antes ni sabía cómo (plan 2026-10-28, §3). */}
-      {/* Si no se pudo consultar el último comprobante, «no has mandado
-          ninguno» sería falso: el dueño volvería a mandarlo (auditoría
-          2026-11-03, N13). */}
-      {pendingTotal > 0 && comprobante.estado === 'error' && (
-        <AvisoLectura
-          estado="error"
-          que="tu último comprobante"
-          noConcluir="Si ya lo mandaste, no hace falta volver a enviarlo."
-          leidoEn={comprobante.leidoEn}
-        />
-      )}
-      {pendingTotal > 0 && (
-        <PagaTuPlan
-          restaurantId={restaurantId}
-          amount={pendingTotal}
-          currency={currency}
-          vencido={hasOverdue}
-          codigo={codigoDePago(restaurantId)}
-          cuenta={{
-            banco: contacto.pay_bank,
-            tipoCuenta: contacto.pay_account_type,
-            numeroCuenta: contacto.pay_account_number,
-            titular: contacto.pay_account_holder,
-          }}
-          notas={contacto.payment_instructions}
-          waHref={comprobanteHref}
-          ultimo={comprobante.datos
-            ? { status: comprobante.datos.status, createdAt: comprobante.datos.createdAt, reviewNote: comprobante.datos.reviewNote }
-            : null}
-        />
-      )}
+      <CobroPendiente
+        restaurantId={restaurantId}
+        restaurantName={restaurantName}
+        billing={billingResult}
+        contacto={contacto}
+        comprobante={comprobante}
+        graciaGeneral={ajustes.graceDays}
+        recibePedidos={currentPlan !== 'BASICO'}
+      />
 
       {/* ── Tu plan actual ───────────────────────────────────── */}
       <Card className="p-5">
@@ -321,7 +276,8 @@ export default async function SuscripcionPage() {
         enPrueba={onTrial}
         puedeProbar={puedeProbar}
         sinPrueba={sinPrueba}
-        proximoCorte={config ? nextChargeLabel(config.billing_day) : null}
+        primerCobro={diaDelCobro(cobroAlContratar(config, invoices))}
+        yaPaga={(config?.monthly_fee ?? 0) > 0}
         pruebaEnCurso={enPruebaVoluntaria && config?.trial_ends_at
           ? { endsAt: config.trial_ends_at, confirmada: !!config.trial_confirmed_at }
           : null}
@@ -367,7 +323,7 @@ export default async function SuscripcionPage() {
           <StatGroup>
             {!enPruebaVoluntaria && <Stat label="Mensualidad" value={fmtMoney(displayedMonthlyFee, currency)} />}
             {config.setup_fee > 0 && <Stat label="Implementación" value={fmtMoney(config.setup_fee, currency)} />}
-            {!enPruebaVoluntaria && <Stat label="Próximo cobro" value={nextChargeLabel(config.billing_day)} />}
+            {!enPruebaVoluntaria && config.monthly_fee > 0 && <Stat label="Próximo cobro" value={diaDelCobro(proximoCobro(config.billing_day, invoices))} />}
             {!enPruebaVoluntaria && config.started_at && <Stat label="Cliente desde" value={fechaCorta(config.started_at)} />}
             {tope && (
               <Stat
@@ -384,7 +340,8 @@ export default async function SuscripcionPage() {
           </StatGroup>
 
           <Card className="p-3.5" style={{ fontSize: 12, color: 'var(--u-text-3)', lineHeight: 1.5 }}>
-            Pagas por transferencia al inicio de cada mes con tu código{' '}
+            {config.monthly_fee > 0 && <>Tu mensualidad vence el día {config.billing_day} de cada mes. </>}
+            Pagas por transferencia con tu código{' '}
             <strong className="t-mono" style={{ color: 'var(--u-text-2)' }}>{codigoDePago(restaurantId)}</strong>.
             Subes el comprobante aquí y, al revisarlo, el cobro aparece como{' '}
             <strong style={{ color: 'var(--c-ok)' }}>Pagado</strong>.
@@ -398,9 +355,9 @@ export default async function SuscripcionPage() {
                 ¿Qué pasa si cancelo o un pago queda pendiente?
               </summary>
               <ul style={{ margin: '8px 0 0', paddingLeft: 18, display: 'grid', gap: 6 }}>
-                <li><strong>Si cancelas:</strong> cambia a Básico. No hay cobros nuevos, tu carta y tu QR siguen gratis y los pedidos en línea dejan de entrar. Lo ya facturado sigue pendiente.</li>
+                <li><strong>Si cancelas:</strong> cambia al plan Gratis. No hay cobros nuevos, tu carta y tu QR siguen gratis y los pedidos en línea dejan de entrar. Lo ya facturado sigue pendiente.</li>
                 <li><strong>Si un cobro queda sin pagar:</strong> después del período de gracia la carta deja de recibir pedidos en línea, pero sigue visible con tu QR. En cuanto se confirma tu pago, vuelve a recibirlos.</li>
-                <li><strong>Si estás en prueba:</strong> no se cobra nada. Al terminar vuelves a Básico, salvo que antes confirmes la mensualidad.</li>
+                <li><strong>Si estás en prueba:</strong> no se cobra nada. Al terminar vuelves al plan Gratis, salvo que antes confirmes la mensualidad.</li>
               </ul>
             </details>
           </Card>

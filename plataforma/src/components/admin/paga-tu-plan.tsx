@@ -26,6 +26,8 @@ interface Props {
   amount: number;
   currency: string;
   vencido: boolean;
+  /** «Vence hoy.», «Venció el 23 dic 2026. Págalo a más tardar…» */
+  vence: string | null;
   codigo: string;
   cuenta: DatosBancarios;
   notas: string;
@@ -35,7 +37,7 @@ interface Props {
 
 const ACEPTA = Object.keys(COMPROBANTE_TIPOS).join(',');
 
-export default function PagaTuPlan({ restaurantId, amount, currency, vencido, codigo, cuenta, notas, waHref, ultimo }: Props) {
+export default function PagaTuPlan({ restaurantId, amount, currency, vencido, vence, codigo, cuenta, notas, waHref, ultimo }: Props) {
   const enRevision = ultimo?.status === 'SUBMITTED';
   const rechazado = ultimo?.status === 'REJECTED';
   const [mostrarForm, setMostrarForm] = useState(!enRevision);
@@ -91,6 +93,9 @@ export default function PagaTuPlan({ restaurantId, amount, currency, vencido, co
       <div className="t-mono" style={{ fontWeight: 600, fontSize: 28, color: 'var(--u-text)', lineHeight: 1.05, marginTop: 4 }}>
         {fmtMoney(amount, currency)}
       </div>
+      {vence && !revisando && (
+        <p style={{ fontSize: 13, color: 'var(--u-text-3)', margin: '6px 0 0', lineHeight: 1.5 }}>{vence}</p>
+      )}
 
       {revisando && (
         <div

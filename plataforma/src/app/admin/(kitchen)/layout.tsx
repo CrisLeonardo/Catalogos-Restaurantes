@@ -10,6 +10,7 @@ import { isOperatorSessionStale, OPERATOR_COOKIE } from '@/lib/auth/operator-ses
 import { isSessionStale, SESSION_SEEN_COOKIE } from '@/lib/auth/session-activity';
 import { CAMBIO_OBLIGATORIO, debeCambiarContrasena } from '@/lib/auth/password-change-rules';
 import { decideTenantAccess } from '@/lib/auth/tenant-guard';
+import { destinoDelPanelEnPausa } from '@/lib/auth/acceso-cobro';
 import { resolveEffectiveRole } from '@/lib/db/membership';
 import { preferenciasDelAparato } from '@/lib/preferencias-aparato-server';
 import AdminShell from '@/components/admin/shell';
@@ -76,6 +77,11 @@ export default async function KitchenLayout({ children }: { children: React.Reac
   if (debeCambiarContrasena(user)) redirect(CAMBIO_OBLIGATORIO);
 
   const tenant = tenantSlug ? await getRestaurantBySlug(tenantSlug) : null;
+  // En pausa por impago: el dueño va a pagar, no a un «no pudimos abrir».
+  if (!tenant) {
+    const enPausa = await destinoDelPanelEnPausa(tenantSlug);
+    if (enPausa) redirect(enPausa);
+  }
 
   // Qué es esta persona EN ESTE restaurante (migración 113) — mismo criterio
   // que el panel de mesero: el permiso se comprueba con lo que es AQUÍ.

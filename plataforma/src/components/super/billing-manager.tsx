@@ -27,6 +27,7 @@ import {
 import type { BillingConfig, Invoice } from '@/lib/db/billing';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { fechaCorta } from '@/lib/dates';
+import { cobroVencido, hoyEnGuatemala } from '@/lib/cobro-fechas';
 import { FIELD_LABEL } from '@/components/admin/field-label';
 
 const CONCEPT_LABEL: Record<string, string> = {
@@ -42,10 +43,6 @@ const optionStyle: React.CSSProperties = { color: '#000', background: '#fff' };
 /* El rótulo de campo del panel (D-8): en minúscula, no en mayúsculas de cartel. */
 const labelStyle: React.CSSProperties = FIELD_LABEL;
 
-function todayYmd() { return new Date().toISOString().slice(0, 10); }
-function isOverdue(inv: Invoice) {
-  return inv.status === 'PENDING' && !!inv.due_date && inv.due_date < todayYmd();
-}
 
 export default function BillingManager({
   restaurantId, restaurantName = 'Restaurante', config, invoices, suggestedFee, planCode, planName, globalGraceDays,
@@ -108,7 +105,7 @@ export default function BillingManager({
         </div>
         <p style={{ fontSize: 12, color: 'var(--u-text-4)', margin: 0, lineHeight: 1.5 }}>
           El prorrateo cobra solo los días que faltan del mes actual (útil cuando un restaurante arranca a mitad de mes).
-          A partir del siguiente mes se cobra la mensualidad completa al inicio.
+          Después se cobra la mensualidad completa en su día de cobro.
         </p>
         <ManualInvoiceForm restaurantId={restaurantId} onResult={setToast} />
       </Glass>
@@ -176,6 +173,9 @@ function ConfigCard({
       <div className="adm-label">Configuración del cobro</div>
 
       {/* Fuera del formulario de la ficha: un form no puede ir dentro de otro. */}
+      {config?.suspended_for_nonpayment && (
+        <SuspensionBanner restaurantId={restaurantId} onResult={onResult} />
+      )}
       {difiereDelVigente && (
         <PrecioVigenteBanner
           restaurantId={restaurantId}
@@ -190,10 +190,6 @@ function ConfigCard({
 
       <form action={formAction} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         <input type="hidden" name="restaurantId" value={restaurantId} />
-
-        {config?.suspended_for_nonpayment && (
-          <SuspensionBanner restaurantId={restaurantId} onResult={onResult} />
-        )}
 
         {config?.auto_price === false && Math.abs((config?.monthly_fee ?? 0) - suggestedFee) >= 1 && (
           <div style={{
@@ -367,7 +363,7 @@ function ManualInvoiceForm({
       </div>
       <div style={{ flex: '1 1 120px' }}>
         <label style={labelStyle}>Vence</label>
-        <input name="due_date" type="date" defaultValue={todayYmd()} className="adm-field" />
+        <input name="due_date" type="date" defaultValue={hoyEnGuatemala()} className="adm-field" />
       </div>
       <button type="submit" disabled={pending} className="press btn-accent" style={{
         padding: '10px 16px', borderRadius: 'var(--radius-full)', fontWeight: 600, fontSize: 13, border: 'none', cursor: 'pointer', opacity: pending ? 0.6 : 1,
@@ -380,7 +376,7 @@ function ManualInvoiceForm({
 function InvoiceRow({
   inv, restaurantId, restaurantName, onResult,
 }: { inv: Invoice; restaurantId: string; restaurantName: string; onResult: (t: { ok: boolean; msg: string }) => void }) {
-  const overdue = isOverdue(inv);
+  const overdue = cobroVencido(inv);
   const meta = STATUS_META[inv.status] ?? STATUS_META.PENDING;
   const [payOpen, setPayOpen] = useState(false);
   const reportarPago = useCallback((resultado: { ok: boolean; msg: string }) => {
@@ -555,7 +551,7 @@ function SuspensionBanner({
       display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap',
     }}>
       <div style={{ fontWeight: 600, color: 'var(--c-danger)' }}>
-        ⚠ Suspendido automáticamente por impago.
+        ⚠ Suspendido por impago.
         <span style={{ fontWeight: 400, color: 'var(--u-text-3)', marginLeft: 6 }}>
           Se reactiva solo al registrar el pago, o puedes habilitarlo manualmente.
         </span>
