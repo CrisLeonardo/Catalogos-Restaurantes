@@ -666,7 +666,9 @@ function ComandaVivaCard({
   const doneCount = railPasos.filter((p) => p.estado === 'hecho').length;
   const activeIdx = railPasos.findIndex((p) => p.estado === 'activo');
   const progressRatio = railPasos.length > 1
-    ? Math.min(1, Math.max(0, (activeIdx >= 0 ? activeIdx : doneCount) / (railPasos.length - 1)))
+    /* Sin nodo activo (programado ya aceptado: «Aceptado» no se dibuja en
+       el riel) la línea llega hasta el último hecho, no al siguiente. */
+    ? Math.min(1, Math.max(0, (activeIdx >= 0 ? activeIdx : doneCount - 1) / (railPasos.length - 1)))
     : 1;
 
   const ICONO: Record<string, string> = {

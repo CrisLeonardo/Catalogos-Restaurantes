@@ -523,11 +523,13 @@ export default function CheckoutForm({
     /* Auditoría 28-nov (P0-02): el pedido cuenta en cuanto el servidor lo
        recibe. WhatsApp ya no se abre solo; el pedido escrito solo se ofrece
        si el restaurante lo pide (`pedidoPorWhatsapp`). */
+    const programadoEnviado = (pendingPayloadRef.current as { programadoPara?: string } | null)?.programadoPara ?? null;
     const waUrl = isKioskMode() || !config.pedidoPorWhatsapp ? null : buildWhatsAppUrl({
       whatsappNumber, config, content,
       orderNumber: result.orderNumber ?? '',
       snap,
       form: { name, phone, address, zone, notes, tableNumber, coursePreference, deliveryLat, deliveryLng },
+      programado: programadoEnviado && programados ? { iso: programadoEnviado, timezone: programados.timezone } : null,
     });
     const waDudas = isKioskMode() ? null : buildWhatsAppDudasUrl(whatsappNumber, result.orderNumber ?? '');
     const doneObj: CheckoutDone = {
@@ -540,7 +542,7 @@ export default function CheckoutForm({
       coursePreference,
       waUrl,
       waDudas,
-      programadoPara: (pendingPayloadRef.current as { programadoPara?: string } | null)?.programadoPara ?? null,
+      programadoPara: programadoEnviado,
     };
     setDone(doneObj);
 
@@ -568,7 +570,9 @@ export default function CheckoutForm({
     setStep('success');
     // En el kiosko la confirmación se queda a la vista: «Pedidos» saldría
     // vacío y el cliente no vería su número (ni correría el regreso al menú).
-    if (enHoja && saltaASeguimientoAlConfirmar()) onPedidoConfirmado?.(doneObj);
+    // Igual si el restaurante pide el pedido por WhatsApp: al saltar, el
+    // botón que Ajustes promete no llegaba a verse.
+    if (enHoja && saltaASeguimientoAlConfirmar() && !doneObj.waUrl) onPedidoConfirmado?.(doneObj);
   }
 
   /** Antes de encolar en el dispositivo, intenta el hub local del restaurante

@@ -304,12 +304,32 @@ function Tambor({ etiqueta, items, elegido, onElegir }: {
     };
   }, [asentar]);
 
-  const mover = (paso: number) => {
+  const mover = useCallback((paso: number) => {
+    const { items, elegido, onElegir } = ultimo.current;
     const libres = items.filter((x) => x.libre);
     const pos = libres.findIndex((x) => x.valor === elegido);
     const sig = libres[pos + paso];
     if (sig) onElegir(sig.valor);
-  };
+  }, []);
+
+  /* Ratón en PC: cada muesca de la ruedita desplazaba 100 px y la hora
+     saltaba de dos en dos. Ahora una muesca es una hora (el touchpad, que
+     manda pasitos, se acumula). El dedo no pasa por aquí. */
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let acumulado = 0;
+    const rueda = (e: WheelEvent) => {
+      if (e.ctrlKey) return; // zoom del navegador
+      e.preventDefault();
+      acumulado += e.deltaMode === 0 ? e.deltaY : e.deltaY * FILA;
+      if (Math.abs(acumulado) < FILA) return;
+      mover(Math.sign(acumulado));
+      acumulado = 0;
+    };
+    el.addEventListener('wheel', rueda, { passive: false });
+    return () => el.removeEventListener('wheel', rueda);
+  }, [mover]);
 
   return (
     <div ref={ref} role="listbox" aria-label={etiqueta} tabIndex={0}

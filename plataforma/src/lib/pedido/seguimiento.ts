@@ -37,6 +37,10 @@ export interface PedidoParaSeguir {
   finishedAt?: string | null;
   /** Platos que pasan por cocina y cuántos ya marcó como preparados. */
   platos?: { listos: number; total: number } | null;
+  /** Pedido programado (209): la hora elegida y si ya lo aceptaron. Sigue
+      en NEW hasta que pasa a cocina, así que el estado solo no lo dice. */
+  programadoPara?: string | null;
+  programadoAceptado?: boolean;
 }
 
 export interface TextosSeguimiento {
@@ -59,11 +63,16 @@ export function pasosDelSeguimiento(p: PedidoParaSeguir, t: TextosSeguimiento): 
   const estado = (desde: number, hasta: number): EstadoPaso => (n > hasta ? 'hecho' : n >= desde ? 'activo' : 'pendiente');
 
   const platos = p.platos && p.platos.total > 0 ? p.platos : null;
+  const programado = n === 0 && p.status === 'NEW' && !!p.programadoPara;
+  /* Un programado ya aceptado espera su hora: se quedaba en «Recibido,
+     esperando que lo acepte» junto al aviso de que ya lo aceptaron. */
+  const aceptadoEnEspera = programado && !!p.programadoAceptado;
   const pasos: Paso[] = [
-    { clave: 'recibido', label: t.recibido, estado: n > 0 ? 'hecho' : 'activo', hora: p.createdAt,
-      detalle: n === 0 ? 'Esperando que el restaurante lo acepte' : null },
+    // Programado sin aceptar: la espera ya la dice el aviso de arriba, con su hora.
+    { clave: 'recibido', label: t.recibido, estado: n > 0 || aceptadoEnEspera ? 'hecho' : 'activo', hora: p.createdAt,
+      detalle: n === 0 && !programado ? 'Esperando que el restaurante lo acepte' : null },
     // El mesero toma pedidos que nacen en preparación: aceptado sin hora.
-    { clave: 'aceptado', label: 'Aceptado', estado: n >= 1 ? 'hecho' : 'pendiente', hora: n >= 1 ? p.acceptedAt ?? null : null, detalle: null },
+    { clave: 'aceptado', label: 'Aceptado', estado: n >= 1 ? 'hecho' : aceptadoEnEspera ? 'activo' : 'pendiente', hora: n >= 1 ? p.acceptedAt ?? null : null, detalle: null },
     { clave: 'preparando', label: t.preparando, estado: estado(1, 1), hora: null,
       detalle: n === 1 && platos ? `${platos.listos} de ${platos.total} ${platos.total === 1 ? 'platillo listo' : 'platillos listos'}` : null },
     { clave: 'listo', label: p.orderType === 'PICKUP' ? t.listoRecoger : t.listo, estado: estado(2, 2), hora: n >= 2 ? p.readyAt ?? null : null, detalle: null },

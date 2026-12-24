@@ -7,7 +7,7 @@ import { PrimaryButton } from '@/components/menu/ui';
 import { useThemeConfig, useThemeContent, useText } from '@/lib/theme/context';
 import { tiempoEstimado } from '@/lib/theme/defaults';
 import { marcarAbrioGoogle, submitRating } from '@/lib/actions/encuestas';
-import { fraseProgramado } from '@/lib/programados';
+import { cuandoLargo, fraseProgramado } from '@/lib/programados';
 import { agradecimiento, invitacionAComentar, invitacionAGoogle } from '@/lib/resenas-google';
 import GoogleG from '@/components/auth/google-g';
 import { getFinalDelPedido, type FinalDelPedido } from '@/lib/actions/pedido-final';
@@ -109,9 +109,12 @@ export default function CheckoutSuccess({
           {done.orderType === 'DINE_IN' && done.coursePreference && (
             <Row k="Servicio" v={done.coursePreference} />
           )}
-          {/* Sin «Tiempo estimado» fijo (decisión del dueño, 2026-11-09): solo
-              el que el restaurante puso en Ajustes › Pedidos (CHK-06). */}
-          {tiempoEstimado(config, done.orderType) && (
+          {/* Programado: su hora. «Suele tardar 30 min» no aplica a algo pedido
+              para más tarde. Si no, sin «Tiempo estimado» fijo (decisión del
+              dueño, 2026-11-09): solo el de Ajustes › Pedidos (CHK-06). */}
+          {done.programadoPara ? (
+            <Row k="Para" v={cuandoLargo(done.programadoPara, new Date(), Intl.DateTimeFormat().resolvedOptions().timeZone)} />
+          ) : tiempoEstimado(config, done.orderType) && (
             <Row k="Tiempo estimado" v={tiempoEstimado(config, done.orderType)!} />
           )}
           {done.orderType !== 'DINE_IN' && (

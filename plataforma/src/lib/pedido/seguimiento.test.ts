@@ -25,6 +25,17 @@ describe('pasos del seguimiento', () => {
     expect(pasos[4].label).toBe('Comida servida');
   });
 
+  it('programado: sin repetir la espera, y aceptado deja de decir que falta aceptarlo', () => {
+    const programado = { ...base, status: 'NEW' as const, orderType: 'PICKUP' as const, programadoPara: '2026-11-09T21:30:00Z' };
+    const sinAceptar = pasosDelSeguimiento(programado, T);
+    expect(sinAceptar[0]).toMatchObject({ estado: 'activo', detalle: null });
+    expect(sinAceptar[1].estado).toBe('pendiente');
+
+    const aceptado = pasosDelSeguimiento({ ...programado, programadoAceptado: true }, T);
+    expect(aceptado.map((x) => `${x.clave}:${x.estado}`)).toEqual(['recibido:hecho', 'aceptado:activo', 'preparando:pendiente', 'listo:pendiente', 'final:pendiente']);
+    expect(aceptado.every((x) => x.detalle === null)).toBe(true);
+  });
+
   it('a domicilio pasa por «En camino» y termina «Entregado»', () => {
     expect(resumen({ ...base, status: 'TRANSIT', orderType: 'DELIVERY' }))
       .toEqual(['recibido:hecho', 'aceptado:hecho', 'preparando:hecho', 'listo:hecho', 'camino:activo', 'final:pendiente']);
