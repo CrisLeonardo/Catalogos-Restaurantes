@@ -30,7 +30,9 @@ import {
   type DatosAtrae,
   type Origen,
 } from '@/lib/atrae-clientes';
-import { AtraeRedes } from './qr/atrae-redes';
+import { AtraeRedes, type IdeaAbierta } from './qr/atrae-redes';
+import type { ResultadoCartel } from '@/lib/cartel';
+import type { SenalesAtrae } from '@/lib/ideas-atrae';
 import s from './qr/qr.module.css';
 
 interface Props {
@@ -54,8 +56,13 @@ interface Props {
   trajo?: { origen: Origen; pedidos: number }[];
   /** De cuántos días es la cuenta de `trajo`. */
   diasTrajo?: number;
-  /** La pieza que llega abierta (desde «Más ideas» de Hoy). */
+  /** La pieza que llega abierta desde Hoy, con lo que pedía su motivo. */
   piezaInicial?: string | null;
+  ideaInicial?: IdeaAbierta | null;
+  /** Sus ventas de cuatro semanas; null si no se pudieron leer. */
+  senales?: SenalesAtrae | null;
+  /** Los carteles compartidos y lo que trajo cada uno (migración 221). */
+  resultados?: ResultadoCartel[];
 }
 
 type Impreso = 'cartel' | 'bolsa' | 'codigo';
@@ -69,13 +76,15 @@ const SECCIONES: { id: Seccion; label: string }[] = [
   { id: 'mensaje', label: 'Mensaje' },
 ];
 
+const SIN_RESULTADOS: ResultadoCartel[] = [];
+
 const ALT: Record<Impreso, string> = {
   cartel: 'Vista previa de la hoja con dos carteles',
   bolsa: 'Vista previa de la hoja con ocho tarjetitas para la bolsa',
   codigo: 'Vista previa del código QR',
 };
 
-export default function QRDisplay({ restaurantName, restaurantId, accent, hasLogo, urlEstable, enlaceCorto, frases, atrae, conQrPorMesa, trajo = [], diasTrajo = 30, piezaInicial }: Props) {
+export default function QRDisplay({ restaurantName, restaurantId, accent, hasLogo, urlEstable, enlaceCorto, frases, atrae, conQrPorMesa, trajo = [], diasTrajo = 30, piezaInicial, ideaInicial, senales = null, resultados = SIN_RESULTADOS }: Props) {
   const toast = useToastManager();
 
   const [seccion, setSeccion] = useState<Seccion>('redes');
@@ -192,6 +201,8 @@ export default function QRDisplay({ restaurantName, restaurantId, accent, hasLog
   // La prueba de que funcionó, al pie de cada pestaña; en cero no se dice.
   const cifras = trajo
     .filter((t) => ORIGENES_DE[seccion].includes(t.origen))
+    // En Redes la cuenta va cartel por cartel; el total suelto sobra.
+    .filter((t) => t.origen !== 'estado' || !resultados.some((r) => r.pedidos > 0))
     .map((t) => ({ origen: t.origen, texto: fraseDeOrigen(t.origen, t.pedidos, diasTrajo) }))
     .filter((t): t is { origen: Origen; texto: string } => !!t.texto);
 
@@ -226,6 +237,9 @@ export default function QRDisplay({ restaurantName, restaurantId, accent, hasLog
           hasLogo={hasLogo}
           atrae={atrae}
           piezaInicial={piezaInicial}
+          ideaInicial={ideaInicial}
+          senales={senales}
+          resultados={resultados}
           onListo={recordarDescarga}
         />
       )}

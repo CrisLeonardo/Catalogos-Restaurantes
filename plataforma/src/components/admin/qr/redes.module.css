@@ -15,7 +15,7 @@
 .pregunta { margin: 0; font-size: 18px; font-weight: 700; color: var(--u-text); }
 
 .tipos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
-@media (min-width: 560px) { .tipos { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 560px) { .tipos { grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); } }
 .tipo {
   display: grid; width: 100%; padding: 0; overflow: hidden; cursor: pointer; text-align: left; font: inherit;
   border: 1px solid var(--adm-border); border-radius: 16px; background: var(--adm-card); box-shadow: var(--adm-shadow-xs);
@@ -199,3 +199,45 @@
 .campo select, .campo textarea { width: 100%; font-size: 16px; font-weight: 400; color: var(--u-text); }
 .campo textarea { resize: vertical; }
 .falta { margin: 0; padding: 10px 12px; border-radius: 14px; background: var(--adm-bg-2); font-size: 13px; font-weight: 600; line-height: 1.45; color: var(--u-text); }
+
+fieldset.datosTres { margin: 0; padding: 0; border: 0; min-width: 0; }
+fieldset.datosTres:disabled { opacity: 0.65; }
+.lista { margin: 0; padding: 10px 12px; border-radius: 14px; background: var(--c-ok-bg); font-size: 13px; font-weight: 600; line-height: 1.45; color: var(--c-ok); }
+
+/* Tu semana (plan 2026-12-23, etapa 3): siete carteles con su motivo. */
+.semana { display: grid; gap: 10px; min-width: 0; margin-bottom: 6px; }
+.dias {
+  display: flex; gap: 12px; margin: 0 -4px; padding: 4px 4px 10px; list-style: none;
+  overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding-inline: 4px; scrollbar-width: thin;
+}
+.dias li { flex: 0 0 132px; scroll-snap-align: start; }
+.dia {
+  display: grid; align-content: start; gap: 6px; width: 100%; padding: 0; border: 0; background: transparent;
+  font: inherit; text-align: left; color: var(--u-text);
+}
+button.dia { cursor: pointer; }
+.dia > b { font-size: 14px; font-weight: 700; }
+.dia > small { font-size: 12px; line-height: 1.4; color: var(--u-text-2); }
+.diaCartel {
+  position: relative; display: block; aspect-ratio: 4 / 5; border-radius: 12px; overflow: hidden; background: var(--adm-bg-2);
+  transition: transform 160ms cubic-bezier(.22, 1, .36, 1);
+}
+.diaCartel canvas { display: block; width: 100%; height: 100%; }
+.dia:active .diaCartel { transform: scale(0.98); }
+.dia:focus-visible { outline: none; }
+.dia:focus-visible .diaCartel { outline: 3px solid var(--brand-accent-ink); outline-offset: 2px; }
+.dia[data-cerrado] .diaCartel { display: grid; place-items: center; font-size: 13px; font-weight: 600; color: var(--u-text-3); }
+.diaTexto { position: absolute; inset: auto 10px 10px; font-size: 14px; font-weight: 800; line-height: 1.2; color: #fff; }
+.diaCartel .hoy { position: absolute; left: 8px; bottom: 8px; margin: 0; }
+@media (prefers-reduced-motion: reduce) { .diaCartel { transition: none; } .dia:active .diaCartel { transform: none; } }
+
+/* Lo que trajo cada cartel (etapa 2). */
+.vendio { display: grid; gap: 10px; margin-top: 10px; }
+.vendio .ayuda { text-align: left; }
+.fila { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 12px; }
+.ofertaPuesta { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; color: var(--u-text); }
+.ofertaPuesta .enlace { padding: 0; }
+.trajoFila { display: grid; gap: 2px; flex-shrink: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.trajoFila b { font-size: 14px; font-weight: 700; color: var(--u-text); }
+.trajoFila small { font-size: 12px; color: var(--u-text-2); }
+.trajoFila[data-cero] b { font-weight: 500; color: var(--u-text-3); }

@@ -4,6 +4,13 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
+## Sin publicar · Atrae clientes dice qué vende y qué publicar cada día
+**Migración 221** (`221_carteles_que_venden.sql`): antes del despliegue, después de la 220. Plan: [PLAN_ATRAE_DOCE_FORMATOS_2026-12-23](docs/planes/PLAN_ATRAE_DOCE_FORMATOS_2026-12-23.md), etapas 2 y 3.
+- **Cuánto vendió cada cartel.** Cada uno lleva su propio enlace; en Redes se ve cuántos lo abrieron, cuántos pedidos trajo y, para quien ve Métricas, cuánto vendió en 30 días.
+- **Una oferta que se cobra sola.** En «La hora del antojo» se activa el precio por horas: quien entra por ese enlace lo ve puesto, con el normal tachado, y se quita solo al terminar. El precio lo decide el servidor. No vale desde el QR de una mesa. Quien prefiera cobrarla a mano puede seguir haciéndolo.
+- **Hoy toca, con motivo.** La sugerencia dice por qué: quedan pocas, ayer se acabó, a esa hora casi no entran pedidos, hace días que nadie lo pide, se acerca una fecha. «Otra idea» pasa a la siguiente.
+- **Tu semana, ya pensada.** Siete carteles listos en Redes, uno por día.
+
 ## Sin publicar · El video dice «tu propia app, sin descargar nada»
 Sin migraciones.
 - **Portada y `/video`.** El video de presentación «En su lugar» pasa de 2 min 4 s a 1 min 57 s: va un poco más ágil y suma dos escenas antes del domicilio. «Tu propia página, con tu nombre» y «Tu propia app, sin descargar nada»: el cliente abre la app del restaurante y pide a domicilio desde su casa. Aprobado por el dueño el 23 de diciembre.

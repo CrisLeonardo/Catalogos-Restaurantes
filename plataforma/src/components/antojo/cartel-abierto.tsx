@@ -50,7 +50,7 @@ export function CartelAbierto({ id, datos, fotos, pendiente, onResolver, errorFo
   const falla = pendiente?.texto ?? (id === 'lucha' && !otros ? 'Ponle nombre y foto al otro platillo.'
     : id === 'pizarra' && otros < 2 ? 'Escribe los otros dos platillos y su precio.'
       : faltaEnFormato(id, mas, otros, precioTexto));
-  const texto = textoDeFormato(id, datos, contacto);
+  const texto = textoDeFormato(id, datos, id === 'hora' ? '' : contacto);
   const base = `${id}-${nombreDeArchivo(datos.plato.nombre)}`;
 
   const controles = (

@@ -334,9 +334,25 @@ export const TUTORIAL_SECTIONS: TutorialSectionDef[] = [
         id: 'ver-qr',
         title: 'Un cartel para tu estado',
         description:
-          'En Redes, escoge un platillo con foto y desliza los doce formatos: el rótulo, la camioneta, la lotería, el recibo… Leogin sugiere uno distinto cada día. También hay imágenes de tu premio, tus puntos y tu horario.',
+          'En Redes, «Tu semana» ya trae un cartel para cada día con su motivo: qué se vende más ese día, qué casi no te piden, qué fecha se acerca. O escoge tú un platillo y desliza los doce formatos: el rótulo, la camioneta, la lotería, el recibo…',
         route: 'Clientes → Atrae clientes → Redes',
         tip: 'Toca «Video» para que el cartel se mueva. Dura unos seis segundos y sirve para tu estado, tus historias o un reel.',
+      },
+      {
+        id: 'oferta-por-horas',
+        title: 'Una oferta que se cobra sola',
+        description:
+          'Escoge el formato «La hora del antojo», pon las horas y el precio, y toca «Activar la oferta». Quien entre por ese enlace la ve ya puesta, y se quita sola al terminar. No vale en los pedidos desde el QR de una mesa; por teléfono o en el local la cobras tú.',
+        route: 'Clientes → Atrae clientes → Redes → La hora del antojo',
+        tip: 'Para terminarla antes, toca «Quitar» en la lista de tus carteles.',
+      },
+      {
+        id: 'que-vendio',
+        title: 'Cuánto vendió cada cartel',
+        description:
+          'Cada cartel que compartes lleva su propio enlace. Abajo de Redes ves cuántos lo abrieron, cuántos pedidos trajo y cuánto vendió en los últimos 30 días.',
+        route: 'Clientes → Atrae clientes → Redes',
+        tip: 'Pega también el texto con el enlace: sin él, Leogin no puede saber de qué cartel vino el pedido.',
       },
       {
         id: 'descargar',
