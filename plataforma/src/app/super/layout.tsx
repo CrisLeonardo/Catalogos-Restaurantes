@@ -6,6 +6,7 @@ import { createClient, getStaffUser } from '@/lib/supabase/server';
 import { isSessionStale, SESSION_SEEN_COOKIE } from '@/lib/auth/session-activity';
 import SessionHeartbeat from '@/components/admin/session-heartbeat';
 import SuperShell from '@/components/super/shell';
+import DocumentoDelPanel from '@/components/documento-del-panel';
 
 export default async function SuperLayout({
   children,
@@ -42,6 +43,7 @@ export default async function SuperLayout({
 
   return (
     <SuperShell>
+      <DocumentoDelPanel />
       <SessionHeartbeat />
       {children}
     </SuperShell>

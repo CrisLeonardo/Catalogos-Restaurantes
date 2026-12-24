@@ -19,6 +19,7 @@ PR #320. Sin migraciones. Maqueta aprobada: [MAQUETA_PEDIDO_PROGRAMADO_Y_MESA_20
 - **No se cobra dos veces.** Hay una sola página de pago por restaurante, y con un comprobante en revisión no se abre ninguna. Si aun así entra dinero que no cuadra, no se pierde: aparece en Super › Finanzas › Comprobantes para devolverlo.
 - **Super › Configuración › Soporte** dice si Recurrente quedó conectado y qué falta.
 - **La tarjeta no pasa por Leogin.** Se escribe en Recurrente; la página de privacidad ya lo dice.
+- **Corregido:** la primera vez abría la página de pago, pero al volver a tocar «Pagar» decía «No se pudo abrir la página de pago», y un pago hecho no se confirmaba.
 
 ## v0.58.0 · 2026-12-24 · Atrae clientes que vende, pedido entre amigos, Pedidos más claro y cuatro planes
 PR #294 a #302, #304, #307 a #309 y #311 a #316. **Migraciones 220, 221, 222 y 223**, en ese orden y antes del despliegue.
