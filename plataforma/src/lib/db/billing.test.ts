@@ -24,7 +24,11 @@ describe('isOverdue', () => {
   });
 
   it('está vencida después de la fecha límite', () => {
-    expect(isOverdue(BASE_INVOICE, new Date('2026-08-11T00:00:00Z'))).toBe(true);
+    expect(isOverdue(BASE_INVOICE, new Date('2026-08-11T06:00:00Z'))).toBe(true);
+  });
+
+  it('la noche del mismo día en Guatemala todavía no está vencida, aunque en UTC ya sea mañana', () => {
+    expect(isOverdue(BASE_INVOICE, new Date('2026-08-11T05:59:00Z'))).toBe(false);
   });
 
   it('una factura ya pagada nunca está vencida, aunque pasó la fecha', () => {
@@ -41,8 +45,9 @@ describe('isOverdue', () => {
 });
 
 describe('currentPeriod', () => {
-  it('devuelve el primer día del mes en UTC', () => {
+  it('devuelve el primer día del mes en Guatemala', () => {
     expect(currentPeriod(new Date('2026-08-15T23:00:00Z'))).toBe('2026-08-01');
+    expect(currentPeriod(new Date('2026-09-01T03:00:00Z'))).toBe('2026-08-01');
   });
 
   it('rellena el mes con cero a la izquierda', () => {

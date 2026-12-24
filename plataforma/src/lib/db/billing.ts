@@ -4,6 +4,7 @@ import { createServiceClient } from '@/lib/supabase/service';
 import { DIAS_PRUEBA, PLANS, planPresentation, type PlanCode, type PlanPricing } from '@/lib/plans';
 import { resolveTheme, type ThemeRow } from '@/lib/theme/resolve';
 import type { ModuleSettings } from '@/lib/modules';
+import { cobroVencido, hoyEnGuatemala } from '@/lib/cobro-fechas';
 
 /**
  * Tag de caché de la configuración de precios de la plataforma.
@@ -119,9 +120,9 @@ export interface Invoice {
   created_at: string;
 }
 
-/** Primer día del mes actual en formato YYYY-MM-DD (UTC, suficiente para el periodo de cobro). */
+/** Primer día del mes actual de Guatemala en formato YYYY-MM-DD, como el corte (mig. 222). */
 export function currentPeriod(date = new Date()): string {
-  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}-01`;
+  return `${hoyEnGuatemala(date).slice(0, 7)}-01`;
 }
 
 const CONCEPTS: InvoiceConcept[] = ['MONTHLY', 'SETUP', 'PRORATE', 'OTHER'];
@@ -375,10 +376,9 @@ export const getInvoices = cache(
   },
 );
 
-/** ¿La factura está vencida? (pendiente y su fecha límite ya pasó). */
+/** ¿La factura está vencida? (pendiente y su fecha límite ya pasó en Guatemala). */
 export function isOverdue(inv: Invoice, today = new Date()): boolean {
-  if (inv.status !== 'PENDING' || !inv.due_date) return false;
-  return inv.due_date < today.toISOString().slice(0, 10);
+  return cobroVencido(inv, hoyEnGuatemala(today));
 }
 
 /* ── Finanzas (Super Admin) ────────────────────────────────── */
@@ -660,7 +660,7 @@ export const getBillingDashboard = cache(async (): Promise<BillingDashboard> => 
   const since = new Date();
   since.setDate(since.getDate() - 30);
   const sinceIso = since.toISOString();
-  const monthStart = `${period.slice(0, 7)}-01T00:00:00Z`;
+  const monthStart = `${period.slice(0, 7)}-01T06:00:00Z`;
 
   const [
     { data: restaurants, error: errRestaurantes },

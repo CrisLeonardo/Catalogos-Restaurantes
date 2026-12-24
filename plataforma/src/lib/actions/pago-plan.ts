@@ -9,10 +9,11 @@
      el comprobante contra sus cobros pendientes.
    · El super admin lo aprueba (marca pagadas las facturas que cubre y
      reactiva al restaurante si estaba suspendido) o lo rechaza con un
-     motivo que el dueño ve en su pantalla.
+     motivo que el dueño ve en su pantalla. En los dos casos le llega un
+     correo: antes solo se enteraba si volvía a entrar.
    ============================================================ */
 
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, updateTag } from 'next/cache';
 import { createServiceClient } from '@/lib/supabase/service';
 import { usuarioDelCobro } from '@/lib/auth/acceso-cobro';
 import { currentSuperAdmin } from '@/lib/auth/super-admin-guard';
@@ -21,6 +22,7 @@ import { BUCKET_COMPROBANTES } from '@/lib/db/comprobantes';
 import { faltaLaTabla } from '@/lib/db/migracion-ausente';
 import { getPlatformContactSettings } from '@/lib/actions/super-admin';
 import { emailEnabled, sendEmail } from '@/lib/email';
+import { avisarPagoRechazado, avisarPagoRecibido } from '@/lib/db/avisos-de-cobro';
 import { fmtMoney } from '@/lib/money';
 import {
   COMPROBANTE_TIPOS,
@@ -192,11 +194,18 @@ export async function aprobarComprobante(
     meta: { comprobante: id, monto: Number(c.amount), facturas: (facturas ?? []).length },
   });
 
+  const reactivado = estado === 'reactivated';
+  if (reactivado) updateTag(`restaurant:${c.restaurant_id}`);
+  // Sin facturas por pagar, el pago ya se había registrado (y avisado) aparte.
+  const avisado = (facturas ?? []).length > 0 && await avisarPagoRecibido(c.restaurant_id as string, {
+    monto: Number(c.amount), moneda: (c.currency as string | null) ?? 'GTQ', reactivado,
+  });
+
   revalidarCobro();
   revalidatePath(`/super/restaurantes/${c.restaurant_id}`, 'layout');
   return {
     ok: true,
-    msg: estado === 'reactivated' ? 'Pago aprobado. El restaurante se reactivó.' : 'Pago aprobado.',
+    msg: `Pago aprobado.${reactivado ? ' El restaurante se reactivó.' : ''}${avisado ? ' Le avisamos por correo.' : ''}`,
   };
 }
 
@@ -216,7 +225,7 @@ export async function rechazarComprobante(
     .update({ status: 'REJECTED', reviewed_at: new Date().toISOString(), review_note: motivo })
     .eq('id', id)
     .eq('status', 'SUBMITTED')
-    .select('restaurant_id, restaurants(name)')
+    .select('restaurant_id, amount, currency, restaurants(name)')
     .maybeSingle();
   if (error) return { error: error.message };
   if (!c) return { error: 'Ese comprobante ya se revisó.' };
@@ -227,6 +236,12 @@ export async function rechazarComprobante(
     targetLabel: (c as { restaurants?: { name?: string } | null }).restaurants?.name ?? null,
     meta: { comprobante: id, motivo },
   });
+  const avisado = await avisarPagoRechazado(c.restaurant_id as string, {
+    monto: Number(c.amount), moneda: (c.currency as string | null) ?? 'GTQ', motivo,
+  });
   revalidarCobro();
-  return { ok: true, msg: 'Comprobante rechazado. El restaurante verá el motivo.' };
+  return {
+    ok: true,
+    msg: avisado ? 'Comprobante rechazado. Le mandamos el motivo por correo.' : 'Comprobante rechazado. El restaurante verá el motivo.',
+  };
 }

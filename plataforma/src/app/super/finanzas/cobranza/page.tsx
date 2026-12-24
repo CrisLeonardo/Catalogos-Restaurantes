@@ -5,8 +5,10 @@ import { Button } from '@/components/ui/button';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
 import { Icon } from '@/components/icons';
 import { PlanChip } from '@/components/super/ui';
-import { getBillingDashboard, isOnTrial, trialDaysLeft, planLabel } from '@/lib/db/billing';
-import { setRestaurantStatusSuper } from '@/lib/actions/super-admin';
+import { getBillingDashboard, getPricingSettings, isOnTrial, trialDaysLeft, planLabel } from '@/lib/db/billing';
+import { hoyEnGuatemala, sumarDias } from '@/lib/cobro-fechas';
+import { fechaCorta } from '@/lib/dates';
+import SuspenderPorImpago from '@/components/super/suspender-por-impago';
 import { fmtMoney } from '@/lib/money';
 import GenerateMonthlyButton from '@/components/super/generate-monthly-button';
 import { contarComprobantesPorRevisar } from '@/lib/db/comprobantes';
@@ -22,7 +24,9 @@ function periodLabel(period: string): string {
 }
 
 export default async function CobranzaPage() {
-  const [{ rows, stats, period }, lecturaPorRevisar] = await Promise.all([getBillingDashboard(), contarComprobantesPorRevisar()]);
+  const [{ rows, stats, period }, lecturaPorRevisar, ajustes] = await Promise.all([
+    getBillingDashboard(), contarComprobantesPorRevisar(), getPricingSettings(),
+  ]);
   const porRevisar = lecturaPorRevisar.datos;
 
   // Ordena por urgencia: vencidos → pendientes del mes → con cobro activo → resto.
@@ -35,8 +39,11 @@ export default async function CobranzaPage() {
   };
   const sorted = [...rows].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
 
-  // Restaurantes activos con mora vencida → candidatos a suspensión manual
-  const needsSuspension = sorted.filter((r) => r.hasOverdue && r.status === 'active');
+  // Activos que ya pasaron sus días de gracia → candidatos a suspensión manual.
+  // Dentro del plazo la base no deja suspender (mig. 222): no se ofrece.
+  const hoy = hoyEnGuatemala();
+  const needsSuspension = sorted.filter((r) => r.status === 'active' && r.config?.active && r.overdueSince
+    && sumarDias(r.overdueSince, r.config.grace_days ?? ajustes.graceDays) < hoy);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
@@ -74,7 +81,7 @@ export default async function CobranzaPage() {
           <div style={{ display: 'flex', alignItems: 'center', gap: 9, marginBottom: 12 }}>
             <Icon name="alertCircle" size={16} style={{ color: 'var(--c-danger)' }} />
             <h2 style={{ fontWeight: 600, fontSize: 15, color: 'var(--c-danger)', margin: 0 }}>
-              Con mora vencida y aún activos
+              Pasaron su plazo y siguen activos
             </h2>
             <Badge variant="danger">{needsSuspension.length}</Badge>
           </div>
@@ -97,26 +104,20 @@ export default async function CobranzaPage() {
                     <span style={{ fontFamily: 'var(--ui-font-mono)', color: 'var(--c-danger)' }}>
                       {fmtMoney(r.pendingTotal, r.config?.currency ?? 'GTQ')}
                     </span>
-                    {' · mora vencida'}
+                    {r.overdueSince ? ` · venció el ${fechaCorta(r.overdueSince)}` : ''}
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                   <Button variant="outline" size="sm" render={<Link href={`/super/restaurantes/${r.restaurantId}/cobro`} />}>
                     Ver cobros
                   </Button>
-                  <form action={setRestaurantStatusSuper}>
-                    <input type="hidden" name="id" value={r.restaurantId} />
-                    <input type="hidden" name="status" value="suspended" />
-                    <Button variant="destructive" size="sm" type="submit">
-                      Suspender ahora
-                    </Button>
-                  </form>
+                  <SuspenderPorImpago restaurantId={r.restaurantId} />
                 </div>
               </div>
             ))}
           </Card>
           <p style={{ fontSize: 12, color: 'var(--u-text-4)', marginTop: 8, lineHeight: 1.5 }}>
-            «Suspender ahora» pausa su menú público de inmediato. Al registrar su pago se reactiva solo.
+            «Suspender ahora» deja de recibir sus pedidos en línea; su carta y su QR siguen visibles. Al registrar su pago se reactiva solo.
           </p>
         </section>
       )}

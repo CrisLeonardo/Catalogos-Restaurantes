@@ -23,6 +23,8 @@ import {
   type BillingConfig,
   type Invoice,
 } from '@/lib/db/billing';
+import { hoyEnGuatemala, vencimientoDelMes } from '@/lib/cobro-fechas';
+import { avisarPagoRecibido } from '@/lib/db/avisos-de-cobro';
 
 const UUID_RE = /^[0-9a-f-]{36}$/i;
 
@@ -137,12 +139,6 @@ export async function fijarPrecioVigente(
 
 /* ── Generar la mensualidad de un restaurante ───────────────── */
 
-function dueDateFor(period: string, billingDay: number): string {
-  const [y, m] = period.split('-').map(Number);
-  const day = Math.min(28, Math.max(1, billingDay || 1));
-  return `${y}-${String(m).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-}
-
 async function ensureMonthly(
   db: ReturnType<typeof createServiceClient>,
   cfg: BillingConfig,
@@ -167,7 +163,8 @@ async function ensureMonthly(
     amount: cfg.monthly_fee,
     currency: cfg.currency,
     status: 'PENDING',
-    due_date: dueDateFor(period, cfg.billing_day),
+    // Como el corte (mig. 222): ninguna mensualidad nace vencida.
+    due_date: vencimientoDelMes(period, cfg.billing_day, hoyEnGuatemala()),
   });
   return !error;
 }
@@ -282,11 +279,9 @@ export async function generateProrate(
   const cfg = await getBillingConfig(restaurantId);
   if (!cfg || cfg.monthly_fee <= 0) return { error: 'Configura primero la mensualidad.' };
 
-  const now = new Date();
-  const y = now.getUTCFullYear();
-  const m = now.getUTCMonth(); // 0-based
-  const daysInMonth = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
-  const today = now.getUTCDate();
+  const hoy = hoyEnGuatemala();
+  const [y, m, today] = hoy.split('-').map(Number);
+  const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
   const daysRemaining = daysInMonth - today + 1; // incluye hoy
   const amount = Math.round((cfg.monthly_fee * daysRemaining / daysInMonth) * 100) / 100;
   const period = currentPeriod();
@@ -299,7 +294,7 @@ export async function generateProrate(
     amount,
     currency: cfg.currency,
     status: 'PENDING',
-    due_date: now.toISOString().slice(0, 10),
+    due_date: hoy,
   });
   if (error) return { error: error.message };
   revalidateBilling(restaurantId);
@@ -328,7 +323,7 @@ export async function generateSetupInvoice(
     amount,
     currency: cfg?.currency ?? 'GTQ',
     status: 'PENDING',
-    due_date: new Date().toISOString().slice(0, 10),
+    due_date: hoyEnGuatemala(),
   });
   if (error) return { error: error.message };
   revalidateBilling(restaurantId);
@@ -349,7 +344,7 @@ export async function createManualInvoice(
   const amount = num(formData, 'amount');
   if (amount <= 0) return { error: 'El monto debe ser mayor a 0.' };
   const cfg = await getBillingConfig(restaurantId);
-  const dueDate = String(formData.get('due_date') ?? '').trim() || new Date().toISOString().slice(0, 10);
+  const dueDate = String(formData.get('due_date') ?? '').trim() || hoyEnGuatemala();
 
   const { error } = await db.from('invoices').insert({
     restaurant_id: restaurantId,
@@ -379,7 +374,7 @@ export async function markInvoicePaid(
   if (!UUID_RE.test(restaurantId)) return { error: 'Restaurante inválido.' };
 
   const { data: inv, error: lecturaErr } = await db.from('invoices')
-    .select('amount')
+    .select('amount, currency')
     .eq('id', invoiceId)
     .eq('restaurant_id', restaurantId)
     .eq('status', 'PENDING')
@@ -411,9 +406,14 @@ export async function markInvoicePaid(
 
   // Si ya no quedan cobros vencidos, reactiva al restaurante suspendido por impago.
   const { data } = await db.rpc('leogin_sync_restaurant_status', { p_restaurant_id: restaurantId });
+  const reactivado = data === 'reactivated';
+  if (reactivado) updateTag(`restaurant:${restaurantId}`);
+  const avisado = await avisarPagoRecibido(restaurantId, {
+    monto: paidAmount, moneda: (inv.currency as string | null) ?? 'GTQ', reactivado,
+  });
   revalidateBilling(restaurantId);
   revalidatePath('/super/restaurantes');
-  return { ok: true, msg: data === 'reactivated' ? 'Pago registrado. El restaurante se reactivó.' : 'Pago registrado.' };
+  return { ok: true, msg: `Pago registrado.${reactivado ? ' El restaurante se reactivó.' : ''}${avisado ? ' Le avisamos por correo.' : ''}` };
 }
 
 export async function markInvoiceUnpaid(
@@ -475,6 +475,7 @@ export async function liftSuspension(
     .eq('restaurant_id', restaurantId);
   if (e2) return { error: e2.message };
 
+  updateTag(`restaurant:${restaurantId}`);
   revalidateBilling(restaurantId);
   revalidatePath('/super/restaurantes');
   return {
