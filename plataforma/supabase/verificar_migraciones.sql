@@ -475,7 +475,15 @@ huellas(n, que, ok, cuando) as (values
      and exists (select 1 from information_schema.columns where table_schema = 'public'
                  and table_name = 'restaurants' and column_name = 'es_muestra')
      and exists (select 1 from pg_trigger where tgname = 'profiles_super_admin_se_llama_leogin'),
-     'antes del despliegue: sin ella el super admin no lista clientes')
+     'antes del despliegue: sin ella el super admin no lista clientes'),
+  ('227', 'seguridad y estado del super admin: aparatos, sesiones y tareas de la base',
+     to_regclass('public.super_aparatos') is not null
+     and to_regprocedure('public.leogin_super_tareas()') is not null,
+     'antes del despliegue: sin ella no se ven las sesiones ni las tareas'),
+  ('228', 'prospectos y visitas en el super admin',
+     to_regclass('public.prospectos') is not null
+     and to_regprocedure('public.leogin_prospecto_visita(uuid,text,date,text)') is not null,
+     'antes del despliegue: sin ella Ventas dice que no pudo leer los prospectos')
 )
 select n as migracion,
        case when ok is null then '—' when ok then 'sí' else 'NO' end as aplicada,
