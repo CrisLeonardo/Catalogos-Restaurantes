@@ -10,6 +10,8 @@
  *   src/app/icon.svg                           loseta con la versión chica (pestañas)
  *   public/logo-mark.svg                       la comanda coral sola, sin loseta
  *   src/app/favicon.ico                        16 (chica), 32 y 48 px
+ *   public/control/…                           los de Leogin Control, la app del super
+ *                                              admin: la comanda coral sobre tinta
  * Con un argumento, deja ahí `leogin-desktop-1024.png` para `npx tauri icon`.
  *
  * Los trazos viven en src/lib/marca/trazos.mjs; si cambian, corre esto otra vez.
@@ -30,14 +32,14 @@ import {
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 /** Loseta coral (redondeada o a sangre) con la comanda crema centrada. */
-function loseta(lado, { alto, redondeada = true, chica = false }) {
+function loseta(lado, { alto, redondeada = true, chica = false, fondo = LEOGIN_CORAL, trazo = LEOGIN_CREMA }) {
   const escala = alto / COMANDA_ALTO;
   const x = (lado - COMANDA_ANCHO * escala) / 2;
   const y = (lado - alto) / 2;
   const radio = redondeada ? lado * 0.23 : 0;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${lado}" height="${lado}" viewBox="0 0 ${lado} ${lado}">`
-    + `<rect width="${lado}" height="${lado}" rx="${radio}" fill="${LEOGIN_CORAL}"/>`
-    + `<path transform="translate(${x} ${y}) scale(${escala})" fill-rule="evenodd" clip-rule="evenodd" d="${chica ? COMANDA_CHICA : COMANDA_NORMAL}" fill="${LEOGIN_CREMA}"/>`
+    + `<rect width="${lado}" height="${lado}" rx="${radio}" fill="${fondo}"/>`
+    + `<path transform="translate(${x} ${y}) scale(${escala})" fill-rule="evenodd" clip-rule="evenodd" d="${chica ? COMANDA_CHICA : COMANDA_NORMAL}" fill="${trazo}"/>`
     + '</svg>';
 }
 
@@ -82,6 +84,12 @@ escribir('src/app/favicon.ico', ico([
   { lado: 32, datos: await png(loseta(32, { alto: 32 * 0.74 })) },
   { lado: 48, datos: await png(loseta(48, { alto: 48 * 0.74 })) },
 ]));
+
+const control = { fondo: '#17161A', trazo: LEOGIN_CORAL };
+escribir('public/control/icon-512.png', await png(loseta(512, { alto: 512 * 0.74, ...control })));
+escribir('public/control/icon-192.png', await png(loseta(192, { alto: 192 * 0.74, ...control })));
+escribir('public/control/icon-maskable-512.png', await png(loseta(512, { alto: 512 * 0.56, redondeada: false, ...control })));
+escribir('public/control/icon.svg', loseta(32, { alto: 32 * 0.74, chica: true, ...control }) + '\n');
 
 const carpetaDesktop = process.argv[2];
 if (carpetaDesktop) {

@@ -5,9 +5,12 @@
    cerrarte la puerta a ti. */
 
 import { revalidatePath } from 'next/cache';
+import { estaEnControl } from '@/lib/auth/cookie-de-acceso';
+import { CLAVE_PUERTA } from '@/lib/auth/puerta-del-super';
 import { superAdminConfirmado } from '@/lib/auth/super-admin-guard';
 import { esCodigoValido } from '@/lib/auth/segundo-factor-policy';
 import { rateLimit } from '@/lib/rate-limit';
+import { guardarAjustes } from '@/lib/super/guardar-ajustes';
 import { logSuper } from '@/lib/super-admin-log';
 import { createClient, getStaffSessionRaw } from '@/lib/supabase/server';
 
@@ -86,6 +89,30 @@ export async function cerrarSesiones(ids: string[]): Promise<Respuesta> {
   await logSuper(sesion, { action: 'seguridad.sesiones', meta: { cerradas: n } });
   alDia();
   return { ok: true, msg: n === 1 ? 'Sesión cerrada' : `${n} sesiones cerradas` };
+}
+
+/** Cierra (o vuelve a abrir) el control en el dominio público. */
+export async function soloDesdeControl(solo: boolean): Promise<Respuesta> {
+  const paso = await superAdminConfirmado();
+  if ('fallo' in paso) return paso.fallo;
+  const { sesion } = paso;
+  // Desde aquí mismo: haber entrado por Leogin Control es la prueba de que abre.
+  if (!(await estaEnControl())) return { error: 'Esto se cambia desde Leogin Control.' };
+  const r = await guardarAjustes(sesion, { action: 'seguridad.puerta', targetLabel: 'Por dónde se entra' }, { [CLAVE_PUERTA]: solo ? '1' : '' });
+  if ('error' in r) return r;
+  if (!solo) return { ok: true, msg: 'Ya se puede entrar también desde el dominio público' };
+
+  // Las del dominio público ya no abren nada; que tampoco queden vivas.
+  const [{ sesionId }, abiertas] = await Promise.all([
+    getStaffSessionRaw(), sesion.db.rpc('leogin_super_sesiones', { p_usuario: sesion.actorId }),
+  ]);
+  const otras = ((abiertas.data ?? []) as { id: string }[]).map((x) => x.id).filter((id) => id !== sesionId);
+  if (otras.length) {
+    const { error } = await sesion.db.rpc('leogin_super_cerrar_sesiones', { p_usuario: sesion.actorId, p_sesiones: otras });
+    if (error) return { ok: true, msg: 'Puerta cerrada. Falta cerrar tus otras sesiones: hazlo en la lista' };
+  }
+  alDia();
+  return { ok: true, msg: 'Ahora solo se entra desde Leogin Control' };
 }
 
 /** La cuenta no se borra: deja de ver el control de Leogin y se cierran sus sesiones. */

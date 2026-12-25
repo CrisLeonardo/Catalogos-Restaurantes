@@ -9,6 +9,8 @@
  * En local soporta subdominios tipo: mi-restaurante.localhost:3000
  */
 
+import { SUBDOMINIO_CONTROL } from "@/lib/super/control-host";
+
 const ROOT_DOMAINS = (process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "localhost:3000")
   .split(",")
   .map((d) => d.trim().toLowerCase().split(":")[0]) // quita el puerto
@@ -53,6 +55,9 @@ export function subdomainUrl(sub: string): string {
   const proto = isLocal ? "http" : "https";
   return `${proto}://${sub}.${root}`;
 }
+
+/** Una ruta en Leogin Control, la dirección propia del super admin. */
+export const controlUrl = (ruta = ""): string => `${subdomainUrl(SUBDOMINIO_CONTROL)}${ruta}`;
 
 /**
  * Prefijo del panel de un restaurante DENTRO del origen único.
@@ -162,6 +167,8 @@ export function getTenantSlug(host: string | null | undefined): string | null {
     if (hostname.endsWith(`.${root}`)) {
       const sub = hostname.slice(0, hostname.length - root.length - 1);
       if (!sub || sub === "www") return null;
+      // control.root → el super admin (lib/super/control-host.ts).
+      if (sub === SUBDOMINIO_CONTROL) return null;
       // slug-central.root → panel del GRUPO, no es un menú de restaurante.
       if (sub.endsWith("-central")) return null;
       // mi-restaurante-admin.root → slug es "mi-restaurante"

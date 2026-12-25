@@ -2,6 +2,8 @@ import { NextRequest } from 'next/server';
 import { headers } from 'next/headers';
 import { getTenantSlug, isAdminSubdomain } from '@/lib/tenant';
 import { LEOGIN_PWA_ICONS } from '@/lib/pwa-leogin-icons';
+import { esHostDeControl } from '@/lib/super/control-host';
+import { MANIFIESTO_DE_CONTROL } from '@/lib/super/manifiesto';
 
 /**
  * Manifiesto PWA del panel de administración.
@@ -52,7 +54,8 @@ export async function GET(_request: NextRequest) {
   // en vez de forzar un login desde cero (ver admin/login/page.tsx).
   const startUrl    = isAdminSubdomain(host) ? '/login' : '/admin/login';
 
-  const manifest = {
+  // Un panel abierto desde Leogin Control sigue dentro de ESA app.
+  const manifest = esHostDeControl(host) ? MANIFIESTO_DE_CONTROL : {
     name,
     short_name: name,
     description: 'Panel de administración de Leogin',

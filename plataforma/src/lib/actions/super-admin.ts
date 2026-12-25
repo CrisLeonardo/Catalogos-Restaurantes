@@ -1,27 +1,22 @@
 'use server';
 
-import { randomBytes } from 'node:crypto';
 import { borrarLocal } from '@/lib/borrar-local';
 import { clientIp } from '@/lib/rate-limit';
 import { headers } from 'next/headers';
 import { leerPapel } from '@/lib/permisos-trabajo';
 import { createServiceClient } from '@/lib/supabase/service';
-import { newRestaurantBilling } from '@/lib/billing-signup';
-import { findAccountIdByEmail } from '@/lib/db/accounts';
-import { motivoSinPrueba } from '@/lib/db/prueba-del-dueno';
 import { sendRecoveryEmail } from '@/lib/auth/recovery-email';
-import { findTemplate } from '@/lib/theme/templates';
+import { darDeAlta } from '@/lib/super/alta';
 import { currentSuperAdmin, NO_AUTORIZADO, superAdminConfirmado, verifySuperAdmin } from '@/lib/auth/super-admin-guard';
 import { logSuper } from '@/lib/super-admin-log';
 import { faltaLaTabla } from '@/lib/db/migracion-ausente';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { getPricingSettings } from '@/lib/db/billing';
 import { ACTIVATABLE_MODULES } from '@/lib/modules';
-import { esPlanPublico, mesasHabilitadas, withPlanFloor, PLAN_ORDER, type PlanCode } from '@/lib/plans';
+import { esPlanPublico, withPlanFloor, PLAN_ORDER, type PlanCode } from '@/lib/plans';
 import { logChannelChanges } from '@/lib/db/channel-history';
-import { slugify, validateSlug, crossSlugCollision, slugAliasOfOther, uniqueSlug } from '@/lib/slug';
-import { DEFAULT_CONFIG, type ThemeConfig, type ThemeContent, type OrderType } from '@/lib/theme/defaults';
+import { validateSlug, crossSlugCollision, slugAliasOfOther } from '@/lib/slug';
+import { type ThemeConfig, type ThemeContent, type OrderType } from '@/lib/theme/defaults';
 
 export type SuperState = { error?: string; reauth?: true; ok?: string } | null;
 export type SaveThemeResult = { error?: string; ok?: boolean };
@@ -49,60 +44,10 @@ export async function createRestaurant(prevState: SuperState, formData: FormData
   if (!esPlanPublico(plan)) return { error: 'Elige un plan.' };
   if (!muestra && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) return { error: 'Escribe el correo del dueño.' };
   if (whatsapp && !/^\+?[\d\s\-()]{7,20}$/.test(whatsapp)) return { error: 'El WhatsApp no es válido.' };
-  const base = slugify(name);
-  if (!base || validateSlug(base)) return { error: 'Con ese nombre no se puede armar la dirección de su carta. Prueba con otro.' };
-  const slug = await uniqueSlug(db, base);
 
-  // Se deshace en orden inverso si algo falla: nunca queda un alta a medias.
-  let duenoNuevo: string | null = null;
-  let localId: string | null = null;
-  const deshacer = async (error: string): Promise<SuperState> => {
-    if (localId) await db.from('restaurants').delete().eq('id', localId);
-    if (duenoNuevo) await db.auth.admin.deleteUser(duenoNuevo);
-    return { error };
-  };
-
-  let dueno = correo ? await findAccountIdByEmail(correo) : null;
-  if (correo && !dueno) {
-    // La contraseña la elige con el enlace que le llega: esta no la sabe nadie.
-    const { data, error } = await db.auth.admin.createUser({ email: correo, password: randomBytes(24).toString('base64url'), email_confirm: true });
-    if (error || !data?.user) return { error: 'No se pudo crear su cuenta. Revisa el correo: puede que ya lo use como cliente de otro restaurante.' };
-    duenoNuevo = dueno = data.user.id;
-  }
-
-  const template = findTemplate('leogin');
-  const { data: local, error: errLocal } = await db.from('restaurants').insert({
-    name, slug, plan_actual: plan, modules: withPlanFloor(plan, { multi_branch: false }), status: 'active', onboarding_done: false,
-    contact_email: correo || null, whatsapp_number: whatsapp, orders_whatsapp: whatsapp, es_muestra: muestra,
-  }).select('id').single();
-  if (errLocal || !local) return deshacer('No se pudo crear el local. Inténtalo de nuevo.');
-  const id = localId = local.id as string;
-
-  const [precios, sinPrueba] = await Promise.all([getPricingSettings(), dueno ? motivoSinPrueba(dueno) : null]);
-  const tipos: OrderType[] = plan === 'BASICO' ? ['pickup'] : plan === 'PREMIUM' ? ['dine_in', 'delivery', 'pickup'] : ['pickup', 'dine_in'];
-  const { error: errTema } = await db.from('restaurant_themes').insert({
-    restaurant_id: id, brand_name: name,
-    config: {
-      ...(template ? structuredClone(template.config) : {}), orderTypes: tipos, pasoLimpieza: false,
-      ...(plan !== 'BASICO' ? { dineInTableCount: mesasHabilitadas(plan, DEFAULT_CONFIG.dineInTableCount) } : {}),
-    },
-  });
-  const { error: errCobro } = errTema ? { error: errTema } : await db.from('restaurant_billing').insert({
-    restaurant_id: id,
-    ...newRestaurantBilling({ planCode: plan, trialDays: muestra || sinPrueba ? 0 : precios.trialDays, ownerId: dueno ?? undefined }),
-  });
-  if (errCobro) return deshacer(errCobro.code === 'LGP01' ? errCobro.message : 'No se pudo preparar su plan. Inténtalo de nuevo.');
-  await db.rpc('leogin_apply_auto_price', { p_restaurant_id: id });
-
-  if (dueno) {
-    // El perfil ya existe si tiene otro local: su restaurante de casa no se toca.
-    const { error: errPerfil } = duenoNuevo
-      ? await db.from('profiles').insert({ id: dueno, restaurant_id: id, role: 'RESTAURANT_OWNER' })
-      : { error: null };
-    const { error: errAcceso } = errPerfil ? { error: errPerfil } : await db.from('restaurant_members').insert({ user_id: dueno, restaurant_id: id, role: 'OWNER', status: 'active' });
-    if (errAcceso) return deshacer('No se pudo darle acceso al dueño. Inténtalo de nuevo.');
-    await db.rpc('leogin_abrir_cobro_al_contratar', { p_restaurante: id, p_antes: 0 });
-  }
+  const alta = await darDeAlta(db, { nombre: name, correo, whatsapp, plan, muestra });
+  if ('error' in alta) return alta;
+  const { id, slug, dueno, duenoNuevo } = alta;
 
   await logSuper(sesion, { action: 'restaurante.crear', targetUserId: dueno, targetRestaurantId: id, targetLabel: name, meta: { slug, plan, muestra } });
   revalidatePath('/super', 'layout');

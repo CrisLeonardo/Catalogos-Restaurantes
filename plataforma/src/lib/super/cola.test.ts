@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { antiguedad, armarCola, type CobroDeRestaurante, type EstadoGuardado } from './cola';
 import type { SaludRestaurante } from '@/lib/client-health';
+import type { Prospecto } from './prospectos';
 
 const AHORA = new Date('2026-11-18T18:00:00Z').getTime();
 const RID = '11111111-1111-4111-8111-111111111111';
@@ -21,6 +22,16 @@ function cobro(p: Partial<CobroDeRestaurante> = {}): CobroDeRestaurante {
     vencido: 398, vencidoDesde: '2026-11-13', sinTarifa: false, pruebaDias: null, porRevisar: null, ...p,
   };
 }
+
+describe('las visitas por hacer', () => {
+  const p = { id: 'p1', nombre: 'Café La Esquina', tipo: 'Cafetería', lugar: 'Jutiapa', etapa: 'carta', sigue: 'Volver con el QR', volverEl: '2026-11-18' } as Prospecto;
+
+  it('la de hoy va en «Ahora» y abre la hoja del prospecto', () => {
+    const { asuntos } = armar({ prospectos: [p, { ...p, id: 'p2', volverEl: '2026-11-20' }, { ...p, id: 'p3', volverEl: '2026-12-20' }] });
+    expect(asuntos.map((a) => [a.clave, a.cuando])).toEqual([['visita:p1', 'ahora'], ['visita:p2', 'semana']]);
+    expect(asuntos[0]).toMatchObject({ tipo: 'visita', href: '/super/ventas?p=p1', mensaje: null, plazo: 'hoy', frase: 'Volver con el QR. Cafetería en Jutiapa.' });
+  });
+});
 
 const armar = (p: Partial<Parameters<typeof armarCola>[0]> = {}) => armarCola({
   restaurantes: [], cuentas: [], cobros: [], guardados: new Map<string, EstadoGuardado>(), ahora: AHORA, ...p,

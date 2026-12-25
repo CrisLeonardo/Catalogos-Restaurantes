@@ -17,7 +17,7 @@ import { seccionDeRuta } from '@/lib/admin-nav';
 import { internalPanelPath } from '@/lib/panel-links';
 import { authPathFor } from '@/lib/tenant';
 import { isOperatorSessionStale, OPERATOR_COOKIE } from '@/lib/auth/operator-session';
-import { isSessionStale, SESSION_SEEN_COOKIE } from '@/lib/auth/session-activity';
+import { isSessionStale, leerActividad } from '@/lib/auth/session-activity';
 import { CAMBIO_OBLIGATORIO, debeCambiarContrasena } from '@/lib/auth/password-change-rules';
 import { decideTenantAccess } from '@/lib/auth/tenant-guard';
 import { exigirPase } from '@/lib/auth/pase-panel';
@@ -85,7 +85,7 @@ export default async function AdminProtectedLayout({
   // Checklist 2026-08-25 §2: la sesión de correo/Google (dueño, super admin,
   // o staff que entró por ahí en vez de PIN) también vence a los 30 min sin
   // actividad — antes no tenía ningún límite.
-  if (isSessionStale(cookieStore.get(SESSION_SEEN_COOKIE)?.value, ctx.userId)) {
+  if (isSessionStale(await leerActividad(), ctx.userId)) {
     redirect(authPathFor('/admin/logout-operator', tenantSlug));
   }
 

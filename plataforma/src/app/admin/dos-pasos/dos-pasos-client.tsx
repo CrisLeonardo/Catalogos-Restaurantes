@@ -23,8 +23,8 @@ const textoStyle: React.CSSProperties = {
 
 const errorStyle: React.CSSProperties = {
   padding: '10px 14px', borderRadius: 'var(--radius-md)', margin: 0, fontSize: 13,
-  background: 'rgba(220,50,50,0.12)', border: '1px solid rgba(220,50,50,0.25)',
-  color: '#f87171',
+  background: 'var(--c-danger-bg)', border: '1px solid var(--c-danger-line)',
+  color: 'var(--c-danger)',
 };
 
 /** El secreto en grupos de 4, que es como lo piden las apps al teclearlo. */
@@ -116,7 +116,7 @@ export default function DosPasosClient({
             className="press btn-accent"
             style={{
               padding: '13px', borderRadius: 'var(--radius-full)', fontWeight: 600, fontSize: 15,
-              border: 'none', color: '#fff', cursor: preparando ? 'not-allowed' : 'pointer',
+              border: 'none', color: 'var(--adm-on-accent)', cursor: preparando ? 'not-allowed' : 'pointer',
               opacity: preparando ? 0.6 : 1,
             }}
           >
@@ -190,7 +190,7 @@ export default function DosPasosClient({
             className="press btn-accent"
             style={{
               padding: '13px', borderRadius: 'var(--radius-full)', fontWeight: 600, fontSize: 15,
-              border: 'none', color: '#fff',
+              border: 'none', color: 'var(--adm-on-accent)',
               cursor: isPending || entrando || !completo ? 'not-allowed' : 'pointer',
               opacity: isPending || entrando || !completo ? 0.6 : 1,
             }}
@@ -202,8 +202,8 @@ export default function DosPasosClient({
 
       {paso === 'verificar' && (
         <p style={{ ...textoStyle, fontSize: 12 }}>
-          ¿Cambiaste o perdiste el celular? La app vieja se borra desde Supabase (SQL de la sección ACC-01
-          del plan de acceso) y al volver a entrar se configura otra.
+          ¿Cambiaste o perdiste el celular? Sirve el código de cualquier otro que hayas agregado. Si no
+          tienes otro, escribe a Leogin.
         </p>
       )}
 

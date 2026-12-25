@@ -1,4 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { esHostDeControl } from '@/lib/super/control-host';
+import { tokenDeControl } from '@/lib/supabase/token-de-control';
 
 /**
  * Mantiene el JWT del socket de Realtime sincronizado con la sesión.
@@ -19,6 +21,12 @@ export function syncRealtimeAuth(supabase: SupabaseClient): {
   ready: Promise<void>;
   stop: () => void;
 } {
+  // En Leogin Control el navegador no tiene la sesión, solo el pase corto.
+  if (esHostDeControl(window.location.host)) {
+    const poner = async () => { await supabase.realtime.setAuth(await tokenDeControl()); };
+    const reloj = setInterval(() => void poner(), 5 * 60_000);
+    return { ready: poner(), stop: () => clearInterval(reloj) };
+  }
   let resolveReady: () => void;
   const ready = new Promise<void>((res) => { resolveReady = res; });
   const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {

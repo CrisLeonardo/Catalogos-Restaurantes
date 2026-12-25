@@ -1,10 +1,12 @@
 import { redirect } from 'next/navigation';
 /* Estilos del área de personal (ver el encabezado de admin.css). */
 import '../admin.css';
-import { cookies, headers } from 'next/headers';
+import { headers } from 'next/headers';
 import { after } from 'next/server';
 import { createClient, getStaffSessionRaw, getStaffUser } from '@/lib/supabase/server';
-import { isSessionStale, SESSION_SEEN_COOKIE } from '@/lib/auth/session-activity';
+import { isSessionStale, leerActividad } from '@/lib/auth/session-activity';
+import { puertaCerrada } from '@/lib/auth/puerta-del-super';
+import { controlUrl } from '@/lib/tenant';
 import SessionHeartbeat from '@/components/admin/session-heartbeat';
 import SuperShell from '@/components/super/shell';
 import DocumentoDelPanel from '@/components/documento-del-panel';
@@ -33,8 +35,7 @@ export default async function SuperLayout({
 
   // Checklist 2026-08-25 §2 — ver /admin/(protected)/layout.tsx. El super
   // admin no tenía NINGÚN candado de inactividad hasta ahora.
-  const cookieStore = await cookies();
-  if (isSessionStale(cookieStore.get(SESSION_SEEN_COOKIE)?.value, user.id)) {
+  if (isSessionStale(await leerActividad(), user.id)) {
     redirect('/admin/logout-operator');
   }
 
@@ -45,6 +46,7 @@ export default async function SuperLayout({
     .single();
 
   if (profile?.role !== 'SUPER_ADMIN') redirect('/admin');
+  if (await puertaCerrada()) redirect(controlUrl('/super'));
 
   // Desde dónde se usa esta sesión: es lo que enseña Ajustes › Seguridad.
   const [{ sesionId }, h] = await Promise.all([getStaffSessionRaw(), headers()]);

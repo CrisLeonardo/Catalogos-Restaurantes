@@ -12,7 +12,7 @@
 | [`diseno/`](diseno/) | Lienzos y maquetas de diseño (`.dc.html`) con sus scripts generadores; prototipos animados (`intro-animada/`) y la hoja de marca de Leo y el color (`marca/`). | Al rediseñar |
 | [`archivo/`](archivo/README.md) | Lo histórico: ya cumplió su propósito. Solo referencia. | Nunca |
 
-Documentos técnicos que viven pegados al código: [`../plataforma/docs/`](../plataforma/docs/) (offline, FEL, Google Auth, pagos, Leogin Desktop, estrategia instalable).
+Documentos técnicos que viven pegados al código: [`../plataforma/docs/`](../plataforma/docs/) (offline, FEL, Google Auth, pagos, Leogin Desktop, Leogin Control, estrategia instalable).
 
 La [validación de lanzamiento del 18 de noviembre](auditorias/AUDITORIA_VALIDACION_LANZAMIENTO_2026-11-18.md) reúne la evidencia de producción, el ensayo de primera mensualidad y los pendientes de venta.
 
