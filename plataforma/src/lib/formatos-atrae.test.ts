@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
-  acompanantes, armarDatosFormato, articuloDe, conMoneda, CUANTOS_CARTELES, enlaceDelPlatillo, enOrdenPara, faltaEnFormato, formatoDelDia, formatoDePieza, formatosQueLeVan,
-  FORMATOS_ATRAE, frasesListas, horaCorta, lineaDeDescripcion, LISTOS, nombreCorto, nombreDeFormato, numeroDelPrecio, paraElMenu, textoDeFormato, type FormatoId,
+  acompanantes, aLas, armarDatosFormato, articuloDe, conMoneda, CUANTOS_CARTELES, enlaceDelPlatillo, enOrdenPara, faltaEnFormato, formatoDelDia, formatoDePieza, formatosQueLeVan,
+  FORMATOS_ATRAE, frasesListas, horaCorta, leQueda, lineaDeDescripcion, LISTOS, loQueQueda, nombreCorto, nombreDeFormato, numeroDelPrecio, paraElMenu, paraLaMitad,
+  pideRespuesta, resenaPara, seOfrece, SIN_CUENTA, textoDeFormato, type FormatoId,
 } from './formatos-atrae';
 import { RETIRADOS } from './formato-ids';
 import { enUnRenglon, renglones, TIPOS_DE_PLATILLO } from './frases-atrae';
@@ -17,12 +18,26 @@ const datos = (x: Partial<Parameters<typeof armarDatosFormato>[0]> = {}) => arma
 });
 
 describe('qué formato sale', () => {
-  it('son trece y siete salen sin preguntar nada', () => {
-    expect(FORMATOS_ATRAE).toHaveLength(13);
-    // /antojo, la tarjeta al compartir y la ayuda lo dicen con letras.
-    expect(CUANTOS_CARTELES).toBe('trece');
-    expect(new Set(FORMATOS_ATRAE.map((f) => f.id)).size).toBe(13);
-    expect(LISTOS).toHaveLength(7);
+  it('a cualquier platillo le salen más de diez, como dice /antojo', () => {
+    expect(CUANTOS_CARTELES).toBe('más de diez');
+    expect(new Set(FORMATOS_ATRAE.map((f) => f.id)).size).toBe(18);
+    for (const tipo of TIPOS_DE_PLATILLO) expect(SIN_CUENTA.filter((f) => seOfrece(f.id, tipo)).length, tipo).toBeGreaterThan(10);
+  });
+
+  it('no se ofrece el que no le queda, salvo que no se sepa qué platillo es', () => {
+    expect(seOfrece('limon', 'cafe')).toBe(false);
+    expect(seOfrece('limon', 'marisco')).toBe(true);
+    expect(seOfrece('horno', 'marisco')).toBe(false);
+    expect(seOfrece('limon', 'general')).toBe(true);
+    expect(leQueda('limon', 'general')).toBe(false);
+    for (const tipo of TIPOS_DE_PLATILLO) for (const id of formatosQueLeVan(tipo)) expect(leQueda(id, tipo), `${id} ${tipo}`).toBe(true);
+  });
+
+  it('lo que toca por la fecha va de segundo en la tira', () => {
+    const orden = (f: Date) => enOrdenPara('alitas', FORMATOS_ATRAE, f).map((x) => x.id).slice(0, 3);
+    expect(orden(new Date(2027, 0, 5))).not.toContain('viernes');
+    expect(orden(new Date(2027, 0, 8))[1]).toBe('viernes');
+    expect(orden(new Date(2027, 4, 4))[1]).toBe('fechas');
   });
 
   it('los que se quitaron no se ofrecen, y lo que ya se compartió conserva su nombre', () => {
@@ -81,6 +96,7 @@ describe('las palabras', () => {
     expect(nombreCorto('Puyazo a la parrilla', 13)).toBe('Puyazo');
     expect(nombreCorto('Hamburguesa doble especial supermonstruo')).toBe('Hamburguesa doble');
     expect(nombreCorto('Pizza Pepperoni (familiar)')).toBe('Pizza Pepperoni');
+    expect(nombreCorto('Alitas BBQ 8 unidades')).toBe('Alitas BBQ');
   });
 
   it('pone el artículo', () => {
@@ -106,14 +122,21 @@ describe('las palabras', () => {
 describe('los que piden un dato', () => {
   it('no se comparten sin él', () => {
     const pide = (id: FormatoId, r = {}, otros = 0) => faltaEnFormato(id, r, otros, 'Q95');
-    expect(pide('lucha')).not.toBeNull();
-    expect(pide('lucha', {}, 1)).toBeNull();
-    expect(pide('pizarra', {}, 1)).not.toBeNull();
-    expect(pide('pizarra', {}, 2)).toBeNull();
+    expect(pide('mitades')).not.toBeNull();
+    expect(pide('mitades', {}, 1)).toBeNull();
+    expect(pide('yaesta', {}, 1)).not.toBeNull();
+    expect(pide('yaesta', {}, 2)).toBeNull();
+    expect(pide('cual', {}, 2)).not.toBeNull();
+    expect(pide('cual', {}, 3)).toBeNull();
+    expect(pide('horno')).not.toBeNull();
+    expect(pide('horno', { sale: 0 })).toBeNull();
+    // La fecha siempre se sabe: está en el calendario.
+    expect(pide('fechas')).toBeNull();
     expect(pide('quedan')).not.toBeNull();
     expect(pide('quedan', { quedan: 6 })).toBeNull();
-    expect(pide('servilleta', { resena: '  ' })).not.toBeNull();
+    expect(pide('resena', { resena: '  ' })).not.toBeNull();
     for (const id of LISTOS) expect(pide(id)).toBeNull();
+    expect(FORMATOS_ATRAE.filter((f) => pideRespuesta(f.id)).map((f) => f.id)).toEqual(['horno', 'resena', 'quedan', 'hora']);
   });
 
   it('la oferta tiene que ser menor y terminar después de empezar', () => {
@@ -148,7 +171,29 @@ describe('lo que acompaña', () => {
   });
 
   it('una reseña sin nombre se firma como un cliente', () => {
-    expect(datos({ respuestas: { resena: 'Todo rico' } }).resena).toEqual({ texto: 'Todo rico', quien: 'un cliente' });
+    expect(datos({ respuestas: { resena: 'Todo rico' } }).resena).toEqual({ texto: 'Todo rico', quien: 'Un cliente', estrellas: false });
+  });
+
+  it('a cada platillo le toca una reseña que no hable de otro', () => {
+    const R = ['La mejor hamburguesa que he probado', 'Todo muy rico', 'El flan me encantó'].map((texto) => ({ texto }));
+    expect(resenaPara(R, { nombre: 'Doble Bacon', categoria: 'Hamburguesas' })?.texto).toBe(R[0].texto);
+    expect(resenaPara(R, { nombre: 'Limonada con menta' })?.texto).toBe(R[1].texto);
+    expect(resenaPara(R, { nombre: 'Flan de coco' })?.texto).toBe(R[2].texto);
+    expect(resenaPara([R[0]], { nombre: 'Limonada con menta' })).toBeUndefined();
+  });
+
+  it('una reseña larga se corta entre palabras y se nota que sigue', () => {
+    const t = datos({ respuestas: { resena: 'La mejor carne que he probado en años, '.repeat(6) } }).resena.texto;
+    expect(t.length).toBeLessThanOrEqual(110);
+    expect(t).toMatch(/[a-záéíóúñ]…$/);
+  });
+
+  it('la hora del horno se dice como se habla', () => {
+    expect([13, 16, 12, 0, 7].map(aLas)).toEqual(['a la una', 'a las cuatro', 'al mediodía', 'a medianoche', 'a las siete']);
+    const t = (sale: number) => textoDeFormato('horno', datos({ id: 'horno', plato: { nombre: 'Pan de elote', precio: 'Q12' }, respuestas: { sale } }), '');
+    expect(t(16)).toBe('Sale del horno hoy a las cuatro de la tarde: pan de elote, Q12.');
+    expect(t(12)).toBe('Sale del horno hoy al mediodía: pan de elote, Q12.');
+    expect([1, 6, 15, 24].map(loQueQueda)).toEqual(['Queda una', 'Quedan seis', 'Quedan quince', 'Quedan 24']);
   });
 
   it('ninguno sale vacío ni con datos a medias', () => {
@@ -199,5 +244,11 @@ describe('la frase y lo que el dueño cambia', () => {
   it('el menú se completa con platillos de la misma comida', () => {
     const todos = [plato('p1', 'Caldo de res'), plato('p2', 'Flan'), plato('p3', 'Cerveza'), plato('p4', 'Pollo dorado'), plato('p5', 'Puyazo')];
     expect(paraElMenu(todos, 'p1').slice(0, 3).map((p) => p.id)).toEqual(['p1', 'p4', 'p5']);
+  });
+
+  it('la otra mitad es de lo mismo', () => {
+    const todos = [plato('p1', 'Sopa de res'), plato('p2', 'Pizza Margarita'), plato('p3', 'Flan'), plato('p4', 'Pizza Pepperoni')];
+    expect(acompanantes(paraLaMitad(todos, 'p2'), 'p2', [], 1).map((p) => p.id)).toEqual(['p4']);
+    expect(acompanantes(paraLaMitad(todos, 'p2'), 'p2', ['p3'], 1).map((p) => p.id)).toEqual(['p3']);
   });
 });

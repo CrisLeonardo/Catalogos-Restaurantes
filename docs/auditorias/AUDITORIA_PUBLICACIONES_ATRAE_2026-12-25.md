@@ -4,7 +4,7 @@ Pregunta del dueño: ¿los restaurantes de verdad usarían estas publicaciones? 
 
 **Respuesta:** hoy, pocas. La comida sale chica, todos los negocios publican el mismo cartel y las bromas no van con la mayoría de los platillos. De los doce formatos se quedan tres con arreglos, seis se rehacen y tres se quitan.
 
-- **Estado:** maqueta aprobada por el dueño el 25 de diciembre. **Etapa 1 construida** en el PR #330; las etapas 2 y 3 siguen pendientes de que él las pida.
+- **Estado:** maqueta aprobada por el dueño el 25 de diciembre. **Etapa 1 construida** en el PR #330 y **etapa 2** en el PR #331, apilado sobre el primero. La etapa 3 sigue pendiente de que él la pida.
 - **Maqueta:** `Leogin-Contenido/prospeccion/maqueta-atrae-2026-12-25/MAQUETA_PUBLICACIONES_ATRAE_2026-12-25.html`. Está fuera del repositorio porque lleva fotos de prospectos y el repositorio es público. En la misma carpeta quedan los archivos que la generan.
 
 ## Cómo se revisó
@@ -55,7 +55,7 @@ Reglas que se conservan: no prometer lo que no se sabe, nada de comida hecha con
 ### Etapas
 
 1. **Lo que más se nota, sin migración. Hecha (PR #330).** Quitar los tres; construir En redondo, Ya está, Dos palabras y La mordida, en publicación, estado y video; elegir por platillo y hora; frases editables; encuadre y corrección de la foto; logo y forma de pedir. `/antojo` mejora a la vez porque usa los mismos dibujos.
-2. **Las otras ocho** y los arreglos a lotería, portada y ¿qué es?
+2. **Las otras ocho** y los arreglos a lotería, portada y ¿qué es? **Hecha (PR #331).**
 3. **Avisos con foto** (premio, bienvenida, horario, pide sin llamar) y combos. Los combos necesitan definir de dónde sale el precio.
 
 ### Cómo quedó la etapa 1
@@ -66,10 +66,23 @@ Reglas que se conservan: no prometer lo que no se sabe, nada de comida hecha con
 - Las frases y el encuadre se guardan en el aparato, como los demás cambios de Atrae clientes.
 - **Arreglado de paso:** el primer video de cada sesión salía congelado de dos a tres segundos, en cualquier formato, mientras el navegador arrancaba su grabadora.
 
+### Cómo quedó la etapa 2
+
+- **Quedan dieciocho carteles, y a cada platillo se le ofrecen los que le quedan.** Un capuchino no ve «Con limón» ni «Sale del horno». A cualquiera le salen más de diez; una prueba lo vigila.
+- **Las ocho nuevas:** Mitad y mitad (con otro platillo de lo mismo), ¿Cuál va hoy? (cuatro platillos), Con limón, Primero el postre, Viernes, Sale del horno (la hora la pone el dueño), Las fechas (ocho del calendario de aquí y la quincena) y Lo dijo un cliente.
+- **Lo que reemplazan:** El duelo → ¿Cuál va hoy?, La servilleta → Lo dijo un cliente, La pizarra → Ya está. Lo ya compartido sigue contando con su nombre.
+- **Rehechos con los dibujos de la etapa 1:** Quedan pocas usa el de Dos palabras y en video cuenta hacia atrás hasta lo que de verdad queda. La hora del antojo usa el de La mordida.
+- **Arreglos:** la lotería lleva precio; en la portada el nombre ya no cae sobre la comida y el precio se lee; ¿Qué es? sale solo en estado y en video.
+- **El rótulo se rehízo sin pasar por la maqueta:** toldo a rayas, nombre pintado y la foto a todo lo ancho. Falta que el dueño lo vea.
+- **Tu semana** propone Las fechas cuando una se acerca, Viernes los viernes y, para variar, Mitad y mitad o ¿Cuál va hoy?
+- **Una reseña sale solo con el platillo del que habla.** Las cinco estrellas se dibujan solo si el texto es el que dejó el cliente, sin cambios.
+- **La frase que nombra un día o una comida no se guarda:** «Mamá no cocina el 10 de mayo» mentiría en junio.
+- **En `/antojo` no está ¿Cuál va hoy?**, porque pide la foto de cuatro platillos. Cada ejemplo enseña un platillo distinto.
+
 ### Riesgos
 
-- La etapa 1 se revisó en navegador a 390 y 1280 px, claro y oscuro. Falta probarla en un teléfono real y con un dueño.
-
+- Las etapas 1 y 2 se revisaron en navegador a 390 y 1280 px, claro y oscuro. Falta probarlas en un teléfono real, con la base de datos y con un dueño.
+- El tipo de platillo sale de su nombre. Si está mal escrito o es un nombre inventado, se ofrecen todos los carteles y escoge el dueño.
 - Las piezas de la maqueta están hechas en HTML; en Leogin se dibujan en el teléfono (canvas). Usan recursos que ahí también existen, pero hay que volver a compararlas una por una.
 - La corrección de luz tardó entre 63 y 194 ms en esta computadora con fotos de 700 px. No se midió en un teléfono económico.
 - Una foto quemada por el flash no mejora con la corrección.

@@ -222,6 +222,7 @@
 
 .datos { display: grid; gap: 8px; }
 .datosDos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.datosDos > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 .datosTres { display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: 10px; }
 @media (max-width: 420px) { .datosTres { grid-template-columns: 1fr 1fr; } .datosTres > :last-child { grid-column: 1 / -1; } }
 .campo select, .campo textarea { width: 100%; font-size: 16px; font-weight: 400; color: var(--u-text); }

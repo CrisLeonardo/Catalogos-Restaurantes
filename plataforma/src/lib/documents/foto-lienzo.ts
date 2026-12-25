@@ -1,5 +1,5 @@
 /* Una foto recién tomada pesa 12 megapíxeles o más. Los formatos la dibujan
-   trece veces (la tira y la pieza) y treinta por segundo en el video: antes se
+   muchas veces (la tira y la pieza) y treinta por segundo en el video: antes se
    reduce al tamaño del cartel. Solo en el navegador; la foto no sale de él. */
 
 const LADO_MAXIMO = 1600;
