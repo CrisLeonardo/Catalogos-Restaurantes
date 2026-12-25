@@ -75,6 +75,8 @@ export interface PricingSettings {
   autoSuspend: boolean;
   autoGenerate: boolean;
   trialDays: number;
+  /** Correos antes de vencer y cuando sigue pendiente. */
+  avisosCorreo: boolean;
 }
 
 /** Metadatos de plan para UI (color de badge, etc.) — precio/label vienen de plans.ts. */
@@ -130,7 +132,8 @@ export function currentPeriod(date = new Date()): string {
 const CONCEPTS: InvoiceConcept[] = ['MONTHLY', 'SETUP', 'PRORATE', 'OTHER'];
 const STATUSES: InvoiceStatus[] = ['PENDING', 'PAID', 'CANCELLED'];
 
-function normInvoice(row: Record<string, unknown>): Invoice {
+/** Una fila de `invoices` tal como la entrega la base, con sus tipos. */
+export function normInvoice(row: Record<string, unknown>): Invoice {
   return {
     id: row.id as string,
     restaurant_id: row.restaurant_id as string,
@@ -214,9 +217,9 @@ export function trialDaysLeft(cfg: { trial_ends_at: string | null } | null): num
  *  · `cache` de React (DENTRO de una petición): la landing la pide desde
  *    varios sitios; sin esto, cada uno pagaría su propia lectura.
  *
- * No espera a que expiren los 5 minutos: `savePricingSettings` invalida el
+ * No espera a que expiren los 5 minutos: `guardarAjustes` invalida el
  * tag `pricing-settings` con updateTag(), así que un cambio de precios se ve
- * en la web al instante (ver lib/actions/billing.ts). El TTL es solo la red
+ * en la web al instante (ver lib/super/guardar-ajustes.ts). El TTL es solo la red
  * de seguridad por si alguien toca la tabla por fuera de la app.
  */
 const fetchPricingSettingsCached = unstable_cache(
@@ -241,7 +244,9 @@ export const getPricingSettings = cache(async (): Promise<PricingSettings> => {
   }
 });
 
-async function leerPricingSettings(): Promise<PricingSettings> {
+/** Lo guardado ahora mismo, sin caché. Lanza si no se pudo leer: Ajustes no
+ *  puede enseñar los valores de fábrica como si fueran los vigentes. */
+export async function leerPricingSettings(): Promise<PricingSettings> {
   const db = createServiceClient();
   const { data, error } = await db.from('platform_settings').select('key, value');
   if (error) throw new Error(`platform_settings: ${error.message}`);
@@ -270,13 +275,14 @@ export function construirPricingSettings(map: Map<string, string>): PricingSetti
     autoSuspend:        b('billing_auto_suspend', true),
     autoGenerate:       b('billing_auto_generate', true),
     trialDays:          n('prueba_voluntaria_activa', 0) === 1 ? DIAS_PRUEBA : 0,
+    avisosCorreo:       b('cobro_avisos_correo', true),
   };
 }
 
 /** Precios vigentes en la forma que consumen las superficies públicas
  *  (landing, /planes, /registro, suscripción, upsells del panel).
  *  Única puerta para MOSTRAR precios: refleja los overrides que el
- *  super admin guarda en /super/configuracion. */
+ *  super admin guarda en /super/ajustes/precios. */
 export const getEffectivePlanPricing = cache(async (): Promise<PlanPricing> => {
   const s = await getPricingSettings();
   return {
@@ -383,394 +389,3 @@ export const getInvoices = cache(
 export function isOverdue(inv: Invoice, today = new Date()): boolean {
   return cobroVencido(inv, hoyEnGuatemala(today));
 }
-
-/* ── Finanzas (Super Admin) ────────────────────────────────── */
-
-export interface MonthlyIncomePoint {
-  /** YYYY-MM */
-  month: string;
-  total: number;
-  count: number;
-}
-
-export interface PaymentRecord {
-  invoiceId: string;
-  restaurantId: string;
-  restaurantName: string;
-  concept: InvoiceConcept;
-  description: string | null;
-  period: string | null;
-  /** Monto realmente cobrado (paid_amount, o amount si no se registró). */
-  amount: number;
-  currency: string;
-  paidAt: string;
-  method: string | null;
-}
-
-export interface ReceivableInvoice {
-  id: string;
-  description: string | null;
-  concept: InvoiceConcept;
-  amount: number;
-  dueDate: string | null;
-  overdue: boolean;
-}
-
-export interface ReceivableRow {
-  restaurantId: string;
-  name: string;
-  slug: string;
-  status: string;
-  whatsapp: string | null;
-  email: string | null;
-  currency: string;
-  pendingTotal: number;
-  overdueTotal: number;
-  invoices: ReceivableInvoice[];
-  lastPaidAt: string | null;
-}
-
-export interface FinanceOverview {
-  /** Ingresos cobrados por mes, últimos 12 meses (incluye el actual). */
-  incomeByMonth: MonthlyIncomePoint[];
-  collectedThisMonth: number;
-  collectedLastMonth: number;
-  /** Cobrado en los últimos 12 meses. */
-  collectedYear: number;
-  mrr: number;
-  pendingTotal: number;
-  overdueTotal: number;
-  /** Restaurantes con cobro activo facturando. */
-  activeBilling: number;
-  /** Pagos registrados, más recientes primero. */
-  payments: PaymentRecord[];
-  /** Cuentas por cobrar por restaurante (vencidos primero). */
-  receivables: ReceivableRow[];
-  /** Quién te ha pagado más en 12 meses. */
-  topClients: { restaurantId: string; name: string; paidYear: number }[];
-  currency: string;
-}
-
-/**
- * Panorama financiero completo de la plataforma: ingresos históricos,
- * cuentas por cobrar (con contacto para recordatorios) y pagos
- * registrados. 3 queries. Para /super/finanzas.
- */
-export const getFinanceOverview = cache(async (): Promise<FinanceOverview> => {
-  const db = createServiceClient();
-
-  const [{ data: restaurants }, { data: configs }, { data: invoices }] = await Promise.all([
-    db.from('restaurants').select('id, name, slug, status, whatsapp_number, contact_email'),
-    db.from('restaurant_billing').select('*'),
-    db.from('invoices').select('*').limit(20000),
-  ]);
-
-  const restMap = new Map<string, { name: string; slug: string; status: string; whatsapp: string | null; email: string | null }>();
-  for (const r of restaurants ?? []) {
-    restMap.set(r.id as string, {
-      name: (r.name as string) ?? '—',
-      slug: (r.slug as string) ?? '',
-      status: (r.status as string) ?? 'active',
-      whatsapp: (r.whatsapp_number as string | null) ?? null,
-      email: (r.contact_email as string | null) ?? null,
-    });
-  }
-
-  const configMap = new Map<string, BillingConfig>();
-  for (const c of configs ?? []) configMap.set(c.restaurant_id as string, normConfig(c as Record<string, unknown>));
-
-  const all = (invoices ?? []).map((r) => normInvoice(r as Record<string, unknown>));
-  const today = new Date();
-
-  // ── Serie de ingresos por mes (12 meses) ──
-  const monthKeys: string[] = [];
-  {
-    const d = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1));
-    d.setUTCMonth(d.getUTCMonth() - 11);
-    for (let i = 0; i < 12; i++) {
-      monthKeys.push(`${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`);
-      d.setUTCMonth(d.getUTCMonth() + 1);
-    }
-  }
-  const monthMap = new Map<string, MonthlyIncomePoint>(monthKeys.map((m) => [m, { month: m, total: 0, count: 0 }]));
-
-  const payments: PaymentRecord[] = [];
-  let collectedYear = 0;
-  const paidByClient = new Map<string, number>();
-
-  for (const inv of all) {
-    if (inv.status !== 'PAID' || !inv.paid_at) continue;
-    const amount = inv.paid_amount ?? inv.amount;
-    const monthKey = inv.paid_at.slice(0, 7);
-    const pt = monthMap.get(monthKey);
-    if (pt) { pt.total += amount; pt.count += 1; collectedYear += amount; }
-    paidByClient.set(inv.restaurant_id, (paidByClient.get(inv.restaurant_id) ?? 0) + (pt ? amount : 0));
-    payments.push({
-      invoiceId: inv.id,
-      restaurantId: inv.restaurant_id,
-      restaurantName: restMap.get(inv.restaurant_id)?.name ?? '—',
-      concept: inv.concept,
-      description: inv.description,
-      period: inv.period,
-      amount,
-      currency: inv.currency,
-      paidAt: inv.paid_at,
-      method: inv.payment_method,
-    });
-  }
-  payments.sort((a, b) => (a.paidAt < b.paidAt ? 1 : -1));
-
-  const thisMonthKey = monthKeys[11];
-  const lastMonthKey = monthKeys[10];
-  const collectedThisMonth = monthMap.get(thisMonthKey)?.total ?? 0;
-  const collectedLastMonth = monthMap.get(lastMonthKey)?.total ?? 0;
-
-  // ── Cuentas por cobrar ──
-  const pendingByRest = new Map<string, ReceivableInvoice[]>();
-  for (const inv of all) {
-    if (inv.status !== 'PENDING') continue;
-    const arr = pendingByRest.get(inv.restaurant_id) ?? [];
-    arr.push({
-      id: inv.id,
-      description: inv.description,
-      concept: inv.concept,
-      amount: inv.amount,
-      dueDate: inv.due_date,
-      overdue: isOverdue(inv, today),
-    });
-    pendingByRest.set(inv.restaurant_id, arr);
-  }
-
-  const lastPaidByRest = new Map<string, string>();
-  for (const p of payments) {
-    if (!lastPaidByRest.has(p.restaurantId)) lastPaidByRest.set(p.restaurantId, p.paidAt);
-  }
-
-  const receivables: ReceivableRow[] = [];
-  let pendingTotal = 0;
-  let overdueTotal = 0;
-  for (const [rid, invs] of pendingByRest) {
-    const meta = restMap.get(rid);
-    if (!meta) continue;
-    const cfg = configMap.get(rid);
-    const pend = invs.reduce((s, i) => s + i.amount, 0);
-    const over = invs.filter((i) => i.overdue).reduce((s, i) => s + i.amount, 0);
-    pendingTotal += pend;
-    overdueTotal += over;
-    invs.sort((a, b) => (a.dueDate ?? '9999') < (b.dueDate ?? '9999') ? -1 : 1);
-    receivables.push({
-      restaurantId: rid,
-      name: meta.name,
-      slug: meta.slug,
-      status: meta.status,
-      whatsapp: meta.whatsapp,
-      email: meta.email,
-      currency: cfg?.currency ?? 'GTQ',
-      pendingTotal: pend,
-      overdueTotal: over,
-      invoices: invs,
-      lastPaidAt: lastPaidByRest.get(rid) ?? null,
-    });
-  }
-  // Vencidos primero, luego por monto pendiente.
-  receivables.sort((a, b) => (b.overdueTotal - a.overdueTotal) || (b.pendingTotal - a.pendingTotal));
-
-  const mrr = [...configMap.values()].filter((c) => c.active).reduce((s, c) => s + c.monthly_fee, 0);
-  const activeBilling = [...configMap.values()].filter((c) => c.active && c.monthly_fee > 0).length;
-
-  const topClients = [...paidByClient.entries()]
-    .map(([restaurantId, paidYear]) => ({ restaurantId, name: restMap.get(restaurantId)?.name ?? '—', paidYear }))
-    .filter((t) => t.paidYear > 0)
-    .sort((a, b) => b.paidYear - a.paidYear)
-    .slice(0, 8);
-
-  return {
-    incomeByMonth: monthKeys.map((m) => monthMap.get(m)!),
-    collectedThisMonth,
-    collectedLastMonth,
-    collectedYear,
-    mrr,
-    pendingTotal,
-    overdueTotal,
-    activeBilling,
-    payments,
-    receivables,
-    topClients,
-    currency: 'GTQ',
-  };
-});
-
-/* ── Dashboard global de cobros (Super Admin) ──────────────── */
-
-export interface BillingRow {
-  restaurantId: string;
-  name: string;
-  slug: string;
-  status: string;                 // active | suspended
-  plan: string;
-  /** Config de cobro (null si aún no se ha configurado). */
-  config: BillingConfig | null;
-  /** Total pendiente de pago (suma de facturas PENDING). */
-  pendingTotal: number;
-  /** ¿Tiene la mensualidad del periodo actual generada? */
-  hasCurrentMonthly: boolean;
-  /** Estado de la mensualidad del periodo actual (si existe). */
-  currentMonthlyStatus: InvoiceStatus | null;
-  /** ¿Tiene alguna factura vencida? */
-  hasOverdue: boolean;
-  /** Vencimiento más viejo entre lo pendiente ya vencido (YYYY-MM-DD). */
-  overdueSince: string | null;
-  /** Último pago registrado. */
-  lastPaidAt: string | null;
-  /** Tráfico/afluencia para decidir precio. */
-  visits30: number;
-  unique30: number;
-  orders30: number;
-  /** Venta que el restaurante facturó en 30 días (su negocio, no lo que te paga). */
-  salesRevenue30: number;
-}
-
-export interface BillingStats {
-  /** Ingreso recurrente mensual (suma de mensualidades activas). */
-  mrr: number;
-  /** Cobrado este mes (facturas PAID con paid_at en el mes actual). */
-  collectedThisMonth: number;
-  /** Pendiente total (todas las facturas PENDING). */
-  pendingTotal: number;
-  /** Nº de restaurantes con facturas vencidas. */
-  overdueCount: number;
-  /** Nº de restaurantes con cobro configurado y activo. */
-  activeBilling: number;
-  currency: string;
-}
-
-export interface BillingDashboard {
-  /** «error» si no se pudieron leer restaurantes, cobros o facturas: sus
-      ceros NO son «todo al día» (auditoría 2026-11-03, 4.11). */
-  estado?: 'error';
-  rows: BillingRow[];
-  stats: BillingStats;
-  period: string;
-}
-
-/**
- * Tablero completo de cobros: cruza restaurantes + config + facturas
- * + tráfico/ventas (30 días) en pocas queries. Para /super/finanzas/cobranza.
- */
-export const getBillingDashboard = cache(async (): Promise<BillingDashboard> => {
-  const db = createServiceClient();
-  const period = currentPeriod();
-  const since = new Date();
-  since.setDate(since.getDate() - 30);
-  const sinceIso = since.toISOString();
-  const monthStart = `${period.slice(0, 7)}-01T06:00:00Z`;
-
-  const [
-    { data: restaurants, error: errRestaurantes },
-    { data: configs, error: errCobros },
-    { data: invoices, error: errFacturas },
-    { data: visits },
-    { data: orders },
-  ] = await Promise.all([
-    db.from('restaurants').select('id, name, slug, status, plan_actual').order('name'),
-    db.from('restaurant_billing').select('*'),
-    db.from('invoices').select('*').limit(20000),
-    db.from('page_visits').select('restaurant_id, visitor_id').gte('created_at', sinceIso).limit(100000),
-    db.from('orders').select('restaurant_id, total').neq('status', 'CANCEL').gte('created_at', sinceIso).limit(100000),
-  ]);
-
-  const configMap = new Map<string, BillingConfig>();
-  for (const c of configs ?? []) {
-    configMap.set(c.restaurant_id as string, normConfig(c as Record<string, unknown>));
-  }
-
-  // Agrupar facturas por restaurante.
-  const invByRest = new Map<string, Invoice[]>();
-  for (const raw of invoices ?? []) {
-    const inv = normInvoice(raw as Record<string, unknown>);
-    const arr = invByRest.get(inv.restaurant_id) ?? [];
-    arr.push(inv);
-    invByRest.set(inv.restaurant_id, arr);
-  }
-
-  // Tráfico.
-  const visitMap = new Map<string, number>();
-  const uniqueMap = new Map<string, Set<string>>();
-  for (const v of visits ?? []) {
-    const id = v.restaurant_id as string;
-    visitMap.set(id, (visitMap.get(id) ?? 0) + 1);
-    let set = uniqueMap.get(id);
-    if (!set) { set = new Set(); uniqueMap.set(id, set); }
-    set.add(v.visitor_id as string);
-  }
-  const orderCountMap = new Map<string, number>();
-  const salesMap = new Map<string, number>();
-  for (const o of orders ?? []) {
-    const id = o.restaurant_id as string;
-    orderCountMap.set(id, (orderCountMap.get(id) ?? 0) + 1);
-    salesMap.set(id, (salesMap.get(id) ?? 0) + Number(o.total ?? 0));
-  }
-
-  const today = new Date();
-  const rows: BillingRow[] = (restaurants ?? []).map((r) => {
-    const id = r.id as string;
-    const invs = invByRest.get(id) ?? [];
-    const pending = invs.filter((i) => i.status === 'PENDING');
-    const paid = invs.filter((i) => i.status === 'PAID');
-    const currentMonthly = invs.find((i) => i.concept === 'MONTHLY' && i.period === period) ?? null;
-    const lastPaid = paid
-      .map((i) => i.paid_at)
-      .filter((d): d is string => !!d)
-      .sort()
-      .pop() ?? null;
-    return {
-      restaurantId: id,
-      name: r.name as string,
-      slug: r.slug as string,
-      status: r.status as string,
-      plan: r.plan_actual as string,
-      config: configMap.get(id) ?? null,
-      pendingTotal: pending.reduce((s, i) => s + i.amount, 0),
-      hasCurrentMonthly: !!currentMonthly,
-      currentMonthlyStatus: currentMonthly?.status ?? null,
-      hasOverdue: pending.some((i) => isOverdue(i, today)),
-      overdueSince: pending.filter((i) => isOverdue(i, today)).map((i) => i.due_date as string).sort()[0] ?? null,
-      lastPaidAt: lastPaid,
-      visits30: visitMap.get(id) ?? 0,
-      unique30: uniqueMap.get(id)?.size ?? 0,
-      orders30: orderCountMap.get(id) ?? 0,
-      salesRevenue30: salesMap.get(id) ?? 0,
-    };
-  });
-
-  // Estadísticas globales.
-  const allInvoices = [...invByRest.values()].flat();
-  const mrr = [...configMap.values()]
-    .filter((c) => c.active)
-    .reduce((s, c) => s + c.monthly_fee, 0);
-  const collectedThisMonth = allInvoices
-    .filter((i) => i.status === 'PAID' && i.paid_at && i.paid_at >= monthStart)
-    .reduce((s, i) => s + (i.paid_amount ?? i.amount), 0);
-  const pendingTotal = allInvoices
-    .filter((i) => i.status === 'PENDING')
-    .reduce((s, i) => s + i.amount, 0);
-  const overdueCount = rows.filter((r) => r.hasOverdue).length;
-  const activeBilling = [...configMap.values()].filter((c) => c.active && c.monthly_fee > 0).length;
-
-  const fallo = errRestaurantes || errCobros || errFacturas;
-  if (fallo) console.error('[billing] tablero de cobros:', fallo.message);
-
-  return {
-    ...(fallo ? { estado: 'error' as const } : {}),
-    rows,
-    stats: {
-      mrr,
-      collectedThisMonth,
-      pendingTotal,
-      overdueCount,
-      activeBilling,
-      currency: 'GTQ',
-    },
-    period,
-  };
-});

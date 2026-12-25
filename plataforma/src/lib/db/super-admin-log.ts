@@ -9,7 +9,7 @@ import type { AccionSuper } from '@/lib/super-admin-log';
    LEER LA BITÁCORA DEL SUPER ADMIN (migración 132)
    ------------------------------------------------------------
    Dos vistas y las dos con la misma consulta: «lo último de todo»
-   (/super/configuracion/bitacora) y «lo de esta persona», que sale
+   (/super/ajustes/bitacora) y «lo de esta persona», que sale
    dentro de su ficha, junto a los botones que la escriben. Ahí es
    donde de verdad hace falta: cuando alguien llama preguntando qué
    pasó con su cuenta, la respuesta tiene que estar en la pantalla que
@@ -43,7 +43,7 @@ export type LogResult = {
 };
 
 export const listSuperAdminLog = cache(
-  async (opts: { targetUserId?: string; limit?: number } = {}): Promise<LogResult> => {
+  async (opts: { targetUserId?: string; limit?: number; acciones?: string[] } = {}): Promise<LogResult> => {
     const db = createServiceClient();
 
     let q = db
@@ -53,6 +53,7 @@ export const listSuperAdminLog = cache(
       .limit(opts.limit ?? 100);
 
     if (opts.targetUserId) q = q.eq('target_user_id', opts.targetUserId);
+    if (opts.acciones) q = q.in('action', opts.acciones);
 
     const { data, error } = await q;
 

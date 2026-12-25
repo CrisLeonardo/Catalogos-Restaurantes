@@ -3,8 +3,10 @@ import { createServerClient } from "@supabase/ssr";
 import { AuthError, type UserResponse } from "@supabase/supabase-js";
 import { cookies, headers } from "next/headers";
 import { DINER_COOKIE_NAME, WALLET_COOKIE_NAME, cookieDomainForHost, defaultStorageKey, dinerStableCookiePath, isCodeVerifierCookie, sessionCookieNames } from "@/lib/supabase/cookies";
-import { aalDelToken, pasoSegundoFactor, type Aal } from "@/lib/auth/segundo-factor-policy";
+import { aalDelToken, pasoSegundoFactor, sesionDelToken, type Aal } from "@/lib/auth/segundo-factor-policy";
 import { autenticadoEnMs } from "@/lib/auth/reauth-policy";
+import { fetchDelServidor } from "@/lib/super/fetch-servidor";
+import { SESION_DE_CONTROL, cookieDeControl, esHostDeControl, hostDeLaPeticion, hostSeguro, opcionesDeControl } from "@/lib/super/control-host";
 
 export { DINER_COOKIE_NAME, WALLET_COOKIE_NAME };
 
@@ -40,7 +42,13 @@ async function createWithCookieName(cookieName?: string, ocultarSesionPrevia = f
   // host-only. Y el dominio se decide por el HOST de esta petición: en un
   // host ajeno al configurado, escribir `Domain=` deja la cookie en nada
   // —el navegador la descarta— y la sesión no llega a existir.
-  const domain = cookieName
+  // En Leogin Control la sesión es otra: con su nombre, solo de esa dirección
+  // y fuera del alcance del navegador (lib/super/control-host.ts).
+  const host = hostDeLaPeticion(cabeceras);
+  const enControl = !cookieName && esHostDeControl(host);
+  const nombre = enControl ? cookieDeControl(SESION_DE_CONTROL, hostSeguro(host)) : cookieName;
+  const propias = enControl ? opcionesDeControl(hostSeguro(host)) : {};
+  const domain = nombre
     ? undefined
     : cookieDomainForHost(
         cabeceras.get("x-forwarded-host") ?? cabeceras.get("host"),
@@ -60,13 +68,14 @@ async function createWithCookieName(cookieName?: string, ocultarSesionPrevia = f
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
-      ...(cookieName ? { cookieOptions: { name: cookieName } } : {}),
+      ...(nombre ? { cookieOptions: { name: nombre } } : {}),
+      ...(cookieName ? {} : { global: { fetch: fetchDelServidor } }),
       cookies: {
         getAll() {
           const todas = cookieStore.getAll();
           if (!ocultarSesionPrevia) return todas;
           // Ver createOAuthCallbackClient, más abajo.
-          const clave = cookieName ?? defaultStorageKey(process.env.NEXT_PUBLIC_SUPABASE_URL!);
+          const clave = nombre ?? defaultStorageKey(process.env.NEXT_PUBLIC_SUPABASE_URL!);
           if (!clave) return todas;
           const deLaSesion = new Set(sessionCookieNames(clave, todas.map(({ name }) => name)));
           return todas.filter(({ name }) => !deLaSesion.has(name));
@@ -87,6 +96,7 @@ async function createWithCookieName(cookieName?: string, ocultarSesionPrevia = f
                 ...options,
                 ...(domain ? { domain } : {}),
                 ...(path ? { path } : {}),
+                ...propias,
               });
             });
           } catch {
@@ -145,15 +155,18 @@ export const getStaffSessionRaw = cache(async () => {
   let aal: Aal = null;
   // Cuándo demostró esta sesión ser quien es (ACC-09, lib/auth/reauth.ts).
   let autenticadoEn: number | null = null;
+  let sesionId: string | null = null;
   if (res.data.user) {
     const { data } = await supabase.auth.getSession();
     aal = aalDelToken(data.session?.access_token);
     autenticadoEn = autenticadoEnMs(data.session?.access_token);
+    sesionId = sesionDelToken(data.session?.access_token);
   }
   return {
     res,
     aal,
     autenticadoEn,
+    sesionId,
     paso: res.data.user ? pasoSegundoFactor(res.data.user, aal) : ('listo' as const),
   };
 });

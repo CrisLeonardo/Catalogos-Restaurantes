@@ -7,7 +7,7 @@ El dueño entra a **Mi suscripción** (o a **Mi cuenta › Pagos** si está en p
 | Camino | Quién confirma | Qué cuesta |
 |---|---|---|
 | **Pagar** en la página de [Recurrente](https://recurrente.com), con tarjeta o transferencia | Se confirma solo | Tarjeta: 4.5% + Q2 por pago con cuenta comercial (5.25% + Q2 con cuenta personal). Transferencia: sin comisión. Tarifas vistas el 2026-12-23 |
-| **Transferir directo a la cuenta de Leogin** con su código y subir el comprobante | El Super Admin, en Finanzas › Comprobantes | Nada |
+| **Transferir directo a la cuenta de Leogin** con su código y subir el comprobante | El Super Admin, en Cobros › Por revisar | Nada |
 
 Leogin absorbe la comisión: el dueño paga lo mismo por cualquiera de los dos. No hay cuotas ni cobro automático: cada mes lo paga el dueño con un toque. El número de tarjeta se escribe en la página de Recurrente y nunca pasa por Leogin.
 
@@ -17,7 +17,7 @@ Leogin absorbe la comisión: el dueño paga lo mismo por cualquiera de los dos. 
 2. En Recurrente, **Configuración › Desarrolladores y API**: copiar la llave secreta (`sk_live_…`).
 3. Ahí mismo, **Webhooks**: agregar `https://distleogin.com/api/recurrente/webhook` con los eventos `intent.succeeded`, `intent.pending` e `intent.failed`, y copiar su secreto (`whsec_…`).
 4. En Render, **Environment**: `RECURRENTE_SECRET_KEY` y `RECURRENTE_WEBHOOK_SECRET`. Nunca en la base, en el repositorio ni en un chat.
-5. En **Super › Configuración › Soporte**, «Cobro en línea con Recurrente» debe decir **Conectado**.
+5. En **Super › Ajustes › Cómo te pagan**, «Cobro en línea con Recurrente» debe decir **Conectado**.
 6. Hacer un pago real pequeño y ver que el cobro aparece como pagado.
 
 Para apagarlo basta con quitar `RECURRENTE_SECRET_KEY`: el botón desaparece y queda la transferencia directa. Los textos de la web, los correos y la suscripción cambian solos según esté o no la llave. Si hay pagos en camino, conviene esperar a que terminen: sin la llave no se pueden confirmar.
@@ -51,7 +51,7 @@ Dueño toca «Pagar» ─► pagos_en_linea (uno en curso por restaurante) ─�
 
 ## Lo que se hace a mano
 
-- **Pago por revisar.** Aparece en Super › Finanzas › Comprobantes con el número para buscarlo en Recurrente, y llega un aviso al teléfono. Se devuelve allá y se toca «Ya lo resolví», que no mueve dinero.
+- **Pago por revisar.** Aparece en Super › Cobros › Por revisar con el número para buscarlo en Recurrente, y llega un aviso al teléfono. Se devuelve allá y se toca «Ya lo resolví», que no mueve dinero.
 - **Reembolsos y contracargos.** Se atienden en Recurrente. Si hay que volver a cobrar, se crea el cobro desde la ficha del restaurante.
 
 ## Dónde está
@@ -68,4 +68,4 @@ Para ensayar sin internet, `RECURRENTE_API_URL` apunta a un servidor local que i
 
 ## Las llaves de API de Leogin son otra cosa
 
-`api_keys` (migración 051) es para que un tercero use la API de Leogin. Se emiten desde Super › Configuración, se guardan con hash y se verifican con `verifyApiKey()`. Las de Recurrente van en variables de entorno.
+`api_keys` (migración 051) es para que un tercero use la API de Leogin. Se emiten desde Super › Ajustes › Llaves para conectar, se guardan con hash y se verifican con `verifyApiKey()`. Las de Recurrente van en variables de entorno.

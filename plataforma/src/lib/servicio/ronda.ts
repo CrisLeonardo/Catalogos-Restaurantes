@@ -15,7 +15,8 @@
    El tiempo de la comida («Primer tiempo · …») no se repite: la segunda
    ronda ya no es del primer tiempo. El asiento sí.                     */
 
-import { remainingQuantity, type OrderWithItems } from '@/lib/db/orders';
+import type { OrderWithItems } from '@/lib/db/orders';
+import { remainingQuantity } from '@/lib/pedido-cantidades';
 import { LIBRE_ID, newLineId, TIEMPOS, type CartLine } from '@/components/admin/waiter/cart';
 import type { Product, ProductOptionGroup } from '@/types';
 

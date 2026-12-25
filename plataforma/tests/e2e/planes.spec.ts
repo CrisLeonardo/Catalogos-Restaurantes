@@ -18,7 +18,7 @@ if (!url || !['localhost', '127.0.0.1', '[::1]'].includes(new URL(url).hostname)
   throw new Error('Las pruebas de planes solo crean datos en Supabase local.');
 }
 const db = createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
-const origin = 'http://localhost:3000';
+const origin = process.env.E2E_ORIGIN ?? 'http://localhost:3000';
 const suffix = Math.random().toString(36).slice(2, 10);
 const cases: { tag: string; plan: PlanCode; manual?: boolean; modes: ('dine_in' | 'pickup' | 'delivery')[] }[] = [
   { tag: 'estandar', plan: 'ESTANDAR', modes: ['dine_in', 'delivery'] },
@@ -236,10 +236,16 @@ test.describe('Auditoría 0.2 — cinco superficies del contrato', () => {
       try {
         await superContext.addCookies([...superCookies].map(([name, value]) => ({ name, value, url: origin })));
         const superPage = await superContext.newPage();
+        // La dirección vieja de la pestaña Plan sigue llegando a la ficha.
         await visit(superPage, `/super/restaurantes/${fixture.id}/plan`, async () => {
-          await expect(superPage.getByText(contract.monthlyLabel, { exact: true }).first()).toBeVisible();
+          await expect(superPage.getByRole('radio', { name: new RegExp(`^${contract.name}`) })).toBeChecked();
         });
-        await expect(superPage.getByText(contract.selectedScope, { exact: false }).first()).toBeVisible();
+        await expect(superPage.getByText(`${contract.name}, ${contract.monthlyLabel.replace(' / mes', ' al mes')}`, { exact: false }).first()).toBeVisible();
+        await visit(superPage, `/super/restaurantes/${fixture.id}/informacion`, async () => {
+          for (const [modo, titulo] of [['dine_in', 'Comer aquí'], ['pickup', 'Para llevar'], ['delivery', 'A domicilio']] as const) {
+            await expect(superPage.getByRole('switch', { name: new RegExp(`^${titulo}`) })).toBeChecked({ checked: fixture.modes.includes(modo) });
+          }
+        });
       } finally { await superContext.close(); }
       const after = await db.from('restaurant_billing').select('monthly_fee,auto_price').eq('restaurant_id', fixture.id).single();
       expect(Number(after.data?.monthly_fee)).toBe(fixture.amount);

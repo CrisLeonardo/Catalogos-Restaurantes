@@ -6,6 +6,7 @@
 
 import webpush from 'web-push';
 import { createServiceClient } from '@/lib/supabase/service';
+import { avisosApagados, CLAVE_AVISOS_APAGADOS, type TipoDeAviso } from '@/lib/super/avisos';
 import { panelPath, stableRootUrl } from '@/lib/tenant';
 
 const vapidConfigured =
@@ -130,17 +131,19 @@ export async function sendPushToRestaurant(
  * `sendPushToRestaurant`, otra lista: esas suscripciones no son de ningún
  * restaurante. Devuelve a cuántos aparatos salió.
  */
-export async function sendPushToSuperAdmins(payload: PushPayload): Promise<number> {
+export async function sendPushToSuperAdmins(payload: PushPayload, tipo: TipoDeAviso): Promise<number> {
   if (!vapidConfigured) return 0;
 
   const db = createServiceClient();
+  // Si no se puede leer qué apagó, se avisa: callar un aviso es peor.
+  const { data: ajuste } = await db.from('platform_settings').select('value').eq('key', CLAVE_AVISOS_APAGADOS).maybeSingle();
+  if (avisosApagados(ajuste?.value as string | undefined).has(tipo)) return 0;
   const { data: subs } = await db.from('super_push_subscriptions').select('id, endpoint, p256dh, auth');
   if (!subs || subs.length === 0) return 0;
 
-  const body = JSON.stringify({
-    ...payload,
-    url: payload.url?.startsWith('/') ? `${stableRootUrl()}${payload.url}` : payload.url,
-  });
+  // La ruta va sin dominio a propósito: cada aparato la abre en la dirección
+  // donde pidió los avisos, Leogin Control o el dominio de siempre.
+  const body = JSON.stringify(payload);
   const expiredIds: string[] = [];
   let enviados = 0;
 

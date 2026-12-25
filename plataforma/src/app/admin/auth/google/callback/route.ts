@@ -8,6 +8,8 @@ import { writeSessionActivity } from '@/lib/auth/session-activity';
 import { publicOrigin } from '@/lib/public-origin';
 import { aalDelToken, pasoSegundoFactor } from '@/lib/auth/segundo-factor-policy';
 import { marcarIdentidadConfirmada } from '@/lib/auth/reauth';
+import { puertaDe } from '@/lib/auth/puerta-del-super';
+import { controlUrl } from '@/lib/tenant';
 
 export const runtime = 'nodejs';
 
@@ -93,6 +95,14 @@ export async function GET(request: NextRequest) {
 
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return fail('exchangeCodeForSession no dio error pero getUser() no devolvió usuario');
+
+  // El Google es suyo, pero puede no ser su puerta (lib/auth/puerta-del-super.ts).
+  const puerta = await puertaDe(user.id);
+  if (puerta !== 'bien') {
+    await supabase.auth.signOut({ scope: 'local' });
+    if (puerta === 'por-control') return NextResponse.redirect(controlUrl('/admin/login'));
+    return fail('esta dirección es solo para el super admin');
+  }
 
   // Arranca el reloj de inactividad (checklist 2026-08-25 §2) desde ya,
   // cubra o no restaurante todavía — igual que login() con correo.

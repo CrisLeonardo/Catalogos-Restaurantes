@@ -22,6 +22,7 @@ import { BUCKET_COMPROBANTES } from '@/lib/db/comprobantes';
 import { faltaLaTabla } from '@/lib/db/migracion-ausente';
 import { getPlatformContactSettings } from '@/lib/actions/super-admin';
 import { emailEnabled, sendEmail } from '@/lib/email';
+import { sendPushToSuperAdmins } from '@/lib/push';
 import { avisarPagoRechazado, avisarPagoRecibido } from '@/lib/db/avisos-de-cobro';
 import { fmtMoney } from '@/lib/money';
 import {
@@ -40,7 +41,7 @@ export type ComprobanteState = { error: string } | { ok: true; msg?: string } | 
 function revalidarCobro() {
   revalidatePath('/admin/suscripcion');
   revalidatePath('/admin');
-  revalidatePath('/super/finanzas', 'layout');
+  revalidatePath('/super/cobros');
 }
 
 /* ── Dueño ─────────────────────────────────────────────────── */
@@ -115,14 +116,18 @@ export async function enviarComprobante(
   return { ok: true, msg: 'Comprobante enviado. Lo revisamos en menos de 24 horas.' };
 }
 
-/** Correo a soporte de Leogin con el aviso. Best-effort: nunca rompe el envío. */
+/** Aviso al celular de Leogin y correo a soporte. Best-effort: nunca rompe el envío. */
 async function avisarALeogin(restaurantId: string, amount: number, currency: string) {
-  if (!emailEnabled()) return;
   try {
-    const contacto = await getPlatformContactSettings();
-    if (!contacto.support_email) return;
     const db = createServiceClient();
     const { data: r } = await db.from('restaurants').select('name').eq('id', restaurantId).maybeSingle();
+    await sendPushToSuperAdmins({
+      title: 'Llegó un comprobante', body: `${r?.name ?? 'Un restaurante'} mandó ${fmtMoney(amount, currency)}.`,
+      url: '/super/cobros?ver=revisar', tag: 'super-comprobante',
+    }, 'pago');
+    if (!emailEnabled()) return;
+    const contacto = await getPlatformContactSettings();
+    if (!contacto.support_email) return;
     const root = (process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? '').split(',')[0].trim();
     await sendEmail({
       to: contacto.support_email,
@@ -133,7 +138,7 @@ async function avisarALeogin(restaurantId: string, amount: number, currency: str
         'Revísalo y apruébalo para marcar sus cobros como pagados.',
       ],
       cta: root && !root.includes('localhost')
-        ? { label: 'Revisar comprobante', url: `https://${root}/super/finanzas/comprobantes` }
+        ? { label: 'Revisar comprobante', url: `https://${root}/super/cobros?ver=revisar` }
         : undefined,
     });
   } catch {

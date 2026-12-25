@@ -77,6 +77,8 @@ export interface Restaurant {
   address: string | null;
   /** false = mostrar el asistente de configuración inicial (registro self-serve, mig. 047). */
   onboarding_done?: boolean;
+  /** Carta hecha por Leogin para enseñar: no cuenta como cliente ni sale en buscadores (226). */
+  es_muestra?: boolean;
   /** Idiomas adicionales al español activos en el menú público (migración 086). Vacío = selector oculto. */
   menu_languages?: string[] | null;
   created_at: string;

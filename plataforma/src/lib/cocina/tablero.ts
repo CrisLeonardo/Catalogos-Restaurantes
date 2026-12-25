@@ -1,5 +1,5 @@
 import type { OrderWithItems } from '@/lib/db/orders';
-import { remainingQuantity } from '@/lib/db/orders';
+import { remainingQuantity } from '@/lib/pedido-cantidades';
 import { DIETARY_TAG_MAP } from '@/lib/dietary-tags';
 import type { OrderItem } from '@/types';
 

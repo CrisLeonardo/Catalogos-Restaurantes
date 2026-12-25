@@ -12,10 +12,9 @@
 import crypto from 'node:crypto';
 import { z } from 'zod';
 import { createServiceClient } from '@/lib/supabase/service';
+import { CHANNELS, type Channel } from '@/lib/canales';
 
-/** Canales que acepta la ingesta. Coincide con el CHECK de orders.source. */
-export const CHANNELS = ['PEDIDOSYA', 'RAPPI', 'UBEREATS', 'OTRO'] as const;
-export type Channel = (typeof CHANNELS)[number];
+export { CHANNELS, type Channel };
 
 /* ── Formato de entrada ──────────────────────────────────────
    Deliberadamente distinto del de createOrder: un integrador externo no

@@ -23,7 +23,6 @@ import {
   getBillingConfig,
   getInvoices,
   currentPeriod,
-  PRICING_SETTINGS_TAG,
   type BillingConfig,
   type Invoice,
 } from '@/lib/db/billing';
@@ -41,8 +40,7 @@ function num(formData: FormData, key: string): number {
 }
 
 function revalidateBilling(restaurantId?: string) {
-  revalidatePath('/super/finanzas', 'layout');
-  revalidatePath('/super/metricas');
+  revalidatePath('/super/cobros');
   revalidatePath('/admin/suscripcion');
   if (restaurantId) revalidatePath(`/super/restaurantes/${restaurantId}`, 'layout');
 }
@@ -218,67 +216,6 @@ export async function generateMonthlyForRestaurant(
   if (ok) await logSuper(sesion, { action: 'cobro.crear', targetRestaurantId: restaurantId, meta: { concepto: 'mensualidad', mes: period.slice(0, 7), monto: cfg.monthly_fee } });
   revalidateBilling(restaurantId);
   return { ok: true, msg: ok ? `Cobro de ${period.slice(0, 7)} generado.` : 'La mensualidad de este mes ya estaba generada (o la anulaste).' };
-}
-
-/* ── Precios globales del plan + gracia (platform_settings) ─── */
-
-export async function savePricingSettings(
-  prevState: BillingState,
-  formData: FormData,
-): Promise<BillingState> {
-  const paso = await superAdminConfirmado();
-  if ('fallo' in paso) return paso.fallo;
-  const { sesion } = paso;
-  const { db } = sesion;
-
-  const nonNeg = (key: string) => String(Math.max(0, num(formData, key)));
-  const graceDays = String(Math.min(90, Math.max(0, Math.round(num(formData, 'grace_days') || 0))));
-  const pruebaActiva = (num(formData, 'trial_days') || 0) > 0 ? '1' : '0';
-
-  const rows = [
-    { key: 'plan_price_BASICO',        value: nonNeg('plan_price_BASICO') },
-    ...(formData.has('plan_price_EN_LINEA') ? [{ key: 'plan_price_EN_LINEA', value: nonNeg('plan_price_EN_LINEA') }] : []),
-    { key: 'plan_price_ESTANDAR',      value: nonNeg('plan_price_ESTANDAR') },
-    { key: 'plan_price_PREMIUM',       value: nonNeg('plan_price_PREMIUM') },
-    { key: 'plan_price_PRO',           value: nonNeg('plan_price_PRO') },
-    { key: 'setup_fee_BASICO',     value: nonNeg('setup_fee_BASICO') },
-    ...(formData.has('setup_fee_EN_LINEA') ? [{ key: 'setup_fee_EN_LINEA', value: nonNeg('setup_fee_EN_LINEA') }] : []),
-    { key: 'setup_fee_ESTANDAR',   value: nonNeg('setup_fee_ESTANDAR') },
-    { key: 'setup_fee_PREMIUM',    value: nonNeg('setup_fee_PREMIUM') },
-    { key: 'setup_fee_PRO',        value: nonNeg('setup_fee_PRO') },
-    { key: 'group_panel_fee',              value: nonNeg('group_panel_fee') },
-    { key: 'setup_fee_default',            value: nonNeg('setup_fee_default') },
-    { key: 'billing_grace_days',           value: graceDays },
-    { key: 'prueba_voluntaria_activa',     value: pruebaActiva },
-    { key: 'billing_auto_suspend',  value: formData.get('billing_auto_suspend')  === 'on' || formData.get('billing_auto_suspend')  === 'true' ? 'true' : 'false' },
-    { key: 'billing_auto_generate', value: formData.get('billing_auto_generate') === 'on' || formData.get('billing_auto_generate') === 'true' ? 'true' : 'false' },
-  ];
-
-  const { data: antes } = await db.from('platform_settings').select('key, value').in('key', rows.map((r) => r.key));
-  const { error } = await db.from('platform_settings').upsert(rows, { onConflict: 'key' });
-  if (error) return { error: error.message };
-
-  // Solo lo que cambió, con su valor de antes.
-  const previos = new Map((antes ?? []).map((f) => [f.key as string, f.value as string]));
-  const cambios = rows.filter((f) => previos.get(f.key) !== f.value).map((f) => ({ que: f.key, antes: previos.get(f.key) ?? null, despues: f.value }));
-  if (cambios.length) await logSuper(sesion, { action: 'ajustes.precios', targetLabel: 'Planes y cobro', meta: { cambios } });
-
-  // Los precios nuevos aplican a altas y cambios de plan; quien ya paga
-  // conserva su precio acordado (mig. 191). Esto solo pone al día a los
-  // automáticos que cambiaron de plan sin volver a fijar su precio.
-  await db.rpc('leogin_apply_auto_price_all');
-  // getPricingSettings() cachea esta fila entre peticiones (es config de
-  // plataforma, la leen la landing y media app): sin esto, el precio nuevo
-  // tardaría hasta 5 minutos en salir en la web.
-  updateTag(PRICING_SETTINGS_TAG);
-  revalidateBilling();
-  revalidatePath('/super/configuracion');
-  // Las superficies PÚBLICAS muestran estos precios: hay que regenerarlas
-  // ya, no esperar el ciclo ISR (la landing '/' es dinámica y no lo necesita).
-  revalidatePath('/planes');
-  revalidatePath('/registro');
-  revalidatePath('/admin/modulos');
-  return { ok: true, msg: 'Precios guardados y publicados en la web. Aplican a altas y cambios de plan; los restaurantes que ya pagan conservan su precio acordado.' };
 }
 
 /* ── Cobro prorrateado por lo que resta del mes ─────────────── */
@@ -514,42 +451,6 @@ export async function voidInvoice(
 }
 
 /* ── Habilitar manualmente un restaurante suspendido por impago ── */
-
-/** Reactiva el restaurante y activa el override para que el cron no lo
- *  vuelva a suspender automáticamente. El admin desactiva el override
- *  cuando el restaurante regularice su pago. */
-export async function liftSuspension(
-  prevState: BillingState,
-  formData: FormData,
-): Promise<BillingState> {
-  const paso = await superAdminConfirmado();
-  if ('fallo' in paso) return paso.fallo;
-  const { sesion } = paso;
-  const { db } = sesion;
-  const restaurantId = String(formData.get('restaurantId') ?? '').trim();
-  if (!UUID_RE.test(restaurantId)) return { error: 'Restaurante inválido.' };
-
-  const { error: e1 } = await db
-    .from('restaurants')
-    .update({ status: 'active' })
-    .eq('id', restaurantId);
-  if (e1) return { error: e1.message };
-
-  const { error: e2 } = await db
-    .from('restaurant_billing')
-    .update({ suspended_for_nonpayment: false, admin_override_suspend: true })
-    .eq('restaurant_id', restaurantId);
-  if (e2) return { error: e2.message };
-
-  await logSuper(sesion, { action: 'cobro.habilitar', targetRestaurantId: restaurantId, meta: { suspension_automatica: 'pausada' } });
-  updateTag(`restaurant:${restaurantId}`);
-  revalidateBilling(restaurantId);
-  revalidatePath('/super/restaurantes');
-  return {
-    ok: true,
-    msg: 'Restaurante habilitado. La suspensión automática está pausada; desactiva el override cuando regularice el pago.',
-  };
-}
 
 /* ── Lectura del propio cobro (panel del dueño) ─────────────── */
 

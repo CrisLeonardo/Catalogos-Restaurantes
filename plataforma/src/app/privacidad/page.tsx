@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-const UPDATED = '22 de diciembre de 2026';
+const UPDATED = '24 de diciembre de 2026';
 
 export default function PrivacidadPage() {
   return (
@@ -77,6 +77,10 @@ export default function PrivacidadPage() {
           Aplicamos medidas técnicas y organizativas razonables: cifrado en tránsito, aislamiento de
           datos entre restaurantes y control de acceso. Ningún sistema es 100 % infalible, pero
           trabajamos para protegerlos.
+        </LegalP>
+        <LegalP>
+          El equipo de Leogin puede entrar al panel de un restaurante para darle soporte y cuidar el
+          servicio.
         </LegalP>
       </LegalSection>
 

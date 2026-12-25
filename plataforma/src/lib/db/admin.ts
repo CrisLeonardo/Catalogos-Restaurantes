@@ -152,8 +152,8 @@ export const getAdminContext = cache(async (): Promise<AdminContext | null> => {
      dueño con dos restaurantes abría el panel de B y veía los datos de A.
 
      El SUPER_ADMIN se queda fuera a propósito: su acceso a un restaurante
-     ajeno pasa por el pase de soporte (support-session.ts), que deja rastro
-     en la bitácora; una membresía se lo daría en silencio. */
+     ajeno pasa por el pase del panel (lib/auth/pase-panel.ts), que deja rastro
+     en su bitácora; una membresía se lo daría en silencio. */
   if (tenantSlug && profile.role !== 'SUPER_ADMIN') {
     const tenant = tenantPrefetch;
     if (tenant) {

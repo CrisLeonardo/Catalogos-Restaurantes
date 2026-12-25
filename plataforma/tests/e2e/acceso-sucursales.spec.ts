@@ -21,7 +21,7 @@ if (!url || !['localhost', '127.0.0.1', '[::1]'].includes(new URL(url).hostname)
   throw new Error('La prueba de acceso requiere Supabase local.');
 }
 const db = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
-const origin = 'http://localhost:3000';
+const origin = process.env.E2E_ORIGIN ?? 'http://localhost:3000';
 const suffix = Math.random().toString(36).slice(2, 10);
 const tenants: { id: string; slug: string; name: string; category: string }[] = [];
 const users: { id: string; email: string }[] = [];
@@ -278,10 +278,17 @@ test.describe('Auditoría 0.12 — acceso por membresía', () => {
     expect(verified.error).toBeNull();
     const after = await session.from('profiles').select('id').eq('id', superadmin.id);
     expect(after.error).toBeNull(); expect(after.data).toHaveLength(1);
-    // La misma pantalla de MFA vuelve al destino pedido, sin elegir otra sucursal.
+    // Con el segundo paso tampoco se entra directo: la ficha de ese mismo local
+    // pregunta primero, y solo al aceptar se ve su panel.
     await page.reload();
+    const pregunta = page.getByRole('dialog').or(page.getByRole('alertdialog')).filter({ hasText: `¿Entrar al panel de ${tenants[0].name}?` });
+    await expect(pregunta).toBeVisible({ timeout: 60_000 });
+    await expect(page).toHaveURL(new RegExp(`/super/restaurantes/${tenants[0].id}`));
+    await expect(page.getByText(tenants[0].category, { exact: true })).toHaveCount(0);
+    await pregunta.getByRole('button', { name: 'Entrar', exact: true }).click();
+    await expect(page.locator('.franja-soporte')).toContainText(`Viendo el panel de ${tenants[0].name}`, { timeout: 60_000 });
+    await page.goto(`${origin}/panel/${tenants[0].slug}/categorias`);
     await expect(page.getByText(tenants[0].category, { exact: true })).toBeVisible({ timeout: 30_000 });
-    await expect(page).toHaveURL(new RegExp(`/panel/${tenants[0].slug}/categorias`));
   });
 
   test('una sucursal ajena o inexistente explica el rechazo y conserva la sesión', async ({ page, context }) => {

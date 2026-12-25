@@ -1,19 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const m = vi.hoisted(() => ({ user: { id: 'u1', email: 'yo@ejemplo.test' } as unknown, rol: 'SUPER_ADMIN', quieta: false, reciente: true }));
+const m = vi.hoisted(() => ({ user: { id: 'u1', email: 'yo@ejemplo.test' } as unknown, rol: 'SUPER_ADMIN', quieta: false, reciente: true, cerrada: false }));
 vi.mock('server-only', () => ({}));
-vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => ({ value: 'x' }) }) }));
 vi.mock('@/lib/supabase/server', () => ({
   getStaffUser: async () => ({ data: { user: m.user } }),
   createClient: async () => ({ from: () => ({ select: () => ({ eq: () => ({ single: async () => ({ data: { role: m.rol } }) }) }) }) }),
 }));
 vi.mock('@/lib/supabase/service', () => ({ createServiceClient: () => ({ servicio: true }) }));
-vi.mock('@/lib/auth/session-activity', () => ({ SESSION_SEEN_COOKIE: 'leogin_seen', isSessionStale: () => m.quieta }));
+vi.mock('@/lib/auth/session-activity', () => ({ leerActividad: async () => 'x', isSessionStale: () => m.quieta }));
+vi.mock('@/lib/auth/puerta-del-super', () => ({ puertaCerrada: async () => m.cerrada }));
 vi.mock('@/lib/auth/reauth', () => ({ identidadReciente: async () => m.reciente }));
 
 import { currentSuperAdmin, superAdminConfirmado } from './super-admin-guard';
 
-beforeEach(() => Object.assign(m, { user: { id: 'u1', email: 'yo@ejemplo.test' }, rol: 'SUPER_ADMIN', quieta: false, reciente: true }));
+beforeEach(() => Object.assign(m, { user: { id: 'u1', email: 'yo@ejemplo.test' }, rol: 'SUPER_ADMIN', quieta: false, reciente: true, cerrada: false }));
 
 describe('candado del super admin', () => {
   it('deja pasar solo a un super admin con la sesión viva', async () => {
@@ -26,6 +26,11 @@ describe('candado del super admin', () => {
     m.quieta = true;
     expect(await currentSuperAdmin()).toBeNull();
     expect(await superAdminConfirmado()).toHaveProperty('fallo.error');
+  });
+
+  it('con la puerta del dominio público cerrada, desde ahí no se hace nada', async () => {
+    m.cerrada = true;
+    expect(await currentSuperAdmin()).toBeNull();
   });
 
   it('lo delicado exige haber confirmado quién es hace poco', async () => {

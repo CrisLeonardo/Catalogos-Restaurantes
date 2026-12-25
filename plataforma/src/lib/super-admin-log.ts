@@ -56,6 +56,7 @@ export type AccionSuper =
   | 'acceso.dar'
   | 'acceso.rol'
   | 'acceso.contrasena'
+  | 'acceso.pin'
   | 'acceso.quitar'
   // El restaurante. Desde la auditoría del 24-dic TODO cambio deja nota:
   // la pantalla se filtra por dinero, accesos y entradas, así que apuntar
@@ -70,6 +71,10 @@ export type AccionSuper =
   | 'restaurante.cobros-guardados'
   | 'restaurante.plan'
   | 'restaurante.estado'
+  // Entrar al panel de un cliente. Solo se ve aquí.
+  | 'panel.entrar'
+  | 'panel.cambios'
+  | 'panel.salir'
   // Grupos
   | 'grupo.borrar'
   | 'grupo.agregar'
@@ -90,16 +95,35 @@ export type AccionSuper =
   // Lo que vale para toda la plataforma
   | 'ajustes.precios'
   | 'ajustes.contacto'
+  | 'ajustes.reglas'
+  | 'ajustes.cuenta'
+  | 'ajustes.avisos'
+  | 'ajustes.revision'
   | 'ajustes.portada'
   | 'plantilla.guardar'
   | 'plantilla.borrar'
   | 'llave.crear'
   | 'llave.revocar'
+  // Quién puede entrar al control
+  | 'seguridad.entrar'
+  | 'seguridad.puerta'
+  | 'seguridad.telefono-empezar'
+  | 'seguridad.telefono'
+  | 'seguridad.quitar-telefono'
+  | 'seguridad.sesiones'
+  | 'seguridad.quitar-control'
   // La cola de trabajo
   | 'cola.posponer'
   | 'cola.resolver'
   | 'cola.reabrir'
-  | 'cola.nota';
+  | 'cola.nota'
+  // Ventas: los prospectos no son clientes, así que no llevan restaurante
+  | 'prospecto.crear'
+  | 'prospecto.cambiar'
+  | 'prospecto.visita'
+  | 'prospecto.carta'
+  | 'prospecto.borrar'
+  | 'prospecto.importar';
 
 export type EntradaDeBitacora = {
   action: AccionSuper;

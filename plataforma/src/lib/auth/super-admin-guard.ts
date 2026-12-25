@@ -1,9 +1,9 @@
 import 'server-only';
 
-import { cookies } from 'next/headers';
 import { createClient, getStaffUser } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
-import { isSessionStale, SESSION_SEEN_COOKIE } from '@/lib/auth/session-activity';
+import { isSessionStale, leerActividad } from '@/lib/auth/session-activity';
+import { puertaCerrada } from '@/lib/auth/puerta-del-super';
 import { identidadReciente } from '@/lib/auth/reauth';
 import { reauthRequerida, type ReauthRequerida } from '@/lib/auth/reauth-policy';
 
@@ -51,7 +51,7 @@ export async function currentSuperAdmin(): Promise<SuperAdminSession | null> {
     data: { user },
   } = await getStaffUser();
   if (!user) return null;
-  if (isSessionStale((await cookies()).get(SESSION_SEEN_COOKIE)?.value, user.id)) return null;
+  if (isSessionStale(await leerActividad(), user.id)) return null;
 
   const { data: profile } = await supabase
     .from('profiles')
@@ -59,7 +59,7 @@ export async function currentSuperAdmin(): Promise<SuperAdminSession | null> {
     .eq('id', user.id)
     .single();
 
-  if (profile?.role !== 'SUPER_ADMIN') return null;
+  if (profile?.role !== 'SUPER_ADMIN' || (await puertaCerrada())) return null;
   return { db: createServiceClient(), actorId: user.id, actorEmail: user.email ?? null };
 }
 

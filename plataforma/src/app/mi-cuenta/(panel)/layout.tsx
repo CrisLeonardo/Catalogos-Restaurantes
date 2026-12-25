@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
-import { cookies, headers } from 'next/headers';
+import { headers } from 'next/headers';
 import { CAMBIO_OBLIGATORIO, debeCambiarContrasena } from '@/lib/auth/password-change-rules';
 import { getStaffUser } from '@/lib/supabase/server';
 import { getMyGroupScope } from '@/lib/db/group';
@@ -7,7 +7,7 @@ import LeoginLogo from '@/components/leogin-logo';
 import { Icon } from '@/components/icons';
 import { isSyntheticStaffEmail } from '@/lib/staff-email';
 import { logout } from '@/lib/actions/auth';
-import { isSessionStale, SESSION_SEEN_COOKIE } from '@/lib/auth/session-activity';
+import { isSessionStale, leerActividad } from '@/lib/auth/session-activity';
 import SessionHeartbeat from '@/components/admin/session-heartbeat';
 import { ToastProvider, Toaster } from '@/components/ui/toast';
 import MiCuentaNav from './mi-cuenta-nav';
@@ -43,8 +43,7 @@ export default async function MiCuentaPanelLayout({ children }: { children: Reac
   // Checklist 2026-08-25 §2 — ver /admin/(protected)/layout.tsx. Mi cuenta
   // (dueño de grupo, o dueño con varios restaurantes) tampoco tenía ningún
   // candado de inactividad.
-  const cookieStore = await cookies();
-  if (isSessionStale(cookieStore.get(SESSION_SEEN_COOKIE)?.value, user.id)) {
+  if (isSessionStale(await leerActividad(), user.id)) {
     redirect('/admin/logout-operator');
   }
   // ACC-05: contraseña que eligió otro → a cambiarla, desde cualquier pestaña

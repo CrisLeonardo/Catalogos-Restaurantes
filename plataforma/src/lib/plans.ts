@@ -274,7 +274,7 @@ export function nextPlan(current: PlanCode): PlanCode | null {
 
 /* ── Precios efectivos (platform_settings puede sobreescribirlos) ──
    Los montos de PLANS son los DEFAULTS de fábrica. El super admin puede
-   cambiarlos en /super/configuracion sin tocar código; ese override vive
+   cambiarlos en /super/ajustes/precios sin tocar código; ese override vive
    en platform_settings y llega a la UI en esta forma. Toda superficie
    que muestre un precio debe usar un PlanPricing (el servidor lo obtiene
    con getEffectivePlanPricing() de lib/db/billing; los componentes

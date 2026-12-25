@@ -41,11 +41,22 @@ const nextConfig: NextConfig = {
          estas dos líneas junto con CANALES_HABILITADO de la página. */
       { source: '/panel/:slug/canales', destination: '/panel/:slug', permanent: false },
       { source: '/admin/canales', destination: '/admin', permanent: false },
-      /* Cobros vive dentro de Finanzas › Cobranza. La página vieja hacía
-         `redirect()` con el armazón del Super ya transmitiéndose y el
-         navegador lanzaba React #310 (encontrado en el barrido del
-         2026-10-03). Aquí se redirige antes de pintar nada. */
-      { source: '/super/cobros', destination: '/super/finanzas/cobranza', permanent: false },
+      /* Pantallas del super admin que se juntaron con otra. Se redirige aquí
+         y no con `redirect()` en la página: con el armazón ya en camino, el
+         navegador lanzaba React #310 (barrido del 2026-10-03). */
+      { source: '/super/finanzas/comprobantes', destination: '/super/cobros?ver=revisar', permanent: false },
+      { source: '/super/finanzas/pagos', destination: '/super/cobros?ver=pagados', permanent: false },
+      { source: '/super/finanzas/:resto*', destination: '/super/cobros', permanent: false },
+      { source: '/super/configuracion', destination: '/super/ajustes/precios', permanent: false },
+      { source: '/super/configuracion/soporte', destination: '/super/ajustes/contacto', permanent: false },
+      { source: '/super/configuracion/portada', destination: '/super/ajustes/portada', permanent: false },
+      { source: '/super/configuracion/api', destination: '/super/ajustes/llaves', permanent: false },
+      { source: '/super/configuracion/bitacora', destination: '/super/ajustes/bitacora', permanent: false },
+      { source: '/super/metricas', destination: '/super', permanent: false },
+      { source: '/super/metricas/:id', destination: '/super/restaurantes/:id', permanent: false },
+      { source: '/super/grupos', destination: '/super/restaurantes', permanent: false },
+      { source: '/super/restaurantes/:id/plan', destination: '/super/restaurantes/:id/cobro', permanent: false },
+      { source: '/super/restaurantes/:id/avanzado', destination: '/super/restaurantes/:id', permanent: false },
     ];
   },
   images: {
