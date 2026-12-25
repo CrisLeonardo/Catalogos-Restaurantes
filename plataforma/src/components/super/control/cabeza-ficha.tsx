@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { Icon } from '@/components/icons';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -20,18 +20,18 @@ export default function CabezaDeFicha({ id, nombre, linea, whatsapp, cartaUrl, p
   fueraDePlazo: boolean;
   exportacion: AvisoExportacion | null;
 }) {
-  const router = useRouter();
   const ruta = usePathname();
   const pide = useSearchParams().get('entrar') === '1';
   const { confirm, dialog } = useConfirm();
   const { correr, pendiente, error } = useAccion();
 
-  const entrar = useCallback(async () => {
+  const entrar = useCallback(async (alContestar?: () => void) => {
     const si = await confirm({
       title: `¿Entrar al panel de ${nombre}?`,
       description: `Entras a mirar. Para cambiar algo te pide permiso aparte. ${nombre} no recibe aviso y no apareces en sus accesos. Queda anotado solo en tu bitácora.`,
       confirmLabel: 'Entrar', destructive: false,
     });
+    alContestar?.();
     if (!si) return;
     correr(async () => {
       const r = await entrarAlPanel(id);
@@ -45,9 +45,9 @@ export default function CabezaDeFicha({ id, nombre, linea, whatsapp, cartaUrl, p
   useEffect(() => {
     if (!pide || preguntado.current) return;
     preguntado.current = true;
-    router.replace(ruta, { scroll: false });
-    void entrar();
-  }, [pide, entrar, router, ruta]);
+    // Se limpia al contestar: si la página se recarga antes, vuelve a preguntar.
+    void entrar(() => window.history.replaceState(null, '', ruta));
+  }, [pide, entrar, ruta]);
 
   async function pausar() {
     const si = await confirm(fueraDePlazo ? {
