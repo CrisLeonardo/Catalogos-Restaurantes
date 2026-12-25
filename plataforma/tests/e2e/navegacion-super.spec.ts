@@ -30,7 +30,7 @@ function checked<T extends { data: unknown; error: { message: string } | null }>
 }
 
 test('el control de Leogin: navegar, buscar, entrar a mirar y anular un cobro', async ({ page, context }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(420_000);
   const suf = Date.now().toString(36);
   const email = `aud-nav-${suf}@local.test`;
   const nombre = `AUD Control ${suf}`;
@@ -84,6 +84,29 @@ test('el control de Leogin: navegar, buscar, entrar a mirar y anular un cobro', 
         }
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       }
+    });
+
+    await test.step('las direcciones de antes llevan a su lugar nuevo', async () => {
+      for (const [vieja, nueva] of [['/super/finanzas/comprobantes', '/super/cobros?ver=revisar'], ['/super/configuracion/soporte', '/super/ajustes/contacto'], ['/super/metricas', '/super']]) {
+        const r = await context.request.get(origin + vieja, { maxRedirects: 0 });
+        expect(r.headers().location, vieja).toBe(nueva);
+      }
+    });
+
+    await test.step('cada parte de Ajustes abre, y lo que se cambia se puede descartar', async () => {
+      await page.goto(`${origin}/super/ajustes`);
+      const indice = page.getByRole('navigation', { name: 'Partes de Ajustes' });
+      for (const parte of ['Avisos', 'Bitácora', 'Reglas de cobro', 'Cómo te pagan', 'Portada de la web', 'Tu contacto', 'Estado del sistema', 'Llaves para conectar', 'Planes y precios']) {
+        await indice.getByRole('link', { name: new RegExp(`^${parte}`) }).click();
+        await expect(page.getByRole('heading', { level: 2, name: parte, exact: true })).toBeVisible({ timeout: 60_000 });
+      }
+      const mes = page.getByRole('textbox', { name: 'Estándar, al mes' });
+      const antes = await mes.inputValue();
+      await mes.fill('1');
+      await expect(page.getByRole('button', { name: 'Guardar precios' })).toBeVisible();
+      await page.getByRole('button', { name: 'Descartar' }).click();
+      await expect(mes).toHaveValue(antes);
+      await expect(page.getByRole('button', { name: 'Guardar precios' })).toBeHidden();
     });
 
     await test.step('buscar un local lleva a su ficha', async () => {
