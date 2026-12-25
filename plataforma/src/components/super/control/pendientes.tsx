@@ -2,7 +2,7 @@
 
 /* La lista de Hoy: tres momentos y un botón por asunto. */
 
-import { useState, useTransition } from 'react';
+import { useState, useTransition, type ReactNode } from 'react';
 import Link from 'next/link';
 import { Icon } from '@/components/icons';
 import { useToastManager } from '@/components/ui/toast';
@@ -14,7 +14,7 @@ import { Eti, Vacio } from './piezas';
 import s from './control.module.css';
 
 export const ICONO_DE_ASUNTO: Record<TipoAsunto, string> = {
-  servicio: 'monitor', revision: 'receipt', cobranza: 'wallet', activacion: 'libroAbierto', seguimiento: 'clock',
+  servicio: 'monitor', revision: 'receipt', cobranza: 'wallet', activacion: 'libroAbierto', seguimiento: 'clock', visita: 'mapPin',
 };
 
 export default function Pendientes({ asuntos, pospuestos, contactos, ahora, guarda, completo }: {
@@ -38,14 +38,14 @@ export default function Pendientes({ asuntos, pospuestos, contactos, ahora, guar
             <ul className={s.tarj}>
               {deAqui.map((a) => (
                 <li key={a.clave} className={s.fila}>
-                  <button type="button" className={s.abre} aria-label={`Ver ${a.nombre}`} onClick={() => setAbierto(a)}>
+                  <Abrir asunto={a} alAbrir={() => setAbierto(a)}>
                     <span className={s.senal}><Icon name={ICONO_DE_ASUNTO[a.tipo]} size={20} strokeWidth={1.5} /></span>
                     <span>
                       <b>{a.nombre}</b>
                       <time>{[a.plazo ?? antiguedad(a.desde, ahora), a.volvio === 'evidencia' ? 'volvió con algo nuevo' : a.volvio === 'fecha' ? 'volvió a salir' : null].filter(Boolean).join(', ')}</time>
                       <p>{a.frase}</p>
                     </span>
-                  </button>
+                  </Abrir>
                   {a.mensaje !== null
                     ? <button type="button" className={`${s.boton} ${cuando === 'ahora' ? s.principal : ''}`} onClick={() => setAbierto(a)}>{a.boton}</button>
                     : <Link className={`${s.boton} ${cuando === 'ahora' ? s.principal : ''}`} href={a.href}>{a.boton}</Link>}
@@ -67,6 +67,13 @@ export default function Pendientes({ asuntos, pospuestos, contactos, ahora, guar
       )}
     </div>
   );
+}
+
+/** Una visita se atiende en la hoja del prospecto, que es donde se mueve su fecha. */
+function Abrir({ asunto, alAbrir, children }: { asunto: Asunto; alAbrir: () => void; children: ReactNode }) {
+  const nombre = `Ver ${asunto.nombre}`;
+  if (asunto.tipo === 'visita') return <Link className={s.abre} href={asunto.href} aria-label={nombre}>{children}</Link>;
+  return <button type="button" className={s.abre} aria-label={nombre} onClick={alAbrir}>{children}</button>;
 }
 
 function Pospuestos({ lista }: { lista: Pospuesto[] }) {

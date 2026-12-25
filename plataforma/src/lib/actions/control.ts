@@ -11,8 +11,9 @@ import { logSuper } from '@/lib/super-admin-log';
 import { AJUSTES, hrefDeAjuste } from '@/lib/super/ajustes';
 import { hashPin, isValidPin, newPinSalt, PIN_LENGTH } from '@/lib/staff-pin-crypto';
 import { estadoDe, sinTildes } from '@/lib/super/clientes';
+import { clavesDe, enPalabrasLaEtapa, queEs } from '@/lib/super/prospectos';
 
-export type Hallazgo = { tipo: 'Cliente' | 'Muestra' | 'Persona' | 'Ajuste'; icono: string | null; titulo: string; detalle: string; href: string; claves: string };
+export type Hallazgo = { tipo: 'Cliente' | 'Muestra' | 'Prospecto' | 'Persona' | 'Ajuste'; icono: string | null; titulo: string; detalle: string; href: string; claves: string };
 export type ResultadoControl = { ok: true; aviso: string } | { error: string; reauth?: true };
 
 const UUID = /^[0-9a-f-]{36}$/i;
@@ -21,12 +22,16 @@ const claves = (...v: (string | null | undefined)[]) => sinTildes(v.filter(Boole
 /** Todo lo que se puede encontrar. Se pide al abrir el buscador y se filtra en pantalla. */
 export async function indiceDelBuscador(): Promise<Hallazgo[]> {
   if (!(await currentSuperAdmin())) return [];
-  const [{ clientes }, cuentas] = await Promise.all([getControl(), listAccounts()]);
+  const [{ clientes, prospectos }, cuentas] = await Promise.all([getControl(), listAccounts()]);
   const plan = (c: (typeof clientes)[number]) => (c.etapa === 'muestra' ? 'Carta de muestra' : `${c.planNombre}. ${estadoDe(c).texto}`);
   return [
     ...clientes.map((c): Hallazgo => ({
       tipo: c.etapa === 'muestra' ? 'Muestra' : 'Cliente', icono: null, titulo: c.nombre, detalle: plan(c),
       href: `/super/restaurantes/${c.id}`, claves: claves(c.nombre, c.slug, c.whatsapp, c.telefono, c.grupo?.nombre),
+    })),
+    ...prospectos.map((p): Hallazgo => ({
+      tipo: 'Prospecto', icono: null, titulo: p.nombre, detalle: [queEs(p), enPalabrasLaEtapa(p.etapa)].filter(Boolean).join('. '),
+      href: `/super/ventas?p=${p.id}`, claves: `${clavesDe(p)} ${p.whatsapp ?? ''}`,
     })),
     ...cuentas.rows.filter((p) => !p.esPin).map((p): Hallazgo => ({
       tipo: 'Persona', icono: 'user', titulo: p.fullName || p.email || 'Sin nombre',

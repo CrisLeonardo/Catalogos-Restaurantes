@@ -8,6 +8,7 @@ import s from '@/components/super/control/control.module.css';
 import { getControl, pedidosPorDia } from '@/lib/db/control';
 import { getSistema } from '@/lib/db/control-sistema';
 import { TZ_GT } from '@/lib/dates';
+import { caminoDeVenta } from '@/lib/super/prospectos';
 
 export const metadata = { title: 'Hoy — Leogin' };
 export const dynamic = 'force-dynamic';
@@ -31,10 +32,12 @@ async function AvisoDelSistema() {
 }
 
 export default async function HoyPage() {
-  const { clientes, cola, mes, estadoCola, fallos } = await getControl();
+  const { clientes, prospectos, cola, mes, estadoCola, fallos } = await getControl();
   const ahora = elMomento();
   const dias = pedidosPorDia(clientes);
   const total = dias.reduce((a, b) => a + b, 0);
+  const camino = caminoDeVenta(prospectos, clientes);
+  const mayor = Math.max(...camino.map((x) => x.n), 1);
   const nombreDelMes = enPalabras(ahora, { month: 'long' });
 
   return (
@@ -53,6 +56,14 @@ export default async function HoyPage() {
               mes={mes} titulo={nombreDelMes[0].toUpperCase() + nombreDelMes.slice(1)}
               accion={<Link className={`${s.boton} ${s.suave}`} href="/super/cobros">Ver cobros</Link>}
             />
+            {prospectos.length > 0 && (
+              <section className={`${s.tarj} ${s.caja}`}>
+                <h2 className={s.sub}>De prospecto a cliente</h2>
+                <div className={s.camino}>
+                  {camino.map((x) => <Link key={x.titulo} href={x.href}><span>{x.titulo}</span><i style={{ width: x.n ? `max(4px, ${(x.n / mayor) * 100}%)` : 0 }} /><b>{x.n}</b></Link>)}
+                </div>
+              </section>
+            )}
             <section className={`${s.tarj} ${s.caja}`}>
               <h2 className={s.sub}>Pedidos por Leogin, 30 días</h2>
               <p className={s.cifra}>{total.toLocaleString('es-GT')}</p>
