@@ -23,7 +23,8 @@ import { logPanelAccess } from '@/lib/auth/access-log';
 import { adminUrl } from '@/lib/tenant';
 import { slugify, validateSlug, crossSlugCollision, slugTaken, uniqueSlug } from '@/lib/slug';
 import { ensureOwnerOrganization } from '@/lib/db/organizations';
-import { esPlanPublico, mesasHabilitadas, withPlanFloor } from '@/lib/plans';
+import { PLANS, esPlanPublico, mesasHabilitadas, withPlanFloor } from '@/lib/plans';
+import { sendPushToSuperAdmins } from '@/lib/push';
 import { newRestaurantBilling } from '@/lib/billing-signup';
 import { getPricingSettings } from '@/lib/db/billing';
 import { motivoSinPrueba } from '@/lib/db/prueba-del-dueno';
@@ -422,6 +423,11 @@ export async function createAnotherRestaurant(
       caso: leerIntencion(user.user_metadata?.alta_plan, user.user_metadata?.alta_caso)?.caso ?? 'sin elegir',
     });
   }
+  // Cortesía: el restaurante ya existe, y un aviso que falla no puede deshacerlo.
+  await sendPushToSuperAdmins({
+    title: 'Cliente nuevo', body: `${name} creó su restaurante en ${PLANS[planCode].name}.`,
+    url: `/super/restaurantes/${restaurantId}`, tag: `super-alta-${restaurantId}`,
+  }, 'alta').catch(() => 0);
   return { url: `${adminUrl(slug)}?welcome=1` };
 }
 

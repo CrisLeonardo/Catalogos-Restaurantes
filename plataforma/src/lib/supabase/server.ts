@@ -3,7 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import { AuthError, type UserResponse } from "@supabase/supabase-js";
 import { cookies, headers } from "next/headers";
 import { DINER_COOKIE_NAME, WALLET_COOKIE_NAME, cookieDomainForHost, defaultStorageKey, dinerStableCookiePath, isCodeVerifierCookie, sessionCookieNames } from "@/lib/supabase/cookies";
-import { aalDelToken, pasoSegundoFactor, type Aal } from "@/lib/auth/segundo-factor-policy";
+import { aalDelToken, pasoSegundoFactor, sesionDelToken, type Aal } from "@/lib/auth/segundo-factor-policy";
 import { autenticadoEnMs } from "@/lib/auth/reauth-policy";
 import { fetchDelServidor } from "@/lib/super/fetch-servidor";
 
@@ -146,15 +146,18 @@ export const getStaffSessionRaw = cache(async () => {
   let aal: Aal = null;
   // Cuándo demostró esta sesión ser quien es (ACC-09, lib/auth/reauth.ts).
   let autenticadoEn: number | null = null;
+  let sesionId: string | null = null;
   if (res.data.user) {
     const { data } = await supabase.auth.getSession();
     aal = aalDelToken(data.session?.access_token);
     autenticadoEn = autenticadoEnMs(data.session?.access_token);
+    sesionId = sesionDelToken(data.session?.access_token);
   }
   return {
     res,
     aal,
     autenticadoEn,
+    sesionId,
     paso: res.data.user ? pasoSegundoFactor(res.data.user, aal) : ('listo' as const),
   };
 });

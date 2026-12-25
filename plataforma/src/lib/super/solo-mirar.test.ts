@@ -29,6 +29,7 @@ const ESCRIBEN = new Set([
   'leogin_next_po_folio', 'leogin_operar_pedido', 'leogin_prever_mesa_de_reserva', 'leogin_process_overdue',
   'leogin_receive_purchase_order', 'leogin_reemplazar_receta', 'leogin_registrar_abono_mesa',
   'leogin_sentar_desde_recepcion', 'leogin_solicitar_traspaso_caja', 'leogin_suspender_por_impago',
+  'leogin_pedir_revision', 'leogin_super_cerrar_sesiones', 'leogin_super_quitar_control',
   'leogin_sync_restaurant_status', 'leogin_terminar_pedido_prueba', 'leogin_tomar_avisos_de_cobro',
   'leogin_tomar_avisos_de_prueba', 'leogin_transicion_cocina', 'leogin_transicion_mesa', 'leogin_trasladar_mesa',
   'leogin_usar_pase_de_revision', 'leogin_visita_cartel',

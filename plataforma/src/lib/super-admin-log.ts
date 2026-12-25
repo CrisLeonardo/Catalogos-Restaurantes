@@ -95,11 +95,22 @@ export type AccionSuper =
   // Lo que vale para toda la plataforma
   | 'ajustes.precios'
   | 'ajustes.contacto'
+  | 'ajustes.reglas'
+  | 'ajustes.cuenta'
+  | 'ajustes.avisos'
+  | 'ajustes.revision'
   | 'ajustes.portada'
   | 'plantilla.guardar'
   | 'plantilla.borrar'
   | 'llave.crear'
   | 'llave.revocar'
+  // Quién puede entrar al control
+  | 'seguridad.entrar'
+  | 'seguridad.telefono-empezar'
+  | 'seguridad.telefono'
+  | 'seguridad.quitar-telefono'
+  | 'seguridad.sesiones'
+  | 'seguridad.quitar-control'
   // La cola de trabajo
   | 'cola.posponer'
   | 'cola.resolver'

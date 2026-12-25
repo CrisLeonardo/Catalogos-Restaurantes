@@ -66,7 +66,7 @@ describe('confirmarPagoEnLinea', () => {
   it('lo que no cuadra avisa a Leogin y no le dice «pagado» al dueño por correo', async () => {
     h.rpc.mockResolvedValue({ data: { resultado: 'por-revisar', restaurante: 'r1', importe: 149, moneda: 'GTQ', nota: 'Puede ser un pago doble.' }, error: null });
     expect(await confirmarPagoEnLinea('ch_1')).toBe('por-revisar');
-    expect(h.push).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ body: 'Q149.00. Puede ser un pago doble.' }));
+    expect(h.push).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ body: 'Q149.00. Puede ser un pago doble.' }), 'pago');
     expect(h.recibido).not.toHaveBeenCalled();
   });
 
