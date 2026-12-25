@@ -64,7 +64,7 @@
 .vista { display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100%; }
 .cabeza { position: relative; z-index: 3; min-height: 64px; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 10px 24px; background: var(--panel); border-bottom: 1px solid var(--linea); }
 .app .cabeza h1 { font: 800 20px/1.2 var(--ancha); letter-spacing: -.02em; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.cabeza > .junto { color: var(--tinta3); font-size: 13px; margin-top: 3px; }
+.cabeza > .junto { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--tinta3); font-size: 13px; margin-top: 3px; }
 .mandos { margin-left: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .zona { min-width: 0; overflow: auto; overscroll-behavior: contain; padding: 20px 24px 40px; }
 .tope { max-width: 1120px; }
@@ -505,6 +505,8 @@ a.filtro { display: inline-flex; align-items: center; text-decoration: none; }
   .cabeza .seg { order: 9; flex: 1 1 100%; }
   .cabeza .seg a { flex: 1; min-height: 44px; }
   .zona { padding: 14px 14px 116px; }
+  /* `sticky` ya descuenta el relleno de abajo: queda 10 px encima de la cápsula */
+  .zona :global(.adm-savebar) { bottom: calc(env(safe-area-inset-bottom, 0px) - 22px); }
   .boton { min-height: 44px; }
   .icono { width: 44px; }
   .local, .abre { min-height: 44px; }
@@ -531,6 +533,7 @@ a.filtro { display: inline-flex; align-items: center; text-decoration: none; }
   .filtro { flex: none; min-height: 44px; border-radius: 22px; }
   .busca { max-width: none; margin: 0; }
   .filtros :is(.campo select, .busca input) { min-height: 44px; }
+  .filtros > .campo { flex: 0 0 146px; }
   .busca > svg { top: 13px; }
   .datos .enlace { padding-block: 12px; margin-block: -12px; }
   .filtros:not([data-solo]) .busca { display: none; }

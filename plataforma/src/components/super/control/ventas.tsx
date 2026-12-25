@@ -86,7 +86,7 @@ export default function Ventas({ prospectos, pasos, muestras, hoy, precios, dias
             {lugares.length > 1 && (
               <label className={s.campo}><span className={s.oculto}>Dónde</span>
                 <select value={lugar} onChange={(e) => setLugar(e.target.value)}>
-                  <option value="">Todos los lugares</option>
+                  <option value="">Pueblo</option>
                   {lugares.map((l) => <option key={l}>{l}</option>)}
                 </select>
               </label>
