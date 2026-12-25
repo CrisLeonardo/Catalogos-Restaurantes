@@ -3,7 +3,10 @@ import { headers } from 'next/headers';
 import { getRestaurantBySlug } from '@/lib/db/restaurants';
 import { getStaffSessionRaw } from '@/lib/supabase/server';
 import { destinoDePanel, segundoFactorPara } from '@/lib/auth/panel-destino';
-import { DEMO_SLUG, authPathFor } from '@/lib/tenant';
+import { DEMO_SLUG, authPathFor, marketingUrl } from '@/lib/tenant';
+import { estaEnControl } from '@/lib/auth/cookie-de-acceso';
+import { currentSuperAdmin } from '@/lib/auth/super-admin-guard';
+import EntradaDeControl from '@/components/super/control/entrada';
 import { getBareLoginSlug, getResumeSession } from '@/lib/auth/resume';
 import { getAgentHubInfo } from '@/lib/print-agent';
 import { isGoogleAuthEnabled } from '@/lib/auth-config';
@@ -20,10 +23,12 @@ import LoginClient from '@/app/login/login-client';
 /* Sin metadata propia, esta pantalla heredaba el título del menú público del
    tenant y la pestaña del navegador decía "Menú en línea" mientras el dueño
    estaba escribiendo su contraseña. */
-export const metadata = {
-  title: 'Acceso al panel — Leogin',
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata() {
+  return {
+    title: (await estaEnControl()) ? 'Entrar — Leogin Control' : 'Acceso al panel — Leogin',
+    robots: { index: false, follow: false },
+  };
+}
 
 export default async function AdminLoginPage({
   searchParams,
@@ -38,6 +43,15 @@ export default async function AdminLoginPage({
   if ((await getStaffSessionRaw()).paso !== 'listo') redirect(segundoFactorPara(next));
 
   const cabeceras = await headers();
+  if (await estaEnControl()) {
+    if (!cabeceras.has('next-action') && (await currentSuperAdmin())) redirect('/super');
+    return (
+      <EntradaDeControl
+        google={isGoogleAuthEnabled()} falloGoogle={(await searchParams).auth_error === '1'}
+        recuperar={marketingUrl('/admin/recuperar')}
+      />
+    );
+  }
   const slug = cabeceras.get('x-tenant-slug');
   const authError = (await searchParams).auth_error === '1';
   // ¿Se está pintando como RESPUESTA de una acción (el propio login)? Next

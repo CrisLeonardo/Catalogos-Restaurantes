@@ -3,11 +3,11 @@ import { myOrganizationId } from '@/lib/db/admin';
 import { getRestaurantSlugById } from '@/lib/db/restaurants';
 import { getMyMemberships } from '@/lib/db/membership';
 
-import { cookies, headers } from 'next/headers';
+import { headers } from 'next/headers';
 import { createClient, getStaffUser } from '@/lib/supabase/server';
 import { resolveStaffDestination } from '@/lib/auth/destination';
 import { isLowPrivilegeRole, shouldHideResume } from '@/lib/auth/resume-policy';
-import { SESSION_SEEN_COOKIE, isSessionStale } from '@/lib/auth/session-activity';
+import { isSessionStale, leerActividad } from '@/lib/auth/session-activity';
 
 /**
  * Sesión de personal ya iniciada, lista para "Continuar como {nombre}" en las
@@ -61,7 +61,7 @@ export async function getBareLoginSlug(deviceRestaurantId: string | null): Promi
   try {
     const { data: { user } } = await getStaffUser();
     if (user) {
-      const seen = (await cookies()).get(SESSION_SEEN_COOKIE)?.value;
+      const seen = await leerActividad();
       if (!isSessionStale(seen, user.id)) {
         const supabase = await createClient();
         const { data: profile } = await supabase
@@ -122,7 +122,7 @@ export async function getResumeSession(
      nombre y aterrizaba de vuelta en el login con la sesión ya cerrada, que
      es exactamente lo que se reportó el 2026-09-02. Un solo reloj para las
      dos pantallas — el mismo `isSessionStale` que usan los layouts. */
-  const seen = (await cookies()).get(SESSION_SEEN_COOKIE)?.value;
+  const seen = await leerActividad();
   if (isSessionStale(seen, user.id)) return null;
 
   const { data: profile } = await supabase

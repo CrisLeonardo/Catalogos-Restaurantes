@@ -1,6 +1,6 @@
 import 'server-only';
-import { cookies } from 'next/headers';
 import { createServiceClient } from '@/lib/supabase/service';
+import { borrarCookieDeAcceso, escribirCookieDeAcceso, leerCookieDeAcceso } from '@/lib/auth/cookie-de-acceso';
 import { mintToken, readToken } from '@/lib/auth/signed-token';
 import { readDeviceId } from '@/lib/auth/trusted-device';
 import { msDeVentana, tipoDeVentana, VENTANA_CORTA_MS, type TipoVentana } from '@/lib/auth/session-window';
@@ -28,16 +28,15 @@ import { msDeVentana, tipoDeVentana, VENTANA_CORTA_MS, type TipoVentana } from '
    consultar nada, y nadie puede alargarse el plazo editando la cookie.
    ============================================================ */
 
-export const SESSION_SEEN_COOKIE = 'leogin_seen';
+const COOKIE = 'leogin_seen';
 const SCOPE = 'session-seen';
 
 /** Ventana del formato viejo (`<uuid>:<ms>`, sin firma, antes de ACC-08). */
 export const SESSION_WINDOW_MS = VENTANA_CORTA_MS;
 
-const rootDomainRaw = process.env.NEXT_PUBLIC_ROOT_DOMAIN?.split(',')[0].trim() ?? '';
-const isLocalEnv = !rootDomainRaw || rootDomainRaw.includes('localhost');
-/** Mismo alcance de dominio que la cookie de sesión del personal. */
-export const SESSION_SEEN_COOKIE_DOMAIN = isLocalEnv ? undefined : `.${rootDomainRaw.split(':')[0]}`;
+/** La marca de este aparato, tal cual: se le pasa a `isSessionStale`. */
+export const leerActividad = () => leerCookieDeAcceso(COOKIE);
+export const borrarActividad = () => borrarCookieDeAcceso(COOKIE);
 
 /**
  * ¿Ya venció por inactividad la sesión de correo/Google de este usuario?
@@ -118,21 +117,17 @@ async function ventanaPara(userId: string): Promise<TipoVentana> {
 export async function writeSessionActivity(userId: string): Promise<void> {
   const tipo = await ventanaPara(userId);
   const ventana = msDeVentana(tipo);
-  const store = await cookies();
-  store.set(SESSION_SEEN_COOKIE, mintToken(SCOPE, `${userId}~${tipo}`, ventana), {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: !!SESSION_SEEN_COOKIE_DOMAIN,
-    path: '/',
-    // OJO: el `maxAge` de la cookie NO es lo que hace cumplir la ventana de
-    // inactividad — eso lo decide el vencimiento firmado dentro del valor.
-    // Si `maxAge` fuera igual a la ventana, el navegador BORRARÍA la cookie
-    // justo cuando toca detectarla como vencida, y una cookie ausente se lee
-    // como "recién ingresó" (para no trabar un login legítimo) en vez de
-    // "llevaba vencida" — el candado nunca llegaría a dispararse. Por eso
-    // vive un día más que la ventana: solo es la limpieza de basura del
-    // navegador, nunca el mecanismo que cierra la sesión.
-    maxAge: Math.round((ventana + 24 * 60 * 60_000) / 1000),
-    ...(SESSION_SEEN_COOKIE_DOMAIN ? { domain: SESSION_SEEN_COOKIE_DOMAIN } : {}),
-  });
+  // OJO: el `maxAge` de la cookie NO es lo que hace cumplir la ventana de
+  // inactividad — eso lo decide el vencimiento firmado dentro del valor.
+  // Si `maxAge` fuera igual a la ventana, el navegador BORRARÍA la cookie
+  // justo cuando toca detectarla como vencida, y una cookie ausente se lee
+  // como "recién ingresó" (para no trabar un login legítimo) en vez de
+  // "llevaba vencida" — el candado nunca llegaría a dispararse. Por eso
+  // vive un día más que la ventana: solo es la limpieza de basura del
+  // navegador, nunca el mecanismo que cierra la sesión.
+  await escribirCookieDeAcceso(
+    COOKIE,
+    mintToken(SCOPE, `${userId}~${tipo}`, ventana),
+    Math.round((ventana + 24 * 60 * 60_000) / 1000),
+  );
 }

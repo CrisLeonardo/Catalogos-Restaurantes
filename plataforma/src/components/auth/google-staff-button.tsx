@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
+import { googleEnControl } from '@/lib/actions/entrar-control';
+import { esHostDeControl } from '@/lib/super/control-host';
 import GoogleG from '@/components/auth/google-g';
 
 /**
@@ -43,6 +45,13 @@ export default function GoogleStaffButton({
     setError(null);
     try {
       onBeforeRedirect?.();
+      if (esHostDeControl(window.location.host)) {
+        const r = await googleEnControl(intent === 'reauth' ? 'reauth' : 'login', next);
+        if ('url' in r) { window.location.assign(r.url); return; }
+        setError(r.error);
+        setLoading(false);
+        return;
+      }
       const supabase = createClient();
       // Si ya había sesión del personal en este navegador (otra cuenta, de
       // otra visita), se cierra ANTES de ir a Google. Sin esto, el navegador

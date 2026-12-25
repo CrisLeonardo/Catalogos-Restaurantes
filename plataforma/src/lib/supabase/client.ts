@@ -1,7 +1,10 @@
 import { createBrowserClient } from "@supabase/ssr";
+import { createClient as clienteBasico } from "@supabase/supabase-js";
 import { DINER_COOKIE_NAME, WALLET_COOKIE_NAME, cookieDomainForHost } from "@/lib/supabase/cookies";
 import { getStableLinkPrefix } from "@/lib/tenant-client";
 import { esEscritura, respuestaSoloMirar } from "@/lib/super/solo-mirar";
+import { esHostDeControl } from "@/lib/super/control-host";
+import { tokenDeControl } from "@/lib/supabase/token-de-control";
 
 /**
  * Clientes Supabase para el NAVEGADOR (Client Components, Realtime).
@@ -76,6 +79,17 @@ function nuevoCliente(cookieOptions: Record<string, unknown>) {
   );
 }
 
+/** En Leogin Control la cookie de la sesión no se puede leer desde aquí: el
+    navegador pide solo el pase corto que necesitan Realtime y las fotos. Este
+    cliente no tiene `.auth`; entrar y salir lo hace el servidor. */
+function clienteDeControl() {
+  return clienteBasico(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    { accessToken: tokenDeControl, global: { fetch: fetchDelNavegador } },
+  );
+}
+
 const clientesPorCookie = new Map<string, ReturnType<typeof nuevoCliente>>();
 
 function createWithCookieName(cookieName?: string) {
@@ -102,7 +116,9 @@ function createWithCookieName(cookieName?: string) {
   const yaCreado = clientesPorCookie.get(cacheKey);
   if (yaCreado) return yaCreado;
 
-  const cliente = nuevoCliente(cookieOptions);
+  const cliente = !cookieName && typeof window !== "undefined" && esHostDeControl(window.location.host)
+    ? clienteDeControl()
+    : nuevoCliente(cookieOptions);
   clientesPorCookie.set(cacheKey, cliente);
   return cliente;
 }

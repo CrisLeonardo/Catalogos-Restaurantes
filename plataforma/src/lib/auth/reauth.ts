@@ -1,8 +1,8 @@
 import 'server-only';
 
-import { cookies } from 'next/headers';
 import { getStaffSessionRaw } from '@/lib/supabase/server';
-import { mintToken, passCookieOptions, readToken } from '@/lib/auth/signed-token';
+import { escribirCookieDeAcceso, leerCookieDeAcceso } from '@/lib/auth/cookie-de-acceso';
+import { mintToken, readToken } from '@/lib/auth/signed-token';
 import { esReciente, REAUTH_VENTANA_MS } from '@/lib/auth/reauth-policy';
 
 /* ============================================================
@@ -33,15 +33,12 @@ export async function identidadReciente(): Promise<boolean> {
 
   // O confirmó su contraseña en el diálogo hace poco. El pase va a nombre de
   // la cuenta: el de otra persona en el mismo navegador no vale.
-  return readToken(SCOPE, (await cookies()).get(COOKIE)?.value) === user.id;
+  return readToken(SCOPE, await leerCookieDeAcceso(COOKIE)) === user.id;
 }
 
 /** Deja constancia de que esta cuenta acaba de confirmar su identidad.
     Solo desde una Server Action o un Route Handler (escribe cookies). */
 export async function marcarIdentidadConfirmada(userId: string): Promise<void> {
-  (await cookies()).set(COOKIE, mintToken(SCOPE, userId, REAUTH_VENTANA_MS), {
-    ...passCookieOptions(),
-    // El vencimiento de verdad va firmado dentro; esto es solo limpieza.
-    maxAge: Math.round(REAUTH_VENTANA_MS / 1000) + 60,
-  });
+  // El vencimiento de verdad va firmado dentro; el de la cookie es solo limpieza.
+  await escribirCookieDeAcceso(COOKIE, mintToken(SCOPE, userId, REAUTH_VENTANA_MS), Math.round(REAUTH_VENTANA_MS / 1000) + 60);
 }
