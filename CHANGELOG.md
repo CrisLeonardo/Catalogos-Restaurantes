@@ -4,8 +4,11 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
-## Sin publicar · Leogin Control: el super admin nuevo
-PR #324 a #328, en ese orden. **Migraciones 225, 226, 227 y 228**, en ese orden y antes del despliegue, después de la 224. Cómo se usa: [LEOGIN_CONTROL](plataforma/docs/LEOGIN_CONTROL.md).
+## v0.59.0 · 2026-12-25 · Leogin Control, la mensualidad en línea y el pedido programado
+PR #317, #319 a #322 y #324 a #328. **Migraciones 224, 225, 226, 227 y 228**, en ese orden y antes del despliegue.
+
+### Leogin Control: el super admin nuevo
+PR #324 a #328. **Migraciones 225, 226, 227 y 228**, en ese orden y antes del despliegue, después de la 224. Cómo se usa: [LEOGIN_CONTROL](plataforma/docs/LEOGIN_CONTROL.md).
 - **Cinco lugares:** Hoy, Ventas, Clientes, Cobros y Ajustes. Las direcciones de antes llevan a su lugar nuevo.
 - **Hoy** dice qué atender primero, en frases y con un botón por asunto.
 - **Ventas:** a quién se le quiere vender, en qué va y qué día toca volver. La lista se trae del Excel. La carta de muestra se vuelve la del cliente con el mismo menú, dirección y QR.
@@ -17,7 +20,7 @@ PR #324 a #328, en ese orden. **Migraciones 225, 226, 227 y 228**, en ese orden 
 - **Leogin Control, su propia app** en `control.<dominio>`, con su ícono, sus avisos y su sesión aparte, sin descargar nada.
 - **Se quitaron** visitantes únicos, conversión, «Tus mejores clientes» y la evaluación de precio.
 
-## Sin publicar · La mesa en «Comer aquí» y el pedido programado
+### La mesa en «Comer aquí» y el pedido programado
 PR #320. Sin migraciones. Maqueta aprobada: [MAQUETA_PEDIDO_PROGRAMADO_Y_MESA_2026-12-24](docs/diseno/MAQUETA_PEDIDO_PROGRAMADO_Y_MESA_2026-12-24.html).
 - **Comer en el local pide la mesa.** Se escribe el número o se escanea el QR sin salir de la carta. El servidor también la exige.
 - **Elegir la hora, en dos opciones:** «Lo antes posible» o «Programar». Se quitaron los atajos.
@@ -25,7 +28,7 @@ PR #320. Sin migraciones. Maqueta aprobada: [MAQUETA_PEDIDO_PROGRAMADO_Y_MESA_20
 - **El aviso de instalar ya no tapa «Ver carrito».**
 - **Arreglos:** la confirmación y el mensaje de WhatsApp dicen la hora programada, el botón de WhatsApp se ve al pedir desde el carrito y, con ratón, la rueda avanza de una en una.
 
-## Sin publicar · La mensualidad se paga en línea
+### La mensualidad se paga en línea
 **Migración 224** (`224_pago_en_linea.sql`): antes del despliegue, después de la 223. El botón aparece al poner `RECURRENTE_SECRET_KEY` en Render; mientras, todo sigue como hoy. Maqueta aprobada (opción A): [MAQUETA_PAGO_EN_LINEA_RECURRENTE_2026-12-23](docs/diseno/MAQUETA_PAGO_EN_LINEA_RECURRENTE_2026-12-23.html). Cómo encenderlo: [PAGOS_INTEGRACION](plataforma/docs/PAGOS_INTEGRACION.md).
 - **Un botón en vez de tres pasos.** «Pagar Q149.00» lleva a la página segura de Recurrente, con tarjeta o transferencia. Se confirma solo, sin comprobante, y si el restaurante estaba en pausa se reactiva. La transferencia directa a la cuenta de Leogin sigue ahí, plegada debajo.
 - **Se sabe en qué quedó.** Al volver dice si se recibió el pago, si la transferencia va en camino o si todavía no se ve.
