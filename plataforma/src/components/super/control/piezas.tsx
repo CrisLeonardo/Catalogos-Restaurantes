@@ -39,6 +39,11 @@ export function Zona({ children, tope }: { children: ReactNode; tope?: boolean }
   return <div className={s.zona}>{tope ? <div className={s.tope}>{children}</div> : children}</div>;
 }
 
+/** Cómo empieza cada ajuste: su nombre y una frase. */
+export function Titulo({ children, detalle }: { children: ReactNode; detalle: ReactNode }) {
+  return <><h2 className={s.tit}>{children}</h2><p className={s.baj}>{detalle}</p></>;
+}
+
 export function Eti({ children, n, accion }: { children: ReactNode; n?: number; accion?: ReactNode }) {
   return <h2 className={s.eti}>{children}{n !== undefined && <span>{n}</span>}{accion}</h2>;
 }

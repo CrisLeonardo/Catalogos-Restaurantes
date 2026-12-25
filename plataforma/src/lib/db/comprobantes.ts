@@ -103,13 +103,3 @@ export async function comprobantesPorRevisar(): Promise<{ estado: EstadoLectura;
   );
   return { estado: 'ok', items };
 }
-
-/** Cuántos esperan revisión (para el aviso en Cobranza). Un error no es un 0. */
-export async function contarComprobantesPorRevisar(): Promise<Lectura<number>> {
-  const db = createServiceClient();
-  const { count, error } = await db
-    .from('payment_proofs')
-    .select('id', { count: 'exact', head: true })
-    .eq('status', 'SUBMITTED');
-  return lecturaDe(error, count ?? 0, 0, { contexto: 'contarComprobantesPorRevisar' });
-}

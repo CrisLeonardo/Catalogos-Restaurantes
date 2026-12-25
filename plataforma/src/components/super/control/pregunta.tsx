@@ -3,8 +3,9 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import s from './control.module.css';
 
-/** Una pregunta corta encima de la pantalla, con sus respuestas a la vista. */
-export default function Pregunta({ titulo, texto, alCerrar, children }: { titulo: string; texto?: ReactNode; alCerrar: () => void; children: ReactNode }) {
+/** Una pregunta corta encima de la pantalla, con sus respuestas a la vista.
+ *  `si` es el botón que la contesta: va junto a «Cancelar». */
+export default function Pregunta({ titulo, texto, si, alCerrar, children }: { titulo: string; texto?: ReactNode; si?: ReactNode; alCerrar: () => void; children?: ReactNode }) {
   const dialogo = useRef<HTMLDialogElement>(null);
   const titular = useId();
   useEffect(() => {
@@ -22,7 +23,7 @@ export default function Pregunta({ titulo, texto, alCerrar, children }: { titulo
       <h2 id={titular} tabIndex={-1} autoFocus>{titulo}</h2>
       {texto && <p>{texto}</p>}
       {children}
-      <div className={s.pie}><button type="button" className={s.boton} onClick={alCerrar}>Cancelar</button></div>
+      <div className={s.pie}><button type="button" className={s.boton} onClick={alCerrar}>Cancelar</button>{si}</div>
     </dialog>
   );
 }
