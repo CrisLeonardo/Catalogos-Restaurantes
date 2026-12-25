@@ -10,7 +10,7 @@
    ============================================================ */
 
 import type { DatosFormato, FormatoId } from '@/lib/formatos-atrae';
-import { ALTO_ESTADO, FORMATOS_ART, pintarFormato, prepararFormato, type FotosFormato } from '@/lib/documents/formatos-art';
+import { ALTO_ESTADO, ANCHO, FORMATOS_ART, pintarFormato, prepararFormato, type FotosFormato } from '@/lib/documents/formatos-art';
 
 const TIPOS_MP4 = ['video/mp4;codecs=avc1.640028', 'video/mp4;codecs=avc1.42E01F', 'video/mp4;codecs=avc1', 'video/mp4'] as const;
 
@@ -25,6 +25,41 @@ function tipoMp4(): string | null {
 /** ¿Este navegador puede entregar un video que WhatsApp acepte? */
 export function puedeHacerVideo(): boolean {
   try { return tipoMp4() !== null; } catch { return false; }
+}
+
+let lista: Promise<void> | null = null;
+
+/**
+ * Deja lista la grabadora. La primera vez que el navegador graba tarda en
+ * arrancar y mientras tanto pierde los cuadros: el primer video salía
+ * congelado dos o tres segundos (medido el 2026-12-25). Aquí se graba algo
+ * que se tira, hasta que `start` avisa que de verdad está andando: `stop` no
+ * sirve de señal, porque contesta antes. Se llama al abrir «Video», para que
+ * casi nadie espere.
+ */
+export function prepararGrabadora(): Promise<void> {
+  return (lista ??= new Promise<void>((ok) => {
+    const tipo = tipoMp4(), cv = document.createElement('canvas');
+    cv.width = ANCHO; cv.height = ALTO_ESTADO;
+    const c = cv.getContext('2d');
+    if (!tipo || !c) { ok(); return; }
+    let reloj: ReturnType<typeof setInterval> | undefined, n = 0;
+    const pista = cv.captureStream(30);
+    const fin = () => { clearInterval(reloj); clearTimeout(tope); pista.getTracks().forEach((x) => x.stop()); ok(); };
+    // Si el aparato no contesta, se graba igual.
+    const tope = setTimeout(fin, 6000);
+    try {
+      const g = new MediaRecorder(pista, { mimeType: tipo, videoBitsPerSecond: 8_000_000 });
+      g.onstart = () => { clearInterval(reloj); if (g.state !== 'inactive') g.stop(); };
+      g.onstop = fin;
+      g.onerror = fin;
+      const pintar = () => { c.fillStyle = n % 2 ? '#222' : '#ddd'; c.fillRect(0, 0, cv.width, cv.height); };
+      pintar();
+      g.start();
+      // Sin cuadros nuevos no arranca.
+      reloj = setInterval(() => { n += 1; pintar(); }, 40);
+    } catch { fin(); }
+  }));
 }
 
 /**
@@ -54,7 +89,8 @@ export function animarFormato(canvas: HTMLCanvasElement, id: FormatoId, d: Datos
 export async function grabarFormato(canvas: HTMLCanvasElement, id: FormatoId, d: DatosFormato, f: FotosFormato, senal: AbortSignal, alAvanzar: (faltan: number) => void): Promise<Blob> {
   const tipo = tipoMp4();
   if (!tipo) throw new Error('sin-mp4');
-  await prepararFormato(id);
+  alAvanzar(Math.ceil(FORMATOS_ART[id].dura + REMATE));
+  await Promise.all([prepararFormato(id), prepararGrabadora()]);
   senal.throwIfAborted();
   pintarFormato(canvas, id, d, f, ALTO_ESTADO, 0);
 
