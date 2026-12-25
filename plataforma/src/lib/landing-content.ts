@@ -8,7 +8,7 @@ import { isUnavailable, type AvailabilityFields } from '@/lib/product-availabili
    de comida y ni un cliente real (auditoría 2026-10-02, WEB-02 y
    WEB-03). Las dos cosas dependen de algo que solo puede dar Leogin:
    el permiso de un restaurante para enseñar su menú y lo que dice de
-   Leogin. Así que se configuran desde Super › Configuración › Portada
+   Leogin. Así que se configuran desde Super › Ajustes › Portada
    y la portada las pinta con datos REALES del restaurante (nombre,
    logo, colores, sus platillos con foto y sus precios), no con una
    captura que se queda vieja.

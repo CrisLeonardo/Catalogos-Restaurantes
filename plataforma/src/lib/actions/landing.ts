@@ -21,7 +21,7 @@ import {
    base (no hay a quién enseñárselo), pero obliga a pensarlo antes.
    ============================================================ */
 
-export type LandingSaveState = { saved: true } | { error: string } | null;
+export type LandingSaveState = { ok: true; msg: string } | { error: string } | null;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -102,7 +102,7 @@ export async function saveLandingContent(
     meta: { vitrina: p.showcaseId, testimonios: p.testimonials.map((t) => t.restaurantId) },
   });
   updateTag(LANDING_CONTENT_TAG);
-  revalidatePath('/super/configuracion/portada');
+  revalidatePath('/super/ajustes/portada');
   revalidatePath('/');
-  return { saved: true };
+  return { ok: true, msg: 'Portada guardada. Ya sale en la web' };
 }

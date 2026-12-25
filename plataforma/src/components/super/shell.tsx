@@ -20,8 +20,8 @@ import s from './control/control.module.css';
 const NAV: { href: string; nombre: string; icono: string; tambien?: string[] }[] = [
   { href: '/super', nombre: 'Hoy', icono: 'inbox' },
   { href: '/super/restaurantes', nombre: 'Clientes', icono: 'store', tambien: ['/super/cuentas', '/super/grupos'] },
-  { href: '/super/cobros', nombre: 'Cobros', icono: 'wallet', tambien: ['/super/finanzas'] },
-  { href: '/super/configuracion', nombre: 'Ajustes', icono: 'settings' },
+  { href: '/super/cobros', nombre: 'Cobros', icono: 'wallet' },
+  { href: '/super/ajustes', nombre: 'Ajustes', icono: 'settings' },
 ];
 
 const dentro = (ruta: string, href: string) => ruta === href || ruta.startsWith(`${href}/`);

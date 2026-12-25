@@ -31,8 +31,8 @@ async function leerLandingSettings(): Promise<LandingSettings> {
     .from('platform_settings')
     .select('key, value')
     .in('key', [LANDING_SHOWCASE_KEY, LANDING_TESTIMONIALS_KEY]);
-  if (error || !data) return EMPTY_LANDING_SETTINGS;
-  return parseLandingSettings(new Map(data.map((r: { key: string; value: string }) => [r.key, r.value])));
+  if (error) throw new Error(error.message);
+  return parseLandingSettings(new Map((data ?? []).map((r: { key: string; value: string }) => [r.key, r.value])));
 }
 
 const readLandingSettingsCached = unstable_cache(leerLandingSettings, ['landing-content'], {
@@ -42,10 +42,14 @@ const readLandingSettingsCached = unstable_cache(leerLandingSettings, ['landing-
 
 export async function getLandingSettings(): Promise<LandingSettings> {
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL) return EMPTY_LANDING_SETTINGS;
-  return readLandingSettingsCached();
+  // Un fallo no se guarda en la caché: la portada sale sin esto y la siguiente vuelve a leer.
+  try { return await readLandingSettingsCached(); } catch (e) {
+    console.error('[portada] no se pudo leer:', e instanceof Error ? e.message : e);
+    return EMPTY_LANDING_SETTINGS;
+  }
 }
 
-/** Sin caché: el formulario del Super tiene que ver lo último guardado. */
+/** Sin caché y sin disimular un fallo: guardar encima de un vacío falso borraría lo que hay. */
 export async function getLandingSettingsFresh(): Promise<LandingSettings> {
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL) return EMPTY_LANDING_SETTINGS;
   return leerLandingSettings();

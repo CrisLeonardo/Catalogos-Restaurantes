@@ -23,19 +23,19 @@ export async function createApiKeyAction(
   if ('fallo' in paso) return paso.fallo;
   const { sesion } = paso;
 
-  const name = String(formData.get('name') ?? '').trim();
-  if (!name) return { error: 'Ponle un nombre a la llave.' };
+  const name = String(formData.get('name') ?? '').trim().slice(0, 60);
+  if (!name) return { error: 'Escribe qué sistema la va a usar.' };
+  // Una llave sin local no abre nada: /api/v1/orders la rechaza.
+  const { data: local } = await sesion.db.from('restaurants').select('id, name').eq('id', String(formData.get('restaurantId') ?? '')).maybeSingle();
+  if (!local) return { error: 'Elige para qué local es.' };
 
-  const scopesRaw = String(formData.get('scopes') ?? '').trim();
-  const scopes = scopesRaw ? scopesRaw.split(',').map((s) => s.trim()).filter(Boolean) : [];
-  const live = String(formData.get('live') ?? 'true') !== 'false';
-
-  const res = await createApiKey({ name, scopes, live, createdBy: sesion.actorId });
-  if ('error' in res) return { error: res.error };
+  const scopes = ['orders:write'];
+  const res = await createApiKey({ name, scopes, restaurantId: local.id as string, createdBy: sesion.actorId });
+  if ('error' in res) return { error: 'No se pudo crear la llave. Inténtalo de nuevo.' };
 
   // El nombre de la llave; el secreto, nunca.
-  await logSuper(sesion, { action: 'llave.crear', targetLabel: name, meta: { llave: res.row.id, permisos: scopes, de_prueba: !live } });
-  revalidatePath('/super/configuracion');
+  await logSuper(sesion, { action: 'llave.crear', targetLabel: name, targetRestaurantId: local.id as string, meta: { llave: res.row.id, permisos: scopes, local: local.name } });
+  revalidatePath('/super/ajustes/llaves');
   return { ok: true, token: res.token, row: res.row };
 }
 
@@ -44,9 +44,9 @@ export async function revokeApiKeyAction(id: string): Promise<{ error?: string; 
   if ('fallo' in paso) return paso.fallo;
   const { sesion } = paso;
   const res = await revokeApiKey(id);
-  if (res.error) return { error: res.error };
+  if (res.error) return { error: 'No se pudo apagar. Inténtalo de nuevo.' };
   await logSuper(sesion, { action: 'llave.revocar', meta: { llave: id } });
-  revalidatePath('/super/configuracion');
+  revalidatePath('/super/ajustes/llaves');
   return { ok: true };
 }
 

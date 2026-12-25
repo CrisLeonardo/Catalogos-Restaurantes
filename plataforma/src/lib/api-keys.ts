@@ -79,13 +79,14 @@ export async function createApiKey(opts: {
   return { token, row: data as ApiKeyRow };
 }
 
-/** Lista las llaves (sin el secreto). */
+/** Lista las llaves (sin el secreto). Lanza si no se pudo leer. */
 export async function listApiKeys(): Promise<ApiKeyRow[]> {
   const db = createServiceClient();
-  const { data } = await db
+  const { data, error } = await db
     .from('api_keys')
     .select('id, name, key_prefix, scopes, restaurant_id, last_used_at, expires_at, revoked_at, created_at')
     .order('created_at', { ascending: false });
+  if (error) throw new Error(error.message);
   return (data ?? []) as ApiKeyRow[];
 }
 

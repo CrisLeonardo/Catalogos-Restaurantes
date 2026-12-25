@@ -4,9 +4,10 @@
    error junto a los campos sin borrar lo escrito.
    Con `delicado`, <ConIdentidad> pide el código antes de que salga. */
 
-import { useCallback, useState, useTransition, type ReactNode } from 'react';
+import { useCallback, useState, useTransition, type ReactNode, type Ref } from 'react';
 import { useToastManager } from '@/components/ui/toast';
 import { useIdentidad } from '@/components/super/identidad';
+import { useFormDirty } from '@/lib/use-form-dirty';
 import s from './control.module.css';
 
 /** Lo que devuelven las acciones del super admin, en cualquiera de sus formas. */
@@ -39,7 +40,7 @@ export function useAccion() {
   return { correr, pendiente, error, setError };
 }
 
-export default function Formulario({ accion, campos, aviso, delicado, alTerminar, clase, id, children }: {
+export default function Formulario({ accion, campos, aviso, delicado, alTerminar, clase, id, caja, children }: {
   accion: (previo: null, datos: FormData) => Promise<Respuesta>;
   /** Campos ocultos. */
   campos?: Record<string, string>;
@@ -48,12 +49,13 @@ export default function Formulario({ accion, campos, aviso, delicado, alTerminar
   alTerminar?: () => void;
   clase?: string;
   id?: string;
+  caja?: Ref<HTMLFormElement>;
   children: (pendiente: boolean) => ReactNode;
 }) {
   const { correr, pendiente, error } = useAccion();
   return (
     <form
-      id={id} className={clase} data-delicado={delicado ? '' : undefined}
+      ref={caja} id={id} className={clase} data-delicado={delicado ? '' : undefined}
       onSubmit={(e) => {
         e.preventDefault();
         const datos = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter);
@@ -64,6 +66,36 @@ export default function Formulario({ accion, campos, aviso, delicado, alTerminar
       {children(pendiente)}
       {error && <p className={s.error} role="alert">{error}</p>}
     </form>
+  );
+}
+
+/** Sale abajo mientras hay cambios. Sin `alGuardar`, envía el formulario en que está. */
+export function BarraDeGuardar({ pendiente, descartar, alGuardar, children }: { pendiente: boolean; descartar: () => void; alGuardar?: () => void; children: ReactNode }) {
+  return (
+    <div className={s.guarda}>
+      <span role="status">Sin guardar</span>
+      <button type="button" className={`${s.boton} ${s.suave}`} disabled={pendiente} onClick={descartar}>Descartar</button>
+      <button type={alGuardar ? 'button' : 'submit'} className={`${s.boton} ${s.principal}`} disabled={pendiente} onClick={alGuardar}>{pendiente ? 'Guardando…' : children}</button>
+    </div>
+  );
+}
+
+/** Un ajuste con varios campos: «Guardar» aparece cuando algo cambió. */
+export function FormularioDeAjuste({ accion, guardar, delicado, children }: {
+  accion: (previo: null, datos: FormData) => Promise<Respuesta>; guardar: string; delicado?: boolean; children: ReactNode;
+}) {
+  const { ref, dirty, markSaved } = useFormDirty();
+  return (
+    <Formulario accion={accion} delicado={delicado} alTerminar={markSaved} caja={ref}>
+      {(pendiente) => (
+        <>
+          {children}
+          {dirty && (
+            <BarraDeGuardar pendiente={pendiente} descartar={() => { ref.current?.reset(); markSaved(); }}>{guardar}</BarraDeGuardar>
+          )}
+        </>
+      )}
+    </Formulario>
   );
 }
 

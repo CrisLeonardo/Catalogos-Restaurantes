@@ -2251,16 +2251,6 @@ html[data-admin-area] .glass-solid {
   }
 }
 
-/* ── Super › Configuración › Portada (WEB-02/03) ──
-   El formulario a la izquierda y el teléfono tal como sale hoy en la
-   portada a la derecha; en pantallas angostas, el teléfono debajo. */
-.landing-admin { display: grid; gap: 22px; align-items: start; grid-template-columns: minmax(0, 1fr); }
-.landing-admin-aside { display: flex; flex-direction: column; align-items: center; gap: 12px; }
-@media (min-width: 1100px) {
-  .landing-admin { grid-template-columns: minmax(0, 720px) 300px; }
-  .landing-admin-aside { position: sticky; top: 88px; }
-}
-
 /* ============================================================
    PANEL VIVO (docs/planes/PLAN_EXPERIENCIA_VIVA_2026-10-26.md §6)
    ------------------------------------------------------------

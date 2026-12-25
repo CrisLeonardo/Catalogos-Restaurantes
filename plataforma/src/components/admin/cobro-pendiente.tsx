@@ -37,7 +37,7 @@ export default async function CobroPendiente({
   const pendientes = invoices.filter((i) => i.status === 'PENDING');
   const enLinea = await pagoEnLineaDe(restaurantId, pendingTotal, currency);
 
-  /* «Enviar comprobante»: WhatsApp de soporte (Super › Configuración) o, si
+  /* «Enviar comprobante»: WhatsApp de soporte (Super › Ajustes › Tu contacto) o, si
      no está, el del entorno. Con el monto y el restaurante ya escritos. */
   const wa = (contacto.support_whatsapp || CONTACT_WHATSAPP || '').replace(/[^\d]/g, '');
   const waHref = wa
