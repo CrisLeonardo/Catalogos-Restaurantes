@@ -20,7 +20,7 @@ import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
 import { Stat, StatGroup } from '@/components/ui/stat';
 import { saveChannelMapping, deleteChannelMapping } from '@/lib/actions/channels';
-import { CHANNELS } from '@/lib/channels';
+import { CHANNELS } from '@/lib/canales';
 import type { ChannelMapRow, ChannelProductOption, ChannelSummary } from '@/lib/db/channels';
 import { FIELD_LABEL } from '@/components/admin/field-label';
 import { useConfirm } from '@/components/ui/confirm-dialog';

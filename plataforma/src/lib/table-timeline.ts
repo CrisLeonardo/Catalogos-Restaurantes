@@ -14,7 +14,8 @@
  * Vive aparte del componente, como `table-lines.ts`, porque es la parte que
  * no se puede comprobar mirando la pantalla: hay que probarla.
  */
-import { remainingQuantity, type OrderWithItems } from '@/lib/db/orders';
+import type { OrderWithItems } from '@/lib/db/orders';
+import { remainingQuantity } from '@/lib/pedido-cantidades';
 
 export interface TimelineEvent {
   /** Momento del hecho, en ISO. Es lo que ordena la lista. */
