@@ -4,24 +4,30 @@
 
 export type FormatoId =
   | 'redondo' | 'yaesta' | 'palabras' | 'mordida'
-  | 'rotulo' | 'loteria' | 'quees' | 'revista' | 'lucha' | 'pizarra' | 'quedan' | 'hora' | 'servilleta';
+  | 'mitades' | 'cual' | 'limon' | 'postre' | 'viernes' | 'horno' | 'fechas' | 'resena'
+  | 'quedan' | 'hora' | 'loteria' | 'revista' | 'rotulo' | 'quees';
 
 const IDS: Record<FormatoId, true> = {
   redondo: true, yaesta: true, palabras: true, mordida: true,
-  rotulo: true, loteria: true, quees: true, revista: true, lucha: true, pizarra: true, quedan: true, hora: true, servilleta: true,
+  mitades: true, cual: true, limon: true, postre: true, viernes: true, horno: true, fechas: true, resena: true,
+  quedan: true, hora: true, loteria: true, revista: true, rotulo: true, quees: true,
 };
 
 export function esFormato(x: unknown): x is FormatoId {
   return typeof x === 'string' && Object.hasOwn(IDS, x);
 }
 
-/* Los que se quitaron el 2026-12-25 (la foto casi no se veía y la broma no
-   iba con el platillo). Lo guardado con ellos pasa al que más se le parece, y
-   los carteles ya compartidos conservan su nombre en «lo que trajo». */
+/* Los que se quitaron el 2026-12-25: la foto casi no se veía y la broma no iba
+   con el platillo (etapa 1), o se rehicieron con la foto en grande (etapa 2).
+   Lo guardado con ellos pasa al que más se le parece, y los carteles ya
+   compartidos conservan su nombre en «lo que trajo». */
 export const RETIRADOS: Record<string, { nombre: string; ahora: FormatoId }> = {
   camioneta: { nombre: 'La camioneta', ahora: 'mordida' },
   recibo: { nombre: 'El recibo', ahora: 'redondo' },
   periodico: { nombre: 'La noticia', ahora: 'palabras' },
+  pizarra: { nombre: 'La pizarra del día', ahora: 'yaesta' },
+  lucha: { nombre: 'El duelo', ahora: 'cual' },
+  servilleta: { nombre: 'La servilleta', ahora: 'resena' },
 };
 
 /** El nombre de un formato que ya no se ofrece; null si no es de esos. */

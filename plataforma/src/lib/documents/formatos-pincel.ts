@@ -3,11 +3,14 @@
    ------------------------------------------------------------
    Lo que comparten todos los formatos de Atrae clientes: las letras, el
    texto que se ajusta a su ancho, las formas, la foto y el movimiento.
-   Los carteles están en `formatos-art.ts` y `publicaciones-art.ts`.
+   Los carteles están en `formatos-art.ts`, `publicaciones-art.ts` y
+   `motivos-art.ts`.
    ============================================================ */
 
 import type { Encuadre } from '@/lib/atrae-clientes';
-import { dibujarHecho } from '@/lib/documents/marca-art';
+import { coloresDe, type Colores, type ConColor } from '@/lib/colores-atrae';
+import { tonoDe } from '@/lib/documents/foto-luz';
+import { anchoHecho, dibujarHecho } from '@/lib/documents/marca-art';
 import { FAMILIAS, type NombreFamilia } from '@/lib/documents/formatos-letras';
 import { tamano, type Imagen } from '@/lib/documents/foto-lienzo';
 import type { DatosFormato } from '@/lib/formatos-atrae';
@@ -85,20 +88,24 @@ export const L = {
   bodoi: letra('bodoni', 500, true),
   bri: letra('bricolage', 800),
   brim: letra('bricolage', 600),
-  mano: letra('mano', 400),
-  tiza: letra('tiza', 400),
   frau: letra('fraunces', 600),
+  fraui: letra('fraunces', 600, true),
+  play: letra('playfair', 900, true),
+  // Un poco más ancha que la de siempre: la palabra llena el renglón.
+  archi: (s) => `900 semi-expanded ${s}px ${FAMILIAS.archivo()}`,
+  league: letra('league', 400),
+  bagel: letra('bagel', 400),
   capra: letra('caprasimo', 400),
   dela: letra('dela', 400),
   geist: letra('geist', 500),
   geistb: letra('geist', 700),
-} as const;
+} satisfies Record<string, Letra>;
 
 const PESOS: Record<NombreFamilia, readonly Letra[]> = {
   bowlby: [L.bowlby], shrikhand: [L.shri], anton: [L.anton], slab: [L.slab],
   imprenta: [L.old, L.oldn], imprentaCursiva: [L.oldi], bodoni: [L.bodo, L.bodon, L.bodoi],
-  bricolage: [L.bri, L.brim], mano: [L.mano], tiza: [L.tiza],
-  fraunces: [L.frau], caprasimo: [L.capra], dela: [L.dela], geist: [L.geist, L.geistb],
+  bricolage: [L.bri, L.brim], league: [L.league], bagel: [L.bagel],
+  archivo: [L.archi], playfair: [L.play], fraunces: [L.frau, L.fraui], caprasimo: [L.capra], dela: [L.dela], geist: [L.geist, L.geistb],
 };
 
 /** Espera las letras de un formato. Si una no llega, sale con la de respaldo: el cartel no se cae por la letra. */
@@ -164,12 +171,13 @@ export interface Nombre { ls: string[]; z: number; alto: number; lh: number; cap
 export function nombreEn(c: C, s: string, f: Letra, w: number, h: number, lh = 0.92, cap = 0.74): Nombre {
   const ps = s.split(' ');
   const candidatos = [[s], ...ps.slice(1).map((_, i) => [ps.slice(0, i + 1).join(' '), ps.slice(i + 1).join(' ')])];
-  let mejor = { ls: [s], z: 0 };
+  let mejor = { ls: [s], z: 0, holgura: 0 };
   for (const ls of candidatos) {
-    const z = Math.min(...ls.map((l) => talla(c, l, f, w, 9999)), h / ((ls.length - 1) * lh + cap));
-    if (z > mejor.z) mejor = { ls, z };
+    // Si dos cortes dan el mismo tamaño, gana el más parejo.
+    const holgura = Math.min(...ls.map((l) => talla(c, l, f, w, 9999))), z = Math.min(holgura, h / ((ls.length - 1) * lh + cap));
+    if (z > mejor.z || (z === mejor.z && holgura > mejor.holgura)) mejor = { ls, z, holgura };
   }
-  return { ...mejor, alto: ((mejor.ls.length - 1) * lh + cap) * mejor.z, lh, cap };
+  return { ls: mejor.ls, z: mejor.z, alto: ((mejor.ls.length - 1) * lh + cap) * mejor.z, lh, cap };
 }
 
 export function pintarNombre(c: C, n: Nombre, x: number, y: number, f: Letra, color: string, o: OpcionesTexto = {}) {
@@ -302,3 +310,58 @@ export function pie(l: Lienzo, color: string, y: number, yaPide = false) {
 }
 
 export const may = (s: string) => s.toLocaleUpperCase('es');
+
+/* ── Lo que repiten los que llevan la foto en grande ──────── */
+
+/** Los colores con que sale: los que escogió el dueño o los que le van a la foto. */
+export const colores = (id: ConColor, { d, f }: Pick<Lienzo, 'd' | 'f'>): Colores =>
+  coloresDe(id, { tono: d.tono, marca: d.marca, foto: tonoDe(f.plato), tipo: d.tipo, deNoche: d.comida === 'cena' });
+
+/** «hecho con leogin» apoyado a la derecha; en /antojo dice dónde se hacen gratis. Devuelve dónde empieza. */
+export function firma({ c, d }: Lienzo, x: number, base: number, color: string): number {
+  const texto = d.gratisEn ? `hecho gratis en ${d.gratisEn}` : '';
+  c.save();
+  c.globalAlpha *= 0.72;
+  let ancho: number;
+  if (texto) {
+    c.font = L.geist(26);
+    ancho = c.measureText(texto).width;
+    txt(c, texto, x, base, L.geist, 26, color, { align: 'right' });
+  } else {
+    ancho = anchoHecho(c, 25, FAMILIAS.geist());
+    dibujarHecho(c, x - ancho / 2, base, 25, color, FAMILIAS.geist());
+  }
+  c.restore();
+  return x - ancho;
+}
+
+/** El logo en un círculo blanco. Devuelve cuánto corre lo que va al lado; 0 si no hay. */
+export function logo({ c, f }: Lienzo, x: number, y: number, d: number): number {
+  if (!f.logo) return 0;
+  const [w, h] = tamano(f.logo), r = w / h || 1, lado = d * 0.76;
+  c.save();
+  c.fillStyle = '#fff';
+  c.beginPath();
+  c.arc(x + d / 2, y + d / 2, d / 2, 0, 7);
+  c.fill();
+  c.clip();
+  const lw = r >= 1 ? lado : lado * r, lh = r >= 1 ? lado / r : lado;
+  c.drawImage(f.logo, x + (d - lw) / 2, y + (d - lh) / 2, lw, lh);
+  c.restore();
+  return d + 20;
+}
+
+/** Cómo pedir en un renglón: en la publicación, la dirección y cómo se entrega; en el estado, que respondan. */
+export const pedir = (l: Lienzo): string => (l.v(1, 0) || !l.d.entrega || !l.d.pie ? comoPedir(l) : `${l.d.pie} · ${l.d.entrega.toLocaleLowerCase('es')}`);
+
+/** Un nombre en uno o dos renglones, apoyado en `y`: si no cabe, crece hacia arriba antes que achicarse. */
+export function nombreAbajo(c: C, s: string, f: Letra, x: number, y: number, w: number, size: number, color: string, align: 'left' | 'right' = 'left'): void {
+  const uno = talla(c, s, f, w, size);
+  if (uno >= size * 0.72 || !s.includes(' ')) { txt(c, s, x, y, f, uno, color, { align }); return; }
+  const n = nombreEn(c, s, f, w, size * 1.5, 1.06), z = Math.min(n.z, size * 0.74);
+  n.ls.forEach((t, i) => txt(c, t, x, y - (n.ls.length - 1 - i) * z * 1.06, f, z, color, { align }));
+}
+
+/** El grado mayor (hasta `max`) con el que todos los renglones caben en su ancho. */
+export const tallaDe = (c: C, ls: readonly string[], f: Letra, w: (i: number) => number, max: number): number =>
+  Math.min(max, ...ls.map((x, i) => talla(c, x, f, w(i), max)));

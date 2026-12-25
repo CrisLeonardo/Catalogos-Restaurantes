@@ -1,78 +1,23 @@
 /* ============================================================
    LOS CARTELES DONDE MANDA LA FOTO (SOLO CLIENTE)
-   Auditoría 2026-12-25, etapa 1 (maqueta aprobada).
+   Auditoría 2026-12-25, etapas 1 y 2 (maqueta aprobada).
    ------------------------------------------------------------
    En redondo, Ya está, Dos palabras y La mordida. Ninguno imita un objeto:
    el platillo se ve grande, una frase que le queda y, siempre en el mismo
-   lugar, cuánto cuesta y cómo pedirlo.
+   lugar, cuánto cuesta y cómo pedirlo. «Quedan pocas» sale con Dos palabras y
+   «La hora del antojo» con La mordida: cambia lo que dicen, no el dibujo.
 
    El color sale de la foto o lo escoge el dueño (`lib/colores-atrae.ts`), el
    precio se puede quitar y el logo va junto al nombre si lo hay.
    ============================================================ */
 
-import { coloresDe, type Colores, type ConColor } from '@/lib/colores-atrae';
-import { tonoDe } from '@/lib/documents/foto-luz';
-import { FAMILIAS } from '@/lib/documents/formatos-letras';
 import {
-  ANCHO, caja, comoPedir, degradado, L, limitar, may, nombreEn, partir, plato, platoRedondo, rebote, salida, talla, tamano, tramo, txt,
-  type C, type FormatoArt, type Letra, type Lienzo,
+  ANCHO, caja, colores, comoPedir, degradado, firma, L, limitar, logo, may, nombreAbajo, partir, pedir, plato, platoRedondo, rebote, salida, talla,
+  tallaDe, tramo, txt,
+  type C, type FormatoArt, type Letra, type Lienzo, type Marco,
 } from '@/lib/documents/formatos-pincel';
-import { anchoHecho, dibujarHecho } from '@/lib/documents/marca-art';
+import { horaCorta, loQueQueda } from '@/lib/formatos-atrae';
 import { renglones } from '@/lib/frases-atrae';
-
-const colores = (id: ConColor, { d, f }: Lienzo): Colores =>
-  coloresDe(id, { tono: d.tono, marca: d.marca, foto: tonoDe(f.plato), tipo: d.tipo, deNoche: d.comida === 'cena' });
-
-/* ── Lo que repiten los cuatro ────────────────────────────── */
-
-/** «hecho con leogin» apoyado a la derecha; en /antojo dice dónde se hacen gratis. Devuelve dónde empieza. */
-function firma({ c, d }: Lienzo, x: number, base: number, color: string): number {
-  const texto = d.gratisEn ? `hecho gratis en ${d.gratisEn}` : '';
-  c.save();
-  c.globalAlpha *= 0.72;
-  let ancho: number;
-  if (texto) {
-    c.font = L.geist(26);
-    ancho = c.measureText(texto).width;
-    txt(c, texto, x, base, L.geist, 26, color, { align: 'right' });
-  } else {
-    ancho = anchoHecho(c, 25, FAMILIAS.geist());
-    dibujarHecho(c, x - ancho / 2, base, 25, color, FAMILIAS.geist());
-  }
-  c.restore();
-  return x - ancho;
-}
-
-/** El logo en un círculo blanco. Devuelve cuánto corre lo que va al lado; 0 si no hay. */
-function logo({ c, f }: Lienzo, x: number, y: number, d: number): number {
-  if (!f.logo) return 0;
-  const [w, h] = tamano(f.logo), r = w / h || 1, lado = d * 0.76;
-  c.save();
-  c.fillStyle = '#fff';
-  c.beginPath();
-  c.arc(x + d / 2, y + d / 2, d / 2, 0, 7);
-  c.fill();
-  c.clip();
-  const lw = r >= 1 ? lado : lado * r, lh = r >= 1 ? lado / r : lado;
-  c.drawImage(f.logo, x + (d - lw) / 2, y + (d - lh) / 2, lw, lh);
-  c.restore();
-  return d + 20;
-}
-
-/** Cómo pedir en un renglón: en la publicación, la dirección y cómo se entrega; en el estado, que respondan. */
-const pedir = (l: Lienzo): string => (l.v(1, 0) || !l.d.entrega || !l.d.pie ? comoPedir(l) : `${l.d.pie} · ${l.d.entrega.toLocaleLowerCase('es')}`);
-
-/** Un nombre en uno o dos renglones, apoyado en `y`: si no cabe, crece hacia arriba antes que achicarse. */
-function nombreAbajo(c: C, s: string, f: Letra, x: number, y: number, w: number, size: number, color: string, align: 'left' | 'right' = 'left'): void {
-  const uno = talla(c, s, f, w, size);
-  if (uno >= size * 0.72 || !s.includes(' ')) { txt(c, s, x, y, f, uno, color, { align }); return; }
-  const n = nombreEn(c, s, f, w, size * 1.5, 1.06), z = Math.min(n.z, size * 0.74);
-  n.ls.forEach((t, i) => txt(c, t, x, y - (n.ls.length - 1 - i) * z * 1.06, f, z, color, { align }));
-}
-
-/** El grado mayor (hasta `max`) con el que todos los renglones caben en su ancho. */
-const tallaDe = (c: C, ls: readonly string[], f: Letra, w: (i: number) => number, max: number): number =>
-  Math.min(max, ...ls.map((x, i) => talla(c, x, f, w(i), max)));
 
 /* ── En redondo ───────────────────────────────────────────── */
 
@@ -210,47 +155,63 @@ function grito(c: C, frase: string, alto: number): { ls: string[]; z: number } {
   return !frase.includes('\n') && z1 >= z2 * 0.8 ? { ls: [seguida], z: z1 } : { ls: una, z: z2 };
 }
 
-const palabras: FormatoArt = {
-  poster: 9, dura: 4, letras: ['anton', 'geist'],
-  marco: (v) => ({ x: 0, y: 0, w: ANCHO, h: v(1750, 1180), z: 1 }),
-  draw(l) {
-    const { c, d, t, alto, v } = l, p = colores('palabras', l), foto = palabras.marco(v), hFoto = foto.h, y = v(570, 0);
-    const osc = [1, 3, 5].map((i) => parseInt(p.fondo.slice(i, i + 2), 16)).join(','), de = (a: number) => `rgba(${osc},${a})`;
-    c.fillStyle = p.fondo;
-    c.fillRect(0, 0, ANCHO, alto);
-    plato(l, { ...foto, z: 1 + 0.12 * (1 - salida(tramo(t, 0, 4))) });
+const marcoPalabras = (v: Lienzo['v']): Marco => ({ x: 0, y: 0, w: ANCHO, h: v(1750, 1180), z: 1 });
 
-    const g = grito(c, may(d.frase), v(400, 340)), paso = g.z * 1.02, base = 1120 + y;
-    const techo = base - g.z * 0.88 - (g.ls.length - 1) * paso;
-    // La sombra empieza donde empieza la frase: la foto se queda con el resto.
-    const ini = Math.min(560 + y, techo - 150);
-    degradado(c, ini, alto, [[0, de(0)], [limitar((techo + 60 - ini) / (alto - ini)), de(0.62)], [limitar((base - ini) / (alto - ini)), de(0.94)], [limitar((hFoto - 20 - ini) / (alto - ini)), de(1)], [1, de(1)]]);
-    degradado(c, 0, v(380, 220), [[0, de(0.7)], [1, de(0)]]);
+/** `dicho` es el grito; `ahora`, lo que dice en este cuadro si va cambiando; `nota` va junto al nombre. */
+function enGrande(l: Lienzo, dicho: string, ahora = dicho, nota = '') {
+  const { c, d, t, alto, v } = l, p = colores('palabras', l), foto = marcoPalabras(v), hFoto = foto.h, y = v(570, 0);
+  const osc = [1, 3, 5].map((i) => parseInt(p.fondo.slice(i, i + 2), 16)).join(','), de = (a: number) => `rgba(${osc},${a})`;
+  c.fillStyle = p.fondo;
+  c.fillRect(0, 0, ANCHO, alto);
+  plato(l, { ...foto, z: 1 + 0.12 * (1 - salida(tramo(t, 0, 4))) });
 
-    const yn = v(196, 52), x = 60 + logo(l, 60, yn - 10, 84);
-    txt(c, may(d.restaurante), x, yn + 53, L.anton, 50, p.tinta, { align: 'left', w: 1020 - x });
+  const g = grito(c, may(dicho), v(400, 340)), paso = g.z * 1.02, base = 1120 + y;
+  const techo = base - g.z * 0.88 - (g.ls.length - 1) * paso;
+  // La sombra empieza donde empieza la frase: la foto se queda con el resto.
+  const ini = Math.min(560 + y, techo - 150);
+  degradado(c, ini, alto, [[0, de(0)], [limitar((techo + 60 - ini) / (alto - ini)), de(0.62)], [limitar((base - ini) / (alto - ini)), de(0.94)], [limitar((hFoto - 20 - ini) / (alto - ini)), de(1)], [1, de(1)]]);
+  degradado(c, 0, v(380, 220), [[0, de(0.7)], [1, de(0)]]);
 
-    g.ls.forEach((s, i) => {
-      const e = salida(tramo(t, 0.35 + i * 0.4, 0.95 + i * 0.4)), yb = base - (g.ls.length - 1 - i) * paso;
-      c.save();
-      c.beginPath(); c.rect(0, yb - g.z * 1.12, ANCHO, g.z * 1.18); c.clip();
-      txt(c, s, 60, yb + (1 - e) * g.z * 1.4, L.anton, g.z, p.tinta, { align: 'left' });
-      c.restore();
-    });
+  const yn = v(196, 52), x = 60 + logo(l, 60, yn - 10, 84);
+  txt(c, may(d.restaurante), x, yn + 53, L.anton, 50, p.tinta, { align: 'left', w: 1020 - x });
 
-    const e = salida(tramo(t, 1.4, 2));
+  // Mientras cuenta puede decir una palabra más larga: esa se aprieta, la del final no se mueve.
+  const dice = ahora === dicho ? g.ls : g.ls.length > 1 ? renglones(may(ahora), 2) : [may(ahora)];
+  dice.forEach((s, i) => {
+    const e = salida(tramo(t, 0.35 + i * 0.4, 0.95 + i * 0.4)), yb = base - (dice.length - 1 - i) * paso;
     c.save();
-    c.globalAlpha = e;
-    let ancho = 960;
-    if (d.plato.precio) { const zp = txt(c, d.plato.precio, 1020, 1258 + y, L.anton, 104, p.acento, { align: 'right', w: 380 }); c.font = L.anton(zp); ancho -= c.measureText(d.plato.precio).width + 36; }
-    let zn = 44, ls: string[];
+    c.beginPath(); c.rect(0, yb - g.z * 1.12, ANCHO, g.z * 1.18); c.clip();
+    txt(c, s, 60, yb + (1 - e) * g.z * 1.4, L.anton, g.z, p.tinta, { align: 'left', w: 980 });
+    c.restore();
+  });
+
+  const e = salida(tramo(t, 1.4, 2));
+  c.save();
+  c.globalAlpha = e;
+  let ancho = 960;
+  if (d.plato.precio) { const zp = txt(c, d.plato.precio, 1020, 1258 + y, L.anton, 104, p.acento, { align: 'right', w: 380 }); c.font = L.anton(zp); ancho -= c.measureText(d.plato.precio).width + 36; }
+  // Con nota, el nombre va en un renglón y ella debajo.
+  let zn = 44, ls: string[];
+  if (nota) { ls = [talla(c, d.plato.nombre, L.geistb, ancho, 42) < 32 ? d.plato.corto : d.plato.nombre, nota]; zn = 42; }
+  else {
     do { zn -= 2; ls = partir(c, d.plato.nombre, L.geistb, zn, Math.min(ancho, 640)); } while (ls.length > 2 && zn > 30);
     if (ls.length > 1) ls = renglones(d.plato.nombre, 2);
-    ls.forEach((s, i, q) => txt(c, s, 60, 1236 + y - (q.length - 1) * zn * 0.58 + i * zn * 1.12, L.geistb, zn, p.tinta, { align: 'left', w: ancho }));
-    const fin = firma(l, 1020, 1314 + y, p.tinta);
-    c.globalAlpha *= 0.88;
-    txt(c, pedir(l), 60, 1314 + y, v(L.geistb, L.geist), v(36, 28), p.tinta, { align: 'left', w: fin - 84 });
-    c.restore();
+  }
+  ls.forEach((s, i, q) => txt(c, s, 60, 1236 + y - (q.length - 1) * zn * 0.58 + i * zn * 1.12, nota && i ? L.geist : L.geistb, nota && i ? 36 : zn, p.tinta, { align: 'left', w: ancho }));
+  const fin = firma(l, 1020, 1314 + y, p.tinta);
+  c.globalAlpha *= 0.88;
+  txt(c, pedir(l), 60, 1314 + y, v(L.geistb, L.geist), v(36, 28), p.tinta, { align: 'left', w: fin - 84 });
+  c.restore();
+}
+
+const palabras: FormatoArt = { poster: 9, dura: 4, letras: ['anton', 'geist'], marco: marcoPalabras, draw: (l) => enGrande(l, l.d.frase) };
+
+/** Cuenta hacia atrás hasta las que de verdad quedan. */
+const quedan: FormatoArt = {
+  ...palabras,
+  draw(l) {
+    const { d, t } = l, faltan = Math.max(0, 3 - Math.floor(Math.max(0, t - 0.95) / 0.4));
+    enGrande(l, loQueQueda(d.quedan), loQueQueda(d.quedan + faltan), d.frase);
   },
 };
 
@@ -274,72 +235,83 @@ function mordisco(c: C, y: number, color: string) {
   c.fill();
 }
 
-const mordida: FormatoArt = {
-  poster: 9, dura: 4, letras: ['dela', 'geist'],
-  marco: (v) => ({ x: 0, y: v(560, 320), w: ANCHO, h: v(1128, 850), z: 1.04 }),
-  draw(l) {
-    const { c, d, t, alto, v } = l, p = colores('mordida', l), y = v(250, 0), yBarra = v(1672, 1154);
-    c.fillStyle = p.fondo;
-    c.fillRect(0, 0, ANCHO, alto);
-    // La foto aparece a mordidas: tres, y a la tercera ya se ve entera.
-    const van = [0.7, 1.1, 1.5].filter((s) => t >= s).length;
-    if (van) {
-      c.save();
-      if (van < 3) {
-        c.beginPath();
-        ([[900, 780, 330], [560, 1000, 360]] as const).slice(0, van).forEach(([mx, my, r]) => {
-          for (let i = 0; i < 11; i++) { const a = (i * 2 * Math.PI) / 11; c.moveTo(mx + Math.cos(a) * r * 0.8 + r * 0.3, my + y + Math.sin(a) * r * 0.8); c.arc(mx + Math.cos(a) * r * 0.8, my + y + Math.sin(a) * r * 0.8, r * 0.3, 0, 7); }
-          c.moveTo(mx + r * 0.85, my + y); c.arc(mx, my + y, r * 0.85, 0, 7);
-        });
-        c.clip();
-      }
-      plato(l, mordida.marco(v));
-      c.restore();
-      mordisco(c, y, p.fondo);
-    }
+const marcoMordida = (v: Lienzo['v']): Marco => ({ x: 0, y: v(560, 320), w: ANCHO, h: v(1128, 850), z: 1.04 });
 
-    const ls = renglones(d.frase, 3), y0 = v(196, 40), hueco = v(500, 430);
-    // Los renglones de abajo tienen menos lugar: ahí la orilla ya va mordida.
-    const z = tallaDe(c, ls, L.dela, (i) => ([950, 880, 800][i]), Math.min(v(196, 178), hueco / (ls.length * 1.04)));
-    ls.forEach((s, i) => {
-      const e = rebote(tramo(t, i * 0.14, 0.4 + i * 0.14));
-      if (e <= 0) return;
-      c.save();
-      c.translate(54, y0 + z * 0.9 + i * z * 1.06); c.scale(1, e);
-      txt(c, s, 0, 0, L.dela, z, p.tinta, { align: 'left' });
-      c.restore();
-    });
-
-    c.fillStyle = p.franja;
-    c.fillRect(0, yBarra, ANCHO, alto - yBarra);
-    const claro = '#FFFFFF';
-    if (d.plato.precio) {
-      const e = rebote(tramo(t, 1.7, 2.1)), zp = talla(c, d.plato.precio, L.dela, 420, v(140, 124));
-      c.font = L.dela(zp);
-      const w = c.measureText(d.plato.precio).width + 68, h = zp * 1.22;
-      c.save();
-      c.translate(1024 - w / 2, yBarra - h * 0.22); c.rotate(-0.087); c.scale(e, e);
-      c.fillStyle = p.acento; caja(c, -w / 2, -h / 2, w, h, 6); c.fill();
-      txt(c, d.plato.precio, 0, zp * 0.37, L.dela, zp, claro);
-      c.restore();
-    }
-    const k = v(1.12, 1);
-    let zn = 40 * k + 2, nombre: string[];
-    do { zn -= 2; nombre = partir(c, d.plato.nombre, L.geistb, zn, 520); } while (nombre.length > 2 && zn > 28);
-    if (nombre.length > 1) nombre = renglones(d.plato.nombre, 2);
-    nombre.forEach((s, i) => txt(c, s, 56, yBarra + v(94, 64) + (nombre.length > 1 ? 0 : v(20, 20)) + i * zn * 1.14, L.geistb, zn, claro, { align: 'left', w: 540 }));
-
-    const yNegocio = yBarra + v(152, 112);
-    c.font = L.dela(34);
-    const wn = Math.min(400, c.measureText(d.restaurante).width), dl = 60;
-    if (l.f.logo) logo(l, 1024 - wn - dl - 16, yNegocio - 42, dl);
-    nombreAbajo(c, d.restaurante, L.dela, 1024, yNegocio, 400, 34, p.enFranja, 'right');
-    const yPie = yBarra + v(208, 162), fin = firma(l, 1024, yPie, claro);
+/** `antes` = el precio de siempre, cuando la etiqueta trae el de la oferta. */
+function aMordidas(l: Lienzo, frase: string, precio: string, antes = '') {
+  const { c, d, t, alto, v } = l, p = colores('mordida', l), y = v(250, 0), yBarra = v(1672, 1154);
+  c.fillStyle = p.fondo;
+  c.fillRect(0, 0, ANCHO, alto);
+  // La foto aparece a mordidas: tres, y a la tercera ya se ve entera.
+  const van = [0.7, 1.1, 1.5].filter((s) => t >= s).length;
+  if (van) {
     c.save();
-    c.globalAlpha = 0.88;
-    txt(c, pedir(l), 56, yPie, v(L.geistb, L.geist), v(36, 28), claro, { align: 'left', w: fin - 80 });
+    if (van < 3) {
+      c.beginPath();
+      ([[900, 780, 330], [560, 1000, 360]] as const).slice(0, van).forEach(([mx, my, r]) => {
+        for (let i = 0; i < 11; i++) { const a = (i * 2 * Math.PI) / 11; c.moveTo(mx + Math.cos(a) * r * 0.8 + r * 0.3, my + y + Math.sin(a) * r * 0.8); c.arc(mx + Math.cos(a) * r * 0.8, my + y + Math.sin(a) * r * 0.8, r * 0.3, 0, 7); }
+        c.moveTo(mx + r * 0.85, my + y); c.arc(mx, my + y, r * 0.85, 0, 7);
+      });
+      c.clip();
+    }
+    plato(l, marcoMordida(v));
     c.restore();
+    mordisco(c, y, p.fondo);
+  }
+
+  const ls = renglones(frase, 3), y0 = v(196, 40), hueco = v(500, 430);
+  // Los renglones de abajo tienen menos lugar: ahí la orilla ya va mordida.
+  const z = tallaDe(c, ls, L.dela, (i) => ([950, 880, 800][i]), Math.min(v(196, 178), hueco / (ls.length * 1.04)));
+  ls.forEach((s, i) => {
+    // La primera ya se asoma en el primer cuadro: es el que queda de portada del video.
+    const e = rebote(tramo(t, i * 0.14 - 0.3, 0.1 + i * 0.14));
+    if (e <= 0) return;
+    c.save();
+    c.translate(54, y0 + z * 0.9 + i * z * 1.06); c.scale(1, e);
+    txt(c, s, 0, 0, L.dela, z, p.tinta, { align: 'left' });
+    c.restore();
+  });
+
+  c.fillStyle = p.franja;
+  c.fillRect(0, yBarra, ANCHO, alto - yBarra);
+  const claro = '#FFFFFF';
+  if (precio) {
+    const e = rebote(tramo(t, 1.7, 2.1)), zp = talla(c, precio, L.dela, 420, v(140, 124));
+    c.font = L.dela(zp);
+    const w = c.measureText(precio).width + 68, h = zp * 1.22;
+    c.save();
+    c.translate(1024 - w / 2, yBarra - h * 0.22); c.rotate(-0.087); c.scale(e, e);
+    c.fillStyle = p.acento; caja(c, -w / 2, -h / 2, w, h, 6); c.fill();
+    txt(c, precio, 0, zp * 0.37, L.dela, zp, claro);
+    c.restore();
+  }
+  const k = v(1.12, 1);
+  let zn = 40 * k + 2, nombre: string[];
+  const llamado = antes ? `${d.plato.nombre}, antes ${antes}` : d.plato.nombre;
+  do { zn -= 2; nombre = partir(c, llamado, L.geistb, zn, 520); } while (nombre.length > 2 && zn > 28);
+  if (nombre.length > 1) nombre = renglones(llamado, 2);
+  nombre.forEach((s, i) => txt(c, s, 56, yBarra + v(94, 64) + (nombre.length > 1 ? 0 : v(20, 20)) + i * zn * 1.14, L.geistb, zn, claro, { align: 'left', w: 540 }));
+
+  const yNegocio = yBarra + v(152, 112);
+  c.font = L.dela(34);
+  const wn = Math.min(400, c.measureText(d.restaurante).width), dl = 60;
+  if (l.f.logo) logo(l, 1024 - wn - dl - 16, yNegocio - 42, dl);
+  nombreAbajo(c, d.restaurante, L.dela, 1024, yNegocio, 400, 34, p.enFranja, 'right');
+  const yPie = yBarra + v(208, 162), fin = firma(l, 1024, yPie, claro);
+  c.save();
+  c.globalAlpha = 0.88;
+  txt(c, pedir(l), 56, yPie, v(L.geistb, L.geist), v(36, 28), claro, { align: 'left', w: fin - 80 });
+  c.restore();
+}
+
+const mordida: FormatoArt = { poster: 9, dura: 4, letras: ['dela', 'geist'], marco: marcoMordida, draw: (l) => aMordidas(l, l.d.frase, l.d.plato.precio) };
+
+const hora: FormatoArt = {
+  ...mordida,
+  draw(l) {
+    const { d } = l, { desde, hasta, precio } = d.oferta;
+    aMordidas(l, `De ${horaCorta(desde)} a ${horaCorta(hasta)}\n${renglones(d.frase, 2).join('\n')}`, precio, d.plato.precio);
   },
 };
 
-export const PUBLICACIONES_ART = { redondo, yaesta, palabras, mordida } satisfies Record<ConColor, FormatoArt>;
+export const PUBLICACIONES_ART = { redondo, yaesta, palabras, quedan, mordida, hora };

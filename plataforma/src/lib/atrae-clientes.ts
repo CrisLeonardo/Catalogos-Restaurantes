@@ -151,7 +151,7 @@ export interface DatosAtrae {
   platillos: PlatilloAtrae[];
   /** Los premios activos con existencias (vacío sin Lealtad o con el catálogo apagado). */
   premios: PremioAtrae[];
-  /** Lo que escribieron los clientes que dieron cinco estrellas, para «La servilleta». */
+  /** Lo que escribieron los clientes que dieron cinco estrellas, para «Lo dijo un cliente». */
   resenas?: { texto: string; quien: string | null }[];
   /** Esta persona puede dejar puesta en la carta la oferta de «La hora del antojo» (221). */
   cobraOferta?: boolean;
@@ -414,7 +414,7 @@ export interface Edicion {
   encuadre?: Encuadre;
   /** false = la foto tal como está; si no, se le corrige la luz. */
   luz?: boolean;
-  /** Los otros platillos del cartel (rival del duelo, menú del almuerzo): sus ids. */
+  /** Los otros platillos del cartel (la otra mitad, los del menú, los de «¿Cuál va hoy?»): sus ids. */
   otros?: string[];
 }
 
@@ -447,6 +447,9 @@ export function aplicarEdicion(t: TextosPieza, e: Edicion | undefined): TextosPi
 
 const MAX_TEXTO = 90;
 
+/** Su frase nombra un día o una comida («Mamá no cocina el 10 de mayo», «Ya está la cena»): guardada, otro día mentiría. */
+const DE_ESE_DIA: ReadonlySet<FormatoId> = new Set(['fechas', 'viernes', 'yaesta']);
+
 /** Lo guardado en el aparato, limpio: lo que no se entiende se descarta. */
 export function leerEdiciones(raw: unknown): Record<string, Edicion> {
   if (!raw || typeof raw !== 'object') return {};
@@ -468,7 +471,7 @@ export function leerEdiciones(raw: unknown): Record<string, Edicion> {
     // Antes solo la lotería llevaba frase, y se guardaba suelta.
     if (typeof x.frase === 'string' && x.frase) frases.loteria = x.frase.slice(0, MAX_TEXTO);
     if (x.frases && typeof x.frases === 'object') {
-      for (const [f, t] of Object.entries(x.frases)) if (esFormato(f) && typeof t === 'string' && t) frases[f] = t.slice(0, MAX_TEXTO);
+      for (const [f, t] of Object.entries(x.frases)) if (esFormato(f) && !DE_ESE_DIA.has(f) && typeof t === 'string' && t) frases[f] = t.slice(0, MAX_TEXTO);
     }
     if (Object.keys(frases).length) e.frases = frases;
     if (x.tonos && typeof x.tonos === 'object') {
@@ -479,7 +482,7 @@ export function leerEdiciones(raw: unknown): Record<string, Edicion> {
     const encuadre = limpiarEncuadre(x.encuadre);
     if (encuadre) e.encuadre = encuadre;
     if (x.luz === false) e.luz = false;
-    if (Array.isArray(x.otros) && x.otros.length <= 2 && x.otros.every((o) => typeof o === 'string' && o.length <= 64)) e.otros = x.otros as string[];
+    if (Array.isArray(x.otros) && x.otros.length <= 3 && x.otros.every((o) => typeof o === 'string' && o.length <= 64)) e.otros = x.otros as string[];
     if (Object.keys(e).length) out[clave] = e;
   }
   return out;

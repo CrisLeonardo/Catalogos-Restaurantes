@@ -3,12 +3,16 @@
 import { useId } from 'react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
+import { fechaElegida, nombreYDia, proximasFechas, type FechaId } from '@/lib/fechas-atrae';
 import { numeroDelPrecio, type DatoExtra, type RespuestasFormato } from '@/lib/formatos-atrae';
 import type { DatosAtrae, PlatilloAtrae } from '@/lib/atrae-clientes';
 import { hora12 } from '@/lib/atrae-clientes';
 import s from './redes.module.css';
 
 const HORAS = Array.from({ length: 24 }, (_, h) => h);
+
+/** Los que llevan otros platillos: cómo se llama cada uno en el cartel. */
+const OTROS: Partial<Record<DatoExtra, readonly string[]>> = { rival: ['La otra mitad'], menu: ['También hay', 'Y también'], cuatro: ['Segundo', 'Tercero', 'Cuarto'] };
 
 /** La oferta que se cobra sola (migración 221): en qué va y qué se puede hacer. */
 export interface OfertaSola {
@@ -25,10 +29,11 @@ export interface OfertaSola {
 
 /* El dato que algunos formatos necesitan para decir la verdad. Va a la vista, debajo de la tira, y no dentro de «Editar»: sin él no se puede
    compartir. */
-export function DatosDelFormato({ pide, platillo, atrae, otros, setOtros, respuestas, setRespuestas, oferta }: {
+export function DatosDelFormato({ pide, platillo, atrae, hoy, otros, setOtros, respuestas, setRespuestas, oferta }: {
   pide: DatoExtra;
   platillo: PlatilloAtrae | undefined;
   atrae: DatosAtrae;
+  hoy: Date;
   /** Los otros platillos del cartel, ya resueltos. */
   otros: readonly PlatilloAtrae[];
   setOtros: (ids: string[]) => void;
@@ -41,20 +46,46 @@ export function DatosDelFormato({ pide, platillo, atrae, otros, setOtros, respue
   const set = (c: Partial<RespuestasFormato>) => setRespuestas({ ...respuestas, ...c });
   const numero = (t: string) => { const n = numeroDelPrecio(t); return n === null ? undefined : n; };
 
-  if (pide === 'rival' || pide === 'menu') {
-    const cuantos = pide === 'rival' ? 1 : 2;
+  const nombres = OTROS[pide];
+  if (nombres) {
+    const cuantos = nombres.length;
     const lista = atrae.platillos.filter((p) => p.id !== platillo?.id && (pide === 'menu' || p.foto));
     return (
-      <div className={cuantos === 2 ? s.datosDos : s.datos}>
-        {Array.from({ length: cuantos }, (_, i) => (
+      <div className={cuantos > 1 ? s.datosDos : s.datos}>
+        {nombres.map((nombre, i) => (
           <label key={i} className={s.campo} htmlFor={`${id}-${i}`}>
-            {pide === 'rival' ? 'Contra' : i === 0 ? 'También hay' : 'Y también'}
+            {nombre}
             <select id={`${id}-${i}`} className="adm-field" value={otros[i]?.id ?? ''}
               onChange={(e) => { const sig = otros.map((o) => o.id); sig[i] = e.target.value; setOtros(sig.filter(Boolean)); }}>
               {lista.filter((p) => p.id === otros[i]?.id || !otros.some((o, j) => j < cuantos && o.id === p.id)).map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
             </select>
           </label>
         ))}
+      </div>
+    );
+  }
+
+  if (pide === 'hornada') {
+    return (
+      <div className={s.datos}>
+        <label className={s.campo} htmlFor={`${id}-s`}>¿A qué hora sale?
+          <select id={`${id}-s`} className="adm-field" value={respuestas.sale ?? ''} onChange={(e) => set({ sale: e.target.value ? Number(e.target.value) : undefined })}>
+            <option value="">Elige la hora</option>
+            {HORAS.map((h) => <option key={h} value={h}>{hora12(`${h}:00`)}</option>)}
+          </select>
+        </label>
+      </div>
+    );
+  }
+
+  if (pide === 'fecha') {
+    return (
+      <div className={s.datos}>
+        <label className={s.campo} htmlFor={`${id}-f`}>¿Para qué fecha?
+          <select id={`${id}-f`} className="adm-field" value={fechaElegida(hoy, respuestas.fecha).id} onChange={(e) => set({ fecha: e.target.value as FechaId })}>
+            {proximasFechas(hoy).map((f) => <option key={f.id} value={f.id}>{nombreYDia(f)}</option>)}
+          </select>
+        </label>
       </div>
     );
   }
@@ -120,11 +151,11 @@ export function DatosDelFormato({ pide, platillo, atrae, otros, setOtros, respue
         <textarea id={`${id}-r`} className="adm-field" rows={2} maxLength={110} value={respuestas.resena ?? ''}
           onChange={(e) => set({ resena: e.target.value, quien: undefined })} />
       </label>
-      {(atrae.resenas?.length ?? 0) > 1 && (
+      {atrae.resenas?.some((r) => r.texto !== respuestas.resena) && (
         <button type="button" className={s.enlace} onClick={() => {
           const r = atrae.resenas!, i = r.findIndex((x) => x.texto === respuestas.resena);
           set({ resena: r[(i + 1) % r.length].texto, quien: undefined });
-        }}>Ver otro comentario</button>
+        }}>{respuestas.resena ? 'Ver otro comentario' : 'Usar uno de tus clientes'}</button>
       )}
       {elegida?.quien && (
         <div className={s.interruptor}>

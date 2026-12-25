@@ -7,6 +7,7 @@ import { useVideoFormato } from '@/components/formatos/use-video-formato';
 import { conEvento, EVENTOS } from '@/lib/analytics';
 import { hora12 } from '@/lib/atrae-clientes';
 import type { FotosFormato } from '@/lib/documents/formatos-art';
+import { fechaElegida, nombreYDia, proximasFechas, type FechaId } from '@/lib/fechas-atrae';
 import { faltaEnFormato, formatoPorId, frasesListas, numeroDelPrecio, textoDeFormato, type DatosFormato, type FormatoId } from '@/lib/formatos-atrae';
 import { enUnRenglon, momentoDe } from '@/lib/frases-atrae';
 import { nombreDeArchivo } from '@/lib/qr-material';
@@ -38,6 +39,7 @@ export function CartelAbierto({ id, datos, fotos, pendiente, onResolver, errorFo
   const dialogo = useRef<HTMLDialogElement | null>(null);
   const titulo = useId();
   const [salida, setSalida] = useState<Salida>('estado');
+  const [hoy] = useState(() => new Date());
   const [haceVideo, setHaceVideo] = useState(false);
   const [entregado, setEntregado] = useState(false);
   const formato = formatoPorId(id);
@@ -59,10 +61,10 @@ export function CartelAbierto({ id, datos, fotos, pendiente, onResolver, errorFo
     <>
       <h2 id={titulo}>{formato.nombre}</h2>
       <p className={s.para}>{formato.para}</p>
-      <MasCampos id={id} mas={mas} setMas={setMas} />
-      {formato.frase && <Frase id={id} datos={datos} max={formato.frase.max} mas={mas} setMas={setMas} />}
+      <MasCampos id={id} hoy={hoy} mas={mas} setMas={setMas} />
+      {formato.frase && <Frase id={id} datos={datos} max={formato.frase.max} hoy={hoy} mas={mas} setMas={setMas} />}
       <div className={s.seg} role="radiogroup" aria-label="En qué lo quieres">
-        {([['estado', 'Estado'], ['publicacion', 'Publicación'], ...(haceVideo ? [['video', 'Video']] : [])] as [Salida, string][]).map(([x, n]) => (
+        {([['estado', 'Estado'], ...(formato.soloEstado ? [] : [['publicacion', 'Publicación']]), ...(haceVideo ? [['video', 'Video']] : [])] as [Salida, string][]).map(([x, n]) => (
           <button key={x} type="button" role="radio" aria-checked={salida === x} onClick={() => setSalida(x)}>{n}</button>
         ))}
       </div>
@@ -175,15 +177,14 @@ function EnVideo({ id, datos, fotos, falta, propio, base, texto, controles, onLi
 }
 
 /** La frase del cartel: una de las listas para ese platillo o la suya. */
-function Frase({ id, datos, max, mas, setMas }: { id: FormatoId; datos: DatosFormato; max: number; mas: MasDatos; setMas: (m: MasDatos) => void }) {
+function Frase({ id, datos, max, hoy, mas, setMas }: { id: FormatoId; datos: DatosFormato; max: number; hoy: Date; mas: MasDatos; setMas: (m: MasDatos) => void }) {
   const campo = useId();
-  const [momento] = useState(() => momentoDe(new Date()));
   const poner = (t: string) => { const frases = { ...mas.frases }; if (t) frases[id] = t; else delete frases[id]; setMas({ ...mas, frases }); };
   return (
     <div className={s.campo}>
       <label htmlFor={campo}>Frase</label>
       <ul className={s.frases} aria-label="Frases listas">
-        {frasesListas(id, { tipo: datos.tipo, momento, uno: mas.quedan === 1 }).map((f) => (
+        {frasesListas(id, { tipo: datos.tipo, momento: momentoDe(hoy), uno: mas.quedan === 1, nombre: datos.plato.nombre, hoy, fecha: mas.fecha }).map((f) => (
           <li key={f}><button type="button" aria-pressed={enUnRenglon(f) === enUnRenglon(datos.frase)} onClick={() => poner(f)}>{enUnRenglon(f)}</button></li>
         ))}
       </ul>
@@ -193,17 +194,24 @@ function Frase({ id, datos, max, mas, setMas }: { id: FormatoId; datos: DatosFor
 }
 
 /** El dato que piden algunos. */
-function MasCampos({ id, mas, setMas }: { id: FormatoId; mas: MasDatos; setMas: (m: MasDatos) => void }) {
+function MasCampos({ id, hoy, mas, setMas }: { id: FormatoId; hoy: Date; mas: MasDatos; setMas: (m: MasDatos) => void }) {
   const archivo = useRef<HTMLInputElement | null>(null);
   const [error, setError] = useState(false);
   const set = (c: Partial<MasDatos>) => setMas({ ...mas, ...c });
 
-  if (id === 'lucha') {
+  const { pide } = formatoPorId(id);
+
+  if (pide === 'rival') {
     return (
       <div className={s.mas}>
-        <label className={s.campo}>El otro platillo
-          <input value={mas.rival} maxLength={48} onChange={(e) => set({ rival: e.target.value })} autoComplete="off" />
-        </label>
+        <div className={s.fila}>
+          <label className={s.campo}>El otro platillo
+            <input value={mas.rival} maxLength={48} onChange={(e) => set({ rival: e.target.value })} autoComplete="off" />
+          </label>
+          <label className={s.campo}>Precio
+            <input value={mas.rivalPrecio} maxLength={9} inputMode="decimal" onChange={(e) => set({ rivalPrecio: e.target.value })} autoComplete="off" />
+          </label>
+        </div>
         <button type="button" className={s.subir} data-lista={mas.rivalFoto ? '' : undefined} onClick={() => archivo.current?.click()}>
           <Icono name="camara" size={20} /><span>{mas.rivalFoto ? 'Cambiar su foto' : 'Subir su foto'}</span>
         </button>
@@ -218,7 +226,7 @@ function MasCampos({ id, mas, setMas }: { id: FormatoId; mas: MasDatos; setMas: 
       </div>
     );
   }
-  if (formatoPorId(id).pide === 'menu') {
+  if (pide === 'menu') {
     const cambiar = (i: number, c: Partial<MasDatos['menu'][number]>) => set({ menu: mas.menu.map((m, j) => (j === i ? { ...m, ...c } : m)) });
     return (
       <div className={s.mas}>
@@ -235,7 +243,7 @@ function MasCampos({ id, mas, setMas }: { id: FormatoId; mas: MasDatos; setMas: 
       </div>
     );
   }
-  if (id === 'quedan') {
+  if (pide === 'quedan') {
     return (
       <div className={s.mas}>
         <label className={s.campo}>¿Cuántas porciones te quedan?
@@ -245,7 +253,30 @@ function MasCampos({ id, mas, setMas }: { id: FormatoId; mas: MasDatos; setMas: 
       </div>
     );
   }
-  if (id === 'hora') {
+  if (pide === 'hornada') {
+    return (
+      <div className={s.mas}>
+        <label className={s.campo}>¿A qué hora sale?
+          <select value={mas.sale ?? ''} onChange={(e) => set({ sale: e.target.value ? Number(e.target.value) : undefined })}>
+            <option value="">Elige la hora</option>
+            {HORAS.map((h) => <option key={h} value={h}>{hora12(`${h}:00`)}</option>)}
+          </select>
+        </label>
+      </div>
+    );
+  }
+  if (pide === 'fecha') {
+    return (
+      <div className={s.mas}>
+        <label className={s.campo}>¿Para qué fecha?
+          <select value={fechaElegida(hoy, mas.fecha).id} onChange={(e) => set({ fecha: e.target.value as FechaId, frases: { ...mas.frases, fechas: undefined } })}>
+            {proximasFechas(hoy).map((f) => <option key={f.id} value={f.id}>{nombreYDia(f)}</option>)}
+          </select>
+        </label>
+      </div>
+    );
+  }
+  if (pide === 'oferta') {
     return (
       <div className={s.mas}>
         <div className={s.fila3}>
@@ -262,7 +293,7 @@ function MasCampos({ id, mas, setMas }: { id: FormatoId; mas: MasDatos; setMas: 
       </div>
     );
   }
-  if (id === 'servilleta') {
+  if (pide === 'resena') {
     return (
       <div className={s.mas}>
         <label className={s.campo}>Lo que te escribió un cliente

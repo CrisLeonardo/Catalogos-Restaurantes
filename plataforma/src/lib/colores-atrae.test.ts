@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { coloresDe, contrasteEntre, cuantosColores, elQueLeVa, muestraDe, type Colores, type ConColor } from './colores-atrae';
 import { TIPOS_DE_PLATILLO } from './frases-atrae';
 
-const TODOS: ConColor[] = ['redondo', 'yaesta', 'palabras', 'mordida'];
+const TODOS: ConColor[] = ['redondo', 'yaesta', 'palabras', 'mordida', 'mitades', 'cual', 'limon', 'postre', 'viernes', 'horno', 'resena', 'quedan', 'hora'];
 const FOTO = { tono: 20, luz: 110 };
 const MARCAS = ['#C2542F', '#FFD23F', '#1F6F5C', '#000000', '#FFFFFF', '#7FD0F5', '#8E2C48', '#808080', '#00FF00', '#0000FF'];
 
@@ -10,8 +10,8 @@ const MARCAS = ['#C2542F', '#FFD23F', '#1F6F5C', '#000000', '#FFFFFF', '#7FD0F5'
 function legible(id: ConColor, p: Colores, de: string) {
   expect(contrasteEntre(p.tinta, p.fondo), `${de} tinta`).toBeGreaterThanOrEqual(4.5);
   expect(contrasteEntre(p.enFranja, p.franja), `${de} franja`).toBeGreaterThanOrEqual(4.5);
-  // En «La mordida» el acento es la etiqueta del precio, con letra blanca; en los demás se escribe con él, en grande.
-  if (id === 'mordida') expect(contrasteEntre('#FFFFFF', p.acento), `${de} etiqueta`).toBeGreaterThanOrEqual(4.5);
+  // En «La mordida» y «La hora del antojo» el acento es la etiqueta del precio, con letra blanca; en los demás se escribe con él, en grande.
+  if (id === 'mordida' || id === 'hora') expect(contrasteEntre('#FFFFFF', p.acento), `${de} etiqueta`).toBeGreaterThanOrEqual(4.5);
   else expect(contrasteEntre(p.acento, p.fondo), `${de} acento`).toBeGreaterThanOrEqual(3);
 }
 

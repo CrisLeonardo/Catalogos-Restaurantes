@@ -47,7 +47,7 @@ import {
   type PlatilloAtrae,
 } from '@/lib/atrae-clientes';
 import type { Formato } from '@/lib/documents/estado-art';
-import { CUANTOS_CARTELES, DE_MUESTRA, formatoPorId, type FormatoId, type RespuestasFormato } from '@/lib/formatos-atrae';
+import { CUANTOS_CARTELES, DE_MUESTRA, formatoPorId, resenaPara, type FormatoId, type RespuestasFormato } from '@/lib/formatos-atrae';
 import { edicionDeIdea, semanaDeIdeas, type Idea, type SenalesAtrae } from '@/lib/ideas-atrae';
 import { mejorFormato, type ResultadoCartel } from '@/lib/cartel';
 import { activarOferta, quitarOferta } from '@/lib/actions/carteles';
@@ -419,18 +419,26 @@ function PiezaAbierta({
 
   const platillo = pieza.tipo === 'platillo' ? atrae.platillos.find((x) => x.id === pieza.ref) : undefined;
   // Lo que se contesta para hoy (cuántas quedan, la oferta…): no se guarda.
-  const [respuestas, setRespuestas] = useState<RespuestasFormato>(() => ({ quedan: platillo?.quedan ?? undefined, resena: atrae.resenas?.[0]?.texto, ...iniciales }));
+  const [respuestas, setRespuestas] = useState<RespuestasFormato>(() => ({ quedan: platillo?.quedan ?? undefined, resena: platillo && resenaPara(atrae.resenas, platillo)?.texto, ...iniciales }));
   // La oferta de «La hora del antojo» puesta en la carta (migración 221).
   const router = useRouter();
   const [ofertaPuesta, setOfertaPuesta] = useState(false);
   const [cobroYo, setCobroYo] = useState(false);
   const [ofertaOcupada, setOfertaOcupada] = useState(false);
   const [errorOferta, setErrorOferta] = useState<string | null>(null);
-  const cartel = useCartel({ pieza, atrae, edicion, respuestas, foto, hoy, ofertaPuesta });
+  const cartel = useCartel({ pieza, atrae, edicion, respuestas, foto, hoy, ofertaPuesta, tira: true });
+  // «¿Qué es?» se responde: en una publicación no hay a quién contestarle.
+  const soloEstado = !!cartel.id && !!formatoPorId(cartel.id).soloEstado;
   const enVideo = salida === 'video' && !!cartel.id && haceVideo;
-  const formato: Formato = salida === 'publicacion' ? 'publicacion' : 'estado';
+  const formato: Formato = salida === 'publicacion' && !soloEstado ? 'publicacion' : 'estado';
   // El formato queda elegido junto con lo que se le cambia: mañana no salta a otro.
   const setDelCartel = (e: Edicion | undefined) => setEdicion(e && cartel.id ? { ...e, formato: e.formato ?? cartel.id } : e);
+
+  // La frase habla de una fecha: con otra, vuelve la que le toca.
+  const cambiarRespuestas = (r: RespuestasFormato) => {
+    if (r.fecha !== respuestas.fecha && edicion?.frases?.fechas) setDelCartel({ ...edicion, frases: { ...edicion.frases, fechas: undefined } });
+    setRespuestas(r);
+  };
 
   const original = useMemo(() => textosDePieza(pieza, atrae), [pieza, atrae]);
   const textos = aplicarEdicion(original, edicion);
@@ -577,7 +585,7 @@ function PiezaAbierta({
   const editor = (
     <Editor
       pieza={pieza} atrae={atrae} original={original} edicion={edicion} setEdicion={setDelCartel} cartel={cartel.id}
-      frase={datosCartel?.frase ?? ''} frases={cartel.frases} datos={datosCartel} fotos={cartel.fotos} alto={salida === 'publicacion' ? 1350 : 1920}
+      frase={datosCartel?.frase ?? ''} frases={cartel.frases} datos={datosCartel} fotos={cartel.fotos} alto={formato === 'publicacion' ? 1350 : 1920}
       estilo={estilo} hayFoto={!!foto} accent={accent} fotoTel={fotoTel} setFotoTel={setFotoTel}
     />
   );
@@ -592,23 +600,23 @@ function PiezaAbierta({
   );
 
   /* Entre la vista previa y los botones: cómo se ve y en qué sale. */
-  const salidas: [Salida, string][] = [['publicacion', 'Publicación'], ['estado', 'Estado'], ...(cartel.id && haceVideo ? [['video', 'Video'] as [Salida, string]] : [])];
+  const salidas: [Salida, string][] = [...(soloEstado ? [] : [['publicacion', 'Publicación'] as [Salida, string]]), ['estado', 'Estado'], ...(cartel.id && haceVideo ? [['video', 'Video'] as [Salida, string]] : [])];
   const marcada: Salida = enVideo ? 'video' : formato;
   const enMedio = (
     <>
       {cartel.formatos.length > 0 && (
         <TiraFormatos
-          formatos={cartel.formatos} elegido={cartel.id} datosDe={cartel.datosDe} fotosDe={() => cartel.fotos}
+          formatos={cartel.formatos} elegido={cartel.id} datosDe={cartel.datosDe} fotosDe={cartel.fotosDe}
           onElegir={(id: FormatoId | 'clasico') => setEdicion({ ...edicion, formato: id })}
         />
       )}
       {cartel.id && formatoPorId(cartel.id).pide && (
         <DatosDelFormato
-          pide={formatoPorId(cartel.id).pide!} platillo={platillo} atrae={atrae} otros={cartel.otros}
-          setOtros={(ids) => setDelCartel({ ...edicion, otros: ids })} respuestas={respuestas} setRespuestas={setRespuestas} oferta={ofertaSola}
+          pide={formatoPorId(cartel.id).pide!} platillo={platillo} atrae={atrae} hoy={hoy} otros={cartel.otros}
+          setOtros={(ids) => setDelCartel({ ...edicion, otros: ids })} respuestas={respuestas} setRespuestas={cambiarRespuestas} oferta={ofertaSola}
         />
       )}
-      {pieza.tipo === 'platillo' && !foto && <p className={s.ayuda}>Ponle una foto en «Editar» y salen los {CUANTOS_CARTELES} carteles.</p>}
+      {pieza.tipo === 'platillo' && !foto && <p className={s.ayuda}>Ponle una foto en «Editar» y te salen {CUANTOS_CARTELES} carteles.</p>}
       {cartel.falta && <p className={s.falta} role="status">{cartel.falta}</p>}
       <div className={s.seg} role="radiogroup" aria-label="En qué la publicas">
         {salidas.map(([x, nombre]) => (

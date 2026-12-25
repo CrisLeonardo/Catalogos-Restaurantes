@@ -5,9 +5,14 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
 ## Sin publicar · Carteles nuevos en Atrae clientes
-PR #330. Sin migraciones. Auditoría y etapas: [AUDITORIA_PUBLICACIONES_ATRAE_2026-12-25](docs/auditorias/AUDITORIA_PUBLICACIONES_ATRAE_2026-12-25.md).
+PR #330 y #331, en ese orden. Sin migraciones. Auditoría y etapas: [AUDITORIA_PUBLICACIONES_ATRAE_2026-12-25](docs/auditorias/AUDITORIA_PUBLICACIONES_ATRAE_2026-12-25.md).
 - **Cuatro carteles nuevos con la foto en grande:** En redondo, Ya está (el menú de esa hora con precios), Dos palabras y La mordida. En publicación, estado y video.
-- **Se quitaron la camioneta, el recibo y la noticia.** Los que ya se compartieron siguen contando sus pedidos.
+- **Ocho más, cada uno con su motivo:** Mitad y mitad, ¿Cuál va hoy?, Con limón, Primero el postre, Viernes, Sale del horno, Las fechas y Lo dijo un cliente.
+- **A cada platillo se le ofrecen los que le quedan:** más de diez, sin los que no van con él.
+- **Las fechas de aquí tienen su cartel:** Día de la Madre, del Cariño, Nochebuena, fin de año, la quincena y otras. «Tu semana» lo propone cuando se acercan.
+- **Rehechos:** Quedan pocas, La hora del antojo y El rótulo. La lotería ya lleva precio, la portada no tapa la comida y ¿Qué es? sale solo en estado.
+- **Una reseña sale solo con el platillo del que habla.**
+- **Se quitaron la camioneta, el recibo, la noticia, el duelo, la pizarra y la servilleta.** Los que ya se compartieron siguen contando sus pedidos.
 - **El cartel del día va con lo que se vende.** Un café no recibe lo mismo que un puyazo, y a las siete de la mañana se anuncia el desayuno.
 - **La frase se cambia:** dos o tres listas para ese platillo, o la propia.
 - **La foto se mueve y se acerca con el dedo**, y su luz se corrige sola.
