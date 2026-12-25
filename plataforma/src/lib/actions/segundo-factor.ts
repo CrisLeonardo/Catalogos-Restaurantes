@@ -21,6 +21,7 @@ import { esCodigoValido } from '@/lib/auth/segundo-factor-policy';
 import { destinoTrasSegundoFactor } from '@/lib/auth/segundo-factor-destino';
 import { writeSessionActivity } from '@/lib/auth/session-activity';
 import { rateLimit, clientIp } from '@/lib/rate-limit';
+import { avisarEntrada } from '@/lib/db/control-seguridad';
 
 export type Inscripcion =
   | { factorId: string; qr: string; secreto: string }
@@ -81,7 +82,7 @@ export async function confirmarCodigo(_prev: CodigoState, formData: FormData): P
   const codigo = String(formData.get('codigo') ?? '').replace(/\s+/g, '');
   if (!esCodigoValido(codigo)) return { error: 'Escribe las 6 cifras que muestra tu app.' };
 
-  const { res, paso } = await getStaffSessionRaw();
+  const { res, paso, sesionId } = await getStaffSessionRaw();
   const user = res.data.user;
   if (!user) return { error: SESION_VENCIDA };
 
@@ -108,18 +109,23 @@ export async function confirmarCodigo(_prev: CodigoState, formData: FormData): P
 
   if (paso !== 'listo') {
     const factores = user.factors ?? [];
-    const factorId = paso === 'verificar'
-      ? factores.find((f) => f.factor_type === 'totp' && f.status === 'verified')?.id
-      : String(formData.get('factorId') ?? '');
+    // Puede haber más de un teléfono: vale el código de cualquiera.
+    const candidatos = paso === 'verificar'
+      ? factores.filter((f) => f.factor_type === 'totp' && f.status === 'verified').map((f) => f.id)
+      : [String(formData.get('factorId') ?? '')];
     // El id del formulario tiene que ser de ESTA cuenta: un id ajeno no lo
     // aceptaría Supabase, pero mejor no preguntarle.
-    if (!factorId || !factores.some((f) => f.id === factorId)) {
+    if (!candidatos.length || !candidatos.every((id) => factores.some((f) => f.id === id))) {
       return { error: 'No encontramos tu app configurada. Recarga la página y empieza de nuevo.' };
     }
 
     const supabase = await createClient();
-    const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code: codigo });
-    if (error) {
+    let entro = false;
+    for (const factorId of candidatos) {
+      entro = !(await supabase.auth.mfa.challengeAndVerify({ factorId, code: codigo })).error;
+      if (entro) break;
+    }
+    if (!entro) {
       return {
         error: 'Código incorrecto o vencido. Escribe el que se ve AHORA en la app (cambia cada 30 segundos) y revisa que la hora del celular esté en automático.',
       };
@@ -127,6 +133,8 @@ export async function confirmarCodigo(_prev: CodigoState, formData: FormData): P
   }
 
   await writeSessionActivity(user.id);
+  // La marca la pone la base solo a las cuentas de control total (mig. 137).
+  if (paso !== 'listo' && user.app_metadata?.requiere_segundo_factor === true) await avisarEntrada(user, sesionId);
 
   // Ya con el código puesto, a donde iba.
   return { url: await destinoTrasSegundoFactor(user.id, formData.get('next')) };

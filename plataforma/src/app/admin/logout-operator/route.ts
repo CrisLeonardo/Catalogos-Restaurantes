@@ -8,7 +8,7 @@ import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { createClient } from '@/lib/supabase/server';
 import { OPERATOR_COOKIE } from '@/lib/auth/operator-session';
-import { SESSION_SEEN_COOKIE } from '@/lib/auth/session-activity';
+import { borrarActividad } from '@/lib/auth/session-activity';
 import { publicUrl } from '@/lib/public-origin';
 import { authPathFor } from '@/lib/tenant';
 
@@ -17,7 +17,7 @@ export async function GET(req: Request) {
   await supabase.auth.signOut({ scope: 'local' });
   const store = await cookies();
   store.delete(OPERATOR_COOKIE);
-  store.delete(SESSION_SEEN_COOKIE);
+  await borrarActividad();
   // `req.url` NO sirve para esto: detrás del proxy de Render devolvía
   // `https://localhost:10000/admin/login`. Ver lib/public-origin.ts — esta
   // ruta era la que rompía "Continuar como {nombre}".

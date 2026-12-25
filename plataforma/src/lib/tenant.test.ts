@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { authPathFor, isPlatformSurface, marketingUrl, subdomainUrl } from './tenant';
+import { authPathFor, getTenantSlug, isPlatformSurface, marketingUrl, subdomainUrl } from './tenant';
 
 describe('isPlatformSurface', () => {
   it('sin slug y fuera de la vista previa es el sitio de Leogin', () => {
@@ -53,5 +53,12 @@ describe('URLs públicas con varios dominios raíz', () => {
   it('en local van por http y conservan el puerto', () => {
     process.env.NEXT_PUBLIC_ROOT_DOMAIN = 'localhost:3000';
     expect(marketingUrl('/sitemap.xml')).toBe('http://localhost:3000/sitemap.xml');
+  });
+});
+
+describe('getTenantSlug', () => {
+  it('Leogin Control no es un restaurante', () => {
+    expect(getTenantSlug('control.localhost:3000')).toBeNull();
+    expect(getTenantSlug('rincon502.localhost:3000')).toBe('rincon502');
   });
 });

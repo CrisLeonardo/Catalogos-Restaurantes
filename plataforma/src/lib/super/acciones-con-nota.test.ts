@@ -25,7 +25,7 @@ const acciones: Accion[] = archivos.flatMap((archivo) => {
     archivo, cuerpo, nombre: /^export async function (\w+)/.exec(cuerpo)![1],
   }));
 });
-/** `objetivo` y `guardar` son los pasos comunes de cuentas y de la cola. */
+/** `objetivo`, `guardar` y `guardarAjustes` son los pasos comunes de cuentas, la cola y los ajustes. */
 const delSuper = acciones.filter((a) => /currentSuperAdmin\(|superAdminConfirmado\(|verifySuperAdmin\(|await objetivo\(/.test(a.cuerpo));
 
 describe('acciones del super admin', () => {
@@ -36,7 +36,7 @@ describe('acciones del super admin', () => {
 
   it('cada una que cambia algo deja su nota', () => {
     const sinNota = delSuper
-      .filter((a) => !LECTURAS.has(a.nombre) && !/logSuper\(|return guardar\(sesion/.test(a.cuerpo))
+      .filter((a) => !LECTURAS.has(a.nombre) && !/logSuper\(|return guardar\(sesion|await guardarAjustes\(sesion/.test(a.cuerpo))
       .map((a) => `${a.archivo}: ${a.nombre}`);
     expect(sinNota).toEqual([]);
   });

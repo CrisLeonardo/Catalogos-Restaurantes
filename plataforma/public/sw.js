@@ -31,7 +31,9 @@ const OFFLINE_URL = '/offline.html';
    el candado de "nunca cachear el back-office" tenía un agujero del tamaño
    de la app entera ahí. Se calcula una sola vez: el host del Service Worker
    no cambia durante su vida. */
-const BACKOFFICE_HOST = /^[a-z0-9-]+-(admin|central)(\.|$)/i.test(self.location.hostname);
+const BACKOFFICE_HOST = /^([a-z0-9-]+-(admin|central)|control)(\.|$)/i.test(self.location.hostname);
+/* Leogin Control, la app del super admin (src/lib/super/control-host.ts). */
+const EN_CONTROL = /^control\./i.test(self.location.hostname);
 
 const PRECACHE_ASSETS = [
   '/icon-192.png',
@@ -165,7 +167,7 @@ self.addEventListener('push', (event) => {
   const title = data.title || '🛎 Nuevo pedido';
   const options = {
     body:               data.body || 'Revisa los pedidos.',
-    icon:               data.icon || '/icon-192.png',
+    icon:               data.icon || (EN_CONTROL ? '/control/icon-192.png' : '/icon-192.png'),
     badge:              '/badge.svg',
     tag:                data.tag  || 'new-order',
     requireInteraction: data.requireInteraction === true,
@@ -221,6 +223,11 @@ self.addEventListener('notificationclick', (event) => {
 
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      // Los del super admin van a su control, no al panel que esté abierto.
+      if (url.startsWith('/super')) {
+        const abierta = list.find((c) => new URL(c.url).pathname.startsWith('/super') && 'navigate' in c);
+        return abierta ? abierta.navigate(url).then((c) => c && c.focus()) : self.clients.openWindow(url);
+      }
       // Si ya hay una pestaña del panel abierta, navega en ella.
       for (const client of list) {
         const base = panelBaseOf(client.url);

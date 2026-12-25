@@ -12,7 +12,7 @@ import {
  * GET /api/og-web/{portada|planes|vende-en-linea|registro|descargas|antojo}
  *
  * La promesa de cada página y, donde aplica, su precio vigente (el de
- * /super/configuracion, igual que la página). Si la lectura de precios
+ * /super/ajustes/precios, igual que la página). Si la lectura de precios
  * falla, la tarjeta sale sin la píldora del precio en vez de inventarlo.
  */
 

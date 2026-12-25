@@ -1,27 +1,22 @@
 'use server';
 
-import { randomBytes } from 'node:crypto';
 import { borrarLocal } from '@/lib/borrar-local';
 import { clientIp } from '@/lib/rate-limit';
 import { headers } from 'next/headers';
 import { leerPapel } from '@/lib/permisos-trabajo';
 import { createServiceClient } from '@/lib/supabase/service';
-import { newRestaurantBilling } from '@/lib/billing-signup';
-import { findAccountIdByEmail } from '@/lib/db/accounts';
-import { motivoSinPrueba } from '@/lib/db/prueba-del-dueno';
 import { sendRecoveryEmail } from '@/lib/auth/recovery-email';
-import { findTemplate } from '@/lib/theme/templates';
+import { darDeAlta } from '@/lib/super/alta';
 import { currentSuperAdmin, NO_AUTORIZADO, superAdminConfirmado, verifySuperAdmin } from '@/lib/auth/super-admin-guard';
 import { logSuper } from '@/lib/super-admin-log';
 import { faltaLaTabla } from '@/lib/db/migracion-ausente';
-import { revalidatePath, updateTag } from 'next/cache';
+import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { getPricingSettings, PRICING_SETTINGS_TAG } from '@/lib/db/billing';
 import { ACTIVATABLE_MODULES } from '@/lib/modules';
-import { esPlanPublico, mesasHabilitadas, withPlanFloor, PLAN_ORDER, type PlanCode } from '@/lib/plans';
+import { esPlanPublico, withPlanFloor, PLAN_ORDER, type PlanCode } from '@/lib/plans';
 import { logChannelChanges } from '@/lib/db/channel-history';
-import { slugify, validateSlug, crossSlugCollision, slugAliasOfOther, uniqueSlug } from '@/lib/slug';
-import { DEFAULT_CONFIG, type ThemeConfig, type ThemeContent, type OrderType } from '@/lib/theme/defaults';
+import { validateSlug, crossSlugCollision, slugAliasOfOther } from '@/lib/slug';
+import { type ThemeConfig, type ThemeContent, type OrderType } from '@/lib/theme/defaults';
 
 export type SuperState = { error?: string; reauth?: true; ok?: string } | null;
 export type SaveThemeResult = { error?: string; ok?: boolean };
@@ -49,60 +44,10 @@ export async function createRestaurant(prevState: SuperState, formData: FormData
   if (!esPlanPublico(plan)) return { error: 'Elige un plan.' };
   if (!muestra && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) return { error: 'Escribe el correo del dueño.' };
   if (whatsapp && !/^\+?[\d\s\-()]{7,20}$/.test(whatsapp)) return { error: 'El WhatsApp no es válido.' };
-  const base = slugify(name);
-  if (!base || validateSlug(base)) return { error: 'Con ese nombre no se puede armar la dirección de su carta. Prueba con otro.' };
-  const slug = await uniqueSlug(db, base);
 
-  // Se deshace en orden inverso si algo falla: nunca queda un alta a medias.
-  let duenoNuevo: string | null = null;
-  let localId: string | null = null;
-  const deshacer = async (error: string): Promise<SuperState> => {
-    if (localId) await db.from('restaurants').delete().eq('id', localId);
-    if (duenoNuevo) await db.auth.admin.deleteUser(duenoNuevo);
-    return { error };
-  };
-
-  let dueno = correo ? await findAccountIdByEmail(correo) : null;
-  if (correo && !dueno) {
-    // La contraseña la elige con el enlace que le llega: esta no la sabe nadie.
-    const { data, error } = await db.auth.admin.createUser({ email: correo, password: randomBytes(24).toString('base64url'), email_confirm: true });
-    if (error || !data?.user) return { error: 'No se pudo crear su cuenta. Revisa el correo: puede que ya lo use como cliente de otro restaurante.' };
-    duenoNuevo = dueno = data.user.id;
-  }
-
-  const template = findTemplate('leogin');
-  const { data: local, error: errLocal } = await db.from('restaurants').insert({
-    name, slug, plan_actual: plan, modules: withPlanFloor(plan, { multi_branch: false }), status: 'active', onboarding_done: false,
-    contact_email: correo || null, whatsapp_number: whatsapp, orders_whatsapp: whatsapp, es_muestra: muestra,
-  }).select('id').single();
-  if (errLocal || !local) return deshacer('No se pudo crear el local. Inténtalo de nuevo.');
-  const id = localId = local.id as string;
-
-  const [precios, sinPrueba] = await Promise.all([getPricingSettings(), dueno ? motivoSinPrueba(dueno) : null]);
-  const tipos: OrderType[] = plan === 'BASICO' ? ['pickup'] : plan === 'PREMIUM' ? ['dine_in', 'delivery', 'pickup'] : ['pickup', 'dine_in'];
-  const { error: errTema } = await db.from('restaurant_themes').insert({
-    restaurant_id: id, brand_name: name,
-    config: {
-      ...(template ? structuredClone(template.config) : {}), orderTypes: tipos, pasoLimpieza: false,
-      ...(plan !== 'BASICO' ? { dineInTableCount: mesasHabilitadas(plan, DEFAULT_CONFIG.dineInTableCount) } : {}),
-    },
-  });
-  const { error: errCobro } = errTema ? { error: errTema } : await db.from('restaurant_billing').insert({
-    restaurant_id: id,
-    ...newRestaurantBilling({ planCode: plan, trialDays: muestra || sinPrueba ? 0 : precios.trialDays, ownerId: dueno ?? undefined }),
-  });
-  if (errCobro) return deshacer(errCobro.code === 'LGP01' ? errCobro.message : 'No se pudo preparar su plan. Inténtalo de nuevo.');
-  await db.rpc('leogin_apply_auto_price', { p_restaurant_id: id });
-
-  if (dueno) {
-    // El perfil ya existe si tiene otro local: su restaurante de casa no se toca.
-    const { error: errPerfil } = duenoNuevo
-      ? await db.from('profiles').insert({ id: dueno, restaurant_id: id, role: 'RESTAURANT_OWNER' })
-      : { error: null };
-    const { error: errAcceso } = errPerfil ? { error: errPerfil } : await db.from('restaurant_members').insert({ user_id: dueno, restaurant_id: id, role: 'OWNER', status: 'active' });
-    if (errAcceso) return deshacer('No se pudo darle acceso al dueño. Inténtalo de nuevo.');
-    await db.rpc('leogin_abrir_cobro_al_contratar', { p_restaurante: id, p_antes: 0 });
-  }
+  const alta = await darDeAlta(db, { nombre: name, correo, whatsapp, plan, muestra });
+  if ('error' in alta) return alta;
+  const { id, slug, dueno, duenoNuevo } = alta;
 
   await logSuper(sesion, { action: 'restaurante.crear', targetUserId: dueno, targetRestaurantId: id, targetLabel: name, meta: { slug, plan, muestra } });
   revalidatePath('/super', 'layout');
@@ -514,36 +459,6 @@ export async function duplicateRestaurant(formData: FormData) {
   redirect(`/super/restaurantes/${copy.id}?new=1`);
 }
 
-/** «Suspender ahora» de Finanzas → Cobranza. Marca que es POR IMPAGO: la carta
- *  y el QR siguen, dejan de entrar pedidos y el pago lo reactiva solo. Antes
- *  solo cambiaba el estado, que escondía la carta y no se deshacía al pagar. */
-export async function suspenderPorImpago(_prev: SuperState, formData: FormData): Promise<SuperState> {
-  const paso = await superAdminConfirmado();
-  if ('fallo' in paso) return paso.fallo;
-  const { sesion } = paso;
-  const { db } = sesion;
-
-  const id = String(formData.get('id') ?? '').trim();
-  if (!id) return { error: 'Restaurante inválido.' };
-
-  const { data: previo } = await db.from('restaurants').select('name').eq('id', id).maybeSingle();
-  const { error } = await db.rpc('leogin_suspender_por_impago', { p_restaurant_id: id });
-  if (error) return { error: error.code === 'LGP01' ? error.message : 'No se pudo suspender. Inténtalo de nuevo.' };
-
-  await logSuper(sesion, {
-    action: 'restaurante.estado',
-    targetRestaurantId: id,
-    targetLabel: (previo?.name as string | null) ?? null,
-    meta: { estado: 'suspended', motivo: 'impago' },
-  });
-
-  updateTag(`restaurant:${id}`);
-  revalidatePath('/super/restaurantes');
-  revalidatePath('/super/finanzas', 'layout');
-  revalidatePath(`/super/restaurantes/${id}`, 'layout');
-  return null;
-}
-
 export async function deleteRestaurant(formData: FormData) {
   const paso = await superAdminConfirmado();
   if ('fallo' in paso) throw new Error(paso.fallo.error);
@@ -573,7 +488,7 @@ export async function deleteRestaurant(formData: FormData) {
   });
 
   revalidatePath('/super/restaurantes');
-  revalidatePath('/super/finanzas', 'layout');
+  revalidatePath('/super/cobros');
   redirect('/super/restaurantes');
 }
 
@@ -838,65 +753,4 @@ export async function getPlatformContactSettings(): Promise<PlatformContactSetti
     pay_account_number: (map.pay_account_number as string) ?? '',
     pay_account_holder: (map.pay_account_holder as string) ?? '',
   };
-}
-
-export type PlatformSettingsState = { saved: true } | { error: string; reauth?: true } | null;
-
-/** Guarda los datos de contacto del soporte (solo Super Admin). */
-export async function savePlatformSettings(
-  prevState: PlatformSettingsState,
-  formData: FormData,
-): Promise<PlatformSettingsState> {
-  const paso = await superAdminConfirmado();
-  if ('fallo' in paso) return paso.fallo;
-  const { sesion } = paso;
-  const { db } = sesion;
-
-  const whatsapp = String(formData.get('support_whatsapp') ?? '').trim();
-  const email = String(formData.get('support_email') ?? '').trim();
-  const pago = String(formData.get('payment_instructions') ?? '').trim();
-  if (pago.length > 600) return { error: 'Las instrucciones de pago son muy largas (máximo 600 caracteres).' };
-  const cuenta = {
-    pay_bank: String(formData.get('pay_bank') ?? '').trim(),
-    pay_account_type: String(formData.get('pay_account_type') ?? '').trim(),
-    pay_account_number: String(formData.get('pay_account_number') ?? '').trim(),
-    pay_account_holder: String(formData.get('pay_account_holder') ?? '').trim(),
-  };
-  if (Object.values(cuenta).some((v) => v.length > 80))
-    return { error: 'Cada dato de la cuenta admite hasta 80 caracteres.' };
-  if (cuenta.pay_account_number && !/^[\d\s\-]{4,40}$/.test(cuenta.pay_account_number))
-    return { error: 'El número de cuenta solo lleva dígitos, espacios y guiones.' };
-
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-    return { error: 'El correo electrónico no es válido.' };
-
-  if (whatsapp && !/^\+?[\d\s\-()+]{7,20}$/.test(whatsapp))
-    return { error: 'El número de WhatsApp no es válido (solo dígitos, +, espacios y guiones).' };
-
-  const filas = [
-    { key: 'support_whatsapp', value: whatsapp },
-    { key: 'support_email', value: email },
-    { key: 'payment_instructions', value: pago },
-    ...Object.entries(cuenta).map(([key, value]) => ({ key, value })),
-  ];
-  const { data: previas } = await db.from('platform_settings').select('key, value').in('key', filas.map((f) => f.key));
-  const { error } = await db.from('platform_settings').upsert(filas, { onConflict: 'key' });
-
-  if (error) return { error: error.message };
-  // A qué cuenta te pagan: si alguien la cambia, aquí queda la de antes.
-  const antes = new Map((previas ?? []).map((f) => [f.key as string, f.value as string]));
-  const cambios = filas.filter((f) => (antes.get(f.key) ?? '') !== f.value).map((f) => ({ que: f.key, antes: antes.get(f.key) ?? '', despues: f.value }));
-  if (cambios.length) await logSuper(sesion, { action: 'ajustes.contacto', targetLabel: 'Tu contacto y tu cuenta', meta: { cambios } });
-
-  // Estas claves viven en la misma fila que lee getPricingSettings(), que
-  // cachea `platform_settings` entera entre peticiones: hay que invalidar
-  // aunque lo guardado aquí sea el contacto de soporte y no un precio.
-  updateTag(PRICING_SETTINGS_TAG);
-  revalidatePath('/super/configuracion');
-  // La pantalla desde la que se guarda (Next hoy revalida todo, pero no hay
-  // que depender de eso: ver la nota de REN-02 en el tablero).
-  revalidatePath('/super/configuracion/soporte');
-  revalidatePath('/admin/ayuda');
-  revalidatePath('/admin/suscripcion');
-  return { saved: true };
 }

@@ -176,6 +176,6 @@ export async function resolverPagoEnLinea(
       meta: { pago: id, monto: Number(data.amount), moneda: data.currency, recurrente: data.intent_id },
     });
   }
-  revalidatePath('/super/finanzas', 'layout');
+  revalidatePath('/super/cobros');
   return null;
 }

@@ -28,6 +28,7 @@ import { sendPushToSuperAdmins } from '@/lib/push';
 import { enviarAvisosDePrueba } from '@/lib/db/avisos-de-prueba';
 import { enviarAvisosDeCobro } from '@/lib/db/avisos-de-cobro';
 import { repasarPagosEnLinea } from '@/lib/db/pagos-en-linea';
+import { getSistema } from '@/lib/db/control-sistema';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -85,7 +86,11 @@ async function revisar(): Promise<Response> {
   }
 
   const alertas = alertasDeSalud(salud.restaurantes, salud.cuentas);
-  const graves = alertas.filter((a) => a.grave);
+  // Una tarea detenida no hace ruido. La revisión no se vigila a sí misma: si
+  // se detiene, lo dice Hoy.
+  const detenidas = (await getSistema()).lineas.filter((l) => l.estado === 'mal' && l.clave !== 'revision')
+    .map((l) => ({ key: `sistema:${l.clave}`, title: `Leogin: ${l.nombre}`, body: l.detalle, href: '/super/ajustes/sistema', grave: true }));
+  const graves = [...alertas.filter((a) => a.grave), ...detenidas];
 
   const db = createServiceClient();
   const { data: filas } = graves.length
@@ -102,7 +107,7 @@ async function revisar(): Promise<Response> {
       url: a.href,
       tag: `super-${a.key}`,
       requireInteraction: true,
-    });
+    }, a.key.startsWith('sistema:') ? 'sistema' : 'salud');
   }
 
   if (nuevas.length) {

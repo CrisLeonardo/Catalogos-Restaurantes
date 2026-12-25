@@ -689,3 +689,32 @@ describe('la cookie del comensal bajo el link estable', () => {
     expect(delComensal(res)).toEqual([]);
   });
 });
+
+/* Leogin Control: otra dirección del mismo servidor, con su propia sesión. */
+describe('control.<raíz>', () => {
+  const pide = (ruta: string, cookie = '') =>
+    proxy(new NextRequest(`https://control.distleogin.com${ruta}`, { headers: { host: 'control.distleogin.com', cookie } }));
+
+  it('abre en el control y manda lo demás al dominio público', async () => {
+    expect((await pide('/')).headers.get('location')).toBe('https://control.distleogin.com/super');
+    expect((await pide('/planes?x=1')).headers.get('location')).toBe('https://distleogin.com/planes?x=1');
+  });
+
+  it('su sesión rota en su propia cookie, que no sale de esa dirección', async () => {
+    const PROPIA = '__Host-control-sesion';
+    h.behaviour = async (opts) => {
+      opts.cookies.setAll([{ name: PROPIA, value: 'NUEVA', options: { path: '/' } }]);
+      return { error: null };
+    };
+    const res = await pide('/super', `${PROPIA}=VIEJA; ${STAFF}=PUBLICA`);
+    const suya = setCookies(res).find((c) => c.startsWith(`${PROPIA}=NUEVA`));
+    expect(suya).toMatch(/HttpOnly/i);
+    expect(suya).toMatch(/Secure/i);
+    expect(suya).not.toMatch(/Domain=/i);
+    expect(setCookies(res).some((c) => c.startsWith(`${STAFF}=`))).toBe(false);
+  });
+
+  it('no sale en los buscadores', async () => {
+    expect((await pide('/admin/login')).headers.get('x-robots-tag')).toBe('noindex, nofollow');
+  });
+});

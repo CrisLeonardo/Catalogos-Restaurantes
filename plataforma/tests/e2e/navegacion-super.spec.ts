@@ -30,11 +30,12 @@ function checked<T extends { data: unknown; error: { message: string } | null }>
 }
 
 test('el control de Leogin: navegar, buscar, entrar a mirar y anular un cobro', async ({ page, context }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(420_000);
   const suf = Date.now().toString(36);
   const email = `aud-nav-${suf}@local.test`;
   const nombre = `AUD Control ${suf}`;
   const slug = `aud-control-${suf}`;
+  const prospecto = `AUD Café ${suf}`;
   const { user } = checked(await db.auth.admin.createUser({ email, email_confirm: true }));
   if (!user) throw new Error('No se creó el superadmin de prueba.');
   let local: string | null = null;
@@ -62,14 +63,14 @@ test('el control de Leogin: navegar, buscar, entrar a mirar y anular un cobro', 
     if (!factor) throw new Error('No se inscribió la app autenticadora.');
     checked(await session.auth.mfa.challengeAndVerify({ factorId: factor.id, code: totp(factor.totp.secret) }));
 
-    await test.step('los mismos cuatro destinos en teléfono, tableta y PC', async () => {
+    await test.step('los mismos cinco destinos en teléfono, tableta y PC', async () => {
       await page.setViewportSize({ width: 390, height: 844 });
       await page.goto(`${origin}/super`);
       const nav = page.getByRole('navigation', { name: 'Navegación de superadmin' });
       await expect(nav).toBeVisible({ timeout: 90_000 });
-      await expect(nav.getByRole('link')).toHaveCount(4);
+      await expect(nav.getByRole('link')).toHaveCount(5);
       await expect(nav.getByRole('link', { name: /^Hoy/ })).toHaveAttribute('aria-current', 'page');
-      for (const destino of ['Clientes', 'Cobros', 'Ajustes']) {
+      for (const destino of ['Ventas', 'Clientes', 'Cobros', 'Ajustes']) {
         const enlace = nav.getByRole('link', { name: destino, exact: true });
         await enlace.click();
         await expect(page.getByRole('heading', { level: 1, name: destino, exact: true })).toBeVisible({ timeout: 60_000 });
@@ -84,6 +85,52 @@ test('el control de Leogin: navegar, buscar, entrar a mirar y anular un cobro', 
         }
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       }
+    });
+
+    await test.step('las direcciones de antes llevan a su lugar nuevo', async () => {
+      for (const [vieja, nueva] of [['/super/finanzas/comprobantes', '/super/cobros?ver=revisar'], ['/super/configuracion/soporte', '/super/ajustes/contacto'], ['/super/metricas', '/super']]) {
+        const r = await context.request.get(origin + vieja, { maxRedirects: 0 });
+        expect(r.headers().location, vieja).toBe(nueva);
+      }
+    });
+
+    await test.step('cada parte de Ajustes abre, y lo que se cambia se puede descartar', async () => {
+      await page.goto(`${origin}/super/ajustes`);
+      const indice = page.getByRole('navigation', { name: 'Partes de Ajustes' });
+      for (const parte of ['App y avisos', 'Bitácora', 'Reglas de cobro', 'Cómo te pagan', 'Portada de la web', 'Tu contacto', 'Estado del sistema', 'Llaves para conectar', 'Planes y precios']) {
+        await indice.getByRole('link', { name: new RegExp(`^${parte}`) }).click();
+        await expect(page.getByRole('heading', { level: 2, name: parte, exact: true })).toBeVisible({ timeout: 60_000 });
+      }
+      const mes = page.getByRole('textbox', { name: 'Estándar, al mes' });
+      const antes = await mes.inputValue();
+      await mes.fill('1');
+      await expect(page.getByRole('button', { name: 'Guardar precios' })).toBeVisible();
+      await page.getByRole('button', { name: 'Descartar' }).click();
+      await expect(mes).toHaveValue(antes);
+      await expect(page.getByRole('button', { name: 'Guardar precios' })).toBeHidden();
+    });
+
+    await test.step('un prospecto nuevo, su visita y cuándo toca volver', async () => {
+      await page.goto(`${origin}/super/ventas`);
+      await page.getByRole('button', { name: 'Prospecto', exact: true }).click();
+      await page.getByLabel('Nombre', { exact: true }).fill(prospecto);
+      await page.getByLabel('Pueblo o zona').fill('Jutiapa');
+      await page.getByRole('button', { name: 'Guardar prospecto' }).click();
+      await page.getByRole('button', { name: new RegExp(`^${prospecto}`) }).click();
+      await page.getByRole('dialog', { name: prospecto }).getByRole('button', { name: 'Anotar visita' }).click();
+      const hoja = page.getByRole('dialog', { name: 'Anotar visita' });
+      await hoja.getByRole('button', { name: 'Mañana' }).click();
+      await hoja.getByLabel('Lo que te dijo').fill('Usa cuaderno');
+      await hoja.getByRole('button', { name: 'Guardar visita' }).click();
+      await expect(hoja).toBeHidden({ timeout: 30_000 });
+      await expect(page.getByRole('button', { name: `Empezar prueba: ${prospecto}` })).toBeVisible();
+      // Desde Hoy se llega a su hoja.
+      await page.goto(`${origin}/super`);
+      await page.getByRole('link', { name: `Ver ${prospecto}` }).click();
+      const suya = page.getByRole('dialog', { name: prospecto });
+      await expect(suya.getByText('Usa cuaderno')).toBeVisible({ timeout: 60_000 });
+      await suya.getByRole('button', { name: 'Cerrar' }).click();
+      await expect(suya).toBeHidden();
     });
 
     await test.step('buscar un local lleva a su ficha', async () => {
@@ -123,7 +170,25 @@ test('el control de Leogin: navegar, buscar, entrar a mirar y anular un cobro', 
       const accesos = checked(await db.from('panel_access_log').select('id').eq('restaurant_id', local!));
       expect(accesos).toHaveLength(0);
     });
+
+    await test.step('Leogin Control es otra puerta, con su propia sesión', async () => {
+      const control = origin.replace('//localhost', '//control.localhost');
+      await page.goto(`${control}/`);
+      await expect(page.getByRole('heading', { name: 'Entra a tu control' })).toBeVisible({ timeout: 90_000 });
+      // La del dominio público no vale aquí: se pone la suya, con su nombre.
+      await context.addCookies([...jar].filter(([n]) => /auth-token(\.\d+)?$/.test(n))
+        .map(([n, value]) => ({ name: n.replace(/^.*auth-token/, 'control-sesion'), value, url: control, httpOnly: true })));
+      await page.goto(`${control}/`);
+      await expect(page).toHaveURL(`${control}/super`);
+      await expect(page.getByRole('navigation', { name: 'Navegación de superadmin' })).toBeVisible({ timeout: 60_000 });
+      expect(await page.evaluate(() => document.cookie)).not.toContain('sesion=');
+      const app = await page.evaluate(async () => (await fetch(document.querySelector<HTMLLinkElement>('link[rel=manifest]')!.href)).json());
+      expect(app).toMatchObject({ name: 'Leogin Control', start_url: '/super' });
+      await page.goto(`${control}/super/ajustes/seguridad`);
+      await expect(page.getByRole('button', { name: 'Cerrar esa puerta' })).toBeVisible({ timeout: 60_000 });
+    });
   } finally {
+    checked(await db.from('prospectos').delete().eq('nombre', prospecto));
     if (local) checked(await db.from('restaurants').delete().eq('id', local));
     checked(await db.auth.admin.deleteUser(user.id));
   }

@@ -95,16 +95,35 @@ export type AccionSuper =
   // Lo que vale para toda la plataforma
   | 'ajustes.precios'
   | 'ajustes.contacto'
+  | 'ajustes.reglas'
+  | 'ajustes.cuenta'
+  | 'ajustes.avisos'
+  | 'ajustes.revision'
   | 'ajustes.portada'
   | 'plantilla.guardar'
   | 'plantilla.borrar'
   | 'llave.crear'
   | 'llave.revocar'
+  // Quién puede entrar al control
+  | 'seguridad.entrar'
+  | 'seguridad.puerta'
+  | 'seguridad.telefono-empezar'
+  | 'seguridad.telefono'
+  | 'seguridad.quitar-telefono'
+  | 'seguridad.sesiones'
+  | 'seguridad.quitar-control'
   // La cola de trabajo
   | 'cola.posponer'
   | 'cola.resolver'
   | 'cola.reabrir'
-  | 'cola.nota';
+  | 'cola.nota'
+  // Ventas: los prospectos no son clientes, así que no llevan restaurante
+  | 'prospecto.crear'
+  | 'prospecto.cambiar'
+  | 'prospecto.visita'
+  | 'prospecto.carta'
+  | 'prospecto.borrar'
+  | 'prospecto.importar';
 
 export type EntradaDeBitacora = {
   action: AccionSuper;

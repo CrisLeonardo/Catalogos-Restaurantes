@@ -30,7 +30,7 @@ describe('newRestaurantBilling', () => {
   });
 
   it('acepta 14 días exactos cuando se habilita la oferta', () => {
-    // Un valor malo en /super/configuracion no puede regalar una prueba
+    // Un valor malo en /super/ajustes/precios no puede regalar una prueba
     // eterna ni crear una fecha inválida.
     expect(alta({ trialDays: -5 }).trial_ends_at).toBeNull();
     expect(alta({ trialDays: 7.4 }).trial_ends_at).toBe(new Date(AHORA + 14 * 86_400_000).toISOString());

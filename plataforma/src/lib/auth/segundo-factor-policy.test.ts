@@ -4,6 +4,7 @@ import {
   esCodigoValido,
   exigeSegundoFactor,
   pasoSegundoFactor,
+  sesionDelToken,
 } from './segundo-factor-policy';
 
 /** Un JWT de mentira con el payload dado (la firma no se mira). */
@@ -95,4 +96,9 @@ describe('esCodigoValido', () => {
     expect(esCodigoValido('12 345')).toBe(false);
     expect(esCodigoValido('abcdef')).toBe(false);
   });
+});
+
+it('la sesión sale del token, y sin ella no se adivina cuál es la de este aparato', () => {
+  expect(sesionDelToken(token({ aal: 'aal2', session_id: 's-1' }))).toBe('s-1');
+  expect([sesionDelToken(token({ aal: 'aal2' })), sesionDelToken('roto'), sesionDelToken(null)]).toEqual([null, null, null]);
 });

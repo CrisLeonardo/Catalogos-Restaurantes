@@ -4,7 +4,7 @@ import AyudaParaEntrar from '@/components/super/control/ayuda';
 import CuentaDelicada from '@/components/super/control/cuenta-delicada';
 import { AvisoDeLectura, Cabeza, Eti, Iniciales, Vacio, Vista, Zona } from '@/components/super/control/piezas';
 import s from '@/components/super/control/control.module.css';
-import LogList from '@/components/super/log-list';
+import NotasDeBitacora from '@/components/super/control/notas-bitacora';
 import { haceTiempo } from '@/lib/dates';
 import { getAccountById, localesQueSeQuedanSinDueño } from '@/lib/db/accounts';
 import { getControl } from '@/lib/db/control';
@@ -80,7 +80,7 @@ export default async function PersonaPage({ params }: { params: Promise<{ id: st
           </>
         )}
 
-        {bitacora.rows.length > 0 && <><Eti>Lo que se ha hecho aquí</Eti><LogList rows={bitacora.rows} ocultarObjetivo /></>}
+        {bitacora.rows.length > 0 && <><Eti>Lo que se ha hecho aquí</Eti><NotasDeBitacora notas={bitacora.rows} suyas /></>}
       </Zona>
     </Vista>
   );

@@ -172,11 +172,11 @@ export const HORAS_ENTRE_AVISOS = 6;
  * mandaron nunca o hace más de HORAS_ENTRE_AVISOS. El reloj corre cada hora;
  * sin esto, una PC caída toda la tarde sonaría cada hora.
  */
-export function alertasPorAvisar(
-  alertas: AlertaSalud[],
+export function alertasPorAvisar<A extends Pick<AlertaSalud, 'key' | 'grave'>>(
+  alertas: A[],
   enviadas: Map<string, string>,
   ahora: number = Date.now(),
-): AlertaSalud[] {
+): A[] {
   return alertas.filter((a) => {
     if (!a.grave) return false;
     const antes = enviadas.get(a.key);

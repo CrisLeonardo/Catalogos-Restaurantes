@@ -63,7 +63,8 @@ export function FilaDeCobro({ cobro: c, local, conNombre }: { cobro: CobroEnFila
             </a>
           )}
           <button type="button" className={`${s.boton} ${c.estado === 'vencido' ? s.principal : ''}`} onClick={() => setAbierto('pagar')}>Registrar pago</button>
-          <button type="button" className={`${s.boton} ${s.suave}`} onClick={() => setAbierto('anular')}>Anular</button>
+          {/* En la lista de todos no va en cada fila: se anula desde la ficha del local. */}
+          {!conNombre && <button type="button" className={`${s.boton} ${s.suave}`} onClick={() => setAbierto('anular')}>Anular</button>}
         </>
       )}
       {abierto === 'pagar' && <HojaDePago cobro={c} local={local} alCerrar={() => setAbierto(null)} />}
@@ -102,23 +103,20 @@ function HojaDePago({ cobro: c, local, alCerrar }: { cobro: CobroEnFila; local: 
 
 function Anular({ cobro: c, local, alCerrar }: { cobro: CobroEnFila; local: LocalDelCobro; alCerrar: () => void }) {
   const pagado = c.estado === 'pagado';
+  const form = `anular-${c.id}`;
   return (
     <Pregunta
       titulo={pagado ? '¿Deshacer este pago?' : '¿Anular este cobro?'} alCerrar={alCerrar}
       texto={pagado
         ? `${local.nombre} vuelve a deber ${dinero(c.monto, c.moneda)} de ${c.titulo.toLowerCase()}.`
         : `${local.nombre} deja de deber ${dinero(c.monto, c.moneda)} de ${c.titulo.toLowerCase()}. No se borra: queda anulado con tu motivo.`}
+      si={<button type="submit" form={form} className={`${s.boton} ${s.peligro}`}>{pagado ? 'Deshacer el pago' : 'Anular el cobro'}</button>}
     >
       <Formulario
-        id={`anular-${c.id}`} clase={s.pila} delicado accion={pagado ? markInvoiceUnpaid : voidInvoice} alTerminar={alCerrar}
+        id={form} clase={s.pila} delicado accion={pagado ? markInvoiceUnpaid : voidInvoice} alTerminar={alCerrar}
         campos={{ invoiceId: c.id, restaurantId: c.restaurantId }}
       >
-        {(pendiente) => (
-          <>
-            <label className={s.campo}>Por qué<input name="motivo" required minLength={3} maxLength={200} autoComplete="off" placeholder={pagado ? 'Era de otro local' : 'Se cobró dos veces'} /></label>
-            <button type="submit" className={`${s.boton} ${s.peligro}`} disabled={pendiente}>{pendiente ? 'Guardando…' : pagado ? 'Deshacer el pago' : 'Anular el cobro'}</button>
-          </>
-        )}
+        {() => <label className={s.campo}>Por qué<input name="motivo" required minLength={3} maxLength={200} autoComplete="off" placeholder={pagado ? 'Era de otro local' : 'Se cobró dos veces'} /></label>}
       </Formulario>
     </Pregunta>
   );
