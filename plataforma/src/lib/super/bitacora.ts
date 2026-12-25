@@ -77,6 +77,7 @@ const FRASES: Record<AccionSuper, Frase> = {
   'ajustes.avisos': { con: 'Cambió el aviso', solo: 'Cambió un aviso al celular' },
   'ajustes.revision': { con: 'Cambió', solo: 'Cambió la revisión de cada hora' },
   'seguridad.entrar': { con: 'Entró a Leogin', solo: 'Entró a Leogin', grupo: 'accesos' },
+  'seguridad.puerta': { con: 'Cambió por dónde se entra al control', solo: 'Cambió por dónde se entra al control', grupo: 'accesos' },
   'seguridad.telefono-empezar': { con: 'Empezó a agregar otro teléfono', solo: 'Empezó a agregar otro teléfono', grupo: 'accesos' },
   'seguridad.telefono': { con: 'Agregó otro teléfono', solo: 'Agregó otro teléfono', grupo: 'accesos' },
   'seguridad.quitar-telefono': { con: 'Quitó un teléfono', solo: 'Quitó un teléfono', grupo: 'accesos' },

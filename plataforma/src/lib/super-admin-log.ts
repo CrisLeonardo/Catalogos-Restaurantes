@@ -106,6 +106,7 @@ export type AccionSuper =
   | 'llave.revocar'
   // Quién puede entrar al control
   | 'seguridad.entrar'
+  | 'seguridad.puerta'
   | 'seguridad.telefono-empezar'
   | 'seguridad.telefono'
   | 'seguridad.quitar-telefono'
