@@ -35,7 +35,7 @@ import { REAUTH_VENTANA_MS } from '@/lib/auth/reauth-policy';
  */
 export function useReauth() {
   const [open, setOpen] = React.useState(false);
-  const [conGoogle, setConGoogle] = React.useState(false);
+  const [modo, setModo] = React.useState<ModoReauth>('contrasena');
   const resolver = React.useRef<((ok: boolean) => void) | null>(null);
 
   const settle = React.useCallback((ok: boolean) => {
@@ -55,7 +55,7 @@ export function useReauth() {
     }
     if (estado.reciente) return true;
     resolver.current?.(false);
-    setConGoogle(estado.conGoogle);
+    setModo(estado.conCodigo ? 'codigo' : estado.conGoogle ? 'google' : 'contrasena');
     setOpen(true);
     return new Promise<boolean>((resolve) => {
       resolver.current = resolve;
@@ -89,20 +89,28 @@ export function useReauth() {
   );
 
   const dialog = (
-    <ReauthDialog open={open} conGoogle={conGoogle} onCancel={() => settle(false)} onConfirmed={() => settle(true)} />
+    <ReauthDialog open={open} modo={modo} onCancel={() => settle(false)} onConfirmed={() => settle(true)} />
   );
 
   return { asegurar, reauthSubmit, dialog };
 }
 
+type ModoReauth = 'contrasena' | 'google' | 'codigo';
+
+const QUE_PEDIMOS: Record<ModoReauth, string> = {
+  contrasena: 'tu contraseña otra vez',
+  google: 'confirmar con Google otra vez',
+  codigo: 'el código de 6 cifras de tu app',
+};
+
 function ReauthDialog({
   open,
-  conGoogle,
+  modo,
   onCancel,
   onConfirmed,
 }: {
   open: boolean;
-  conGoogle: boolean;
+  modo: ModoReauth;
   onCancel: () => void;
   onConfirmed: () => void;
 }) {
@@ -125,12 +133,12 @@ function ReauthDialog({
         <DialogHeader className="mb-0 pr-0">
           <DialogTitle className="text-[16px] leading-snug">Confirma que eres tú</DialogTitle>
           <DialogDescription className="text-[13px] leading-relaxed text-adm-text-2">
-            Esto es delicado, así que te pedimos {conGoogle ? 'confirmar con Google' : 'tu contraseña'} otra vez.
-            No te la volveremos a pedir en {minutos} minutos.
+            Esto es delicado, así que te pedimos {QUE_PEDIMOS[modo]}.
+            No lo volveremos a pedir en {minutos} minutos.
           </DialogDescription>
         </DialogHeader>
 
-        {conGoogle ? (
+        {modo === 'google' ? (
           <div className="mt-4">
             <GoogleStaffButton
               intent="reauth"
@@ -146,7 +154,23 @@ function ReauthDialog({
           </div>
         ) : (
           <form action={formAction} className="mt-4 flex flex-col gap-3">
-            <input
+            {modo === 'codigo' ? (
+              <input
+                key="codigo"
+                ref={inputRef}
+                name="codigo"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                pattern="[0-9 ]*"
+                maxLength={7}
+                aria-label="Código de 6 cifras"
+                placeholder="000 000"
+                required
+                className="adm-field adm-field-lg text-center text-[20px] tracking-[.25em] tabular-nums"
+              />
+            ) : <input
+              key="contrasena"
               ref={inputRef}
               name="password"
               type="password"
@@ -155,7 +179,7 @@ function ReauthDialog({
               placeholder="Tu contraseña"
               required
               className="adm-field adm-field-lg"
-            />
+            />}
             {state && 'error' in state && (
               <p role="alert" className="m-0 text-[13px] text-adm-danger">{state.error}</p>
             )}

@@ -11,7 +11,7 @@ import crypto from 'node:crypto';
 
    Se usa para permisos cortos y acotados donde una fila en la base
    sería más maquinaria de la necesaria:
-     · el pase de soporte del Super Admin (support-session.ts);
+     · el pase del super admin para el panel de un cliente (pase-panel.ts);
      · el pase de "vengo del enlace de recuperación" (reset-session.ts),
        que evita que una sesión robada pueda cambiar la contraseña sin
        pasar por el correo.

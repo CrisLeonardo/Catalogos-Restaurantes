@@ -56,15 +56,22 @@ export function pasoSegundoFactor(user: UsuarioConFactores, aal: Aal): PasoSegun
  */
 export function aalDelToken(token: string | null | undefined): Aal {
   if (!token) return null;
+  return contenidoDelToken(token)?.aal === 'aal2' ? 'aal2' : 'aal1';
+}
+
+/** Qué sesión de Supabase es, con las mismas reglas que `aalDelToken`. */
+export function sesionDelToken(token: string | null | undefined): string | null {
+  const id = token ? contenidoDelToken(token)?.session_id : null;
+  return typeof id === 'string' ? id : null;
+}
+
+function contenidoDelToken(token: string): { aal?: unknown; session_id?: unknown } | null {
   const partes = token.split('.');
-  if (partes.length !== 3) return 'aal1';
+  if (partes.length !== 3) return null;
   try {
-    const json = JSON.parse(
-      Buffer.from(partes[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'),
-    ) as { aal?: unknown };
-    return json.aal === 'aal2' ? 'aal2' : 'aal1';
+    return JSON.parse(Buffer.from(partes[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'));
   } catch {
-    return 'aal1';
+    return null;
   }
 }
 

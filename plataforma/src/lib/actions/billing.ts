@@ -4,44 +4,35 @@
    FACTURACIÓN — Server actions (mig. 028)
    ------------------------------------------------------------
    · Mutaciones (config, generar cobros, marcar pagado): solo
-     SUPER_ADMIN.
+     SUPER_ADMIN, con el candado común (super-admin-guard) y su nota
+     en la bitácora. Lo que deshace dinero o mueve precios pide además
+     confirmar quién es.
+   · Un cobro no se borra: se anula con su motivo (mig. 225).
    · Lectura del propio cobro (getMyBilling): el dueño/staff de
      su restaurante.
    Todo pasa por service role tras validar el rol.
    ============================================================ */
 
-import { createClient } from '@/lib/supabase/server';
 import { usuarioDelCobro } from '@/lib/auth/acceso-cobro';
-import { createServiceClient } from '@/lib/supabase/service';
+import type { createServiceClient } from '@/lib/supabase/service';
+import { currentSuperAdmin, NO_AUTORIZADO, superAdminConfirmado } from '@/lib/auth/super-admin-guard';
+import { logSuper } from '@/lib/super-admin-log';
 import { revalidatePath, updateTag } from 'next/cache';
 import { fmtMoney } from '@/lib/money';
 import {
   getBillingConfig,
   getInvoices,
   currentPeriod,
-  PRICING_SETTINGS_TAG,
   type BillingConfig,
   type Invoice,
 } from '@/lib/db/billing';
 import { hoyEnGuatemala, vencimientoDelMes } from '@/lib/cobro-fechas';
 import { avisarPagoRecibido } from '@/lib/db/avisos-de-cobro';
+import { faltaLaColumna } from '@/lib/db/migracion-ausente';
 
 const UUID_RE = /^[0-9a-f-]{36}$/i;
 
-export type BillingState = { error: string } | { ok: true; msg?: string } | null;
-
-async function verifySuperAdmin(): Promise<ReturnType<typeof createServiceClient> | null> {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return null;
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('role')
-    .eq('id', user.id)
-    .single();
-  if (profile?.role !== 'SUPER_ADMIN') return null;
-  return createServiceClient();
-}
+export type BillingState = { error: string; reauth?: true } | { ok: true; msg?: string } | null;
 
 function num(formData: FormData, key: string): number {
   const n = parseFloat(String(formData.get(key) ?? ''));
@@ -49,8 +40,7 @@ function num(formData: FormData, key: string): number {
 }
 
 function revalidateBilling(restaurantId?: string) {
-  revalidatePath('/super/finanzas', 'layout');
-  revalidatePath('/super/metricas');
+  revalidatePath('/super/cobros');
   revalidatePath('/admin/suscripcion');
   if (restaurantId) revalidatePath(`/super/restaurantes/${restaurantId}`, 'layout');
 }
@@ -61,8 +51,9 @@ export async function saveBillingConfig(
   prevState: BillingState,
   formData: FormData,
 ): Promise<BillingState> {
-  const db = await verifySuperAdmin();
-  if (!db) return { error: 'No autorizado.' };
+  const sesion = await currentSuperAdmin();
+  if (!sesion) return NO_AUTORIZADO;
+  const { db } = sesion;
 
   const restaurantId = String(formData.get('restaurantId') ?? '').trim();
   if (!UUID_RE.test(restaurantId)) return { error: 'Restaurante inválido.' };
@@ -116,6 +107,14 @@ export async function saveBillingConfig(
     if (precioErr) return { error: precioErr.message };
   }
 
+  const despues = await db.from('restaurant_billing').select('monthly_fee').eq('restaurant_id', restaurantId).maybeSingle();
+  await logSuper(sesion, {
+    action: 'cobro.configurar', targetRestaurantId: restaurantId,
+    meta: {
+      antes: previo ? { mensualidad: previo.monthly_fee, automatico: previo.auto_price, dia: previo.billing_day, activo: previo.active, suspension_pausada: previo.admin_override_suspend } : null,
+      despues: { mensualidad: Number(despues.data?.monthly_fee ?? 0), automatico: autoPrice, dia: billingDay, activo: formData.get('active') === 'on' || formData.get('active') === 'true' },
+    },
+  });
   revalidateBilling(restaurantId);
   return { ok: true, msg: 'Configuración de cobro guardada.' };
 }
@@ -127,12 +126,15 @@ export async function fijarPrecioVigente(
   prevState: BillingState,
   formData: FormData,
 ): Promise<BillingState> {
-  const db = await verifySuperAdmin();
-  if (!db) return { error: 'No autorizado.' };
+  const paso = await superAdminConfirmado();
+  if ('fallo' in paso) return paso.fallo;
+  const { sesion } = paso;
+  const { db } = sesion;
   const restaurantId = String(formData.get('restaurantId') ?? '').trim();
   if (!UUID_RE.test(restaurantId)) return { error: 'Restaurante inválido.' };
   const { data, error } = await db.rpc('leogin_fijar_precio_vigente', { p_restaurant_id: restaurantId });
   if (error) return { error: error.message };
+  await logSuper(sesion, { action: 'cobro.precio-vigente', targetRestaurantId: restaurantId, meta: { mensualidad: Number(data ?? 0) } });
   revalidateBilling(restaurantId);
   return { ok: true, msg: `Mensualidad actualizada al precio vigente: ${fmtMoney(Number(data ?? 0), 'GTQ')}/mes.` };
 }
@@ -173,8 +175,9 @@ async function ensureMonthly(
  *  mensualidades del mes (precio auto refrescado) y procesa impago/reactivación.
  *  Respaldo manual por si pg_cron no está habilitado. */
 export async function generateMonthlyInvoices(): Promise<BillingState> {
-  const db = await verifySuperAdmin();
-  if (!db) return { error: 'No autorizado.' };
+  const sesion = await currentSuperAdmin();
+  if (!sesion) return NO_AUTORIZADO;
+  const { db } = sesion;
 
   const period = currentPeriod();
   const { data: created, error } = await db.rpc('leogin_generate_monthly_invoices');
@@ -186,6 +189,7 @@ export async function generateMonthlyInvoices(): Promise<BillingState> {
 
   const n = Number(created ?? 0);
   const c = Number(changed ?? 0);
+  await logSuper(sesion, { action: 'cobro.generar-mes', meta: { mes: period.slice(0, 7), cobros: n, estados: c } });
   const parts: string[] = [];
   parts.push(n > 0 ? `${n} cobro(s) generado(s) para ${period.slice(0, 7)}` : `Sin cobros nuevos para ${period.slice(0, 7)}`);
   if (c > 0) parts.push(`${c} restaurante(s) actualizaron su estado por impago/pago`);
@@ -197,8 +201,9 @@ export async function generateMonthlyForRestaurant(
   prevState: BillingState,
   formData: FormData,
 ): Promise<BillingState> {
-  const db = await verifySuperAdmin();
-  if (!db) return { error: 'No autorizado.' };
+  const sesion = await currentSuperAdmin();
+  if (!sesion) return NO_AUTORIZADO;
+  const { db } = sesion;
   const restaurantId = String(formData.get('restaurantId') ?? '').trim();
   if (!UUID_RE.test(restaurantId)) return { error: 'Restaurante inválido.' };
 
@@ -208,61 +213,9 @@ export async function generateMonthlyForRestaurant(
 
   const period = currentPeriod();
   const ok = await ensureMonthly(db, cfg, period);
+  if (ok) await logSuper(sesion, { action: 'cobro.crear', targetRestaurantId: restaurantId, meta: { concepto: 'mensualidad', mes: period.slice(0, 7), monto: cfg.monthly_fee } });
   revalidateBilling(restaurantId);
-  return { ok: true, msg: ok ? `Cobro de ${period.slice(0, 7)} generado.` : 'La mensualidad de este mes ya estaba generada.' };
-}
-
-/* ── Precios globales del plan + gracia (platform_settings) ─── */
-
-export async function savePricingSettings(
-  prevState: BillingState,
-  formData: FormData,
-): Promise<BillingState> {
-  const db = await verifySuperAdmin();
-  if (!db) return { error: 'No autorizado.' };
-
-  const nonNeg = (key: string) => String(Math.max(0, num(formData, key)));
-  const graceDays = String(Math.min(90, Math.max(0, Math.round(num(formData, 'grace_days') || 0))));
-  const pruebaActiva = (num(formData, 'trial_days') || 0) > 0 ? '1' : '0';
-
-  const rows = [
-    { key: 'plan_price_BASICO',        value: nonNeg('plan_price_BASICO') },
-    ...(formData.has('plan_price_EN_LINEA') ? [{ key: 'plan_price_EN_LINEA', value: nonNeg('plan_price_EN_LINEA') }] : []),
-    { key: 'plan_price_ESTANDAR',      value: nonNeg('plan_price_ESTANDAR') },
-    { key: 'plan_price_PREMIUM',       value: nonNeg('plan_price_PREMIUM') },
-    { key: 'plan_price_PRO',           value: nonNeg('plan_price_PRO') },
-    { key: 'setup_fee_BASICO',     value: nonNeg('setup_fee_BASICO') },
-    ...(formData.has('setup_fee_EN_LINEA') ? [{ key: 'setup_fee_EN_LINEA', value: nonNeg('setup_fee_EN_LINEA') }] : []),
-    { key: 'setup_fee_ESTANDAR',   value: nonNeg('setup_fee_ESTANDAR') },
-    { key: 'setup_fee_PREMIUM',    value: nonNeg('setup_fee_PREMIUM') },
-    { key: 'setup_fee_PRO',        value: nonNeg('setup_fee_PRO') },
-    { key: 'group_panel_fee',              value: nonNeg('group_panel_fee') },
-    { key: 'setup_fee_default',            value: nonNeg('setup_fee_default') },
-    { key: 'billing_grace_days',           value: graceDays },
-    { key: 'prueba_voluntaria_activa',     value: pruebaActiva },
-    { key: 'billing_auto_suspend',  value: formData.get('billing_auto_suspend')  === 'on' || formData.get('billing_auto_suspend')  === 'true' ? 'true' : 'false' },
-    { key: 'billing_auto_generate', value: formData.get('billing_auto_generate') === 'on' || formData.get('billing_auto_generate') === 'true' ? 'true' : 'false' },
-  ];
-
-  const { error } = await db.from('platform_settings').upsert(rows, { onConflict: 'key' });
-  if (error) return { error: error.message };
-
-  // Los precios nuevos aplican a altas y cambios de plan; quien ya paga
-  // conserva su precio acordado (mig. 191). Esto solo pone al día a los
-  // automáticos que cambiaron de plan sin volver a fijar su precio.
-  await db.rpc('leogin_apply_auto_price_all');
-  // getPricingSettings() cachea esta fila entre peticiones (es config de
-  // plataforma, la leen la landing y media app): sin esto, el precio nuevo
-  // tardaría hasta 5 minutos en salir en la web.
-  updateTag(PRICING_SETTINGS_TAG);
-  revalidateBilling();
-  revalidatePath('/super/configuracion');
-  // Las superficies PÚBLICAS muestran estos precios: hay que regenerarlas
-  // ya, no esperar el ciclo ISR (la landing '/' es dinámica y no lo necesita).
-  revalidatePath('/planes');
-  revalidatePath('/registro');
-  revalidatePath('/admin/modulos');
-  return { ok: true, msg: 'Precios guardados y publicados en la web. Aplican a altas y cambios de plan; los restaurantes que ya pagan conservan su precio acordado.' };
+  return { ok: true, msg: ok ? `Cobro de ${period.slice(0, 7)} generado.` : 'La mensualidad de este mes ya estaba generada (o la anulaste).' };
 }
 
 /* ── Cobro prorrateado por lo que resta del mes ─────────────── */
@@ -271,8 +224,9 @@ export async function generateProrate(
   prevState: BillingState,
   formData: FormData,
 ): Promise<BillingState> {
-  const db = await verifySuperAdmin();
-  if (!db) return { error: 'No autorizado.' };
+  const sesion = await currentSuperAdmin();
+  if (!sesion) return NO_AUTORIZADO;
+  const { db } = sesion;
   const restaurantId = String(formData.get('restaurantId') ?? '').trim();
   if (!UUID_RE.test(restaurantId)) return { error: 'Restaurante inválido.' };
 
@@ -297,6 +251,7 @@ export async function generateProrate(
     due_date: hoy,
   });
   if (error) return { error: error.message };
+  await logSuper(sesion, { action: 'cobro.crear', targetRestaurantId: restaurantId, meta: { concepto: 'prorrateo', monto: amount } });
   revalidateBilling(restaurantId);
   return { ok: true, msg: `Cobro prorrateado por ${fmtMoney(amount, cfg.currency)} (${daysRemaining} de ${daysInMonth} días).` };
 }
@@ -307,8 +262,9 @@ export async function generateSetupInvoice(
   prevState: BillingState,
   formData: FormData,
 ): Promise<BillingState> {
-  const db = await verifySuperAdmin();
-  if (!db) return { error: 'No autorizado.' };
+  const sesion = await currentSuperAdmin();
+  if (!sesion) return NO_AUTORIZADO;
+  const { db } = sesion;
   const restaurantId = String(formData.get('restaurantId') ?? '').trim();
   if (!UUID_RE.test(restaurantId)) return { error: 'Restaurante inválido.' };
 
@@ -326,6 +282,7 @@ export async function generateSetupInvoice(
     due_date: hoyEnGuatemala(),
   });
   if (error) return { error: error.message };
+  await logSuper(sesion, { action: 'cobro.crear', targetRestaurantId: restaurantId, meta: { concepto: 'implementación', monto: amount } });
   revalidateBilling(restaurantId);
   return { ok: true, msg: 'Cobro de implementación generado.' };
 }
@@ -336,8 +293,9 @@ export async function createManualInvoice(
   prevState: BillingState,
   formData: FormData,
 ): Promise<BillingState> {
-  const db = await verifySuperAdmin();
-  if (!db) return { error: 'No autorizado.' };
+  const sesion = await currentSuperAdmin();
+  if (!sesion) return NO_AUTORIZADO;
+  const { db } = sesion;
   const restaurantId = String(formData.get('restaurantId') ?? '').trim();
   if (!UUID_RE.test(restaurantId)) return { error: 'Restaurante inválido.' };
 
@@ -356,18 +314,20 @@ export async function createManualInvoice(
     due_date: dueDate,
   });
   if (error) return { error: error.message };
+  await logSuper(sesion, { action: 'cobro.crear', targetRestaurantId: restaurantId, meta: { concepto: String(formData.get('description') ?? '').trim() || 'Cobro', monto: amount, vence: dueDate } });
   revalidateBilling(restaurantId);
   return { ok: true, msg: 'Cobro creado.' };
 }
 
-/* ── Marcar pagado / pendiente / cancelar / borrar ──────────── */
+/* ── Marcar pagado / volver a pendiente / anular ───────────── */
 
 export async function markInvoicePaid(
   prevState: BillingState,
   formData: FormData,
 ): Promise<BillingState> {
-  const db = await verifySuperAdmin();
-  if (!db) return { error: 'No autorizado.' };
+  const sesion = await currentSuperAdmin();
+  if (!sesion) return NO_AUTORIZADO;
+  const { db } = sesion;
   const invoiceId = String(formData.get('invoiceId') ?? '').trim();
   const restaurantId = String(formData.get('restaurantId') ?? '').trim();
   if (!UUID_RE.test(invoiceId)) return { error: 'Factura inválida.' };
@@ -408,6 +368,10 @@ export async function markInvoicePaid(
   const { data } = await db.rpc('leogin_sync_restaurant_status', { p_restaurant_id: restaurantId });
   const reactivado = data === 'reactivated';
   if (reactivado) updateTag(`restaurant:${restaurantId}`);
+  await logSuper(sesion, {
+    action: 'cobro.pagado', targetRestaurantId: restaurantId,
+    meta: { cobro: invoiceId, monto: paidAmount, metodo: String(formData.get('payment_method') ?? '').trim() || 'Efectivo', reactivado },
+  });
   const avisado = await avisarPagoRecibido(restaurantId, {
     monto: paidAmount, moneda: (inv.currency as string | null) ?? 'GTQ', reactivado,
   });
@@ -416,73 +380,77 @@ export async function markInvoicePaid(
   return { ok: true, msg: `Pago registrado.${reactivado ? ' El restaurante se reactivó.' : ''}${avisado ? ' Le avisamos por correo.' : ''}` };
 }
 
+/** Lo que comparten reabrir y anular: el cobro, de ESE local, y su motivo. */
+function leerCorreccion(formData: FormData): { invoiceId: string; restaurantId: string; motivo: string } | { error: string } {
+  const invoiceId = String(formData.get('invoiceId') ?? '').trim();
+  const restaurantId = String(formData.get('restaurantId') ?? '').trim();
+  const motivo = String(formData.get('motivo') ?? '').replace(/\s+/g, ' ').trim().slice(0, 200);
+  if (!UUID_RE.test(invoiceId) || !UUID_RE.test(restaurantId)) return { error: 'Cobro inválido.' };
+  if (motivo.length < 3) return { error: 'Escribe el motivo: queda en la bitácora.' };
+  return { invoiceId, restaurantId, motivo };
+}
+
+const COBRO_CAMBIO = 'El cobro cambió mientras tanto. Actualiza la página y revisa cómo está.';
+
+/** Un pago registrado por error vuelve a estar pendiente. */
 export async function markInvoiceUnpaid(
   prevState: BillingState,
   formData: FormData,
 ): Promise<BillingState> {
-  const db = await verifySuperAdmin();
-  if (!db) return { error: 'No autorizado.' };
-  const invoiceId = String(formData.get('invoiceId') ?? '').trim();
-  const restaurantId = String(formData.get('restaurantId') ?? '').trim();
-  if (!UUID_RE.test(invoiceId)) return { error: 'Factura inválida.' };
+  const paso = await superAdminConfirmado();
+  if ('fallo' in paso) return paso.fallo;
+  const { sesion } = paso;
+  const datos = leerCorreccion(formData);
+  if ('error' in datos) return datos;
+  const { invoiceId, restaurantId, motivo } = datos;
 
-  const { error } = await db.from('invoices').update({
+  const { data: antes } = await sesion.db.from('invoices')
+    .select('description, paid_at, paid_amount, payment_method')
+    .eq('id', invoiceId).eq('restaurant_id', restaurantId).eq('status', 'PAID').maybeSingle();
+  if (!antes) return { error: 'No encontramos ese pago en este restaurante.' };
+
+  const { data, error } = await sesion.db.from('invoices').update({
     status: 'PENDING', paid_at: null, paid_amount: null, payment_method: null,
-  }).eq('id', invoiceId);
+  }).eq('id', invoiceId).eq('restaurant_id', restaurantId).eq('status', 'PAID').select('id').maybeSingle();
   if (error) return { error: error.message };
+  if (!data) return { error: COBRO_CAMBIO };
+  // Cómo estaba pagado se guarda aquí: en el cobro ya no queda.
+  await logSuper(sesion, { action: 'cobro.reabrir', targetRestaurantId: restaurantId, meta: { cobro: invoiceId, motivo, antes } });
   revalidateBilling(restaurantId);
-  return { ok: true, msg: 'Marcado como pendiente.' };
+  return { ok: true, msg: 'El cobro volvió a quedar pendiente.' };
 }
 
-export async function deleteInvoice(
+/** Anula un cobro pendiente. No se borra: queda con su motivo (mig. 225). */
+export async function voidInvoice(
   prevState: BillingState,
   formData: FormData,
 ): Promise<BillingState> {
-  const db = await verifySuperAdmin();
-  if (!db) return { error: 'No autorizado.' };
-  const invoiceId = String(formData.get('invoiceId') ?? '').trim();
-  const restaurantId = String(formData.get('restaurantId') ?? '').trim();
-  if (!UUID_RE.test(invoiceId)) return { error: 'Factura inválida.' };
-  const { error } = await db.from('invoices').delete().eq('id', invoiceId);
-  if (error) return { error: error.message };
+  const paso = await superAdminConfirmado();
+  if ('fallo' in paso) return paso.fallo;
+  const { sesion } = paso;
+  const datos = leerCorreccion(formData);
+  if ('error' in datos) return datos;
+  const { invoiceId, restaurantId, motivo } = datos;
+
+  const { data, error } = await sesion.db.from('invoices').update({
+    status: 'CANCELLED', anulado_en: new Date().toISOString(), anulado_por: sesion.actorId, anulado_motivo: motivo,
+  }).eq('id', invoiceId).eq('restaurant_id', restaurantId).eq('status', 'PENDING')
+    .select('description, amount, currency, due_date').maybeSingle();
+  if (error) {
+    return { error: faltaLaColumna(error) ? 'Falta aplicar la migración 225 en esta base: todavía no se puede anular.' : error.message };
+  }
+  if (!data) return { error: 'Solo se anula un cobro pendiente. Si ya está pagado, primero vuelve a dejarlo pendiente.' };
+
+  await logSuper(sesion, { action: 'cobro.anular', targetRestaurantId: restaurantId, meta: { cobro: invoiceId, motivo, ...data } });
+  // Si era lo único vencido, el local que estaba suspendido vuelve a abrir.
+  const { data: estado } = await sesion.db.rpc('leogin_sync_restaurant_status', { p_restaurant_id: restaurantId });
+  if (estado === 'reactivated') updateTag(`restaurant:${restaurantId}`);
   revalidateBilling(restaurantId);
-  return { ok: true, msg: 'Cobro eliminado.' };
+  revalidatePath('/super/restaurantes');
+  return { ok: true, msg: `Cobro anulado.${estado === 'reactivated' ? ' El restaurante se reactivó.' : ''}` };
 }
 
 /* ── Habilitar manualmente un restaurante suspendido por impago ── */
-
-/** Reactiva el restaurante y activa el override para que el cron no lo
- *  vuelva a suspender automáticamente. El admin desactiva el override
- *  cuando el restaurante regularice su pago. */
-export async function liftSuspension(
-  prevState: BillingState,
-  formData: FormData,
-): Promise<BillingState> {
-  const db = await verifySuperAdmin();
-  if (!db) return { error: 'No autorizado.' };
-  const restaurantId = String(formData.get('restaurantId') ?? '').trim();
-  if (!UUID_RE.test(restaurantId)) return { error: 'Restaurante inválido.' };
-
-  const { error: e1 } = await db
-    .from('restaurants')
-    .update({ status: 'active' })
-    .eq('id', restaurantId);
-  if (e1) return { error: e1.message };
-
-  const { error: e2 } = await db
-    .from('restaurant_billing')
-    .update({ suspended_for_nonpayment: false, admin_override_suspend: true })
-    .eq('restaurant_id', restaurantId);
-  if (e2) return { error: e2.message };
-
-  updateTag(`restaurant:${restaurantId}`);
-  revalidateBilling(restaurantId);
-  revalidatePath('/super/restaurantes');
-  return {
-    ok: true,
-    msg: 'Restaurante habilitado. La suspensión automática está pausada; desactiva el override cuando regularice el pago.',
-  };
-}
 
 /* ── Lectura del propio cobro (panel del dueño) ─────────────── */
 
@@ -500,10 +468,12 @@ export async function getMyBilling(restaurantId: string): Promise<MyBilling> {
 
   if (!(await usuarioDelCobro(restaurantId))) return empty;
 
-  const [config, invoices] = await Promise.all([
+  const [config, todas] = await Promise.all([
     getBillingConfig(restaurantId),
     getInvoices(restaurantId, 100),
   ]);
+  // El motivo de una anulación es una nota interna de Leogin.
+  const invoices = todas.map((i) => ({ ...i, anulado_motivo: null }));
   const pendingTotal = invoices
     .filter((i) => i.status === 'PENDING')
     .reduce((s, i) => s + i.amount, 0);

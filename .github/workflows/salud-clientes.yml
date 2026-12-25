@@ -17,6 +17,10 @@
 #    SALUD_CRON_URL     https://distleogin.com/api/cron/salud-clientes
 #    SALUD_CRON_SECRET  el mismo valor que la variable SALUD_CRON_SECRET de Render
 #
+#  Desde la migración 225 ya no hace falta: la base de datos pide la misma
+#  revisión cada hora, sin claves, cuando se enciende desde el super admin
+#  (Ajustes → Estado del sistema). Esto queda de repuesto.
+#
 #  Sin esos secretos el trabajo termina sin hacer nada y lo dice, en vez de
 #  fallar cada hora y llenar el historial de rojo.
 # ============================================================

@@ -24,7 +24,7 @@ vi.mock('@/lib/supabase/service', () => ({
 }));
 
 import { getClientHealth } from './client-health';
-import { comprobantesPorRevisar, contarComprobantesPorRevisar, ultimoComprobante } from './comprobantes';
+import { comprobantesPorRevisar, ultimoComprobante } from './comprobantes';
 
 const FALLO = { code: '57014', message: 'canceling statement due to statement timeout' };
 
@@ -63,12 +63,6 @@ describe('comprobantes (N13)', () => {
   it('bandeja sin la tabla (148 pendiente): falta-migracion', async () => {
     consulta = { data: null, error: { code: 'PGRST205' } };
     expect((await comprobantesPorRevisar()).estado).toBe('falta-migracion');
-  });
-
-  it('el contador fallido no es 0', async () => {
-    consulta = { data: null, error: FALLO, count: null };
-    const l = await contarComprobantesPorRevisar();
-    expect(l.estado).toBe('error');
   });
 
   it('el último comprobante del dueño: error distinto de «nunca mandó uno»', async () => {

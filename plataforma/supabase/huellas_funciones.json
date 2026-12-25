@@ -1,7 +1,7 @@
 {
-  "hasta_migracion": "224",
+  "hasta_migracion": "226",
   "funciones": {
-    "leogin_abrir_cobro_al_contratar(p_restaurante uuid, p_antes numeric)": "08710e7392e43e303e18e706955d96d5",
+    "leogin_abrir_cobro_al_contratar(p_restaurante uuid, p_antes numeric)": "5c16a548f5e19954156239ff0e3b7ca3",
     "leogin_apply_auto_price(p_restaurant_id uuid)": "e2c814ab06b0022ad78ca52efea85ada",
     "leogin_apply_auto_price_all()": "a0b3668e5eb34c9acd7fc55f7517fe6b",
     "leogin_bajar_a_tarifa_vigente()": "1504b8d00a8757ee55fe9ac413ebf134",
@@ -24,7 +24,7 @@
     "leogin_crear_pedido(p_restaurant_id uuid, p_customer_name text, p_customer_phone text, p_order_type text, p_address text, p_delivery_zone text, p_delivery_lat double precision, p_delivery_lng double precision, p_customer_id uuid, p_subtotal numeric, p_delivery_fee numeric, p_total numeric, p_notes text, p_items jsonb, p_payment_method text, p_cash_amount numeric, p_tip numeric, p_client_id uuid, p_coupon_id uuid, p_discount numeric, p_reward_customer_id uuid, p_reward_ids uuid[])": "8771676b2b534f32fdc3ccff69f1bd35",
     "leogin_fijar_precio_vigente(p_restaurant_id uuid)": "f9d0bbcc51aee3e1ffcc1ee0ba07056f",
     "leogin_fuera_de_plazo(p_restaurant_id uuid)": "735a0a32907083f20797f9ecb5000e0d",
-    "leogin_generate_monthly_invoices()": "ef9d63943af77255f9299ef57521d92b",
+    "leogin_generate_monthly_invoices()": "c0b5bba7bc567e2b073dc0f9788acb5d",
     "leogin_graduate_trials()": "d9ee3d166b14ee94d9403255619aeaba",
     "leogin_guardar_borrador_caja(p_restaurant uuid, p_periodo timestamp with time zone, p_turno uuid, p_revision uuid, p_corte uuid, p_actor uuid, p_nombre text, p_payload jsonb)": "f5c894250223c1425b8d83e429d6d423",
     "leogin_iniciar_prueba_de_plan(p_restaurante uuid, p_actor uuid, p_nuevo text, p_nombre text, p_modulos_anteriores jsonb, p_modulos_nuevos jsonb, p_modos_anteriores jsonb, p_modos_nuevos jsonb, p_importe numeric)": "07be76d51b4db62aa7f27e0bfbbe9c28",

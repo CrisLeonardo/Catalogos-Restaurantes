@@ -76,7 +76,7 @@ export async function confirmarPagoEnLinea(checkoutId: string): Promise<Resultad
   // Desde aquí el pago ya quedó guardado: nada de esto puede deshacerlo.
   const restaurante = r.restaurante as string;
   revalidatePath('/admin/suscripcion');
-  revalidatePath('/super/finanzas', 'layout');
+  revalidatePath('/super/cobros');
   if (r.reactivado) revalidateTag(`restaurant:${restaurante}`, { expire: 0 });
   if (r.resultado === 'por-revisar') {
     await avisarALeogin('Pago en línea por revisar', `${fmtMoney(Number(r.importe), r.moneda ?? 'GTQ')}. ${r.nota ?? ''}`.trim());
@@ -91,7 +91,7 @@ export async function confirmarPagoEnLinea(checkoutId: string): Promise<Resultad
 /** Aviso al celular del Super Admin. Cortesía: nunca lanza. */
 export async function avisarALeogin(title: string, body: string): Promise<void> {
   try {
-    await sendPushToSuperAdmins({ title, body, url: '/super/finanzas/comprobantes', tag: 'super-pago-en-linea' });
+    await sendPushToSuperAdmins({ title, body, url: '/super/cobros?ver=revisar', tag: 'super-pago-en-linea' }, 'pago');
   } catch { /* el pago ya quedó guardado y se ve en Comprobantes */ }
 }
 

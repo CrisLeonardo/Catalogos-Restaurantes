@@ -34,7 +34,7 @@ export async function resolveStaffDestination(
   tenantSlug: string | null,
   suffix = '',
 ): Promise<string> {
-  if (profile.role === 'SUPER_ADMIN') return '/super/restaurantes';
+  if (profile.role === 'SUPER_ADMIN') return '/super';
 
   /* Mi cuenta es la casa de la PERSONA: quien tiene restaurantes aterriza ahí
      y desde ahí entra al que quiera, tenga uno o tenga cinco.

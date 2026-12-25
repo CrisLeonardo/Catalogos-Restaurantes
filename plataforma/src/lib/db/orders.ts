@@ -15,16 +15,6 @@ export type OrderWithItems = Order & {
   waiter_name?: string | null;
 };
 
-/** Unidades de un ítem que ya se anularon (suma de order_voids con ese item_id). */
-export function voidedQuantity(item: OrderItem, voids: OrderVoid[]): number {
-  return voids.reduce((s, v) => (v.item_id === item.id ? s + (v.quantity ?? 0) : s), 0);
-}
-
-/** Unidades de un ítem que quedan en pie (nunca negativo). */
-export function remainingQuantity(item: OrderItem, voids: OrderVoid[]): number {
-  return Math.max(0, item.quantity - voidedQuantity(item, voids));
-}
-
 const ORDER_SELECT =
   '*, items:order_items(*), voids:order_voids(*), waiter:profiles!orders_waiter_id_fkey(full_name)';
 

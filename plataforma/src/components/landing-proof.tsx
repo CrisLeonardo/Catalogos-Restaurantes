@@ -6,7 +6,7 @@ import type { Showcase, TestimonialView } from '@/lib/db/landing';
    PRUEBA SOCIAL DE LA PORTADA (auditoría 2026-10-02, WEB-02/03)
    ------------------------------------------------------------
    · LandingPhone: el teléfono de la portada. Con un restaurante en
-     vitrina (Super › Configuración › Portada) pinta SU menú: nombre,
+     vitrina (Super › Ajustes › Portada) pinta SU menú: nombre,
      logo, colores, platillos con foto y precios. Sin vitrina, un
      ejemplo con iconos de comida (antes: cuadros de color y media
      pantalla negra vacía).

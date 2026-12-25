@@ -9,7 +9,8 @@ import { rateLimit, clientIp } from '@/lib/rate-limit';
 import { resolveStaffDestination } from '@/lib/auth/destination';
 import { logPanelAccess } from '@/lib/auth/access-log';
 import { writeSessionActivity } from '@/lib/auth/session-activity';
-import { authPathFor } from '@/lib/tenant';
+import { puertaDe } from '@/lib/auth/puerta-del-super';
+import { authPathFor, controlUrl } from '@/lib/tenant';
 import { aalDelToken, pasoSegundoFactor } from '@/lib/auth/segundo-factor-policy';
 import { destinoDePanel, segundoFactorPara } from '@/lib/auth/panel-destino';
 
@@ -99,6 +100,17 @@ export async function login(prevState: AuthState, formData: FormData): Promise<A
   });
 
   if (error) return { error: 'Usuario o contraseña incorrectos.' };
+
+  // La contraseña es buena, pero puede no ser su puerta (lib/auth/puerta-del-super.ts).
+  const puerta = await puertaDe(signInData.user.id);
+  if (puerta !== 'bien') {
+    await supabase.auth.signOut({ scope: 'local' });
+    return {
+      error: puerta === 'ajena'
+        ? 'Usuario o contraseña incorrectos.'
+        : 'Tu cuenta entra por Leogin Control. Ábrelo desde su ícono o en ' + controlUrl().replace(/^https?:\/\//, '') + '.',
+    };
+  }
 
   // Segundo factor (ACC-01): el Super Admin no ve nada —ni su propio perfil,
   // migración 137— hasta escribir el código de su app. Se le manda a esa

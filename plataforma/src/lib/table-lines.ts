@@ -10,7 +10,8 @@
  * no se puede comprobar mirando la pantalla.
  */
 import { STATUS_LABEL_SHORT } from '@/lib/order-status';
-import { remainingQuantity, type OrderWithItems } from '@/lib/db/orders';
+import type { OrderWithItems } from '@/lib/db/orders';
+import { remainingQuantity } from '@/lib/pedido-cantidades';
 import type { OrderItemOption } from '@/types';
 
 export interface TableLine {

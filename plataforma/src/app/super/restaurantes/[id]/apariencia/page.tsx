@@ -1,12 +1,12 @@
 import { notFound } from 'next/navigation';
-import { SavedBanner } from '@/components/super/ui';
+import { Cabeza, Vista, Zona } from '@/components/super/control/piezas';
 import ThemeEditor from '@/components/super/theme-editor';
 import { getRestaurantFullById } from '@/lib/db/super-admin';
 import { listThemeTemplates } from '@/lib/actions/super-admin';
 import { resolveTheme, type ThemeRow } from '@/lib/theme/resolve';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Apariencia — Super Admin' };
+export const metadata = { title: 'Diseño de la carta — Leogin' };
 
 export default async function FichaAparienciaPage({
   params,
@@ -28,22 +28,18 @@ export default async function FichaAparienciaPage({
   });
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      {saved === 'tema' && <SavedBanner message="Apariencia guardada." />}
-      {/* full-bleed: rompe el max-width del layout para que el editor y la
-          vista previa en vivo quepan lado a lado. */}
-      <section className="bleed">
-        <div className="bleed-inner">
-          <ThemeEditor
-            key={row.id}
-            restaurantId={row.id}
-            config={resolved.config}
-            content={resolved.content}
-            customCss={resolved.customCss}
-            templates={templates}
-          />
-        </div>
-      </section>
-    </div>
+    <Vista>
+      <Cabeza titulo="Diseño" junto={saved === 'tema' ? `${row.name}. Guardado` : row.name} volver={{ href: `/super/restaurantes/${id}/informacion`, nombre: `Volver a ${row.name}` }} />
+      <Zona>
+        <ThemeEditor
+          key={row.id}
+          restaurantId={row.id}
+          config={resolved.config}
+          content={resolved.content}
+          customCss={resolved.customCss}
+          templates={templates}
+        />
+      </Zona>
+    </Vista>
   );
 }

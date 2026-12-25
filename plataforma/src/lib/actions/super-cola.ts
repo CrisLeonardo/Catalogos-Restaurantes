@@ -11,6 +11,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { currentSuperAdmin } from '@/lib/auth/super-admin-guard';
+import { logSuper, type AccionSuper } from '@/lib/super-admin-log';
 import { faltaLaTabla } from '@/lib/db/migracion-ausente';
 import { eventosDelAsunto, type EventoSuper } from '@/lib/db/super-cola';
 
@@ -25,7 +26,7 @@ function limpiar(v: unknown, max: number): string {
 }
 
 function claveValida(clave: string): boolean {
-  return /^(servicio|cobranza|activacion|seguimiento):[0-9a-z:-]{3,110}$/i.test(clave);
+  return /^(servicio|revision|cobranza|activacion|seguimiento):[0-9a-z:-]{3,110}$/i.test(clave);
 }
 
 function refrescar(restaurantId: string | null) {
@@ -55,21 +56,22 @@ async function guardar(
     clave: fila.clave, restaurant_id: fila.restaurantId, tipo: evento.tipo, texto: evento.texto,
     autor: actorId, autor_nombre: actorEmail,
   });
+  const accion: AccionSuper = evento.tipo === 'pospuso' ? 'cola.posponer' : 'cola.resolver';
+  await logSuper(sesion, { action: accion, targetRestaurantId: fila.restaurantId, meta: { asunto: fila.clave, nota: evento.texto } });
   refrescar(fila.restaurantId);
   return { ok: true };
 }
 
-/** Aparta un asunto hasta una fecha, con su motivo. */
+/** Aparta un asunto hasta una fecha. */
 export async function posponerAsunto(input: {
-  clave: string; restaurantId: string | null; firma: string; motivo: string; hasta: string;
+  clave: string; restaurantId: string | null; firma: string; motivo?: string; hasta: string;
 }): Promise<ResultadoCola> {
   const sesion = await currentSuperAdmin();
   if (!sesion) return NO_AUTORIZADO;
   const clave = limpiar(input.clave, 120);
   if (!claveValida(clave)) return { error: 'Asunto inválido.' };
   const restaurantId = input.restaurantId && UUID.test(input.restaurantId) ? input.restaurantId : null;
-  const motivo = limpiar(input.motivo, 200);
-  if (!motivo) return { error: 'Di por qué lo pospones.' };
+  const motivo = limpiar(input.motivo, 200) || null;
   const hasta = new Date(input.hasta);
   const ahora = Date.now();
   if (Number.isNaN(hasta.getTime()) || hasta.getTime() <= ahora) return { error: 'Elige una fecha que todavía no pasó.' };
@@ -78,7 +80,7 @@ export async function posponerAsunto(input: {
   const cuando = hasta.toLocaleDateString('es-GT', { day: 'numeric', month: 'short', timeZone: 'America/Guatemala' });
   return guardar(sesion,
     { clave, restaurantId, estado: 'pospuesto', hasta: hasta.toISOString(), motivo, firma: limpiar(input.firma, 200) },
-    { tipo: 'pospuso', texto: `${motivo} · hasta el ${cuando}` });
+    { tipo: 'pospuso', texto: motivo ? `${motivo} · hasta el ${cuando}` : `hasta el ${cuando}` });
 }
 
 /** Lo da por resuelto; vuelve solo si cambia la evidencia. */
@@ -109,6 +111,7 @@ export async function reabrirAsunto(input: { clave: string; restaurantId: string
     clave, restaurant_id: restaurantId, tipo: 'reabrio', texto: null,
     autor: sesion.actorId, autor_nombre: sesion.actorEmail,
   });
+  await logSuper(sesion, { action: 'cola.reabrir', targetRestaurantId: restaurantId, meta: { asunto: clave } });
   refrescar(restaurantId);
   return { ok: true };
 }
@@ -131,6 +134,7 @@ export async function anotarSoporte(input: {
     autor: sesion.actorId, autor_nombre: sesion.actorEmail,
   });
   if (error) return { error: faltaLaTabla(error) ? SIN_187 : 'No se pudo guardar la nota. Inténtalo de nuevo.' };
+  await logSuper(sesion, { action: 'cola.nota', targetRestaurantId: restaurantId, meta: { asunto: clave, nota: texto } });
   refrescar(restaurantId);
   return { ok: true };
 }

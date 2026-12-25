@@ -158,7 +158,7 @@ export async function vencerCheckout(id: string): Promise<void> {
   await pedir('PATCH', rutaDe(id), { expires_at: new Date().toISOString() });
 }
 
-/** ¿La llave sirve? Lo pregunta Super › Configuración. */
+/** ¿La llave sirve? Lo pregunta Super › Ajustes › Cómo te pagan. */
 export async function probarConexion(): Promise<{ ok: true; modo: ModoRecurrente } | { ok: false; error: string }> {
   try {
     const { datos, modo } = await pedir('GET', '/test');

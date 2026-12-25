@@ -1,7 +1,7 @@
 'use server';
 
 import { headers } from 'next/headers';
-import { createClient } from '@/lib/supabase/server';
+import { getStaffUser } from '@/lib/supabase/server';
 import { canActOnRestaurant } from '@/lib/db/membership';
 import { createServiceClient } from '@/lib/supabase/service';
 import { sendPushToRestaurant } from '@/lib/push';
@@ -44,8 +44,8 @@ function isMissingReason(error: { code?: string; message?: string } | null): boo
 
 /** ¿El usuario autenticado pertenece a este restaurante (o es super admin)? */
 async function authorizedFor(restaurantId: string): Promise<boolean> {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  // getStaffUser y no auth.getUser(): sin el código del segundo paso no hay sesión.
+  const { data: { user } } = await getStaffUser();
   if (!user) return false;
   const db = createServiceClient();
   const { data: profile } = await db

@@ -1,164 +1,99 @@
 'use client';
 
-/* Shell del SUPER ADMIN — sidebar + topbar en escritorio; en móvil la barra
-   inferior tipo app. Reutiliza el sistema del panel admin rediseñado
-   (.admin-shell/.admin-sidebar/.admin-topbar + tokens --adm-*), para que
-   /super hable el mismo idioma visual que /admin. */
+/* El marco del control: barra lateral en PC, solo íconos en tableta y una
+   cápsula abajo en el teléfono. Es UNA navegación; lo que cambia es el CSS
+   (components/super/control/control.module.css). */
 
+import { Suspense, use, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
 import { Icon } from '@/components/icons';
-import LogoutButton from '@/components/admin/logout-button';
-import AdminThemeToggle from '@/components/admin/theme-toggle';
-import { LeoginMark } from '@/components/leogin-logo';
+import { LeoginMark, LeoginNombre } from '@/components/leogin-logo';
+import { ConIdentidad } from '@/components/super/identidad';
 import { ToastProvider, Toaster } from '@/components/ui/toast';
-import CapsuleNavigation, { type CapsuleDestination } from '@/components/ui/capsule-navigation';
-import { HojaOperativa } from '@/components/ui/hoja-operativa';
+import { COOKIE_BARRA, guardarPreferencia } from '@/lib/preferencias-aparato';
+import { ABRIR_BUSCADOR } from './control/boton-buscar';
+import Buscador from './control/buscador';
+import MandosDeCuenta from './control/cuenta';
+import s from './control/control.module.css';
 
-/* `corto`: etiqueta de la cápsula móvil. Tres destinos frecuentes quedan
-   a la vista; Más conserva el acceso a los cuatro restantes. */
-const NAV: { href: string; label: string; icon: string; corto?: string }[] = [
-  { href: '/super',               label: 'Inicio',        icon: 'home' },
-  { href: '/super/restaurantes',  label: 'Restaurantes',  icon: 'utensils', corto: 'Locales' },
-  // El panel entra por el restaurante en todas partes menos aquí. Esta es la
-  // misma información por el otro lado —la persona— que es como llega un
-  // problema de acceso: un nombre y un correo, sin saber de qué local.
-  { href: '/super/cuentas',       label: 'Cuentas',       icon: 'user' },
-  { href: '/super/grupos',        label: 'Grupos',        icon: 'users' },
-  { href: '/super/metricas',      label: 'Métricas',      icon: 'chart' },
-  { href: '/super/finanzas',      label: 'Finanzas',      icon: 'wallet' },
-  // «Ajustes» en todas partes, como en el panel: era «Configuración» en
-  // escritorio y «Ajustes» en el teléfono (auditoría 2026-10-02, SUP-02).
-  { href: '/super/configuracion', label: 'Ajustes',       icon: 'settings' },
+const NAV: { href: string; nombre: string; icono: string; tambien?: string[] }[] = [
+  { href: '/super', nombre: 'Hoy', icono: 'inbox' },
+  { href: '/super/ventas', nombre: 'Ventas', icono: 'trend' },
+  { href: '/super/restaurantes', nombre: 'Clientes', icono: 'store', tambien: ['/super/cuentas', '/super/grupos'] },
+  { href: '/super/cobros', nombre: 'Cobros', icono: 'wallet' },
+  { href: '/super/ajustes', nombre: 'Ajustes', icono: 'settings' },
 ];
 
-const TITLES: [string, string][] = [
-  ['/super/restaurantes/new', 'Nuevo restaurante'],
-  ['/super/restaurantes',     'Restaurantes'],
-  ['/super/cuentas',          'Cuentas'],
-  ['/super/grupos',           'Grupos'],
-  ['/super/metricas',         'Métricas'],
-  ['/super/finanzas',         'Finanzas'],
-  ['/super/cobros',           'Finanzas'],
-  ['/super/configuracion',    'Ajustes'],
-];
+const dentro = (ruta: string, href: string) => ruta === href || ruta.startsWith(`${href}/`);
 
-function isActive(pathname: string, href: string): boolean {
-  if (href === '/super') return pathname === '/super';
-  return pathname === href || pathname.startsWith(href + '/');
+function Cuantos({ pendientes }: { pendientes: Promise<number> }) {
+  const n = use(pendientes);
+  if (!n) return null;
+  return <span className={s.cuantos} aria-label={n === 1 ? '1 pendiente' : `${n} pendientes`}>{n}</span>;
 }
 
-export default function SuperShell({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname();
-  const [moreOpen, setMoreOpen] = useState(false);
-  const title = pathname === '/super'
-    ? 'Inicio'
-    : TITLES.find(([p]) => pathname.startsWith(p))?.[1] ?? 'Super Admin';
-  const primary = NAV.slice(0, 3);
-  const secondary = NAV.slice(3);
-  const current = NAV.find((item) => isActive(pathname, item.href))
-    ?? (pathname.startsWith('/super/cobros') ? NAV.find((item) => item.href === '/super/finanzas') : undefined);
-  const active = current && primary.includes(current) ? current.href : current ? 'more' : '';
-  const mobileItems: CapsuleDestination[] = [
-    ...primary.map((item) => ({ key: item.href, label: item.corto ?? item.label, icon: item.icon, href: item.href })),
-    { key: 'more', label: 'Más', icon: 'more', onSelect: () => setMoreOpen(true), expanded: moreOpen },
-  ];
+export default function SuperShell({ children, plegada: alEntrar, pendientes }: {
+  children: React.ReactNode;
+  plegada: boolean;
+  /** Se pinta cuando llega: el marco no espera a la cola. */
+  pendientes: Promise<number>;
+}) {
+  const ruta = usePathname();
+  const [plegada, setPlegada] = useState(alEntrar);
+  const [buscando, setBuscando] = useState(false);
+
+  useEffect(() => {
+    function tecla(e: KeyboardEvent) {
+      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return;
+      const k = e.key.toLowerCase();
+      if (k === 'k') { e.preventDefault(); setBuscando(true); }
+      if (k === 'b') { e.preventDefault(); setPlegada((p) => !p); }
+    }
+    const abrir = () => setBuscando(true);
+    window.addEventListener('keydown', tecla);
+    window.addEventListener(ABRIR_BUSCADOR, abrir);
+    return () => { window.removeEventListener('keydown', tecla); window.removeEventListener(ABRIR_BUSCADOR, abrir); };
+  }, []);
+  useEffect(() => { guardarPreferencia(COOKIE_BARRA, plegada ? '1' : '0'); }, [plegada]);
 
   return (
     <ToastProvider>
-    <div className="admin-shell super-shell">
-      <aside className="admin-sidebar">
-        <Link
-          href="/super"
-          className="admin-brand press"
-          /* Sin `display` en línea: `.admin-brand` ya es flex, y el teléfono
-             la apaga desde la hoja de estilos — un `display: flex` aquí le
-             ganaba y la marca salía encima de la barra de título. */
-          style={{ textDecoration: 'none', color: 'inherit' }}
-          title="Ir al inicio"
-        >
-          <div
-            style={{
-              width: 42, height: 42, flexShrink: 0,
-              borderRadius: 'calc(12px * var(--admin-panel-radius, 1))',
-              background: 'var(--adm-card, color-mix(in srgb, var(--u-text) 6%, transparent))',
-              border: '1px solid var(--u-hair)', boxShadow: 'var(--adm-shadow-xs, none)',
-              display: 'grid', placeItems: 'center',
-            }}
-          >
-            <LeoginMark size={24} />
-          </div>
-          <div style={{ minWidth: 0 }}>
-            <div style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 14, color: 'var(--u-text)', lineHeight: 1, whiteSpace: 'nowrap' }}>
-              Leogin
-            </div>
-            <div className="t-kicker" style={{ fontSize: 11, marginTop: 3, color: 'var(--brand-accent-ink)' }}>
-              Super Admin
-            </div>
-          </div>
-        </Link>
-
-        {/* En escritorio se conservan todos los destinos en la barra lateral. */}
-        <nav className="admin-nav super-desktop-nav" aria-label="Navegación de superadmin">
-          {NAV.map((n) => (
-            <Link
-              key={n.href}
-              href={n.href}
-              className="admin-navlink press"
-              data-active={isActive(pathname, n.href) ? '1' : '0'}
-              aria-current={current === n ? 'page' : undefined}
-            >
-              <Icon name={n.icon} size={18} />
-              <span className="nav-label">
-                <span className={n.corto ? 'nav-largo' : undefined}>{n.label}</span>
-                {n.corto && <span className="nav-corto">{n.corto}</span>}
-              </span>
+      <ConIdentidad>
+        <div className={`${s.app} super-shell`} data-plegada={plegada ? '1' : undefined}>
+          <aside className={s.lat}>
+            <Link href="/super" className={s.casa}>
+              <span><LeoginMark size={24} /></span>
+              <span><LeoginNombre letra={18} /><small>Control</small></span>
             </Link>
-          ))}
-        </nav>
-
-        <div className="glass-quiet admin-usercard" style={{ borderRadius: 'var(--radius-lg)', padding: 12 }}>
-          <div className="admin-usericon" style={{ width: 34, height: 34, borderRadius: 'var(--radius-full)', background: 'color-mix(in srgb, var(--brand-accent) 16%, transparent)', display: 'grid', placeItems: 'center', color: 'var(--brand-accent-ink)', flexShrink: 0 }}>
-            <Icon name="key" size={16} />
-          </div>
-          <div className="admin-usermeta" style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontWeight: 600, fontSize: 12, color: 'var(--u-text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-              Super Admin
+            <button type="button" className={s.pleg} aria-expanded={!plegada} aria-label={plegada ? 'Abrir la barra' : 'Plegar la barra'} title={`${plegada ? 'Abrir' : 'Plegar'} la barra (Ctrl B)`} onClick={() => setPlegada((p) => !p)}>
+              <Icon name="plegar" size={18} strokeWidth={1.5} />
+            </button>
+            <button type="button" className={s.buscador} title={plegada ? 'Buscar (Ctrl K)' : undefined} onClick={() => setBuscando(true)}>
+              <Icon name="search" size={18} strokeWidth={1.5} /><span>Buscar</span><kbd>Ctrl K</kbd>
+            </button>
+            <nav className={s.nav} aria-label="Navegación de superadmin">
+              {NAV.map((n) => {
+                const aqui = n.href === '/super' ? ruta === '/super' : [n.href, ...(n.tambien ?? [])].some((h) => dentro(ruta, h));
+                return (
+                  <Link key={n.href} href={n.href} className={s.ir} aria-current={aqui ? 'page' : undefined} title={plegada ? n.nombre : undefined}>
+                    <Icon name={n.icono} size={20} strokeWidth={1.5} />
+                    <span>{n.nombre}</span>
+                    {n.href === '/super' && <Suspense fallback={null}><Cuantos pendientes={pendientes} /></Suspense>}
+                  </Link>
+                );
+              })}
+            </nav>
+            <div className={s.yo}>
+              <div><b>Tu cuenta</b><small>Control total</small></div>
+              <MandosDeCuenta />
             </div>
-            <div style={{ fontSize: 11, color: 'var(--u-text-3)' }}>Toda la plataforma</div>
-          </div>
-          <LogoutButton />
+          </aside>
+          <main className={s.cuerpo}>{children}</main>
+          {buscando && <Buscador alCerrar={() => setBuscando(false)} />}
         </div>
-      </aside>
-
-      <div className="admin-main">
-        <div className="admin-topbar">
-          <h1 className="t-display" style={{ fontSize: 22, flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            {title}
-          </h1>
-          <AdminThemeToggle />
-          {/* En el teléfono la tarjeta de usuario (con «Salir») se apaga
-              junto con la barra lateral, y aquí no hay menú «⋯» que la
-              recoja: sin esto no había forma de cerrar sesión. */}
-          <span className="super-mobile-only"><LogoutButton /></span>
-        </div>
-        <div className="admin-content">
-          <div style={{ maxWidth: 1160, margin: '0 auto', width: '100%' }}>{children}</div>
-        </div>
-      </div>
-      <CapsuleNavigation items={mobileItems} active={active} label="Navegación de superadmin" mobileOnly />
-      {moreOpen && <HojaOperativa label="Más destinos de superadmin" onClose={() => setMoreOpen(false)}
-        footer={<button type="button" className="btn-tinted tap44" onClick={() => setMoreOpen(false)}>Cerrar</button>}>
-        <div className="super-mobile-destinations">
-          {secondary.map((item) => <Link key={item.href} href={item.href} onClick={() => setMoreOpen(false)}
-            aria-current={current === item ? 'page' : undefined}>
-            <Icon name={item.icon} size={22} /><span>{item.label}</span>
-          </Link>)}
-        </div>
-      </HojaOperativa>}
-    </div>
-    <Toaster />
+      </ConIdentidad>
+      <Toaster />
     </ToastProvider>
   );
 }

@@ -1,138 +1,77 @@
+import { Suspense } from 'react';
 import Link from 'next/link';
-import { PageHeader } from '@/components/super/ui';
-import { getAllRestaurants } from '@/lib/db/super-admin';
-import { getBillingDashboard, isOnTrial, trialDaysLeft, planLabel } from '@/lib/db/billing';
-import { fmtMoney } from '@/lib/money';
-import { getClientHealth } from '@/lib/db/client-health';
-import { estadosDeLaCola } from '@/lib/db/super-cola';
-import { armarCola, type CobroDeRestaurante } from '@/lib/super/cola';
-import { waDigits } from '@/lib/reminder';
-import SuperPushToggle from '@/components/super/super-push-toggle';
-import ColaDeTrabajo, { type Contactos } from '@/components/super/cola-trabajo';
-import s from '@/components/super/cola.module.css';
+import { Icon } from '@/components/icons';
+import Barras from '@/components/super/control/barras';
+import Pendientes from '@/components/super/control/pendientes';
+import { AvisoDeLectura, Cabeza, ComandaDelMes, Vista, Zona } from '@/components/super/control/piezas';
+import s from '@/components/super/control/control.module.css';
+import { getControl, pedidosPorDia } from '@/lib/db/control';
+import { getSistema } from '@/lib/db/control-sistema';
+import { TZ_GT } from '@/lib/dates';
+import { caminoDeVenta } from '@/lib/super/prospectos';
 
-export const metadata = { title: 'Inicio — Super Admin' };
+export const metadata = { title: 'Hoy — Leogin' };
 export const dynamic = 'force-dynamic';
 
 /** La hora de esta petición (fuera del cuerpo: `react-hooks/purity`). */
-function elMomento(): number {
-  return Date.now();
+const elMomento = () => new Date();
+const enPalabras = (d: Date, o: Intl.DateTimeFormatOptions) => d.toLocaleDateString('es-GT', { ...o, timeZone: TZ_GT });
+
+/** Leogin mismo: una tarea detenida no hace ruido, así que se dice arriba de todo. */
+async function AvisoDelSistema() {
+  const malas = (await getSistema()).lineas.filter((l) => l.estado === 'mal');
+  if (!malas.length) return null;
+  const [una] = malas;
+  return (
+    <div className={s.alerta}>
+      <Icon name="alertCircle" size={20} strokeWidth={1.5} />
+      <p>{malas.length === 1 ? <><b>{una.nombre}.</b> {una.detalle}.</> : <><b>{malas.length} cosas de Leogin están detenidas.</b> {new Intl.ListFormat('es').format(malas.map((l) => l.nombre))}.</>}</p>
+      <Link className={s.boton} href="/super/ajustes/sistema">Ver</Link>
+    </div>
+  );
 }
 
-/* ============================================================
-   INICIO DEL SUPERADMIN — la cola de hoy (ficha 4.9, línea N)
-   ------------------------------------------------------------
-   Maqueta aprobada el 2026-11-18
-   (docs/diseno/MAQUETA_SUPERADMIN_NADA_SATURADO_2026-11-18.html).
-
-   Antes: seis cifras (cinco arriba y una sola abajo en la PC, N09), una
-   lista de avisos sin estado (uno por síntoma, idénticos al día
-   siguiente aunque ya hubieras llamado), la gráfica de la plataforma,
-   recién llegados, más activos y la distribución por plan.
-
-   Ahora: el dinero en una línea y la cola por tipo (servicio afectado,
-   cobranza, activación, seguimiento), un asunto por restaurante y tipo,
-   que se pospone o resuelve con historia (migración 187). La gráfica,
-   la distribución y la tabla por actividad viven en Métricas; los
-   recién creados, en Restaurantes (ordenada por recientes), donde
-   también está «Nuevo restaurante».
-
-   Una lectura caída nunca dice «todo al día» (auditoría 2026-11-03):
-   ni la salud de los clientes (N12) ni, ahora, el cobro.
-   ============================================================ */
-
-export default async function SuperHomePage() {
-  const [billing, salud, restaurants, cola] = await Promise.all([
-    getBillingDashboard(),
-    getClientHealth(),
-    getAllRestaurants(),
-    estadosDeLaCola(),
-  ]);
-  const { rows, stats } = billing;
+export default async function HoyPage() {
+  const { clientes, prospectos, cola, mes, estadoCola, fallos } = await getControl();
   const ahora = elMomento();
-
-  const cobros: CobroDeRestaurante[] = rows.map((r) => ({
-    restaurantId: r.restaurantId,
-    nombre: r.name,
-    activo: r.status === 'active',
-    planNombre: planLabel(r.plan),
-    pendiente: r.pendingTotal,
-    vencido: r.hasOverdue,
-    vencidoDesde: r.overdueSince,
-    sinTarifa: !(r.config && r.config.monthly_fee > 0),
-    pruebaDias: isOnTrial(r.config) ? trialDaysLeft(r.config) : null,
-    pendienteTexto: fmtMoney(r.pendingTotal, r.config?.currency ?? stats.currency),
-  }));
-
-  const { grupos, pospuestos, total } = armarCola({
-    restaurantes: salud.restaurantes, cuentas: salud.cuentas, cobros, guardados: cola.guardados, ahora,
-  });
-
-  const contactos: Contactos = {};
-  for (const r of restaurants) {
-    contactos[r.id] = { whatsapp: waDigits((r as { whatsapp_number?: string | null }).whatsapp_number ?? null), dueno: null };
-  }
-
-  const activos = rows.filter((r) => r.status === 'active').length;
-  const vencido = rows.filter((r) => r.hasOverdue).reduce((sum, r) => sum + r.pendingTotal, 0);
-  const proxima = pospuestos[0]?.hasta;
+  const dias = pedidosPorDia(clientes);
+  const total = dias.reduce((a, b) => a + b, 0);
+  const camino = caminoDeVenta(prospectos, clientes);
+  const mayor = Math.max(...camino.map((x) => x.n), 1);
+  const nombreDelMes = enPalabras(ahora, { month: 'long' });
 
   return (
-    <div className={`${s.inicio} anim-fade-up`}>
-      <PageHeader subtitle="Lo que hay que atender hoy." />
-
-      {billing.estado === 'error' ? (
-        <p className={s.aviso} role="alert">
-          <b>No se pudo leer el cobro.</b> Las mensualidades, lo cobrado y lo vencido pueden no estar completos, y faltar asuntos de cobranza.{' '}
-          <Link href="/super">Reintentar</Link>
-        </p>
-      ) : (
-        <p className={s.dinero}>
-          <Link href="/super/finanzas">
-            Este mes: <b>{fmtMoney(stats.mrr, stats.currency)}</b> en mensualidades · <b>{fmtMoney(stats.collectedThisMonth, stats.currency)}</b> cobrado
-            {vencido > 0 && <> · <span className={s.mal}>{fmtMoney(vencido, stats.currency)} vencido</span></>}
-          </Link>
-          {' '}· {activos} {activos === 1 ? 'restaurante activo' : 'restaurantes activos'}
-        </p>
-      )}
-
-      {salud.estado === 'error' && (
-        <p className={s.aviso} role="alert">
-          <b>No se pudo revisar la salud de los clientes.</b> PCs caídas, restaurantes sin vender o altas a medias pueden faltar en esta cola.{' '}
-          <Link href="/super">Reintentar</Link>
-        </p>
-      )}
-      {salud.estado === 'falta-migracion' && (
-        <p className={s.aviso} data-tono="info">Los asuntos de servicio, activación y seguimiento aparecen al aplicar la migración 138.</p>
-      )}
-      {cola.estado === 'falta-migracion' && (
-        <p className={s.aviso} data-tono="info">Falta aplicar la migración 187: la cola se ve, pero todavía no se puede posponer, resolver ni anotar.</p>
-      )}
-      {cola.estado === 'error' && (
-        <p className={s.aviso} role="alert">
-          <b>No se pudo leer qué asuntos ya resolviste o pospusiste.</b> Pueden aparecer otra vez.
-        </p>
-      )}
-
-      {total === 0 && billing.estado !== 'error' && salud.estado !== 'error' ? (
-        <div className={`${s.tarjeta} ${s.vacio}`}>
-          <b>Nada pendiente hoy.</b>
-          <span>
-            Sin servicio caído, cobros vencidos ni altas atascadas.
-            {proxima && ` ${pospuestos.length === 1 ? '1 asunto pospuesto vuelve' : `${pospuestos.length} asuntos pospuestos vuelven`} desde el ${new Date(proxima).toLocaleDateString('es-GT', { day: 'numeric', month: 'short' })}.`}
-          </span>
+    <Vista>
+      <Cabeza titulo="Hoy" junto={enPalabras(ahora, { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '')} />
+      <Zona>
+        <AvisoDeLectura fallos={fallos} />
+        <Suspense fallback={null}><AvisoDelSistema /></Suspense>
+        <div className={s.hoy}>
+          <Pendientes
+            asuntos={cola.asuntos} pospuestos={cola.pospuestos} ahora={ahora.getTime()} guarda={estadoCola === 'ok'} completo={fallos.length === 0}
+            contactos={Object.fromEntries(clientes.map((c) => [c.id, { dueno: c.dueno?.nombre ?? c.dueno?.correo ?? null, telefono: c.telefono, whatsapp: c.whatsapp }]))}
+          />
+          <aside>
+            <ComandaDelMes
+              mes={mes} titulo={nombreDelMes[0].toUpperCase() + nombreDelMes.slice(1)}
+              accion={<Link className={`${s.boton} ${s.suave}`} href="/super/cobros">Ver cobros</Link>}
+            />
+            {prospectos.length > 0 && (
+              <section className={`${s.tarj} ${s.caja}`}>
+                <h2 className={s.sub}>De prospecto a cliente</h2>
+                <div className={s.camino}>
+                  {camino.map((x) => <Link key={x.titulo} href={x.href}><span>{x.titulo}</span><i style={{ width: x.n ? `max(4px, ${(x.n / mayor) * 100}%)` : 0 }} /><b>{x.n}</b></Link>)}
+                </div>
+              </section>
+            )}
+            <section className={`${s.tarj} ${s.caja}`}>
+              <h2 className={s.sub}>Pedidos por Leogin, 30 días</h2>
+              <p className={s.cifra}>{total.toLocaleString('es-GT')}</p>
+              <Barras serie={dias} hasta={ahora.toISOString()} detalle={dias.map((n) => (n === 1 ? '1 pedido' : `${n.toLocaleString('es-GT')} pedidos`))} />
+            </section>
+          </aside>
         </div>
-      ) : null}
-
-      <ColaDeTrabajo
-        grupos={grupos}
-        pospuestos={pospuestos}
-        contactos={contactos}
-        ahora={ahora}
-        guardaEstados={cola.estado === 'ok'}
-      />
-
-      <SuperPushToggle />
-    </div>
+      </Zona>
+    </Vista>
   );
 }

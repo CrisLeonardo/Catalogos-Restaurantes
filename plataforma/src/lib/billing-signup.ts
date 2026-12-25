@@ -45,7 +45,7 @@ export type NewRestaurantBilling = {
 
 export function newRestaurantBilling(input: {
   planCode: PlanCode;
-  /** Días de prueba configurados en /super/configuracion. */
+  /** Días de prueba configurados en /super/ajustes/reglas. */
   trialDays: number;
   ownerId?: string;
   now?: number;

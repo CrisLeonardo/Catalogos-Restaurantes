@@ -14,6 +14,8 @@ interface DeleteButtonProps {
   warning?: string;
   /** Texto del botón que confirma (por defecto, el mismo `label`). */
   confirmLabel?: string;
+  /** En /super: pide confirmar quién es antes de preguntar (super/identidad.tsx). */
+  delicado?: boolean;
 }
 
 export default function DeleteButton({
@@ -24,6 +26,7 @@ export default function DeleteButton({
   description = 'No se puede deshacer.',
   warning,
   confirmLabel,
+  delicado,
 }: DeleteButtonProps) {
   const { confirmSubmit, dialog } = useConfirm();
   return (
@@ -31,6 +34,7 @@ export default function DeleteButton({
     {dialog}
     <form
       action={action}
+      data-delicado={delicado ? '' : undefined}
       onSubmit={confirmSubmit({ title: confirmMsg, description, warning, confirmLabel: confirmLabel ?? label })}
     >
       {Object.entries(hiddenFields).map(([name, value]) => (

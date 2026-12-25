@@ -6,6 +6,7 @@ import {
   isGroupSubdomain,
   getGroupSlug,
   legacyDomainRedirectHost,
+  marketingUrl,
   panelPath,
   rootDomainForUrls,
 } from "@/lib/tenant";
@@ -28,6 +29,15 @@ import {
   sessionCookieNames,
 } from "@/lib/supabase/cookies";
 import { analiticaConfig } from "@/lib/analytics";
+import { CABECERA_SOPORTE, PASE_COOKIE, partesDelPase, soloMira } from "@/lib/super/solo-mirar";
+import {
+  SESION_DE_CONTROL,
+  cookieDeControl,
+  esHostDeControl, hostDeLaPeticion,
+  hostSeguro,
+  opcionesDeControl,
+  rutaDeControl,
+} from "@/lib/super/control-host";
 
 /**
  * Proxy (Next.js 16 — antes llamado "middleware"):
@@ -80,11 +90,16 @@ const INTERNAL_HEADERS = [
   "x-tenant-stable-id",
   "x-pathname",
   "x-nonce",
+  CABECERA_SOPORTE,
 ] as const;
 
 export async function proxy(request: NextRequest) {
   const host = request.headers.get("host");
   const pathname = request.nextUrl.pathname;
+  // Leogin Control: la dirección propia del super admin, con su propia sesión.
+  const hostDeAcceso = hostDeLaPeticion(request.headers);
+  const enControl = esHostDeControl(hostDeAcceso);
+  const controlSeguro = hostSeguro(hostDeAcceso);
 
   // 1) Dominio de marca anterior → redirect permanente al dominio primario.
   if (!pathname.startsWith("/api/")) {
@@ -144,7 +159,8 @@ export async function proxy(request: NextRequest) {
       .getAll()
       .map(({ name }) => name)
       .filter(isCodeVerifierCookie);
-    const esLoginDelPersonal = verificadores.some(isStaffCodeVerifierCookie);
+    // En `control.` el único acceso que se empieza es el del super admin.
+    const esLoginDelPersonal = verificadores.some(enControl ? isCodeVerifierCookie : isStaffCodeVerifierCookie);
     // Se registra SIEMPRE, actúe o no. Que llegue un `code` a la portada ya
     // es una anomalía; si ademas se decide no reenviarlo, el porqué es el
     // dato que hace falta para saber si la cookie no llegó o llegó con otro
@@ -170,6 +186,23 @@ export async function proxy(request: NextRequest) {
       return NextResponse.redirect(
         new URL(`/billetera/auth/callback${request.nextUrl.search}`, `${fwdProto}://${fwdHost}`),
       );
+    }
+  }
+
+  // 1c-bis) En `control.` solo se atiende el control y los paneles a los que se
+  // entra desde él. La web, las cartas y Mi cuenta siguen en el dominio público.
+  if (enControl) {
+    const ruta = rutaDeControl(pathname);
+    if (ruta !== "servir") {
+      const proto = request.headers.get("x-forwarded-proto") ?? request.nextUrl.protocol.replace(":", "");
+      const destino = ruta === "fuera"
+        ? marketingUrl(`${pathname}${request.nextUrl.search}`)
+        : `${proto}://${host}${ruta.ir}`;
+      // `Response` cruda, por lo mismo que en §1d: el destino tiene que salir absoluto.
+      return new Response(null, {
+        status: 307,
+        headers: { location: destino, "cache-control": "no-store", "x-robots-tag": "noindex, nofollow" },
+      });
     }
   }
 
@@ -356,6 +389,19 @@ export async function proxy(request: NextRequest) {
   // más abajo (evita que la sesión de un restaurante se filtre a otro bajo el
   // mismo dominio raíz).
   if (stableId) requestHeaders.set("x-tenant-stable-id", stableId);
+  // El equipo de Leogin dentro del panel de un cliente (lib/super/solo-mirar.ts).
+  // Las /api del panel no llevan el restaurante en la ruta: sale del Referer.
+  const pase = partesDelPase(
+    request.cookies.get(enControl ? cookieDeControl(PASE_COOKIE, controlSeguro) : PASE_COOKIE)?.value,
+  );
+  if (pase) {
+    const panel = panelRewritePath !== null || adminSub
+      ? slug
+      : pathname.startsWith("/api/")
+        ? safeUrlPathname(request.headers.get("referer"))?.match(/^\/panel\/([a-z0-9-]+)/i)?.[1]?.toLowerCase() ?? null
+        : null;
+    if (panel) requestHeaders.set(CABECERA_SOPORTE, `${soloMira(pase, panel) ? "ver" : "cambios"}~${pase.usuario}`);
+  }
 
   // 3) Rewrite para subdominio admin.*
   //    admin.mi-restaurante.leogin.online/       → /admin/
@@ -471,10 +517,13 @@ export async function proxy(request: NextRequest) {
     // En producción compartimos la sesión en todos los subdominios usando
     // domain=.leogin.online. En local no se toca (los subdominios *.localhost
     // no admiten cookie-domain en todos los navegadores).
-    const cookieDomain = cookieDomainForHost(
+    // En `control.` nunca: esa sesión no sale de su dirección, y la del dominio
+    // público (que también llega aquí, por ser de dominio ancho) no se toca.
+    const cookieDomain = enControl ? undefined : cookieDomainForHost(
       request.headers.get("x-forwarded-host") ?? host ?? request.nextUrl.hostname,
       process.env.NEXT_PUBLIC_ROOT_DOMAIN,
     );
+    const cookieDelControl = enControl ? cookieDeControl(SESION_DE_CONTROL, controlSeguro) : undefined;
 
     // Estado de las cookies TAL COMO LLEGARON, antes de que el refresco toque
     // nada. `requestHeaders` todavía es la copia fiel del original aquí.
@@ -502,7 +551,8 @@ export async function proxy(request: NextRequest) {
       : [];
     const hasGhostDinerCookie = ghostDinerCookies.length > 0;
 
-    const refreshSession = async (cookieName?: string) => {
+    const refreshSession = async (cookieName: string | undefined = cookieDelControl) => {
+      const propias = cookieDelControl && cookieName === cookieDelControl ? opcionesDeControl(controlSeguro) : {};
       // Solo la sesión del PERSONAL comparte dominio entre subdominios; la del
       // COMENSAL es host-only (vale solo para el restaurante donde se inició).
       const domain = cookieName ? undefined : cookieDomain;
@@ -549,6 +599,7 @@ export async function proxy(request: NextRequest) {
                   ...options,
                   ...(domain ? { domain } : {}),
                   ...(cookiePath ? { path: cookiePath } : {}),
+                  ...propias,
                 },
               });
             });
@@ -591,7 +642,7 @@ export async function proxy(request: NextRequest) {
             : [];
           if (muertas.length) {
             console.warn(
-              `[proxy] sesion muerta (${cookieName ? "comensal" : "personal"}, ${error?.code}): soltando ${muertas.join(", ")}`,
+              `[proxy] sesion muerta (${enControl ? "control" : cookieName ? "comensal" : "personal"}, ${error?.code}): soltando ${muertas.join(", ")}`,
             );
             for (const name of muertas) {
               request.cookies.delete(name);
@@ -600,8 +651,9 @@ export async function proxy(request: NextRequest) {
                 value: "",
                 options: {
                   path: cookiePath ?? "/",
-                  maxAge: 0,
                   ...(domain ? { domain } : {}),
+                  ...propias,
+                  maxAge: 0,
                 },
               });
             }
@@ -626,7 +678,7 @@ export async function proxy(request: NextRequest) {
     const isWalletArea = !slug && (pathname === "/billetera" || pathname.startsWith("/billetera/"));
     await Promise.all([
       refreshSession(), // personal
-      ...(isAdminArea ? [] : [refreshSession(DINER_COOKIE_NAME)]), // comensal (menú público)
+      ...(isAdminArea || enControl ? [] : [refreshSession(DINER_COOKIE_NAME)]), // comensal (menú público)
       ...(isWalletArea ? [refreshSession(WALLET_COOKIE_NAME)] : []), // cuenta Leogin
     ]);
 
@@ -743,6 +795,7 @@ export async function proxy(request: NextRequest) {
 
   const destino = rewriteUrl?.pathname ?? pathname;
   applySecurityHeaders(response.headers, csp, !!slug && !/^\/(admin|super)(\/|$)/.test(destino));
+  if (enControl) response.headers.set("X-Robots-Tag", "noindex, nofollow");
   return response;
 }
 

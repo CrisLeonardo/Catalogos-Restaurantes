@@ -22,7 +22,8 @@ export default defineConfig({
   ],
   webServer: {
     command: process.env.CI ? 'npm run start' : 'npm run dev',
-    url: 'http://localhost:3000',
+    // E2E_ORIGIN: otro puerto, si Windows tiene reservado el 3000.
+    url: process.env.E2E_ORIGIN ?? 'http://localhost:3000',
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },

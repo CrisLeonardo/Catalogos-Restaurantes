@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { fetchDelServidor } from '@/lib/super/fetch-servidor';
 
 /**
  * Cliente Supabase con service_role — bypasa RLS.
@@ -16,7 +17,7 @@ export function createServiceClient() {
       // tema mostraba defaults tras guardar). El admin debe leer SIEMPRE fresco.
       global: {
         fetch: (input: RequestInfo | URL, init?: RequestInit) =>
-          fetch(input, { ...init, cache: 'no-store' }),
+          fetchDelServidor(input, { ...init, cache: 'no-store' }),
       },
     },
   );

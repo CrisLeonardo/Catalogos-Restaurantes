@@ -126,6 +126,8 @@ interface Props {
   aparato?: { uso: UsoAparato | null; nombre: string | null };
   /** Lo que este aparato recuerda (cookies): para pintar ya en su forma. */
   preferencias?: PreferenciasAparato;
+  /** La franja del equipo de Leogin (components/admin/franja-soporte.tsx). */
+  franja?: React.ReactNode;
   children: React.ReactNode;
 }
 
@@ -144,7 +146,7 @@ export default function AdminShell({
   llamadaMeseroActive = false,
   logoUrl, logoBg, zone, role, permissions, userName, canManageStaff, hasMultipleRestaurants = false,
   tourEnEspera = false, planActual, dineInEnabled = false, cocinaConPantalla = true, deliveryEnabled = false, whatsappReady = false, preview = false,
-  isOperatorSession = false, aparato, preferencias = PREFERENCIAS_POR_DEFECTO, children,
+  isOperatorSession = false, aparato, preferencias = PREFERENCIAS_POR_DEFECTO, franja, children,
 }: Props) {
   const realPathname = usePathname();
 
@@ -610,6 +612,7 @@ export default function AdminShell({
               la pantalla, con una «X» flotante como única salida — montada encima
               de los botones de la barra del panel. Cuatro cosas y ninguna más: de
               quién es la pantalla, en qué modo está, qué hora es y cómo se sale. */}
+          {franja}
           <div className="wp-servicebar">
             <span style={{
               display: 'grid', placeItems: 'center', width: 26, height: 26, borderRadius: 'var(--radius-sm)', flexShrink: 0,
@@ -642,7 +645,7 @@ export default function AdminShell({
             <Suspense fallback={null}><AvisoAparatoListo uso={usoAparato} /></Suspense>
             <ServiceModeContext.Provider value={servicio}>{children}</ServiceModeContext.Provider>
           </div>
-          {!preview && <LoginWelcomeToast restaurantName={restaurantName} userName={userName} roleLabel={roleLabel} />}
+          {!preview && !franja && <LoginWelcomeToast restaurantName={restaurantName} userName={userName} roleLabel={roleLabel} />}
           {avisosFlotantes}
         </div>
         <Toaster />
@@ -950,6 +953,7 @@ export default function AdminShell({
       )}
 
       <div className="admin-main">
+        {franja}
         <div className="admin-topbar" data-pedidos={enPedidos ? '1' : undefined}>
           <h1 className="t-display" style={{ flex: enPedidos ? '0 1 auto' : 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{title}</h1>
           {enPedidos && <PestanasDePedidos group={activeGroup} pathname={pathname} preview={preview} />}
@@ -1055,8 +1059,10 @@ export default function AdminShell({
       )}
       {/* El tour enseña los seis destinos de la barra. Sin barra (el mesero
           puro) no hay nada que señalar: eran cinco pasos sobre Menú y
-          Ajustes, pantallas que esa persona no puede abrir. */}
-      {!sinBarra && <WelcomeTour restaurantName={restaurantName} preview={preview} enEspera={tourEnEspera}
+          Ajustes, pantallas que esa persona no puede abrir. Tampoco le sale
+          al equipo de Leogin (`franja`): no es su primera vez, y le tapaba
+          la salida. */}
+      {!sinBarra && !franja && <WelcomeTour restaurantName={restaurantName} preview={preview} enEspera={tourEnEspera}
         practicaHref={barra.conBoton ? enlace('/admin/mesero/practica') : null} />}
       {!preview && <LoginWelcomeToast restaurantName={restaurantName} userName={userName} roleLabel={roleLabel} />}
       {/* Tours guiados del centro de ayuda ("Ver en mi panel") — el host vive

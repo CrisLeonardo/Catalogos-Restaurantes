@@ -22,7 +22,8 @@
    sus líneas se sirvieron, aunque ninguna lo tenga escrito.
    ════════════════════════════════════════════════════════════ */
 
-import { remainingQuantity, type OrderWithItems } from '@/lib/db/orders';
+import type { OrderWithItems } from '@/lib/db/orders';
+import { remainingQuantity } from '@/lib/pedido-cantidades';
 import type { CartLine } from '@/components/admin/waiter/cart';
 import type { OrderItem, OrderStatus } from '@/types';
 

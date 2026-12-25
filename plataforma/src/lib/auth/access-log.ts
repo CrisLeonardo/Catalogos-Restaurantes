@@ -60,7 +60,10 @@ export async function getPanelAccessLog(restaurantId: string, limit = 20): Promi
 
   return ((data ?? []) as unknown as Array<
     Omit<AccessRow, 'actor_name'> & { profiles: { full_name: string | null; role: string | null } | null }
-  >).map((r) => ({
+  >)
+    // Las entradas del equipo de Leogin viven en su propia bitácora.
+    .filter((r) => r.profiles?.role !== 'SUPER_ADMIN')
+    .map((r) => ({
     id: r.id,
     method: r.method,
     ip: r.ip,
@@ -70,7 +73,6 @@ export async function getPanelAccessLog(restaurantId: string, limit = 20): Promi
     // fila — casi siempre era el propio dueño (auditoría 2026-10-02, AJU-12).
     actor_name: r.profiles?.full_name
       ?? (r.profiles?.role === 'RESTAURANT_OWNER' ? 'Dueño del restaurante'
-        : r.profiles?.role === 'SUPER_ADMIN' ? 'Soporte de Leogin'
         : r.profiles ? 'Miembro del equipo' : null),
   }));
 }

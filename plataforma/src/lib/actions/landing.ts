@@ -1,7 +1,8 @@
 'use server';
 
 import { revalidatePath, updateTag } from 'next/cache';
-import { verifySuperAdmin } from '@/lib/auth/super-admin-guard';
+import { currentSuperAdmin, NO_AUTORIZADO } from '@/lib/auth/super-admin-guard';
+import { logSuper } from '@/lib/super-admin-log';
 import { LANDING_CONTENT_TAG } from '@/lib/db/landing';
 import {
   MAX_TESTIMONIALS,
@@ -20,7 +21,7 @@ import {
    base (no hay a quién enseñárselo), pero obliga a pensarlo antes.
    ============================================================ */
 
-export type LandingSaveState = { saved: true } | { error: string } | null;
+export type LandingSaveState = { ok: true; msg: string } | { error: string } | null;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -54,8 +55,9 @@ export async function saveLandingContent(
   _prev: LandingSaveState,
   formData: FormData,
 ): Promise<LandingSaveState> {
-  const db = await verifySuperAdmin();
-  if (!db) return { error: 'No autorizado.' };
+  const sesion = await currentSuperAdmin();
+  if (!sesion) return NO_AUTORIZADO;
+  const { db } = sesion;
 
   const p = leerPayload(formData.get('payload'));
   if (!p) return { error: 'No se pudo leer el formulario. Recarga la página e inténtalo otra vez.' };
@@ -95,8 +97,12 @@ export async function saveLandingContent(
   const { error } = await db.from('platform_settings').upsert(rows, { onConflict: 'key' });
   if (error) return { error: 'No se pudo guardar. Inténtalo otra vez.' };
 
+  await logSuper(sesion, {
+    action: 'ajustes.portada', targetLabel: 'Portada de la web',
+    meta: { vitrina: p.showcaseId, testimonios: p.testimonials.map((t) => t.restaurantId) },
+  });
   updateTag(LANDING_CONTENT_TAG);
-  revalidatePath('/super/configuracion/portada');
+  revalidatePath('/super/ajustes/portada');
   revalidatePath('/');
-  return { saved: true };
+  return { ok: true, msg: 'Portada guardada. Ya sale en la web' };
 }

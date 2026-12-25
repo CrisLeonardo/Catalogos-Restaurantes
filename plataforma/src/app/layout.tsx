@@ -27,6 +27,7 @@ import {
 } from '@/lib/theme/resolve';
 import { DEMO_SLUG, isPlatformSurface } from '@/lib/tenant';
 import { DEMO_THEME } from '@/lib/demo-menu';
+import { esHostDeControl, hostDeLaPeticion } from '@/lib/super/control-host';
 
 /**
  * Fuente de INTERFAZ. Es la única que renderiza texto en TODAS las superficies
@@ -100,6 +101,15 @@ async function getAdminScheme(): Promise<'light' | 'dark'> {
  */
 export async function generateMetadata(): Promise<Metadata> {
   const headersList = await headers();
+  // Leogin Control: otra app, con otro ícono (lib/super/control-host.ts).
+  if (esHostDeControl(hostDeLaPeticion(headersList))) {
+    return {
+      title: 'Leogin Control',
+      robots: { index: false, follow: false },
+      appleWebApp: { capable: true, statusBarStyle: 'black-translucent', title: 'Control' },
+      icons: { icon: '/control/icon.svg', apple: '/control/icon-maskable-512.png' },
+    };
+  }
   // Área de personal: ícono genérico, sin consultar el tema del tenant.
   const slug = headersList.get('x-admin-area') ? null : headersList.get('x-tenant-slug');
 

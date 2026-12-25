@@ -30,7 +30,8 @@
        pagara la misma propina que el de la parrillada. */
 
 import type { OrderItem, OrderStatus } from '@/types';
-import { remainingQuantity, voidedQuantity, type OrderWithItems } from '@/lib/db/orders';
+import type { OrderWithItems } from '@/lib/db/orders';
+import { remainingQuantity, voidedQuantity } from '@/lib/pedido-cantidades';
 
 export type SplitMode = 'single' | 'equal' | 'byItem';
 

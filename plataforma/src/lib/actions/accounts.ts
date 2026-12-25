@@ -39,7 +39,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { currentSuperAdmin, type SuperAdminSession } from '@/lib/auth/super-admin-guard';
+import { currentSuperAdmin, superAdminConfirmado, type SuperAdminSession } from '@/lib/auth/super-admin-guard';
 import { logSuper } from '@/lib/super-admin-log';
 import { getAccountById, findAccountIdByEmail, localesQueSeQuedanSinDueño } from '@/lib/db/accounts';
 import { sendRecoveryEmail } from '@/lib/auth/recovery-email';
@@ -53,7 +53,7 @@ import {
 } from '@/lib/account-rescue-rules';
 import type { AccountRow } from '@/lib/db/accounts';
 
-export type AccountActionState = { error: string } | { ok: string } | null;
+export type AccountActionState = { error: string; reauth?: true } | { ok: string } | null;
 
 const NO_AUTORIZADO: AccountActionState = { error: 'No autorizado.' };
 
@@ -78,14 +78,22 @@ const MOTIVO_ENLACE: Record<NonNullable<ImpedimentoEnlace>, string> = {
 /**
  * El cliente de servicio y la cuenta sobre la que se va a actuar, o un error
  * ya listo para devolver. Las tres acciones empiezan igual y la comprobación
- * de «no es un super admin» tiene que estar en las tres.
+ * de «no es un super admin» tiene que estar en las tres. Todas piden confirmar
+ * quién es, menos mandar el enlace: ese llega al buzón de la persona.
  */
-async function objetivo(userId: string): Promise<
+async function objetivo(userId: string, delicada = true): Promise<
   | { sesion: SuperAdminSession; cuenta: AccountRow }
   | { fallo: AccountActionState }
 > {
-  const sesion = await currentSuperAdmin();
-  if (!sesion) return { fallo: NO_AUTORIZADO };
+  let sesion: SuperAdminSession | null;
+  if (delicada) {
+    const paso = await superAdminConfirmado();
+    if ('fallo' in paso) return paso;
+    sesion = paso.sesion;
+  } else {
+    sesion = await currentSuperAdmin();
+    if (!sesion) return { fallo: NO_AUTORIZADO };
+  }
   if (!userId) return { fallo: { error: 'Cuenta inválida.' } };
 
   const detalle = await getAccountById(userId);
@@ -238,7 +246,7 @@ export async function sendAccountRecoveryLink(
 ): Promise<AccountActionState> {
   const userId = (formData.get('userId') as string)?.trim();
 
-  const ctx = await objetivo(userId);
+  const ctx = await objetivo(userId, false);
   if ('fallo' in ctx) return ctx.fallo;
   const { sesion, cuenta } = ctx;
 
