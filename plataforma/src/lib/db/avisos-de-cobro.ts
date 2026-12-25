@@ -93,6 +93,9 @@ function registrarFallo(id: string, error: string) {
 export async function enviarAvisosDeCobro(): Promise<{ enviados: number; fallidos: number }> {
   if (!emailEnabled()) return { enviados: 0, fallidos: 0 };
   const db = createServiceClient();
+  // Se apaga en Super › Ajustes › Reglas de cobro. Sin guardar nada, encendido.
+  const { data: ajuste } = await db.from('platform_settings').select('value').eq('key', 'cobro_avisos_correo').maybeSingle();
+  if (ajuste?.value === 'false') return { enviados: 0, fallidos: 0 };
   const { data, error } = await db.rpc('leogin_tomar_avisos_de_cobro');
   if (error) {
     console.error('[avisos de cobro] no se pudieron tomar:', error.message);

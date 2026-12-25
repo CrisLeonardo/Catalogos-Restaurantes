@@ -1,7 +1,7 @@
 /** Los correos del cobro al dueño (migración 222). */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const h = vi.hoisted(() => ({ rpc: vi.fn(), enviar: vi.fn(), hay: vi.fn(), marcar: vi.fn() }));
+const h = vi.hoisted(() => ({ rpc: vi.fn(), enviar: vi.fn(), hay: vi.fn(), marcar: vi.fn(), ajuste: null as string | null }));
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/email', () => ({ emailEnabled: h.hay, sendEmail: h.enviar }));
 vi.mock('@/lib/tenant', () => ({ rootDomainForUrls: () => 'ejemplo.test' }));
@@ -10,6 +10,8 @@ vi.mock('@/lib/supabase/service', () => ({
     rpc: h.rpc,
     from: (tabla: string) => tabla === 'restaurants'
       ? { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { name: 'Café Ana', slug: 'cafe-ana' } }) }) }) }
+      : tabla === 'platform_settings'
+      ? { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: h.ajuste && { value: h.ajuste } }) }) }) }
       : { update: () => { const q = { eq: () => q, then: (r: (v: unknown) => void) => r(h.marcar()) }; return q; } },
   }),
 }));
@@ -25,6 +27,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.spyOn(console, 'error').mockImplementation(() => {});
   h.hay.mockReturnValue(true);
+  h.ajuste = null;
   h.enviar.mockResolvedValue({ ok: true });
   h.marcar.mockReturnValue({ error: null });
   h.rpc.mockResolvedValue({ data: 'ana@ejemplo.test', error: null });
@@ -55,6 +58,12 @@ describe('correoDeCobro', () => {
 describe('enviarAvisosDeCobro', () => {
   it('sin correo configurado no reserva nada', async () => {
     h.hay.mockReturnValue(false);
+    expect(await enviarAvisosDeCobro()).toEqual({ enviados: 0, fallidos: 0 });
+    expect(h.rpc).not.toHaveBeenCalled();
+  });
+
+  it('apagado en Ajustes, no reserva nada', async () => {
+    h.ajuste = 'false';
     expect(await enviarAvisosDeCobro()).toEqual({ enviados: 0, fallidos: 0 });
     expect(h.rpc).not.toHaveBeenCalled();
   });
