@@ -1,6 +1,10 @@
 import { AvisoDeLectura, Eti, Titulo } from '@/components/super/control/piezas';
 import { CerrarLasDemas, CerrarSesion, OtroTelefono, QuitarControl, QuitarTelefono } from '@/components/super/control/seguridad';
 import s from '@/components/super/control/control.module.css';
+import { PuertaPublica } from '@/components/super/control/esta-app';
+import { estaEnControl } from '@/lib/auth/cookie-de-acceso';
+import { soloSeEntraPorControl } from '@/lib/auth/puerta-del-super';
+import { rootDomainForUrls } from '@/lib/tenant';
 import { getSeguridad, porCerrar } from '@/lib/db/control-seguridad';
 import { fechaCorta, haceTiempo } from '@/lib/dates';
 
@@ -8,7 +12,7 @@ export const metadata = { title: 'Seguridad — Leogin' };
 export const dynamic = 'force-dynamic';
 
 export default async function SeguridadPage() {
-  const seguridad = await getSeguridad();
+  const [seguridad, enControl, cerrada] = await Promise.all([getSeguridad(), estaEnControl(), soloSeEntraPorControl()]);
   const { telefonos, sesiones, otras, fallos } = seguridad;
   const faltan = porCerrar(seguridad);
   const demas = sesiones.filter((x) => !x.esta).map((x) => x.id);
@@ -66,6 +70,13 @@ export default async function SeguridadPage() {
               </li>
             ))}
           </ul>
+        </>
+      )}
+
+      {enControl && (
+        <>
+          <Eti>Por dónde se entra</Eti>
+          <section className={s.tarj}><PuertaPublica cerrada={cerrada} publico={rootDomainForUrls()} /></section>
         </>
       )}
 

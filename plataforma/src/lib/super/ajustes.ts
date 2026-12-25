@@ -6,7 +6,7 @@ export type Ajuste = { seg: string; icono: string; titulo: string; detalle: stri
 export const GRUPOS_DE_AJUSTES: { nombre: string; ajustes: Ajuste[] }[] = [
   { nombre: 'Tu acceso', ajustes: [
     { seg: 'seguridad', icono: 'shield', titulo: 'Seguridad', detalle: 'Tus teléfonos, tus sesiones y las cuentas con control' },
-    { seg: 'avisos', icono: 'bell', titulo: 'Avisos', detalle: 'Qué te llega al celular' },
+    { seg: 'avisos', icono: 'bell', titulo: 'App y avisos', detalle: 'Leogin Control en tus aparatos y qué te llega' },
     { seg: 'bitacora', icono: 'libro', titulo: 'Bitácora', detalle: 'Todo lo que se hace desde aquí' },
   ] },
   { nombre: 'Negocio', ajustes: [

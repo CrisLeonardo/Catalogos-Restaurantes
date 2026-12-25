@@ -141,10 +141,9 @@ export async function sendPushToSuperAdmins(payload: PushPayload, tipo: TipoDeAv
   const { data: subs } = await db.from('super_push_subscriptions').select('id, endpoint, p256dh, auth');
   if (!subs || subs.length === 0) return 0;
 
-  const body = JSON.stringify({
-    ...payload,
-    url: payload.url?.startsWith('/') ? `${stableRootUrl()}${payload.url}` : payload.url,
-  });
+  // La ruta va sin dominio a propósito: cada aparato la abre en la dirección
+  // donde pidió los avisos, Leogin Control o el dominio de siempre.
+  const body = JSON.stringify(payload);
   const expiredIds: string[] = [];
   let enviados = 0;
 

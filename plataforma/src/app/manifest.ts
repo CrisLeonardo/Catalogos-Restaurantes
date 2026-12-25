@@ -3,15 +3,19 @@ import { headers } from 'next/headers';
 import { DEMO_SLUG } from '@/lib/tenant';
 import { getRestaurantBySlug } from '@/lib/db/restaurants';
 import { LEOGIN_PWA_ICONS } from '@/lib/pwa-leogin-icons';
+import { esHostDeControl, hostDeLaPeticion } from '@/lib/super/control-host';
+import { MANIFIESTO_DE_CONTROL } from '@/lib/super/manifiesto';
 
 /**
  * Manifest PWA dinámico:
  *  - En el subdominio de un restaurante → usa el nombre del restaurante
  *    (el comensal instala "Rincón 502", no "Leogin").
  *  - En la demo o el dominio raíz → "Leogin" (la plataforma).
+ *  - En `control.` → "Leogin Control", la app del super admin.
  */
 export default async function manifest(): Promise<MetadataRoute.Manifest> {
   const headersList = await headers();
+  if (esHostDeControl(hostDeLaPeticion(headersList))) return MANIFIESTO_DE_CONTROL;
   const slug = headersList.get('x-tenant-slug');
   // Presente cuando esta página se sirve por el link ESTABLE de mesa
   // (dominio raíz, ver proxy.ts §1b) — cada restaurante necesita su propio
