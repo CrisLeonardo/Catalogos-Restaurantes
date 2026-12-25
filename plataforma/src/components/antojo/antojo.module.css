@@ -83,6 +83,13 @@
 .lado :global(.pr-btn):disabled { opacity: 0.45; cursor: default; transform: none; box-shadow: none; }
 .para { margin: -6px 0 0; font-size: 15.5px; color: var(--pr-mute); }
 .mas { display: grid; gap: 12px; }
+.frases { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.frases button {
+  min-height: 44px; padding: 8px 14px; border: 1.5px solid rgba(23, 22, 26, 0.24); border-radius: 12px; background: var(--pr-ticket); cursor: pointer;
+  font: 500 15px/1.3 var(--ui-font-sans, system-ui); text-align: left; color: var(--pr-ink);
+}
+.frases button[aria-pressed='true'] { border-color: var(--pr-ink); background: var(--pr-ink); color: var(--pr-paper); }
+.frases button:focus-visible { outline: 3px solid var(--pr-coral); outline-offset: 2px; }
 .seg { display: flex; gap: 3px; padding: 4px; border-radius: 14px; background: var(--pr-paper-2); }
 .seg button { flex: 1; min-height: 44px; padding: 0 6px; border: 0; border-radius: 11px; background: transparent; color: var(--pr-ink); font: 600 14.5px/1 var(--ui-font-sans, system-ui); cursor: pointer; }
 .seg button[aria-checked='true'] { background: var(--pr-ink); color: var(--pr-paper); }

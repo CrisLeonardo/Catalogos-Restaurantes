@@ -1,10 +1,10 @@
 'use client';
 
 /* ============================================================
-   /antojo: DOCE CARTELES GRATIS, SIN CUENTA (plan 2026-12-23, etapa 1)
+   /antojo: CARTELES GRATIS, SIN CUENTA (plan 2026-12-23, etapa 1)
    ------------------------------------------------------------
    El gancho para quien todavía no usa Leogin: sube la foto de un platillo,
-   escribe el precio y se lleva doce carteles, en imagen o en video. Todo
+   escribe el precio y se lleva sus carteles, en imagen o en video. Todo
    pasa en su teléfono: ni la foto ni lo que escribe se mandan a Leogin.
 
    Mientras no hay foto se ve un ejemplo de la demo (Rincón 502), marcado
@@ -19,7 +19,7 @@ import { Icono } from './icono';
 import { MiniFormato } from '@/components/formatos/mini-formato';
 import { conEvento, EVENTOS } from '@/lib/analytics';
 import type { FotosFormato, Imagen } from '@/lib/documents/formatos-art';
-import { armarDatosFormato, FORMATOS_ATRAE, LISTOS, numeroDelPrecio, type DatosFormato, type FormatoAtrae, type FormatoId, type RespuestasFormato } from '@/lib/formatos-atrae';
+import { armarDatosFormato, CUANTOS_CARTELES, formatoPorId, FORMATOS_ATRAE, LISTOS, numeroDelPrecio, type DatosFormato, type FormatoAtrae, type FormatoId, type RespuestasFormato } from '@/lib/formatos-atrae';
 import { CartelAbierto, type Pendiente } from './cartel-abierto';
 import s from './antojo.module.css';
 
@@ -37,9 +37,11 @@ export interface MasDatos extends RespuestasFormato {
   rival: string;
   rivalFoto: Imagen | null;
   menu: { nombre: string; precio: string }[];
+  /** La frase que escogió o escribió para cada cartel. */
+  frases: Partial<Record<FormatoId, string>>;
 }
 
-const SIN_DATOS: MasDatos = { rival: '', rivalFoto: null, menu: [{ nombre: '', precio: '' }, { nombre: '', precio: '' }] };
+const SIN_DATOS: MasDatos = { rival: '', rivalFoto: null, menu: [{ nombre: '', precio: '' }, { nombre: '', precio: '' }], frases: {} };
 
 /** «55», «q55» o «55.5» → «Q55», «Q55.50»; vacío si no hay un número. */
 export function precioEscrito(t: string): string {
@@ -58,6 +60,9 @@ export function Antojo({ sitio }: { sitio: string }) {
   const [mas, setMas] = useState<MasDatos>(SIN_DATOS);
   const [errorFoto, setErrorFoto] = useState<string | null>(null);
   const [abierto, setAbierto] = useState<FormatoId | null>(null);
+  // La hora de su aparato: a las siete de la mañana «Ya está» anuncia el desayuno.
+  const [hoy, setHoy] = useState<Date | null>(null);
+  useEffect(() => { setHoy(new Date()); }, []);
   const archivo = useRef<HTMLInputElement | null>(null);
   const muro = useRef<HTMLElement | null>(null);
   const forma = useRef<HTMLFormElement | null>(null);
@@ -85,12 +90,16 @@ export function Antojo({ sitio }: { sitio: string }) {
   }, [ejemplos, foto, mas.rivalFoto, propia]);
 
   function datosDe(id: FormatoId): DatosFormato {
-    const otros = id === 'pizarra'
+    const { pide } = formatoPorId(id);
+    const otros = pide === 'menu'
       ? mas.menu.map((m, i) => ({ nombre: m.nombre.trim() || (propia ? 'Otro platillo' : EJEMPLO.otros[i].nombre), precio: precioEscrito(m.precio) || (propia ? '' : EJEMPLO.otros[i].precio) }))
-      : id === 'lucha'
+      : pide === 'rival'
         ? [{ nombre: mas.rival.trim() || (propia ? 'Tu otro platillo' : EJEMPLO.otros[0].nombre), precio: '' }]
         : propia ? [] : EJEMPLO.otros.map((o) => ({ nombre: o.nombre, precio: o.precio }));
     return armarDatosFormato({
+      id,
+      fecha: hoy,
+      frase: mas.frases[id],
       restaurante: negocio.trim() || (propia ? 'Tu negocio' : EJEMPLO.negocio),
       pie: contacto.trim(),
       gratisEn: sitio,
@@ -121,8 +130,8 @@ export function Antojo({ sitio }: { sitio: string }) {
     if (!f) return;
     setErrorFoto(null);
     try {
-      const { fotoALienzo } = await import('@/lib/documents/foto-lienzo');
-      setFoto(await fotoALienzo(f));
+      const [{ fotoALienzo }, { corregirLuz }] = await Promise.all([import('@/lib/documents/foto-lienzo'), import('@/lib/documents/foto-luz')]);
+      setFoto(corregirLuz(await fotoALienzo(f)));
     } catch {
       setErrorFoto('No pudimos abrir esa foto. Prueba con otra, en JPG o PNG.');
     }
@@ -146,7 +155,7 @@ export function Antojo({ sitio }: { sitio: string }) {
           <div className={s.copia}>
             <h1 className="pr-h1">
               <span className="pr-h1-l"><span>Tu platillo,</span></span>
-              <span className="pr-h1-l pr-h1-acento"><span>en doce carteles.</span></span>
+              <span className="pr-h1-l pr-h1-acento"><span>en {CUANTOS_CARTELES} carteles.</span></span>
             </h1>
             <p className="pr-lead">Sube una foto, escribe el precio y descárgalos gratis, en imagen o en video. Sin cuenta y sin descargar ninguna app.</p>
 

@@ -4,6 +4,17 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
+## Sin publicar · Carteles nuevos en Atrae clientes
+PR #330. Sin migraciones. Auditoría y etapas: [AUDITORIA_PUBLICACIONES_ATRAE_2026-12-25](docs/auditorias/AUDITORIA_PUBLICACIONES_ATRAE_2026-12-25.md).
+- **Cuatro carteles nuevos con la foto en grande:** En redondo, Ya está (el menú de esa hora con precios), Dos palabras y La mordida. En publicación, estado y video.
+- **Se quitaron la camioneta, el recibo y la noticia.** Los que ya se compartieron siguen contando sus pedidos.
+- **El cartel del día va con lo que se vende.** Un café no recibe lo mismo que un puyazo, y a las siete de la mañana se anuncia el desayuno.
+- **La frase se cambia:** dos o tres listas para ese platillo, o la propia.
+- **La foto se mueve y se acerca con el dedo**, y su luz se corrige sola.
+- **Color, logo y cómo pedir.** Cinco colores y el de la marca; sale el logo si lo hay y si se lleva a domicilio o se pasa a recoger.
+- **«Carteles gratis» en la web** usa los mismos dibujos y también deja cambiar la frase.
+- **Corregido:** el primer video de cada sesión salía congelado dos o tres segundos.
+
 ## Sin publicar · Leogin Control: el super admin nuevo
 PR #324 a #328, en ese orden. **Migraciones 225, 226, 227 y 228**, en ese orden y antes del despliegue, después de la 224. Cómo se usa: [LEOGIN_CONTROL](plataforma/docs/LEOGIN_CONTROL.md).
 - **Cinco lugares:** Hoy, Ventas, Clientes, Cobros y Ajustes. Las direcciones de antes llevan a su lugar nuevo.

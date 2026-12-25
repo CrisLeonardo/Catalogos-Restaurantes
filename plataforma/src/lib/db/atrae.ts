@@ -48,6 +48,8 @@ export async function leerDatosAtrae(
     lealtad,
     platillos,
     premios,
+    acento: config.colorAccent || '#D97757',
+    logoDe: config.logoUrl ? restaurant.id : null,
     horario: horas || excepciones ? { semana: horas, excepciones, zona: restaurant.timezone || 'America/Guatemala' } : null,
   };
 }
@@ -97,7 +99,7 @@ async function leerPlatillos(restaurantId: string, config: ThemeConfig, lealtad:
       getMasPedidosSemanaCached(restaurantId),
       createServiceClient()
         .from('products')
-        .select('id, name, price, image_url, loyalty_points, created_at, description, track_stock, stock, options')
+        .select('id, name, price, image_url, loyalty_points, created_at, description, track_stock, stock, options, categories(name)')
         .eq('restaurant_id', restaurantId)
         .eq('is_active', true)
         .eq('is_available', true)
@@ -105,7 +107,7 @@ async function leerPlatillos(restaurantId: string, config: ThemeConfig, lealtad:
         .limit(300),
     ]);
     if (error || !data?.length) return [];
-    const filas = data as { id: string; name: string; price: number; image_url: string | null; loyalty_points: number | null; created_at: string | null; description: string | null; track_stock: boolean | null; stock: number | null; options: ProductOptionGroup[] | null }[];
+    const filas = data as { id: string; name: string; price: number; image_url: string | null; loyalty_points: number | null; created_at: string | null; description: string | null; track_stock: boolean | null; stock: number | null; options: ProductOptionGroup[] | null; categories: { name: string } | { name: string }[] | null }[];
     const lugar = new Map(masPedidos.map((m, i) => [m.id, i]));
     const desde = Date.now() - DIAS_NUEVO * 86_400_000;
     const orden = (p: (typeof filas)[number]) => (p.image_url ? 0 : 10_000) + (lugar.get(p.id) ?? 1_000);
@@ -122,6 +124,7 @@ async function leerPlatillos(restaurantId: string, config: ThemeConfig, lealtad:
         nuevo: !!p.created_at && new Date(p.created_at).getTime() >= desde,
         quedan: p.track_stock && p.stock !== null && p.stock >= 1 ? Math.floor(p.stock) : null,
         linea: lineaDeDescripcion(p.description),
+        categoria: (Array.isArray(p.categories) ? p.categories[0] : p.categories)?.name ?? null,
         precioSuma: precioSuma(p.options),
       }));
   } catch {

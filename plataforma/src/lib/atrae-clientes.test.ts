@@ -12,7 +12,9 @@ import {
   pieDeRecibo,
   pieReciboEncendido,
   premioGratis,
+  ACERCA_MAXIMO,
   aplicarEdicion,
+  limpiarEncuadre,
   catalogoDePiezas,
   colorDe,
   COLORES_EXTRA,
@@ -176,14 +178,27 @@ describe('editar una pieza', () => {
     expect(colorDe({ color: 99 }, '#C2542F')).toBe('#C2542F');
   });
 
+  it('lo que se guardó con un cartel que ya no se ofrece pasa al que lo reemplaza', () => {
+    expect(leerEdiciones({ a: { formato: 'camioneta' }, b: { formato: 'recibo' }, c: { formato: 'periodico' }, d: { formato: 'loteria', frase: '¡Corre y se va!' } })).toEqual({
+      a: { formato: 'mordida' }, b: { formato: 'redondo' }, c: { formato: 'palabras' }, d: { formato: 'loteria', frases: { loteria: '¡Corre y se va!' } },
+    });
+  });
+
+  it('el encuadre no se sale de sus límites y el de siempre no se guarda', () => {
+    expect(limpiarEncuadre({ z: 9, x: -1, y: 0.4 })).toEqual({ z: ACERCA_MAXIMO, x: 0, y: 0.4 });
+    expect(limpiarEncuadre({ z: 1, x: 0.5, y: 0.5 })).toBeUndefined();
+    expect(limpiarEncuadre({ z: 1.5, x: NaN, y: 0.5 })).toBeUndefined();
+    expect(leerEdiciones({ a: { encuadre: { z: 1.5, x: 0.2, y: 0.8 }, luz: false } })).toEqual({ a: { encuadre: { z: 1.5, x: 0.2, y: 0.8 }, luz: false } });
+  });
+
   it('lo guardado en el aparato se limpia', () => {
     expect(leerEdiciones('basura')).toEqual({});
     expect(leerEdiciones({
-      a: { formato: 'recibo', frase: 'Se acaba rápido', otros: ['p2', 'p3'] },
+      a: { formato: 'redondo', frases: { redondo: 'Se acaba\nrápido', inventado: 'x', mordida: 7 }, tonos: { redondo: 0, yaesta: 99, palabras: 'azul' }, otros: ['p2', 'p3'] },
       b: { formato: 'clasico' },
-      c: { formato: 'inventado', frase: 7, otros: ['p2', 5] },
+      c: { formato: 'inventado', frases: 7, tonos: [], encuadre: { z: 'mucho' }, luz: 'sí', otros: ['p2', 5] },
     })).toEqual({
-      a: { formato: 'recibo', frase: 'Se acaba rápido', otros: ['p2', 'p3'] },
+      a: { formato: 'redondo', frases: { redondo: 'Se acaba\nrápido' }, tonos: { redondo: 0 }, otros: ['p2', 'p3'] },
       b: { formato: 'clasico' },
     });
     expect(leerEdiciones({
