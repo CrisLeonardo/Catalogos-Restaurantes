@@ -52,6 +52,11 @@ create trigger invoices_no_se_borra before delete on public.invoices
 -- 2 · Igual que producción ────────────────────────────────────
 alter table public.rate_limit_buckets enable row level security;
 revoke all on public.rate_limit_buckets from public, anon, authenticated;
+drop policy if exists super_admin_segundo_factor on public.rate_limit_buckets;
+create policy super_admin_segundo_factor on public.rate_limit_buckets
+  as restrictive for all to authenticated
+  using ((select public.leogin_sesion_con_segundo_factor()))
+  with check ((select public.leogin_sesion_con_segundo_factor()));
 
 -- 3 · La revisión de cada hora ────────────────────────────────
 create table if not exists public.super_revisiones (
