@@ -4,7 +4,7 @@ import { useState, useTransition } from 'react';
 import AssetImage from '@/components/asset-image';
 import { quitarOferta } from '@/lib/actions/carteles';
 import { estadoOferta, fraseDeVisitas, horaDe, mejorFormato, type ResultadoCartel } from '@/lib/cartel';
-import { esFormato, formatoPorId } from '@/lib/formatos-atrae';
+import { esFormato, nombreDeFormato } from '@/lib/formatos-atrae';
 import { NOMBRE_TIPO, type DatosAtrae, type TipoPieza } from '@/lib/atrae-clientes';
 import { fmtMoney } from '@/lib/money';
 import s from './redes.module.css';
@@ -32,7 +32,7 @@ export function QueVendio({ restaurantId, resultados, atrae, zona, ahora }: {
   return (
     <section className={s.vendio} aria-label="Lo que trajeron tus carteles">
       <h3 className={s.pregunta}>{pedidos === 0 ? 'Tus carteles' : pedidos === 1 ? 'Tus carteles trajeron 1 pedido' : `Tus carteles trajeron ${pedidos} pedidos`}</h3>
-      {esFormato(ganador) && <p className={s.ayuda}>«{formatoPorId(ganador).nombre}» es el que más pedidos te trae.</p>}
+      {esFormato(ganador) && <p className={s.ayuda}>«{nombreDeFormato(ganador)}» es el que más pedidos te trae.</p>}
       <ul className={s.opciones}>
         {(todos ? orden : orden.slice(0, PRIMEROS)).map((r) => {
           const foto = r.productId ? atrae.platillos.find((p) => p.id === r.productId)?.foto ?? null : null;
@@ -44,7 +44,7 @@ export function QueVendio({ restaurantId, resultados, atrae, zona, ahora }: {
               </span>
               <span className={s.opcionTexto}>
                 <b>{r.nombre}</b>
-                <small>{esFormato(r.formato) ? formatoPorId(r.formato).nombre : NOMBRE_TIPO[r.tipo as TipoPieza] ?? 'Cartel'} · {fecha(r.creado)}</small>
+                <small>{(r.formato && nombreDeFormato(r.formato)) || (NOMBRE_TIPO[r.tipo as TipoPieza] ?? 'Cartel')} · {fecha(r.creado)}</small>
                 <small>{fraseDeVisitas(r.visitas)}</small>
                 {oferta && (
                   <small className={s.ofertaPuesta}>

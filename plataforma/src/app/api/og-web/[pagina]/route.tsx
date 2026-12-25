@@ -1,6 +1,7 @@
 import { ImageResponse } from 'next/og';
 import { getEffectivePlanPricing } from '@/lib/db/billing';
 import { PLAN_EN_LINEA_HABILITADO, planPriceLabel, type PlanPricing } from '@/lib/plans';
+import { CUANTOS_CARTELES } from '@/lib/formatos-atrae';
 import { esPaginaWeb, type PaginaWeb } from '@/lib/og-web';
 import {
   COMANDA_NORMAL, COMANDA_VIEWBOX, NOMBRE_D, NOMBRE_VIEWBOX, NOMBRE_PROPORCION,
@@ -54,7 +55,7 @@ function tarjeta(pagina: PaginaWeb, precios: PlanPricing | null): Tarjeta {
     case 'descargas':
       return { etiqueta: 'Leogin Escritorio', titulo: 'Tu restaurante, instalado en tu PC.', pie: 'Lo instalamos contigo', pildora: 'Windows 10 y 11' };
     case 'antojo':
-      return { etiqueta: 'Carteles gratis', titulo: 'Tu platillo, en doce carteles.', pie: 'Para WhatsApp, Instagram y Facebook', pildora: 'Sin cuenta' };
+      return { etiqueta: 'Carteles gratis', titulo: `Tu platillo, en ${CUANTOS_CARTELES} carteles.`, pie: 'Para WhatsApp, Instagram y Facebook', pildora: 'Sin cuenta' };
   }
 }
 

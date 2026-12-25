@@ -4,6 +4,11 @@
 
 const LADO_MAXIMO = 1600;
 
+export type Imagen = HTMLImageElement | HTMLCanvasElement;
+
+/** El tamaño de verdad de una foto, venga de donde venga. */
+export const tamano = (im: Imagen): [number, number] => (im instanceof HTMLImageElement ? [im.naturalWidth, im.naturalHeight] : [im.width, im.height]);
+
 /** La foto como lienzo de 1600 px de lado mayor, ya derecha. Lanza si el archivo no es una imagen que el navegador abra. */
 export async function fotoALienzo(src: Blob | string): Promise<HTMLCanvasElement> {
   const url = typeof src === 'string' ? src : URL.createObjectURL(src);
