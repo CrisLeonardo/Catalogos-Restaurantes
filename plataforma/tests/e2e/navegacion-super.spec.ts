@@ -96,7 +96,7 @@ test('el control de Leogin: navegar, buscar, entrar a mirar y anular un cobro', 
     await test.step('cada parte de Ajustes abre, y lo que se cambia se puede descartar', async () => {
       await page.goto(`${origin}/super/ajustes`);
       const indice = page.getByRole('navigation', { name: 'Partes de Ajustes' });
-      for (const parte of ['Avisos', 'Bitácora', 'Reglas de cobro', 'Cómo te pagan', 'Portada de la web', 'Tu contacto', 'Estado del sistema', 'Llaves para conectar', 'Planes y precios']) {
+      for (const parte of ['App y avisos', 'Bitácora', 'Reglas de cobro', 'Cómo te pagan', 'Portada de la web', 'Tu contacto', 'Estado del sistema', 'Llaves para conectar', 'Planes y precios']) {
         await indice.getByRole('link', { name: new RegExp(`^${parte}`) }).click();
         await expect(page.getByRole('heading', { level: 2, name: parte, exact: true })).toBeVisible({ timeout: 60_000 });
       }
@@ -145,6 +145,23 @@ test('el control de Leogin: navegar, buscar, entrar a mirar y anular un cobro', 
       await expect(page.getByText(`¿Entrar al panel de ${nombre}?`)).toBeVisible({ timeout: 60_000 });
       const accesos = checked(await db.from('panel_access_log').select('id').eq('restaurant_id', local!));
       expect(accesos).toHaveLength(0);
+    });
+
+    await test.step('Leogin Control es otra puerta, con su propia sesión', async () => {
+      const control = origin.replace('//localhost', '//control.localhost');
+      await page.goto(`${control}/`);
+      await expect(page.getByRole('heading', { name: 'Entra a tu control' })).toBeVisible({ timeout: 90_000 });
+      // La del dominio público no vale aquí: se pone la suya, con su nombre.
+      await context.addCookies([...jar].filter(([n]) => /auth-token(\.\d+)?$/.test(n))
+        .map(([n, value]) => ({ name: n.replace(/^.*auth-token/, 'control-sesion'), value, url: control, httpOnly: true })));
+      await page.goto(`${control}/`);
+      await expect(page).toHaveURL(`${control}/super`);
+      await expect(page.getByRole('navigation', { name: 'Navegación de superadmin' })).toBeVisible({ timeout: 60_000 });
+      expect(await page.evaluate(() => document.cookie)).not.toContain('sesion=');
+      const app = await page.evaluate(async () => (await fetch(document.querySelector<HTMLLinkElement>('link[rel=manifest]')!.href)).json());
+      expect(app).toMatchObject({ name: 'Leogin Control', start_url: '/super' });
+      await page.goto(`${control}/super/ajustes/seguridad`);
+      await expect(page.getByRole('button', { name: 'Cerrar esa puerta' })).toBeVisible({ timeout: 60_000 });
     });
   } finally {
     if (local) checked(await db.from('restaurants').delete().eq('id', local));
