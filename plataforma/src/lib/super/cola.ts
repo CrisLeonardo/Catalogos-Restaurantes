@@ -1,5 +1,7 @@
+import { hoyEnGuatemala } from '@/lib/cobro-fechas';
 import { alertasDeSalud, type CuentaSinRestaurante, type SaludRestaurante } from '@/lib/client-health';
 import { fmtMoney } from '@/lib/money';
+import { cuandoToca, queEs, visitaPorHacer, type Prospecto } from './prospectos';
 
 /* ============================================================
    LO QUE HAY QUE ATENDER — un asunto por local y motivo
@@ -13,7 +15,7 @@ import { fmtMoney } from '@/lib/money';
    resuelto) de la migración 187.
    ============================================================ */
 
-export type TipoAsunto = 'servicio' | 'revision' | 'cobranza' | 'activacion' | 'seguimiento';
+export type TipoAsunto = 'servicio' | 'revision' | 'cobranza' | 'activacion' | 'seguimiento' | 'visita';
 export type Cuando = 'ahora' | 'semana' | 'calma';
 
 export const MOMENTOS: { cuando: Cuando; titulo: string }[] = [
@@ -104,11 +106,12 @@ export function antiguedad(desde: string | null, ahora: number = Date.now()): st
 const nombrePila = (nombre: string | null | undefined) => (nombre ?? '').trim().split(/\s+/)[0] ?? '';
 
 export function armarCola({
-  restaurantes, cuentas, cobros, guardados, duenos = new Map(), ahora = Date.now(),
+  restaurantes, cuentas, cobros, prospectos = [], guardados, duenos = new Map(), ahora = Date.now(),
 }: {
   restaurantes: SaludRestaurante[];
   cuentas: CuentaSinRestaurante[];
   cobros: CobroDeRestaurante[];
+  prospectos?: Prospecto[];
   guardados: Map<string, EstadoGuardado>;
   /** Cómo se llama el dueño de cada local, para el saludo. */
   duenos?: Map<string, string | null>;
@@ -214,6 +217,20 @@ export function armarCola({
         mensaje: `La prueba de ${c.nombre} en Leogin termina en ${n <= 1 ? 'menos de un día' : `${n} días`}. ¿Seguimos con ${c.planNombre}?`,
       }, { etiqueta: 'Prueba', texto: `Plan ${c.planNombre}, ${n <= 1 ? 'último día' : `le quedan ${n} días`}` });
     }
+  }
+
+  const hoy = hoyEnGuatemala(new Date(ahora));
+  for (const p of prospectos) {
+    const cuando = visitaPorHacer(p, hoy);
+    if (!cuando) continue;
+    const toca = cuandoToca(p.volverEl!, hoy);
+    agregar({
+      clave: `visita:${p.id}`, tipo: 'visita', restaurantId: null, nombre: p.nombre, href: `/super/ventas?p=${p.id}`,
+      desde: p.volverEl! < hoy ? p.volverEl : null,
+    }, {
+      cuando, boton: 'Ver visita', firma: `visita@${p.volverEl}`, plazo: `${toca[0].toLowerCase()}${toca.slice(1)}`,
+      frase: `${p.sigue ?? 'Volver a visitarlo'}${queEs(p) ? `. ${queEs(p)}` : ''}.`,
+    }, { etiqueta: 'Visita', texto: toca });
   }
 
   const asuntos: Asunto[] = [];

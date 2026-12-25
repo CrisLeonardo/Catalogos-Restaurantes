@@ -116,7 +116,14 @@ export type AccionSuper =
   | 'cola.posponer'
   | 'cola.resolver'
   | 'cola.reabrir'
-  | 'cola.nota';
+  | 'cola.nota'
+  // Ventas: los prospectos no son clientes, así que no llevan restaurante
+  | 'prospecto.crear'
+  | 'prospecto.cambiar'
+  | 'prospecto.visita'
+  | 'prospecto.carta'
+  | 'prospecto.borrar'
+  | 'prospecto.importar';
 
 export type EntradaDeBitacora = {
   action: AccionSuper;

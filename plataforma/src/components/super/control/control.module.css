@@ -64,7 +64,7 @@
 .vista { display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100%; }
 .cabeza { position: relative; z-index: 3; min-height: 64px; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 10px 24px; background: var(--panel); border-bottom: 1px solid var(--linea); }
 .app .cabeza h1 { font: 800 20px/1.2 var(--ancha); letter-spacing: -.02em; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.cabeza > .junto { color: var(--tinta3); font-size: 13px; margin-top: 3px; }
+.cabeza > .junto { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--tinta3); font-size: 13px; margin-top: 3px; }
 .mandos { margin-left: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .zona { min-width: 0; overflow: auto; overscroll-behavior: contain; padding: 20px 24px 40px; }
 .tope { max-width: 1120px; }
@@ -172,6 +172,48 @@
 .camino i { height: 10px; border-radius: 0 4px 4px 0; background: var(--barra); }
 .camino a:last-child i { background: var(--tinta); }
 .camino b { text-align: right; color: var(--tinta); font-weight: 600; }
+
+/* ── Ventas: cinco flechas que se van llenando hasta «Pagan» ── */
+.pasos { --pt: 16px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin-bottom: 22px; border-radius: 18px; overflow: hidden; }
+.pasos > * {
+  --f: color-mix(in srgb, var(--tinta) 10%, var(--tarj));
+  position: relative; display: grid; align-content: center; min-height: 104px; margin: 0 0 0 calc(3px - var(--pt)); padding: 14px 20px 14px calc(var(--pt) + 16px);
+  border: 0; background: var(--f); color: var(--tinta2); font: 500 13px/1.35 var(--font-geist-sans), sans-serif; text-align: left; text-decoration: none; cursor: pointer; transition: background .16s;
+  clip-path: polygon(0 0, calc(100% - var(--pt)) 0, 100% 50%, calc(100% - var(--pt)) 100%, 0 100%, var(--pt) 50%);
+}
+.pasos > :first-child { margin-left: 0; padding-left: 20px; clip-path: polygon(0 0, calc(100% - var(--pt)) 0, 100% 50%, calc(100% - var(--pt)) 100%, 0 100%); }
+.pasos > :last-child { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, var(--pt) 50%); }
+.pasos > :nth-child(2) { --f: color-mix(in srgb, var(--tinta) 14%, var(--tarj)); }
+.pasos > :nth-child(3) { --f: color-mix(in srgb, var(--tinta) 19%, var(--tarj)); }
+.pasos > :nth-child(4) { --f: color-mix(in srgb, var(--tinta) 26%, var(--tarj)); }
+.pasos > :nth-child(5) { --f: var(--boton); color: var(--botont); }
+.pasos b { font-size: 28px; font-weight: 700; letter-spacing: -.035em; line-height: 1.1; color: var(--tinta); }
+.pasos small { min-height: 1.35em; font-size: 12px; font-weight: 400; color: var(--tinta2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pasos i { font-style: normal; }
+.pasos i + i { display: none; }
+.pasos > :nth-child(4) :is(span, small) { color: var(--tinta); }
+.pasos > :nth-child(5) :is(b, small) { color: inherit; }
+.pasos > :nth-child(5) small { opacity: .78; }
+.pasos > :hover { background: color-mix(in srgb, var(--tinta) 7%, var(--f)); }
+.pasos > :nth-child(5):hover { background: var(--boton2); }
+.pasos > [aria-pressed="true"] { color: var(--tinta); }
+.pasos > [aria-pressed="true"]::after { content: ""; position: absolute; left: calc(var(--pt) + 16px); bottom: 12px; width: 28px; height: 3px; border-radius: 2px; background: var(--marca); }
+.pasos > :first-child[aria-pressed="true"]::after { left: 20px; }
+.pasos > :focus-visible { outline: 0; box-shadow: inset 0 0 0 3px var(--marca); }
+.venta { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) 150px; gap: 4px 18px; align-items: center; padding: 12px 16px; }
+.venta + .venta { border-top: 1px solid var(--linea); }
+.venta > .boton { justify-self: end; }
+.venta .abre > :first-child > b { display: block; font-weight: 600; }
+.venta small { display: block; font-size: 13px; color: var(--tinta3); }
+.venta .abre > :last-child { color: var(--tinta2); font-size: 13px; line-height: 1.4; }
+.venta .abre > :last-child b { font-weight: 600; color: var(--tinta); }
+.visitas { display: grid; gap: 10px; color: var(--tinta2); }
+.visitas b { font-weight: 600; color: var(--tinta); }
+.visitas small { display: block; font-size: 13px; white-space: pre-line; overflow-wrap: anywhere; }
+.opciones[data-planes] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.opciones span { display: block; font-size: 13px; font-weight: 400; color: var(--tinta2); }
+.filtros > .campo { flex: 0 1 220px; }
+.filtros > .campo select { min-height: 40px; }
 
 /* ── Clientes ── */
 .filtros { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
@@ -463,18 +505,37 @@ a.filtro { display: inline-flex; align-items: center; text-decoration: none; }
   .cabeza .seg { order: 9; flex: 1 1 100%; }
   .cabeza .seg a { flex: 1; min-height: 44px; }
   .zona { padding: 14px 14px 116px; }
+  /* `sticky` ya descuenta el relleno de abajo: queda 10 px encima de la cápsula */
+  .zona :global(.adm-savebar) { bottom: calc(env(safe-area-inset-bottom, 0px) - 22px); }
   .boton { min-height: 44px; }
   .icono { width: 44px; }
   .local, .abre { min-height: 44px; }
   .hoy { gap: 20px; }
   .hoy > aside { grid-template-columns: minmax(0, 1fr); }
   .camino a { min-height: 44px; }
+  .pasos { --pt: 9px; margin-bottom: 18px; border-radius: 14px; }
+  .pasos > * { min-height: 78px; padding: 10px 4px 10px calc(var(--pt) + 7px); font-size: 12px; }
+  .pasos > :first-child { padding-left: 12px; }
+  .pasos b { font-size: 22px; }
+  .pasos :is(small, i:first-child) { display: none; }
+  .pasos i + i { display: inline; }
+  .pasos > [aria-pressed="true"]::after { left: calc(var(--pt) + 7px); bottom: 7px; width: 20px; }
+  .pasos > :first-child[aria-pressed="true"]::after { left: 12px; }
+  .venta { grid-template-columns: minmax(0, 1fr); padding-inline: 14px; }
+  .venta .abre { grid-column: 1; }
+  .venta > .boton { justify-self: start; margin-top: 6px; }
+  /* sin fecha son muchos y tocar la fila ya abre lo mismo */
+  .ventas:not([data-con-fecha]) .venta > .boton { display: none; }
   .fila { grid-template-columns: 24px minmax(0, 1fr); align-items: start; padding-left: 16px; }
   .fila > .boton { grid-column: 2; justify-self: start; margin-top: 8px; }
   .fila time { display: block; margin: 0; }
   .filtros { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -14px; padding-inline: 14px; }
   .filtro { flex: none; min-height: 44px; border-radius: 22px; }
   .busca { max-width: none; margin: 0; }
+  .filtros :is(.campo select, .busca input) { min-height: 44px; }
+  .filtros > .campo { flex: 0 0 146px; }
+  .busca > svg { top: 13px; }
+  .datos .enlace { padding-block: 12px; margin-block: -12px; }
   .filtros:not([data-solo]) .busca { display: none; }
   .filtros[data-solo] { overflow: visible; }
   .tabla thead { display: none; }

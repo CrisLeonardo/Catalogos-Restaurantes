@@ -19,6 +19,7 @@ import s from './control/control.module.css';
 
 const NAV: { href: string; nombre: string; icono: string; tambien?: string[] }[] = [
   { href: '/super', nombre: 'Hoy', icono: 'inbox' },
+  { href: '/super/ventas', nombre: 'Ventas', icono: 'trend' },
   { href: '/super/restaurantes', nombre: 'Clientes', icono: 'store', tambien: ['/super/cuentas', '/super/grupos'] },
   { href: '/super/cobros', nombre: 'Cobros', icono: 'wallet' },
   { href: '/super/ajustes', nombre: 'Ajustes', icono: 'settings' },

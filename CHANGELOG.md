@@ -4,6 +4,19 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
+## Sin publicar · Leogin Control: el super admin nuevo
+PR #324 a #328, en ese orden. **Migraciones 225, 226, 227 y 228**, en ese orden y antes del despliegue, después de la 224. Cómo se usa: [LEOGIN_CONTROL](plataforma/docs/LEOGIN_CONTROL.md).
+- **Cinco lugares:** Hoy, Ventas, Clientes, Cobros y Ajustes. Las direcciones de antes llevan a su lugar nuevo.
+- **Hoy** dice qué atender primero, en frases y con un botón por asunto.
+- **Ventas:** a quién se le quiere vender, en qué va y qué día toca volver. La lista se trae del Excel. La carta de muestra se vuelve la del cliente con el mismo menú, dirección y QR.
+- **Las cartas de muestra ya no cuentan como clientes**, no se cobran y no salen en buscadores.
+- **Entrar al panel de un cliente es solo mirar** hasta que se pide cambiar algo y se confirma la identidad. Privacidad y términos lo dicen.
+- **Un cobro se anula con su motivo; ya no se borra.** Cada cambio deja su nota en la bitácora.
+- **Seguridad:** ver y cerrar las sesiones abiertas, quitarle el control a otra cuenta y confirmar con el código lo delicado.
+- **Leogin avisa si algo suyo se detiene.** La revisión de cada hora se enciende en Ajustes › Estado del sistema; nace apagada.
+- **Leogin Control, su propia app** en `control.<dominio>`, con su ícono, sus avisos y su sesión aparte, sin descargar nada.
+- **Se quitaron** visitantes únicos, conversión, «Tus mejores clientes» y la evaluación de precio.
+
 ## Sin publicar · La mesa en «Comer aquí» y el pedido programado
 PR #320. Sin migraciones. Maqueta aprobada: [MAQUETA_PEDIDO_PROGRAMADO_Y_MESA_2026-12-24](docs/diseno/MAQUETA_PEDIDO_PROGRAMADO_Y_MESA_2026-12-24.html).
 - **Comer en el local pide la mesa.** Se escribe el número o se escanea el QR sin salir de la carta. El servidor también la exige.

@@ -1,14 +1,22 @@
+import type { Worksheet } from 'exceljs';
 import { MAX_FILAS } from '@/lib/importar-carta';
 
 /* Un .xlsx a filas de celdas (ficha 2.4), con exceljs. Aparte de la acción
    para poder probarlo con un libro armado en memoria. Las celdas con
    fórmula dan su resultado y el texto enriquecido se junta. */
 export async function celdasDeXlsx(datos: ArrayBuffer): Promise<unknown[][] | null> {
+  return (await hojasDeXlsx(datos, 1))[0] ?? null;
+}
+
+/** Todas las hojas del libro, para buscar en cuál viene la lista. */
+export async function hojasDeXlsx(datos: ArrayBuffer, cuantas = 10): Promise<unknown[][][]> {
   const ExcelJS = (await import('exceljs')).default;
   const libro = new ExcelJS.Workbook();
   await libro.xlsx.load(datos);
-  const hoja = libro.worksheets[0];
-  if (!hoja) return null;
+  return libro.worksheets.slice(0, cuantas).map(celdasDe);
+}
+
+function celdasDe(hoja: Worksheet): unknown[][] {
   const celdas: unknown[][] = [];
   hoja.eachRow({ includeEmpty: false }, (fila) => {
     if (celdas.length > MAX_FILAS + 1) return;

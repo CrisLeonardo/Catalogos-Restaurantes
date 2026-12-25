@@ -29,7 +29,7 @@ export default async function FichaAparienciaPage({
 
   return (
     <Vista>
-      <Cabeza titulo="Diseño de la carta" junto={saved === 'tema' ? `${row.name}. Guardado` : row.name} volver={{ href: `/super/restaurantes/${id}/informacion`, nombre: `Volver a ${row.name}` }} />
+      <Cabeza titulo="Diseño" junto={saved === 'tema' ? `${row.name}. Guardado` : row.name} volver={{ href: `/super/restaurantes/${id}/informacion`, nombre: `Volver a ${row.name}` }} />
       <Zona>
         <ThemeEditor
           key={row.id}

@@ -35,6 +35,7 @@ test('el control de Leogin: navegar, buscar, entrar a mirar y anular un cobro', 
   const email = `aud-nav-${suf}@local.test`;
   const nombre = `AUD Control ${suf}`;
   const slug = `aud-control-${suf}`;
+  const prospecto = `AUD Café ${suf}`;
   const { user } = checked(await db.auth.admin.createUser({ email, email_confirm: true }));
   if (!user) throw new Error('No se creó el superadmin de prueba.');
   let local: string | null = null;
@@ -62,14 +63,14 @@ test('el control de Leogin: navegar, buscar, entrar a mirar y anular un cobro', 
     if (!factor) throw new Error('No se inscribió la app autenticadora.');
     checked(await session.auth.mfa.challengeAndVerify({ factorId: factor.id, code: totp(factor.totp.secret) }));
 
-    await test.step('los mismos cuatro destinos en teléfono, tableta y PC', async () => {
+    await test.step('los mismos cinco destinos en teléfono, tableta y PC', async () => {
       await page.setViewportSize({ width: 390, height: 844 });
       await page.goto(`${origin}/super`);
       const nav = page.getByRole('navigation', { name: 'Navegación de superadmin' });
       await expect(nav).toBeVisible({ timeout: 90_000 });
-      await expect(nav.getByRole('link')).toHaveCount(4);
+      await expect(nav.getByRole('link')).toHaveCount(5);
       await expect(nav.getByRole('link', { name: /^Hoy/ })).toHaveAttribute('aria-current', 'page');
-      for (const destino of ['Clientes', 'Cobros', 'Ajustes']) {
+      for (const destino of ['Ventas', 'Clientes', 'Cobros', 'Ajustes']) {
         const enlace = nav.getByRole('link', { name: destino, exact: true });
         await enlace.click();
         await expect(page.getByRole('heading', { level: 1, name: destino, exact: true })).toBeVisible({ timeout: 60_000 });
@@ -107,6 +108,29 @@ test('el control de Leogin: navegar, buscar, entrar a mirar y anular un cobro', 
       await page.getByRole('button', { name: 'Descartar' }).click();
       await expect(mes).toHaveValue(antes);
       await expect(page.getByRole('button', { name: 'Guardar precios' })).toBeHidden();
+    });
+
+    await test.step('un prospecto nuevo, su visita y cuándo toca volver', async () => {
+      await page.goto(`${origin}/super/ventas`);
+      await page.getByRole('button', { name: 'Prospecto', exact: true }).click();
+      await page.getByLabel('Nombre', { exact: true }).fill(prospecto);
+      await page.getByLabel('Pueblo o zona').fill('Jutiapa');
+      await page.getByRole('button', { name: 'Guardar prospecto' }).click();
+      await page.getByRole('button', { name: new RegExp(`^${prospecto}`) }).click();
+      await page.getByRole('dialog', { name: prospecto }).getByRole('button', { name: 'Anotar visita' }).click();
+      const hoja = page.getByRole('dialog', { name: 'Anotar visita' });
+      await hoja.getByRole('button', { name: 'Mañana' }).click();
+      await hoja.getByLabel('Lo que te dijo').fill('Usa cuaderno');
+      await hoja.getByRole('button', { name: 'Guardar visita' }).click();
+      await expect(hoja).toBeHidden({ timeout: 30_000 });
+      await expect(page.getByRole('button', { name: `Empezar prueba: ${prospecto}` })).toBeVisible();
+      // Desde Hoy se llega a su hoja.
+      await page.goto(`${origin}/super`);
+      await page.getByRole('link', { name: `Ver ${prospecto}` }).click();
+      const suya = page.getByRole('dialog', { name: prospecto });
+      await expect(suya.getByText('Usa cuaderno')).toBeVisible({ timeout: 60_000 });
+      await suya.getByRole('button', { name: 'Cerrar' }).click();
+      await expect(suya).toBeHidden();
     });
 
     await test.step('buscar un local lleva a su ficha', async () => {
@@ -164,6 +188,7 @@ test('el control de Leogin: navegar, buscar, entrar a mirar y anular un cobro', 
       await expect(page.getByRole('button', { name: 'Cerrar esa puerta' })).toBeVisible({ timeout: 60_000 });
     });
   } finally {
+    checked(await db.from('prospectos').delete().eq('nombre', prospecto));
     if (local) checked(await db.from('restaurants').delete().eq('id', local));
     checked(await db.auth.admin.deleteUser(user.id));
   }

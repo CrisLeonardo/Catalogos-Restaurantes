@@ -10,6 +10,9 @@ import { todasLasFilas } from '@/lib/db/todas-las-filas';
 import { cobroVencido, hoyEnGuatemala } from '@/lib/cobro-fechas';
 import { PLANS, type PlanCode } from '@/lib/plans';
 import { waDigits } from '@/lib/reminder';
+import { leerFilasDeProspectos } from '@/lib/db/control-ventas';
+import { armarProspecto, type Prospecto } from '@/lib/super/prospectos';
+import { subdomainUrl } from '@/lib/tenant';
 import { armarCola, type Cola, type CobroDeRestaurante } from '@/lib/super/cola';
 import { etapaDe, mesDe, type Cliente, type MesDeCobros } from '@/lib/super/clientes';
 
@@ -26,6 +29,8 @@ import { etapaDe, mesDe, type Cliente, type MesDeCobros } from '@/lib/super/clie
 export type Control = {
   /** Todos, muestras incluidas: cada pantalla filtra por etapa. */
   clientes: Cliente[];
+  /** A quienes se les quiere vender. El que ya es cliente no sale aquí. */
+  prospectos: Prospecto[];
   cola: Cola;
   mes: MesDeCobros;
   estadoCola: EstadoCola;
@@ -64,7 +69,7 @@ export const getControl = cache(async (): Promise<Control> => {
     return (data ?? []) as Fila[];
   };
 
-  const [locales, resumen, config, cobros, comprobantes, enLinea, salud, guardado] = await Promise.all([
+  const [locales, resumen, config, cobros, comprobantes, enLinea, salud, guardado, posibles] = await Promise.all([
     leer('los locales', [], () => filas(db.from('restaurants')
       .select('id, name, slug, status, plan_actual, created_at, whatsapp_number, contact_email, es_muestra, organizations(id, name)')
       .order('created_at', { ascending: false }))),
@@ -81,6 +86,7 @@ export const getControl = cache(async (): Promise<Control> => {
       .select('restaurant_id, amount, paid_at').eq('status', 'POR_REVISAR').is('resuelto_en', null).order('paid_at'))),
     getClientHealth(),
     estadosDeLaCola(),
+    leer('tus prospectos', [], leerFilasDeProspectos),
   ]);
   if (salud.estado !== 'ok') fallos.push('la salud de los clientes');
   if (guardado.estado === 'error') fallos.push('lo que ya habías resuelto');
@@ -158,12 +164,16 @@ export const getControl = cache(async (): Promise<Control> => {
     };
   });
 
+  const porLocal = new Map(clientes.map((c) => [c.id, c]));
+  const prospectos = posibles.map((f) => armarProspecto(f, porLocal, subdomainUrl));
+
   const reales = clientes.filter((c) => c.etapa !== 'muestra');
   const esReal = new Set(reales.map((c) => c.id));
   const cola = armarCola({
     restaurantes: salud.restaurantes.filter((s) => esReal.has(s.restaurantId)),
     cuentas: salud.cuentas,
     guardados: guardado.guardados,
+    prospectos,
     duenos: new Map(reales.map((c) => [c.id, c.dueno?.nombre ?? null])),
     cobros: reales.map((c) => ({
       restaurantId: c.id, nombre: c.nombre, activo: c.etapa !== 'pausado', planNombre: c.planNombre, moneda: c.moneda,
@@ -174,7 +184,7 @@ export const getControl = cache(async (): Promise<Control> => {
   });
 
   return {
-    clientes, cola, fallos, estadoCola: guardado.estado,
+    clientes, prospectos, cola, fallos, estadoCola: guardado.estado,
     mes: mesDe(clientes, reales.reduce((t, c) => t + (deuda.get(c.id)?.cobradoMes ?? 0), 0)),
   };
 });
