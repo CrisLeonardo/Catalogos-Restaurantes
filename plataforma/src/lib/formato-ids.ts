@@ -2,15 +2,20 @@
    `atrae-clientes.ts` (lo guardado en el aparato) como `formatos-atrae.ts`
    (qué son y qué dicen), y así ninguno de los dos importa al otro en círculo. */
 
+/** Los de un aviso: cada uno es de una sola pieza (premio, primera vez, horario y «pide sin llamar»). */
+export type AvisoId = 'etiqueta' | 'hola' | 'letrero' | 'llamada';
+
 export type FormatoId =
   | 'redondo' | 'yaesta' | 'palabras' | 'mordida'
   | 'mitades' | 'cual' | 'limon' | 'postre' | 'viernes' | 'horno' | 'fechas' | 'resena'
-  | 'quedan' | 'hora' | 'loteria' | 'revista' | 'rotulo' | 'quees';
+  | 'quedan' | 'hora' | 'loteria' | 'revista' | 'rotulo' | 'quees' | 'suma'
+  | AvisoId;
 
 const IDS: Record<FormatoId, true> = {
   redondo: true, yaesta: true, palabras: true, mordida: true,
   mitades: true, cual: true, limon: true, postre: true, viernes: true, horno: true, fechas: true, resena: true,
-  quedan: true, hora: true, loteria: true, revista: true, rotulo: true, quees: true,
+  quedan: true, hora: true, loteria: true, revista: true, rotulo: true, quees: true, suma: true,
+  etiqueta: true, hola: true, letrero: true, llamada: true,
 };
 
 export function esFormato(x: unknown): x is FormatoId {

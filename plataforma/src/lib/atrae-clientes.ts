@@ -125,6 +125,8 @@ export interface PlatilloAtrae {
   categoria?: string | null;
   /** Su precio sale de sumar partes: la oferta no se puede cobrar sola. */
   precioSuma?: boolean;
+  /** Es un combo: lo que trae. El `id` es el de un platillo de la carta si el combo se armó aquí. */
+  partes?: { id: string; nombre: string }[];
 }
 
 export interface PremioAtrae {
@@ -133,6 +135,8 @@ export interface PremioAtrae {
   puntos: number;
   /** La propia del premio o la del platillo. */
   foto: string | null;
+  /** Lo que cuesta ese platillo en la carta («Q25»); null si el premio no es uno, o no está a la venta. */
+  antes?: string | null;
 }
 
 export interface DatosAtrae {
@@ -155,6 +159,8 @@ export interface DatosAtrae {
   resenas?: { texto: string; quien: string | null }[];
   /** Esta persona puede dejar puesta en la carta la oferta de «La hora del antojo» (221). */
   cobraOferta?: boolean;
+  /** Esta persona puede agregar platillos: «El combo» se crea desde su cartel. */
+  creaCombos?: boolean;
   /** El horario semanal, para «Hoy abrimos…»; null sin horario. */
   horario: { semana: WeeklyHours | null; excepciones: HourExceptions | null; zona: string } | null;
   /** El color de su marca, para el cartel que lo quiera. */
@@ -164,7 +170,7 @@ export interface DatosAtrae {
 }
 
 /** Hay puntos que prometer: Lealtad encendida, pedidos en línea y un premio que canjear. */
-function hayPuntos(d: DatosAtrae): d is DatosAtrae & { lealtad: LealtadAtrae & { premio: { titulo: string; puntos: number } } } {
+export function hayPuntos(d: DatosAtrae): d is DatosAtrae & { lealtad: LealtadAtrae & { premio: { titulo: string; puntos: number } } } {
   return d.enLinea && !!d.lealtad && !!d.lealtad.premio && d.lealtad.premio.puntos > 0;
 }
 
@@ -193,12 +199,17 @@ export function hora12(hhmm: string): string {
   return `${h12}${min === '00' ? '' : `:${min}`} ${h < 12 ? 'a. m.' : 'p. m.'}`;
 }
 
+/** Los turnos de la fecha dada; vacío si cierra o no hay horario. */
+export function tramosDelDia(h: DatosAtrae['horario'], fecha: Date): [string, string][] {
+  if (!h) return [];
+  const clave = `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, '0')}-${String(fecha.getDate()).padStart(2, '0')}`;
+  return h.excepciones?.[clave] ?? h.semana?.[String(fecha.getDay()) as DayKey] ?? [];
+}
+
 /** El horario de la fecha dada («De 11 a. m. a 9 p. m.»); null si cierra o no hay horario. */
 export function horarioDelDia(h: DatosAtrae['horario'], fecha: Date): string | null {
-  if (!h) return null;
-  const clave = `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, '0')}-${String(fecha.getDate()).padStart(2, '0')}`;
-  const tramos = h.excepciones?.[clave] ?? h.semana?.[String(fecha.getDay()) as DayKey];
-  if (!tramos?.length) return null;
+  const tramos = tramosDelDia(h, fecha);
+  if (!tramos.length) return null;
   return tramos.map(([a, c]) => `de ${hora12(a)} a ${hora12(c)}`).join(' y ').replace(/^d/, 'D');
 }
 
