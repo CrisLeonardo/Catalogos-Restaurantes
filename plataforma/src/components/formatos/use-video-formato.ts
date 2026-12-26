@@ -10,6 +10,9 @@ import type { DatosFormato, FormatoId } from '@/lib/formatos-atrae';
    primer toque para abrir la hoja de compartir, así que pide el segundo.
    Lo usan Atrae clientes y /antojo, cada uno con sus botones. */
 
+/** La medida del video, igual que la publicación. En el teléfono, más chica y de 16 en 16, que es como la pide su grabadora. */
+export const LIENZO_VIDEO = { pc: { width: 1080, height: 1350 }, telefono: { width: 768, height: 960 } } as const;
+
 export type EstadoVideo = 'quieto' | 'grabando' | 'listo';
 
 export function useVideoFormato({ id, datos, fotos, archivo, texto, onListo }: {
@@ -32,6 +35,9 @@ export function useVideoFormato({ id, datos, fotos, archivo, texto, onListo }: {
   const [comparte, setComparte] = useState(false);
   const firma = JSON.stringify(datos);
 
+  // La grabadora arranca lento la primera vez: se deja lista mientras ve cómo se mueve.
+  useEffect(() => { void import('@/lib/documents/formatos-video').then((v) => v.prepararGrabadora()).catch(() => {}); }, []);
+
   useEffect(() => {
     try {
       const f = new File([new Blob()], 'pieza.mp4', { type: 'video/mp4' });
@@ -50,7 +56,7 @@ export function useVideoFormato({ id, datos, fotos, archivo, texto, onListo }: {
     if (yo !== turno.current) return;
     const d = JSON.parse(firma) as DatosFormato;
     parar.current();
-    if (!forzar && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { art.pintarFormato(cv, id, d, fotos, art.ALTO_ESTADO); return; }
+    if (!forzar && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { art.pintarFormato(cv, id, d, fotos); return; }
     parar.current = vid.animarFormato(cv, id, d, fotos);
   }, [firma, fotos, id]);
 

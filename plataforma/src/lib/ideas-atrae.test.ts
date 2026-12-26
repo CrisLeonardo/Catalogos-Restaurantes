@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { DatosAtrae, PlatilloAtrae } from '@/lib/atrae-clientes';
-import { edicionDeIdea, enlaceDeIdea, fechaCercana, horaFloja, ideaDeLaUrl, ideasDeHoy, leerSenales, precioSuma, semanaDeIdeas, type SenalesAtrae } from '@/lib/ideas-atrae';
+import { edicionDeIdea, enlaceDeIdea, horaFloja, ideaDeLaUrl, ideasDeHoy, leerSenales, precioSuma, semanaDeIdeas, type SenalesAtrae } from '@/lib/ideas-atrae';
+import { leQueda } from '@/lib/formatos-atrae';
+import { tipoDePlatillo } from '@/lib/frases-atrae';
 import type { ProductOptionGroup } from '@/types';
 
 const plato = (id: string, x: Partial<PlatilloAtrae> = {}): PlatilloAtrae => ({ id, nombre: `Plato ${id}`, precioTexto: 'Q50', foto: `/${id}.webp`, puntos: null, masPedido: false, lugar: null, nuevo: false, ...x });
@@ -40,19 +42,6 @@ describe('las señales', () => {
   });
 });
 
-describe('las fechas de aquí', () => {
-  it('avisa antes, y la quincena también es fin de mes', () => {
-    expect(fechaCercana(new Date(2026, 11, 23))).toBe('Mañana es Nochebuena');
-    expect(fechaCercana(new Date(2027, 4, 8))).toBe('Pasado mañana es el Día de la Madre');
-    expect(fechaCercana(new Date(2027, 0, 15))).toBe('Hoy es quincena');
-    expect(fechaCercana(new Date(2027, 1, 27))).toBe('Mañana es quincena');
-    expect(fechaCercana(MIE)).toBeNull();
-    // En la semana se nombra el día: «mañana» sería otro.
-    expect(fechaCercana(new Date(2026, 11, 24), false)).toBe('Es Nochebuena');
-    expect(fechaCercana(new Date(2026, 11, 29), false)).toBe('El jueves es fin de año');
-  });
-});
-
 describe('las ideas de hoy', () => {
   it('sin señales no afirma nada de sus ventas', () => {
     const ideas = ideasDeHoy(base(datos({ platillos: [plato('a')] })), MIE);
@@ -77,7 +66,7 @@ describe('las ideas de hoy', () => {
     for (const id of ['a', 'b', 'c', 'd', 'e']) {
       const s = senales({ horas, platillos: { [id]: { ultimo: MIE.toISOString(), total: 9, porDia: [0, 0, 0, 9, 0, 0, 0] } } });
       const ideas = ideasDeHoy(base(datos({ resenas: [{ texto: 'Todo riquísimo', quien: null }] }), s), MIE);
-      expect(ideas.map((i) => i.formato)).toEqual(expect.arrayContaining(['hora', 'servilleta']));
+      expect(ideas.map((i) => i.formato)).toEqual(expect.arrayContaining(['hora', 'resena']));
       expect(ideas.some((i) => /cuando más te lo piden/.test(i.motivo) && i.pieza.ref === id)).toBe(true);
     }
   });
@@ -89,13 +78,56 @@ describe('las ideas de hoy', () => {
   });
   it('propone el cartel que mejor le ha funcionado, si no pide un dato', () => {
     const con = (m: string) => ideasDeHoy(base(datos(), null, m), MIE).some((i) => /más pedidos te trajo/.test(i.motivo));
-    expect(con('recibo')).toBe(true);
+    expect(con('rotulo')).toBe(true);
+    // Ya no se ofrece: aunque haya traído pedidos, no se propone.
+    expect(con('recibo')).toBe(false);
     expect(con('quedan')).toBe(false);
   });
   it('dice cuándo se pidió por última vez solo si antes se pedía', () => {
     const s = (total: number) => senales({ platillos: { a: { ultimo: new Date(2026, 11, 28, 9).toISOString(), total, porDia: [0, 0, 0, 0, 0, 0, 0] } } });
     expect(ideasDeHoy(base(datos(), s(4)), MIE).some((i) => i.motivo === 'Hace 9 días que nadie lo pide.')).toBe(true);
     expect(ideasDeHoy(base(datos(), s(1)), MIE).some((i) => /nadie lo pide/.test(i.motivo))).toBe(false);
+  });
+});
+
+describe('las ideas con cartel propio', () => {
+  const PLATILLOS = [['a', 'Pizza Pepperoni'], ['b', 'Pizza Margarita'], ['c', 'Alitas BBQ'], ['d', 'Capuchino'], ['e', 'Flan']].map(([id, nombre], i) => plato(id, { nombre, lugar: i }));
+  const de = (f: Date, x: Partial<DatosAtrae> = {}) => ideasDeHoy(base(datos({ platillos: PLATILLOS, ...x })), f);
+
+  it('una fecha que se acerca trae su cartel y su fecha', () => {
+    const [i] = de(new Date(2027, 4, 8, 9));
+    expect(i).toMatchObject({ formato: 'fechas', fijo: true, respuestas: { fecha: 'madre' }, motivo: 'Pasado mañana es el Día de la Madre: que te aparten con tiempo.' });
+    expect(de(new Date(2027, 0, 15, 9))[0]).toMatchObject({ formato: 'fechas', respuestas: { fecha: 'quincena' }, motivo: 'Hoy es quincena: hay con qué darse un gusto.' });
+  });
+  it('el viernes es para los que se piden al salir, no para un capuchino', () => {
+    const v = de(new Date(2027, 0, 8, 9)).find((i) => i.formato === 'viernes')!;
+    expect(v.motivo).toBe('Es viernes: dales una razón para salir.');
+    expect(['a', 'b', 'c']).toContain(v.pieza.ref);
+    expect(de(MIE).some((i) => i.formato === 'viernes')).toBe(false);
+    expect(de(new Date(2027, 0, 8, 9), { platillos: [plato('d', { nombre: 'Capuchino' })] }).some((i) => i.formato === 'viernes')).toBe(false);
+  });
+  it('parte la foto solo con otro de lo mismo y pone a escoger si hay cuatro', () => {
+    const formatos = (platillos: PlatilloAtrae[]) => Array.from({ length: 5 }, (_, i) => de(new Date(2027, 0, 4 + i, 9), { platillos })).flat().map((i) => [i.formato, i.pieza.ref]);
+    const todos = formatos(PLATILLOS);
+    expect(todos.filter(([f]) => f === 'mitades').every(([, ref]) => ref === 'a' || ref === 'b')).toBe(true);
+    expect(todos.some(([f]) => f === 'mitades')).toBe(true);
+    expect(todos.some(([f]) => f === 'cual')).toBe(true);
+    const pocos = formatos(PLATILLOS.slice(1, 4)).map(([f]) => f);
+    expect(pocos).not.toContain('mitades');
+    expect(pocos).not.toContain('cual');
+  });
+  it('la reseña sale con el platillo del que habla', () => {
+    const con = (...textos: string[]) => de(MIE, { resenas: textos.map((texto) => ({ texto, quien: null })) }).find((i) => i.formato === 'resena');
+    expect(con('Las alitas, de otro mundo')?.pieza.ref).toBe('c');
+    expect(['a', 'b']).toContain(con('La mejor pizza que he probado')?.pieza.ref);
+    // Si habla de algo que no tiene foto en la carta, va la que sigue.
+    expect(con('El ceviche, buenísimo', 'Todo riquísimo')?.respuestas).toEqual({ resena: 'Todo riquísimo' });
+    expect(con('El ceviche, buenísimo')).toBeUndefined();
+  });
+  it('en la semana a cada platillo le toca uno que le queda', () => {
+    for (let i = 0; i < 60; i++) for (const { idea } of semanaDeIdeas(base(datos({ platillos: PLATILLOS })), new Date(2027, 0, 1 + i, 9))) {
+      if (idea?.formato) expect(leQueda(idea.formato, tipoDePlatillo(idea.pieza.nombre)), `${idea.formato} con ${idea.pieza.nombre}`).toBe(true);
+    }
   });
 });
 
@@ -106,9 +138,14 @@ describe('la semana', () => {
     const claves = s.map((d) => d.idea!.pieza.clave), formatos = s.map((d) => d.idea!.formato ?? d.idea!.pieza.tipo);
     expect(new Set(claves).size).toBe(7);
     expect(new Set(formatos).size).toBe(7);
-    // Con pocos platillos se repite el platillo, no el cartel.
+    // Con dos platillos el cartel solo se repite cuando ya salieron los seis que no piden nada.
     const pocos = semanaDeIdeas(base(datos({ platillos: [plato('a'), plato('b')] })), MIE).filter((d) => d.idea?.formato).map((d) => d.idea!.formato);
-    expect(new Set(pocos).size).toBe(pocos.length);
+    expect(new Set(pocos).size).toBe(Math.min(6, pocos.length));
+  });
+  it('«¿Qué es?» no sale solo: lo escoge el dueño', () => {
+    for (let i = 0; i < 28; i++) {
+      expect(semanaDeIdeas(base(datos()), new Date(2026, 11, 1 + i, 9)).some((d) => d.idea?.formato === 'quees')).toBe(false);
+    }
   });
   it('no repite el motivo de la reseña ni el de una fecha', () => {
     const s = semanaDeIdeas(base(datos({ resenas: [{ texto: 'Todo riquísimo', quien: null }] }), senales()), new Date(2026, 11, 23, 9));
@@ -132,19 +169,23 @@ describe('la semana', () => {
 describe('abrir una idea', () => {
   const pieza = { clave: 'platillo:a', tipo: 'platillo' as const, grupo: 'platillos' as const, nombre: 'Plato a', foto: '/a.webp', ref: 'a' };
   it('respeta lo que el dueño dejó, salvo que el motivo pida ese formato', () => {
-    const idea = { pieza, formato: 'recibo' as const, motivo: '' };
-    expect(edicionDeIdea(idea, undefined)).toEqual({ formato: 'recibo' });
+    const idea = { pieza, formato: 'redondo' as const, motivo: '' };
+    expect(edicionDeIdea(idea, undefined)).toEqual({ formato: 'redondo' });
     expect(edicionDeIdea(idea, { formato: 'loteria' })).toEqual({ formato: 'loteria' });
     expect(edicionDeIdea(idea, { titulo: 'La mía' })).toEqual({ titulo: 'La mía' });
-    expect(edicionDeIdea(idea, { formato: 'hora', frase: 'x' })).toEqual({ formato: 'recibo', frase: 'x' });
-    expect(edicionDeIdea({ ...idea, fijo: true }, { formato: 'loteria' })).toEqual({ formato: 'recibo' });
+    expect(edicionDeIdea(idea, { formato: 'hora', frases: { redondo: 'x' } })).toEqual({ formato: 'redondo', frases: { redondo: 'x' } });
+    expect(edicionDeIdea({ ...idea, fijo: true }, { formato: 'loteria' })).toEqual({ formato: 'redondo' });
   });
   it('viaja en el enlace y vuelve igual', () => {
     const i = { pieza, formato: 'hora' as const, motivo: '', respuestas: { desde: 15, hasta: 17 } };
     const u = new URL(enlaceDeIdea(i), 'https://x');
     expect(u.searchParams.get('pieza')).toBe('platillo:a');
     expect(ideaDeLaUrl(Object.fromEntries(u.searchParams))).toEqual({ formato: 'hora', fijo: true, respuestas: { desde: 15, hasta: 17 } });
+    const f = new URL(enlaceDeIdea({ pieza, formato: 'fechas', motivo: '', respuestas: { fecha: 'madre' } }), 'https://x');
+    expect(ideaDeLaUrl(Object.fromEntries(f.searchParams))).toEqual({ formato: 'fechas', fijo: true, respuestas: { fecha: 'madre' } });
+    expect(ideaDeLaUrl({ formato: 'fechas', fecha: 'inventada' })?.respuestas).toBeUndefined();
     expect(ideaDeLaUrl({ formato: 'nada' })).toBeNull();
+    expect(ideaDeLaUrl({ formato: 'camioneta' })).toBeNull();
     expect(ideaDeLaUrl({ formato: 'hora', desde: '99', hasta: '17' })?.respuestas).toBeUndefined();
   });
 });

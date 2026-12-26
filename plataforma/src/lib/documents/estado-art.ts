@@ -1,11 +1,11 @@
 /* ============================================================
-   PIEZAS PARA EL ESTADO Y LAS PUBLICACIONES (SOLO CLIENTE)
+   LOS AVISOS QUE SE PUBLICAN (SOLO CLIENTE)
    Planes 2026-12-07 y 2026-12-08 (galería y editor)
    ------------------------------------------------------------
    Un canvas por pieza (premio, platillo, bienvenida, horario, «pide sin
-   llamar»): 1080 × 1920 para el estado o 1080 × 1350 para publicar. Tres
-   estilos: foto completa, color liso y foto en tarjeta. La paleta sale del
-   color elegido (el de la marca o uno de los que combinan).
+   llamar»), a 1080 × 1350 como los demás carteles. Tres estilos: foto
+   completa, color liso y foto en tarjeta. La paleta sale del color elegido
+   (el de la marca o uno de los que combinan).
    Lo que dice cada una sale de `lib/atrae-clientes.ts`; aquí solo se
    dibuja. Como en `qr-art.ts`, la pantalla enseña ESTE canvas y la
    descarga lo guarda tal cual.
@@ -20,8 +20,6 @@ import { contraste } from '@/lib/theme/recomendaciones';
 import { assetSrc } from '@/lib/asset-image';
 import { LLAMADA, type TipoPieza, type TextosPieza } from '@/lib/atrae-clientes';
 import { dibujarHecho } from '@/lib/documents/marca-art';
-
-export const ESTADO = { w: 1080, h: 1920 } as const;
 
 export interface MaterialEstado {
   restaurantName: string;
@@ -149,47 +147,28 @@ function espaciado(ctx: CanvasRenderingContext2D, px: number) {
   (ctx as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${px}px`;
 }
 
-/* ── Formato: estado 9:16 o publicación 4:5 ───────────────────
-   Todo se mide contra `L`, que se fija al empezar cada dibujo (el dibujo
-   es síncrono después de cargar la letra, así que no se cruzan). */
+/* ── Medidas ───────────────────────────────────────────────── */
 
-export type Formato = 'estado' | 'publicacion';
-
-export const FORMATOS: Record<Formato, { w: number; h: number }> = {
-  estado: ESTADO,
-  publicacion: { w: 1080, h: 1350 },
-};
-
-interface Medidas {
-  w: number; h: number;
+const L = {
+  w: 1080, h: 1350,
   /** Donde empieza el contenido debajo de la cabecera. */
-  arriba: number;
+  arriba: 236,
   /** Donde termina el contenido, encima del pie. */
-  fin: number;
+  fin: 1050,
   /** El botón «Responde MENÚ»: arriba y alto. */
-  botonY: number; botonAlto: number;
-  dirY: number; hechoY: number;
+  botonY: 1082, botonAlto: 112,
+  dirY: 1214, hechoY: 1302,
   /** Alto de la foto en tarjeta y de la tarjeta del premio. */
-  fotoAlto: number; tarjetaAlto: number;
-  publicacion: boolean;
-}
-
-function medidas(f: Formato): Medidas {
-  const { w, h } = FORMATOS[f];
-  return f === 'estado'
-    ? { w, h, arriba: 330, fin: h - 380, botonY: h - 340, botonAlto: 140, dirY: h - 172, hechoY: h - 64, fotoAlto: 640, tarjetaAlto: 300, publicacion: false }
-    : { w, h, arriba: 236, fin: h - 300, botonY: h - 268, botonAlto: 112, dirY: h - 136, hechoY: h - 48, fotoAlto: 420, tarjetaAlto: 250, publicacion: true };
-}
-
-let L: Medidas = medidas('estado');
+  fotoAlto: 420, tarjetaAlto: 250,
+} as const;
 
 const M = 64;          // margen
-const ANCHO = ESTADO.w - M * 2;
+const ANCHO = L.w - M * 2;
 
 /* ── Partes comunes ────────────────────────────────────────── */
 
 function cabecera(ctx: CanvasRenderingContext2D, m: MaterialEstado, p: Paleta, fam: string) {
-  const d = L.publicacion ? 104 : 120, x = M, y = L.publicacion ? 56 : 64;
+  const d = 104, x = M, y = 56;
   ctx.save();
   ctx.beginPath();
   ctx.arc(x + d / 2, y + d / 2, d / 2, 0, Math.PI * 2);
@@ -219,17 +198,17 @@ function pie(ctx: CanvasRenderingContext2D, m: MaterialEstado, p: Paleta, fam: s
   ctx.fillStyle = p.boton;
   redondo(ctx, M, y, ANCHO, alto, alto / 2);
   ctx.fill();
-  const b = bloque(ctx, LLAMADA, ANCHO - 96, L.publicacion ? 44 : 50, 32, 1, 700, fam, 1.1);
+  const b = bloque(ctx, LLAMADA, ANCHO - 96, 44, 32, 1, 700, fam, 1.1);
   pintar(ctx, b, L.w / 2, y + (alto - b.size) / 2, p.enBoton, 'center');
-  const dir = bloque(ctx, m.direccion, ANCHO, L.publicacion ? 40 : 46, 28, 1, 600, fam, 1.1);
+  const dir = bloque(ctx, m.direccion, ANCHO, 40, 28, 1, 600, fam, 1.1);
   pintar(ctx, dir, L.w / 2, L.dirY, p.suave, 'center');
-  dibujarHecho(ctx, L.w / 2, L.hechoY, L.publicacion ? 30 : 36, p.suave, fam);
+  dibujarHecho(ctx, L.w / 2, L.hechoY, 30, p.suave, fam);
 }
 
 function antetitulo(ctx: CanvasRenderingContext2D, texto: string, y: number, color: string, fam: string, align: CanvasTextAlign = 'left'): number {
   ctx.save();
   espaciado(ctx, 4);
-  const b = bloque(ctx, texto.toUpperCase(), ANCHO, L.publicacion ? 38 : 42, 28, 1, 700, fam, 1.1);
+  const b = bloque(ctx, texto.toUpperCase(), ANCHO, 38, 28, 1, 700, fam, 1.1);
   pintar(ctx, b, align === 'center' ? L.w / 2 : M, y, color, align);
   ctx.restore();
   return y + b.alto;
@@ -237,7 +216,7 @@ function antetitulo(ctx: CanvasRenderingContext2D, texto: string, y: number, col
 
 /** Título que cabe en el espacio que queda: baja de tamaño antes que salirse. */
 function titulo(ctx: CanvasRenderingContext2D, texto: string, size: number, maxLineas: number, fam: string, disponible: number): Bloque {
-  const min = L.publicacion ? 60 : 72;
+  const min = 60;
   let b = bloque(ctx, texto, ANCHO, size, min, maxLineas, 800, fam, 1.02);
   while (b.alto > disponible && b.size > min) b = bloque(ctx, texto, ANCHO, b.size - 8, min, maxLineas, 800, fam, 1.02);
   return b;
@@ -254,10 +233,10 @@ function cubrir(ctx: CanvasRenderingContext2D, foto: HTMLImageElement, x: number
 function precioYPuntos(ctx: CanvasRenderingContext2D, t: TextosPieza, y: number, p: Paleta, fam: string): number {
   if (!t.precio && !t.insignia) return y;
   if (t.precio) {
-    ctx.font = `700 ${L.publicacion ? 76 : 88}px ${fam}`;
+    ctx.font = `700 ${76}px ${fam}`;
     ctx.fillStyle = p.tinta;
     ctx.textAlign = 'left';
-    ctx.fillText(t.precio, M, y + (L.publicacion ? 66 : 76));
+    ctx.fillText(t.precio, M, y + 66);
   }
   if (t.insignia) {
     ctx.font = `700 44px ${fam}`;
@@ -270,16 +249,16 @@ function precioYPuntos(ctx: CanvasRenderingContext2D, t: TextosPieza, y: number,
     ctx.textAlign = 'center';
     ctx.fillText(t.insignia, x + w / 2, y + 60);
   }
-  return y + (L.publicacion ? 104 : 120);
+  return y + 104;
 }
 
 /* ── Estilo «Color liso» ───────────────────────────────────── */
 
 function premio(ctx: CanvasRenderingContext2D, t: TextosPieza, p: Paleta, acento: string, fam: string) {
   let y = antetitulo(ctx, t.antetitulo, L.arriba, p.suave, fam) + 40;
-  const cuerpo = bloque(ctx, t.cuerpo, ANCHO, L.publicacion ? 46 : 54, 36, L.publicacion ? 2 : 3, 400, fam, 1.35);
+  const cuerpo = bloque(ctx, t.cuerpo, ANCHO, 46, 36, 2, 400, fam, 1.35);
   const tarjeta = t.tarjeta ? L.tarjetaAlto : 0;
-  const tit = titulo(ctx, t.titulo, L.publicacion ? 112 : 132, 4, fam, L.fin - y - cuerpo.alto - tarjeta - (tarjeta ? 100 : 44));
+  const tit = titulo(ctx, t.titulo, 112, 4, fam, L.fin - y - cuerpo.alto - tarjeta - (tarjeta ? 100 : 44));
   y = pintar(ctx, tit, M, y, p.tinta) + 44;
   y = pintar(ctx, cuerpo, M, y, p.suave) + 56;
   if (!t.tarjeta) return;
@@ -309,20 +288,20 @@ function premio(ctx: CanvasRenderingContext2D, t: TextosPieza, p: Paleta, acento
 
 /** Color liso o foto en tarjeta: la foto (si va) arriba en un recuadro y el texto debajo. */
 function conTarjeta(ctx: CanvasRenderingContext2D, t: TextosPieza, foto: HTMLImageElement | null, p: Paleta, acento: string, fam: string) {
-  let y = L.arriba;
+  let y: number = L.arriba;
   if (foto) {
-    const fy = L.publicacion ? 196 : 232;
+    const fy = 196;
     ctx.save();
     redondo(ctx, M, fy, ANCHO, L.fotoAlto, 56);
     ctx.clip();
     cubrir(ctx, foto, M, fy, ANCHO, L.fotoAlto);
     ctx.restore();
-    y = fy + L.fotoAlto + (L.publicacion ? 44 : 64);
+    y = fy + L.fotoAlto + 44;
   }
   y = antetitulo(ctx, t.antetitulo, y, legible(mezcla(acento, '#FFFFFF', 0.45), p.fondo), fam) + 28;
-  const cuerpo = bloque(ctx, t.cuerpo, ANCHO, L.publicacion ? 44 : 50, 34, foto ? 1 : 2, 400, fam, 1.35);
-  const extra = t.precio || t.insignia ? (L.publicacion ? 104 : 120) : 0;
-  const tit = titulo(ctx, t.titulo, foto ? (L.publicacion ? 92 : 112) : (L.publicacion ? 120 : 140), foto ? 2 : 4, fam, L.fin - y - cuerpo.alto - extra - 60);
+  const cuerpo = bloque(ctx, t.cuerpo, ANCHO, 44, 34, foto ? 1 : 2, 400, fam, 1.35);
+  const extra = t.precio || t.insignia ? 104 : 0;
+  const tit = titulo(ctx, t.titulo, foto ? 92 : 120, foto ? 2 : 4, fam, L.fin - y - cuerpo.alto - extra - 60);
   y = pintar(ctx, tit, M, y, p.tinta) + 36;
   y = precioYPuntos(ctx, t, y, p, fam);
   pintar(ctx, cuerpo, M, y + 12, p.suave);
@@ -331,7 +310,7 @@ function conTarjeta(ctx: CanvasRenderingContext2D, t: TextosPieza, foto: HTMLIma
 const REGALO = new Path2D('M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5M4 8h16a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z');
 
 function bienvenida(ctx: CanvasRenderingContext2D, t: TextosPieza, p: Paleta, acento: string, fam: string) {
-  const cx = L.w / 2, d = L.publicacion ? 150 : 200, top = L.publicacion ? 220 : 300;
+  const cx = L.w / 2, d = 150, top = 220;
   ctx.fillStyle = acento;
   ctx.beginPath();
   ctx.arc(cx, top + d / 2, d / 2, 0, Math.PI * 2);
@@ -347,12 +326,12 @@ function bienvenida(ctx: CanvasRenderingContext2D, t: TextosPieza, p: Paleta, ac
   ctx.stroke(REGALO);
   ctx.restore();
 
-  let y = top + d + (L.publicacion ? 44 : 64);
-  const cuerpo = bloque(ctx, t.cuerpo, ANCHO - 40, L.publicacion ? 46 : 54, 36, 2, 400, fam, 1.35);
-  const caja = t.pasos ? (L.publicacion ? 280 : 340) : 0;
-  const tit = titulo(ctx, t.titulo, L.publicacion ? 96 : 112, 4, fam, L.fin - y - cuerpo.alto - caja - 90);
+  let y = top + d + 44;
+  const cuerpo = bloque(ctx, t.cuerpo, ANCHO - 40, 46, 36, 2, 400, fam, 1.35);
+  const caja = t.pasos ? 280 : 0;
+  const tit = titulo(ctx, t.titulo, 96, 4, fam, L.fin - y - cuerpo.alto - caja - 90);
   y = pintar(ctx, tit, cx, y, p.tinta, 'center') + 36;
-  y = pintar(ctx, cuerpo, cx, y, p.suave, 'center') + (L.publicacion ? 40 : 54);
+  y = pintar(ctx, cuerpo, cx, y, p.suave, 'center') + 40;
 
   if (t.pasos) {
     const paso = caja / 3.55;
@@ -363,10 +342,10 @@ function bienvenida(ctx: CanvasRenderingContext2D, t: TextosPieza, p: Paleta, ac
     t.pasos.forEach((texto, i) => {
       const base = y + paso + i * paso;
       ctx.fillStyle = legible(mezcla(acento, '#000000', 0.6), '#FFFFFF');
-      ctx.font = `800 ${L.publicacion ? 46 : 54}px ${fam}`;
+      ctx.font = `800 ${46}px ${fam}`;
       ctx.fillText(`${i + 1}`, M + 56, base);
       ctx.fillStyle = '#17161A';
-      ctx.font = `500 ${L.publicacion ? 46 : 54}px ${fam}`;
+      ctx.font = `500 ${46}px ${fam}`;
       ctx.fillText(texto, M + 130, base);
     });
   }
@@ -375,13 +354,13 @@ function bienvenida(ctx: CanvasRenderingContext2D, t: TextosPieza, p: Paleta, ac
 /** «Pide sin llamar» y el horario: titular grande y, si hay, tres pasos. */
 function aviso(ctx: CanvasRenderingContext2D, t: TextosPieza, p: Paleta, fam: string) {
   let y = antetitulo(ctx, t.antetitulo, L.arriba, p.suave, fam) + 40;
-  const alto = L.publicacion ? 120 : 150;
+  const alto = 120;
   const pasos = t.pasos ? 3 * alto : 0;
-  const tit = titulo(ctx, t.titulo, L.publicacion ? 120 : 140, 4, fam, L.fin - y - pasos - (pasos ? 220 : 180));
+  const tit = titulo(ctx, t.titulo, 120, 4, fam, L.fin - y - pasos - (pasos ? 220 : 180));
   y = pintar(ctx, tit, M, y, p.tinta) + 40;
-  const cuerpo = bloque(ctx, t.cuerpo, ANCHO, L.publicacion ? 46 : 54, 36, 2, 400, fam, 1.35);
-  y = pintar(ctx, cuerpo, M, y, p.suave) + (L.publicacion ? 48 : 64);
-  const r = L.publicacion ? 46 : 56;
+  const cuerpo = bloque(ctx, t.cuerpo, ANCHO, 46, 36, 2, 400, fam, 1.35);
+  y = pintar(ctx, cuerpo, M, y, p.suave) + 48;
+  const r = 46;
   (t.pasos ?? []).forEach((paso, i) => {
     const cy = y + r + i * alto;
     ctx.fillStyle = p.suave;
@@ -395,7 +374,7 @@ function aviso(ctx: CanvasRenderingContext2D, t: TextosPieza, p: Paleta, fam: st
     ctx.fillText(`${i + 1}`, M + r, cy + 2);
     ctx.fillStyle = p.tinta;
     ctx.textAlign = 'left';
-    const b = bloque(ctx, paso, ANCHO - r * 2 - 38, L.publicacion ? 48 : 56, 36, 1, 500, fam, 1.1);
+    const b = bloque(ctx, paso, ANCHO - r * 2 - 38, 48, 36, 1, 500, fam, 1.1);
     ctx.font = b.font;
     ctx.fillText(b.lineas[0] ?? '', M + r * 2 + 38, cy + 2);
     ctx.textBaseline = 'alphabetic';
@@ -420,10 +399,10 @@ function fotoCompleta(ctx: CanvasRenderingContext2D, t: TextosPieza, foto: HTMLI
   ctx.fillRect(0, L.h * 0.38, L.w, L.h * 0.62);
 
   // El texto se apila de abajo hacia arriba, encima del pie.
-  const cuerpo = bloque(ctx, t.cuerpo, ANCHO, L.publicacion ? 42 : 48, 34, 2, 400, fam, 1.35);
-  const extra = t.precio || t.insignia ? (L.publicacion ? 104 : 120) : 0;
-  const tit = titulo(ctx, t.titulo, L.publicacion ? 104 : 124, 3, fam, L.h * 0.3);
-  const ante = L.publicacion ? 40 : 46;
+  const cuerpo = bloque(ctx, t.cuerpo, ANCHO, 42, 34, 2, 400, fam, 1.35);
+  const extra = t.precio || t.insignia ? 104 : 0;
+  const tit = titulo(ctx, t.titulo, 104, 3, fam, L.h * 0.3);
+  const ante = 40;
   const total = ante + 24 + tit.alto + 32 + extra + cuerpo.alto;
   let y = L.fin - 24 - total;
   y = antetitulo(ctx, t.antetitulo, y, p.suave, fam) + 24;
@@ -436,7 +415,6 @@ function fotoCompleta(ctx: CanvasRenderingContext2D, t: TextosPieza, foto: HTMLI
 
 export interface OpcionesDibujo {
   estilo: 'foto' | 'color' | 'tarjeta';
-  formato: Formato;
 }
 
 /**
@@ -445,7 +423,6 @@ export interface OpcionesDibujo {
  */
 export async function dibujarPieza(tipo: TipoPieza, t: TextosPieza, m: MaterialEstado, o: OpcionesDibujo): Promise<HTMLCanvasElement> {
   const fam = await familia();
-  L = medidas(o.formato);
   const canvas = document.createElement('canvas');
   canvas.width = L.w;
   canvas.height = L.h;
@@ -477,8 +454,8 @@ export async function dibujarPieza(tipo: TipoPieza, t: TextosPieza, m: MaterialE
  * La foto por /img (mismo origen) o una del teléfono (`blob:`, también del
  * mismo origen); null si no hay o viene de otro sitio, que mancharía el canvas.
  */
-export async function cargarFoto(src: string | null): Promise<HTMLImageElement | null> {
-  const url = src?.startsWith('blob:') ? src : assetSrc(src, 1080);
+export async function cargarFoto(src: string | null, ancho = 1080): Promise<HTMLImageElement | null> {
+  const url = src?.startsWith('blob:') ? src : assetSrc(src, ancho);
   if (!url || !(url.startsWith('/') || url.startsWith('blob:'))) return null;
   return new Promise((resolve) => {
     const i = new window.Image();

@@ -1,4 +1,4 @@
-/* /antojo: doce carteles gratis (plan 2026-12-23, etapa 1). Usa la paleta y
+/* /antojo: carteles gratis (plan 2026-12-23, etapa 1). Usa la paleta y
    las letras de la web pública (`.pr` en propuesta.css). El muro va sobre
    tinta: los carteles son lo único con color. */
 
@@ -35,8 +35,8 @@
 
 .vitrina { display: none; }
 @media (min-width: 960px) {
-  .vitrina { position: relative; display: block; justify-self: center; width: min(100%, 326px); }
-  .vitrina canvas { display: block; width: 100%; height: auto; aspect-ratio: 9 / 16; border-radius: 26px; background: var(--pr-paper-2); box-shadow: 0 30px 60px -28px rgba(23, 22, 26, 0.55); }
+  .vitrina { position: relative; display: block; justify-self: center; width: min(100%, 400px); }
+  .vitrina canvas { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; border-radius: 22px; background: var(--pr-paper-2); box-shadow: 0 30px 60px -28px rgba(23, 22, 26, 0.55); }
   .vitrina span { position: absolute; left: 50%; bottom: -32px; transform: translateX(-50%); font-size: 13.5px; color: var(--pr-mute); }
 }
 
@@ -49,7 +49,7 @@
 @media (min-width: 960px) { .rejilla { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 
 .cartel { display: grid; gap: 10px; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.lienzo { display: block; width: 100%; height: auto; aspect-ratio: 9 / 16; border-radius: 14px; background: var(--pr-ink-2); transition: transform 220ms var(--pr-ease); }
+.lienzo { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; border-radius: 12px; background: var(--pr-ink-2); transition: transform 220ms var(--pr-ease); }
 @media (hover: hover) { .cartel:hover .lienzo { transform: translateY(-4px); } }
 .cartel:active .lienzo { transform: scale(0.98); }
 .cartel:focus-visible { outline-offset: 6px; }
@@ -75,14 +75,20 @@
   background: var(--pr-paper-2); color: var(--pr-ink); cursor: pointer;
 }
 .previa { display: grid; place-items: center; }
-.previa canvas { display: block; width: min(52vw, 230px); height: auto; border-radius: 16px; box-shadow: 0 14px 34px -18px rgba(23, 22, 26, 0.6); }
-.previa[data-salida='publicacion'] canvas { width: min(66vw, 280px); border-radius: 10px; }
-@media (min-width: 720px) { .previa canvas { width: 300px; } .previa[data-salida='publicacion'] canvas { width: 340px; } }
+.previa canvas { display: block; width: min(66vw, 280px); height: auto; border-radius: 10px; box-shadow: 0 14px 34px -18px rgba(23, 22, 26, 0.6); }
+@media (min-width: 720px) { .previa canvas { width: 340px; } }
 .lado { display: grid; gap: 14px; align-content: start; min-width: 0; }
 .lado h2 { margin: 0; padding-right: 48px; font: 800 24px/1.15 var(--pr-disp); letter-spacing: -0.03em; }
 .lado :global(.pr-btn):disabled { opacity: 0.45; cursor: default; transform: none; box-shadow: none; }
 .para { margin: -6px 0 0; font-size: 15.5px; color: var(--pr-mute); }
 .mas { display: grid; gap: 12px; }
+.frases { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.frases button {
+  min-height: 44px; padding: 8px 14px; border: 1.5px solid rgba(23, 22, 26, 0.24); border-radius: 12px; background: var(--pr-ticket); cursor: pointer;
+  font: 500 15px/1.3 var(--ui-font-sans, system-ui); text-align: left; color: var(--pr-ink);
+}
+.frases button[aria-pressed='true'] { border-color: var(--pr-ink); background: var(--pr-ink); color: var(--pr-paper); }
+.frases button:focus-visible { outline: 3px solid var(--pr-coral); outline-offset: 2px; }
 .seg { display: flex; gap: 3px; padding: 4px; border-radius: 14px; background: var(--pr-paper-2); }
 .seg button { flex: 1; min-height: 44px; padding: 0 6px; border: 0; border-radius: 11px; background: transparent; color: var(--pr-ink); font: 600 14.5px/1 var(--ui-font-sans, system-ui); cursor: pointer; }
 .seg button[aria-checked='true'] { background: var(--pr-ink); color: var(--pr-paper); }

@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
-import { useVideoFormato } from '@/components/formatos/use-video-formato';
+import { LIENZO_VIDEO, useVideoFormato } from '@/components/formatos/use-video-formato';
 import type { FotosFormato } from '@/lib/documents/formatos-art';
 import type { DatosFormato, FormatoId } from '@/lib/formatos-atrae';
 import s from './redes.module.css';
@@ -28,8 +28,8 @@ export function VideoFormato({ id, datos, fotos, esPc, falta, archivo, texto, en
 
   return (
     <>
-      <div className={s.previa} data-formato="estado" aria-busy={grabando || !fotos}>
-        <canvas ref={lienzo} width={esPc ? 1080 : 720} height={esPc ? 1920 : 1280} role="img" aria-label="Vista previa del video" />
+      <div className={s.previa} aria-busy={grabando || !fotos}>
+        <canvas ref={lienzo} {...LIENZO_VIDEO[esPc ? 'pc' : 'telefono']} role="img" aria-label="Vista previa del video" />
       </div>
       {enMedio}
       {error && <p className={s.aviso} role="alert">{error}</p>}
@@ -44,7 +44,7 @@ export function VideoFormato({ id, datos, fotos, esPc, falta, archivo, texto, en
           : <Button type="button" variant="secondary" size="touch" disabled={grabando || !fotos} onClick={verOtraVez}>Ver otra vez</Button>}
       </div>
       {!falta && <p className={s.ayuda} role="status">
-        {grabando ? 'No salgas de esta pantalla mientras se graba.' : 'Unos seis segundos, sin sonido. Para tu estado, tus historias o un reel.'}
+        {grabando ? 'No salgas de esta pantalla mientras se graba.' : 'Unos seis segundos, sin sonido. Para publicarlo o subirlo a tu estado.'}
       </p>}
     </>
   );
