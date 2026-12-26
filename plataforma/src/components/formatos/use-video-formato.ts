@@ -32,6 +32,9 @@ export function useVideoFormato({ id, datos, fotos, archivo, texto, onListo }: {
   const [comparte, setComparte] = useState(false);
   const firma = JSON.stringify(datos);
 
+  // La grabadora arranca lento la primera vez: se deja lista mientras ve cómo se mueve.
+  useEffect(() => { void import('@/lib/documents/formatos-video').then((v) => v.prepararGrabadora()).catch(() => {}); }, []);
+
   useEffect(() => {
     try {
       const f = new File([new Blob()], 'pieza.mp4', { type: 'video/mp4' });

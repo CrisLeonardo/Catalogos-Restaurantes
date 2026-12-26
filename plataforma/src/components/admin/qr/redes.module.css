@@ -108,10 +108,13 @@
 .cargando { width: min(240px, 70vw); aspect-ratio: 9 / 16; border-radius: 14px; background: var(--adm-card); opacity: 0.6; }
 .cargando[data-formato='publicacion'] { width: min(280px, 78vw); aspect-ratio: 4 / 5; border-radius: 8px; }
 
-/* En la hoja del teléfono, la vista previa chica arriba de los campos. */
-.hojaPrevia .previa { padding: 10px; }
-.hojaPrevia .previa[data-formato='estado'] img, .hojaPrevia .cargando { width: 120px; }
-.hojaPrevia .previa[data-formato='publicacion'] img, .hojaPrevia .cargando[data-formato='publicacion'] { width: 150px; }
+/* En la hoja del teléfono, la vista previa chica se queda arriba: cada cambio
+   se ve sin subir. Con el teclado abierto y poca altura, se va con el resto. */
+.hojaPrevia { position: sticky; top: -16px; z-index: 1; margin: -16px 0 14px; padding: 12px 0 10px; background: var(--adm-bg); }
+.hojaPrevia .previa { padding: 0; background: none; }
+.hojaPrevia .previa[data-formato='estado'] img, .hojaPrevia .cargando { width: 100px; border-radius: 8px; }
+.hojaPrevia .previa[data-formato='publicacion'] img, .hojaPrevia .cargando[data-formato='publicacion'] { width: 144px; }
+@media (max-height: 560px) { .hojaPrevia { position: static; } }
 
 .seg { display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--adm-bg-2); }
 .seg button {
@@ -139,20 +142,45 @@
 .enlace:hover { text-decoration: underline; }
 
 /* El editor: en la PC debajo de las acciones, en el teléfono en la hoja. */
+/* Editando en la computadora: el cartel, más chico, se queda arriba. */
+.abierta[data-editando] > .previa { position: sticky; top: 72px; z-index: 1; padding: 12px; }
+.abierta[data-editando] > .previa[data-formato='publicacion'] :is(img, .cargando) { width: 220px; }
+.abierta[data-editando] > .previa :is(img, canvas, .cargando) { width: 160px; }
 .editorPc { padding: 14px; border-radius: 18px; border: 1px solid var(--adm-border); background: var(--adm-card); box-shadow: var(--adm-shadow-sm); }
 .editor { display: grid; gap: 14px; }
 .campo { display: grid; gap: 6px; font-size: 12px; font-weight: 600; color: var(--u-text-3); }
 .campo input { font-size: 16px; font-weight: 400; color: var(--u-text); }
 
-.colores { display: flex; gap: 10px; }
+.colores { display: flex; flex-wrap: wrap; gap: 8px; }
 .colores button {
-  width: 40px; height: 40px; border-radius: 999px; cursor: pointer;
+  width: 44px; height: 44px; border-radius: 999px; cursor: pointer;
   border: 2px solid var(--adm-card); box-shadow: 0 0 0 1px var(--adm-border-2);
 }
 .colores button[aria-checked='true'] { box-shadow: 0 0 0 2px var(--u-text); }
 .colores button:focus-visible { outline: 2px solid var(--brand-accent-ink); outline-offset: 3px; }
 
 .filaFoto { display: flex; align-items: center; justify-content: space-between; }
+.dosEnlaces { display: flex; gap: 14px; }
+
+/* Las frases listas: se toca una o se escribe otra. */
+.frases { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.frases button {
+  min-height: 44px; padding: 8px 14px; border: 1px solid var(--adm-border-2); border-radius: 12px; background: var(--adm-card); cursor: pointer;
+  font: inherit; font-size: 14px; font-weight: 500; line-height: 1.3; text-align: left; color: var(--u-text);
+}
+.frases button:hover { background: var(--adm-card-hover); }
+.frases button[aria-pressed='true'] { border-color: var(--u-text); box-shadow: inset 0 0 0 1px var(--u-text); font-weight: 600; }
+.frases button:focus-visible { outline: 2px solid var(--brand-accent-ink); outline-offset: 2px; }
+
+/* Mover y acercar la foto: el marco tiene la forma que tiene en el cartel. */
+.acomodar { display: grid; gap: 12px; padding: 14px; border-radius: 14px; background: var(--adm-bg-2); }
+.marco { position: relative; justify-self: center; overflow: hidden; border-radius: 10px; cursor: grab; touch-action: none; user-select: none; }
+.marco[data-redondo] { border-radius: 50%; }
+.marco:active { cursor: grabbing; }
+.marco:focus-visible { outline: 3px solid var(--brand-accent-ink); outline-offset: 2px; }
+.marco canvas { display: block; width: 100%; height: 100%; }
+.campo input.barra { width: 100%; height: 44px; margin: 0; padding: 0; accent-color: var(--adm-marca); cursor: pointer; }
+
 .delTel {
   min-height: 44px; border: 1px dashed var(--adm-border-2); border-radius: 12px; background: var(--adm-bg-2); cursor: pointer;
   font: inherit; font-size: 14px; font-weight: 600; color: var(--u-text);
@@ -166,7 +194,7 @@
 
 .nota { font-size: 12px; font-weight: 400; line-height: 1.45; color: var(--u-text-3); }
 
-/* Los doce formatos (plan 2026-12-23): la tira debajo de la vista previa,
+/* Los formatos (plan 2026-12-23): la tira debajo de la vista previa,
    cada uno ya dibujado con el platillo. Se desliza; no crece la página. */
 .tira {
   display: flex; gap: 10px; padding: 4px 4px 8px; margin: 0 -4px; position: relative;

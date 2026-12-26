@@ -20,7 +20,7 @@
    ============================================================ */
 
 import type { DayKey, HourExceptions, WeeklyHours } from '@/lib/hours';
-import type { FormatoId } from '@/lib/formatos-atrae';
+import { esFormato, formatoGuardado, type FormatoId } from '@/lib/formato-ids';
 
 /** De qué habla una pieza. */
 export type TipoPieza = 'premio' | 'platillo' | 'bienvenida' | 'sin-llamar' | 'horario';
@@ -121,6 +121,8 @@ export interface PlatilloAtrae {
   quedan?: number | null;
   /** El primer renglón de su descripción, para «La portada». */
   linea?: string;
+  /** La sección de la carta donde está: ayuda a saber qué platillo es. */
+  categoria?: string | null;
   /** Su precio sale de sumar partes: la oferta no se puede cobrar sola. */
   precioSuma?: boolean;
 }
@@ -155,6 +157,10 @@ export interface DatosAtrae {
   cobraOferta?: boolean;
   /** El horario semanal, para «Hoy abrimos…»; null sin horario. */
   horario: { semana: WeeklyHours | null; excepciones: HourExceptions | null; zona: string } | null;
+  /** El color de su marca, para el cartel que lo quiera. */
+  acento?: string;
+  /** El id del restaurante si tiene logo que poner en el cartel; null si no. */
+  logoDe?: string | null;
 }
 
 /** Hay puntos que prometer: Lealtad encendida, pedidos en línea y un premio que canjear. */
@@ -172,6 +178,8 @@ export interface Pieza {
   foto: string | null;
   /** El platillo o el premio del que habla. */
   ref?: string;
+  /** Platillo: su sección de la carta. */
+  categoria?: string | null;
   /** Horario: «De 11 a. m. a 9 p. m.». */
   texto?: string;
 }
@@ -202,7 +210,7 @@ export function horarioDelDia(h: DatosAtrae['horario'], fecha: Date): string | n
 export function catalogoDePiezas(d: DatosAtrae, fecha: Date): Pieza[] {
   const conFoto = d.platillos.filter((p) => p.foto);
   const sinFoto = d.platillos.filter((p) => !p.foto);
-  const platillo = (p: PlatilloAtrae): Pieza => ({ clave: `platillo:${p.id}`, tipo: 'platillo', grupo: 'platillos', nombre: p.nombre, foto: p.foto, ref: p.id });
+  const platillo = (p: PlatilloAtrae): Pieza => ({ clave: `platillo:${p.id}`, tipo: 'platillo', grupo: 'platillos', nombre: p.nombre, foto: p.foto, ref: p.id, ...(p.categoria ? { categoria: p.categoria } : {}) });
   const premios: Pieza[] = hayPuntos(d)
     ? d.premios.filter((p) => p.puntos > 0).map((p) => ({ clave: `premio:${p.id}`, tipo: 'premio', grupo: 'premios', nombre: premioGratis(p.titulo), foto: p.foto, ref: p.id }))
     : [];
@@ -371,6 +379,21 @@ export const NOMBRE_ESTILO: Record<Estilo, string> = { foto: 'Foto completa', co
 /** Los colores que se ofrecen además del de la marca: oscuros, para que el texto claro se lea. */
 export const COLORES_EXTRA = ['#1F6F5C', '#2F3A8F', '#8E2C48', '#17161A'] as const;
 
+export interface Encuadre { z: number; x: number; y: number }
+
+/** Más cerca que esto, cualquier foto sale borrosa. */
+export const ACERCA_MAXIMO = 2.5;
+
+const entre = (n: number, a: number, b: number) => Math.min(b, Math.max(a, n));
+
+/** Un encuadre dentro de sus límites; undefined si es el de siempre o no se entiende. */
+export function limpiarEncuadre(x: unknown): Encuadre | undefined {
+  const e = x as Partial<Encuadre> | null | undefined;
+  if (!e || ![e.z, e.x, e.y].every((n) => typeof n === 'number' && Number.isFinite(n))) return undefined;
+  const limpio = { z: entre(e.z!, 1, ACERCA_MAXIMO), x: entre(e.x!, 0, 1), y: entre(e.y!, 0, 1) };
+  return limpio.z === 1 && limpio.x === 0.5 && limpio.y === 0.5 ? undefined : limpio;
+}
+
 export interface Edicion {
   antetitulo?: string;
   titulo?: string;
@@ -381,10 +404,16 @@ export interface Edicion {
   verPuntos?: boolean;
   /** Otra foto de la carta (id del platillo). */
   fotoDe?: string;
-  /** Uno de los doce formatos o el diseño clásico; sin elegir, el del día (`formatoDePieza`). */
+  /** Uno de los formatos o el diseño clásico; sin elegir, el del día (`formatoDePieza`). */
   formato?: FormatoId | 'clasico';
-  /** La frase del cartel (la de la lotería). */
-  frase?: string;
+  /** La frase de cada formato: la que cabe en uno no cabe en otro. */
+  frases?: Partial<Record<FormatoId, string>>;
+  /** El color de cada formato: 0 = el de la marca, 1… = los suyos (`lib/colores-atrae.ts`). Sin él, el que le va a la foto. */
+  tonos?: Partial<Record<FormatoId, number>>;
+  /** Cuánto se acerca la foto y qué punto queda al centro (de 0 a 1). */
+  encuadre?: Encuadre;
+  /** false = la foto tal como está; si no, se le corrige la luz. */
+  luz?: boolean;
   /** Los otros platillos del cartel (rival del duelo, menú del almuerzo): sus ids. */
   otros?: string[];
 }
@@ -418,14 +447,6 @@ export function aplicarEdicion(t: TextosPieza, e: Edicion | undefined): TextosPi
 
 const MAX_TEXTO = 90;
 
-/* La lista vive aquí (y no se importa de `formatos-atrae.ts`, que ya importa
-   este módulo) para no cruzar los dos; el tipo avisa si falta alguno. */
-const IDS_DE_FORMATO: Record<FormatoId, true> = {
-  rotulo: true, camioneta: true, loteria: true, recibo: true, quees: true, periodico: true, revista: true,
-  lucha: true, pizarra: true, quedan: true, hora: true, servilleta: true,
-};
-const esIdDeFormato = (x: unknown): x is FormatoId => typeof x === 'string' && Object.hasOwn(IDS_DE_FORMATO, x);
-
 /** Lo guardado en el aparato, limpio: lo que no se entiende se descarta. */
 export function leerEdiciones(raw: unknown): Record<string, Edicion> {
   if (!raw || typeof raw !== 'object') return {};
@@ -441,8 +462,23 @@ export function leerEdiciones(raw: unknown): Record<string, Edicion> {
     if (typeof x.verPrecio === 'boolean') e.verPrecio = x.verPrecio;
     if (typeof x.verPuntos === 'boolean') e.verPuntos = x.verPuntos;
     if (typeof x.fotoDe === 'string' && x.fotoDe.length <= 64) e.fotoDe = x.fotoDe;
-    if (x.formato === 'clasico' || esIdDeFormato(x.formato)) e.formato = x.formato;
-    if (typeof x.frase === 'string') e.frase = x.frase.slice(0, MAX_TEXTO);
+    const formato = x.formato === 'clasico' ? 'clasico' : formatoGuardado(x.formato);
+    if (formato) e.formato = formato;
+    const frases: Partial<Record<FormatoId, string>> = {};
+    // Antes solo la lotería llevaba frase, y se guardaba suelta.
+    if (typeof x.frase === 'string' && x.frase) frases.loteria = x.frase.slice(0, MAX_TEXTO);
+    if (x.frases && typeof x.frases === 'object') {
+      for (const [f, t] of Object.entries(x.frases)) if (esFormato(f) && typeof t === 'string' && t) frases[f] = t.slice(0, MAX_TEXTO);
+    }
+    if (Object.keys(frases).length) e.frases = frases;
+    if (x.tonos && typeof x.tonos === 'object') {
+      const tonos: Partial<Record<FormatoId, number>> = {};
+      for (const [f, n] of Object.entries(x.tonos)) if (esFormato(f) && typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= 9) tonos[f] = n;
+      if (Object.keys(tonos).length) e.tonos = tonos;
+    }
+    const encuadre = limpiarEncuadre(x.encuadre);
+    if (encuadre) e.encuadre = encuadre;
+    if (x.luz === false) e.luz = false;
     if (Array.isArray(x.otros) && x.otros.length <= 2 && x.otros.every((o) => typeof o === 'string' && o.length <= 64)) e.otros = x.otros as string[];
     if (Object.keys(e).length) out[clave] = e;
   }

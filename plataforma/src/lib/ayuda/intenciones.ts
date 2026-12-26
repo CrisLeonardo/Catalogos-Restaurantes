@@ -87,7 +87,7 @@ export const INTENCIONES: Intencion[] = [
   },
   {
     id: 'qr', titulo: 'Atraer clientes y mis QR',
-    respuesta: 'Tus platillos en doce carteles distintos, en imagen o en video, con uno pensado para cada día y cuántos pedidos trajo cada uno; el QR de tu carta para imprimir, tarjetitas para la bolsa de tus pedidos y el mensaje para responder «¿me manda el menú?».',
+    respuesta: 'Tus platillos en trece carteles distintos, en imagen o en video, con uno pensado para cada día, su frase y su foto a tu gusto, y cuántos pedidos trajo cada uno; el QR de tu carta para imprimir, tarjetitas para la bolsa de tus pedidos y el mensaje para responder «¿me manda el menú?».',
     ruta: '/admin/qr', accion: 'Ir a Atrae clientes', seccion: 'qr', guia: 'qr',
     sinPermiso: 'Las imágenes y los QR los descarga el dueño o el encargado.',
     sinonimos: ['qr', 'codigo qr', 'imprimir qr', 'qr de mesa', 'enlace del menu', 'link del menu', 'estado de whatsapp', 'publicidad', 'promocionar', 'atraer clientes', 'mas clientes', 'publicar', 'tarjetitas', 'tarjeta para la bolsa', 'volante', 'video de mi platillo', 'cartel', 'hacer un video', 'reel', 'loteria', 'anuncio de un platillo', 'que publicar hoy', 'ideas para publicar'],

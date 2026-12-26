@@ -110,7 +110,7 @@ export function horaDe(iso: string, zona: string): string {
 export interface ResultadoCartel {
   codigo: string;
   tipo: string;
-  /** Uno de los doce o «clasico». */
+  /** Uno de los formatos (también los que ya no se ofrecen) o «clasico». */
   formato: string;
   productId: string | null;
   nombre: string;

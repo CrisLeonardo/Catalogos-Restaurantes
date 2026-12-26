@@ -1,0 +1,76 @@
+# Auditoría de las publicaciones de Atrae clientes (25 de diciembre de 2026)
+
+Pregunta del dueño: ¿los restaurantes de verdad usarían estas publicaciones? Pidió calidad digna, profesional y creativa, que ayude a vender y que sirva a todo tipo de negocio.
+
+**Respuesta:** hoy, pocas. La comida sale chica, todos los negocios publican el mismo cartel y las bromas no van con la mayoría de los platillos. De los doce formatos se quedan tres con arreglos, seis se rehacen y tres se quitan.
+
+- **Estado:** maqueta aprobada por el dueño el 25 de diciembre. **Etapa 1 construida** en el PR #330; las etapas 2 y 3 siguen pendientes de que él las pida.
+- **Maqueta:** `Leogin-Contenido/prospeccion/maqueta-atrae-2026-12-25/MAQUETA_PUBLICACIONES_ATRAE_2026-12-25.html`. Está fuera del repositorio porque lleva fotos de prospectos y el repositorio es público. En la misma carpeta quedan los archivos que la generan.
+
+## Cómo se revisó
+
+Se dibujaron con el código de `main` (a7d9699e) los doce formatos y el diseño clásico para ocho negocios: café, comedor, pizzería, carnes, mariscos, postres, comida rápida y uno con malas fotos. Son 176 imágenes, vistas en publicación (1080 × 1350) y, para el comedor y el de carnes, también en estado (1080 × 1920). La parte del cartel que ocupa la comida se midió pintando la foto de un color puro y contando píxeles.
+
+No se probó con dueños de restaurantes ni en un teléfono real. No hay datos de ventas por cartel: todavía no hay clientes.
+
+## Hallazgos
+
+| # | Hallazgo | Evidencia | Qué hacer |
+|---|---|---|---|
+| 1 | **La comida casi no se ve.** En 7 de los 12 ocupa 14 % del cartel o menos. | Camioneta 5 %, recibo 7 %, pizarra 10 %, servilleta 10 %, rótulo 11 %, hora 11 %, quedan 14 %. Duelo 28 %, noticia 26 %, lotería 39 %, portada 75 %, ¿qué es? 84 %. | Que la foto mande. En la propuesta va de 33 % a 76 %, y la mitad de las piezas pasa de 50 %. |
+| 2 | **Todos los negocios publican lo mismo.** Colores, letra y frases son fijos. No sale el logo ni el color del restaurante. | `formatos-art.ts` no recibe logo ni color; `DatosFormato` no los trae. | Color según la foto o la marca, letra según el carácter, logo si lo hay. |
+| 3 | **El cartel del día no mira qué se vende.** Lo decide una cuenta con la fecha y el identificador del platillo. | `formatoDelDia` en `formatos-atrae.ts:76`. Leogin tampoco guarda el tipo de negocio. | Elegir por tipo de platillo, sección de la carta y hora. El dueño puede cambiarlo. |
+| 4 | **Las frases no pegan.** | «Vecinos dejan de cocinar: hoy hay capuchino», «6 porciones de capuchino», «0 ollas que lavar» en una malteada, «Almuerzo de hoy» con desayunos. | Frases por tipo de platillo y por hora. |
+| 5 | **No se pueden cambiar las frases.** Solo la lotería deja; en las demás solo se cambian el nombre y la foto. | `Editor` en `atrae-redes.tsx`. | Toda frase editable, con dos o tres opciones listas. |
+| 6 | **La foto no se puede acomodar ni mejorar.** Si el plato queda cortado o apagado, así sale. | No hay control de encuadre. «¿Qué es?» la acerca 2.15 veces y sale borrosa. | Mover y acercar con el dedo, y corregir la luz sola. Si la foto no alcanza, pedir otra. |
+| 7 | **Faltan los motivos con que un restaurante vende.** | No hay pieza de combo, varios platillos, fecha especial, hora del horno ni fin de semana. Las fechas de Guatemala solo cambian el motivo escrito, no el cartel. | Las doce piezas de la maqueta. |
+| 8 | **Los avisos son bloques café sin comida.** Premio, bienvenida, pide sin llamar y horario. | Diseño clásico, `estado-art.ts`. El horario parte «9 p. m.» en dos renglones. | Rehacerlos con foto. El renglón partido es un error aparte. |
+| 9 | **Cuesta saber cómo pedir.** Los doce solo ponen la dirección, chica y al pie. | Función `pie` en `formatos-art.ts`. | Decir si hay domicilio o para llevar; en el estado, «Responde MENÚ». |
+
+Sobre el hallazgo 1 hay respaldo externo: un estudio de la Universidad Estatal de Ohio encontró que la comida fotografiada de cerca se percibe más fresca, más rica y con más ganas de comprarla ([resumen](https://news.osu.edu/node/13181)). Se leyó el resumen, no el estudio completo.
+
+## Los doce de hoy
+
+| Formato | Decisión propuesta | Por qué |
+|---|---|---|
+| La lotería | Se queda, con arreglos | Foto grande y se reconoce. Para antojitos y comedores. |
+| La portada | Se queda, con arreglos | La mejor. El nombre cae encima del plato y el precio casi no se ve. |
+| ¿Qué es? | Se queda, con arreglos | Solo en estado y solo si el platillo no es obvio. |
+| El rótulo | Se rehace | Buena idea para comedores, comida chica. |
+| La pizarra del día | Se rehace | El menú del día es lo más útil para un comedor. |
+| Quedan pocas | Se rehace | Mensaje útil; color y redacción no. |
+| La hora del antojo | Se rehace | La oferta sirve; el reloj tapa el plato. |
+| La servilleta | Se rehace | La reseña vende; medio cartel queda vacío. |
+| El duelo | Se rehace | Votar funciona; el diseño no. |
+| La camioneta | Se quita | 5 % de comida, igual para todos. |
+| El recibo | Se quita | 7 % de comida, broma que no aplica a casi nada. |
+| La noticia | Se quita | Siempre el mismo titular. |
+
+## Lo que se propone
+
+Doce piezas, cada una con un motivo: En redondo, Ya está (menú de la hora), Dos palabras, La mordida, Mitad y mitad, Con limón, Primero el postre, Viernes, Sale del horno, Lo dijo un cliente, ¿Cuál va hoy? y Las fechas. Las ofertas por hora y «quedan pocas» salen con La mordida y Dos palabras.
+
+Reglas que se conservan: no prometer lo que no se sabe, nada de comida hecha con IA para un platillo real y nada de descuentos inventados. La hora del horno, las porciones, la oferta y la reseña las escribe el dueño o salen de Leogin.
+
+### Etapas
+
+1. **Lo que más se nota, sin migración. Hecha (PR #330).** Quitar los tres; construir En redondo, Ya está, Dos palabras y La mordida, en publicación, estado y video; elegir por platillo y hora; frases editables; encuadre y corrección de la foto; logo y forma de pedir. `/antojo` mejora a la vez porque usa los mismos dibujos.
+2. **Las otras ocho** y los arreglos a lotería, portada y ¿qué es?
+3. **Avisos con foto** (premio, bienvenida, horario, pide sin llamar) y combos. Los combos necesitan definir de dónde sale el precio.
+
+### Cómo quedó la etapa 1
+
+- Quedan trece carteles: los nueve que se conservan y los cuatro nuevos. Lo guardado con uno retirado pasa al que lo reemplaza: camioneta → La mordida, recibo → En redondo, noticia → Dos palabras. Los que ya se compartieron siguen contando y mostrando su nombre.
+- «Ya está» necesita dos platillos más para el menú, así que se propone solo cuando la carta los tiene. «¿Qué es?» ya no sale solo: lo escoge el dueño.
+- El tipo de platillo sale de su nombre y, si no lo dice, de su sección. Si tampoco se sabe, se usan frases que valen para cualquiera.
+- Las frases y el encuadre se guardan en el aparato, como los demás cambios de Atrae clientes.
+- **Arreglado de paso:** el primer video de cada sesión salía congelado de dos a tres segundos, en cualquier formato, mientras el navegador arrancaba su grabadora.
+
+### Riesgos
+
+- La etapa 1 se revisó en navegador a 390 y 1280 px, claro y oscuro. Falta probarla en un teléfono real y con un dueño.
+
+- Las piezas de la maqueta están hechas en HTML; en Leogin se dibujan en el teléfono (canvas). Usan recursos que ahí también existen, pero hay que volver a compararlas una por una.
+- La corrección de luz tardó entre 63 y 194 ms en esta computadora con fotos de 700 px. No se midió en un teléfono económico.
+- Una foto quemada por el flash no mejora con la corrección.
+- Los carteles ya compartidos con un formato que se quite deben seguir contando sus pedidos.

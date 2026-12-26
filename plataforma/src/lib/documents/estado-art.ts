@@ -477,8 +477,8 @@ export async function dibujarPieza(tipo: TipoPieza, t: TextosPieza, m: MaterialE
  * La foto por /img (mismo origen) o una del teléfono (`blob:`, también del
  * mismo origen); null si no hay o viene de otro sitio, que mancharía el canvas.
  */
-export async function cargarFoto(src: string | null): Promise<HTMLImageElement | null> {
-  const url = src?.startsWith('blob:') ? src : assetSrc(src, 1080);
+export async function cargarFoto(src: string | null, ancho = 1080): Promise<HTMLImageElement | null> {
+  const url = src?.startsWith('blob:') ? src : assetSrc(src, ancho);
   if (!url || !(url.startsWith('/') || url.startsWith('blob:'))) return null;
   return new Promise((resolve) => {
     const i = new window.Image();

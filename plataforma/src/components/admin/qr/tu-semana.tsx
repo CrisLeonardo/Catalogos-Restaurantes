@@ -42,7 +42,7 @@ function Dia({ dia, idea, nombre, atrae, edicion, accent, onElegir }: {
   const conIdea = useMemo(() => edicionDeIdea(idea, edicion), [edicion, idea]);
   const foto = (edicion?.fotoDe ? atrae.platillos.find((p) => p.id === edicion.fotoDe)?.foto : null) ?? idea.pieza.foto;
   // Sin el dato que falta, el cartel tendría un precio de muestra: se enseña la foto.
-  const cartel = useCartel({ pieza: idea.porCompletar ? null : idea.pieza, atrae, edicion: conIdea, respuestas: idea.respuestas, foto, hoy: dia.fecha });
+  const cartel = useCartel({ pieza: idea.porCompletar ? null : idea.pieza, atrae, edicion: conIdea, respuestas: idea.respuestas, foto, hoy: dia.fecha, chico: true });
   const textos = textosDePieza(idea.pieza, atrae);
   return (
     <button type="button" className={s.dia} onClick={() => onElegir(idea)} aria-label={`${nombre}: ${idea.pieza.nombre}. ${idea.motivo}`}>

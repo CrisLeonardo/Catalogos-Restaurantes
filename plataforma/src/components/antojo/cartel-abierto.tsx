@@ -7,7 +7,8 @@ import { useVideoFormato } from '@/components/formatos/use-video-formato';
 import { conEvento, EVENTOS } from '@/lib/analytics';
 import { hora12 } from '@/lib/atrae-clientes';
 import type { FotosFormato } from '@/lib/documents/formatos-art';
-import { faltaEnFormato, formatoPorId, numeroDelPrecio, textoDeFormato, type DatosFormato, type FormatoId } from '@/lib/formatos-atrae';
+import { faltaEnFormato, formatoPorId, frasesListas, numeroDelPrecio, textoDeFormato, type DatosFormato, type FormatoId } from '@/lib/formatos-atrae';
+import { enUnRenglon, momentoDe } from '@/lib/frases-atrae';
 import { nombreDeArchivo } from '@/lib/qr-material';
 import type { MasDatos } from './antojo';
 import s from './antojo.module.css';
@@ -46,9 +47,10 @@ export function CartelAbierto({ id, datos, fotos, pendiente, onResolver, errorFo
     void import('@/lib/documents/formatos-video').then((v) => setHaceVideo(v.puedeHacerVideo())).catch(() => undefined);
   }, []);
 
-  const otros = id === 'lucha' ? (mas.rival.trim() && mas.rivalFoto ? 1 : 0) : mas.menu.filter((m) => m.nombre.trim() && numeroDelPrecio(m.precio)).length;
-  const falla = pendiente?.texto ?? (id === 'lucha' && !otros ? 'Ponle nombre y foto al otro platillo.'
-    : id === 'pizarra' && otros < 2 ? 'Escribe los otros dos platillos y su precio.'
+  const { pide } = formato;
+  const otros = pide === 'rival' ? (mas.rival.trim() && mas.rivalFoto ? 1 : 0) : mas.menu.filter((m) => m.nombre.trim() && numeroDelPrecio(m.precio)).length;
+  const falla = pendiente?.texto ?? (pide === 'rival' && !otros ? 'Ponle nombre y foto al otro platillo.'
+    : pide === 'menu' && otros < 2 ? 'Escribe los otros dos platillos y su precio.'
       : faltaEnFormato(id, mas, otros, precioTexto));
   const texto = textoDeFormato(id, datos, id === 'hora' ? '' : contacto);
   const base = `${id}-${nombreDeArchivo(datos.plato.nombre)}`;
@@ -58,6 +60,7 @@ export function CartelAbierto({ id, datos, fotos, pendiente, onResolver, errorFo
       <h2 id={titulo}>{formato.nombre}</h2>
       <p className={s.para}>{formato.para}</p>
       <MasCampos id={id} mas={mas} setMas={setMas} />
+      {formato.frase && <Frase id={id} datos={datos} max={formato.frase.max} mas={mas} setMas={setMas} />}
       <div className={s.seg} role="radiogroup" aria-label="En qué lo quieres">
         {([['estado', 'Estado'], ['publicacion', 'Publicación'], ...(haceVideo ? [['video', 'Video']] : [])] as [Salida, string][]).map(([x, n]) => (
           <button key={x} type="button" role="radio" aria-checked={salida === x} onClick={() => setSalida(x)}>{n}</button>
@@ -171,7 +174,25 @@ function EnVideo({ id, datos, fotos, falta, propio, base, texto, controles, onLi
   );
 }
 
-/** El dato que pide cada uno de los cinco. */
+/** La frase del cartel: una de las listas para ese platillo o la suya. */
+function Frase({ id, datos, max, mas, setMas }: { id: FormatoId; datos: DatosFormato; max: number; mas: MasDatos; setMas: (m: MasDatos) => void }) {
+  const campo = useId();
+  const [momento] = useState(() => momentoDe(new Date()));
+  const poner = (t: string) => { const frases = { ...mas.frases }; if (t) frases[id] = t; else delete frases[id]; setMas({ ...mas, frases }); };
+  return (
+    <div className={s.campo}>
+      <label htmlFor={campo}>Frase</label>
+      <ul className={s.frases} aria-label="Frases listas">
+        {frasesListas(id, { tipo: datos.tipo, momento, uno: mas.quedan === 1 }).map((f) => (
+          <li key={f}><button type="button" aria-pressed={enUnRenglon(f) === enUnRenglon(datos.frase)} onClick={() => poner(f)}>{enUnRenglon(f)}</button></li>
+        ))}
+      </ul>
+      <input id={campo} value={enUnRenglon(mas.frases[id] ?? '')} maxLength={max} placeholder="O escribe la tuya" onChange={(e) => poner(e.target.value.trimStart())} autoComplete="off" />
+    </div>
+  );
+}
+
+/** El dato que piden algunos. */
 function MasCampos({ id, mas, setMas }: { id: FormatoId; mas: MasDatos; setMas: (m: MasDatos) => void }) {
   const archivo = useRef<HTMLInputElement | null>(null);
   const [error, setError] = useState(false);
@@ -197,7 +218,7 @@ function MasCampos({ id, mas, setMas }: { id: FormatoId; mas: MasDatos; setMas: 
       </div>
     );
   }
-  if (id === 'pizarra') {
+  if (formatoPorId(id).pide === 'menu') {
     const cambiar = (i: number, c: Partial<MasDatos['menu'][number]>) => set({ menu: mas.menu.map((m, j) => (j === i ? { ...m, ...c } : m)) });
     return (
       <div className={s.mas}>

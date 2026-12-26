@@ -89,7 +89,9 @@ describe('las ideas de hoy', () => {
   });
   it('propone el cartel que mejor le ha funcionado, si no pide un dato', () => {
     const con = (m: string) => ideasDeHoy(base(datos(), null, m), MIE).some((i) => /más pedidos te trajo/.test(i.motivo));
-    expect(con('recibo')).toBe(true);
+    expect(con('rotulo')).toBe(true);
+    // Ya no se ofrece: aunque haya traído pedidos, no se propone.
+    expect(con('recibo')).toBe(false);
     expect(con('quedan')).toBe(false);
   });
   it('dice cuándo se pidió por última vez solo si antes se pedía', () => {
@@ -106,9 +108,14 @@ describe('la semana', () => {
     const claves = s.map((d) => d.idea!.pieza.clave), formatos = s.map((d) => d.idea!.formato ?? d.idea!.pieza.tipo);
     expect(new Set(claves).size).toBe(7);
     expect(new Set(formatos).size).toBe(7);
-    // Con pocos platillos se repite el platillo, no el cartel.
+    // Con dos platillos el cartel solo se repite cuando ya salieron los seis que no piden nada.
     const pocos = semanaDeIdeas(base(datos({ platillos: [plato('a'), plato('b')] })), MIE).filter((d) => d.idea?.formato).map((d) => d.idea!.formato);
-    expect(new Set(pocos).size).toBe(pocos.length);
+    expect(new Set(pocos).size).toBe(Math.min(6, pocos.length));
+  });
+  it('«¿Qué es?» no sale solo: lo escoge el dueño', () => {
+    for (let i = 0; i < 28; i++) {
+      expect(semanaDeIdeas(base(datos()), new Date(2026, 11, 1 + i, 9)).some((d) => d.idea?.formato === 'quees')).toBe(false);
+    }
   });
   it('no repite el motivo de la reseña ni el de una fecha', () => {
     const s = semanaDeIdeas(base(datos({ resenas: [{ texto: 'Todo riquísimo', quien: null }] }), senales()), new Date(2026, 11, 23, 9));
@@ -132,12 +139,12 @@ describe('la semana', () => {
 describe('abrir una idea', () => {
   const pieza = { clave: 'platillo:a', tipo: 'platillo' as const, grupo: 'platillos' as const, nombre: 'Plato a', foto: '/a.webp', ref: 'a' };
   it('respeta lo que el dueño dejó, salvo que el motivo pida ese formato', () => {
-    const idea = { pieza, formato: 'recibo' as const, motivo: '' };
-    expect(edicionDeIdea(idea, undefined)).toEqual({ formato: 'recibo' });
+    const idea = { pieza, formato: 'redondo' as const, motivo: '' };
+    expect(edicionDeIdea(idea, undefined)).toEqual({ formato: 'redondo' });
     expect(edicionDeIdea(idea, { formato: 'loteria' })).toEqual({ formato: 'loteria' });
     expect(edicionDeIdea(idea, { titulo: 'La mía' })).toEqual({ titulo: 'La mía' });
-    expect(edicionDeIdea(idea, { formato: 'hora', frase: 'x' })).toEqual({ formato: 'recibo', frase: 'x' });
-    expect(edicionDeIdea({ ...idea, fijo: true }, { formato: 'loteria' })).toEqual({ formato: 'recibo' });
+    expect(edicionDeIdea(idea, { formato: 'hora', frases: { redondo: 'x' } })).toEqual({ formato: 'redondo', frases: { redondo: 'x' } });
+    expect(edicionDeIdea({ ...idea, fijo: true }, { formato: 'loteria' })).toEqual({ formato: 'redondo' });
   });
   it('viaja en el enlace y vuelve igual', () => {
     const i = { pieza, formato: 'hora' as const, motivo: '', respuestas: { desde: 15, hasta: 17 } };
@@ -145,6 +152,7 @@ describe('abrir una idea', () => {
     expect(u.searchParams.get('pieza')).toBe('platillo:a');
     expect(ideaDeLaUrl(Object.fromEntries(u.searchParams))).toEqual({ formato: 'hora', fijo: true, respuestas: { desde: 15, hasta: 17 } });
     expect(ideaDeLaUrl({ formato: 'nada' })).toBeNull();
+    expect(ideaDeLaUrl({ formato: 'camioneta' })).toBeNull();
     expect(ideaDeLaUrl({ formato: 'hora', desde: '99', hasta: '17' })?.respuestas).toBeUndefined();
   });
 });

@@ -23,8 +23,7 @@ export interface OfertaSola {
   aMano: (v: boolean) => void;
 }
 
-/* El dato que cinco de los doce formatos necesitan para decir la verdad. Va
-   a la vista, debajo de la tira, y no dentro de «Editar»: sin él no se puede
+/* El dato que algunos formatos necesitan para decir la verdad. Va a la vista, debajo de la tira, y no dentro de «Editar»: sin él no se puede
    compartir. */
 export function DatosDelFormato({ pide, platillo, atrae, otros, setOtros, respuestas, setRespuestas, oferta }: {
   pide: DatoExtra;

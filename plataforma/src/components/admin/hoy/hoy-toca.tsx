@@ -145,9 +145,9 @@ function Tarjeta({
       try {
         const [art, est] = await Promise.all([import('@/lib/documents/qr-art'), import('@/lib/documents/estado-art')]);
         if (firmaCartel && fotosCartel) {
-          const doce = await import('@/lib/documents/formatos-art');
+          const formatos = await import('@/lib/documents/formatos-art');
           const [id, datos] = JSON.parse(firmaCartel) as [FormatoId, DatosFormato];
-          const canvas = await doce.dibujarFormato(id, datos, fotosCartel, doce.ALTO_ESTADO);
+          const canvas = await formatos.dibujarFormato(id, datos, fotosCartel, formatos.ALTO_ESTADO);
           const href = await art.vistaPrevia(canvas);
           if (!vivo) { URL.revokeObjectURL(href); return; }
           url = href;

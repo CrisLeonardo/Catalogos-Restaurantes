@@ -15,40 +15,47 @@ import { COMANDA_ALTO, COMANDA_ANCHO, COMANDA_NORMAL, NOMBRE_D } from '@/lib/mar
 const NOMBRE_ANCHO_100 = 239.1;
 const NOMBRE_X0 = 3.6;
 
+function medir(ctx: CanvasRenderingContext2D, size: number, familia: string) {
+  ctx.font = `500 ${size}px ${familia}`;
+  const texto = ctx.measureText('hecho con').width, alto = size * 1.05, em = size * 1.2;
+  const comanda = (alto * COMANDA_ANCHO) / COMANDA_ALTO, g1 = size * 0.32, g2 = size * 0.18;
+  return { texto, alto, em, comanda, g1, g2, total: texto + g1 + comanda + g2 + (NOMBRE_ANCHO_100 * em) / 100 };
+}
+
+/** Lo que ocupa la firma a lo ancho, para apoyarla en un lado. */
+export function anchoHecho(ctx: CanvasRenderingContext2D, size: number, familia: string): number {
+  ctx.save();
+  const { total } = medir(ctx, size, familia);
+  ctx.restore();
+  return total;
+}
+
 /**
  * Dibuja «hecho con [comanda] leogin» centrado en `cx`, con la línea base
  * en `base`. `size` es el tamaño de la letra de «hecho con».
  */
 export function dibujarHecho(ctx: CanvasRenderingContext2D, cx: number, base: number, size: number, color: string, familia: string): void {
-  const texto = 'hecho con';
   ctx.save();
-  ctx.font = `500 ${size}px ${familia}`;
-  const tw = ctx.measureText(texto).width;
-  const alto = size * 1.05;
-  const anchoComanda = (alto * COMANDA_ANCHO) / COMANDA_ALTO;
-  const em = size * 1.2;
-  const anchoNombre = (NOMBRE_ANCHO_100 * em) / 100;
-  const g1 = size * 0.32;
-  const g2 = size * 0.18;
-  let x = cx - (tw + g1 + anchoComanda + g2 + anchoNombre) / 2;
+  const m = medir(ctx, size, familia);
+  let x = cx - m.total / 2;
 
   ctx.fillStyle = color;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
-  ctx.fillText(texto, x, base);
-  x += tw + g1;
+  ctx.fillText('hecho con', x, base);
+  x += m.texto + m.g1;
 
   // La comanda se apoya en la línea base, como una letra alta.
   ctx.save();
-  ctx.translate(x, base - alto + size * 0.08);
-  ctx.scale(alto / COMANDA_ALTO, alto / COMANDA_ALTO);
+  ctx.translate(x, base - m.alto + size * 0.08);
+  ctx.scale(m.alto / COMANDA_ALTO, m.alto / COMANDA_ALTO);
   ctx.fill(new Path2D(COMANDA_NORMAL), 'evenodd');
   ctx.restore();
-  x += anchoComanda + g2;
+  x += m.comanda + m.g2;
 
   ctx.save();
-  ctx.translate(x - (NOMBRE_X0 * em) / 100, base);
-  ctx.scale(em / 100, em / 100);
+  ctx.translate(x - (NOMBRE_X0 * m.em) / 100, base);
+  ctx.scale(m.em / 100, m.em / 100);
   ctx.fill(new Path2D(NOMBRE_D));
   ctx.restore();
   ctx.restore();

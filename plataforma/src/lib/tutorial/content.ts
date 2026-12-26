@@ -334,9 +334,9 @@ export const TUTORIAL_SECTIONS: TutorialSectionDef[] = [
         id: 'ver-qr',
         title: 'Un cartel para tu estado',
         description:
-          'En Redes, «Tu semana» ya trae un cartel para cada día con su motivo: qué se vende más ese día, qué casi no te piden, qué fecha se acerca. O escoge tú un platillo y desliza los doce formatos: el rótulo, la camioneta, la lotería, el recibo…',
+          'En Redes, «Tu semana» ya trae un cartel para cada día con su motivo: qué se vende más ese día, qué casi no te piden, qué fecha se acerca. O escoge tú un platillo y desliza los trece carteles: cada uno ya sale con tu foto, tu precio y una frase para ese platillo.',
         route: 'Clientes → Atrae clientes → Redes',
-        tip: 'Toca «Video» para que el cartel se mueva. Dura unos seis segundos y sirve para tu estado, tus historias o un reel.',
+        tip: 'En «Editar» cambias la frase, el color y el nombre, y con «Mover y acercar» acomodas la foto. En «Video» el cartel se mueve: dura unos seis segundos.',
       },
       {
         id: 'oferta-por-horas',

@@ -1,44 +1,68 @@
 import { describe, expect, it } from 'vitest';
 import {
-  acompanantes, armarDatosFormato, articuloDe, conMoneda, enlaceDelPlatillo, faltaEnFormato, formatoDelDia, formatoDePieza,
-  FORMATOS_ATRAE, horaCorta, lineaDeDescripcion, LISTOS, nombreCorto, numeroDelPrecio, textoDeFormato, type FormatoId,
+  acompanantes, armarDatosFormato, articuloDe, conMoneda, CUANTOS_CARTELES, enlaceDelPlatillo, enOrdenPara, faltaEnFormato, formatoDelDia, formatoDePieza, formatosQueLeVan,
+  FORMATOS_ATRAE, frasesListas, horaCorta, lineaDeDescripcion, LISTOS, nombreCorto, nombreDeFormato, numeroDelPrecio, paraElMenu, textoDeFormato, type FormatoId,
 } from './formatos-atrae';
+import { RETIRADOS } from './formato-ids';
+import { enUnRenglon, renglones, TIPOS_DE_PLATILLO } from './frases-atrae';
 import type { Pieza, PlatilloAtrae } from './atrae-clientes';
 
 const HOY = new Date(2026, 11, 23);
 const PUYAZO: Pieza = { clave: 'platillo:p1', tipo: 'platillo', grupo: 'platillos', ref: 'p1', nombre: 'Puyazo a la parrilla', foto: '/p1.webp' };
+const QUE = { ref: 'p1', nombre: PUYAZO.nombre };
 const plato = (id: string, nombre: string, foto: string | null = `/${id}.webp`): PlatilloAtrae => ({ id, nombre, precio: 'Q50', foto, categoria: 'Fuertes', pedidos: 0 } as unknown as PlatilloAtrae);
 const datos = (x: Partial<Parameters<typeof armarDatosFormato>[0]> = {}) => armarDatosFormato({
-  restaurante: 'El Rincón', pie: 'rincon.distleogin.com', plato: { nombre: 'Puyazo a la parrilla', precio: 'Q95' },
+  id: 'redondo', restaurante: 'El Rincón', pie: 'rincon.distleogin.com', plato: { nombre: 'Puyazo a la parrilla', precio: 'Q95' },
   otros: [{ nombre: 'Pollo dorado', precio: 'Q55' }, { nombre: 'Sopa de res', precio: 'Q40' }], respuestas: {}, ...x,
 });
 
 describe('qué formato sale', () => {
-  it('son doce y siete salen sin preguntar nada', () => {
-    expect(FORMATOS_ATRAE).toHaveLength(12);
-    expect(new Set(FORMATOS_ATRAE.map((f) => f.id)).size).toBe(12);
+  it('son trece y siete salen sin preguntar nada', () => {
+    expect(FORMATOS_ATRAE).toHaveLength(13);
+    // /antojo, la tarjeta al compartir y la ayuda lo dicen con letras.
+    expect(CUANTOS_CARTELES).toBe('trece');
+    expect(new Set(FORMATOS_ATRAE.map((f) => f.id)).size).toBe(13);
     expect(LISTOS).toHaveLength(7);
   });
 
+  it('los que se quitaron no se ofrecen, y lo que ya se compartió conserva su nombre', () => {
+    for (const id of Object.keys(RETIRADOS)) expect(FORMATOS_ATRAE.some((f) => f.id === id)).toBe(false);
+    expect(nombreDeFormato('camioneta')).toBe('La camioneta');
+    expect(nombreDeFormato('redondo')).toBe('En redondo');
+    expect(nombreDeFormato('clasico')).toBeNull();
+  });
+
   it('cambia de un día al otro y nunca toca uno que pide un dato', () => {
-    const dias = Array.from({ length: 21 }, (_, i) => formatoDelDia('p1', new Date(2026, 11, 1 + i)));
-    expect(new Set(dias).size).toBe(LISTOS.length);
+    const dias = Array.from({ length: 21 }, (_, i) => formatoDelDia(QUE, new Date(2026, 11, 1 + i)));
+    expect(new Set(dias)).toEqual(new Set(formatosQueLeVan('carne')));
     for (let i = 1; i < dias.length; i++) expect(dias[i]).not.toBe(dias[i - 1]);
     expect(dias.every((d) => LISTOS.includes(d))).toBe(true);
   });
 
+  it('a cada tipo de platillo le van al menos tres, ninguno pide un dato y el orden no pierde ninguno', () => {
+    for (const tipo of TIPOS_DE_PLATILLO) {
+      const van = formatosQueLeVan(tipo);
+      expect(van.length).toBeGreaterThanOrEqual(3);
+      expect(van.length).not.toBe(7);
+      expect(van.every((x) => LISTOS.includes(x) && x !== 'quees')).toBe(true);
+      const orden = enOrdenPara(tipo, FORMATOS_ATRAE).map((f) => f.id);
+      expect(orden[0]).toBe(van[0]);
+      expect(new Set(orden).size).toBe(FORMATOS_ATRAE.length);
+    }
+  });
+
   it('el mismo día de la semana siguiente no repite', () => {
-    expect(formatoDelDia('p1', new Date(2026, 11, 3))).not.toBe(formatoDelDia('p1', new Date(2026, 11, 10)));
+    expect(formatoDelDia(QUE, new Date(2026, 11, 3))).not.toBe(formatoDelDia(QUE, new Date(2026, 11, 10)));
   });
 
   it('manda lo que eligió el dueño, incluido el clásico', () => {
-    expect(formatoDePieza(PUYAZO, true, { formato: 'recibo' }, HOY)).toBe('recibo');
+    expect(formatoDePieza(PUYAZO, true, { formato: 'rotulo' }, HOY)).toBe('rotulo');
     expect(formatoDePieza(PUYAZO, true, { formato: 'clasico' }, HOY)).toBeNull();
-    expect(formatoDePieza(PUYAZO, true, undefined, HOY)).toBe(formatoDelDia('p1', HOY));
+    expect(formatoDePieza(PUYAZO, true, undefined, HOY)).toBe(formatoDelDia(QUE, HOY));
   });
 
   it('sin foto, o si no es un platillo, se queda el diseño clásico', () => {
-    expect(formatoDePieza(PUYAZO, false, { formato: 'recibo' }, HOY)).toBeNull();
+    expect(formatoDePieza(PUYAZO, false, { formato: 'rotulo' }, HOY)).toBeNull();
     expect(formatoDePieza({ ...PUYAZO, tipo: 'premio' }, true, undefined, HOY)).toBeNull();
   });
 
@@ -129,9 +153,51 @@ describe('lo que acompaña', () => {
 
   it('ninguno sale vacío ni con datos a medias', () => {
     for (const f of FORMATOS_ATRAE) {
-      const t = textoDeFormato(f.id, datos(), enlace);
+      const t = textoDeFormato(f.id, datos({ id: f.id }), enlace);
       expect(t.length).toBeGreaterThan(20);
       expect(t).not.toMatch(/undefined|null|NaN/);
     }
+  });
+});
+
+describe('la frase y lo que el dueño cambia', () => {
+  it('cada cartel con frase trae dos o más listas, y todas caben en él', () => {
+    for (const f of FORMATOS_ATRAE) {
+      for (const tipo of TIPOS_DE_PLATILLO) {
+        for (const momento of [null, 'manana', 'mediodia', 'tarde', 'noche'] as const) {
+          const listas = frasesListas(f.id, { tipo, momento });
+          if (!f.frase) { expect(listas).toEqual([]); continue; }
+          expect(listas.length, `${f.id} ${tipo} ${momento}`).toBeGreaterThanOrEqual(2);
+          for (const x of listas) {
+            expect(enUnRenglon(x).length, `${f.id}: ${x}`).toBeLessThanOrEqual(f.frase.max);
+            expect(renglones(x, f.frase.renglones).length).toBeLessThanOrEqual(f.frase.renglones);
+          }
+        }
+      }
+    }
+  });
+
+  it('cambia de un día a otro, no al escribir el nombre; la del dueño manda', () => {
+    const el = (x: Parameters<typeof datos>[0]) => datos({ ref: 'p1', tipo: 'carne', ...x }).frase;
+    const manana = new Date(2026, 11, 24);
+    expect(el({ fecha: HOY })).not.toBe(el({ fecha: manana }));
+    expect(el({ fecha: HOY, plato: { nombre: 'El favorito de la casa', precio: 'Q95' } })).toBe(el({ fecha: HOY }));
+    expect(el({ fecha: HOY, frase: ' Hoy sí hay ' })).toBe('Hoy sí hay');
+  });
+
+  it('el menú se llama como la comida de esa hora', () => {
+    const a = (h: number) => enUnRenglon(datos({ id: 'yaesta', fecha: new Date(2026, 11, 23, h) }).frase);
+    expect([a(12), a(19)]).toEqual(['Ya está el almuerzo', 'Ya está la cena']);
+  });
+
+  it('el precio se esconde solo en los carteles que lo permiten', () => {
+    expect(datos({ sinPrecio: true }).plato.precio).toBe('');
+    expect(textoDeFormato('redondo', datos({ sinPrecio: true }), '')).not.toContain('Q');
+    expect(datos({ id: 'rotulo', sinPrecio: true }).plato.precio).toBe('Q95');
+  });
+
+  it('el menú se completa con platillos de la misma comida', () => {
+    const todos = [plato('p1', 'Caldo de res'), plato('p2', 'Flan'), plato('p3', 'Cerveza'), plato('p4', 'Pollo dorado'), plato('p5', 'Puyazo')];
+    expect(paraElMenu(todos, 'p1').slice(0, 3).map((p) => p.id)).toEqual(['p1', 'p4', 'p5']);
   });
 });
