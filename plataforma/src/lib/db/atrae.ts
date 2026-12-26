@@ -134,7 +134,7 @@ async function leerPlatillos(restaurantId: string, config: ThemeConfig, lealtad:
 
 /**
  * Lo que escribieron los últimos clientes que dieron cinco estrellas, para el
- * formato «La servilleta». Solo el primer nombre, y la pantalla no lo pone
+ * formato «Lo dijo un cliente». Solo el primer nombre, y la pantalla no lo pone
  * hasta que el dueño dice que tiene permiso. Quien llama comprueba que esta
  * persona puede ver Encuestas.
  */

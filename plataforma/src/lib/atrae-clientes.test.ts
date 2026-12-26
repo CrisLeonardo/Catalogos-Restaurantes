@@ -179,8 +179,9 @@ describe('editar una pieza', () => {
   });
 
   it('lo que se guardó con un cartel que ya no se ofrece pasa al que lo reemplaza', () => {
-    expect(leerEdiciones({ a: { formato: 'camioneta' }, b: { formato: 'recibo' }, c: { formato: 'periodico' }, d: { formato: 'loteria', frase: '¡Corre y se va!' } })).toEqual({
+    expect(leerEdiciones({ a: { formato: 'camioneta' }, b: { formato: 'recibo' }, c: { formato: 'periodico' }, d: { formato: 'loteria', frase: '¡Corre y se va!' }, e: { formato: 'servilleta' }, f: { formato: 'lucha' } })).toEqual({
       a: { formato: 'mordida' }, b: { formato: 'redondo' }, c: { formato: 'palabras' }, d: { formato: 'loteria', frases: { loteria: '¡Corre y se va!' } },
+      e: { formato: 'resena' }, f: { formato: 'cual' },
     });
   });
 
@@ -189,6 +190,11 @@ describe('editar una pieza', () => {
     expect(limpiarEncuadre({ z: 1, x: 0.5, y: 0.5 })).toBeUndefined();
     expect(limpiarEncuadre({ z: 1.5, x: NaN, y: 0.5 })).toBeUndefined();
     expect(leerEdiciones({ a: { encuadre: { z: 1.5, x: 0.2, y: 0.8 }, luz: false } })).toEqual({ a: { encuadre: { z: 1.5, x: 0.2, y: 0.8 }, luz: false } });
+  });
+
+  it('la frase que nombra un día o una comida no se guarda: otro día mentiría', () => {
+    expect(leerEdiciones({ a: { formato: 'fechas', frases: { fechas: 'Mamá no cocina\nel 10 de mayo.', viernes: 'Sábado', yaesta: 'Ya está\nla cena', limon: 'Más limón' } } }))
+      .toEqual({ a: { formato: 'fechas', frases: { limon: 'Más limón' } } });
   });
 
   it('lo guardado en el aparato se limpia', () => {

@@ -49,7 +49,7 @@ function Dia({ dia, idea, nombre, atrae, edicion, accent, onElegir }: {
       <b>{nombre}</b>
       <span className={s.diaCartel} style={foto ? undefined : { background: colorDe(edicion, accent) }}>
         {cartel.id
-          ? <MiniFormato id={cartel.id} datos={cartel.datosDe(cartel.id)} fotos={cartel.fotos} alto={1350} ancho={264} />
+          ? <MiniFormato id={cartel.id} datos={cartel.datosDe(cartel.id)} fotos={cartel.fotos} ancho={264} />
           : foto
             ? <AssetImage src={foto} alt="" fill sizes="132px" style={{ objectFit: 'cover' }} />
             : <span className={s.diaTexto}>{textos.titulo}</span>}

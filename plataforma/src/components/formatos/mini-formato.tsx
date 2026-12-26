@@ -7,13 +7,11 @@ import type { DatosFormato, FormatoId } from '@/lib/formatos-atrae';
 /* Un formato en chico: el mismo dibujo del cartel, a menos píxeles. Espera
    sus letras antes de pintar, así no parpadea con la de respaldo. Lo usan la
    tira de Atrae clientes y el muro de /antojo. */
-export function MiniFormato({ id, datos, fotos, alto, ancho, alt = '', className }: {
+export function MiniFormato({ id, datos, fotos, ancho, alt = '', className }: {
   id: FormatoId;
   datos: DatosFormato;
   /** null mientras carga la foto: queda el hueco. */
   fotos: FotosFormato | null;
-  /** El de la pieza: 1920 (estado) o 1350 (publicación). */
-  alto: number;
   /** Píxeles de ancho del lienzo. */
   ancho: number;
   /** Vacío = decorativo (el botón que lo lleva ya dice el nombre). */
@@ -31,17 +29,17 @@ export function MiniFormato({ id, datos, fotos, alto, ancho, alt = '', className
       try {
         const art = await import('@/lib/documents/formatos-art');
         await art.prepararFormato(id);
-        if (vivo && ref.current) art.pintarFormato(ref.current, id, JSON.parse(firma) as DatosFormato, fotos, alto);
+        if (vivo && ref.current) art.pintarFormato(ref.current, id, JSON.parse(firma) as DatosFormato, fotos);
       } catch { /* sin miniatura: queda el nombre */ }
     })();
     return () => { vivo = false; };
-  }, [alto, firma, fotos, id]);
+  }, [firma, fotos, id]);
 
   return (
     <canvas
       ref={ref}
       width={ancho}
-      height={Math.round((ancho * alto) / 1080)}
+      height={(ancho * 5) / 4}
       className={className}
       {...(alt ? { role: 'img', 'aria-label': alt } : { 'aria-hidden': true })}
     />

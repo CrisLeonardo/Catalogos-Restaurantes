@@ -64,6 +64,18 @@ export function tipoDePlatillo(nombre: string, categoria?: string | null): TipoP
   return tipo ?? porPalabras(c) ?? 'general';
 }
 
+/**
+ * De quién habla una reseña: 2 = nombra ese platillo, 1 = uno de los suyos
+ * («la mejor hamburguesa» y un Doble Bacon), 0 = de ninguno («todo rico»),
+ * -1 = de otro. Una que habla de la hamburguesa no va sobre la foto de la limonada.
+ */
+export function hablaDe(resena: string, nombre: string, categoria?: string | null): -1 | 0 | 1 | 2 {
+  const dichas = new Set(paraBuscar(resena).split(/[^a-z0-9]+/));
+  if (paraBuscar(nombre).split(/[^a-z0-9]+/).some((p) => p.length >= 5 && dichas.has(p))) return 2;
+  const de = tipoDePlatillo(resena);
+  return de === 'general' ? 0 : de === tipoDePlatillo(nombre, categoria) ? 1 : -1;
+}
+
 /** Lo que no es una comida completa: no lleva «Ya está el almuerzo». */
 const DE_ANTOJO: ReadonlySet<TipoPlatillo> = new Set(['cafe', 'postre', 'pan', 'bebida']);
 export const esDeAntojo = (t: TipoPlatillo): boolean => DE_ANTOJO.has(t);

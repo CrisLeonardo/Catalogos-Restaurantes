@@ -23,7 +23,7 @@ function conClave<T>(m: Partial<Record<FormatoId, T>> | undefined, k: FormatoId,
 }
 
 /* ── Editar: lo justo para que sea suya, sin volverse Canva ─────────── */
-export function Editor({ pieza, atrae, original, edicion, setEdicion, cartel, frase, frases, datos, fotos, alto, estilo, hayFoto, accent, fotoTel, setFotoTel }: {
+export function Editor({ pieza, atrae, original, edicion, setEdicion, cartel, frase, frases, datos, fotos, estilo, hayFoto, accent, fotoTel, setFotoTel }: {
   pieza: Pieza; atrae: DatosAtrae; original: ReturnType<typeof textosDePieza>; edicion: Edicion | undefined;
   setEdicion: (e: Edicion | undefined) => void;
   /** El formato con que sale; null = el clásico, que tiene sus propios estilos y colores. */
@@ -31,8 +31,6 @@ export function Editor({ pieza, atrae, original, edicion, setEdicion, cartel, fr
   /** La que lleva ahora y las que hay listas para ese platillo. */
   frase: string; frases: readonly string[];
   datos: DatosFormato | null; fotos: FotosFormato | null;
-  /** El de la salida elegida: 1920 (estado y video) o 1350 (publicación). */
-  alto: number;
   estilo: Estilo; hayFoto: boolean; accent: string;
   fotoTel: string | null; setFotoTel: (url: string | null) => void;
 }) {
@@ -133,7 +131,7 @@ export function Editor({ pieza, atrae, original, edicion, setEdicion, cartel, fr
         </div>
         {abre === 'acomodar' && cartel && fotos && (
           <AcomodarFoto
-            id={cartel} alto={alto} fotos={fotos} encuadre={e.encuadre} onCambio={(encuadre) => set({ encuadre })}
+            id={cartel} fotos={fotos} encuadre={e.encuadre} onCambio={(encuadre) => set({ encuadre })}
             luz={e.luz !== false} onLuz={(v) => set({ luz: v ? undefined : false })}
           />
         )}

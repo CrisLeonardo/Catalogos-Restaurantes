@@ -11,8 +11,9 @@
      · Galería: todas las piezas a la vista (una por platillo, una por
        premio y los avisos), con filtros. Leogin marca una con «Hoy», pero
        el dueño elige.
-     · Pieza abierta: grande, en estado (9:16) o publicación (4:5), con
-       «Compartir», «Editar» y «Descargar».
+     · Pieza abierta: grande, en publicación o en video, los dos en 4:5
+       (el dueño quitó el tamaño de estado el 2026-12-26: la publicación
+       sirve para todo), con «Compartir», «Editar» y «Descargar».
      · Editar (`editor-pieza.tsx`): frase, título, color, foto (de la carta
        o del teléfono, movida y acercada) y si se ve el precio.
    En el teléfono, galería o pieza (y el editor en una hoja); en la PC,
@@ -46,8 +47,7 @@ import {
   type Pieza,
   type PlatilloAtrae,
 } from '@/lib/atrae-clientes';
-import type { Formato } from '@/lib/documents/estado-art';
-import { CUANTOS_CARTELES, DE_MUESTRA, formatoPorId, type FormatoId, type RespuestasFormato } from '@/lib/formatos-atrae';
+import { CUANTOS_CARTELES, DE_MUESTRA, formatoPorId, resenaPara, type FormatoId, type RespuestasFormato } from '@/lib/formatos-atrae';
 import { edicionDeIdea, semanaDeIdeas, type Idea, type SenalesAtrae } from '@/lib/ideas-atrae';
 import { mejorFormato, type ResultadoCartel } from '@/lib/cartel';
 import { activarOferta, quitarOferta } from '@/lib/actions/carteles';
@@ -100,7 +100,8 @@ function useEsPc(): boolean | null {
 
 type Paso = 'tipos' | 'platillo' | 'premio';
 /** En qué sale la pieza. El video solo existe para los formatos. */
-type Salida = Formato | 'video';
+type Salida = 'publicacion' | 'video';
+const SALIDAS: readonly [Salida, string][] = [['publicacion', 'Publicación'], ['video', 'Video']];
 
 export function AtraeRedes({ restaurantId, restaurantName, accent, hasLogo, atrae, piezaInicial, ideaInicial = null, senales, resultados, onListo }: Props) {
   const toast = useToastManager();
@@ -378,7 +379,7 @@ function Muestra({ antetitulo, titulo, foto, estilo, color, cartel }: {
   if (cartel?.id) {
     return (
       <span className={s.muestra} data-cartel="">
-        <MiniFormato id={cartel.id} datos={cartel.datosDe(cartel.id)} fotos={cartel.fotos} alto={1350} ancho={432} />
+        <MiniFormato id={cartel.id} datos={cartel.datosDe(cartel.id)} fotos={cartel.fotos} ancho={432} />
       </span>
     );
   }
@@ -419,18 +420,24 @@ function PiezaAbierta({
 
   const platillo = pieza.tipo === 'platillo' ? atrae.platillos.find((x) => x.id === pieza.ref) : undefined;
   // Lo que se contesta para hoy (cuántas quedan, la oferta…): no se guarda.
-  const [respuestas, setRespuestas] = useState<RespuestasFormato>(() => ({ quedan: platillo?.quedan ?? undefined, resena: atrae.resenas?.[0]?.texto, ...iniciales }));
+  const [respuestas, setRespuestas] = useState<RespuestasFormato>(() => ({ quedan: platillo?.quedan ?? undefined, resena: platillo && resenaPara(atrae.resenas, platillo)?.texto, ...iniciales }));
   // La oferta de «La hora del antojo» puesta en la carta (migración 221).
   const router = useRouter();
   const [ofertaPuesta, setOfertaPuesta] = useState(false);
   const [cobroYo, setCobroYo] = useState(false);
   const [ofertaOcupada, setOfertaOcupada] = useState(false);
   const [errorOferta, setErrorOferta] = useState<string | null>(null);
-  const cartel = useCartel({ pieza, atrae, edicion, respuestas, foto, hoy, ofertaPuesta });
+  const cartel = useCartel({ pieza, atrae, edicion, respuestas, foto, hoy, ofertaPuesta, tira: true });
+  // «¿Qué es?» se responde: en una publicación no hay a quién contestarle.
   const enVideo = salida === 'video' && !!cartel.id && haceVideo;
-  const formato: Formato = salida === 'publicacion' ? 'publicacion' : 'estado';
   // El formato queda elegido junto con lo que se le cambia: mañana no salta a otro.
   const setDelCartel = (e: Edicion | undefined) => setEdicion(e && cartel.id ? { ...e, formato: e.formato ?? cartel.id } : e);
+
+  // La frase habla de una fecha: con otra, vuelve la que le toca.
+  const cambiarRespuestas = (r: RespuestasFormato) => {
+    if (r.fecha !== respuestas.fecha && edicion?.frases?.fechas) setDelCartel({ ...edicion, frases: { ...edicion.frases, fechas: undefined } });
+    setRespuestas(r);
+  };
 
   const original = useMemo(() => textosDePieza(pieza, atrae), [pieza, atrae]);
   const textos = aplicarEdicion(original, edicion);
@@ -444,17 +451,19 @@ function PiezaAbierta({
   const falta = cartel.falta ?? (porActivar ? 'Activa la oferta o elige cobrarla tú.' : null);
   const salio = (nombre: string, compartida: boolean) => { publicar.registrar(); onListo(nombre, compartida); };
   const base = `${cartel.id ? `${cartel.id}-` : ''}${nombreDeArchivo(pieza.nombre)}-${nombreDeArchivo(restaurantName)}`;
-  const archivo = `${formato}-${base}.png`;
+  const archivo = `publicacion-${base}.png`;
 
   // La vista previa es el archivo: el mismo canvas que se comparte. Al
   // escribir se espera un momento para no redibujar en cada letra.
   const datosCartel = cartel.id ? cartel.datosDe(cartel.id) : null;
-  const firma = JSON.stringify([cartel.id, datosCartel ?? [textos, estilo, color], foto, formato]);
+  const firma = JSON.stringify([cartel.id, datosCartel ?? [textos, estilo, color], foto]);
   const fotosCartel = cartel.fotos;
   const esperando = !!cartel.id && !fotosCartel;
   useEffect(() => {
     // El video se dibuja en su propio lienzo, y sin las fotos todavía no hay nada que pintar.
-    if (enVideo || esperando) return;
+    // La imagen de antes ya se soltó: al volver de «Video» se arma otra.
+    if (enVideo) { setPrevia(null); return; }
+    if (esperando) return;
     const yo = ++turno.current;
     let url: string | null = null;
     setArmando(true);
@@ -465,10 +474,10 @@ function PiezaAbierta({
         let canvas: HTMLCanvasElement;
         if (cartel.id && datosCartel && fotosCartel) {
           const formatos = await import('@/lib/documents/formatos-art');
-          canvas = await formatos.dibujarFormato(cartel.id, datosCartel, fotosCartel, est.FORMATOS[formato].h);
+          canvas = await formatos.dibujarFormato(cartel.id, datosCartel, fotosCartel);
         } else {
           const [imgLogo, imgFoto] = await Promise.all([logo.current, est.cargarFoto(foto)]);
-          canvas = await est.dibujarPieza(pieza.tipo, textos, { restaurantName, direccion: atrae.direccion, accent: color, logo: imgLogo, foto: imgFoto }, { estilo, formato });
+          canvas = await est.dibujarPieza(pieza.tipo, textos, { restaurantName, direccion: atrae.direccion, accent: color, logo: imgLogo, foto: imgFoto }, { estilo });
         }
         const href = await art.vistaPrevia(canvas);
         if (yo !== turno.current) { URL.revokeObjectURL(href); return; }
@@ -483,7 +492,7 @@ function PiezaAbierta({
       }
     }, 180);
     return () => { clearTimeout(t); if (url) URL.revokeObjectURL(url); };
-    // `firma` resume el cartel o los textos, el estilo, el color, la foto y el formato.
+    // `firma` resume el cartel o los textos, el estilo, el color y la foto.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [firma, fotosCartel, enVideo, esperando, pieza.tipo, restaurantId, restaurantName, hasLogo, atrae.direccion]);
 
@@ -566,18 +575,18 @@ function PiezaAbierta({
 
   const listo = !!previa && !armando && !ocupado && !falta;
   const imagen = (
-    <div className={s.previa} data-formato={formato} aria-busy={armando}>
+    <div className={s.previa} aria-busy={armando}>
       {previa
         // eslint-disable-next-line @next/next/no-img-element -- es un blob local, no una imagen optimizable
         ? <img src={previa} alt={cartel.id ? `Vista previa: ${formatoPorId(cartel.id).nombre}, ${textos.titulo}` : `Vista previa: ${textos.titulo}`} style={armando ? { opacity: 0.6 } : undefined} />
-        : <span className={s.cargando} data-formato={formato} aria-label="Armando la vista previa" />}
+        : <span className={s.cargando} aria-label="Armando la vista previa" />}
     </div>
   );
 
   const editor = (
     <Editor
       pieza={pieza} atrae={atrae} original={original} edicion={edicion} setEdicion={setDelCartel} cartel={cartel.id}
-      frase={datosCartel?.frase ?? ''} frases={cartel.frases} datos={datosCartel} fotos={cartel.fotos} alto={salida === 'publicacion' ? 1350 : 1920}
+      frase={datosCartel?.frase ?? ''} frases={cartel.frases} datos={datosCartel} fotos={cartel.fotos}
       estilo={estilo} hayFoto={!!foto} accent={accent} fotoTel={fotoTel} setFotoTel={setFotoTel}
     />
   );
@@ -592,29 +601,30 @@ function PiezaAbierta({
   );
 
   /* Entre la vista previa y los botones: cómo se ve y en qué sale. */
-  const salidas: [Salida, string][] = [['publicacion', 'Publicación'], ['estado', 'Estado'], ...(cartel.id && haceVideo ? [['video', 'Video'] as [Salida, string]] : [])];
-  const marcada: Salida = enVideo ? 'video' : formato;
   const enMedio = (
     <>
       {cartel.formatos.length > 0 && (
         <TiraFormatos
-          formatos={cartel.formatos} elegido={cartel.id} datosDe={cartel.datosDe} fotosDe={() => cartel.fotos}
+          formatos={cartel.formatos} elegido={cartel.id} datosDe={cartel.datosDe} fotosDe={cartel.fotosDe}
           onElegir={(id: FormatoId | 'clasico') => setEdicion({ ...edicion, formato: id })}
         />
       )}
       {cartel.id && formatoPorId(cartel.id).pide && (
         <DatosDelFormato
-          pide={formatoPorId(cartel.id).pide!} platillo={platillo} atrae={atrae} otros={cartel.otros}
-          setOtros={(ids) => setDelCartel({ ...edicion, otros: ids })} respuestas={respuestas} setRespuestas={setRespuestas} oferta={ofertaSola}
+          pide={formatoPorId(cartel.id).pide!} platillo={platillo} atrae={atrae} hoy={hoy} otros={cartel.otros}
+          setOtros={(ids) => setDelCartel({ ...edicion, otros: ids })} respuestas={respuestas} setRespuestas={cambiarRespuestas} oferta={ofertaSola}
         />
       )}
-      {pieza.tipo === 'platillo' && !foto && <p className={s.ayuda}>Ponle una foto en «Editar» y salen los {CUANTOS_CARTELES} carteles.</p>}
+      {pieza.tipo === 'platillo' && !foto && <p className={s.ayuda}>Ponle una foto en «Editar» y te salen {CUANTOS_CARTELES} carteles.</p>}
       {cartel.falta && <p className={s.falta} role="status">{cartel.falta}</p>}
-      <div className={s.seg} role="radiogroup" aria-label="En qué la publicas">
-        {salidas.map(([x, nombre]) => (
-          <button key={x} type="button" role="radio" aria-checked={marcada === x} onClick={() => setSalida(x)}>{nombre}</button>
-        ))}
-      </div>
+      {/* Un aviso no se mueve: ahí no hay nada que escoger. */}
+      {cartel.id && haceVideo && (
+        <div className={s.seg} role="radiogroup" aria-label="En qué la publicas">
+          {SALIDAS.map(([x, nombre]) => (
+            <button key={x} type="button" role="radio" aria-checked={enVideo === (x === 'video')} onClick={() => setSalida(x)}>{nombre}</button>
+          ))}
+        </div>
+      )}
     </>
   );
   const textoAparte = !puedeCompartir && (
@@ -683,9 +693,7 @@ function PiezaAbierta({
       {textoAparte}
 
       <p className={s.ayuda}>
-        {formato === 'estado'
-          ? <>1080 × 1920 px, para tu estado de WhatsApp o tus historias. {puedeCompartir ? 'Compartir abre WhatsApp: elige «Mi estado».' : 'Desde el teléfono la compartes directo.'}</>
-          : '1080 × 1350 px, para publicar en Instagram o Facebook.'}
+        Sirve para publicarla y para tu estado de WhatsApp, donde te queda lugar abajo para escribir.{!puedeCompartir && ' Desde el teléfono la compartes directo.'}
       </p>
       </>
       )}

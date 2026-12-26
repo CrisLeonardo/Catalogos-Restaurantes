@@ -16,10 +16,8 @@ const entre = (n: number, a: number, b: number) => Math.min(b, Math.max(a, n));
 /* Mover y acercar la foto dentro del marco de ese cartel. Se ve lo mismo que
    va a salir; el cartel grande se vuelve a dibujar al soltar, no en cada
    movimiento. */
-export function AcomodarFoto({ id, alto, fotos, encuadre, onCambio, luz, onLuz }: {
+export function AcomodarFoto({ id, fotos, encuadre, onCambio, luz, onLuz }: {
   id: FormatoId;
-  /** El de la pieza: 1920 (estado) o 1350 (publicación). */
-  alto: number;
   fotos: FotosFormato;
   encuadre: Encuadre | undefined;
   onCambio: (e: Encuadre | undefined) => void;
@@ -47,21 +45,21 @@ export function AcomodarFoto({ id, alto, fotos, encuadre, onCambio, luz, onLuz }
   useEffect(() => { actual.current = encuadre ?? ENTERA; setE(actual.current); }, [encuadre]);
   useEffect(() => () => clearTimeout(espera.current), []);
 
-  const vista = art?.encuadreDe(id, { plato: fotos.plato, encuadre: e }, alto) ?? null;
+  const vista = art?.encuadreDe(id, { plato: fotos.plato, encuadre: e }) ?? null;
 
   useEffect(() => {
     const c = lienzo.current?.getContext('2d');
     if (!c || !art) return;
-    const v = art.encuadreDe(id, { plato: fotos.plato, encuadre: e }, alto), [w, h] = art.tamano(fotos.plato);
+    const v = art.encuadreDe(id, { plato: fotos.plato, encuadre: e }), [w, h] = art.tamano(fotos.plato);
     const sw = v.ancho * w, sh = v.alto * h;
     c.imageSmoothingQuality = 'high';
     c.drawImage(fotos.plato, entre(e.x * w - sw / 2, 0, w - sw), entre(e.y * h - sh / 2, 0, h - sh), sw, sh, 0, 0, c.canvas.width, c.canvas.height);
-  }, [alto, art, e, fotos.plato, id]);
+  }, [art, e, fotos.plato, id]);
 
   /** Sin pasarse de la orilla: el centro que se guarda es el que se ve. */
   function mover(sig: Encuadre) {
     if (!art) return;
-    const z = entre(sig.z, 1, ACERCA_MAXIMO), v = art.encuadreDe(id, { plato: fotos.plato, encuadre: { ...sig, z } }, alto);
+    const z = entre(sig.z, 1, ACERCA_MAXIMO), v = art.encuadreDe(id, { plato: fotos.plato, encuadre: { ...sig, z } });
     actual.current = { z, x: entre(sig.x, v.ancho / 2, 1 - v.ancho / 2), y: entre(sig.y, v.alto / 2, 1 - v.alto / 2) };
     setE(actual.current);
   }
