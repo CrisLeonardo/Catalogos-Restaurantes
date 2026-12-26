@@ -4,9 +4,11 @@
    ATRAE CLIENTES › REDES: GALERÍA Y EDITOR (planes 2026-12-08 y 12-23)
    ------------------------------------------------------------
    Un platillo con foto sale en uno de los formatos (el que toca hoy o el
-   que elija el dueño), en imagen o en video; los premios, los avisos y lo
-   que no tiene foto, en el diseño clásico. Reglas de los formatos en
-   `lib/formatos-atrae.ts` y dibujo en `lib/documents/formatos-art.ts`.
+   que elija el dueño), en imagen o en video; el premio y cada aviso, en el
+   suyo, y lo que no tiene foto, en el diseño clásico. Reglas de los
+   formatos en `lib/formatos-atrae.ts` y dibujo en
+   `lib/documents/formatos-art.ts`. «El combo» se crea en la carta desde
+   aquí (`lib/actions/combo-atrae.ts`) antes de poder compartirlo.
    Maqueta aprobada: docs/diseno/MAQUETA_ATRAE_Y_PUNTOS_2026-12-08.html
      · Galería: todas las piezas a la vista (una por platillo, una por
        premio y los avisos), con filtros. Leogin marca una con «Hoy», pero
@@ -47,18 +49,20 @@ import {
   type Pieza,
   type PlatilloAtrae,
 } from '@/lib/atrae-clientes';
-import { CUANTOS_CARTELES, DE_MUESTRA, formatoPorId, resenaPara, type FormatoId, type RespuestasFormato } from '@/lib/formatos-atrae';
+import { conMoneda, CUANTOS_CARTELES, DE_MUESTRA, formatoPorId, resenaPara, type FormatoId, type RespuestasFormato } from '@/lib/formatos-atrae';
 import { edicionDeIdea, semanaDeIdeas, type Idea, type SenalesAtrae } from '@/lib/ideas-atrae';
 import { mejorFormato, type ResultadoCartel } from '@/lib/cartel';
 import { activarOferta, quitarOferta } from '@/lib/actions/carteles';
+import { crearCombo } from '@/lib/actions/combo-atrae';
+import { losQueVan } from '@/lib/combo-atrae';
 import { MiniFormato } from '@/components/formatos/mini-formato';
-import { DatosDelFormato, type OfertaSola } from './datos-formato';
+import { DatosDelFormato, type ComboEnCarta, type OfertaSola } from './datos-formato';
 import { Editor } from './editor-pieza';
 import { QueVendio } from './que-vendio';
 import { TuSemana } from './tu-semana';
 import { usePublicar } from './use-publicar';
 import { TiraFormatos } from './tira-formatos';
-import { useCartel, type Cartel } from './use-cartel';
+import { useCartel } from './use-cartel';
 import { VideoFormato } from './video-formato';
 import s from './redes.module.css';
 
@@ -176,15 +180,6 @@ export function AtraeRedes({ restaurantId, restaurantName, accent, hasLogo, atra
     return p.foto;
   }, [atrae.platillos, ediciones, fotosTel]);
 
-  // El mosaico de «Platillo» enseña el cartel de hoy, no una plantilla.
-  const muestraPlatillo = tipos.find((t) => t.tipo === 'platillo')?.muestra ?? null;
-  const cartelDeMuestra = useCartel({
-    pieza: muestraPlatillo, atrae, hoy,
-    edicion: muestraPlatillo ? ediciones[muestraPlatillo.clave] : undefined,
-    foto: muestraPlatillo ? fotoDe(muestraPlatillo) : null,
-    chico: true,
-  });
-
   const abrir = (p: Pieza, i: IdeaAbierta | null = null) => { setAbierta(p.clave); setElegida(i); setTocada(false); setEditando(false); };
   const irA = (sig: Paso) => { setPaso(sig); setBusqueda(''); setCuantas(TANDA); };
 
@@ -199,34 +194,22 @@ export function AtraeRedes({ restaurantId, restaurantName, accent, hasLogo, atra
       <TuSemana semana={semana} atrae={atrae} ediciones={ediciones} accent={accent} onElegir={(i) => abrir(i.pieza, i)} />
       <h3 className={s.pregunta}>O elige qué publicar</h3>
       <ul className={s.tipos}>
-        {tipos.map((t) => {
-          const m = t.muestra;
-          const textos = aplicarEdicion(textosDePieza(m, atrae), ediciones[m.clave]);
-          const foto = fotoDe(m);
-          return (
-            <li key={t.tipo}>
-              <button
-                type="button"
-                className={s.tipo}
-                aria-pressed={pieza?.tipo === t.tipo && esPc}
-                onClick={() => {
-                  if (t.piezas.length > 1 && (t.tipo === 'platillo' || t.tipo === 'premio')) irA(t.tipo);
-                  else abrir(t.piezas[0]);
-                }}
-              >
-                <Muestra
-                  antetitulo={textos.antetitulo}
-                  titulo={textos.titulo}
-                  foto={foto}
-                  estilo={ediciones[m.clave]?.estilo ?? estiloInicial(m, !!foto)}
-                  color={colorDe(ediciones[m.clave], accent)}
-                  cartel={t.tipo === 'platillo' ? cartelDeMuestra : null}
-                />
-                <span className={s.tipoNombre}><span>{t.nombre}</span><small>{t.detalle}</small></span>
-              </button>
-            </li>
-          );
-        })}
+        {tipos.map((t) => (
+          <li key={t.tipo}>
+            <button
+              type="button"
+              className={s.tipo}
+              aria-pressed={pieza?.tipo === t.tipo && esPc}
+              onClick={() => {
+                if (t.piezas.length > 1 && (t.tipo === 'platillo' || t.tipo === 'premio')) irA(t.tipo);
+                else abrir(t.piezas[0]);
+              }}
+            >
+              <Muestra pieza={t.muestra} atrae={atrae} edicion={ediciones[t.muestra.clave]} foto={fotoDe(t.muestra)} hoy={hoy} accent={accent} />
+              <span className={s.tipoNombre}><span>{t.nombre}</span><small>{t.detalle}</small></span>
+            </button>
+          </li>
+        ))}
       </ul>
       <QueVendio restaurantId={restaurantId} resultados={resultados} atrae={atrae} zona={atrae.horario?.zona ?? 'America/Guatemala'} ahora={hoy.getTime()} />
     </div>
@@ -361,6 +344,7 @@ export function AtraeRedes({ restaurantId, restaurantName, accent, hasLogo, atra
               if (!esPc) { setAbierta(null); setEditando(false); }
             },
           } : null}
+          onFijar={() => { if (!abierta) { setAbierta(pieza.clave); setElegida(idea); } }}
           onVolver={esPc || sePuedeCambiar ? undefined : () => { setAbierta(null); setEditando(false); setPaso('tipos'); }}
           onListo={(nombre, compartida) => {
             if (!compartida) toast.add({ title: 'Imagen lista', description: nombre, type: 'success' });
@@ -372,11 +356,14 @@ export function AtraeRedes({ restaurantId, restaurantName, accent, hasLogo, atra
   );
 }
 
-/* ── La muestra de cada tipo: HTML, no canvas ─────────────────────── */
-function Muestra({ antetitulo, titulo, foto, estilo, color, cartel }: {
-  antetitulo: string; titulo: string; foto: string | null; estilo: Estilo; color: string; cartel: Cartel | null;
+/* ── La muestra de cada tipo: su cartel de hoy; sin foto, el clásico en HTML ── */
+function Muestra({ pieza, atrae, edicion, foto, hoy, accent }: {
+  pieza: Pieza; atrae: DatosAtrae; edicion: Edicion | undefined; foto: string | null; hoy: Date; accent: string;
 }) {
-  if (cartel?.id) {
+  const cartel = useCartel({ pieza, atrae, hoy, edicion, foto, chico: true });
+  const { antetitulo, titulo } = aplicarEdicion(textosDePieza(pieza, atrae), edicion);
+  const estilo: Estilo = edicion?.estilo ?? estiloInicial(pieza, !!foto), color = colorDe(edicion, accent);
+  if (cartel.id) {
     return (
       <span className={s.muestra} data-cartel="">
         <MiniFormato id={cartel.id} datos={cartel.datosDe(cartel.id)} fotos={cartel.fotos} ancho={432} />
@@ -394,8 +381,8 @@ function Muestra({ antetitulo, titulo, foto, estilo, color, cartel }: {
 
 /* ── La pieza abierta: vista previa, acciones y editor ─────────────── */
 function PiezaAbierta({
-  pieza, iniciales, atrae, restaurantId, restaurantName, accent, hasLogo, hoy, salida, setSalida, haceVideo, edicion, setEdicion, foto, fotoTel, setFotoTel,
-  esPc, editando, setEditando, puedeCompartir, elegido, onVolver, onListo,
+  pieza, iniciales, atrae: deLaCarta, restaurantId, restaurantName, accent, hasLogo, hoy, salida, setSalida, haceVideo, edicion, setEdicion, foto, fotoTel, setFotoTel,
+  esPc, editando, setEditando, puedeCompartir, elegido, onFijar, onVolver, onListo,
 }: {
   pieza: Pieza;
   /** Lo que ya sabe la idea con que se abrió (cuántas quedan, las horas flojas…). */
@@ -407,6 +394,8 @@ function PiezaAbierta({
   esPc: boolean; editando: boolean; setEditando: (v: boolean) => void; puedeCompartir: boolean;
   /** Platillo o premio elegido: su fila con «Cambiar» (maqueta 2026-12-08 §3). */
   elegido: { detalle: string; onCambiar: () => void } | null;
+  /** Que esta siga abierta aunque cambie la sugerencia de hoy. */
+  onFijar: () => void;
   onVolver?: () => void; onListo: (nombre: string, compartida: boolean) => void;
 }) {
   const [previa, setPrevia] = useState<string | null>(null);
@@ -418,6 +407,15 @@ function PiezaAbierta({
   const logo = useRef<Promise<HTMLImageElement | null> | null>(null);
   const turno = useRef(0);
 
+  // El combo que se acaba de poner cuenta desde ya, sin esperar a que la carta se vuelva a leer.
+  const [recien, setRecien] = useState<PlatilloAtrae | null>(null);
+  const atrae = useMemo<DatosAtrae>(
+    () => (recien && !deLaCarta.platillos.some((p) => p.id === recien.id) ? { ...deLaCarta, platillos: [...deLaCarta.platillos, recien] } : deLaCarta),
+    [deLaCarta, recien],
+  );
+  const [comboOcupado, setComboOcupado] = useState(false);
+  const [errorCombo, setErrorCombo] = useState<string | null>(null);
+
   const platillo = pieza.tipo === 'platillo' ? atrae.platillos.find((x) => x.id === pieza.ref) : undefined;
   // Lo que se contesta para hoy (cuántas quedan, la oferta…): no se guarda.
   const [respuestas, setRespuestas] = useState<RespuestasFormato>(() => ({ quedan: platillo?.quedan ?? undefined, resena: platillo && resenaPara(atrae.resenas, platillo)?.texto, ...iniciales }));
@@ -428,8 +426,9 @@ function PiezaAbierta({
   const [ofertaOcupada, setOfertaOcupada] = useState(false);
   const [errorOferta, setErrorOferta] = useState<string | null>(null);
   const cartel = useCartel({ pieza, atrae, edicion, respuestas, foto, hoy, ofertaPuesta, tira: true });
-  // «¿Qué es?» se responde: en una publicación no hay a quién contestarle.
-  const enVideo = salida === 'video' && !!cartel.id && haceVideo;
+  // Un combo que todavía no está en la carta no se puede compartir: antes, lo único que toca es ponerlo.
+  const porPoner = !!cartel.combo && !cartel.combo.enCarta;
+  const enVideo = salida === 'video' && !!cartel.id && haceVideo && !porPoner;
   // El formato queda elegido junto con lo que se le cambia: mañana no salta a otro.
   const setDelCartel = (e: Edicion | undefined) => setEdicion(e && cartel.id ? { ...e, formato: e.formato ?? cartel.id } : e);
 
@@ -443,12 +442,12 @@ function PiezaAbierta({
   const textos = aplicarEdicion(original, edicion);
   const estilo = edicion?.estilo && estilosPosibles(!!foto).includes(edicion.estilo) ? edicion.estilo : estiloInicial(pieza, !!foto);
   const color = colorDe(edicion, accent);
-  const publicar = usePublicar(restaurantId, pieza, cartel.id, textos.titulo, cartel.id ? cartel.texto : textoParaAcompanar(pieza, atrae));
+  const publicar = usePublicar(restaurantId, pieza, cartel.id, textos.titulo, cartel.id ? cartel.texto : textoParaAcompanar(pieza, atrae), cartel.combo?.enCarta ?? null);
   const acompana = publicar.texto;
   const seCobraSola = cartel.id === 'hora' && !!atrae.cobraOferta && !!platillo && !platillo.precioSuma;
   // Con la oferta sin activar, el cartel todavía no se comparte.
   const porActivar = seCobraSola && !cobroYo && !ofertaPuesta;
-  const falta = cartel.falta ?? (porActivar ? 'Activa la oferta o elige cobrarla tú.' : null);
+  const falta = cartel.falta ?? (porActivar ? 'Activa la oferta o elige cobrarla tú.' : porPoner ? 'Ponlo en tu carta para compartirlo.' : null);
   const salio = (nombre: string, compartida: boolean) => { publicar.registrar(); onListo(nombre, compartida); };
   const base = `${cartel.id ? `${cartel.id}-` : ''}${nombreDeArchivo(pieza.nombre)}-${nombreDeArchivo(restaurantName)}`;
   const archivo = `publicacion-${base}.png`;
@@ -566,6 +565,28 @@ function PiezaAbierta({
     router.refresh();
   }
 
+  async function ponerCombo() {
+    if (!platillo || !cartel.combo) return;
+    const van = losQueVan(atrae.platillos, platillo, respuestas.con), partes = [platillo, ...van];
+    setComboOcupado(true);
+    setErrorCombo(null);
+    const r = await crearCombo(restaurantId, { platilloId: platillo.id, con: van.map((p) => p.id), precio: respuestas.precioCombo ?? 0 })
+      .catch(() => ({ error: 'No se pudo poner en tu carta. Revisa tu conexión y vuelve a intentarlo.' }));
+    setComboOcupado(false);
+    if ('error' in r) { setErrorCombo(r.error); return; }
+    onFijar();
+    setRespuestas((x) => ({ ...x, con: van.map((p) => p.id) }));
+    setRecien({
+      id: r.combo.id, nombre: r.combo.nombre, precioTexto: conMoneda(platillo.precioTexto, r.combo.precio), foto: platillo.foto, puntos: null,
+      masPedido: false, nuevo: true, partes: partes.map((p) => ({ id: p.id, nombre: p.nombre })),
+    });
+    router.refresh();
+  }
+
+  const comboEnCarta: ComboEnCarta | null = cartel.combo && platillo && !platillo.partes ? {
+    combo: cartel.combo, van: losQueVan(atrae.platillos, platillo, respuestas.con), ocupado: comboOcupado, error: errorCombo, poner: () => void ponerCombo(),
+  } : null;
+
   const ofertaSola: OfertaSola | null = seCobraSola ? {
     estado: ofertaPuesta ? 'puesta' : cobroYo ? 'a-mano' : 'por-activar',
     ocupada: ofertaOcupada, error: errorOferta, incompleta: !!cartel.falta || !publicar.cartel,
@@ -585,7 +606,7 @@ function PiezaAbierta({
 
   const editor = (
     <Editor
-      pieza={pieza} atrae={atrae} original={original} edicion={edicion} setEdicion={setDelCartel} cartel={cartel.id}
+      pieza={pieza} atrae={atrae} original={original} conNombre={!cartel.id || pieza.tipo === 'premio' || (pieza.tipo === 'platillo' && !(cartel.combo && platillo?.partes))} edicion={edicion} setEdicion={setDelCartel} cartel={cartel.id}
       frase={datosCartel?.frase ?? ''} frases={cartel.frases} datos={datosCartel} fotos={cartel.fotos}
       estilo={estilo} hayFoto={!!foto} accent={accent} fotoTel={fotoTel} setFotoTel={setFotoTel}
     />
@@ -612,13 +633,14 @@ function PiezaAbierta({
       {cartel.id && formatoPorId(cartel.id).pide && (
         <DatosDelFormato
           pide={formatoPorId(cartel.id).pide!} platillo={platillo} atrae={atrae} hoy={hoy} otros={cartel.otros}
-          setOtros={(ids) => setDelCartel({ ...edicion, otros: ids })} respuestas={respuestas} setRespuestas={cambiarRespuestas} oferta={ofertaSola}
+          setOtros={(ids) => setDelCartel({ ...edicion, otros: ids })} respuestas={respuestas} setRespuestas={(r) => { setErrorCombo(null); cambiarRespuestas(r); }} oferta={ofertaSola} combo={comboEnCarta}
         />
       )}
       {pieza.tipo === 'platillo' && !foto && <p className={s.ayuda}>Ponle una foto en «Editar» y te salen {CUANTOS_CARTELES} carteles.</p>}
+      {pieza.tipo !== 'platillo' && !cartel.formatos.length && <p className={s.ayuda}>Ponle una foto en «Editar» y sale con ella en grande, también en video.</p>}
       {cartel.falta && <p className={s.falta} role="status">{cartel.falta}</p>}
-      {/* Un aviso no se mueve: ahí no hay nada que escoger. */}
-      {cartel.id && haceVideo && (
+      {/* El clásico no se mueve: ahí no hay nada que escoger. */}
+      {cartel.id && haceVideo && !porPoner && (
         <div className={s.seg} role="radiogroup" aria-label="En qué la publicas">
           {SALIDAS.map(([x, nombre]) => (
             <button key={x} type="button" role="radio" aria-checked={enVideo === (x === 'video')} onClick={() => setSalida(x)}>{nombre}</button>
@@ -627,7 +649,7 @@ function PiezaAbierta({
       )}
     </>
   );
-  const textoAparte = !puedeCompartir && (
+  const textoAparte = !puedeCompartir && !porPoner && (
     <div className={s.texto}>
       <span>Texto para acompañarla</span>
       <p>{acompana}</p>
@@ -668,7 +690,7 @@ function PiezaAbierta({
 
       {error && <p className={s.aviso} role="alert">{error}</p>}
 
-      {puedeCompartir ? (
+      {porPoner ? null : puedeCompartir ? (
         <>
           <Button type="button" size="action" className="w-full" disabled={!listo} onClick={compartir} data-tour-step="qr-descargar">
             {ocupado ? 'Preparando…' : 'Compartir'}
@@ -692,9 +714,11 @@ function PiezaAbierta({
       {editorPc}
       {textoAparte}
 
-      <p className={s.ayuda}>
-        Sirve para publicarla y para tu estado de WhatsApp, donde te queda lugar abajo para escribir.{!puedeCompartir && ' Desde el teléfono la compartes directo.'}
-      </p>
+      {!porPoner && (
+        <p className={s.ayuda}>
+          Sirve para publicarla y para tu estado de WhatsApp, donde te queda lugar abajo para escribir.{!puedeCompartir && ' Desde el teléfono la compartes directo.'}
+        </p>
+      )}
       </>
       )}
 

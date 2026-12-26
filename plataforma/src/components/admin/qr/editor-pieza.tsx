@@ -7,6 +7,7 @@ import {
   COLORES_EXTRA, estilosPosibles, NOMBRE_ESTILO,
   type DatosAtrae, type Edicion, type Estilo, type Pieza, type textosDePieza,
 } from '@/lib/atrae-clientes';
+import { platilloDelAviso } from '@/lib/avisos-atrae';
 import { conColor, cuantosColores, elQueLeVa, muestraDe } from '@/lib/colores-atrae';
 import type { FotosFormato } from '@/lib/documents/formatos-art';
 import { tonoDe } from '@/lib/documents/foto-luz';
@@ -23,8 +24,10 @@ function conClave<T>(m: Partial<Record<FormatoId, T>> | undefined, k: FormatoId,
 }
 
 /* ── Editar: lo justo para que sea suya, sin volverse Canva ─────────── */
-export function Editor({ pieza, atrae, original, edicion, setEdicion, cartel, frase, frases, datos, fotos, estilo, hayFoto, accent, fotoTel, setFotoTel }: {
+export function Editor({ pieza, atrae, original, conNombre, edicion, setEdicion, cartel, frase, frases, datos, fotos, estilo, hayFoto, accent, fotoTel, setFotoTel }: {
   pieza: Pieza; atrae: DatosAtrae; original: ReturnType<typeof textosDePieza>; edicion: Edicion | undefined;
+  /** El cartel dice el nombre del platillo o del premio: se puede cambiar. */
+  conNombre: boolean;
   setEdicion: (e: Edicion | undefined) => void;
   /** El formato con que sale; null = el clásico, que tiene sus propios estilos y colores. */
   cartel: FormatoId | null;
@@ -45,6 +48,8 @@ export function Editor({ pieza, atrae, original, edicion, setEdicion, cartel, fr
   };
   const colores = [accent, ...COLORES_EXTRA];
   const fotosCarta = atrae.platillos.filter((p) => p.foto).slice(0, 18);
+  // La que lleva: la elegida, la del platillo o la que tomó el aviso.
+  const puesta = e.fotoDe ?? (pieza.tipo === 'platillo' ? pieza.ref : cartel ? platilloDelAviso(pieza.tipo, atrae)?.id : undefined);
   const tienePuntos = !!(original.insignia || original.tarjeta);
   const editada = !!edicion || !!fotoTel;
   const formato = cartel ? formatoPorId(cartel) : null;
@@ -89,10 +94,12 @@ export function Editor({ pieza, atrae, original, edicion, setEdicion, cartel, fr
             onChange={(x) => set({ frases: conClave(e.frases, cartel, x.target.value.trimStart()) })} />
         </div>
       )}
-      <label className={s.campo} htmlFor={`${id}-tit`}>{cartel ? 'Nombre en el cartel' : 'Título'}
-        <input id={`${id}-tit`} className="adm-field" maxLength={90} value={e.titulo ?? ''} placeholder={original.titulo}
-          onChange={(x) => set({ titulo: x.target.value })} />
-      </label>
+      {conNombre && (
+        <label className={s.campo} htmlFor={`${id}-tit`}>{cartel ? 'Nombre en el cartel' : 'Título'}
+          <input id={`${id}-tit`} className="adm-field" maxLength={90} value={e.titulo ?? ''} placeholder={cartel && pieza.tipo === 'premio' ? pieza.nombre : original.titulo}
+            onChange={(x) => set({ titulo: x.target.value })} />
+        </label>
+      )}
 
       {hayFoto && !cartel && (
         <div className={s.campo} role="radiogroup" aria-label="Estilo">
@@ -125,7 +132,7 @@ export function Editor({ pieza, atrae, original, edicion, setEdicion, cartel, fr
               </button>
             )}
             <button type="button" className={s.enlace} onClick={() => setAbre(abre === 'fotos' ? null : 'fotos')} aria-expanded={abre === 'fotos'}>
-              {abre === 'fotos' ? 'Cerrar' : hayFoto ? 'Cambiar' : 'Ponerle una'}
+              {abre === 'fotos' ? 'Cerrar' : hayFoto || cartel ? 'Cambiar' : 'Ponerle una'}
             </button>
           </span>
         </div>
@@ -143,7 +150,7 @@ export function Editor({ pieza, atrae, original, edicion, setEdicion, cartel, fr
               <ul className={s.fotos} aria-label="Fotos de tu carta">
                 {fotosCarta.map((p) => (
                   <li key={p.id}>
-                    <button type="button" aria-pressed={!fotoTel && (e.fotoDe ?? (pieza.tipo === 'platillo' ? pieza.ref : undefined)) === p.id}
+                    <button type="button" aria-pressed={!fotoTel && puesta === p.id}
                       aria-label={p.nombre} onClick={() => { setFotoTel(null); set({ fotoDe: p.id, encuadre: undefined, estilo: e.estilo === 'color' ? 'foto' : e.estilo }); setAbre(null); }}>
                       <AssetImage src={p.foto!} alt="" fill sizes="80px" style={{ objectFit: 'cover' }} />
                     </button>
