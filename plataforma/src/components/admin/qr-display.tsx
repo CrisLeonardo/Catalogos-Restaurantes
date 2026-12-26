@@ -5,7 +5,7 @@
    ------------------------------------------------------------
    Tres pestañas, como la maqueta aprobada el 2026-12-07:
      · Redes ..... la galería de piezas (una por platillo, premio o aviso),
-                   cada una editable, en estado 9:16 o publicación 4:5
+                   cada una editable, en publicación o video 4:5
                    (plan 2026-12-08; vive en `qr/atrae-redes.tsx`).
      · Imprimir .. el cartel de dos por hoja, las tarjetitas para la bolsa
                    (ocho por hoja) o el código solo.

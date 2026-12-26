@@ -30,7 +30,7 @@ export function TiraFormatos({ formatos, elegido, datosDe, fotosDe, onElegir }: 
     <div className={s.tira} role="radiogroup" aria-label="Formato del cartel" ref={tira}>
       {formatos.map((f) => (
         <button key={f.id} type="button" role="radio" aria-checked={elegido === f.id} className={s.formato} onClick={() => onElegir(f.id)}>
-          <MiniFormato id={f.id} datos={datosDe(f.id)} fotos={fotosDe(f.id)} alto={1350} ancho={192} className={s.formatoMini} />
+          <MiniFormato id={f.id} datos={datosDe(f.id)} fotos={fotosDe(f.id)} ancho={192} className={s.formatoMini} />
           <span>{f.nombre}</span>
         </button>
       ))}

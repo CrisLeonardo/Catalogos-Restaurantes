@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { Icono } from './icono';
-import { useVideoFormato } from '@/components/formatos/use-video-formato';
+import { LIENZO_VIDEO, useVideoFormato } from '@/components/formatos/use-video-formato';
 import { conEvento, EVENTOS } from '@/lib/analytics';
 import { hora12 } from '@/lib/atrae-clientes';
 import type { FotosFormato } from '@/lib/documents/formatos-art';
@@ -14,15 +14,14 @@ import { nombreDeArchivo } from '@/lib/qr-material';
 import type { MasDatos } from './antojo';
 import s from './antojo.module.css';
 
-type Salida = 'estado' | 'publicacion' | 'video';
-const ALTOS = { estado: 1920, publicacion: 1350 } as const;
+const SALIDAS = [[false, 'Publicación'], [true, 'Video']] as const;
 const HORAS = Array.from({ length: 24 }, (_, h) => h);
 
 /** Lo que falta del formulario de la página, con el botón que lo resuelve. */
 export interface Pendiente { campo: 'foto' | 'platillo' | 'precio' | 'negocio'; texto: string; boton: string }
 
 /* Un cartel de /antojo abierto: grande, con el dato que le falte y sus
-   salidas (estado, publicación o video). */
+   salidas (publicación o video, del mismo tamaño). */
 export function CartelAbierto({ id, datos, fotos, pendiente, onResolver, errorFoto, contacto, precioTexto, mas, setMas, onCerrar }: {
   id: FormatoId;
   datos: DatosFormato;
@@ -38,7 +37,7 @@ export function CartelAbierto({ id, datos, fotos, pendiente, onResolver, errorFo
 }) {
   const dialogo = useRef<HTMLDialogElement | null>(null);
   const titulo = useId();
-  const [salida, setSalida] = useState<Salida>('estado');
+  const [enVideo, setEnVideo] = useState(false);
   const [hoy] = useState(() => new Date());
   const [haceVideo, setHaceVideo] = useState(false);
   const [entregado, setEntregado] = useState(false);
@@ -63,11 +62,11 @@ export function CartelAbierto({ id, datos, fotos, pendiente, onResolver, errorFo
       <p className={s.para}>{formato.para}</p>
       <MasCampos id={id} hoy={hoy} mas={mas} setMas={setMas} />
       {formato.frase && <Frase id={id} datos={datos} max={formato.frase.max} hoy={hoy} mas={mas} setMas={setMas} />}
-      <div className={s.seg} role="radiogroup" aria-label="En qué lo quieres">
-        {([['estado', 'Estado'], ...(formato.soloEstado ? [] : [['publicacion', 'Publicación']]), ...(haceVideo ? [['video', 'Video']] : [])] as [Salida, string][]).map(([x, n]) => (
-          <button key={x} type="button" role="radio" aria-checked={salida === x} onClick={() => setSalida(x)}>{n}</button>
-        ))}
-      </div>
+      {haceVideo && (
+        <div className={s.seg} role="radiogroup" aria-label="En qué lo quieres">
+          {SALIDAS.map(([x, n]) => <button key={n} type="button" role="radio" aria-checked={enVideo === x} onClick={() => setEnVideo(x)}>{n}</button>)}
+        </div>
+      )}
       {falla && <p className={s.falta} role="status">{falla}</p>}
       {pendiente && errorFoto && <p className={s.error} role="alert">{errorFoto}</p>}
       {pendiente && <button type="button" className="pr-btn pr-btn-coral pr-btn-lg" onClick={() => onResolver(pendiente.campo)}>{pendiente.boton}</button>}
@@ -85,7 +84,7 @@ export function CartelAbierto({ id, datos, fotos, pendiente, onResolver, errorFo
     >
       <div className={s.hojaIn}>
         <button type="button" className={s.cerrar} onClick={() => dialogo.current?.close()} aria-label="Cerrar"><Icono name="cerrar" size={20} /></button>
-        {salida === 'video' ? <EnVideo {...props} /> : <EnImagen key={salida} salida={salida} {...props} />}
+        {enVideo ? <EnVideo {...props} /> : <EnImagen {...props} />}
         {entregado && (
           <p className={s.invita}>
             Con Leogin, tu carta completa vive en un enlace y estos carteles salen de ella.{' '}
@@ -101,11 +100,11 @@ interface PropsDeSalida {
   id: FormatoId; datos: DatosFormato; fotos: FotosFormato; falta: boolean; propio: boolean; base: string; texto: string; controles: ReactNode; onListo: () => void;
 }
 
-function EnImagen({ salida, id, datos, fotos, falta, propio, base, texto, controles, onListo }: PropsDeSalida & { salida: 'estado' | 'publicacion' }) {
+function EnImagen({ id, datos, fotos, falta, propio, base, texto, controles, onListo }: PropsDeSalida) {
   const lienzo = useRef<HTMLCanvasElement | null>(null);
   const [comparte, setComparte] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
-  const firma = JSON.stringify(datos), alto = ALTOS[salida], archivo = `${salida}-${base}.png`;
+  const firma = JSON.stringify(datos), archivo = `publicacion-${base}.png`;
 
   useEffect(() => {
     try {
@@ -118,10 +117,10 @@ function EnImagen({ salida, id, datos, fotos, falta, propio, base, texto, contro
     (async () => {
       const art = await import('@/lib/documents/formatos-art');
       await art.prepararFormato(id);
-      if (vivo && lienzo.current) art.pintarFormato(lienzo.current, id, JSON.parse(firma) as DatosFormato, fotos, alto);
+      if (vivo && lienzo.current) art.pintarFormato(lienzo.current, id, JSON.parse(firma) as DatosFormato, fotos);
     })().catch(() => { if (vivo) setAviso('No se pudo dibujar. Revisa tu conexión y vuelve a abrirlo.'); });
     return () => { vivo = false; };
-  }, [alto, firma, fotos, id]);
+  }, [firma, fotos, id]);
 
   async function entregar(comoCompartir: boolean) {
     const cv = lienzo.current;
@@ -143,7 +142,7 @@ function EnImagen({ salida, id, datos, fotos, falta, propio, base, texto, contro
 
   return (
     <>
-      <div className={s.previa} data-salida={salida}><canvas ref={lienzo} width={1080} height={alto} role="img" aria-label="Tu cartel" /></div>
+      <div className={s.previa}><canvas ref={lienzo} width={1080} height={1350} role="img" aria-label="Tu cartel" /></div>
       <div className={s.lado}>
         {controles}
         {aviso && <p className={s.error} role="alert">{aviso}</p>}
@@ -157,10 +156,10 @@ function EnImagen({ salida, id, datos, fotos, falta, propio, base, texto, contro
 function EnVideo({ id, datos, fotos, falta, propio, base, texto, controles, onListo }: PropsDeSalida) {
   const { lienzo, estado, faltan, error, comparte, grabar, compartir, descargar, verOtraVez } = useVideoFormato({ id, datos, fotos, archivo: `video-${base}.mp4`, texto, onListo });
   const grabando = estado === 'grabando', listo = estado === 'listo';
-  const [tam] = useState(() => (typeof window !== 'undefined' && window.matchMedia('(min-width: 960px)').matches ? 1080 : 720));
+  const [medida] = useState(() => LIENZO_VIDEO[window.matchMedia('(min-width: 960px)').matches ? 'pc' : 'telefono']);
   return (
     <>
-      <div className={s.previa} data-salida="estado"><canvas ref={lienzo} width={tam} height={(tam * 16) / 9} role="img" aria-label="Tu cartel en movimiento" /></div>
+      <div className={s.previa}><canvas ref={lienzo} {...medida} role="img" aria-label="Tu cartel en movimiento" /></div>
       <div className={s.lado}>
         {controles}
         {error && <p className={s.error} role="alert">{error}</p>}

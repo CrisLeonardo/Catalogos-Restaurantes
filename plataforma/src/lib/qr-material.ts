@@ -13,8 +13,8 @@
 
 /** Las tres pestañas de Atrae clientes (plan 2026-12-07, D4). */
 export type Seccion = 'redes' | 'imprimir' | 'mensaje';
-/** Lo que se dibuja: el estado 9:16, la publicación 4:5, el cartel, las tarjetitas de la bolsa o el código solo. */
-export type Uso = 'estado' | 'publicacion' | 'cartel' | 'bolsa' | 'codigo';
+/** Lo que se dibuja: la publicación 4:5, el cartel, las tarjetitas de la bolsa o el código solo. */
+export type Uso = 'publicacion' | 'cartel' | 'bolsa' | 'codigo';
 export type IdFrase = 'puntos' | 'carta-y-pide' | 'carta' | 'para-llevar';
 
 export interface Frase { id: IdFrase; texto: string }

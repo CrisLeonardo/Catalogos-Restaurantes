@@ -147,7 +147,7 @@ function Tarjeta({
         if (firmaCartel && fotosCartel) {
           const formatos = await import('@/lib/documents/formatos-art');
           const [id, datos] = JSON.parse(firmaCartel) as [FormatoId, DatosFormato];
-          const canvas = await formatos.dibujarFormato(id, datos, fotosCartel, formatos.ALTO_ESTADO);
+          const canvas = await formatos.dibujarFormato(id, datos, fotosCartel);
           const href = await art.vistaPrevia(canvas);
           if (!vivo) { URL.revokeObjectURL(href); return; }
           url = href;
@@ -164,7 +164,7 @@ function Tarjeta({
           accent: colorDe(edicion, accent),
           logo: imgLogo,
           foto: imgFoto,
-        }, { estilo, formato: 'estado' });
+        }, { estilo });
         const href = await art.vistaPrevia(canvas);
         if (!vivo) { URL.revokeObjectURL(href); return; }
         url = href;
@@ -181,7 +181,7 @@ function Tarjeta({
 
   if (oculta || !pieza || !idea) return null;
 
-  const archivo = `estado-${nombreDeArchivo(pieza.nombre)}-${nombreDeArchivo(atrae.restaurantName)}.png`;
+  const archivo = `publicacion-${nombreDeArchivo(pieza.nombre)}-${nombreDeArchivo(atrae.restaurantName)}.png`;
 
   function listo() {
     setOculta(true);
@@ -230,9 +230,9 @@ function Tarjeta({
 
   return (
     <Card className="relative flex gap-3 p-3" aria-labelledby="hoy-toca-titulo">
-      <PanelLink href={enlaceDeIdea(idea)} aria-label={`Abrir ${pieza.nombre} en Atrae clientes`} className="press relative block aspect-[9/16] w-[76px] shrink-0 self-start overflow-hidden rounded-[8px] bg-adm-bg-2">
+      <PanelLink href={enlaceDeIdea(idea)} aria-label={`Abrir ${pieza.nombre} en Atrae clientes`} className="press relative block aspect-[4/5] w-[96px] shrink-0 self-start overflow-hidden rounded-[8px] bg-adm-bg-2">
         {porCompletar
-          ? pieza.foto && <AssetImage src={pieza.foto} alt="" fill sizes="76px" style={{ objectFit: 'cover' }} />
+          ? pieza.foto && <AssetImage src={pieza.foto} alt="" fill sizes="96px" style={{ objectFit: 'cover' }} />
           : previa && (
             // eslint-disable-next-line @next/next/no-img-element -- es un blob local, no una imagen optimizable
             <img src={previa} alt="" className="size-full object-cover" />

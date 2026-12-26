@@ -99,21 +99,15 @@
 
 .previa { display: grid; place-items: center; padding: 16px; border-radius: 18px; background: var(--adm-bg-2); }
 .previa img { display: block; height: auto; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12); background: #fff; transition: opacity 150ms; }
-.previa[data-formato='estado'] img { width: min(240px, 70vw); border-radius: 14px; }
-.previa[data-formato='publicacion'] img { width: min(280px, 78vw); border-radius: 8px; }
-@media (min-width: 1024px) {
-  .previa[data-formato='estado'] img { width: 260px; }
-  .previa[data-formato='publicacion'] img { width: 320px; }
-}
-.cargando { width: min(240px, 70vw); aspect-ratio: 9 / 16; border-radius: 14px; background: var(--adm-card); opacity: 0.6; }
-.cargando[data-formato='publicacion'] { width: min(280px, 78vw); aspect-ratio: 4 / 5; border-radius: 8px; }
+.previa :is(img, canvas, .cargando) { width: min(280px, 78vw); border-radius: 8px; }
+@media (min-width: 1024px) { .previa :is(img, canvas, .cargando) { width: 320px; } }
+.cargando { aspect-ratio: 4 / 5; background: var(--adm-card); opacity: 0.6; }
 
 /* En la hoja del teléfono, la vista previa chica se queda arriba: cada cambio
    se ve sin subir. Con el teclado abierto y poca altura, se va con el resto. */
 .hojaPrevia { position: sticky; top: -16px; z-index: 1; margin: -16px 0 14px; padding: 12px 0 10px; background: var(--adm-bg); }
 .hojaPrevia .previa { padding: 0; background: none; }
-.hojaPrevia .previa[data-formato='estado'] img, .hojaPrevia .cargando { width: 100px; border-radius: 8px; }
-.hojaPrevia .previa[data-formato='publicacion'] img, .hojaPrevia .cargando[data-formato='publicacion'] { width: 144px; }
+.hojaPrevia .previa :is(img, .cargando) { width: 144px; }
 @media (max-height: 560px) { .hojaPrevia { position: static; } }
 
 .seg { display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--adm-bg-2); }
@@ -144,8 +138,7 @@
 /* El editor: en la PC debajo de las acciones, en el teléfono en la hoja. */
 /* Editando en la computadora: el cartel, más chico, se queda arriba. */
 .abierta[data-editando] > .previa { position: sticky; top: 72px; z-index: 1; padding: 12px; }
-.abierta[data-editando] > .previa[data-formato='publicacion'] :is(img, .cargando) { width: 220px; }
-.abierta[data-editando] > .previa :is(img, canvas, .cargando) { width: 160px; }
+.abierta[data-editando] > .previa :is(img, canvas, .cargando) { width: 220px; }
 .editorPc { padding: 14px; border-radius: 18px; border: 1px solid var(--adm-border); background: var(--adm-card); box-shadow: var(--adm-shadow-sm); }
 .editor { display: grid; gap: 14px; }
 .campo { display: grid; gap: 6px; font-size: 12px; font-weight: 600; color: var(--u-text-3); }
@@ -217,8 +210,7 @@
 .muestra[data-cartel] { padding: 0; }
 .muestra[data-cartel] canvas { display: block; width: 100%; height: 100%; }
 
-.previa canvas { display: block; width: min(240px, 70vw); height: auto; border-radius: 14px; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12); }
-@media (min-width: 1024px) { .previa canvas { width: 260px; } }
+.previa canvas { display: block; height: auto; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12); }
 
 .datos { display: grid; gap: 8px; }
 .datosDos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }

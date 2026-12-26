@@ -159,7 +159,7 @@ export function Antojo({ sitio }: { sitio: string }) {
   const tarjeta = (f: FormatoAtrae) => (
     <li key={f.id}>
       <button type="button" className={s.cartel} onClick={() => setAbierto(f.id)}>
-        <MiniFormato id={f.id} datos={datosDe(f.id)} fotos={fotosDe(f.id)} alto={1920} ancho={432} className={s.lienzo} />
+        <MiniFormato id={f.id} datos={datosDe(f.id)} fotos={fotosDe(f.id)} ancho={432} className={s.lienzo} />
         <span className={s.nombre}>{f.nombre}<small>{f.para}</small></span>
       </button>
     </li>
@@ -202,7 +202,7 @@ export function Antojo({ sitio }: { sitio: string }) {
               <button type="submit" className="pr-btn pr-btn-coral pr-btn-lg">Ver mis carteles</button>
             </form>
           </div>
-          <Vitrina ids={solos.filter((f) => !f.soloEstado).map((f) => f.id)} datosDe={datosDe} fotosDe={fotosDe} ejemplo={!propia} />
+          <Vitrina ids={solos.map((f) => f.id)} datosDe={datosDe} fotosDe={fotosDe} ejemplo={!propia} />
         </div>
       </section>
 
@@ -278,7 +278,7 @@ function Vitrina({ ids, datosDe, fotosDe, ejemplo }: {
       const cv = lienzo.current;
       if (!vivo || !cv) return;
       const d = JSON.parse(firma) as DatosFormato;
-      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { art.pintarFormato(cv, id, d, fotos, art.ALTO_ESTADO); return; }
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { art.pintarFormato(cv, id, d, fotos); return; }
       parar = vid.animarFormato(cv, id, d, fotos, () => { espera = setTimeout(() => setCual((n) => n + 1), 900); });
     })().catch(() => undefined);
     return () => { vivo = false; parar(); clearTimeout(espera); };
@@ -286,7 +286,7 @@ function Vitrina({ ids, datosDe, fotosDe, ejemplo }: {
 
   return (
     <div className={s.vitrina} aria-hidden="true">
-      <canvas ref={lienzo} width={720} height={1280} />
+      <canvas ref={lienzo} width={768} height={960} />
       {ejemplo && <span>Ejemplo</span>}
     </div>
   );

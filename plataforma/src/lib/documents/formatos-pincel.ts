@@ -21,8 +21,8 @@ export type C = CanvasRenderingContext2D;
 export type Letra = (size: number) => string;
 
 export const ANCHO = 1080;
-export const ALTO_ESTADO = 1920;
-export const ALTO_PUBLICACION = 1350;
+/** El de todos, en imagen y en video. */
+export const ALTO = 1350;
 
 export interface FotosFormato {
   plato: Imagen;
@@ -40,8 +40,6 @@ export interface Lienzo {
   /** Segundo de la animación. */
   t: number;
   alto: number;
-  /** La medida del estado o la de la publicación. */
-  v: <T>(estado: T, publicacion: T) => T;
 }
 
 /** Dónde va la foto del platillo y cuánto la acerca el formato. */
@@ -54,7 +52,7 @@ export interface FormatoArt {
   dura: number;
   letras: readonly NombreFamilia[];
   /** El marco de la foto en su lugar final: con él se mueve arrastrando. */
-  marco: (v: Lienzo['v']) => Marco;
+  marco: Marco;
   draw: (l: Lienzo) => void;
 }
 
@@ -294,16 +292,13 @@ export function degradado(c: C, y0: number, y1: number, pasos: readonly [number,
   c.fillRect(0, y0, ANCHO, y1 - y0);
 }
 
-/** Cómo pedir: en el estado, que respondan MENÚ (la dirección no se puede tocar); en la publicación, la dirección. */
-export const comoPedir = ({ d, v }: Pick<Lienzo, 'd' | 'v'>): string => (v(1, 0) && d.llamada ? d.llamada : d.pie);
-
-/** Cómo pedir y quién lo hizo, siempre abajo. `yaPide` = el cartel ya pide otra respuesta y aquí va la dirección. */
-export function pie(l: Lienzo, color: string, y: number, yaPide = false) {
-  const { c, d, v } = l, texto = yaPide ? d.pie : comoPedir(l);
-  if (texto) txt(c, texto, 540, y, L.brim, v(42, 40), color, { w: 940 });
-  const base = y + (texto ? v(58, 52) : 20);
+/** Cómo pedir y quién lo hizo, siempre abajo. */
+export function pie({ c, d }: Lienzo, color: string, y: number) {
+  const texto = d.pie;
+  if (texto) txt(c, texto, 540, y, L.brim, 40, color, { w: 940 });
+  const base = y + (texto ? 52 : 20);
   c.save();
-  c.globalAlpha = 0.8;
+  c.globalAlpha *= 0.8;
   if (d.gratisEn) txt(c, `hecho gratis en ${d.gratisEn}`, 540, base, L.brim, 32, color, { w: 900 });
   else dibujarHecho(c, 540, base, 28, color, FAMILIAS.bricolage());
   c.restore();
@@ -351,8 +346,8 @@ export function logo({ c, f }: Lienzo, x: number, y: number, d: number): number 
   return d + 20;
 }
 
-/** Cómo pedir en un renglón: en la publicación, la dirección y cómo se entrega; en el estado, que respondan. */
-export const pedir = (l: Lienzo): string => (l.v(1, 0) || !l.d.entrega || !l.d.pie ? comoPedir(l) : `${l.d.pie} · ${l.d.entrega.toLocaleLowerCase('es')}`);
+/** Cómo pedir en un renglón: la dirección y cómo se entrega. */
+export const pedir = ({ d }: Pick<Lienzo, 'd'>): string => (d.entrega && d.pie ? `${d.pie} · ${d.entrega.toLocaleLowerCase('es')}` : d.pie);
 
 /** Un nombre en uno o dos renglones, apoyado en `y`: si no cabe, crece hacia arriba antes que achicarse. */
 export function nombreAbajo(c: C, s: string, f: Letra, x: number, y: number, w: number, size: number, color: string, align: 'left' | 'right' = 'left'): void {

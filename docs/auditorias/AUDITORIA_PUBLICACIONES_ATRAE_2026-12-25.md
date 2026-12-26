@@ -5,6 +5,7 @@ Pregunta del dueño: ¿los restaurantes de verdad usarían estas publicaciones? 
 **Respuesta:** hoy, pocas. La comida sale chica, todos los negocios publican el mismo cartel y las bromas no van con la mayoría de los platillos. De los doce formatos se quedan tres con arreglos, seis se rehacen y tres se quitan.
 
 - **Estado:** maqueta aprobada por el dueño el 25 de diciembre. **Etapa 1 construida** en el PR #330 y **etapa 2** en el PR #331, apilado sobre el primero. La etapa 3 sigue pendiente de que él la pida.
+- **Un solo tamaño (decisión del dueño, 26 de diciembre):** publicación y video, los dos en 4:5. Se quitó el tamaño de estado (9:16). Lo que esta auditoría dice del estado describe cómo era antes.
 - **Maqueta:** `Leogin-Contenido/prospeccion/maqueta-atrae-2026-12-25/MAQUETA_PUBLICACIONES_ATRAE_2026-12-25.html`. Está fuera del repositorio porque lleva fotos de prospectos y el repositorio es público. En la misma carpeta quedan los archivos que la generan.
 
 ## Cómo se revisó
@@ -72,12 +73,19 @@ Reglas que se conservan: no prometer lo que no se sabe, nada de comida hecha con
 - **Las ocho nuevas:** Mitad y mitad (con otro platillo de lo mismo), ¿Cuál va hoy? (cuatro platillos), Con limón, Primero el postre, Viernes, Sale del horno (la hora la pone el dueño), Las fechas (ocho del calendario de aquí y la quincena) y Lo dijo un cliente.
 - **Lo que reemplazan:** El duelo → ¿Cuál va hoy?, La servilleta → Lo dijo un cliente, La pizarra → Ya está. Lo ya compartido sigue contando con su nombre.
 - **Rehechos con los dibujos de la etapa 1:** Quedan pocas usa el de Dos palabras y en video cuenta hacia atrás hasta lo que de verdad queda. La hora del antojo usa el de La mordida.
-- **Arreglos:** la lotería lleva precio; en la portada el nombre ya no cae sobre la comida y el precio se lee; ¿Qué es? sale solo en estado y en video.
-- **El rótulo se rehízo sin pasar por la maqueta:** toldo a rayas, nombre pintado y la foto a todo lo ancho. Falta que el dueño lo vea.
+- **Arreglos:** la lotería lleva precio; en la portada el nombre ya no cae sobre la comida y el precio se lee.
+- **El rótulo se rehízo sin pasar por la maqueta:** toldo a rayas, nombre pintado y la foto a todo lo ancho. El dueño autorizó publicar las dos etapas el 26 de diciembre, sin comentarlo aparte.
 - **Tu semana** propone Las fechas cuando una se acerca, Viernes los viernes y, para variar, Mitad y mitad o ¿Cuál va hoy?
 - **Una reseña sale solo con el platillo del que habla.** Las cinco estrellas se dibujan solo si el texto es el que dejó el cliente, sin cambios.
 - **La frase que nombra un día o una comida no se guarda:** «Mamá no cocina el 10 de mayo» mentiría en junio.
 - **En `/antojo` no está ¿Cuál va hoy?**, porque pide la foto de cuatro platillos. Cada ejemplo enseña un platillo distinto.
+
+### Un solo tamaño, 1080 × 1350 (26 de diciembre)
+
+- **Por qué:** la publicación sirve para todo. Subida al estado de WhatsApp deja lugar abajo para escribir; el tamaño de estado llenaba la pantalla y lo tapaba.
+- **Qué queda:** Publicación y Video. En un aviso, o si el navegador no hace video, no hay nada que escoger y el selector no sale. ¿Qué es? sale en los dos.
+- **El video mide lo mismo:** 1080 × 1350 en la computadora y 768 × 960 en el teléfono, la misma forma con menos trabajo para grabar.
+- **Comprobado:** las publicaciones no cambiaron ni un píxel (504 dibujos de los 18 carteles y 48 avisos, antes y después). Los 18 videos se grabaron en Chrome. En la lotería, las cartas tapaban lo escrito al entrar: ahora el texto espera.
 
 ### Riesgos
 

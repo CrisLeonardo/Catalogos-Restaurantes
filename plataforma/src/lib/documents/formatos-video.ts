@@ -6,11 +6,12 @@
 
    Solo se ofrece donde el navegador sabe hacer MP4: es lo que WhatsApp e
    Instagram aceptan. Un WebM se guardaría y luego no se podría subir, así
-   que ahí se queda la imagen. El video va sin sonido.
+   que ahí se queda la imagen. El video va sin sonido y mide lo mismo que
+   la publicación.
    ============================================================ */
 
 import type { DatosFormato, FormatoId } from '@/lib/formatos-atrae';
-import { ALTO_ESTADO, ANCHO, FORMATOS_ART, pintarFormato, prepararFormato, type FotosFormato } from '@/lib/documents/formatos-art';
+import { ALTO, ANCHO, FORMATOS_ART, pintarFormato, prepararFormato, type FotosFormato } from '@/lib/documents/formatos-art';
 
 const TIPOS_MP4 = ['video/mp4;codecs=avc1.640028', 'video/mp4;codecs=avc1.42E01F', 'video/mp4;codecs=avc1', 'video/mp4'] as const;
 
@@ -40,7 +41,7 @@ let lista: Promise<void> | null = null;
 export function prepararGrabadora(): Promise<void> {
   return (lista ??= new Promise<void>((ok) => {
     const tipo = tipoMp4(), cv = document.createElement('canvas');
-    cv.width = ANCHO; cv.height = ALTO_ESTADO;
+    cv.width = ANCHO; cv.height = ALTO;
     const c = cv.getContext('2d');
     if (!tipo || !c) { ok(); return; }
     let reloj: ReturnType<typeof setInterval> | undefined, n = 0;
@@ -72,7 +73,7 @@ export function animarFormato(canvas: HTMLCanvasElement, id: FormatoId, d: Datos
   let cuadro = 0;
   const paso = (ahora: number) => {
     const t = Math.max(0, (ahora - inicio) / 1000);
-    pintarFormato(canvas, id, d, f, ALTO_ESTADO, Math.min(t, largo));
+    pintarFormato(canvas, id, d, f, Math.min(t, largo));
     alAvanzar?.(Math.max(0, Math.ceil(largo - t)));
     if (t < largo) cuadro = requestAnimationFrame(paso);
     else alTerminar?.();
@@ -92,7 +93,7 @@ export async function grabarFormato(canvas: HTMLCanvasElement, id: FormatoId, d:
   alAvanzar(Math.ceil(FORMATOS_ART[id].dura + REMATE));
   await Promise.all([prepararFormato(id), prepararGrabadora()]);
   senal.throwIfAborted();
-  pintarFormato(canvas, id, d, f, ALTO_ESTADO, 0);
+  pintarFormato(canvas, id, d, f, 0);
 
   const pista = canvas.captureStream(30);
   const grabadora = new MediaRecorder(pista, { mimeType: tipo, videoBitsPerSecond: canvas.width >= 1080 ? 8_000_000 : 5_000_000 });

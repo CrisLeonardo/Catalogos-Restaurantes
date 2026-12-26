@@ -6,11 +6,12 @@ Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop 
 
 ## Sin publicar · Carteles nuevos en Atrae clientes
 PR #330 y #331, en ese orden. Sin migraciones. Auditoría y etapas: [AUDITORIA_PUBLICACIONES_ATRAE_2026-12-25](docs/auditorias/AUDITORIA_PUBLICACIONES_ATRAE_2026-12-25.md).
-- **Cuatro carteles nuevos con la foto en grande:** En redondo, Ya está (el menú de esa hora con precios), Dos palabras y La mordida. En publicación, estado y video.
+- **Cuatro carteles nuevos con la foto en grande:** En redondo, Ya está (el menú de esa hora con precios), Dos palabras y La mordida.
 - **Ocho más, cada uno con su motivo:** Mitad y mitad, ¿Cuál va hoy?, Con limón, Primero el postre, Viernes, Sale del horno, Las fechas y Lo dijo un cliente.
 - **A cada platillo se le ofrecen los que le quedan:** más de diez, sin los que no van con él.
 - **Las fechas de aquí tienen su cartel:** Día de la Madre, del Cariño, Nochebuena, fin de año, la quincena y otras. «Tu semana» lo propone cuando se acercan.
-- **Rehechos:** Quedan pocas, La hora del antojo y El rótulo. La lotería ya lleva precio, la portada no tapa la comida y ¿Qué es? sale solo en estado.
+- **Rehechos:** Quedan pocas, La hora del antojo y El rótulo. La lotería ya lleva precio, la portada no tapa la comida y las cartas de la lotería entran sin tapar lo escrito.
+- **Un solo tamaño, el de publicación (1080 × 1350), en imagen y en video.** Se quita «Estado»: la publicación también se sube al estado y ahí deja lugar abajo para escribir. Vale para los carteles, los avisos, «Hoy toca» y «Carteles gratis».
 - **Una reseña sale solo con el platillo del que habla.**
 - **Se quitaron la camioneta, el recibo, la noticia, el duelo, la pizarra y la servilleta.** Los que ya se compartieron siguen contando sus pedidos.
 - **El cartel del día va con lo que se vende.** Un café no recibe lo mismo que un puyazo, y a las siete de la mañana se anuncia el desayuno.

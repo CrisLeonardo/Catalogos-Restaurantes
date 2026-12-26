@@ -17,7 +17,7 @@
    Nada se rellena con un número inventado.
    ============================================================ */
 
-import { conOrigen, enFrase, LLAMADA, type Edicion, type Pieza, type PlatilloAtrae } from '@/lib/atrae-clientes';
+import { conOrigen, enFrase, type Edicion, type Pieza, type PlatilloAtrae } from '@/lib/atrae-clientes';
 import { accionDeFecha, fechaElegida, frasesDeFecha, type FechaId } from '@/lib/fechas-atrae';
 import { comidaDe, conArticulo, enUnRenglon, esDeAntojo, frasesDe, hablaDe, momentoDe, tipoDePlatillo, type Comida, type Momento, type TipoPlatillo } from '@/lib/frases-atrae';
 import { esFormato, nombreRetirado, type FormatoId } from '@/lib/formato-ids';
@@ -40,8 +40,6 @@ export interface FormatoAtrae {
   frase?: { renglones: number; max: number };
   /** El precio se puede esconder. */
   aSuGusto?: true;
-  /** Se responde: solo sale en estado y en video. */
-  soloEstado?: true;
 }
 
 export const FORMATOS_ATRAE: readonly FormatoAtrae[] = [
@@ -62,7 +60,7 @@ export const FORMATOS_ATRAE: readonly FormatoAtrae[] = [
   { id: 'loteria', nombre: 'La lotería', para: 'Tu carta hecha cartas', frase: { renglones: 1, max: 48 } },
   { id: 'revista', nombre: 'La portada', para: 'Tu platillo en la portada', frase: { renglones: 1, max: 46 }, aSuGusto: true },
   { id: 'rotulo', nombre: 'El rótulo', para: 'El letrero pintado del comedor', frase: { renglones: 1, max: 24 } },
-  { id: 'quees', nombre: '¿Qué es?', para: 'Que adivinen y te escriban', soloEstado: true },
+  { id: 'quees', nombre: '¿Qué es?', para: 'Que adivinen y te escriban' },
 ];
 
 /** Los de la página pública: «¿Cuál va hoy?» pide la foto de cuatro platillos, y ahí se sube una. */
@@ -310,8 +308,6 @@ export interface DatosFormato {
   restaurante: string;
   /** El renglón del pie: la dirección de la carta o cómo pedir. */
   pie: string;
-  /** Lo que se le pide a quien ve el estado («Responde MENÚ…»); vacío = va el pie. */
-  llamada: string;
   /** «A domicilio o para llevar»; vacío = no se dice. */
   entrega: string;
   /** «Hoy, de 11 a. m. a 9 p. m.», para «Ya está». */
@@ -412,8 +408,6 @@ export interface EntradaFormato {
   fecha?: Date | null;
   /** Cómo entrega («a domicilio o para llevar»); vacío = no entrega. */
   entrega?: string;
-  /** Tiene carta que mandar: el estado pide que respondan MENÚ. */
-  conCarta?: boolean;
   /** El horario de ese día («De 11 a. m. a 9 p. m.»). */
   horario?: string | null;
   tono?: number;
@@ -440,7 +434,6 @@ export function armarDatosFormato(x: EntradaFormato): DatosFormato {
   return {
     restaurante: x.restaurante.trim(),
     pie: x.pie,
-    llamada: x.conCarta ? LLAMADA : '',
     entrega: x.entrega ? conMayuscula(x.entrega) : '',
     cuando: x.horario ? `Hoy, ${x.horario.charAt(0).toLowerCase()}${x.horario.slice(1)}` : '',
     tipo,
