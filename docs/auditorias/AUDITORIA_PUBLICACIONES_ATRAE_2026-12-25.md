@@ -4,7 +4,7 @@ Pregunta del dueño: ¿los restaurantes de verdad usarían estas publicaciones? 
 
 **Respuesta:** hoy, pocas. La comida sale chica, todos los negocios publican el mismo cartel y las bromas no van con la mayoría de los platillos. De los doce formatos se quedan tres con arreglos, seis se rehacen y tres se quitan.
 
-- **Estado:** maqueta aprobada por el dueño el 25 de diciembre. **Etapas 1 y 2 en producción** (PR #330 y #331, v0.60.0). **Etapa 3 construida** el 26 de diciembre, con su propia maqueta aprobada.
+- **Estado:** maqueta aprobada por el dueño el 25 de diciembre. **Etapas 1 y 2 en producción** (PR #330 y #331, v0.60.0). **Etapa 3 en producción** desde el 26 de diciembre (PR #332, v0.61.0), con su propia maqueta aprobada.
 - **Un solo tamaño (decisión del dueño, 26 de diciembre):** publicación y video, los dos en 4:5. Se quitó el tamaño de estado (9:16). Lo que esta auditoría dice del estado describe cómo era antes.
 - **Maquetas:** `Leogin-Contenido/prospeccion/maqueta-atrae-2026-12-25/MAQUETA_PUBLICACIONES_ATRAE_2026-12-25.html` y, la de la etapa 3, `Leogin-Contenido/prospeccion/maqueta-atrae-etapa-3-2026-12-26/`. Están fuera del repositorio porque llevan fotos de prospectos y el repositorio es público. En la misma carpeta quedan los archivos que las generan.
 
@@ -57,7 +57,7 @@ Reglas que se conservan: no prometer lo que no se sabe, nada de comida hecha con
 
 1. **Lo que más se nota, sin migración. Hecha (PR #330).** Quitar los tres; construir En redondo, Ya está, Dos palabras y La mordida, en publicación, estado y video; elegir por platillo y hora; frases editables; encuadre y corrección de la foto; logo y forma de pedir. `/antojo` mejora a la vez porque usa los mismos dibujos.
 2. **Las otras ocho** y los arreglos a lotería, portada y ¿qué es? **Hecha (PR #331).**
-3. **Avisos con foto** (premio, bienvenida, horario, pide sin llamar) y combos. **Hecha.** El dueño decidió que el combo se cree en la carta con ese precio.
+3. **Avisos con foto** (premio, bienvenida, horario, pide sin llamar) y combos. **Hecha (PR #332).** El dueño decidió que el combo se cree en la carta con ese precio.
 
 ### Cómo quedó la etapa 1
 
