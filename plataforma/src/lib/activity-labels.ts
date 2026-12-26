@@ -244,6 +244,10 @@ function queHizo(r: ActivityLike): string {
     }
     case 'platillo_duplicado':
       return `duplicó el platillo «${e}» (la copia quedó oculta)`;
+    case 'combo_creado': {
+      const precio = num(m.precio), porSeparado = num(m.porSeparado);
+      return `puso «${e}» en la carta${precio != null ? ` a Q${precio}${porSeparado != null ? ` (por separado, Q${porSeparado})` : ''}` : ''}`;
+    }
     case 'oferta': {
       if (m.evento === 'quitada') return `quitó la oferta de ${e}`;
       const precio = num(m.precio), normal = num(m.normal);

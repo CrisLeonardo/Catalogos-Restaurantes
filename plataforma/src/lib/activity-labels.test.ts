@@ -72,6 +72,7 @@ describe('describirActividad · antifraude (PROD-10)', () => {
     expect(describirActividad(fila('catalogo_lote', '5 platillos', { productos: 5, cambio: { disponible: false, visible: false } })))
       .toBe('Cambió 5 platillos a la vez: los marcó agotados, los ocultó del menú');
     expect(describirActividad(fila('platillo_duplicado', 'Pepián'))).toBe('Duplicó el platillo «Pepián» (la copia quedó oculta)');
+    expect(describirActividad(fila('combo_creado', 'Combo Pepián', { precio: 60, porSeparado: 72 }))).toBe('Puso «Combo Pepián» en la carta a Q60 (por separado, Q72)');
     expect(describirActividad(fila('stock', 'Pepián', { delta: -2, motivo: 'merma', nota: 'se quemó' })))
       .toBe('Ajustó las existencias de «Pepián» (−2 · merma) — «se quemó»');
     expect(describirActividad(fila('agotado', 'Horchata', { hasta: 'manana' }))).toBe('Agotó «Horchata» hasta mañana');
