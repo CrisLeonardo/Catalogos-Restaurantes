@@ -18,6 +18,18 @@ type Idioma = 'es' | 'en';
 
 const valida = (g: ProductOptionGroup, id?: string | null) => !!id && g.choices.some((c) => c.id === id);
 
+/**
+ * El precio que se ve en la carta: el del platillo más lo que suman las
+ * partes de su combo. Si una parte tiene variantes, cuenta la primera, que
+ * es la que viene marcada.
+ */
+export function precioEnCarta(precio: number, groups: readonly ProductOptionGroup[] | null | undefined): number {
+  return (groups ?? [])
+    .filter((g) => g.type === 'combo')
+    .flatMap((g) => g.choices)
+    .reduce((s, c) => s + (c.priceDelta || 0) + (c.variants?.length ? Number(c.variants[0].priceDelta) || 0 : 0), precio);
+}
+
 /** Lo que viene marcado al abrir la ficha. */
 export function seleccionInicial(groups: readonly ProductOptionGroup[]): Seleccion {
   const sel: Seleccion = {};

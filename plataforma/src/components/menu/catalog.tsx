@@ -42,6 +42,7 @@ import { esDestacado, favoritosArriba, limitarFavoritos } from '@/lib/menu-pairi
 import type { Category, Product } from '@/types';
 import { suggestIcon, suggestPlatoIcon } from '@/lib/category-icon';
 import { antojosDisponibles, coincideAntojo, type AntojoId } from '@/lib/menu/antojos';
+import { precioEnCarta } from '@/lib/menu/opciones';
 import { marcarOrigen } from '@/lib/menu/origen-ficha';
 
 type CatItem = Pick<Category, 'id' | 'name' | 'icon' | 'name_en'> & { availability?: WeeklyHours | null };
@@ -66,24 +67,8 @@ function stockLeftOf(p: ProdItem, config: { showStockLeft: boolean; stockLeftBel
   return left;
 }
 
-/** Precio base + suma de todos los priceDelta de grupos tipo combo (incluidos por defecto).
-    Si un componente tiene variantes, se suma también la primera (es la que
-    arranca preseleccionada en la hoja del producto — mismo precio inicial). */
-function displayPrice(p: ProdItem): number {
-  if (!p.options || p.options.length === 0) return p.price;
-  const comboDelta = p.options
-    .filter((g) => g.type === 'combo')
-    .reduce(
-      (sum, g) =>
-        sum +
-        g.choices.reduce(
-          (s, c) => s + (c.priceDelta || 0) + (c.variants?.length ? Number(c.variants[0].priceDelta) || 0 : 0),
-          0,
-        ),
-      0,
-    );
-  return p.price + comboDelta;
-}
+/** El precio inicial de un platillo, como lo dice la carta. */
+const displayPrice = (p: ProdItem): number => precioEnCarta(p.price, p.options);
 
 /** Con la oferta de un cartel puesta, el precio normal para tacharlo. */
 function precioAntes(p: ProdItem): number | undefined {
