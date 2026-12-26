@@ -7,7 +7,9 @@ import { createServiceClient } from '@/lib/supabase/service';
 import { formatPriceCarta } from '@/lib/theme/resolve';
 import { diaDeNegocio } from '@/lib/caja/dia';
 import { corteDelRestaurante } from '@/lib/db/dia-negocio';
+import { partesDe } from '@/lib/combo-atrae';
 import { lineaDeDescripcion } from '@/lib/formatos-atrae';
+import { precioEnCarta } from '@/lib/menu/opciones';
 import { precioSuma } from '@/lib/ideas-atrae';
 import { listoElDe, puntosDelPlatillo, tocaRecordar, type DatosAtrae, type LealtadAtrae, type PlatilloAtrae, type PremioAtrae } from '@/lib/atrae-clientes';
 import type { HourExceptions, WeeklyHours } from '@/lib/hours';
@@ -47,7 +49,8 @@ export async function leerDatosAtrae(
     domicilio: orderTypes.includes('delivery'),
     lealtad,
     platillos,
-    premios,
+    // Lo que cuesta ese platillo, para tacharlo en su cartel: solo si está a la venta.
+    premios: premios.map(({ productId, ...p }) => ({ ...p, antes: platillos.find((x) => x.id === productId)?.precioTexto ?? null })),
     acento: config.colorAccent || '#D97757',
     logoDe: config.logoUrl ? restaurant.id : null,
     horario: horas || excepciones ? { semana: horas, excepciones, zona: restaurant.timezone || 'America/Guatemala' } : null,
@@ -78,9 +81,9 @@ async function leerLealtad(restaurantId: string, config: ThemeConfig): Promise<L
 }
 
 /** Los premios activos con existencias, con su foto (la propia o la del platillo). */
-async function leerPremios(restaurantId: string): Promise<PremioAtrae[]> {
+async function leerPremios(restaurantId: string): Promise<(PremioAtrae & { productId: string | null })[]> {
   try {
-    return (await getPublicRewards(restaurantId)).map((r) => ({ id: r.id, titulo: r.title, puntos: r.points_cost, foto: r.image_url }));
+    return (await getPublicRewards(restaurantId)).map((r) => ({ id: r.id, titulo: r.title, puntos: r.points_cost, foto: r.image_url, productId: r.product_id }));
   } catch {
     return [];
   }
@@ -113,12 +116,14 @@ async function leerPlatillos(restaurantId: string, config: ThemeConfig, lealtad:
     const orden = (p: (typeof filas)[number]) => (p.image_url ? 0 : 10_000) + (lugar.get(p.id) ?? 1_000);
     return [...filas]
       .sort((a, b) => orden(a) - orden(b))
+      // El precio que se ve en la carta: el de un combo incluye lo que suman sus partes.
+      .map((p) => ({ ...p, precio: precioEnCarta(Number(p.price), p.options) }))
       .map((p) => ({
         id: p.id,
         nombre: p.name,
-        precioTexto: formatPriceCarta(Number(p.price), config),
+        precioTexto: formatPriceCarta(p.precio, config),
         foto: p.image_url,
-        puntos: lealtad ? puntosDelPlatillo(Number(p.price), p.loyalty_points, lealtad.puntosPorMonto, lealtad.monto) : null,
+        puntos: lealtad ? puntosDelPlatillo(p.precio, p.loyalty_points, lealtad.puntosPorMonto, lealtad.monto) : null,
         masPedido: lugar.get(p.id) === 0,
         lugar: lugar.get(p.id) ?? null,
         nuevo: !!p.created_at && new Date(p.created_at).getTime() >= desde,
@@ -126,6 +131,7 @@ async function leerPlatillos(restaurantId: string, config: ThemeConfig, lealtad:
         linea: lineaDeDescripcion(p.description),
         categoria: (Array.isArray(p.categories) ? p.categories[0] : p.categories)?.name ?? null,
         precioSuma: precioSuma(p.options),
+        partes: partesDe(p.options),
       }));
   } catch {
     return [];

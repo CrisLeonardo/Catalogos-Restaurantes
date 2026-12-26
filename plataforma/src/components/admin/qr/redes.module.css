@@ -133,6 +133,8 @@
   justify-self: start; min-height: 40px; padding: 0 4px; border: 0; background: transparent; cursor: pointer;
   font: inherit; font-size: 14px; font-weight: 600; color: var(--brand-accent-ink);
 }
+/* Un enlace y un botón, uno junto al otro, a la misma altura. */
+a.enlace { display: inline-flex; align-items: center; }
 .enlace:hover { text-decoration: underline; }
 
 /* El editor: en la PC debajo de las acciones, en el teléfono en la hoja. */

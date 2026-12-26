@@ -13,8 +13,9 @@
 
    Lo que dicen sale de `lib/formatos-atrae.ts`. Aquí solo se dibuja, con lo
    que hay en `formatos-pincel.ts`. Los que hacen que la foto mande están
-   en `publicaciones-art.ts` y los que tienen su propio motivo, en
-   `motivos-art.ts`; aquí quedan los que imitan un objeto.
+   en `publicaciones-art.ts`; los que tienen su propio motivo, en
+   `motivos-art.ts`, y los avisos y el combo, en `avisos-art.ts`. Aquí
+   quedan los que imitan un objeto.
    ============================================================ */
 
 import {
@@ -22,6 +23,7 @@ import {
   rebote, salida, sinSombra, sombra, talla, tamano, tramo, txt,
   type FormatoArt, type FotosFormato, type Imagen,
 } from '@/lib/documents/formatos-pincel';
+import { AVISOS_ART } from '@/lib/documents/avisos-art';
 import { MOTIVOS_ART } from '@/lib/documents/motivos-art';
 import { PUBLICACIONES_ART } from '@/lib/documents/publicaciones-art';
 import type { DatosFormato, FormatoId, PlatoFormato } from '@/lib/formatos-atrae';
@@ -229,7 +231,7 @@ const revista: FormatoArt = {
 };
 
 export const FORMATOS_ART: Record<FormatoId, FormatoArt> = {
-  ...PUBLICACIONES_ART, ...MOTIVOS_ART, loteria, revista, rotulo, quees,
+  ...PUBLICACIONES_ART, ...MOTIVOS_ART, ...AVISOS_ART, loteria, revista, rotulo, quees,
 };
 
 /* ── Lo que usa la pantalla ───────────────────────────────── */
@@ -250,8 +252,8 @@ export interface Vista {
   redondo: boolean;
 }
 
-export function encuadreDe(id: FormatoId, f: Pick<FotosFormato, 'plato' | 'encuadre'>): Vista {
-  const m = FORMATOS_ART[id].marco, [w, h] = tamano(f.plato);
+export function encuadreDe(id: FormatoId, f: Pick<FotosFormato, 'plato' | 'otros' | 'encuadre'>): Vista {
+  const art = FORMATOS_ART[id], m = art.marcoDe?.(f) ?? art.marco, [w, h] = tamano(f.plato);
   const escala = Math.max(m.w / w, m.h / h) * m.z * (f.encuadre?.z ?? 1);
   return { escala, ancho: m.w / escala / w, alto: m.h / escala / h, proporcion: m.w / m.h, redondo: !!m.redondo };
 }

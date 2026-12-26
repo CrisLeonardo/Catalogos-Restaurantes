@@ -189,3 +189,23 @@ describe('abrir una idea', () => {
     expect(ideaDeLaUrl({ formato: 'hora', desde: '99', hasta: '17' })?.respuestas).toBeUndefined();
   });
 });
+
+describe('los avisos y los combos', () => {
+  const partes = [{ id: 'a', nombre: 'Pizza' }, { id: 'b', nombre: 'Gaseosa' }];
+  it('un combo recién puesto se propone con todo lo que trae', () => {
+    const ideas = ideasDeHoy(base(datos({ platillos: [plato('a'), plato('b'), plato('z', { nombre: 'Combo Pizza', nuevo: true, partes })] })), MIE);
+    expect(ideas.find((i) => i.pieza.ref === 'z')).toMatchObject({ formato: 'suma', fijo: true });
+  });
+  it('una fecha que se acerca se anuncia con un platillo, nunca con el premio ni con un aviso', () => {
+    const d = datos({ premios: [{ id: 'r', titulo: 'Flan', puntos: 30, foto: '/r.webp' }], lealtad: { puntosPorMonto: 1, monto: 10, montoTexto: 'Q10', premio: { titulo: 'Flan', puntos: 30 }, bienvenida: 50, primerDoble: true } });
+    // Del 26 al 31 de diciembre: cada día le toca de base una pieza distinta.
+    for (let dia = 26; dia <= 31; dia++) for (const i of ideasDeHoy(base(d), new Date(2026, 11, dia, 9))) {
+      if (/fin de año|año nuevo/i.test(i.motivo)) expect(i, `${dia}`).toMatchObject({ pieza: { tipo: 'platillo' }, formato: 'fechas' });
+    }
+  });
+  it('si el cartel que más trajo es un aviso o un combo, no se le pone a cualquier platillo', () => {
+    for (const mejor of ['letrero', 'suma']) {
+      expect(ideasDeHoy(base(datos(), null, mejor), MIE).some((i) => i.formato === mejor)).toBe(false);
+    }
+  });
+});

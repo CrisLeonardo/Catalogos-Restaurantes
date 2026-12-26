@@ -17,6 +17,7 @@ const comoLoPiden: Record<string, string[]> = {
   'categorias/asignar-categoria': ['mover un plato de categoria', 'poner plato en otra categoria', 'asignar categoria'],
   'qr/qr-mesas': ['un qr distinto por mesa', 'qr para mesa', 'descargar qr por mesa', 'cada mesa tenga su qr'],
   'qr/oferta-por-horas': ['poner una oferta por horas', 'happy hour', 'oferta de 3 a 5', 'quitar la oferta de un cartel', 'bajar el precio unas horas'],
+  'qr/combo': ['hacer un combo', 'armar un combo', 'poner un combo en la carta', 'juntar dos platillos en un precio', 'vender un plato con bebida'],
   'qr/que-vendio': ['cuanto vendio mi cartel', 'cuantos pedidos trajo mi estado', 'cuantos abrieron mi enlace', 'que cartel vende mas'],
   'qr/probar': ['probar mi propio qr', 'no abre mi codigo qr', 'probar el enlace del menu'],
   'metricas/visitas': ['cuanta gente vio la carta', 'visitas al menu', 'cuantas visitas tiene mi menu'],

@@ -12,9 +12,10 @@ import {
   catalogoDePiezas, hora12, horarioDelDia, piezaSugerida,
   type DatosAtrae, type Edicion, type Pieza, type PlatilloAtrae,
 } from '@/lib/atrae-clientes';
+import { esCombo } from '@/lib/combo-atrae';
 import { esFecha, fechaCercana, fechaDeEsosDias, masDias, type FechaCerca } from '@/lib/fechas-atrae';
 import {
-  esFormato, formatoDelDia, formatoPorId, formatosQueLeVan, horaCorta, leQueda, LISTOS, paraLaMitad, pideRespuesta, seOfrece,
+  esAviso, esFormato, formatoDelDia, formatoPorId, formatosQueLeVan, horaCorta, leQueda, LISTOS, paraLaMitad, pideRespuesta, seOfrece,
   type FormatoId, type QuePlatillo, type RespuestasFormato,
 } from '@/lib/formatos-atrae';
 import { esDeAntojo, hablaDe, tipoDePlatillo } from '@/lib/frases-atrae';
@@ -98,7 +99,7 @@ export function precioSuma(options: readonly ProductOptionGroup[] | null | undef
 
 export interface Idea {
   pieza: Pieza;
-  /** null = el diseño clásico (premios y avisos). */
+  /** null = el que le toca: cada premio y cada aviso tiene el suyo. */
   formato: FormatoId | null;
   /** El motivo pide justo ese formato («Quedan pocas»): gana aunque el dueño haya elegido otro. */
   fijo?: boolean;
@@ -222,7 +223,8 @@ function deEseDia({ datos, senales, mejor }: Base, piezaDe: (p: PlatilloAtrae) =
   }
 
   const nuevo = rotar(platos.filter((p) => p.nuevo), n)[0];
-  if (nuevo) poner(nuevo, { motivo: 'Es nuevo en tu carta: que lo conozcan.' });
+  // Un combo recién puesto sale con todo lo que trae.
+  if (nuevo) poner(nuevo, { ...(esCombo(nuevo) ? { formato: 'suma' as const } : {}), motivo: 'Es nuevo en tu carta: que lo conozcan.' });
 
   // La reseña va con el platillo del que habla; si es de uno sin foto, sirve la siguiente.
   for (const resena of datos.resenas ?? []) {
@@ -238,7 +240,7 @@ function deEseDia({ datos, senales, mejor }: Base, piezaDe: (p: PlatilloAtrae) =
     poner(popular(3, (p) => leQueda('viernes', tipoDe(p))), { formato: 'viernes', motivo: `Es ${dow === 5 ? 'viernes' : 'sábado'}: dales una razón para salir.` });
   }
 
-  if (esFormato(mejor) && !formatoPorId(mejor).pide && mejor !== 'viernes') {
+  if (esFormato(mejor) && !esAviso(mejor) && !formatoPorId(mejor).pide && mejor !== 'viernes') {
     poner(popular(1, (p) => seOfrece(mejor, tipoDe(p))), { formato: mejor, motivo: `${formatoPorId(mejor).nombre} es el cartel que más pedidos te trajo.` });
   }
   return out;
@@ -329,7 +331,10 @@ function armar(base: Base, f: Date, ahora: Date): Idea[] {
   const esHoy = f.toDateString() === ahora.toDateString();
   const siempre = deSiempre(base.datos, piezas, f);
   const cerca = fechaDeEsosDias(f);
-  const porFecha = cerca && siempre ? [deFecha(siempre, cerca, f, esHoy)] : [];
+  // Si hoy toca el premio o un aviso, la fecha se anuncia con un platillo: el cartel del premio no habla de ella.
+  const [popular] = populares(base.datos, diaDelAnio(f)), delPopular = popular && piezaDe(popular);
+  const conPlato = !siempre?.formato && delPopular ? { pieza: delPopular, formato: formatoDelDia(queEs(popular), f), motivo: '' } : siempre;
+  const porFecha = cerca && conPlato ? [deFecha(conPlato, cerca, f, esHoy)] : [];
   // Los motivos de cada día se turnan, para que no salga siempre el mismo primero.
   const deHoy = esHoy ? urgentes(base, piezaDe) : [];
   const yaSalen = new Set([...deHoy, ...porFecha].flatMap((i) => (i.pieza.tipo === 'platillo' && i.pieza.ref ? [i.pieza.ref] : [])));

@@ -4,6 +4,14 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
+## Sin publicar · Avisos con foto y combos en Atrae clientes
+Etapa 3 de la [auditoría](docs/auditorias/AUDITORIA_PUBLICACIONES_ATRAE_2026-12-25.md). Sin migraciones.
+- **Los avisos llevan foto, en publicación y en video:** el premio, los puntos de la primera vez, el horario de hoy y «pide sin llamar». El diseño de antes queda a la par.
+- **El combo:** un platillo con una o dos cosas más y su precio. «Poner en mi carta» lo crea en la sección de combos y quien lo pida paga eso.
+- **Una fecha que se acerca se anuncia con un platillo**, nunca con el premio.
+- **Corregido:** el personal con permiso de Platillos y precios ya puede activar la oferta por horas.
+- **Corregido:** el cartel de un combo que ya estaba en la carta dice el mismo precio que la carta, con lo que suman sus partes.
+
 ## v0.60.0 · 2026-12-26 · Carteles nuevos en Atrae clientes
 PR #330 y #331, en ese orden. Sin migraciones. Auditoría y etapas: [AUDITORIA_PUBLICACIONES_ATRAE_2026-12-25](docs/auditorias/AUDITORIA_PUBLICACIONES_ATRAE_2026-12-25.md).
 - **Cuatro carteles nuevos con la foto en grande:** En redondo, Ya está (el menú de esa hora con precios), Dos palabras y La mordida.

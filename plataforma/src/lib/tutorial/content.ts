@@ -347,6 +347,14 @@ export const TUTORIAL_SECTIONS: TutorialSectionDef[] = [
         tip: 'Para terminarla antes, toca «Quitar» en la lista de tus carteles.',
       },
       {
+        id: 'combo',
+        title: 'Un combo con su cartel',
+        description:
+          'Escoge un platillo y el cartel «El combo». Di con qué va, escribe el precio de todo junto y toca «Poner en mi carta»: queda en tu sección de combos y quien lo pida paga eso.',
+        route: 'Clientes → Atrae clientes → Redes → El combo',
+        tip: 'Para cambiarle el precio, el nombre o la foto, ábrelo en Menú como cualquier platillo.',
+      },
+      {
         id: 'que-vendio',
         title: 'Cuánto vendió cada cartel',
         description:

@@ -78,7 +78,7 @@ export async function activarOferta(
   if (!UUID.test(restaurantId)) return { error: NO };
   const actor = await actorEn(restaurantId);
   if (!actor || !tiene(actor, 'qr')) return { error: NO };
-  if (!tiene(actor, 'menu') && !tiene(actor, 'cupones')) return { error: 'Para cobrar una oferta sola necesitas permiso de Menú o de Cupones.' };
+  if (!tiene(actor, 'catalogo') && !tiene(actor, 'cupones')) return { error: 'Para cobrar una oferta sola necesitas permiso de Menú o de Cupones.' };
 
   const { precio, desde, hasta, fecha } = oferta ?? {};
   const enteros = [desde, hasta].every((h) => Number.isInteger(h) && h >= 0 && h <= 24);

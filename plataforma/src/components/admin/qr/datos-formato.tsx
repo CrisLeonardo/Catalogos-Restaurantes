@@ -1,8 +1,10 @@
 'use client';
 
-import { useId } from 'react';
+import { useId, useState } from 'react';
+import PanelLink from '@/components/admin/panel-link';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
+import { faltaEnCombo, paraElCombo, type ComboDelCartel } from '@/lib/combo-atrae';
 import { fechaElegida, nombreYDia, proximasFechas, type FechaId } from '@/lib/fechas-atrae';
 import { numeroDelPrecio, type DatoExtra, type RespuestasFormato } from '@/lib/formatos-atrae';
 import type { DatosAtrae, PlatilloAtrae } from '@/lib/atrae-clientes';
@@ -27,9 +29,19 @@ export interface OfertaSola {
   aMano: (v: boolean) => void;
 }
 
+/** «El combo» de un platillo que todavía no es uno: con qué va y ponerlo en la carta. */
+export interface ComboEnCarta {
+  combo: ComboDelCartel;
+  /** Los platillos que lo acompañan, ya resueltos. */
+  van: readonly PlatilloAtrae[];
+  ocupado: boolean;
+  error: string | null;
+  poner: () => void;
+}
+
 /* El dato que algunos formatos necesitan para decir la verdad. Va a la vista, debajo de la tira, y no dentro de «Editar»: sin él no se puede
    compartir. */
-export function DatosDelFormato({ pide, platillo, atrae, hoy, otros, setOtros, respuestas, setRespuestas, oferta }: {
+export function DatosDelFormato({ pide, platillo, atrae, hoy, otros, setOtros, respuestas, setRespuestas, oferta, combo }: {
   pide: DatoExtra;
   platillo: PlatilloAtrae | undefined;
   atrae: DatosAtrae;
@@ -41,8 +53,11 @@ export function DatosDelFormato({ pide, platillo, atrae, hoy, otros, setOtros, r
   setRespuestas: (r: RespuestasFormato) => void;
   /** null = en este restaurante la oferta solo la cobra el dueño. */
   oferta: OfertaSola | null;
+  /** null = el platillo ya es un combo de la carta: no hay nada que preguntar. */
+  combo: ComboEnCarta | null;
 }) {
   const id = useId();
+  const [otroCombo, setOtroCombo] = useState(false);
   const set = (c: Partial<RespuestasFormato>) => setRespuestas({ ...respuestas, ...c });
   const numero = (t: string) => { const n = numeroDelPrecio(t); return n === null ? undefined : n; };
 
@@ -61,6 +76,50 @@ export function DatosDelFormato({ pide, platillo, atrae, hoy, otros, setOtros, r
             </select>
           </label>
         ))}
+      </div>
+    );
+  }
+
+  if (pide === 'combo') {
+    if (!combo || !platillo) return null;
+    const { van, ocupado } = combo, { enCarta, precio, suman } = combo.combo;
+    const puesto = enCarta && (
+      <>
+        <p className={s.lista} role="status">Ya está en tu carta a {precio}. Quien lo pida paga eso, sin que cobres nada a mano.</p>
+        <span className={s.dosEnlaces}>
+          <PanelLink href={`/admin/menu/productos/${enCarta.id}`} className={s.enlace}>Cambiarlo en Menú</PanelLink>
+          {!otroCombo && <button type="button" className={s.enlace} onClick={() => setOtroCombo(true)}>Juntarlo con otra cosa</button>}
+        </span>
+      </>
+    );
+    if (puesto && !otroCombo) return <div className={s.datos}>{puesto}</div>;
+    const opciones = paraElCombo(atrae.platillos, platillo);
+    const elegir = (i: number, ref: string) => { const sig = van.map((p) => p.id); sig[i] = ref; set({ con: sig.filter(Boolean) }); };
+    return (
+      <div className={s.datos}>
+        <div className={s.datosDos} role="group" aria-label="Lo que trae el combo">
+          {['¿Con qué va?', 'Y con'].slice(0, opciones.length).map((nombre, i) => (
+            <label key={nombre} className={s.campo} htmlFor={`${id}-c${i}`}>{nombre}
+              <select id={`${id}-c${i}`} className="adm-field" disabled={ocupado} value={van[i]?.id ?? ''} onChange={(e) => elegir(i, e.target.value)}>
+                {i > 0 && <option value="">Nada más</option>}
+                {opciones.filter((p) => p.id === van[i]?.id || !van.includes(p)).map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
+              </select>
+            </label>
+          ))}
+          {!enCarta && (
+            <label className={s.campo} htmlFor={`${id}-cp`}>Precio del combo
+              <input id={`${id}-cp`} className="adm-field" disabled={ocupado} inputMode="decimal" maxLength={8} defaultValue={respuestas.precioCombo ?? ''} placeholder={suman ? `Menos de ${suman}` : ''}
+                onChange={(e) => set({ precioCombo: numero(e.target.value) })} />
+            </label>
+          )}
+        </div>
+        {puesto || (
+          <>
+            {suman && <small className={s.nota}>Por separado suman {suman}.</small>}
+            <Button type="button" size="action" className="w-full" disabled={!!faltaEnCombo(combo.combo) || ocupado} onClick={combo.poner}>{ocupado ? 'Poniéndolo…' : 'Poner en mi carta'}</Button>
+          </>
+        )}
+        {combo.error && <p className={s.aviso} role="alert">{combo.error}</p>}
       </div>
     );
   }

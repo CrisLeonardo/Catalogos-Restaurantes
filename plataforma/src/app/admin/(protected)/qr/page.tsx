@@ -55,7 +55,7 @@ export default async function QRPage({ searchParams }: { searchParams: Promise<R
     resultadosDeCarteles(restaurant.id, DIAS_TRAJO, puede('metricas')),
   ]);
   // La oferta cambia lo que se cobra: pide poder tocar el menú o los cupones.
-  const atrae = { ...datos, resenas, cobraOferta: enLinea && (puede('menu') || puede('cupones')) };
+  const atrae = { ...datos, resenas, cobraOferta: enLinea && (puede('catalogo') || puede('cupones')), creaCombos: puede('catalogo') };
   const enlaceCorto = subdomainUrl(restaurant.slug);
   const frases = frasesDelCartel({ ...encendido, puntos: !!atrae.lealtad?.premio });
 

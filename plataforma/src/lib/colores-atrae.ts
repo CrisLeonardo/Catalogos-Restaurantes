@@ -21,7 +21,7 @@ export interface Colores {
   tinta: string;
   /** El precio, el título de «Ya está», la etiqueta de «La mordida» o la bebida de «Viernes». */
   acento: string;
-  /** La franja de abajo y lo que se escribe encima, si el cartel la tiene. En «Viernes», el fondo del vaso. */
+  /** La franja de abajo y lo que se escribe encima, si el cartel la tiene. En «Viernes», el fondo del vaso; en los avisos, la etiqueta, el letrero o la burbuja. */
   franja: string;
   enFranja: string;
 }
@@ -115,6 +115,39 @@ const HECHOS: Record<ConColor, readonly Colores[]> = {
     c('#3A1F12', '#FBEBD9', '#F0AE6B'),
     c('#F6E8CF', '#2C160C', '#B3240E'),
   ],
+  suma: [
+    c('#FFD02B', '#1A0E07', '#D3201F'),
+    c('#C81E1E', '#FFF4E2', '#FFD02B'),
+    c('#123C2F', '#F7F2E2', '#FF9A3C'),
+    c('#F3E9DA', '#231610', '#1E5B4A'),
+    c('#17233F', '#F2F4FF', '#FFC83A'),
+  ],
+  etiqueta: [
+    c('#A8123A', '#FFF3E6', '#FFF3E6', '#FFD21F', '#1B0D08'),
+    c('#0F4A3C', '#F6F1DF', '#F6F1DF', '#FFC928', '#14211C'),
+    c('#1F2A6B', '#F3F1FF', '#F3F1FF', '#FFD84A', '#14163A'),
+    c('#F2B705', '#22130A', '#22130A', '#FFFFFF', '#B3121D'),
+    c('#2A1510', '#FFEBDD', '#FFEBDD', '#FF8A3D', '#2A1510'),
+  ],
+  hola: [
+    c('#FFC61A', '#A30F15', '#A30F15'),
+    c('#F7D3DA', '#A3123C', '#A3123C'),
+    c('#0E5A4A', '#FBE9C6', '#FBE9C6'),
+    c('#F3E6CF', '#1D3F8F', '#1D3F8F'),
+    c('#B93212', '#FFF0DC', '#FFF0DC'),
+  ],
+  letrero: [
+    c('#0F5E57', '#FFF6E3', '#FFF6E3', '#C8201E', '#FFF6E3'),
+    c('#E9B949', '#23140B', '#23140B', '#14532D', '#FFF8E6'),
+    c('#8C1C13', '#FFF1DE', '#FFF1DE', '#F4C542', '#3A0F0A'),
+    c('#F1E4CE', '#26180F', '#26180F', '#1F3F8B', '#FFF9EC'),
+    c('#27303F', '#F5F1E8', '#F5F1E8', '#C23F18', '#FFF7EE'),
+  ],
+  llamada: [
+    c('#14100D', '#FFFFFF', '#FFFFFF', '#FFFFFF', '#17120E'),
+    c('#0B1A2B', '#FFFFFF', '#FFFFFF', '#FFD84A', '#14202E'),
+    c('#1E0F0A', '#FFFFFF', '#FFFFFF', '#FF7A45', '#1E0F0A'),
+  ],
 };
 
 export const conColor = (id: FormatoId): id is ConColor => Object.hasOwn(HECHOS, id);
@@ -142,6 +175,12 @@ export function elQueLeVa(id: ConColor, foto: TonoFoto, tipo: TipoPlatillo = 'ge
     case 'viernes': return tipo === 'marisco' ? 5 : tipo === 'bebida' && tono >= 75 && tono < 180 ? 4 : tono >= 32 && tono < 75 ? 2 : tono >= 300 ? 3 : 1;
     case 'horno': return tipo === 'postre' ? 3 : tipo === 'pizza' || tipo === 'pasta' ? 2 : 1;
     case 'resena': return tipo === 'postre' || tipo === 'pan' ? 2 : tipo === 'marisco' ? 3 : tipo === 'cafe' ? 4 : 1;
+    case 'suma': return tipo === 'pizza' || tipo === 'pasta' ? 2 : tipo === 'marisco' || tipo === 'asiatico' ? 5 : tipo === 'ensalada' || tipo === 'sopa' ? 3 : esDeAntojo(tipo) ? 4 : 1;
+    // La etiqueta pega más sobre lo contrario: lo dorado va en vino y lo rojo, en azul.
+    case 'etiqueta': return tipo === 'cafe' || tipo === 'ensalada' ? 2 : tipo === 'desayuno' ? 5 : tipo === 'marisco' || tipo === 'alitas' ? 3 : tono < 20 && !esDeAntojo(tipo) ? 3 : 1;
+    case 'hola': return tipo === 'postre' || tipo === 'pan' ? 2 : tipo === 'cafe' || tipo === 'ensalada' ? 3 : tipo === 'marisco' || tipo === 'bebida' ? 4 : 1;
+    case 'letrero': return tipo === 'carne' ? 3 : esDeAntojo(tipo) ? 4 : tipo === 'hamburguesa' || tipo === 'alitas' ? 5 : tipo === 'marisco' || tipo === 'ensalada' ? 2 : 1;
+    case 'llamada': return tipo === 'marisco' || tipo === 'bebida' ? 2 : tipo === 'desayuno' || tipo === 'carne' ? 3 : 1;
     case 'redondo':
       if (REDONDO[tipo]) return REDONDO[tipo];
       // El plato rojo va en vino y el dorado en café; el amarillo, en verde oscuro o en uva; el verde, en teja.
@@ -213,7 +252,21 @@ function deLaMarca(id: ConColor, marca: string): Colores | null {
     // La etiqueta va sobre la franja oscura y con letra blanca: la marca, oscurecida solo si hace falta.
     return c(hastaQueSeLea(m, tinta === claro ? NEGRO : BLANCO, tinta, 4.5), tinta, hastaQueSeLea(m, NEGRO, '#FFFFFF', 4.5), oscuro, hastaQueSeLea(m, BLANCO, oscuro, 6));
   }
+  // La burbuja lleva la marca; el fondo casi negro la deja ver.
+  if (id === 'llamada') {
+    const fondo = hexDe(hacia(m, NEGRO, 0.93)), sinColor = Math.max(...m) - Math.min(...m) < 28;
+    return c(fondo, '#FFFFFF', '#FFFFFF', sinColor ? '#FFFFFF' : hastaQueSeLea(m, BLANCO, fondo, 7), fondo);
+  }
   const meta = tinta === claro ? BLANCO : NEGRO, fondo = hastaQueSeLea(m, tinta === claro ? NEGRO : BLANCO, tinta, 5);
+  if (id === 'hola') return c(fondo, tinta, tinta);
+  // La etiqueta y el letrero tienen que saltar del fondo, sea cual sea la marca.
+  if (id === 'etiqueta') {
+    if (contrasteEntre('#FFD21F', fondo) >= 1.9) return c(fondo, tinta, tinta, '#FFD21F', '#1B0D08');
+    return contrasteEntre('#FFFFFF', fondo) >= 1.25 ? c(fondo, tinta, tinta, '#FFFFFF', '#A8123A') : c(fondo, tinta, tinta, '#A8123A', '#FFFFFF');
+  }
+  if (id === 'letrero') return contrasteEntre('#1C120C', fondo) >= 1.9 ? c(fondo, tinta, tinta, '#1C120C', '#FFF6E3') : c(fondo, tinta, tinta, '#F4C542', '#2A160A');
+  // El precio del combo es lo que más se ve: amarillo o rojo de oferta, y si no saltan, el de la letra.
+  if (id === 'suma') { const precio = tinta === claro ? '#FFD21F' : '#B3121D'; return c(fondo, tinta, contrasteEntre(precio, fondo) >= 3.2 ? precio : tinta); }
   const acento = hastaQueSeLea(hacia(m, meta, 0.45), meta, fondo, 4.5);
   // Abajo la foto se oscurece con su mismo color; el precio va en verde limón.
   if (id === 'limon') return c(fondo, tinta, acento, hexDe(hacia(m, NEGRO, 0.86)), '#D6F05A');
@@ -232,5 +285,5 @@ export function coloresDe(id: ConColor, x: { tono?: number; marca?: string; foto
 export function muestraDe(id: ConColor, tono: number, marca?: string): string {
   if (tono === 0) return marca ?? '#17161A';
   const x = HECHOS[id][tono - 1];
-  return id === 'palabras' || id === 'quedan' || id === 'viernes' ? x.acento : x.fondo;
+  return id === 'palabras' || id === 'quedan' || id === 'viernes' ? x.acento : id === 'llamada' ? x.franja : x.fondo;
 }

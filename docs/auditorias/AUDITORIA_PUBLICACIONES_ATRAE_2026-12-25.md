@@ -4,9 +4,9 @@ Pregunta del dueño: ¿los restaurantes de verdad usarían estas publicaciones? 
 
 **Respuesta:** hoy, pocas. La comida sale chica, todos los negocios publican el mismo cartel y las bromas no van con la mayoría de los platillos. De los doce formatos se quedan tres con arreglos, seis se rehacen y tres se quitan.
 
-- **Estado:** maqueta aprobada por el dueño el 25 de diciembre. **Etapa 1 construida** en el PR #330 y **etapa 2** en el PR #331, apilado sobre el primero. La etapa 3 sigue pendiente de que él la pida.
+- **Estado:** maqueta aprobada por el dueño el 25 de diciembre. **Etapas 1 y 2 en producción** (PR #330 y #331, v0.60.0). **Etapa 3 construida** el 26 de diciembre, con su propia maqueta aprobada.
 - **Un solo tamaño (decisión del dueño, 26 de diciembre):** publicación y video, los dos en 4:5. Se quitó el tamaño de estado (9:16). Lo que esta auditoría dice del estado describe cómo era antes.
-- **Maqueta:** `Leogin-Contenido/prospeccion/maqueta-atrae-2026-12-25/MAQUETA_PUBLICACIONES_ATRAE_2026-12-25.html`. Está fuera del repositorio porque lleva fotos de prospectos y el repositorio es público. En la misma carpeta quedan los archivos que la generan.
+- **Maquetas:** `Leogin-Contenido/prospeccion/maqueta-atrae-2026-12-25/MAQUETA_PUBLICACIONES_ATRAE_2026-12-25.html` y, la de la etapa 3, `Leogin-Contenido/prospeccion/maqueta-atrae-etapa-3-2026-12-26/`. Están fuera del repositorio porque llevan fotos de prospectos y el repositorio es público. En la misma carpeta quedan los archivos que las generan.
 
 ## Cómo se revisó
 
@@ -57,7 +57,7 @@ Reglas que se conservan: no prometer lo que no se sabe, nada de comida hecha con
 
 1. **Lo que más se nota, sin migración. Hecha (PR #330).** Quitar los tres; construir En redondo, Ya está, Dos palabras y La mordida, en publicación, estado y video; elegir por platillo y hora; frases editables; encuadre y corrección de la foto; logo y forma de pedir. `/antojo` mejora a la vez porque usa los mismos dibujos.
 2. **Las otras ocho** y los arreglos a lotería, portada y ¿qué es? **Hecha (PR #331).**
-3. **Avisos con foto** (premio, bienvenida, horario, pide sin llamar) y combos. Los combos necesitan definir de dónde sale el precio.
+3. **Avisos con foto** (premio, bienvenida, horario, pide sin llamar) y combos. **Hecha.** El dueño decidió que el combo se cree en la carta con ese precio.
 
 ### Cómo quedó la etapa 1
 
@@ -87,9 +87,22 @@ Reglas que se conservan: no prometer lo que no se sabe, nada de comida hecha con
 - **El video mide lo mismo:** 1080 × 1350 en la computadora y 768 × 960 en el teléfono, la misma forma con menos trabajo para grabar.
 - **Comprobado:** las publicaciones no cambiaron ni un píxel (504 dibujos de los 18 carteles y 48 avisos, antes y después). Los 18 videos se grabaron en Chrome. En la lotería, las cartas tapaban lo escrito al entrar: ahora el texto espera.
 
+### Cómo quedó la etapa 3
+
+- **Los cuatro avisos llevan foto, en publicación y en video.** La etiqueta (premio), Hola (primera vez), El letrero (horario) y ¿Aló? (pide sin llamar). Cada uno queda junto al clásico de antes, que se conserva.
+- **La foto sale sola y se cambia en «Editar».** El premio usa la suya. Los otros toman un platillo de los más pedidos, uno distinto cada aviso y comida antes que bebida. Sin fotos sale el clásico.
+- **Nada que no se sepa:** el precio tachado sale solo si el premio es un platillo con precio; «Hola» dice que se entra con Google; si no hay domicilio no se promete ver por dónde va.
+- **El combo es un cartel más del platillo.** Se escoge con qué va (hasta dos cosas) y se escribe el precio. «Poner en mi carta» lo crea en la sección de combos que ya tenga («Combos y familiares»), o en una nueva, y recién entonces se puede compartir.
+- **El precio que se anuncia es el que se cobra.** No se deja poner un combo que cueste lo mismo o más que por separado, y tocar dos veces no crea dos. Pide permiso de Platillos y precios.
+- **Si una parte pide escoger** (tamaño, término), el comensal lo escoge en el combo. Las opciones que cuestan más quedan sin marcar, para que el combo abra al precio del cartel.
+- **«Tu semana»** propone el combo recién puesto. Una fecha que se acerca se anuncia siempre con un platillo, nunca con el premio.
+- **Lo que no hace:** al vender un combo no se descuentan por separado las existencias de cada platillo.
+- **Comprobado con la base de datos local:** un combo de tres cosas a Q89 (Q105 por separado) salió en la carta a Q89 y el pedido se cobró a Q89.00.
+- **Arreglado de paso:** quien tenía permiso de Platillos y precios, sin el de Cupones, no podía activar la oferta por horas.
+
 ### Riesgos
 
-- Las etapas 1 y 2 se revisaron en navegador a 390 y 1280 px, claro y oscuro. Falta probarlas en un teléfono real, con la base de datos y con un dueño.
+- Las tres etapas se revisaron en navegador a 390 y 1280 px, claro y oscuro. Falta probarlas en un teléfono real y con un dueño.
 - El tipo de platillo sale de su nombre. Si está mal escrito o es un nombre inventado, se ofrecen todos los carteles y escoge el dueño.
 - Las piezas de la maqueta están hechas en HTML; en Leogin se dibujan en el teléfono (canvas). Usan recursos que ahí también existen, pero hay que volver a compararlas una por una.
 - La corrección de luz tardó entre 63 y 194 ms en esta computadora con fotos de 700 px. No se midió en un teléfono económico.

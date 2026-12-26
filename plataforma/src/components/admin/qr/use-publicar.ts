@@ -52,10 +52,14 @@ export interface Publicar {
   registrar: () => void;
 }
 
-export function usePublicar(restaurantId: string, pieza: Pieza | null, formato: FormatoId | null, nombre: string, texto: string): Publicar {
+export function usePublicar(
+  restaurantId: string, pieza: Pieza | null, formato: FormatoId | null, nombre: string, texto: string,
+  /** El platillo que anuncia, si no es el de la pieza: «El combo» que se armó con él. */
+  anuncia: { id: string; nombre: string } | null = null,
+): Publicar {
   const [codigos, setCodigos] = useState<Record<string, string>>({});
   // La misma pieza en el mismo formato es el mismo cartel, aunque se comparta dos veces.
-  const clave = pieza ? `${pieza.clave}|${formato ?? ''}` : null;
+  const clave = pieza ? `${pieza.clave}|${formato ?? ''}|${anuncia?.id ?? ''}` : null;
   const codigo = clave ? codigos[clave] ?? null : null;
 
   useEffect(() => {
@@ -68,7 +72,7 @@ export function usePublicar(restaurantId: string, pieza: Pieza | null, formato: 
   }, [restaurantId]);
 
   const cartel: CartelNuevo | null = pieza && codigo
-    ? { codigo, tipo: pieza.tipo, formato: formato ?? 'clasico', productId: pieza.tipo === 'platillo' ? pieza.ref ?? null : null, nombre: (nombre || pieza.nombre).slice(0, 120) }
+    ? { codigo, tipo: pieza.tipo, formato: formato ?? 'clasico', productId: pieza.tipo === 'platillo' ? anuncia?.id ?? pieza.ref ?? null : null, nombre: (anuncia?.nombre || nombre || pieza.nombre).slice(0, 120) }
     : null;
   const conEnlace = conCodigo(texto, codigo);
   const firma = cartel && conEnlace !== texto ? JSON.stringify(cartel) : null;
