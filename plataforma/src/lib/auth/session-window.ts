@@ -21,6 +21,15 @@
 export const VENTANA_CORTA_MS = 30 * 60_000;
 export const VENTANA_LARGA_MS = 7 * 24 * 60 * 60_000;
 
+/**
+ * Cuánto guarda el navegador las marcas de inactividad (`leogin_seen` y
+ * `leogin_op_seen`): lo mismo que la sesión de Supabase, 400 días. NO es el
+ * plazo. Una marca ausente se lee como «recién entró», así que no puede irse
+ * antes que la sesión: con un día de margen, el dueño que había entrado en la
+ * tablet del local volvía a estar dentro, sin contraseña, a los dos días.
+ */
+export const VIDA_DE_LA_MARCA_S = 400 * 24 * 60 * 60;
+
 export type TipoVentana = 'corta' | 'larga';
 
 /**

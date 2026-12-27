@@ -13,6 +13,8 @@ import { createClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
 import { rateLimit, clientIp } from '@/lib/rate-limit';
 import { ownerCtx } from '@/lib/auth/personal';
+import { borrarMarcaDePin } from '@/lib/auth/operator-session';
+import { writeSessionActivity } from '@/lib/auth/session-activity';
 import { verificarCupo } from '@/lib/cupo-usuarios';
 import { logActivity } from '@/lib/activity';
 import { STAFF_ASSIGNABLE } from '@/lib/permissions';
@@ -277,6 +279,7 @@ export async function acceptInvitation(prevState: AcceptState, formData: FormDat
   // ¿Ya hay alguien con sesión en este navegador?
   const { data: { user: current } } = await supabase.auth.getUser();
   let userId: string | null = null;
+  let conContrasena = false;
 
   if (current?.email?.toLowerCase() === invitation.email) {
     // Camino corto: la sesión abierta ES la persona invitada (típico de quien
@@ -291,6 +294,7 @@ export async function acceptInvitation(prevState: AcceptState, formData: FormDat
       const { error } = await supabase.auth.signInWithPassword({ email: invitation.email, password });
       if (error) return { error: 'Contraseña incorrecta. Si no la recuerdas, usa "Olvidé mi contraseña".' };
       userId = existingId;
+      conContrasena = true;
     } else {
       if (password.length < 8) return { error: 'Elige una contraseña de al menos 8 caracteres.' };
 
@@ -317,10 +321,19 @@ export async function acceptInvitation(prevState: AcceptState, formData: FormDat
         // motivo para borrarla — puede entrar por el login normal.
         return { error: 'Tu cuenta quedó creada. Entra desde la pantalla de acceso con tu correo y contraseña.' };
       }
+      conContrasena = true;
     }
   }
 
   if (!userId) return { error: 'No se pudo completar la invitación.' };
+
+  // Escribió su contraseña: arranca su reloj, igual que login(). Sin esto, la
+  // marca vencida de su última visita la devolvía al login. Quien aceptó con la
+  // sesión que ya tenía abierta conserva el suyo.
+  if (conContrasena) {
+    await writeSessionActivity(userId);
+    await borrarMarcaDePin();
+  }
 
   // ── Perfil y membresía ─────────────────────────────────────
   // El perfil solo se crea si no existía: a quien ya tiene su propio

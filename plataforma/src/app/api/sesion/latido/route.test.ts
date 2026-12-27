@@ -104,6 +104,31 @@ describe('cuánto tarda en volver a pedir el PIN', () => {
   });
 });
 
+describe('la sesión con correo o Google', () => {
+  const DIA = 24 * 60 * MIN;
+  // Lo que hace el navegador: tira la cookie al cumplirse su `maxAge`.
+  const pasan = (ms: number) => {
+    vi.advanceTimersByTime(ms);
+    if (ms / 1000 > (vidaDe.get('leogin_seen') ?? 0)) tarro.delete('leogin_seen');
+  };
+  beforeEach(async () => { (await import('@/lib/auth/operator-session')).borrarMarcaDePin(); });
+
+  it('la del dueño en la tablet no revive después de unos días sin abrirla', async () => {
+    await latido();
+    pasan(3 * DIA);
+    expect(await vencidaParaElResto()).toBe(true);
+  });
+
+  it('en su teléfono aguanta una semana, y al mes ya no', async () => {
+    delLocal = false;
+    await latido();
+    pasan(6 * DIA);
+    expect(await vencidaParaElResto()).toBe(false);
+    pasan(24 * DIA);
+    expect(await vencidaParaElResto()).toBe(true);
+  });
+});
+
 describe('latido de la cocina', () => {
   it('a las dos horas sin tocarla, la cocina sigue y el resto ya venció', async () => {
     await latido('cocina');

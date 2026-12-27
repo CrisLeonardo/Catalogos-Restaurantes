@@ -48,6 +48,8 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/service';
 import { createClient, createWalletClient } from '@/lib/supabase/server';
+import { borrarMarcaDePin } from '@/lib/auth/operator-session';
+import { writeSessionActivity } from '@/lib/auth/session-activity';
 import { adminUrl } from '@/lib/tenant';
 import { panelHref } from '@/lib/panel-links';
 import { exigeSegundoFactor } from '@/lib/auth/segundo-factor-policy';
@@ -208,6 +210,12 @@ export async function GET(request: NextRequest) {
   if (!cuenta && sesion.user && exigeSegundoFactor(sesion.user)) {
     const fallo = await segundoFactorDePrueba(db, supabase, sesion.user.id, email);
     if (fallo) return fallo;
+  }
+
+  // Igual que login(): arranca el reloj de inactividad y deja de ser PIN.
+  if (!cuenta && sesion.user) {
+    await writeSessionActivity(sesion.user.id);
+    await borrarMarcaDePin();
   }
 
   if (!cuenta && next.startsWith('/admin') && sesion.user) {
