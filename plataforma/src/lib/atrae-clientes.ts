@@ -62,6 +62,16 @@ export function fraseDeOrigen(o: Origen, pedidos: number, dias: number): string 
   return `${cuantos} por ${POR_ORIGEN[o]} en los últimos ${dias} días`;
 }
 
+const EN_CORTO: Record<Origen, string> = { estado: 'tus publicaciones', bolsa: 'las tarjetitas', ticket: 'el recibo', mensaje: 'tu mensaje' };
+
+/** Lo mismo en un renglón, para la fila de pestañas de la computadora: «13 pedidos por las tarjetitas y 10 por el recibo en 30 días». */
+export function resumenDeOrigenes(trajo: readonly { origen: Origen; pedidos: number }[], dias: number): string | null {
+  const con = trajo.filter((t) => t.pedidos > 0);
+  if (!con.length) return null;
+  const partes = con.map((t, i) => `${t.pedidos}${i ? '' : t.pedidos === 1 ? ' pedido' : ' pedidos'} por ${EN_CORTO[t.origen]}`);
+  return `${partes.join(' y ')} en ${dias} días`;
+}
+
 /**
  * El enlace con su origen: `https://x.distleogin.com?o=estado`. Solo lleva
  * el nombre de la pieza, nada del cliente. Lo que se lee impreso (la

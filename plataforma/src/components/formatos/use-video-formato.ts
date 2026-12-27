@@ -15,12 +15,14 @@ export const LIENZO_VIDEO = { pc: { width: 1080, height: 1350 }, telefono: { wid
 
 export type EstadoVideo = 'quieto' | 'grabando' | 'listo';
 
-export function useVideoFormato({ id, datos, fotos, archivo, texto, onListo }: {
+export function useVideoFormato({ id, datos, fotos, archivo, texto, soloDescargar = false, onListo }: {
   id: FormatoId;
   datos: DatosFormato;
   fotos: FotosFormato | null;
   archivo: string;
   texto: string;
+  /** En la computadora se descarga, aunque el navegador sepa compartir. */
+  soloDescargar?: boolean;
   onListo: (nombre: string, compartida: boolean) => void;
 }) {
   const lienzo = useRef<HTMLCanvasElement | null>(null);
@@ -39,11 +41,12 @@ export function useVideoFormato({ id, datos, fotos, archivo, texto, onListo }: {
   useEffect(() => { void import('@/lib/documents/formatos-video').then((v) => v.prepararGrabadora()).catch(() => {}); }, []);
 
   useEffect(() => {
+    if (soloDescargar) { setComparte(false); return; }
     try {
       const f = new File([new Blob()], 'pieza.mp4', { type: 'video/mp4' });
       setComparte(typeof navigator.share === 'function' && !!navigator.canShare?.({ files: [f] }));
     } catch { setComparte(false); }
-  }, []);
+  }, [soloDescargar]);
 
   const detener = useCallback(() => { turno.current++; parar.current(); }, []);
 

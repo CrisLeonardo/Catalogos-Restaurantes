@@ -12,6 +12,17 @@ Sin migraciones.
 - **Los ocho salen también en video**, y cada uno termina en la imagen que se publica. En los del teléfono se ve la carta adentro.
 - **Debajo dice lo único que falta hacer:** poner el enlace en el perfil una sola vez y mandarlo a quien escriba MENÚ.
 
+### Atrae clientes en la computadora
+Maqueta aprobada: [MAQUETA_ATRAE_CLIENTES_PC_2026-12-26](docs/diseno/MAQUETA_ATRAE_CLIENTES_PC_2026-12-26.html).
+- **Redes, en tres columnas:** a la izquierda se elige, al centro se ve el cartel en grande y a la derecha se publica. En una laptop de 1440 × 900 ya no hay que bajar la página para llegar a «Descargar».
+- **Los siete días de la semana a la vista**, en lista y con el que está abierto marcado. Los diseños van en cuadrícula, y «+7» abre los demás.
+- **«Descargar» y «Copiar imagen»**, para pegarla en WhatsApp Web. El texto con el enlace queda siempre a la vista. En el teléfono sigue «Compartir».
+- **«Editar» se abre junto al cartel**, sin perderlo de vista.
+- **Imprimir** enseña cada hoja en chico junto a su nombre, y **Mensaje** pone al lado cómo guardarlo.
+- **Las pestañas van en gris**, también en el teléfono: antes la elegida casi no se notaba.
+- **Corregido:** al volver a Imprimir, la vista previa podía salir rota un momento.
+- **Corregido:** en pantallas anchas la página de Imprimir se corría de lado.
+
 ## v0.62.0 · 2026-12-26 · «Pide en línea», con la estética de cada carta
 PR #334. Sin migraciones. Idea y maqueta aprobadas por el dueño el 2026-12-26; la maqueta usa cartas reales y no se sube al repositorio.
 - **Ocho carteles para que se sepa que ya se pide en línea**, armados solos con la letra, los colores, las fotos y los precios de la carta de cada restaurante. Uno es el teléfono con su carta adentro. «¿Aló?», el de «pide sin llamar», queda como el noveno.

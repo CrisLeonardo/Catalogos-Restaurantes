@@ -19,8 +19,10 @@
        sirve para todo), con «Compartir», «Editar» y «Descargar».
      · Editar (`editor-pieza.tsx`): frase, título, color, foto (de la carta
        o del teléfono, movida y acercada) y si se ve el precio.
-   En el teléfono, galería o pieza (y el editor en una hoja); en la PC,
-   las dos columnas a la vez. Lo editado se guarda en el aparato (D1); la
+   En el teléfono, galería o pieza (y el editor en una hoja). En la PC, todo
+   a la vez: a la izquierda se elige, al centro se ve y a la derecha se
+   publica o se edita (maqueta MAQUETA_ATRAE_CLIENTES_PC_2026-12-26.html).
+   Lo editado se guarda en el aparato (D1); la
    foto del teléfono no sale de él (D2).
    ============================================================ */
 
@@ -59,17 +61,19 @@ import { activarOferta, quitarOferta } from '@/lib/actions/carteles';
 import { crearCombo } from '@/lib/actions/combo-atrae';
 import { losQueVan } from '@/lib/combo-atrae';
 import { MiniFormato } from '@/components/formatos/mini-formato';
+import { moverConFlechas } from '../mover-con-flechas';
 import { DatosDelFormato, type ComboEnCarta, type OfertaSola } from './datos-formato';
 import { Editor } from './editor-pieza';
+import { EnColumnas } from './en-columnas';
 import { QueVendio } from './que-vendio';
 import { TuSemana } from './tu-semana';
 import { usePublicar } from './use-publicar';
-import { TiraFormatos } from './tira-formatos';
+import { TiraFormatos, type VistaDisenos } from './tira-formatos';
 import { useCartel } from './use-cartel';
+import { useEsPc } from './use-es-pc';
 import { VideoFormato } from './video-formato';
 import s from './redes.module.css';
 
-const PC = '(min-width: 1024px)';
 /** Cuántas piezas se enseñan antes de «Ver más». */
 const TANDA = 24;
 
@@ -93,18 +97,6 @@ interface Props {
 /** Lo que una idea le pide al cartel que abre. */
 export type IdeaAbierta = Pick<Idea, 'formato' | 'fijo' | 'respuestas'>;
 
-function useEsPc(): boolean | null {
-  const [es, setEs] = useState<boolean | null>(null);
-  useEffect(() => {
-    const mq = window.matchMedia(PC);
-    const cambio = () => setEs(mq.matches);
-    cambio();
-    mq.addEventListener('change', cambio);
-    return () => mq.removeEventListener('change', cambio);
-  }, []);
-  return es;
-}
-
 type Paso = 'tipos' | 'platillo' | 'premio';
 /** En qué sale la pieza. El video solo existe para los formatos. */
 type Salida = 'publicacion' | 'video';
@@ -125,6 +117,14 @@ export function AtraeRedes({ restaurantId, restaurantName, accent, hasLogo, atra
   // El platillo de hoy para «Sugerido hoy»: el mismo del mosaico.
   const platilloDeHoy = tipos.find((x) => x.tipo === 'platillo')?.muestra.ref ?? null;
 
+  const columnas = useRef<HTMLDivElement | null>(null);
+  // Con la semana arriba (ventana angosta) el cartel queda más abajo: al escoger se baja lo justo para verlo. A tres columnas ya está al lado.
+  const [escogidas, setEscogidas] = useState(0);
+  useEffect(() => {
+    const cartel = escogidas ? columnas.current?.lastElementChild : null;
+    if (!cartel || getComputedStyle(cartel).position === 'sticky') return;
+    cartel.scrollIntoView({ block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }, [escogidas]);
   const [paso, setPaso] = useState<Paso>('tipos');
   const [busqueda, setBusqueda] = useState('');
   const [cuantas, setCuantas] = useState(TANDA);
@@ -183,18 +183,24 @@ export function AtraeRedes({ restaurantId, restaurantName, accent, hasLogo, atra
     return p.foto;
   }, [atrae.platillos, ediciones, fotosTel]);
 
-  const abrir = (p: Pieza, i: IdeaAbierta | null = null) => { setAbierta(p.clave); setElegida(i); setTocada(false); setEditando(false); };
+  const abrir = (p: Pieza, i: IdeaAbierta | null = null) => {
+    setAbierta(p.clave); setElegida(i); setTocada(false); setEditando(false);
+    if (esPc) setEscogidas((n) => n + 1);
+  };
   const irA = (sig: Paso) => { setPaso(sig); setBusqueda(''); setCuantas(TANDA); };
 
-  if (!hoy || esPc === null) return <div className={s.tipos} aria-busy="true"><span className={s.esqueleto} /><span className={s.esqueleto} /><span className={s.esqueleto} /><span className={s.esqueleto} /></div>;
+  if (!hoy || esPc === null) return <div className={s.armando} aria-busy="true"><span /><span /><span /><span /></div>;
 
   const tipoAbierto = pieza ? tipos.find((t) => t.tipo === pieza.tipo) : undefined;
   const sePuedeCambiar = !!tipoAbierto && tipoAbierto.piezas.length > 1 && (pieza?.tipo === 'platillo' || pieza?.tipo === 'premio');
 
+  // El día que está abierto al lado: solo en la computadora se ven los dos a la vez.
+  const diaAbierto = !esPc ? undefined : idea && clave ? semana.findIndex((d) => d.idea?.pieza.clave === clave && d.idea.formato === idea.formato) : -1;
+
   /* Paso 1: qué publicar. */
   const pasoTipos = (
     <div className={s.lado}>
-      <TuSemana semana={semana} atrae={atrae} ediciones={ediciones} accent={accent} onElegir={(i) => abrir(i.pieza, i)} />
+      <TuSemana semana={semana} atrae={atrae} ediciones={ediciones} accent={accent} abierto={diaAbierto} onElegir={(i) => abrir(i.pieza, i)} />
       <h3 className={s.pregunta}>O elige qué publicar</h3>
       <ul className={s.tipos}>
         {tipos.map((t) => (
@@ -202,7 +208,7 @@ export function AtraeRedes({ restaurantId, restaurantName, accent, hasLogo, atra
             <button
               type="button"
               className={s.tipo}
-              aria-pressed={pieza?.tipo === t.tipo && esPc}
+              aria-pressed={pieza?.tipo === t.tipo && diaAbierto === -1}
               onClick={() => {
                 if (t.piezas.length > 1 && (t.tipo === 'platillo' || t.tipo === 'premio')) irA(t.tipo);
                 else abrir(t.piezas[0]);
@@ -248,11 +254,19 @@ export function AtraeRedes({ restaurantId, restaurantName, accent, hasLogo, atra
         const detalle = [extra ?? pl.precioTexto, pl.nuevo && 'Nuevo', !pl.foto && 'Sin foto'].filter(Boolean).join(' · ');
         return fila(p, detalle);
       };
+      const nadie = <p className={s.ayuda}>{busqueda ? `No hay platillos con «${busqueda.trim()}».` : 'No hay más platillos.'}</p>;
+      const verMas = lista.resto.length > cuantas && (
+        <button type="button" className={s.verMas} onClick={() => setCuantas((n) => n + TANDA)}>
+          Ver {Math.min(TANDA, lista.resto.length - cuantas)} más
+        </button>
+      );
       cuerpo = (
         <>
           <label className={s.buscar}>
             <span className="sr-only">Busca en tu carta</span>
             <input
+              // En la computadora se puede escribir de una vez; en el teléfono taparía la lista con el teclado.
+              autoFocus={esPc}
               type="search"
               className="adm-field"
               placeholder="Busca en tu carta"
@@ -260,6 +274,18 @@ export function AtraeRedes({ restaurantId, restaurantName, accent, hasLogo, atra
               onChange={(e) => { setBusqueda(e.target.value); setCuantas(TANDA); }}
             />
           </label>
+          {esPc ? (
+            <div className={s.bloqueLista}>
+              {lista.sugerido || lista.masPedidos.length || lista.resto.length ? (
+                <ul className={s.opciones} aria-label={busqueda ? 'Resultados' : 'Tu carta'}>
+                  {lista.sugerido && filaPlatillo(lista.sugerido, `${lista.sugerido.precioTexto} · Sugerido hoy`)}
+                  {lista.masPedidos.map((pl) => filaPlatillo(pl, `${pl.precioTexto} · De los más pedidos`))}
+                  {lista.resto.slice(0, cuantas).map((pl) => filaPlatillo(pl))}
+                </ul>
+              ) : nadie}
+              {verMas}
+            </div>
+          ) : <>
           {lista.sugerido && (
             <section className={s.bloqueLista} aria-label="Sugerido hoy">
               <h4>Sugerido hoy</h4>
@@ -276,13 +302,10 @@ export function AtraeRedes({ restaurantId, restaurantName, accent, hasLogo, atra
             {(!busqueda && (lista.sugerido || lista.masPedidos.length > 0)) && <h4>Toda la carta</h4>}
             {lista.resto.length > 0
               ? <ul className={s.opciones}>{lista.resto.slice(0, cuantas).map((pl) => filaPlatillo(pl))}</ul>
-              : <p className={s.ayuda}>{busqueda ? `No hay platillos con «${busqueda.trim()}».` : 'No hay más platillos.'}</p>}
-            {lista.resto.length > cuantas && (
-              <button type="button" className={s.verMas} onClick={() => setCuantas((n) => n + TANDA)}>
-                Ver {Math.min(TANDA, lista.resto.length - cuantas)} más
-              </button>
-            )}
+              : nadie}
+            {verMas}
           </section>
+          </>}
         </>
       );
     }
@@ -290,9 +313,9 @@ export function AtraeRedes({ restaurantId, restaurantName, accent, hasLogo, atra
       <div className={s.lado}>
         <button type="button" className={s.volver} onClick={() => irA('tipos')}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
-          Qué publicar
+          {esPc ? 'Tu semana' : 'Qué publicar'}
         </button>
-        <h3 className={s.pregunta}>{paso === 'premio' ? '¿Cuál premio?' : '¿Cuál platillo?'}</h3>
+        <h3 className={esPc ? 'sr-only' : s.pregunta}>{paso === 'premio' ? '¿Cuál premio?' : '¿Cuál platillo?'}</h3>
         {cuerpo}
       </div>
     );
@@ -303,7 +326,7 @@ export function AtraeRedes({ restaurantId, restaurantName, accent, hasLogo, atra
   if (!esPc && !pieza) return izquierda;
 
   return (
-    <div className={s.redes}>
+    <div className={s.redes} ref={columnas}>
       {esPc && izquierda}
       {pieza && (
         <PiezaAbierta
@@ -338,6 +361,7 @@ export function AtraeRedes({ restaurantId, restaurantName, accent, hasLogo, atra
           editando={editando}
           setEditando={setEditando}
           puedeCompartir={puedeCompartir}
+          detalle={tipoAbierto?.detalle ?? ''}
           elegido={sePuedeCambiar ? {
             detalle: pieza.tipo === 'premio'
               ? `Premio · ${atrae.premios.find((x) => x.id === pieza.ref)?.puntos ?? ''} puntos`
@@ -350,7 +374,7 @@ export function AtraeRedes({ restaurantId, restaurantName, accent, hasLogo, atra
           onFijar={() => { if (!abierta) { setAbierta(pieza.clave); setElegida(idea); } }}
           onVolver={esPc || sePuedeCambiar ? undefined : () => { setAbierta(null); setEditando(false); setPaso('tipos'); }}
           onListo={(nombre, compartida) => {
-            if (!compartida) toast.add({ title: 'Imagen lista', description: nombre, type: 'success' });
+            if (!compartida) toast.add({ title: nombre.endsWith('.mp4') ? 'Video listo' : 'Imagen lista', description: nombre, type: 'success' });
             onListo();
           }}
         />
@@ -385,7 +409,7 @@ function Muestra({ pieza, atrae, edicion, foto, hoy, accent }: {
 /* ── La pieza abierta: vista previa, acciones y editor ─────────────── */
 function PiezaAbierta({
   pieza, iniciales, atrae: deLaCarta, restaurantId, restaurantName, accent, hasLogo, hoy, salida, setSalida, haceVideo, edicion, setEdicion, foto, fotoTel, setFotoTel,
-  esPc, editando, setEditando, puedeCompartir, elegido, onFijar, onVolver, onListo,
+  esPc, editando, setEditando, puedeCompartir, detalle, elegido, onFijar, onVolver, onListo,
 }: {
   pieza: Pieza;
   /** Lo que ya sabe la idea con que se abrió (cuántas quedan, las horas flojas…). */
@@ -395,6 +419,8 @@ function PiezaAbierta({
   edicion: Edicion | undefined; setEdicion: (e: Edicion | undefined) => void;
   foto: string | null; fotoTel: string | null; setFotoTel: (url: string | null) => void;
   esPc: boolean; editando: boolean; setEditando: (v: boolean) => void; puedeCompartir: boolean;
+  /** Qué es, en dos palabras, para la computadora. */
+  detalle: string;
   /** Platillo o premio elegido: su fila con «Cambiar» (maqueta 2026-12-08 §3). */
   elegido: { detalle: string; onCambiar: () => void } | null;
   /** Que esta siga abierta aunque cambie la sugerencia de hoy. */
@@ -405,7 +431,13 @@ function PiezaAbierta({
   const [armando, setArmando] = useState(true);
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [copiado, setCopiado] = useState<'texto' | 'enlace' | null>(null);
+  const [copiado, setCopiado] = useState<'texto' | 'enlace' | 'imagen' | null>(null);
+  const toast = useToastManager();
+  const [puedeCopiar, setPuedeCopiar] = useState(false);
+  useEffect(() => { setPuedeCopiar(typeof ClipboardItem === 'function' && typeof navigator.clipboard?.write === 'function'); }, []);
+  const [vista, setVista] = useState<VistaDisenos>({ todos: false, cabeza: undefined });
+  // Al cambiar de imagen a video, o al cerrar el editor, el botón que se tocó se vuelve a pintar en otro sitio: se le devuelve el foco.
+  const enfocar = useRef<'salida' | 'editar' | null>(null);
   const lienzo = useRef<HTMLCanvasElement | null>(null);
   const logo = useRef<Promise<HTMLImageElement | null> | null>(null);
   const turno = useRef(0);
@@ -532,6 +564,23 @@ function PiezaAbierta({
     }
   }
 
+  /** Para pegarla en WhatsApp Web: en la computadora ahorra buscar el archivo. */
+  async function copiarImagen() {
+    const canvas = lienzo.current;
+    if (!canvas) return;
+    setError(null);
+    try {
+      const png = new Promise<Blob>((ok, mal) => canvas.toBlob((b) => (b ? ok(b) : mal(new Error('blob'))), 'image/png'));
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
+      salio(archivo, true);
+      setCopiado('imagen');
+      setTimeout(() => setCopiado(null), 2200);
+      toast.add({ title: 'Imagen copiada', description: 'Pégala en WhatsApp Web o donde la vayas a publicar.', type: 'success' });
+    } catch {
+      setError('No se pudo copiar la imagen. Descárgala y adjúntala.');
+    }
+  }
+
   async function copiar(que: 'texto' | 'enlace') {
     // El enlace se queda en el perfil y sirve para todos los carteles: va sin el código de este.
     try {
@@ -617,22 +666,32 @@ function PiezaAbierta({
     />
   );
 
-  // En la computadora se abre bajo los botones, y la vista previa se queda a la vista.
-  const editorPc = esPc && editando && <div className={s.editorPc}>{editor}</div>;
+  // En la computadora toma el sitio de los controles, y el cartel se queda a la vista.
+  const editorPc = esPc && editando && (
+    <>
+      <div className={s.quien}>
+        <div><b>Editar</b><small>{pieza.nombre}</small></div>
+        <button type="button" className={s.enlace} autoFocus onClick={() => { enfocar.current = 'editar'; setEditando(false); }}>Listo</button>
+      </div>
+      {editor}
+    </>
+  );
 
   const botonEditar = (
-    <Button type="button" variant="secondary" size="touch" onClick={() => setEditando(!editando)} aria-expanded={editando}>
-      {editando && esPc ? 'Cerrar edición' : 'Editar'}
+    <Button type="button" variant="secondary" size="touch" onClick={() => setEditando(!editando)} aria-expanded={editando}
+      ref={(b: HTMLElement | null) => { if (b && enfocar.current === 'editar') { enfocar.current = null; b.focus(); } }}>
+      Editar
     </Button>
   );
 
-  /* Entre la vista previa y los botones: cómo se ve y en qué sale. */
-  const enMedio = (
+  /* Entre la vista previa y los botones: cómo se ve… */
+  const comoSeVe = (
     <>
       {cartel.formatos.length > 0 && (
         <TiraFormatos
           formatos={cartel.formatos} elegido={cartel.id} datosDe={cartel.datosDe} fotosDe={cartel.fotosDe}
           onElegir={(id: FormatoId | 'clasico') => setEdicion({ ...edicion, formato: id })} clasico={pieza.tipo !== 'sin-llamar'}
+          vista={esPc ? vista : null} setVista={setVista}
         />
       )}
       {cartel.id && formatoPorId(cartel.id).pide && (
@@ -646,17 +705,29 @@ function PiezaAbierta({
         <p className={s.ayuda}>{pieza.tipo === 'sin-llamar' ? 'Ponle una foto en «Editar» y te salen los carteles hechos con tu carta.' : 'Ponle una foto en «Editar» y sale con ella en grande, también en video.'}</p>
       )}
       {cartel.falta && <p className={s.falta} role="status">{cartel.falta}</p>}
-      {/* El clásico no se mueve: ahí no hay nada que escoger. */}
-      {conVideo && (
-        <div className={s.seg} role="radiogroup" aria-label="En qué la publicas">
-          {SALIDAS.map(([x, nombre]) => (
-            <button key={x} type="button" role="radio" aria-checked={enVideo === (x === 'video')} onClick={() => setSalida(x)}>{nombre}</button>
-          ))}
-        </div>
-      )}
     </>
   );
-  const textoAparte = !puedeCompartir && !porPoner && (
+  /* …y en qué sale. El clásico no se mueve: ahí no hay nada que escoger. */
+  const enQueSale = conVideo && (
+    <div className={s.seg} role="radiogroup" aria-label="En qué la publicas" onKeyDown={moverConFlechas}
+      ref={(g) => { if (g && enfocar.current === 'salida') { enfocar.current = null; g.querySelector<HTMLElement>('[aria-checked="true"]')?.focus(); } }}>
+      {SALIDAS.map(([x, nombre]) => (
+        <button key={x} type="button" role="radio" aria-checked={enVideo === (x === 'video')}
+          onClick={() => { if (x !== salida) enfocar.current = 'salida'; setSalida(x); }}>{nombre}</button>
+      ))}
+    </div>
+  );
+  const enMedio = <>{comoSeVe}{enQueSale}</>;
+  // Quien descarga o copia la imagen necesita también el texto: su enlace va ahí.
+  const textoAparte = porPoner ? null : esPc ? (
+    <div className={s.texto}>
+      <span>Texto para acompañarla</span>
+      <div className={s.textoCorto}>
+        <p title={acompana}>{acompana}</p>
+        <button type="button" className={s.enlace} aria-label={copiado === 'texto' ? undefined : 'Copiar el texto'} onClick={() => void copiar('texto')}>{copiado === 'texto' ? 'Copiado' : 'Copiar'}</button>
+      </div>
+    </div>
+  ) : !puedeCompartir && (
     <div className={s.texto}>
       <span>Texto para acompañarla</span>
       <p>{acompana}</p>
@@ -671,8 +742,52 @@ function PiezaAbierta({
     </div>
   );
 
+  if (esPc) {
+    const quien = (
+      <div className={s.quien}>
+        <div><b>{pieza.nombre}</b><small>{elegido?.detalle ?? detalle}</small></div>
+        {elegido && <button type="button" className={s.enlace} onClick={elegido.onCambiar}>Cambiar</button>}
+      </div>
+    );
+    const aviso = error && <p className={s.aviso} role="alert">{error}</p>;
+    return (
+      <div className={s.abierta}>
+        {enVideo && cartel.id && datosCartel ? (
+          <VideoFormato
+            id={cartel.id} datos={datosCartel} fotos={cartel.fotos} falta={falta} archivo={`video-${base}.mp4`} texto={acompana} onListo={salio}
+            enMedio={<>{quien}{comoSeVe}</>} editar={botonEditar}
+            pc={{ bajo: enQueSale, editor: editorPc, abajo: <>{aviso}{textoAparte}{comoLlegan}</> }}
+          />
+        ) : (
+          <EnColumnas cartel={imagen} bajo={enQueSale} editor={editorPc}>
+            {quien}
+            {comoSeVe}
+            {aviso}
+            {!porPoner && (
+              <div className={s.botones}>
+                <Button type="button" size="action" className="w-full" disabled={!listo} onClick={descargar} data-tour-step="qr-descargar">
+                  {ocupado ? 'Preparando…' : 'Descargar'}
+                </Button>
+                <div className={s.dos}>
+                  {puedeCopiar && (
+                    <Button type="button" variant="secondary" size="touch" disabled={!listo} onClick={() => void copiarImagen()}>
+                      {copiado === 'imagen' ? 'Copiada' : 'Copiar imagen'}
+                    </Button>
+                  )}
+                  {botonEditar}
+                </div>
+              </div>
+            )}
+            {textoAparte}
+            {comoLlegan}
+          </EnColumnas>
+        )}
+      </div>
+    );
+  }
+
   return (
-    <div className={s.abierta} data-editando={(esPc && editando) || undefined}>
+    <div className={s.abierta}>
       {onVolver && (
         <button type="button" className={s.volver} onClick={onVolver}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
@@ -691,10 +806,9 @@ function PiezaAbierta({
       {enVideo && cartel.id && datosCartel ? (
         <>
           <VideoFormato
-            id={cartel.id} datos={datosCartel} fotos={cartel.fotos} esPc={esPc} falta={falta}
+            id={cartel.id} datos={datosCartel} fotos={cartel.fotos} pc={null} falta={falta}
             archivo={`video-${base}.mp4`} texto={acompana} enMedio={enMedio} editar={botonEditar} onListo={salio}
           />
-          {editorPc}
           {error && <p className={s.aviso} role="alert">{error}</p>}
           {textoAparte}
           {comoLlegan}
@@ -727,7 +841,6 @@ function PiezaAbierta({
         </>
       )}
 
-      {editorPc}
       {textoAparte}
 
       {comoLlegan}
@@ -739,7 +852,7 @@ function PiezaAbierta({
       </>
       )}
 
-      {!esPc && editando && (
+      {editando && (
         <HojaOperativa
           label={`Editar ${pieza.nombre}`}
           title="Editar"
