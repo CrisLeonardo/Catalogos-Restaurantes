@@ -4,8 +4,8 @@
    ------------------------------------------------------------
    La mayoría de las fotos de una carta salen de un teléfono, de noche y bajo
    un foco amarillo. `corregirLuz` abre los oscuros, quita parte del amarillo
-   y le devuelve un poco de color. No agrega ni quita nada del plato, y a una
-   foto que ya está bien casi no la toca.
+   y le devuelve un poco de color. No agrega ni quita nada del plato, y corrige
+   solo en la medida en que hace falta: una foto que ya está bien sale igual.
 
    `tonoDe` dice qué color domina, para escoger el fondo del cartel.
 
@@ -61,10 +61,39 @@ export function tonoDe(im: Imagen): TonoFoto {
   return r;
 }
 
-/** Una copia de la foto con la luz corregida; la misma foto si no se puede leer. */
+/** De 0 a 1 según qué tan lejos va `x` de `nada` hacia `todo`. */
+const falta = (x: number, nada: number, todo: number) => entre((x - nada) / (todo - nada), 0, 1);
+
+/** Lo que le falta a una foto, de 0 (nada) a 1. */
+export interface FaltaDeLuz { luz: number; color: number }
+
+/**
+ * Cuánta corrección pide una foto. Se midió con fotos de carta buenas y con las
+ * mismas echadas a perder a propósito (27-dic): las buenas tienen brillos
+ * (183 o más), negros de verdad (51 o menos) y algo sin tinte. Que una pizza
+ * sea dorada no es un foco amarillo: con el foco, ni el plato queda blanco.
+ */
+export function loQueLeFalta(d: Uint8ClampedArray): FaltaDeLuz {
+  const n = d.length / 4, cuenta = new Array<number>(256).fill(0), tinte: number[] = [];
+  for (let i = 0; i < d.length; i += 4) {
+    const l = 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2];
+    cuenta[Math.round(l)]++;
+    if (l >= 60) tinte.push(1 - d[i + 2] / Math.max(1, d[i]));
+  }
+  const hasta = (parte: number) => { let s = 0; for (let j = 0; j < 256; j++) { s += cuenta[j]; if (s >= parte * n) return j; } return 255; };
+  tinte.sort((a, b) => a - b);
+  return {
+    luz: Math.max(falta(hasta(0.985), 178, 130), falta(hasta(0.01), 55, 90), falta(hasta(0.5), 50, 25)),
+    color: tinte.length > n * 0.02 ? falta(tinte[Math.floor(tinte.length * 0.05)], 0.3, 0.42) : 0,
+  };
+}
+
+/** Una copia de la foto con la luz corregida; la misma foto si ya está bien o no se puede leer. */
 export function corregirLuz(im: Imagen): Imagen {
   const d = muestra(im);
   if (!d) return im;
+  const f = loQueLeFalta(d);
+  if (f.luz < 0.05 && f.color < 0.05) return im;
   const n = d.length / 4, cuenta = new Array<number>(256).fill(0), media = [0, 0, 0];
   for (let i = 0; i < d.length; i += 4) {
     cuenta[Math.round(0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2])]++;
@@ -77,12 +106,13 @@ export function corregirLuz(im: Imagen): Imagen {
   const gris = (media[0] + media[1] + media[2]) / 3;
   const tablas = media.map((m) => {
     // Solo un tercio del camino hacia el gris: la comida dorada tiene que seguir dorada.
-    const blanco = 1 + (gris / Math.max(1, m) - 1) * 0.3;
+    const blanco = 1 + (gris / Math.max(1, m) - 1) * 0.3 * f.color;
     return Float32Array.from({ length: 256 }, (_, v) => {
       const y = entre((v * blanco - lo) / (hi - lo), 0, 1) ** gama;
-      return y + (y * y * (3 - 2 * y) - y) * 0.35;
+      return f.luz * (y + (y * y * (3 - 2 * y) - y) * 0.35) + (1 - f.luz) * Math.min(1, (v * blanco) / 255);
     });
   });
+  const vivo = 1 + 0.16 * f.luz;
   try {
     const [w, h] = tamano(im), k = document.createElement('canvas');
     k.width = w;
@@ -94,9 +124,9 @@ export function corregirLuz(im: Imagen): Imagen {
     for (let i = 0; i < p.length; i += 4) {
       const r = tr[p[i]], g = tg[p[i + 1]], b = tb[p[i + 2]], l = 0.3 * r + 0.59 * g + 0.11 * b;
       // Uint8ClampedArray recorta solo lo que se pasa de 0 a 255.
-      p[i] = 255 * (l + (r - l) * 1.16);
-      p[i + 1] = 255 * (l + (g - l) * 1.16);
-      p[i + 2] = 255 * (l + (b - l) * 1.16);
+      p[i] = 255 * (l + (r - l) * vivo);
+      p[i + 1] = 255 * (l + (g - l) * vivo);
+      p[i + 2] = 255 * (l + (b - l) * vivo);
     }
     c.putImageData(px, 0, 0);
     return k;
