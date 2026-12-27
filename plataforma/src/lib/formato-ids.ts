@@ -26,11 +26,6 @@ export function esFormato(x: unknown): x is FormatoId {
   return typeof x === 'string' && Object.hasOwn(IDS, x);
 }
 
-/** Dónde se publica un cartel de «Pide en línea»: cambia cómo pide que lo busquen. */
-export type Red = 'whatsapp' | 'instagram' | 'facebook';
-
-export const esRed = (x: unknown): x is Red => x === 'whatsapp' || x === 'instagram' || x === 'facebook';
-
 /* Los que se quitaron el 2026-12-25: la foto casi no se veía y la broma no iba
    con el platillo (etapa 1), o se rehicieron con la foto en grande (etapa 2).
    Lo guardado con ellos pasa al que más se le parece, y los carteles ya

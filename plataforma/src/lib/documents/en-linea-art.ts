@@ -6,18 +6,22 @@
    colores, sus fotos, sus precios y, adentro de un teléfono, su carta. No
    es una captura: se dibuja con los mismos datos, así que nunca queda vieja.
 
+   En video, cada uno llega a esa misma imagen: la foto se acomoda, entra lo
+   demás y al final alguien escribe «MENÚ». Lo que pesa (el teléfono, el
+   titular) se pinta una vez en su capa y después solo se mueve.
+
    Qué dice cada uno, qué colores lleva y a quién se le ofrece está en
    `lib/en-linea-atrae.ts`. Las medidas son las de la maqueta aprobada.
    ============================================================ */
 
 import {
-  ALTO, ANCHO, caja, circulo, cubrir, degradado, plato, sinSombra, sombra, tamano,
+  ALTO, ANCHO, caja, circulo, cubrir, degradado, plato, salida, sinSombra, sombra, tamano, tramo,
   type C, type FormatoArt, type Imagen, type Letra, type Lienzo, type Marco,
 } from '@/lib/documents/formatos-pincel';
 import { tonoDe } from '@/lib/documents/foto-luz';
 import { anchoHecho, dibujarHecho } from '@/lib/documents/marca-art';
 import {
-  comoSePide, LADO_CODIGO, conAlfa, enDos, esOscuro, HUECOS, medidaDe, mezcla, pinturaDe, queSeLea, titularDe,
+  LADO_CODIGO, conAlfa, enDos, esOscuro, HUECOS, medidaDe, mezcla, pinturaDe, queSeLea, titularDe,
   type DatosEnLinea, type EstiloCarta, type LetraDeCarta, type MedidaLetra, type Pintura, type PlatoDeCarta, type Tinta,
 } from '@/lib/en-linea-atrae';
 import type { EnLineaId } from '@/lib/formato-ids';
@@ -66,7 +70,7 @@ interface Escena extends Lienzo {
 }
 
 function escena(l: Lienzo, id: EnLineaId): Escena {
-  const e: DatosEnLinea = l.d.enLinea ?? { red: 'whatsapp', carta: CARTA_BASE, color: 0, enLinea: true, entrega: '', titulo: 'Nuestra carta', secciones: [], platos: [] };
+  const e: DatosEnLinea = l.d.enLinea ?? { impreso: false, carta: CARTA_BASE, color: 0, enLinea: true, entrega: '', titulo: 'Nuestra carta', secciones: [], platos: [] };
   const m = medidaDe(e.carta.letra.nombre), dis = familiaDe(e.carta.letra), cue = familiaDe(e.carta.cuerpo);
   const platos = [l.f.plato, ...l.f.otros].flatMap((im, i) => (im ? [{ ...(e.platos[i] ?? { nombre: '', precio: '', linea: '' }), im }] : []));
   return {
@@ -75,6 +79,59 @@ function escena(l: Lienzo, id: EnLineaId): Escena {
     cue5: letraDe(cue, 500), cue6: letraDe(cue, 600), cue7: letraDe(cue, 700),
   };
 }
+
+/* ── El movimiento ────────────────────────────────────────── */
+
+/** Lo que dura; desde ahí es la imagen que se publica. */
+const DURA = 4.5;
+const enMovimiento = (s: Escena) => s.t < DURA;
+
+/** La foto llega un poco más cerca y se acomoda. */
+const cerca = (s: Escena, cuanto = 0.12): number => 1 + cuanto * (1 - salida(tramo(s.t, 0, DURA)));
+
+interface Capas { f: Lienzo['f']; ancho: number; hechas: Map<string, HTMLCanvasElement> }
+/* Las de cada video: se sueltan solas con sus datos. */
+const capas = new WeakMap<Lienzo['d'], Capas>();
+
+/** Pinta algo una sola vez, en un lienzo aparte del mismo tamaño. */
+function capa(s: Escena, cual: string, pinta: (l: Escena) => void): HTMLCanvasElement {
+  const { width, height } = s.c.canvas;
+  let suyas = capas.get(s.d);
+  if (!suyas || suyas.f !== s.f || suyas.ancho !== width) capas.set(s.d, suyas = { f: s.f, ancho: width, hechas: new Map() });
+  let k = suyas.hechas.get(cual);
+  if (!k) {
+    k = document.createElement('canvas');
+    k.width = width;
+    k.height = height;
+    const c = k.getContext('2d');
+    if (c) { c.scale(width / ANCHO, height / ALTO); pinta({ ...s, c }); }
+    suyas.hechas.set(cual, k);
+  }
+  return k;
+}
+
+/** Entra entre los segundos `a` y `b`, desde `dy` más abajo. `firme` = sin aclararse; `viva` = ya adentro se sigue pintando, porque cambia. */
+function entra(s: Escena, cual: string, a: number, b: number, dy: number, pinta: (l: Escena) => void, o: { firme?: true; viva?: true } = {}) {
+  const p = tramo(s.t, a, b);
+  if (!enMovimiento(s) || (o.viva && p === 1)) { pinta(s); return; }
+  if (!p) return;
+  s.c.save();
+  if (!o.firme) s.c.globalAlpha = p;
+  s.c.drawImage(capa(s, cual, pinta), 0, dy * (1 - salida(p)), ANCHO, ALTO);
+  s.c.restore();
+}
+
+/** El titular, un renglón tras otro. `ya` = está desde el primer cuadro, que es la portada del video. */
+function entraTitular(s: Escena, dice: Titular, ya = false) {
+  const desde = ya ? -2 : 0.1;
+  for (let i = 0; i < dice.filas; i++) entra(s, `titular${i}`, desde + i * 0.28, desde + 0.55 + i * 0.28, 46, (l) => dice.pinta(l, i));
+}
+
+/** Cómo pedir: entra al final, y ahí se escribe «MENÚ». */
+const entraFila = (s: Escena, pinta: (l: Escena) => void) => entra(s, 'fila', 2.4, 2.85, 40, pinta, { viva: true });
+const letrasEscritas = (s: Escena) => Math.floor(tramo(s.t, 2.95, 3.6) * 4);
+/** Cuánto crece el botón de mandar cuando lo tocan. */
+const alMandar = (s: Escena) => 1 + 0.16 * Math.sin(Math.PI * tramo(s.t, 3.8, 4.2));
 
 /* ── Texto ────────────────────────────────────────────────── */
 
@@ -135,8 +192,10 @@ function renglones(c: C, s: string, f: Letra, z: number, w: number, n: number): 
   return out;
 }
 
+interface Titular { y: number; filas: number; pinta: (l: Escena, fila: number) => void }
+
 /** El titular, con la segunda mitad en el color de la carta. Dice dónde empieza, para acomodar lo demás antes de pintarlo. */
-function titular(s: Escena, tinta: Tinta, o: { max: number; tres?: number; uno?: number; x?: number; w: number; top?: number; bottom?: number }): { y: number; pinta: () => void } {
+function titular(s: Escena, tinta: Tinta, o: { max: number; tres?: number; uno?: number; x?: number; w: number; top?: number; bottom?: number }): Titular {
   const { c, m } = s, ancha = !!m.ancha && !!o.tres, frase = s.d.frase;
   const filas = titularDe(frase, o.uno && frase.length <= 18 ? 1 : ancha ? 3 : 2);
   const f = (suyo: boolean) => (suyo ? s.disi : s.dis);
@@ -147,10 +206,12 @@ function titular(s: Escena, tinta: Tinta, o: { max: number; tres?: number; uno?:
   const lh = m.renglon ?? 0.98, y = o.top ?? ALTO - o.bottom! - filas.length * lh * z, base = baseEn(c, s.dis, z, lh);
   return {
     y,
-    pinta: () => filas.forEach((r, i) => {
+    filas: filas.length,
+    pinta: (l, i) => {
+      const r = filas[i];
       let x = o.x ?? (ANCHO - r.reduce((n, t) => n + largo(t, z), 0)) / 2;
-      for (const t of r) x += pon(c, t.t, x, y + i * lh * z + base, f(t.suyo), { z, em: m.aire, color: t.suyo ? tinta.acento : tinta.texto });
-    }),
+      for (const t of r) x += pon(l.c, t.t, x, y + i * lh * z + base, f(t.suyo), { z, em: m.aire, color: t.suyo ? tinta.acento : tinta.texto });
+    },
   };
 }
 
@@ -161,8 +222,6 @@ interface Logo {
   luces: number[];
   /** Trae su propio fondo, de orilla a orilla. */
   lleno: boolean;
-  /** Es un círculo lleno: ya viene como lo recortan las redes. */
-  redondo: boolean;
 }
 /** null = no se deja leer. */
 const leidos = new WeakMap<Imagen, Logo | null>();
@@ -177,9 +236,8 @@ function leerLogo(im: Imagen) {
     c.drawImage(im, 0, 0, n, n);
     const d = c.getImageData(0, 0, n, n).data, luces: number[] = [];
     for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 128) luces.push(0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]);
-    const hay = (x: number, y: number) => d[(Math.round(y) * n + Math.round(x)) * 4 + 3] > 200, m = n / 2, [w, h] = tamano(im);
-    const enElBorde = Array.from({ length: 24 }, (_, i) => (i * Math.PI) / 12).filter((a) => hay(m + Math.cos(a) * m * 0.88, m + Math.sin(a) * m * 0.88)).length;
-    r = { luces, lleno: hay(1, 1) && hay(n - 2, 1) && hay(1, n - 2) && hay(n - 2, n - 2), redondo: enElBorde >= 22 && Math.abs(w / h - 1) < 0.15 };
+    const hay = (x: number, y: number) => d[(y * n + x) * 4 + 3] > 200;
+    r = { luces, lleno: hay(1, 1) && hay(n - 2, 1) && hay(1, n - 2) && hay(n - 2, n - 2) };
   } catch { /* de otro sitio: se dibuja tal cual */ }
   leidos.set(im, r);
   return r;
@@ -277,38 +335,15 @@ function cajaMenu(s: Escena, tinta: Tinta, x: number, cy: number): number {
   caja(c, x, cy - 44, w, 88, 44);
   c.fill();
   c.restore();
-  pon(c, 'MENÚ', x + 34, cy - 24 + baseEn(c, s.cue7, 40, 1.2), s.cue7, { z: 40, em: 0.02, color: tinta.enCaja });
+  const escrito = 'MENÚ'.slice(0, letrasEscritas(s));
+  pon(c, escrito, x + 34, cy - 24 + baseEn(c, s.cue7, 40, 1.2), s.cue7, { z: 40, em: 0.02, color: tinta.enCaja });
   c.fillStyle = p.acento;
-  caja(c, x + w - 11 - 66 - 46 - 4, cy - 21, 4, 42, 2);
+  caja(c, x + 34 + mide(c, escrito, s.cue7, 40, 0.02) + 7, cy - 21, 4, 42, 2);
   c.fill();
-  circulo(c, x + w - 11 - 33, cy, 33, p.acento);
-  icono(c, AVION, x + w - 11 - 33, cy, 36, p.sobreAcento, 0);
+  const k = alMandar(s);
+  circulo(c, x + w - 11 - 33, cy, 33 * k, p.acento);
+  icono(c, AVION, x + w - 11 - 33, cy, 36 * k, p.sobreAcento, 0);
   return w;
-}
-
-/** Su logo como sale en su perfil, con el aro de quien tiene algo nuevo; sin logo, su inicial. */
-function perfil(s: Escena, tinta: Tinta, cx: number, cy: number) {
-  const { c, d, f, p } = s, r = 52, im = f.logo ?? null;
-  circulo(c, cx, cy, r + 10, p.acento);
-  circulo(c, cx, cy, r + 5, tinta.fondo);
-  if (!im) {
-    circulo(c, cx, cy, r, p.acento);
-    pon(c, d.restaurante.charAt(0).toLocaleUpperCase('es'), cx, cy - 31 + baseEn(c, s.dis7, 52, 1.2), s.dis7, { z: 52, color: p.sobreAcento, align: 'center' });
-    return;
-  }
-  const oscuro = esOscuro(tinta.fondo) ? tinta.fondo : '#17161a', [w, h] = tamano(im), l = leerLogo(im);
-  c.save();
-  circulo(c, cx, cy, r, resalta(im, '#ffffff') >= resalta(im, oscuro) ? '#ffffff' : oscuro);
-  c.beginPath();
-  c.arc(cx, cy, r, 0, 7);
-  c.clip();
-  if (l?.redondo || (l?.lleno && Math.abs(w / h - 1) < 0.25)) cubrir(c, im, cx - r, cy - r, 2 * r, 2 * r);
-  else {
-    // Entero adentro del círculo, sin tocar la orilla.
-    const k = (1.96 * r) / Math.hypot(w, h);
-    c.drawImage(im, cx - (w * k) / 2, cy - (h * k) / 2, w * k, h * k);
-  }
-  c.restore();
 }
 
 /** El código en su placa blanca, que la cámara necesita. */
@@ -324,33 +359,29 @@ function codigo({ c, f }: Escena, x: number, y: number) {
 }
 
 /** Cuánto mide de alto la fila según cómo se llega. */
-const altoFila = (s: Escena): number => ({ whatsapp: 88, instagram: 124, facebook: 88, qr: LADO_CODIGO + 36 })[s.e.red === 'qr' ? 'qr' : comoSePide(s.id, s.e.red)];
+const altoFila = (s: Escena): number => (s.e.impreso ? LADO_CODIGO + 36 : 88);
 
 /** Dónde termina lo que va encima de la fila cuando la fila está a 106 del borde: `justo` es el aire de la más baja. */
 const sobreLaFila = (s: Escena, justo: number): number => 106 + altoFila(s) + (altoFila(s) > 88 ? 38 : justo);
 
+const apunta = (s: Escena): [string, string] => ['Apunta tu cámara', s.e.enLinea ? 'y pide aquí' : 'y mira la carta'];
+/** El otro camino: en Instagram se busca ahí, y también sirve en WhatsApp y Facebook. */
+const EN_EL_PERFIL = ['o toca el enlace', 'de nuestro perfil'] as const;
+
 /** La fila que dice qué hacer. `x` a la izquierda o, sin ella, al centro; `bottom` = del borde de abajo. */
-function pideAsi(s: Escena, tinta: Tinta, bottom: number, x?: number, k = 1) {
-  const { c, e, p } = s, red = e.red === 'qr' ? 'qr' : comoSePide(s.id, e.red), alto = altoFila(s);
-  const dos: [string, string] = red === 'instagram' ? ['El enlace está', 'en nuestro perfil']
-    : red === 'facebook' ? ['Toca el enlace', 'de esta publicación']
-    : red === 'qr' ? ['Apunta tu cámara', e.enLinea ? 'y pide aquí' : 'y mira la carta']
-    : ['y te mandamos', 'el enlace'];
-  const [f, z, lh, em] = red === 'whatsapp' ? [s.cue6, 32, 1.16, -0.01] as const : [s.cue7, 42, 1.12, -0.02] as const;
+function pideAsi(s: Escena, tinta: Tinta, bottom: number, x?: number) {
+  const { c, e } = s, alto = altoFila(s), dos = e.impreso ? apunta(s) : EN_EL_PERFIL;
+  const [f, z, lh, em] = e.impreso ? [s.cue7, 42, 1.12, -0.02] as const : [s.cue6, 32, 1.16, -0.01] as const;
   const we = mide(c, 'Escríbenos', s.cue7, 42, -0.02), wc = 34 + mide(c, 'MENÚ', s.cue7, 40, 0.02) + 134;
-  const antes = red === 'whatsapp' ? we + 22 + wc + 22 : red === 'instagram' ? 124 + 24 : red === 'facebook' ? 88 + 22 : LADO_CODIGO + 36 + 28;
+  const antes = e.impreso ? LADO_CODIGO + 36 + 28 : we + 22 + wc + 22;
   const w = antes + Math.max(...dos.map((t) => mide(c, t, f, z, em)));
   c.save();
-  c.translate(x ?? (ANCHO - w * k) / 2, ALTO - bottom - (alto * k) / 2);
-  c.scale(k, k);
-  if (red === 'whatsapp') {
+  c.translate(x ?? (ANCHO - w) / 2, ALTO - bottom - alto / 2);
+  if (e.impreso) codigo(s, 0, -alto / 2);
+  else {
     pon(c, 'Escríbenos', 0, -25 + baseEn(c, s.cue7, 42, 1.2), s.cue7, { z: 42, em: -0.02, color: tinta.texto });
     cajaMenu(s, tinta, we + 22, 0);
-  } else if (red === 'instagram') perfil(s, tinta, 62, 0);
-  else if (red === 'facebook') {
-    circulo(c, 44, 0, 44, p.acento);
-    icono(c, TRAZO.enlace, 44, 0, 38, p.sobreAcento, 2.4);
-  } else codigo(s, 0, -alto / 2);
+  }
   dos.forEach((t, i) => pon(c, t, antes, (i - 1) * lh * z + baseEn(c, f, z, lh), f, { z, em, color: tinta.texto }));
   c.restore();
 }
@@ -358,15 +389,14 @@ function pideAsi(s: Escena, tinta: Tinta, bottom: number, x?: number, k = 1) {
 /** Lo mismo en una columna, para cuando el teléfono ocupa el otro lado. */
 function pideEnColumna(s: Escena, tinta: Tinta, bottom: number, x: number) {
   const { c } = s, y = ALTO - bottom;
-  if (s.e.red === 'qr') {
+  if (s.e.impreso) {
     codigo(s, x, y - LADO_CODIGO - 36);
-    ['Apunta tu cámara', s.e.enLinea ? 'y pide aquí' : 'y mira la carta'].forEach((t, i) => pon(c, t, x, y - LADO_CODIGO - 36 - 22 + (i - 2) * 46 + baseEn(c, s.cue7, 40, 1.12), s.cue7, { z: 40, em: -0.02, color: tinta.texto }));
+    apunta(s).forEach((t, i) => pon(c, t, x, y - LADO_CODIGO - 36 - 22 + (i - 2) * 46 + baseEn(c, s.cue7, 40, 1.12), s.cue7, { z: 40, em: -0.02, color: tinta.texto }));
     return;
   }
-  if (comoSePide(s.id, s.e.red) !== 'whatsapp') { pideAsi(s, tinta, bottom, x, 0.86); return; }
-  pon(c, 'y te mandamos el enlace', x, y - 38 + baseEn(c, s.cue6, 32, 1.18), s.cue6, { z: 32, em: -0.01, color: tinta.texto });
-  cajaMenu(s, tinta, x, y - 38 - 16 - 44);
-  pon(c, 'Escríbenos', x, y - 38 - 16 - 88 - 16 - 50 + baseEn(c, s.cue7, 42, 1.2), s.cue7, { z: 42, em: -0.02, color: tinta.texto });
+  EN_EL_PERFIL.forEach((t, i) => pon(c, t, x, y + (i - 2) * 38 + baseEn(c, s.cue6, 32, 1.18), s.cue6, { z: 32, em: -0.01, color: tinta.texto }));
+  cajaMenu(s, tinta, x, y - 76 - 18 - 44);
+  pon(c, 'Escríbenos', x, y - 76 - 18 - 88 - 16 - 50 + baseEn(c, s.cue7, 42, 1.2), s.cue7, { z: 42, em: -0.02, color: tinta.texto });
 }
 
 /* ── El teléfono ──────────────────────────────────────────── */
@@ -384,13 +414,44 @@ const PANTALLA = 390;
 
 interface Telefono { x: number; y: number; w: number; giro?: number; fondo: string; brillo?: number; /** Alto de lo de adentro, en el cartel; si no, el de un teléfono. */ alto?: number }
 
-/** El aparato, con la hora y la batería. `adentro` dibuja en un ancho de 390, desde debajo de la hora. */
-function telefono(s: Escena, o: Telefono, adentro: () => void) {
-  const { c } = s, { w } = o, r = w * 0.145, p = w * 0.027, wp = w - 2 * p, barra = w * 0.082, hp = barra + (o.alto ?? wp * 2.164), h = hp + 2 * p;
-  c.save();
+function medidasDe(o: Telefono) {
+  const { w } = o, p = w * 0.027, wp = w - 2 * p, barra = w * 0.082, hp = barra + (o.alto ?? wp * 2.164);
+  return { w, p, wp, barra, hp, h: hp + 2 * p };
+}
+
+/** Se para en la esquina del aparato, con su giro. */
+function enElAparato(c: C, o: Telefono) {
+  const { w, h } = medidasDe(o);
   c.translate(o.x + w / 2, o.y + h / 2);
   c.rotate(((o.giro ?? 0) * Math.PI) / 180);
   c.translate(-w / 2, -h / 2);
+}
+
+/** Un dedo que toca la pantalla en ese punto, y la onda que deja. */
+function toque(s: Escena, o: Telefono, x: number, y: number, a = 1.75) {
+  const p = tramo(s.t, a, a + 0.6);
+  if (!s.e.enLinea || !p || p === 1) return;
+  const { c } = s, { p: orilla, wp, barra } = medidasDe(o);
+  c.save();
+  enElAparato(c, o);
+  c.translate(orilla, orilla + barra);
+  c.scale(wp / PANTALLA, wp / PANTALLA);
+  c.globalAlpha = 1 - p;
+  c.strokeStyle = s.p.acento;
+  c.lineWidth = 5;
+  c.beginPath();
+  c.arc(x, y, 22 + 44 * salida(p), 0, 7);
+  c.stroke();
+  c.globalAlpha = 0.5 * Math.sin(Math.PI * p);
+  circulo(c, x, y, 24, '#ffffff');
+  c.restore();
+}
+
+/** El aparato, con la hora y la batería. `adentro` dibuja en un ancho de 390, desde debajo de la hora. */
+function telefono(s: Escena, o: Telefono, adentro: () => void) {
+  const { c } = s, { w, p, wp, barra, hp, h } = medidasDe(o), r = w * 0.145;
+  c.save();
+  enElAparato(c, o);
   // El botón de un lado y el cuerpo, con la sombra de algo que pesa.
   const g = c.createLinearGradient(w - 1, 0, w + 4, 0);
   g.addColorStop(0, '#1a1918');
@@ -468,13 +529,13 @@ function tarjeta(c: C, x: number, y: number, w: number, h: number, r: number, fo
   c.stroke();
 }
 
-function fotoEn(s: Escena, i: number, x: number, y: number, w: number, h: number, r: number | readonly [number, number, number, number]) {
+function fotoEn(s: Escena, i: number, x: number, y: number, w: number, h: number, r: number | readonly [number, number, number, number], z = 1) {
   const { c } = s, p = s.platos[i % s.platos.length];
   c.save();
   caja(c, x, y, w, h, r);
   c.clip();
-  if (p.im === s.f.plato) plato(s, { x, y, w, h, z: 1 });
-  else cubrir(c, p.im, x, y, w, h);
+  if (p.im === s.f.plato) plato(s, { x, y, w, h, z });
+  else cubrir(c, p.im, x, y, w, h, z);
   c.restore();
 }
 
@@ -486,6 +547,13 @@ function agregar(s: Escena, x: number, y: number, lado: number) {
   s.c.fill();
   icono(s.c, TRAZO.mas, x + lado / 2, y + lado / 2, lado * 0.5, s.p.sobreAcento, 2);
 }
+
+/** La tarjeta grande de su carta: dónde va, cuánto mide y qué dice debajo del nombre. */
+function laGrande(s: Escena) {
+  const [uno] = s.platos, nota = uno.linea ? renglones(s.c, uno.linea, s.cue5, 12.5, 336, 1)[0] : '';
+  return { y: 96 + (s.e.entrega ? 60 : 0) + 72 + 42, nota, alto: 168 + 24 + 22 + (nota ? 20 : 0) + 46 };
+}
+const tocaElMas = (s: Escena, o: Telefono) => { const { y, alto } = laGrande(s); toque(s, o, 340, y + alto - 34); };
 
 /** Su carta, como la ve quien entra. */
 function laCarta(s: Escena) {
@@ -532,7 +600,7 @@ function laCarta(s: Escena) {
   c.fillRect(16, y + 30, 358, 1);
   y += 42;
   // El platillo del cartel, en grande, y dos más.
-  const [uno] = s.platos, nota = uno.linea ? renglones(c, uno.linea, s.cue5, 12.5, 336, 1)[0] : '', alto = 168 + 24 + 22 + (nota ? 20 : 0) + 46;
+  const [uno] = s.platos, { nota, alto } = laGrande(s);
   tarjeta(c, 16, y, 358, alto, 22, q.tarjeta, q.linea);
   fotoEn(s, 0, 16, y, 358, 168, [22, 22, 0, 0]);
   let ty = y + 168 + 26;
@@ -650,37 +718,42 @@ const DIBUJO: Record<EnLineaId, (s: Escena) => void> = {
   mesa(s) {
     const { c, p, m } = s, t = p.sobreFoto(tonoDe(s.f.plato).luz), h = t.fondo, a = (x: number) => conAlfa(h, x);
     lleno(c, h);
-    plato(s, HUECOS.mesa);
+    plato(s, { ...HUECOS.mesa, z: HUECOS.mesa.z * cerca(s) });
     velo(c, [[0, h], [18.4, h], [m.ancha ? 33 : t.clara ? 32 : 28, a(t.clara ? 0.95 : 0.84)], [m.ancha ? 41 : t.clara ? 39 : 36, a(t.clara ? 0.5 : 0.3)], [m.ancha ? 52 : t.clara ? 49 : 47, a(0)], [100, a(0)]]);
     // Con el código, lo que se lee ocupa más y la foto le deja más lugar.
-    const qr = s.e.red === 'qr';
+    const qr = s.e.impreso;
     redondo(c, 43, ALTO, qr ? 720 : 660, qr ? 800 : 500, [[0, a(0.97)], [qr ? 46 : 34, a(0.97)], [qr ? 66 : 58, a(0.8)], [100, a(0)]]);
-    telefono(s, { x: 566, y: m.ancha ? 545 : 512, w: 462, giro: 7, fondo: s.e.carta.fondo }, () => laCarta(s));
+    const tel: Telefono = { x: 566, y: m.ancha ? 545 : 512, w: 462, giro: 7, fondo: s.e.carta.fondo };
+    entra(s, 'telefono', 0.6, 1.5, 900, (l) => telefono(l, tel, () => laCarta(l)), { firme: true });
+    tocaElMas(s, tel);
     marca(s, t, 56, 64);
-    titular(s, t, { max: 136, tres: 130, x: 64, w: 952, top: 174 }).pinta();
-    pideEnColumna(s, t, 112, 64);
+    entraTitular(s, titular(s, t, { max: 136, tres: 130, x: 64, w: 952, top: 174 }));
+    entraFila(s, (l) => pideEnColumna(l, t, 112, 64));
     firmaEn(s, t.texto, 1289, 64);
   },
   todafoto(s) {
     const { c, p } = s, t = p.sobreFoto(tonoDe(s.f.plato).luz), h = t.fondo, a = (x: number) => conAlfa(h, x), cl = t.clara;
     lleno(c, h);
-    plato(s, HUECOS.todafoto);
+    plato(s, { ...HUECOS.todafoto, z: HUECOS.todafoto.z * cerca(s, 0.24) });
     // El velo sube con el titular: con tres renglones, o con el código, hay más que tapar.
     const dice = titular(s, t, { max: 148, tres: 160, x: 64, w: 952, bottom: sobreLaFila(s, 58) }), y = Math.min(60, dice.y / 13.5);
     velo(c, [[0, a(cl ? 0.7 : 0.78)], [15, a(0.18)], [26, a(0)], [Math.max(27, y - 16), a(0)], [y + (cl ? 2 : 6), a(cl ? 0.86 : 0.72)], [y + (cl ? 14 : 22), a(0.98)], [cl ? 86 : 91, h], [100, h]]);
     marca(s, t, 56, 64);
-    dice.pinta();
-    pideAsi(s, t, 106, 64);
+    entraTitular(s, dice);
+    entraFila(s, (l) => pideAsi(l, t, 106, 64));
     firmaEn(s, t.texto, 1297, 64);
   },
   ventana(s) {
-    const { c, e, p, m } = s, t = p.sobreFoto(tonoDe(s.f.plato).luz), h = t.fondo, a = (x: number) => conAlfa(h, x), M = HUECOS.ventana, W = 452, X = 314, Y = 312;
+    const { c, e, p, m } = s, t = p.sobreFoto(tonoDe(s.f.plato).luz), h = t.fondo, a = (x: number) => conAlfa(h, x), M = HUECOS.ventana, W = 452, Y = 312;
+    // El teléfono pasa por encima de la foto y la va encendiendo.
+    const X = 314 + 820 * (1 - salida(tramo(s.t, 0.5, 1.7)));
     lleno(c, h);
     plato(s, M);
     apagar(c, M, 0.3);
     velo(c, [[0, h], [11, h], [32, a(0.7)], [72, a(t.clara ? 0.62 : 0.58)], [91, h], [100, h]]);
     const pp = W * 0.027, k = (W - 2 * pp) / PANTALLA, barra = W * 0.082, [uno] = s.platos, q = piel(s);
-    telefono(s, { x: X, y: Y, w: W, fondo: '#0d0d0e', brillo: 0.6, alto: 764 }, () => {
+    const tel: Telefono = { x: X, y: Y, w: W, fondo: '#0d0d0e', brillo: 0.6, alto: 764 };
+    telefono(s, tel, () => {
       // La misma foto, en el mismo lugar: el teléfono es una ventana a color.
       c.save();
       c.scale(1 / k, 1 / k);
@@ -711,44 +784,51 @@ const DIBUJO: Record<EnLineaId, (s: Escena) => void> = {
       if (precio) pon(c, precio, ax + 21, y + 26, s.cue6, { z: 24, color: mezcla(q.texto, q.fondo, 0.14) });
       agregar(s, ax + aw - 18 - 56, ay + ah / 2 - 28, 56);
     });
+    toque(s, tel, PANTALLA - 14.6 - 18 - 28, 764 / k - 16 - 50, 1.8);
     marca(s, t, 46);
-    titular(s, t, { max: 80, uno: 138, w: 940, top: m.ancha ? 166 : 146 }).pinta();
-    pideAsi(s, t, 78);
+    entraTitular(s, titular(s, t, { max: 80, uno: 138, w: 940, top: m.ancha ? 166 : 146 }));
+    entraFila(s, (l) => pideAsi(l, t, 78));
     firmaEn(s, t.texto, 1311);
   },
   camino(s) {
-    const { c, d, p, m } = s, t = p.sobreFoto(tonoDe(s.f.plato).luz), h = t.fondo, a = (x: number) => conAlfa(h, x), q = piel(s), [uno] = s.platos;
-    lleno(c, h);
-    plato(s, HUECOS.camino);
-    velo(c, [[0, h], [24.6, h], [32, a(0.9)], [39, a(0.36)], [46, a(0)], [62, a(0)], [77, a(0.92)], [82.5, h], [100, h]]);
+    const { d, p, m } = s, t = p.sobreFoto(tonoDe(s.f.plato).luz), h = t.fondo, a = (x: number) => conAlfa(h, x), q = piel(s), [uno] = s.platos;
+    lleno(s.c, h);
+    plato(s, { ...HUECOS.camino, z: HUECOS.camino.z * cerca(s) });
+    velo(s.c, [[0, h], [24.6, h], [32, a(0.9)], [39, a(0.36)], [46, a(0)], [62, a(0)], [77, a(0.92)], [82.5, h], [100, h]]);
     marca(s, t, 56, 64);
-    titular(s, t, { max: 150, x: 64, w: 952, top: 164 }).pinta();
+    entraTitular(s, titular(s, t, { max: 150, x: 64, w: 952, top: 164 }));
     // El seguimiento, como lo ve quien pidió.
     const alto = 232, y = ALTO - sobreLaFila(s, 50) - alto, x = 64, w = 952;
-    c.save();
-    sombra(c, `rgba(0,0,0,${p.oscura ? 0.6 : 0.28})`, 70, 30);
-    c.fillStyle = q.fondo;
-    caja(c, x, y, w, alto, 36);
-    c.fill();
-    c.restore();
-    c.strokeStyle = conAlfa(q.texto, 0.12);
-    c.lineWidth = 2;
-    caja(c, x, y, w, alto, 36);
-    c.stroke();
-    let tx = x + 38;
-    if (s.f.logo) tx += logoEn(c, s.f.logo, tx, y + 32 + 42, 120, 78, q.fondo) + 22;
-    const zt = 42 * Math.max(0.82, Math.min(1.1, m.escala)), wt = x + w - 38 - tx;
-    pon(c, 'Tu pedido va en camino', tx, y + 32 + baseEn(c, s.dis7, zt, 1.1), s.dis7, { z: zt, em: -0.02, color: q.texto, w: wt });
-    pon(c, renglones(c, uno.nombre || d.restaurante, s.cue5, 30, wt, 1)[0], tx, y + 32 + 46 + 7 + baseEn(c, s.cue5, 30, 1.2), s.cue5, { z: 30, color: mezcla(q.texto, q.fondo, 0.2) });
-    const wp = (w - 76 - 36) / 4;
-    ['Recibido', 'En cocina', 'En camino', 'Entregado'].forEach((paso, i) => {
-      const bx = x + 38 + i * (wp + 12), by = y + 32 + 88 + 26;
-      c.fillStyle = i < 3 ? p.acento : mezcla(q.fondo, q.texto, 0.17);
-      caja(c, bx, by, wp, 9, 4.5);
+    // Los pasos se van llenando; `van` es el que sale en negrita.
+    const lleva = (i: number) => (i < 3 ? tramo(s.t, 1.2 + i * 0.4, 1.55 + i * 0.4) : 0), van = [2, 1, 0].find((i) => lleva(i) > 0) ?? 0;
+    entra(s, 'tarjeta', 0.65, 1.15, 120, (l) => {
+      const { c } = l;
+      c.save();
+      sombra(c, `rgba(0,0,0,${p.oscura ? 0.6 : 0.28})`, 70, 30);
+      c.fillStyle = q.fondo;
+      caja(c, x, y, w, alto, 36);
       c.fill();
-      pon(c, paso, bx, by + 20 + baseEn(c, s.cue5, 28, 1.2), i === 2 ? s.cue7 : s.cue5, { z: 28, color: i === 2 ? q.texto : mezcla(q.texto, q.fondo, 0.28), w: wp });
-    });
-    pideAsi(s, t, 106, 64);
+      c.restore();
+      c.strokeStyle = conAlfa(q.texto, 0.12);
+      c.lineWidth = 2;
+      caja(c, x, y, w, alto, 36);
+      c.stroke();
+      let tx = x + 38;
+      if (s.f.logo) tx += logoEn(c, s.f.logo, tx, y + 32 + 42, 120, 78, q.fondo) + 22;
+      const zt = 42 * Math.max(0.82, Math.min(1.1, m.escala)), wt = x + w - 38 - tx;
+      pon(c, 'Tu pedido va en camino', tx, y + 32 + baseEn(c, s.dis7, zt, 1.1), s.dis7, { z: zt, em: -0.02, color: q.texto, w: wt });
+      pon(c, renglones(c, uno.nombre || d.restaurante, s.cue5, 30, wt, 1)[0], tx, y + 32 + 46 + 7 + baseEn(c, s.cue5, 30, 1.2), s.cue5, { z: 30, color: mezcla(q.texto, q.fondo, 0.2) });
+      const wp = (w - 76 - 36) / 4;
+      ['Recibido', 'En cocina', 'En camino', 'Entregado'].forEach((paso, i) => {
+        const bx = x + 38 + i * (wp + 12), by = y + 32 + 88 + 26;
+        c.fillStyle = lleva(i) === 1 ? p.acento : mezcla(q.fondo, q.texto, 0.17);
+        caja(c, bx, by, wp, 9, 4.5);
+        c.fill();
+        if (lleva(i) > 0 && lleva(i) < 1) { c.fillStyle = p.acento; caja(c, bx, by, Math.max(9, wp * lleva(i)), 9, 4.5); c.fill(); }
+        pon(c, paso, bx, by + 20 + baseEn(c, s.cue5, 28, 1.2), i === van ? s.cue7 : s.cue5, { z: 28, color: i === van ? q.texto : mezcla(q.texto, q.fondo, 0.28), w: wp });
+      });
+    }, { viva: true });
+    entraFila(s, (l) => pideAsi(l, t, 106, 64));
     firmaEn(s, t.texto, 1297, 64);
   },
   entera(s) {
@@ -759,7 +839,9 @@ const DIBUJO: Record<EnLineaId, (s: Escena) => void> = {
     c.rotate((-11 * Math.PI) / 180);
     c.translate(-700, -700);
     // Tres columnas que nunca ponen dos iguales juntas; la del cartel, al centro.
-    [[-20, 20], [394, -130], [808, 40]].forEach(([x, y0], col) => {
+    [[-20, 20], [394, -130], [808, 40]].forEach(([x, final], col) => {
+      // Las columnas se deslizan, cada una para su lado.
+      const y0 = final + (col % 2 ? -150 : 150) * (1 - salida(tramo(s.t, 0, DURA)));
       for (let r = 0; r < 4; r++) {
         const y = y0 + r * 414, i = (((r - 2 + (col - 1) * salto) % n) + n) % n;
         c.save();
@@ -775,8 +857,8 @@ const DIBUJO: Record<EnLineaId, (s: Escena) => void> = {
     const dice = titular(s, t, { max: 134, x: 64, w: 952, bottom: sobreLaFila(s, 42) }), y = Math.min(63, dice.y / 13.5);
     velo(c, [[0, a(0)], [y - 25, a(0)], [y - 7, a(0.92)], [y - 1, t.fondo], [100, t.fondo]]);
     marca(s, t, dice.y - 18, 64, true);
-    dice.pinta();
-    pideAsi(s, t, 106, 64);
+    entraTitular(s, dice);
+    entraFila(s, (l) => pideAsi(l, t, 106, 64));
     firmaEn(s, t.texto, 1297, 64);
   },
   mensaje(s) {
@@ -784,60 +866,79 @@ const DIBUJO: Record<EnLineaId, (s: Escena) => void> = {
     lleno(c, os ? fondo : fondo2);
     redondo(c, ANCHO * 0.78, ALTO * 0.42, 900, 760, [[0, os ? mezcla(fondo, p.acento, 0.2) : mezcla(fondo, '#ffffff', 0.6)], [100, os ? fondo : fondo2]]);
     marca(s, t, 56, 64);
-    titular(s, t, { max: 158, x: 64, w: 952, top: 166 }).pinta();
-    const y = m.ancha ? 602 : 628, yb = m.ancha ? 470 : 496, wb = mide(c, 'MENÚ', s.cue7, 56, 0.02) + 92;
-    c.save();
-    sombra(c, `rgba(0,0,0,${os ? 0.4 : 0.16})`, 34, 16);
-    c.fillStyle = p.acento;
-    caja(c, ANCHO - 64 - wb, yb, wb, 113, [46, 46, 12, 46]);
-    c.fill();
-    sombra(c, `rgba(0,0,0,${os ? 0.5 : 0.16})`, 64, 30);
-    c.fillStyle = nota;
-    caja(c, 64, y, 840, 16 + 332 + 176, [46, 46, 46, 12]);
-    c.fill();
-    c.restore();
-    pon(c, 'MENÚ', ANCHO - 64 - wb + 46, yb + 22 + baseEn(c, s.cue7, 56, 1.2), s.cue7, { z: 56, em: 0.02, color: p.sobreAcento });
-    c.save();
-    caja(c, 80, y + 16, 808, 332, 32);
-    c.clip();
-    plato(s, { ...HUECOS.mensaje, y: y + 16 });
-    c.restore();
-    const suyo = queSeLea(os ? p.acento : mezcla(p.acento, '#000000', 0.12), nota, 4);
-    ['¡Hola! Aquí está nuestra', 'carta con fotos y precios.'].forEach((l, i) => pon(c, l, 100, y + 370 + i * 41.5 + baseEn(c, s.cue5, 34, 1.22), s.cue5, { z: 34, color: texto }));
-    icono(c, TRAZO.enlace, 117, y + 488, 34, suyo, 2.4);
-    pon(c, e.enLinea ? 'Ver la carta y pedir' : 'Ver la carta', 146, y + 467 + baseEn(c, s.cue7, 35, 1.2), s.cue7, { z: 35, color: suyo });
-    pon(c, 'Escríbenos MENÚ y te mandamos el enlace.', 64, 1240, s.cue7, { z: 41, em: -0.02, color: t.texto, w: 952 });
+    entraTitular(s, titular(s, t, { max: 158, x: 64, w: 952, top: 166 }), true);
+    const y = m.ancha ? 602 : 628, yb = m.ancha ? 470 : 496, wb = mide(c, 'MENÚ', s.cue7, 56, 0.02) + 92, suyo = queSeLea(os ? p.acento : mezcla(p.acento, '#000000', 0.12), nota, 4);
+    // Alguien escribe MENÚ, el restaurante contesta.
+    entra(s, 'burbuja', 0.5, 0.85, 60, ({ c }) => {
+      c.save();
+      sombra(c, `rgba(0,0,0,${os ? 0.4 : 0.16})`, 34, 16);
+      c.fillStyle = p.acento;
+      caja(c, ANCHO - 64 - wb, yb, wb, 113, [46, 46, 12, 46]);
+      c.fill();
+      c.restore();
+      pon(c, 'MENÚ', ANCHO - 64 - wb + 46, yb + 22 + baseEn(c, s.cue7, 56, 1.2), s.cue7, { z: 56, em: 0.02, color: p.sobreAcento });
+    });
+    if (s.t > 1.1 && s.t < 1.9) {
+      c.save();
+      sombra(c, `rgba(0,0,0,${os ? 0.4 : 0.16})`, 34, 16);
+      c.fillStyle = nota;
+      caja(c, 64, y, 190, 100, [46, 46, 46, 12]);
+      c.fill();
+      c.restore();
+      [0, 1, 2].forEach((i) => circulo(c, 119 + i * 40, y + 50 - 9 * Math.max(0, Math.sin((s.t - 1.1) * 11 - i * 0.9)), 11, conAlfa(texto, 0.55)));
+    }
+    entra(s, 'respuesta', 1.9, 2.35, 70, (l) => {
+      const { c } = l;
+      c.save();
+      sombra(c, `rgba(0,0,0,${os ? 0.5 : 0.16})`, 64, 30);
+      c.fillStyle = nota;
+      caja(c, 64, y, 840, 16 + 332 + 176, [46, 46, 46, 12]);
+      c.fill();
+      c.restore();
+      c.save();
+      caja(c, 80, y + 16, 808, 332, 32);
+      c.clip();
+      plato(l, { ...HUECOS.mensaje, y: y + 16 });
+      c.restore();
+      ['¡Hola! Aquí está nuestra', 'carta con fotos y precios.'].forEach((r, i) => pon(c, r, 100, y + 370 + i * 41.5 + baseEn(c, s.cue5, 34, 1.22), s.cue5, { z: 34, color: texto }));
+      icono(c, TRAZO.enlace, 117, y + 488, 34, suyo, 2.4);
+      pon(c, e.enLinea ? 'Ver la carta y pedir' : 'Ver la carta', 146, y + 467 + baseEn(c, s.cue7, 35, 1.2), s.cue7, { z: 35, color: suyo });
+    });
+    entra(s, 'fila', 2.7, 3.15, 40, (l) => pon(l.c, 'Escríbenos MENÚ y te mandamos el enlace.', 64, 1240, s.cue7, { z: 41, em: -0.02, color: t.texto, w: 952 }));
     firmaEn(s, t.texto, 1297, 64);
   },
   mano(s) {
     const { c, p, m } = s, t = p.sobreFoto(tonoDe(s.f.plato).luz), h = t.fondo, a = (x: number) => conAlfa(h, x);
     lleno(c, h);
-    desenfoque(s);
+    if (enMovimiento(s)) c.drawImage(capa(s, 'fondo', desenfoque), 0, 0, ANCHO, ALTO);
+    else desenfoque(s);
     velo(c, [[0, a(0.92)], [8, a(0.92)], [28, a(t.clara ? 0.66 : 0.62)], [60, a(t.clara ? 0.3 : 0.26)], [100, a(0.4)]]);
-    telefono(s, { x: 278, y: 392, w: 524, fondo: mezcla(s.e.carta.fondo, '#000000', 0.5) }, () => laFicha(s));
+    entra(s, 'telefono', 0.6, 1.6, 960, (l) => telefono(l, { x: 278, y: 392, w: 524, fondo: mezcla(s.e.carta.fondo, '#000000', 0.5) }, () => laFicha(l)), { firme: true });
     const sube = Math.max(0, altoFila(s) - 124) / 13.5;
     velo(c, [[0, a(0)], [79 - sube, a(0)], [86 - sube, a(0.95)], [88.5 - sube, h], [100, h]]);
     marca(s, t, 50);
-    titular(s, t, { max: 118, w: 900, top: m.ancha ? 178 : 148 }).pinta();
-    pideAsi(s, t, 78);
+    entraTitular(s, titular(s, t, { max: 118, w: 900, top: m.ancha ? 178 : 148 }));
+    entraFila(s, (l) => pideAsi(l, t, 78));
     firmaEn(s, t.texto, 1311);
   },
   antojos(s) {
     const { c, e, p, m } = s, fondo = p.oscura ? e.carta.fondo : e.carta.fondo2, t = { ...p.propia, fondo }, a = (x: number) => conAlfa(fondo, x);
     lleno(c, fondo);
-    [[-26, 424], [606, 424], [-26, 842], [606, 842]].forEach(([x, y], i) => fotoEn(s, i, x, y, 500, 400, 34));
-    telefono(s, { x: 317, y: 404, w: 446, fondo: e.carta.fondo }, () => laCarta(s));
+    [[-26, 424], [606, 424], [-26, 842], [606, 842]].forEach(([x, y], i) => fotoEn(s, i, x, y, 500, 400, 34, cerca(s, 0.2)));
+    const tel: Telefono = { x: 317, y: 404, w: 446, fondo: e.carta.fondo };
+    entra(s, 'telefono', 0.6, 1.5, 950, (l) => telefono(l, tel, () => laCarta(l)), { firme: true });
+    tocaElMas(s, tel);
     const sube = Math.max(0, altoFila(s) - 124) / 13.5;
     velo(c, [[0, a(0)], [72 - sube, a(0)], [84 - sube, a(0.92)], [88 - sube, fondo], [100, fondo]]);
     marca(s, t, 46);
-    titular(s, t, { max: 122, w: 930, top: m.ancha ? 176 : 144 }).pinta();
-    pideAsi(s, t, 78);
+    entraTitular(s, titular(s, t, { max: 122, w: 930, top: m.ancha ? 176 : 144 }));
+    entraFila(s, (l) => pideAsi(l, t, 78));
     firmaEn(s, t.texto, 1311);
   },
 };
 
 const art = (id: EnLineaId): FormatoArt => ({
-  poster: 1, dura: 1, letras: ['geist'], marco: HUECOS[id],
+  poster: 9, dura: DURA, letras: ['geist'], marco: HUECOS[id],
   draw: (l) => { if (l.f.plato) DIBUJO[id](escena(l, id)); },
 });
 

@@ -11,6 +11,7 @@ import {
   partir,
   pieDeRecibo,
   pieReciboEncendido,
+  resumenDeOrigenes,
   premioGratis,
   ACERCA_MAXIMO,
   aplicarEdicion,
@@ -382,6 +383,11 @@ describe('el origen del pedido', () => {
     expect(fraseDeOrigen('mensaje', 12, 30)).toBe('12 pedidos llegaron por tu mensaje en los últimos 30 días');
     expect(fraseDeOrigen('estado', 1, 30)).toBe('1 pedido llegó por tus estados y publicaciones en los últimos 30 días');
     expect(fraseDeOrigen('bolsa', 0, 30)).toBeNull();
+  });
+  it('en la computadora, los de una pestaña caben en un renglón', () => {
+    expect(resumenDeOrigenes([{ origen: 'bolsa', pedidos: 13 }, { origen: 'ticket', pedidos: 10 }], 30)).toBe('13 pedidos por las tarjetitas y 10 por el recibo en 30 días');
+    expect(resumenDeOrigenes([{ origen: 'bolsa', pedidos: 0 }, { origen: 'ticket', pedidos: 1 }], 30)).toBe('1 pedido por el recibo en 30 días');
+    expect(resumenDeOrigenes([{ origen: 'estado', pedidos: 0 }], 30)).toBeNull();
   });
 });
 

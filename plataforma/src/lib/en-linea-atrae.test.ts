@@ -3,7 +3,7 @@ import { leerEdiciones, type DatosAtrae, type Pieza, type PlatilloAtrae } from '
 import { comoPedir, platosEnLinea } from './avisos-atrae';
 import { contrasteEntre } from './colores-atrae';
 import {
-  ACOMPANAN, ayudaEnLinea, coloresEnLinea, comoSePide, EN_LINEA_ATRAE, enDos, esEnLinea, fraseEnLinea, frasesEnLinea, HUECOS, MAX_FRASE, medidaDe, PARA_IMPRIMIR,
+  ACOMPANAN, coloresEnLinea, EN_LINEA_ATRAE, enDos, esEnLinea, fraseEnLinea, frasesEnLinea, HUECOS, MAX_FRASE, medidaDe, PARA_IMPRIMIR,
   partesDeFrase, pinturaDe, seOfreceEnLinea, textoEnLinea, titularDe, type EstiloCarta,
 } from './en-linea-atrae';
 import { formatoDePieza, formatoPorId } from './formatos-atrae';
@@ -77,19 +77,9 @@ describe('la frase', () => {
 
 describe('cómo se llega a la carta', () => {
   const URL = 'https://r.distleogin.com/?o=estado';
-  it('el texto lleva el enlace donde se puede tocar', () => {
-    expect(textoEnLinea('mesa', 'whatsapp', 'Pide en línea.', URL)).toBe(`Pide en línea: ${URL}`);
-    expect(textoEnLinea('mesa', 'facebook', '¿Qué se te antoja?', URL)).toBe(`¿Qué se te antoja? ${URL}`);
-  });
-  it('en Instagram manda al perfil, y «Un mensaje» siempre pide escribir', () => {
-    expect(textoEnLinea('mesa', 'instagram', 'Pide en línea.', URL)).toBe('Pide en línea. El enlace está en nuestro perfil.');
-    expect(textoEnLinea('mensaje', 'instagram', 'Un mensaje y a comer.', URL)).toBe('Un mensaje y a comer. Escríbenos MENÚ y te mandamos el enlace.');
-    expect(comoSePide('mensaje', 'facebook')).toBe('whatsapp');
-  });
-  it('dice lo que falta hacer en cada red', () => {
-    expect(ayudaEnLinea('mesa', 'whatsapp')).toMatchObject({ copia: 'enlace' });
-    expect(ayudaEnLinea('mesa', 'instagram').dice).toMatch(/perfil/);
-    expect(ayudaEnLinea('mesa', 'facebook')).toMatchObject({ copia: 'texto' });
+  it('el texto es uno solo y lleva el enlace', () => {
+    expect(textoEnLinea('Pide en línea.', URL)).toBe(`Pide en línea: ${URL}`);
+    expect(textoEnLinea('¿Qué se te antoja?', URL)).toBe(`¿Qué se te antoja? ${URL}`);
   });
 });
 
@@ -143,8 +133,10 @@ describe('en Atrae clientes', () => {
     expect(comoPedir({ ...BASE, enLinea: false })).not.toMatch(/en línea|\./);
   });
   it('lo que cambió se guarda en el aparato, y lo raro se ignora', () => {
-    const enLinea = { frase: 'Pídelo hoy', color: 2, red: 'instagram' };
+    const enLinea = { frase: 'Pídelo hoy', color: 2 };
     expect(leerEdiciones({ 'sin-llamar': { formato: 'mano', enLinea } })).toEqual({ 'sin-llamar': { formato: 'mano', enLinea } });
+    // La red que se guardaba antes ya no cuenta.
+    expect(leerEdiciones({ 'sin-llamar': { formato: 'mano', enLinea: { ...enLinea, red: 'instagram' } } })).toEqual({ 'sin-llamar': { formato: 'mano', enLinea } });
     expect(leerEdiciones({ 'sin-llamar': { formato: 'mano', enLinea: { color: -1, red: 'tiktok', frase: 3 } } })).toEqual({ 'sin-llamar': { formato: 'mano' } });
   });
 });

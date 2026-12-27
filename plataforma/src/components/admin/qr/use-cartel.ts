@@ -5,7 +5,7 @@ import { conOrigen, horarioDelDia, textoParaAcompanar, type DatosAtrae, type Edi
 import { avisoDe, comoPedir, datosDeAviso, entregaDe, platilloDelAviso, platosEnLinea, type DatosAviso } from '@/lib/avisos-atrae';
 import { comboDe, esCombo, faltaEnCombo, renglonesDelCombo, seArmaCombo, type ComboDelCartel } from '@/lib/combo-atrae';
 import { ACOMPANAN, EN_LINEA_ATRAE, esEnLinea, PARA_IMPRIMIR, seOfreceEnLinea, textoEnLinea, type DatosEnLinea } from '@/lib/en-linea-atrae';
-import type { EnLineaId, Red } from '@/lib/formato-ids';
+import type { EnLineaId } from '@/lib/formato-ids';
 import {
   acompanantes, armarDatosFormato, enlaceDelPlatillo, enOrdenPara, esAviso, faltaEnFormato, formatoDePieza, formatoPorId, FORMATOS_ATRAE, frasesListas, paraElMenu, paraLaMitad, seOfrece,
   textoDeFormato,
@@ -56,7 +56,7 @@ export function useCartel({ pieza, atrae, edicion, respuestas = NADA, foto, hoy,
   chico?: boolean;
   /** Se enseñan todos los formatos: pide también las fotos que solo salen en otros. */
   tira?: boolean;
-  /** Para imprimir «Pide en línea»: el código, en lugar de dónde se publica. null = se está armando. */
+  /** Para imprimir «Pide en línea»: el código, en lugar de «Escríbenos MENÚ». null = se está armando. */
   qr?: Imagen | null;
 }): Cartel {
   const platillo = pieza?.tipo === 'platillo' ? atrae.platillos.find((p) => p.id === pieza.ref) : undefined;
@@ -64,7 +64,7 @@ export function useCartel({ pieza, atrae, edicion, respuestas = NADA, foto, hoy,
   const aviso = useMemo(() => (pieza && hoy ? conTitulo(datosDeAviso(pieza, atrae, hoy), edicion?.titulo) : null), [atrae, edicion?.titulo, hoy, pieza]);
   const prestado = pieza && aviso ? platilloDelAviso(pieza.tipo, atrae) : null;
   const src = !pieza || (!platillo && !aviso) ? null : foto ?? prestado?.foto ?? null;
-  const elegidos = edicion?.otros, red: Red = edicion?.enLinea?.red ?? 'whatsapp';
+  const elegidos = edicion?.otros;
   const conFoto = useMemo(() => (platillo ? acompanantes(atrae.platillos, platillo.id, elegidos ?? [], 3) : []), [atrae.platillos, elegidos, platillo]);
   const mitad = useMemo(() => (platillo ? acompanantes(paraLaMitad(atrae.platillos, platillo.id), platillo.id, elegidos ?? [], 1) : []), [atrae.platillos, elegidos, platillo]);
   const delMenu = useMemo(() => (platillo ? acompanantes(paraElMenu(atrae.platillos, platillo.id), platillo.id, elegidos ?? [], 2, false) : []), [atrae.platillos, elegidos, platillo]);
@@ -160,7 +160,7 @@ export function useCartel({ pieza, atrae, edicion, respuestas = NADA, foto, hoy,
     const volteada = f === 'camino' && otroEnCamino;
     const van = volteada ? [vanCon[0]] : [suFoto, ...vanCon.slice(0, ACOMPANAN[f] ?? 0)];
     return {
-      red: impreso ? 'qr' : red, carta: atrae.estilo!, color: edicion?.enLinea?.color ?? 0, enLinea: atrae.enLinea,
+      impreso, carta: atrae.estilo!, color: edicion?.enLinea?.color ?? 0, enLinea: atrae.enLinea,
       entrega: !atrae.enLinea ? '' : atrae.domicilio ? 'A domicilio' : 'Para llevar',
       titulo: van.every((p) => p?.lugar != null) ? 'Lo más pedido' : 'Nuestra carta',
       secciones: [...new Set(atrae.platillos.map((p) => p.categoria).filter((x): x is string => !!x))].slice(0, 4),
@@ -203,7 +203,7 @@ export function useCartel({ pieza, atrae, edicion, respuestas = NADA, foto, hoy,
   // El enlace abre lo que se anuncia: el platillo o, en «El combo», el combo.
   const abre = enSuma ? enSuma.enCarta : platillo;
   const texto = id && platillo ? textoDeFormato(id, datosDe(id), !abre || (id === 'hora' && !ofertaPuesta) ? '' : enlaceDelPlatillo(atrae.enlace, abre, atrae.platillos))
-    : id && esEnLinea(id) ? textoEnLinea(id, red, datosDe(id).frase, conOrigen(atrae.enlace, 'estado'))
+    : id && esEnLinea(id) ? textoEnLinea(datosDe(id).frase, conOrigen(atrae.enlace, 'estado'))
     : id && pieza ? textoParaAcompanar(pieza, atrae) : '';
 
   return { id, formatos, datosDe, fotos: id ? fotosDe(id) : sola, fotosDe, otros, combo: enSuma, frases, falta, texto, deQuien: id === 'camino' && otroEnCamino ? vanCon[0].id : (conCarta ? suFoto : deQuien)?.id ?? null };

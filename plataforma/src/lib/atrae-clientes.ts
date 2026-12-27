@@ -21,7 +21,7 @@
 
 import type { DayKey, HourExceptions, WeeklyHours } from '@/lib/hours';
 import type { EstiloCarta } from '@/lib/en-linea-atrae';
-import { esFormato, esRed, formatoGuardado, type FormatoId, type Red } from '@/lib/formato-ids';
+import { esFormato, formatoGuardado, type FormatoId } from '@/lib/formato-ids';
 
 /** De qué habla una pieza. */
 export type TipoPieza = 'premio' | 'platillo' | 'bienvenida' | 'sin-llamar' | 'horario';
@@ -60,6 +60,16 @@ export function fraseDeOrigen(o: Origen, pedidos: number, dias: number): string 
   if (!(pedidos > 0)) return null;
   const cuantos = pedidos === 1 ? '1 pedido llegó' : `${pedidos} pedidos llegaron`;
   return `${cuantos} por ${POR_ORIGEN[o]} en los últimos ${dias} días`;
+}
+
+const EN_CORTO: Record<Origen, string> = { estado: 'tus publicaciones', bolsa: 'las tarjetitas', ticket: 'el recibo', mensaje: 'tu mensaje' };
+
+/** Lo mismo en un renglón, para la fila de pestañas de la computadora: «13 pedidos por las tarjetitas y 10 por el recibo en 30 días». */
+export function resumenDeOrigenes(trajo: readonly { origen: Origen; pedidos: number }[], dias: number): string | null {
+  const con = trajo.filter((t) => t.pedidos > 0);
+  if (!con.length) return null;
+  const partes = con.map((t, i) => `${t.pedidos}${i ? '' : t.pedidos === 1 ? ' pedido' : ' pedidos'} por ${EN_CORTO[t.origen]}`);
+  return `${partes.join(' y ')} en ${dias} días`;
 }
 
 /**
@@ -430,8 +440,8 @@ export interface Edicion {
   luz?: boolean;
   /** Los otros platillos del cartel (la otra mitad, los del menú, los de «¿Cuál va hoy?»): sus ids. */
   otros?: string[];
-  /** Los de «Pide en línea»: su frase, su color (0 = el de la carta) y dónde se publican valen para todos los diseños. */
-  enLinea?: { frase?: string; color?: number; red?: Red };
+  /** Los de «Pide en línea»: su frase y su color (0 = el de la carta) valen para todos los diseños. */
+  enLinea?: { frase?: string; color?: number };
 }
 
 /** El estilo con que sale una pieza que nadie ha tocado. */
@@ -511,7 +521,6 @@ function leerEnLinea(raw: unknown): Edicion['enLinea'] {
   const x = raw as Record<string, unknown>, e: NonNullable<Edicion['enLinea']> = {};
   if (typeof x.frase === 'string' && x.frase) e.frase = x.frase.slice(0, MAX_TEXTO);
   if (typeof x.color === 'number' && Number.isInteger(x.color) && x.color > 0 && x.color <= 9) e.color = x.color;
-  if (esRed(x.red)) e.red = x.red;
   return Object.keys(e).length ? e : undefined;
 }
 

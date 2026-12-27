@@ -60,7 +60,7 @@ export function Editor({ pieza, atrae, original, conNombre, edicion, setEdicion,
   };
   const suFrase = e.enLinea?.frase && !frases.includes(e.enLinea.frase) ? e.enLinea.frase : '';
   const tienePuntos = !!(original.insignia || original.tarjeta);
-  // El diseño y dónde se publica se escogen afuera: no cuentan como cambios.
+  // El diseño se escoge afuera: no cuenta como cambio.
   const dePideEnLinea = pieza.tipo === 'sin-llamar' && !!cartel;
   const editada = !!fotoTel || (dePideEnLinea
     ? !!(e.enLinea?.frase || e.enLinea?.color) || Object.keys(e).some((k) => k !== 'formato' && k !== 'enLinea')
@@ -226,7 +226,7 @@ export function Editor({ pieza, atrae, original, conNombre, edicion, setEdicion,
       )}
 
       {editada && (
-        <button type="button" className={s.enlace} onClick={() => { setFotoTel(null); setEdicion(dePideEnLinea ? { formato: e.formato, ...(e.enLinea?.red ? { enLinea: { red: e.enLinea.red } } : {}) } : undefined); setAbre(null); }}>Volver a como estaba</button>
+        <button type="button" className={s.enlace} onClick={() => { setFotoTel(null); setEdicion(dePideEnLinea ? { formato: e.formato } : undefined); setAbre(null); }}>Volver a como estaba</button>
       )}
       <small className={s.nota}>{deCarta ? 'Tu nombre, cómo pedir y «hecho con leogin» van siempre.' : 'El pie (cómo pedir y «hecho con leogin») va siempre.'} Los cambios se guardan en este aparato.</small>
     </div>

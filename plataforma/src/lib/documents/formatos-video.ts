@@ -91,7 +91,7 @@ export async function grabarFormato(canvas: HTMLCanvasElement, id: FormatoId, d:
   const tipo = tipoMp4();
   if (!tipo) throw new Error('sin-mp4');
   alAvanzar(Math.ceil(FORMATOS_ART[id].dura + REMATE));
-  await Promise.all([prepararFormato(id), prepararGrabadora()]);
+  await Promise.all([prepararFormato(id, d), prepararGrabadora()]);
   senal.throwIfAborted();
   pintarFormato(canvas, id, d, f, 0);
 
