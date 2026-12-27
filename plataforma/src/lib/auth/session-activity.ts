@@ -3,7 +3,7 @@ import { createServiceClient } from '@/lib/supabase/service';
 import { borrarCookieDeAcceso, escribirCookieDeAcceso, leerCookieDeAcceso } from '@/lib/auth/cookie-de-acceso';
 import { mintToken, readToken } from '@/lib/auth/signed-token';
 import { readDeviceId } from '@/lib/auth/trusted-device';
-import { msDeVentana, tipoDeVentana, VENTANA_CORTA_MS, type TipoVentana } from '@/lib/auth/session-window';
+import { msDeVentana, tipoDeVentana, VENTANA_CORTA_MS, VIDA_DE_LA_MARCA_S, type TipoVentana } from '@/lib/auth/session-window';
 
 /* ============================================================
    INACTIVIDAD de la sesión de correo/Google (checklist 2026-08-25 §2)
@@ -124,18 +124,12 @@ async function ventanaPara(userId: string): Promise<TipoVentana> {
  */
 export async function writeSessionActivity(userId: string): Promise<void> {
   const tipo = await ventanaPara(userId);
-  const ventana = msDeVentana(tipo);
   // OJO: el `maxAge` de la cookie NO es lo que hace cumplir la ventana de
   // inactividad — eso lo decide el vencimiento firmado dentro del valor.
   // Si `maxAge` fuera igual a la ventana, el navegador BORRARÍA la cookie
   // justo cuando toca detectarla como vencida, y una cookie ausente se lee
   // como "recién ingresó" (para no trabar un login legítimo) en vez de
   // "llevaba vencida" — el candado nunca llegaría a dispararse. Por eso
-  // vive un día más que la ventana: solo es la limpieza de basura del
-  // navegador, nunca el mecanismo que cierra la sesión.
-  await escribirCookieDeAcceso(
-    COOKIE,
-    mintToken(SCOPE, `${userId}~${tipo}`, ventana),
-    Math.round((ventana + 24 * 60 * 60_000) / 1000),
-  );
+  // vive lo mismo que la sesión de Supabase (ver VIDA_DE_LA_MARCA_S).
+  await escribirCookieDeAcceso(COOKIE, mintToken(SCOPE, `${userId}~${tipo}`, msDeVentana(tipo)), VIDA_DE_LA_MARCA_S);
 }

@@ -1,7 +1,7 @@
 import 'server-only';
 import { cookies } from 'next/headers';
 import { tipoDeActividad } from '@/lib/auth/session-activity';
-import { msDePin } from '@/lib/auth/session-window';
+import { msDePin, VIDA_DE_LA_MARCA_S } from '@/lib/auth/session-window';
 
 /** Marca de "sesión de operador" (login por PIN) — ver src/lib/actions/staff-pin.ts. */
 export const OPERATOR_COOKIE = 'leogin_op_seen';
@@ -98,6 +98,6 @@ export async function writeOperatorCookie(profileId: string): Promise<void> {
     // CHECKLIST_LOGIN_COMPARTIDO_2026-08-25.md. Por eso vive lo mismo que
     // la sesión de Supabase (400 días): con 24 horas, quien volvía de su
     // día libre entraba sin PIN.
-    maxAge: 400 * 24 * 60 * 60,
+    maxAge: VIDA_DE_LA_MARCA_S,
   });
 }

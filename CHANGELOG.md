@@ -18,6 +18,7 @@ Sin migraciones. Diagnóstico y maqueta: [MAQUETA_COMO_ENTRA_CADA_QUIEN_2026-12-
 - **Corregido: la pantalla de Cocina se cerraba sola a los 30 minutos** sin tocarla, y el siguiente pedido no se veía ni sonaba. Ahora aguanta 8 horas desde el último toque; Caja y lo demás siguen en 30 minutos.
 - **Corregido:** al salir de una sesión de PIN, su marca se quedaba en el navegador. Quien tuviera PIN y contraseña no habría podido entrar con la contraseña.
 - **Corregido:** quien volvía después de un día libre podía entrar sin que se le pidiera el PIN.
+- **Corregido:** si el dueño entraba con su correo en la tablet del local y nadie la usaba por más de un día, al abrirla volvía a estar dentro sin contraseña. En su teléfono pasaba después de ocho días. Ahora la sesión vencida sigue vencida.
 - **Corregido:** en Personal, los textos de «Dispositivos del local» decían que los aparatos se apuntaban solos, y no era cierto.
 
 ### Atrae clientes en la portada de la web
