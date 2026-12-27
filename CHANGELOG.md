@@ -4,6 +4,14 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
+## Sin publicar
+
+### Atrae clientes en la portada de la web
+Sin migraciones. Maqueta aprobada por el dueño el 2026-12-27: [MAQUETA_ATRAE_EN_LA_PORTADA_2026-12-27](docs/diseno/MAQUETA_ATRAE_EN_LA_PORTADA_2026-12-27.html).
+- **«Tu platillo, listo para publicar»**, una sección nueva después de «Qué es Leogin». Se ve la foto de un postre y, al llegar, se convierte en anuncio; las miniaturas la enseñan en cinco diseños de «Pide en línea».
+- **Lleva a crear la carta gratis** y aclara desde qué plan se reciben pedidos.
+- El postre es de Rincón 502, el restaurante de ejemplo, y está modelado en 3D: no es la foto de un cliente.
+
 ## v0.63.0 · 2026-12-27 · «Pide en línea» en video y Atrae clientes en la computadora
 PR #336. Sin migraciones.
 

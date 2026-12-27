@@ -19,6 +19,7 @@ import { Fidelidad } from '@/components/propuesta/fidelidad';
 import { ElegirPlan } from '@/components/propuesta/elegir-plan';
 import { Motor } from '@/components/propuesta/motor';
 import { QueEs, Incluye, Empezar } from '@/components/propuesta/explicar';
+import { AtraePortada } from '@/components/propuesta/atrae-portada';
 import { EscritorioPortada } from '@/components/propuesta/escritorio-portada';
 import { VideoPresentacion } from '@/components/propuesta/video-presentacion';
 import { structuredData } from '@/lib/seo/landing-jsonld';
@@ -138,6 +139,9 @@ export async function PortadaContenido({ abrirVideoAlEntrar = false }: { abrirVi
 
         {/* ── 3 · Qué es Leogin, en palabras de todos los días ── */}
         <QueEs />
+
+        {/* ── Atrae clientes: la foto que se vuelve anuncio ──── */}
+        <AtraePortada />
 
         {/* ── 3 · Elige el que se parece al tuyo ─────────────── */}
         <section id="casos" className="pr-sec pr-casos">
