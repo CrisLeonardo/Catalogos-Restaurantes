@@ -11,6 +11,7 @@ import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { OPERATOR_COOKIE, writeOperatorCookie } from '@/lib/auth/operator-session';
+import { cerrarCocina } from '@/lib/auth/cocina-abierta';
 import { authPathFor } from '@/lib/tenant';
 
 /**
@@ -42,5 +43,6 @@ export async function changeOperatorUser(): Promise<void> {
   const supabase = await createClient();
   await supabase.auth.signOut({ scope: 'local' });
   (await cookies()).delete(OPERATOR_COOKIE);
+  await cerrarCocina();
   redirect(authPathFor('/admin/login', tenantSlug));
 }

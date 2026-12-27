@@ -26,13 +26,19 @@ export function isOperatorSessionStale(
   profileId: string,
 ): boolean {
   if (role !== 'RESTAURANT_STAFF' && role !== 'RESTAURANT_WAITER') return false;
-  if (!cookieValue) return false;
+  return marcaDePinVencida(cookieValue, profileId);
+}
 
-  const [seenProfileId, seenAtRaw] = cookieValue.split(':');
-  if (seenProfileId !== profileId) return false;
-
-  const seenAt = Number(seenAtRaw);
+/** Lo mismo, sin mirar el papel: ¿la marca de ESTA persona ya pasó su plazo? */
+export function marcaDePinVencida(cookieValue: string | undefined, profileId: string): boolean {
+  if (!esSesionDePin(cookieValue, profileId)) return false;
+  const seenAt = Number(cookieValue!.split(':')[1]);
   return !Number.isFinite(seenAt) || Date.now() - seenAt > OPERATOR_WINDOW_MS;
+}
+
+/** ¿Esta persona entró con su PIN en este aparato? */
+export function esSesionDePin(cookieValue: string | undefined, profileId: string): boolean {
+  return !!cookieValue && cookieValue.split(':')[0] === profileId;
 }
 
 /**

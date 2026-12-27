@@ -1,7 +1,9 @@
 import { NextResponse } from 'next/server';
+import { cookies } from 'next/headers';
 import { createClient } from '@/lib/supabase/server';
-import { writeSessionActivity } from '@/lib/auth/session-activity';
-import { writeOperatorCookie } from '@/lib/auth/operator-session';
+import { isSessionStale, leerActividad, writeSessionActivity } from '@/lib/auth/session-activity';
+import { marcaDePinVencida, OPERATOR_COOKIE, writeOperatorCookie } from '@/lib/auth/operator-session';
+import { abrirCocina, cocinaAbierta } from '@/lib/auth/cocina-abierta';
 
 /**
  * EL «LATIDO» DE LA SESIÓN, FUERA DE LAS ACCIONES DE SERVIDOR
@@ -21,12 +23,28 @@ export const dynamic = 'force-dynamic';
 
 const SIN_CUERPO = { status: 204, headers: { 'Cache-Control': 'no-store' } } as const;
 
+/**
+ * Un toque en la pantalla de Cocina. Renueva el pase de Cocina, y las marcas
+ * de siempre SOLO si seguían vivas: tocar una cocina que llevaba horas quieta
+ * no puede dejar abiertas la caja ni las finanzas.
+ */
+async function latidoDeCocina(userId: string): Promise<void> {
+  const marcaPin = (await cookies()).get(OPERATOR_COOKIE)?.value;
+  const viva = !marcaDePinVencida(marcaPin, userId) && !isSessionStale(await leerActividad(), userId);
+  if (!viva && !(await cocinaAbierta(userId))) return;
+  await abrirCocina(userId);
+  if (!viva) return;
+  await writeSessionActivity(userId);
+  if (marcaPin) await writeOperatorCookie(userId);
+}
+
 export async function POST(request: Request) {
-  const operador = new URL(request.url).searchParams.get('tipo') === 'operador';
+  const tipo = new URL(request.url).searchParams.get('tipo');
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return new NextResponse(null, SIN_CUERPO);
-  if (operador) await writeOperatorCookie(user.id);
+  if (tipo === 'cocina') await latidoDeCocina(user.id);
+  else if (tipo === 'operador') await writeOperatorCookie(user.id);
   else await writeSessionActivity(user.id);
   return new NextResponse(null, SIN_CUERPO);
 }
