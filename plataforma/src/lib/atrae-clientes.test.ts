@@ -404,9 +404,10 @@ describe('Redes en dos pasos (maqueta 2026-12-08 §3)', () => {
   it('un mosaico por tipo, en orden, con su cuenta', () => {
     const piezas = catalogoDePiezas(BASE, LUNES);
     const tipos = tiposDePublicacion(piezas, piezaSugerida(piezas, LUNES));
-    expect(tipos.map((t) => t.tipo)).toEqual(['platillo', 'premio', 'bienvenida', 'sin-llamar', 'horario']);
-    expect(tipos[0].detalle).toBe('3 en tu carta');
-    expect(tipos[1].detalle).toBe('2 premios');
+    expect(tipos.map((t) => t.tipo)).toEqual(['sin-llamar', 'platillo', 'premio', 'bienvenida', 'horario']);
+    expect(tipos[0]).toMatchObject({ nombre: 'Pide en línea', detalle: 'Que todos se enteren' });
+    expect(tipos[1].detalle).toBe('3 en tu carta');
+    expect(tipos[2].detalle).toBe('2 premios');
   });
   it('la muestra es la sugerida cuando es de ese tipo', () => {
     const piezas = catalogoDePiezas(BASE, LUNES);

@@ -83,7 +83,9 @@ describe('qué formato sale', () => {
 
   it('el premio y cada aviso salen en el suyo, y no se le ofrecen a un platillo', () => {
     const de = (tipo: Pieza['tipo'], e?: Parameters<typeof formatoDePieza>[2]) => formatoDePieza({ ...PUYAZO, tipo }, true, e, HOY);
-    expect([de('premio'), de('bienvenida'), de('horario'), de('sin-llamar')]).toEqual(['etiqueta', 'hola', 'letrero', 'llamada']);
+    expect([de('premio'), de('bienvenida'), de('horario'), de('sin-llamar')]).toEqual(['etiqueta', 'hola', 'letrero', 'mesa']);
+    // «¿Aló?» es uno más de los de «Pide en línea».
+    expect(de('sin-llamar', { formato: 'llamada' })).toBe('llamada');
     expect(de('premio', { formato: 'clasico' })).toBeNull();
     // Una edición del diseño anterior se conserva; un formato que no es suyo, no.
     expect(de('horario', { antetitulo: 'Los domingos' })).toBeNull();

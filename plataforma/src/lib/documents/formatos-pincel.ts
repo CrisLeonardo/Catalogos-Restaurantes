@@ -4,7 +4,7 @@
    Lo que comparten todos los formatos de Atrae clientes: las letras, el
    texto que se ajusta a su ancho, las formas, la foto y el movimiento.
    Los carteles están en `formatos-art.ts`, `publicaciones-art.ts`,
-   `motivos-art.ts` y `avisos-art.ts`.
+   `motivos-art.ts`, `avisos-art.ts` y `en-linea-art.ts`.
    ============================================================ */
 
 import type { Encuadre } from '@/lib/atrae-clientes';
@@ -31,6 +31,8 @@ export interface FotosFormato {
   logo?: Imagen | null;
   /** Cómo acomodó el dueño la foto del platillo. */
   encuadre?: Encuadre;
+  /** El código, solo en el cartel de «Pide en línea» que se imprime. */
+  qr?: Imagen | null;
 }
 
 export interface Lienzo {
@@ -348,7 +350,7 @@ export function logo({ c, f }: Lienzo, x: number, y: number, d: number): number 
   return d + 20;
 }
 
-/** Cómo pedir en un renglón: la dirección y cómo se entrega. */
+/** Cómo pedir en un renglón, y cómo se entrega. */
 export const pedir = ({ d }: Pick<Lienzo, 'd'>): string => (d.entrega && d.pie ? `${d.pie} · ${d.entrega.toLocaleLowerCase('es')}` : d.pie);
 
 /** Un nombre en uno o dos renglones, apoyado en `y`: si no cabe, crece hacia arriba antes que achicarse. */

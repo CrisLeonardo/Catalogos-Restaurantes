@@ -7,8 +7,8 @@ import {
   COLORES_EXTRA, estilosPosibles, NOMBRE_ESTILO,
   type DatosAtrae, type Edicion, type Estilo, type Pieza, type textosDePieza,
 } from '@/lib/atrae-clientes';
-import { platilloDelAviso } from '@/lib/avisos-atrae';
 import { conColor, cuantosColores, elQueLeVa, muestraDe } from '@/lib/colores-atrae';
+import { coloresEnLinea, EN_LINEA_ATRAE, esEnLinea, MAX_FRASE } from '@/lib/en-linea-atrae';
 import type { FotosFormato } from '@/lib/documents/formatos-art';
 import { tonoDe } from '@/lib/documents/foto-luz';
 import { formatoPorId, type DatosFormato, type FormatoId } from '@/lib/formatos-atrae';
@@ -24,13 +24,15 @@ function conClave<T>(m: Partial<Record<FormatoId, T>> | undefined, k: FormatoId,
 }
 
 /* ── Editar: lo justo para que sea suya, sin volverse Canva ─────────── */
-export function Editor({ pieza, atrae, original, conNombre, edicion, setEdicion, cartel, frase, frases, datos, fotos, estilo, hayFoto, accent, fotoTel, setFotoTel }: {
+export function Editor({ pieza, atrae, original, conNombre, edicion, setEdicion, cartel, deQuien, frase, frases, datos, fotos, estilo, hayFoto, accent, fotoTel, setFotoTel }: {
   pieza: Pieza; atrae: DatosAtrae; original: ReturnType<typeof textosDePieza>; edicion: Edicion | undefined;
   /** El cartel dice el nombre del platillo o del premio: se puede cambiar. */
   conNombre: boolean;
   setEdicion: (e: Edicion | undefined) => void;
   /** El formato con que sale; null = el clásico, que tiene sus propios estilos y colores. */
   cartel: FormatoId | null;
+  /** El platillo de la foto que lleva. */
+  deQuien: string | null;
   /** La que lleva ahora y las que hay listas para ese platillo. */
   frase: string; frases: readonly string[];
   datos: DatosFormato | null; fotos: FotosFormato | null;
@@ -49,9 +51,20 @@ export function Editor({ pieza, atrae, original, conNombre, edicion, setEdicion,
   const colores = [accent, ...COLORES_EXTRA];
   const fotosCarta = atrae.platillos.filter((p) => p.foto).slice(0, 18);
   // La que lleva: la elegida, la del platillo o la que tomó el aviso.
-  const puesta = e.fotoDe ?? (pieza.tipo === 'platillo' ? pieza.ref : cartel ? platilloDelAviso(pieza.tipo, atrae)?.id : undefined);
+  const puesta = cartel && !fotoTel && deQuien ? deQuien : e.fotoDe ?? (pieza.tipo === 'platillo' ? pieza.ref : undefined);
+  // Los de «Pide en línea» comparten frase, foto y color: cambiar de diseño no los borra.
+  const deCarta = cartel && esEnLinea(cartel) ? EN_LINEA_ATRAE.find((x) => x.id === cartel)! : null;
+  const setEnLinea = (cambio: Edicion['enLinea']) => {
+    const sig = Object.fromEntries(Object.entries({ ...e.enLinea, ...cambio }).filter(([, v]) => v !== undefined && v !== '' && v !== 0));
+    set({ enLinea: Object.keys(sig).length ? sig : undefined });
+  };
+  const suFrase = e.enLinea?.frase && !frases.includes(e.enLinea.frase) ? e.enLinea.frase : '';
   const tienePuntos = !!(original.insignia || original.tarjeta);
-  const editada = !!edicion || !!fotoTel;
+  // El diseño y dónde se publica se escogen afuera: no cuentan como cambios.
+  const dePideEnLinea = pieza.tipo === 'sin-llamar' && !!cartel;
+  const editada = !!fotoTel || (dePideEnLinea
+    ? !!(e.enLinea?.frase || e.enLinea?.color) || Object.keys(e).some((k) => k !== 'formato' && k !== 'enLinea')
+    : !!edicion);
   const formato = cartel ? formatoPorId(cartel) : null;
   const deColor = cartel && conColor(cartel) ? cartel : null;
   // Sin escoger, el marcado es el que ya se ve: el que le va a su foto.
@@ -94,6 +107,18 @@ export function Editor({ pieza, atrae, original, conNombre, edicion, setEdicion,
             onChange={(x) => set({ frases: conClave(e.frases, cartel, x.target.value.trimStart()) })} />
         </div>
       )}
+      {deCarta && (
+        <div className={s.campo}>
+          <label htmlFor={`${id}-frase`}>Frase</label>
+          <ul className={s.frases} aria-label="Frases listas">
+            {frases.map((f, i) => (
+              <li key={f}><button type="button" aria-pressed={f === frase} onClick={() => setEnLinea({ frase: i ? f : undefined })}>{f}</button></li>
+            ))}
+          </ul>
+          <input id={`${id}-frase`} className="adm-field" maxLength={MAX_FRASE} value={suFrase} placeholder="O escribe la tuya"
+            onChange={(x) => setEnLinea({ frase: x.target.value.trimStart() })} />
+        </div>
+      )}
       {conNombre && (
         <label className={s.campo} htmlFor={`${id}-tit`}>{cartel ? 'Nombre en el cartel' : 'Título'}
           <input id={`${id}-tit`} className="adm-field" maxLength={90} value={e.titulo ?? ''} placeholder={cartel && pieza.tipo === 'premio' ? pieza.nombre : original.titulo}
@@ -122,7 +147,7 @@ export function Editor({ pieza, atrae, original, conNombre, edicion, setEdicion,
         </div>
       </div>}
 
-      <div className={s.campo}>
+      {(!deCarta || deCarta.foto) && <div className={s.campo}>
         <div className={s.filaFoto}>
           <span>Foto</span>
           <span className={s.dosEnlaces}>
@@ -138,7 +163,7 @@ export function Editor({ pieza, atrae, original, conNombre, edicion, setEdicion,
         </div>
         {abre === 'acomodar' && cartel && fotos && (
           <AcomodarFoto
-            id={cartel} fotos={fotos} encuadre={e.encuadre} onCambio={(encuadre) => set({ encuadre })}
+            id={cartel} fotos={fotos} encuadre={e.encuadre} onCambio={(encuadre) => set({ encuadre, ...(deCarta && encuadre && !fotoTel && deQuien ? { fotoDe: deQuien } : {}) })}
             luz={e.luz !== false} onLuz={(v) => set({ luz: v ? undefined : false })}
           />
         )}
@@ -161,7 +186,19 @@ export function Editor({ pieza, atrae, original, conNombre, edicion, setEdicion,
             <small className={s.nota}>La foto del teléfono solo se usa en esta imagen: no se sube a ningún lado.</small>
           </>
         )}
-      </div>
+      </div>}
+
+      {deCarta && atrae.estilo && (
+        <div className={s.campo}>
+          Color
+          <div className={s.colores} role="radiogroup" aria-label="Color">
+            {coloresEnLinea(atrae.estilo).map((c, i) => (
+              <button key={c} type="button" role="radio" aria-checked={(e.enLinea?.color ?? 0) === i} aria-label={i === 0 ? 'El de tu carta' : `Color ${i + 1}`}
+                style={{ background: c }} onClick={() => setEnLinea({ color: i })} />
+            ))}
+          </div>
+        </div>
+      )}
 
       {deColor && tono !== null && (
         <div className={s.campo}>
@@ -175,7 +212,7 @@ export function Editor({ pieza, atrae, original, conNombre, edicion, setEdicion,
         </div>
       )}
 
-      {original.precio && (!formato || formato.aSuGusto) && (
+      {(deCarta ? datos?.enLinea?.platos[0]?.precio : original.precio) && (!formato || formato.aSuGusto) && (
         <div className={s.interruptor}>
           <span>Mostrar el precio</span>
           <Switch checked={e.verPrecio !== false} onCheckedChange={(v) => set({ verPrecio: v ? undefined : false })} aria-label="Mostrar el precio" />
@@ -189,9 +226,9 @@ export function Editor({ pieza, atrae, original, conNombre, edicion, setEdicion,
       )}
 
       {editada && (
-        <button type="button" className={s.enlace} onClick={() => { setFotoTel(null); setEdicion(undefined); setAbre(null); }}>Volver a como estaba</button>
+        <button type="button" className={s.enlace} onClick={() => { setFotoTel(null); setEdicion(dePideEnLinea ? { formato: e.formato, ...(e.enLinea?.red ? { enLinea: { red: e.enLinea.red } } : {}) } : undefined); setAbre(null); }}>Volver a como estaba</button>
       )}
-      <small className={s.nota}>El pie (cómo pedir, tu dirección y «hecho con leogin») va siempre. Los cambios se guardan en este aparato.</small>
+      <small className={s.nota}>{deCarta ? 'Tu nombre, cómo pedir y «hecho con leogin» van siempre.' : 'El pie (cómo pedir y «hecho con leogin») va siempre.'} Los cambios se guardan en este aparato.</small>
     </div>
   );
 }

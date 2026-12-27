@@ -15,7 +15,7 @@ import {
 import { esCombo } from '@/lib/combo-atrae';
 import { esFecha, fechaCercana, fechaDeEsosDias, masDias, type FechaCerca } from '@/lib/fechas-atrae';
 import {
-  esAviso, esFormato, formatoDelDia, formatoPorId, formatosQueLeVan, horaCorta, leQueda, LISTOS, paraLaMitad, pideRespuesta, seOfrece,
+  esDePlatillo, esFormato, formatoDelDia, formatoPorId, formatosQueLeVan, horaCorta, leQueda, LISTOS, paraLaMitad, pideRespuesta, seOfrece,
   type FormatoId, type QuePlatillo, type RespuestasFormato,
 } from '@/lib/formatos-atrae';
 import { esDeAntojo, hablaDe, tipoDePlatillo } from '@/lib/frases-atrae';
@@ -240,7 +240,7 @@ function deEseDia({ datos, senales, mejor }: Base, piezaDe: (p: PlatilloAtrae) =
     poner(popular(3, (p) => leQueda('viernes', tipoDe(p))), { formato: 'viernes', motivo: `Es ${dow === 5 ? 'viernes' : 'sábado'}: dales una razón para salir.` });
   }
 
-  if (esFormato(mejor) && !esAviso(mejor) && !formatoPorId(mejor).pide && mejor !== 'viernes') {
+  if (esFormato(mejor) && esDePlatillo(mejor) && !formatoPorId(mejor).pide && mejor !== 'viernes') {
     poner(popular(1, (p) => seOfrece(mejor, tipoDe(p))), { formato: mejor, motivo: `${formatoPorId(mejor).nombre} es el cartel que más pedidos te trajo.` });
   }
   return out;
@@ -271,7 +271,7 @@ function deSiempre(datos: DatosAtrae, piezas: readonly Pieza[], f: Date): Idea |
     : pieza.tipo === 'premio' ? 'Recuérdales que con sus puntos se lo llevan.'
       : pieza.tipo === 'bienvenida' ? 'Para quien todavía no te ha pedido.'
         : pieza.tipo === 'horario' ? 'Para que sepan a qué hora encontrarte.'
-          : datos.enLinea ? 'Para que sepan que te pueden pedir sin llamar.' : 'Para que vean tu carta antes de venir.';
+          : datos.enLinea ? 'Para que sepan que ya se pide en línea.' : 'Para que vean tu carta antes de venir.';
   return { pieza, formato: pieza.tipo === 'platillo' && pieza.foto ? formatoDelDia({ ref: pieza.ref ?? pieza.clave, nombre: pieza.nombre, categoria: pieza.categoria }, f) : null, motivo };
 }
 
