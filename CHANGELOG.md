@@ -4,8 +4,8 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
-## Sin publicar · «Pide en línea», con la estética de cada carta
-Sin migraciones. Idea y maqueta aprobadas por el dueño el 2026-12-26; la maqueta usa cartas reales y no se sube al repositorio.
+## v0.62.0 · 2026-12-26 · «Pide en línea», con la estética de cada carta
+PR #334. Sin migraciones. Idea y maqueta aprobadas por el dueño el 2026-12-26; la maqueta usa cartas reales y no se sube al repositorio.
 - **Ocho carteles para que se sepa que ya se pide en línea**, armados solos con la letra, los colores, las fotos y los precios de la carta de cada restaurante. Uno es el teléfono con su carta adentro. «¿Aló?», el de «pide sin llamar», queda como el noveno.
 - **Dicen cómo llegar según dónde se publican:** en WhatsApp, «Escríbenos MENÚ»; en Instagram, «El enlace está en nuestro perfil»; en Facebook, «Toca el enlace de esta publicación». El texto que los acompaña cambia igual, y debajo dice lo único que falta hacer.
 - **Se editan sin empezar de nuevo:** la frase, la foto, el color y dónde se publica valen para los ocho, y cambiar de diseño no los borra.
