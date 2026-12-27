@@ -211,7 +211,6 @@ export default async function AdminPersonalPage() {
         restaurantId={restaurantId}
         devices={devices}
         requiresTrusted={requiresTrustedDevice}
-        direccion={direccion}
       />
       {/* El candado de Mi cuenta es del dueño: un gerente no le pone a su
           jefe un PIN que su jefe no conoce. */}

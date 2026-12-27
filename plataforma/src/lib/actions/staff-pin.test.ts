@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-/* Entrar con PIN desde cualquier teléfono (2026-12-27): qué aparato queda
-   registrado como del local y cuál solo recuerda a su dueño. */
+/* Entrar con PIN desde cualquier teléfono (2026-12-27): quién sale en
+   «¿Quién eres?», qué aparato refresca su registro y cuál solo recuerda a
+   quién entró. */
 
 const LOCAL = '11111111-1111-4111-8111-111111111111';
 const CARLOS = '6909289b-900e-4985-af40-dfa60cde50b2';
@@ -10,13 +11,20 @@ const PIN_DE_PRUEBA = '4827';
 const estado = { confiable: false, candado: false, uso: null as string | null };
 const rememberDevice = vi.fn();
 const recordarPersona = vi.fn();
+/** Lo que este teléfono recuerda, y las claves de límite que se agotaron. */
+let telefono: { restaurantId: string; profileId: string; compartido: boolean } | null = null;
+const agotadas: string[] = [];
+const limites: string[] = [];
 const logActivity = vi.fn();
 const writeSessionActivity = vi.fn();
 
 vi.mock('server-only', () => ({}));
 vi.mock('next/headers', () => ({ headers: async () => new Headers({ 'x-tenant-slug': 'rincon502' }) }));
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
-vi.mock('@/lib/rate-limit', () => ({ rateLimit: async () => true, clientIp: () => '127.0.0.1' }));
+vi.mock('@/lib/rate-limit', () => ({
+  rateLimit: async (clave: string) => { limites.push(clave); return !agotadas.some((a) => clave.startsWith(a)); },
+  clientIp: () => '127.0.0.1',
+}));
 vi.mock('@/lib/activity', () => ({ logActivity: (...a: unknown[]) => logActivity(...a) }));
 vi.mock('@/lib/auth/access-log', () => ({ logPanelAccess: vi.fn() }));
 vi.mock('@/lib/auth/destination', () => ({ resolveStaffDestination: async () => '/panel/rincon502' }));
@@ -24,7 +32,10 @@ vi.mock('@/lib/auth/operator-session', () => ({ writeOperatorCookie: vi.fn() }))
 vi.mock('@/lib/auth/session-activity', () => ({ writeSessionActivity: (...a: unknown[]) => writeSessionActivity(...a) }));
 const ctx = { db: null as unknown, restaurantId: LOCAL, userId: 'quien-manda', as: 'OWNER', ownPermissions: null as string[] | null };
 vi.mock('@/lib/auth/personal', () => ({ ownerCtx: async () => ctx, assertStaffOfRestaurant: async () => true }));
-vi.mock('@/lib/auth/mi-telefono', () => ({ recordarPersona: (...a: unknown[]) => recordarPersona(...a) }));
+vi.mock('@/lib/auth/mi-telefono', () => ({
+  leerPersona: async () => telefono,
+  recordarPersona: (...a: unknown[]) => recordarPersona(...a),
+}));
 vi.mock('@/lib/db/aparato', () => ({ getEsteAparato: async () => ({ uso: estado.uso, nombre: null }) }));
 vi.mock('@/lib/auth/trusted-device', () => ({
   readDeviceId: async () => 'aparato-1',
@@ -70,6 +81,9 @@ function entrar(campos: Record<string, string>) {
 beforeEach(() => {
   vi.clearAllMocks();
   guardados.length = 0;
+  telefono = null;
+  agotadas.length = 0;
+  limites.length = 0;
   Object.assign(ctx, { db: createServiceClient(), as: 'OWNER', ownPermissions: null });
   Object.assign(estado, { confiable: false, candado: false, uso: null });
   tablas.staff_pins = {
@@ -84,47 +98,73 @@ beforeEach(() => {
 });
 
 describe('entrar con PIN', () => {
-  it('desde su teléfono: entra, lo recuerda a él y NO lo vuelve aparato del local', async () => {
+  it('desde un teléfono: entra, lo recuerda y NO lo vuelve aparato del local', async () => {
     expect(await entrar({ profileId: CARLOS })).toEqual({ url: '/panel/rincon502' });
     expect(recordarPersona).toHaveBeenCalledWith(LOCAL, CARLOS);
     expect(rememberDevice).not.toHaveBeenCalled();
-  });
-
-  it('en la tablet que marcó como del local: queda registrada y avisa en la actividad', async () => {
-    expect(await entrar({ nombre: 'carlos', delLocal: '1', aparato: 'Android · Chrome' })).toHaveProperty('url');
-    expect(rememberDevice).toHaveBeenCalledWith({ restaurantId: LOCAL, deviceId: 'aparato-1', label: 'Android · Chrome' });
-    expect(recordarPersona).not.toHaveBeenCalled();
-    // Primero se registra y luego se decide el plazo: 30 min desde ya, no 12 horas.
-    expect(writeSessionActivity.mock.invocationCallOrder[0]).toBeGreaterThan(rememberDevice.mock.invocationCallOrder[0]);
-    expect(logActivity).toHaveBeenCalledWith(expect.objectContaining({ action: 'dispositivo', meta: { nuevo: true } }));
+    // El teléfono se anota antes de decidir cuánto dura la sesión.
+    expect(writeSessionActivity.mock.invocationCallOrder[0]).toBeGreaterThan(recordarPersona.mock.invocationCallOrder[0]);
   });
 
   it('en una tablet ya registrada: solo refresca su visita, sin recordar a nadie', async () => {
     estado.confiable = true;
     await entrar({ profileId: CARLOS });
-    expect(rememberDevice).toHaveBeenCalledWith({ restaurantId: LOCAL, deviceId: 'aparato-1', label: null });
+    expect(rememberDevice).toHaveBeenCalledWith({ restaurantId: LOCAL, deviceId: 'aparato-1' });
     expect(recordarPersona).not.toHaveBeenCalled();
   });
 
-  it('con un PIN malo no registra la tablet ni recuerda el teléfono', async () => {
-    expect(await entrar({ nombre: 'carlos', delLocal: '1', pin: '1111' })).toHaveProperty('error');
+  it('con un PIN malo no recuerda el teléfono', async () => {
+    expect(await entrar({ profileId: CARLOS, pin: '1111' })).toHaveProperty('error');
     expect(rememberDevice).not.toHaveBeenCalled();
     expect(recordarPersona).not.toHaveBeenCalled();
   });
 
-  it('con el candado puesto, un aparato de fuera no entra ni se registra', async () => {
+  it('con el candado puesto, un aparato de fuera no entra', async () => {
     estado.candado = true;
-    expect(await entrar({ nombre: 'carlos', delLocal: '1' })).toHaveProperty('error');
-    expect(rememberDevice).not.toHaveBeenCalled();
+    expect(await entrar({ profileId: CARLOS })).toHaveProperty('error');
+    expect(recordarPersona).not.toHaveBeenCalled();
+  });
+
+  it('sin decir quién es no hay PIN que probar', async () => {
+    expect(await entrar({ nombre: 'carlos' })).toHaveProperty('error');
+  });
+});
+
+describe('intentos desde teléfonos desconocidos', () => {
+  it('se cuentan por persona y, agotados, ni el PIN correcto entra', async () => {
+    agotadas.push('pin-fuera:');
+    expect(await entrar({ profileId: CARLOS })).toEqual({ error: expect.stringContaining('tablet del local') });
+    expect(limites).toContain(`pin-fuera:${LOCAL}:${CARLOS}`);
+  });
+
+  it.each([
+    ['la tablet del local', () => { estado.confiable = true; }],
+    ['su propio teléfono', () => { telefono = { restaurantId: LOCAL, profileId: CARLOS, compartido: false }; }],
+    ['un teléfono que comparten varios', () => { telefono = { restaurantId: LOCAL, profileId: 'otra', compartido: true }; }],
+  ])('no cuentan en %s', async (_, preparar) => {
+    preparar();
+    agotadas.push('pin-fuera:');
+    expect(await entrar({ profileId: CARLOS })).toHaveProperty('url');
+  });
+
+  it('el teléfono de otra persona sigue siendo desconocido para él', async () => {
+    telefono = { restaurantId: LOCAL, profileId: 'otra', compartido: false };
+    agotadas.push('pin-fuera:');
+    expect(await entrar({ profileId: CARLOS })).toHaveProperty('error');
   });
 });
 
 describe('la lista «¿Quién eres?»', () => {
-  it('fuera del local no enseña a nadie', async () => {
+  it('sale en cualquier teléfono, en orden y con su puesto', async () => {
+    expect((await listStaffForPin(LOCAL)).map((m) => m.full_name)).toEqual(['Ana Ruiz', 'Carlos Méndez']);
+  });
+
+  it('con el candado puesto, fuera del local no enseña a nadie', async () => {
+    estado.candado = true;
     expect(await listStaffForPin(LOCAL)).toEqual([]);
   });
 
-  it('en el local, en orden y con su puesto; en Cocina, primero los de cocina', async () => {
+  it('en Cocina, primero los de cocina', async () => {
     Object.assign(estado, { confiable: true, uso: 'cocina' });
     expect(await listStaffForPin(LOCAL)).toEqual([
       { id: 'otra', full_name: 'Ana Ruiz', puesto: 'Cocina', aqui: true },
