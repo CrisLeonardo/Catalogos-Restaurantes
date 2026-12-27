@@ -4,6 +4,15 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
+## Sin publicar · «Pide en línea», con la estética de cada carta
+Sin migraciones. Idea y maqueta aprobadas por el dueño el 2026-12-26; la maqueta usa cartas reales y no se sube al repositorio.
+- **Ocho carteles para que se sepa que ya se pide en línea**, armados solos con la letra, los colores, las fotos y los precios de la carta de cada restaurante. Uno es el teléfono con su carta adentro. «¿Aló?», el de «pide sin llamar», queda como el noveno.
+- **Dicen cómo llegar según dónde se publican:** en WhatsApp, «Escríbenos MENÚ»; en Instagram, «El enlace está en nuestro perfil»; en Facebook, «Toca el enlace de esta publicación». El texto que los acompaña cambia igual, y debajo dice lo único que falta hacer.
+- **Se editan sin empezar de nuevo:** la frase, la foto, el color y dónde se publica valen para los ocho, y cambiar de diseño no los borra.
+- **Solo se ofrecen los que se van a ver bien** con las fotos que hay, y ninguno promete pedir si los pedidos en línea están apagados. «En camino» sale solo si se lleva a domicilio.
+- **Para imprimir:** el mismo cartel con el código QR, en hoja carta, en la pestaña Imprimir.
+- **Ningún cartel de Redes lleva ya la dirección escrita.** Nadie la copia de una foto: en su lugar dice cómo pedir. Lo impreso de antes no cambia.
+
 ## v0.61.0 · 2026-12-26 · Avisos con foto y combos en Atrae clientes
 PR #332. Sin migraciones. Etapa 3 de la [auditoría](docs/auditorias/AUDITORIA_PUBLICACIONES_ATRAE_2026-12-25.md).
 - **Los avisos llevan foto, en publicación y en video:** el premio, los puntos de la primera vez, el horario de hoy y «pide sin llamar». El diseño de antes queda a la par.

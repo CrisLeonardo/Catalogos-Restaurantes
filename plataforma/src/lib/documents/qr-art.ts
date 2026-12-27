@@ -22,7 +22,7 @@
    ============================================================ */
 
 import { createDoc } from '@/lib/documents/pdf';
-import { BOLSA, CARTEL, mmAPx } from '@/lib/qr-material';
+import { ANUNCIO, BOLSA, CARTEL, mmAPx } from '@/lib/qr-material';
 import { dibujarHecho } from '@/lib/documents/marca-art';
 import { bloque, familiaDeLetra, legible, pintar } from '@/lib/documents/estado-art';
 
@@ -68,6 +68,25 @@ export async function cargarLogo(restaurantId: string): Promise<HTMLImageElement
   } catch {
     return null;
   }
+}
+
+/** El código sin nada encima, listo para dibujarlo en un cartel. */
+export async function codigoSolo(url: string, px: number): Promise<HTMLImageElement> {
+  return loadImage(await qrPng(url, px));
+}
+
+/** Hoja carta con el cartel de «Pide en línea» ya dibujado, y abajo cómo imprimirla. */
+export function dibujarHojaAnuncio(cartel: HTMLCanvasElement): HTMLCanvasElement {
+  const W = mmAPx(CARTEL.hojaMm.w), [canvas, ctx] = lienzo(W, mmAPx(CARTEL.hojaMm.h));
+  const w = mmAPx(ANUNCIO.cartelMm.w), h = mmAPx(ANUNCIO.cartelMm.h), y = mmAPx(ANUNCIO.arribaMm);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, W, canvas.height);
+  ctx.drawImage(cartel, Math.round((W - w) / 2), y, w, h);
+  ctx.fillStyle = '#71717a';
+  ctx.textAlign = 'center';
+  ctx.font = `500 ${mmAPx(3.2)}px ${FUENTE}`;
+  ctx.fillText('Corta por la orilla. Imprime en «Tamaño real» o al 100 %.', W / 2, y + h + mmAPx(8));
+  return canvas;
 }
 
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
