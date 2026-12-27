@@ -4,10 +4,11 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
-## Sin publicar
+## v0.64.0 · 2026-12-27 · El personal entra con su PIN y Atrae clientes en la portada
+PR #338, #339 y #340. Sin migraciones.
 
 ### El personal entra más fácil
-Sin migraciones. Diagnóstico y maqueta: [MAQUETA_COMO_ENTRA_CADA_QUIEN_2026-12-27](docs/diseno/MAQUETA_COMO_ENTRA_CADA_QUIEN_2026-12-27.html); el dueño decidió que el PIN lo cree el sistema y que se entre desde cualquier teléfono.
+Diagnóstico y maqueta: [MAQUETA_COMO_ENTRA_CADA_QUIEN_2026-12-27](docs/diseno/MAQUETA_COMO_ENTRA_CADA_QUIEN_2026-12-27.html); el dueño decidió que el PIN lo cree el sistema y que se entre desde cualquier teléfono.
 - **El PIN lo crea el sistema, al azar.** Al agregar a alguien sale su PIN con un mensaje listo para WhatsApp. Se ve una sola vez; si lo olvida, se le crea otro desde su ficha.
 - **Desde cualquier teléfono, sin registrarlo.** El enlace del mensaje ya sabe quién es: «Hola, Carlos» y solo marca su PIN. Las siguientes veces, igual.
 - **En su teléfono, el PIN se vuelve a pedir a las 12 horas sin usarlo**, un turno. Mientras tanto, el enlace lo deja directo en su trabajo. En los aparatos del local siguen siendo 30 minutos, porque ahí hay dinero.
@@ -22,7 +23,7 @@ Sin migraciones. Diagnóstico y maqueta: [MAQUETA_COMO_ENTRA_CADA_QUIEN_2026-12-
 - **Corregido:** en Personal, los textos de «Dispositivos del local» decían que los aparatos se apuntaban solos, y no era cierto.
 
 ### Atrae clientes en la portada de la web
-Sin migraciones. Maqueta aprobada por el dueño el 2026-12-27: [MAQUETA_ATRAE_EN_LA_PORTADA_2026-12-27](docs/diseno/MAQUETA_ATRAE_EN_LA_PORTADA_2026-12-27.html).
+Maqueta aprobada por el dueño el 2026-12-27: [MAQUETA_ATRAE_EN_LA_PORTADA_2026-12-27](docs/diseno/MAQUETA_ATRAE_EN_LA_PORTADA_2026-12-27.html).
 - **«Tu platillo, listo para publicar»**, una sección nueva después de «Qué es Leogin». Se ve la foto de un postre y, al llegar, se convierte en anuncio; las miniaturas la enseñan en cinco diseños de «Pide en línea».
 - **Lleva a crear la carta gratis** y aclara desde qué plan se reciben pedidos.
 - El postre es de Rincón 502, el restaurante de ejemplo, y está modelado en 3D: no es la foto de un cliente.
