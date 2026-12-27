@@ -23,6 +23,17 @@ export const VENTANA_LARGA_MS = 7 * 24 * 60 * 60_000;
 
 export type TipoVentana = 'corta' | 'larga';
 
+/**
+ * El PIN (decisión del dueño, 2026-12-27): en el teléfono de cada quien se
+ * vuelve a pedir a las 12 horas sin usarlo —un turno—; en los aparatos del
+ * local sigue a los 30 min, porque ahí pasan varias manos y hay dinero.
+ */
+export const VENTANA_PIN_TELEFONO_MS = 12 * 60 * 60_000;
+
+export function msDePin(tipo: TipoVentana): number {
+  return tipo === 'corta' ? VENTANA_CORTA_MS : VENTANA_PIN_TELEFONO_MS;
+}
+
 export function tipoDeVentana(input: { role: string | null | undefined; aparatoDelLocal: boolean }): TipoVentana {
   if (input.role === 'SUPER_ADMIN') return 'corta';
   if (input.aparatoDelLocal) return 'corta';

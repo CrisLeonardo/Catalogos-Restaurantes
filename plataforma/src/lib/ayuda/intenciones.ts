@@ -73,7 +73,7 @@ export const INTENCIONES: Intencion[] = [
   },
   {
     id: 'no-puedo-entrar', titulo: 'No puedo entrar', comun: true,
-    respuesta: 'Si olvidaste tu contraseña, toca «Olvidé mi contraseña» en la pantalla de entrada y te llega un enlace a tu correo. Si eres del personal y entras con PIN, el dueño te lo puede cambiar en Personal.',
+    respuesta: 'Si olvidaste tu contraseña, toca «Olvidé mi contraseña» en la pantalla de entrada y te llega un enlace a tu correo. Si eres del personal y entras con PIN, el dueño o tu encargado te crea uno nuevo en Personal.',
     ruta: '/mi-cuenta/seguridad', accion: 'Cambiar mi contraseña',
     sinonimos: ['no puedo entrar', 'olvide mi contrasena', 'contrasena', 'clave', 'pin', 'olvide el pin', 'acceso',
       'recuperar cuenta', 'no me deja entrar', 'bloqueado'],
@@ -94,7 +94,7 @@ export const INTENCIONES: Intencion[] = [
   },
   {
     id: 'dar-acceso', titulo: 'Dar acceso a alguien',
-    respuesta: 'Agrega a tu personal con su PIN y elige qué puede ver cada quien.',
+    respuesta: 'Agrega a tu personal con su nombre y su trabajo. Te damos su PIN, listo para mandárselo por WhatsApp.',
     ruta: '/admin/personal', accion: 'Ir a Personal', seccion: 'personal',
     sinPermiso: 'Al personal lo agrega el dueño o quien maneja Personal.',
     sinonimos: ['dar acceso', 'empleado', 'mesero nuevo', 'cajero', 'usuario', 'permisos', 'agregar personal', 'nuevo trabajador'],

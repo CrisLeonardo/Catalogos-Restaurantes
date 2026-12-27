@@ -104,6 +104,7 @@ function queHizo(r: ActivityLike): string {
       const nombre = esUuid(e) ? '' : e;
       if (m.added) return `dio de alta a ${nombre || 'un miembro del personal'}`;
       if (m.removed) return `quitó a ${nombre || 'un miembro del personal'}`;
+      if (m.pin_nuevo) return `le creó un PIN nuevo a ${nombre || 'un miembro del personal'}`;
       if (m.password_reset) return `cambió la contraseña de ${nombre || 'un miembro del personal'}`;
       return `editó ${nombre ? `a ${nombre}` : 'el personal'}`;
     }
@@ -139,6 +140,7 @@ function queHizo(r: ActivityLike): string {
       return `creó el vale ${e}${monto != null ? ` de ${fmtMoney(monto)}` : ''}`;
     }
     case 'dispositivo':
+      if (m.nuevo) return `registró un aparato del local${e ? `: ${e}` : ''}`;
       return e ? `cambió los dispositivos del local: ${e}` : 'cambió los dispositivos del local';
     case 'driver_assign':
       return 'le asignó un pedido a un repartidor';

@@ -296,3 +296,49 @@
 @media (prefers-reduced-motion: reduce) {
   .persona, .puesto, .flecha { transition: none; }
 }
+
+/* ── «Carlos ya puede entrar» (2026-12-27) ──────────────── */
+.listo { display: flex; flex-direction: column; gap: 14px; max-width: 460px; margin: 0 auto; padding: 8px 0; text-align: center; }
+.listo h2 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.01em; color: var(--u-text); overflow-wrap: anywhere; }
+.listo h2:focus { outline: none; }
+.listo p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--u-text-2); }
+.listo .error:empty { display: none; }
+.pinGrande { display: flex; justify-content: center; gap: 8px; }
+.pinGrande span {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 68px;
+  border: 1px solid var(--adm-border-2);
+  border-radius: 14px;
+  background: var(--adm-bg);
+  color: var(--u-text);
+  font-size: 32px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.listo .unaVez { font-size: 13px; color: var(--u-text-3); }
+.listoFila { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+.comoEntra { margin: 0; font-size: 14px; line-height: 1.5; color: var(--u-text-2); }
+.otraForma {
+  min-height: 44px;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--u-text-2);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.otraForma:focus-visible { outline: 2px solid var(--brand-accent-ink, var(--adm-accent-500)); outline-offset: 2px; border-radius: 6px; }
+
+.pinForm { margin-bottom: 20px; padding: 12px 0; border-block: 1px solid var(--adm-border); }
+.filaPin { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.filaPin > div { min-width: 0; }
+.filaPin strong { display: block; font-size: 14px; font-weight: 600; color: var(--u-text); }
+.filaPin span { display: block; font-size: 13px; line-height: 1.45; color: var(--u-text-3); }

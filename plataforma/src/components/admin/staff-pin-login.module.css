@@ -1,0 +1,101 @@
+/* «¿Quién eres?» y el PIN (2026-12-27).
+   Maqueta: docs/diseno/MAQUETA_COMO_ENTRA_CADA_QUIEN_2026-12-27.html */
+
+.titulo { margin: 0 0 12px; font-size: 20px; font-weight: 700; letter-spacing: -0.01em; color: var(--u-text); }
+.titulo:focus { outline: none; }
+.texto { margin: 0; font-size: 14px; line-height: 1.5; color: var(--u-text-2); }
+
+/* ── Los nombres ────────────────────────────────────────── */
+.nombres { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 768px) {
+  .nombres { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+}
+.nombre {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-height: 72px;
+  padding: 12px 14px;
+  border: 1px solid var(--adm-border-2);
+  border-radius: 14px;
+  background: var(--adm-card);
+  color: var(--u-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 150ms cubic-bezier(.22, 1, .36, 1);
+}
+.nombre b { font-size: 16px; font-weight: 700; line-height: 1.25; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.nombre span { font-size: 13px; color: var(--u-text-3); }
+
+/* ── Escribir el nombre ─────────────────────────────────── */
+.form { display: grid; gap: 14px; }
+.campo { display: grid; gap: 6px; font-size: 14px; font-weight: 600; color: var(--u-text); }
+.casilla { display: flex; align-items: flex-start; gap: 12px; min-height: 48px; padding: 4px 0; font-size: 14px; font-weight: 600; color: var(--u-text); cursor: pointer; }
+.casilla input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--adm-marca-fill, #c2542f); }
+.casilla small { display: block; margin-top: 2px; font-size: 13px; font-weight: 400; line-height: 1.45; color: var(--u-text-3); }
+
+/* ── El PIN ─────────────────────────────────────────────── */
+.pin {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 24px 16px 12px;
+  border: 1px solid var(--adm-border);
+  border-radius: 18px;
+  background: var(--adm-card);
+  box-shadow: var(--adm-shadow-sm);
+  text-align: center;
+}
+.pin .titulo { margin: 0; font-size: 24px; font-weight: 800; overflow-wrap: anywhere; }
+.puntos { display: flex; gap: 16px; margin: 20px 0 8px; }
+.puntos i { width: 16px; height: 16px; border: 1.5px solid var(--u-text-3); border-radius: 50%; }
+.puntos i[data-on] { border-color: var(--u-text); background: var(--u-text); }
+.aviso { min-height: 42px; margin: 0; font-size: 14px; line-height: 1.5; color: var(--u-text-3); }
+.aviso[data-error] { color: var(--c-danger); }
+.teclas { display: grid; grid-template-columns: repeat(3, 84px); gap: 12px; }
+.tecla {
+  display: grid;
+  place-items: center;
+  height: 64px;
+  border: 1px solid var(--adm-border-2);
+  border-radius: 16px;
+  background: var(--adm-card);
+  color: var(--u-text);
+  font: inherit;
+  font-size: 24px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.tecla:active:not(:disabled) { background: var(--adm-bg-2); }
+.tecla:disabled { opacity: 0.5; cursor: default; }
+
+.enlace {
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 0;
+  background: none;
+  color: var(--u-text-2);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.pin .enlace { margin-top: 8px; }
+.nombres + .enlace { margin-top: 4px; padding-inline: 0; }
+
+.nombre:focus-visible, .tecla:focus-visible, .enlace:focus-visible {
+  outline: 2px solid var(--brand-accent-ink, var(--adm-accent-500));
+  outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .nombre:hover, .tecla:hover:not(:disabled) { background: var(--adm-card-hover); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nombre { transition: none; }
+}

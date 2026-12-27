@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maqueta · Cómo entra cada quien</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Bricolage+Grotesque:wght@800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F2F1EE;--bg2:#E6E4DF;--card:#FFFFFF;--ink:#17161A;--ink2:#4B4A4F;--ink3:#6A696E;--line:#E0DED9;--line2:#CBC8C2;--field:#F6F5F3;--fill:#17161A;--on:#FFFFFF;--coral:#C2542F;--ok:#1E7A46;--warn:#8A5A00;--danger:#B3261E;--page:#DFDDD8;--sh:0 1px 2px rgba(0,0,0,.06)}
+[data-theme=dark]{--bg:#0C0B0A;--bg2:#24231F;--card:#1A1917;--ink:#F5F3EF;--ink2:#C4C2BD;--ink3:#A19F9A;--line:#2C2A27;--line2:#403E39;--field:#22211E;--fill:#F5F3EF;--on:#17161A;--coral:#E07A55;--ok:#6FD49A;--warn:#F0C568;--danger:#F2867E;--page:#050505;--sh:none}
+*{box-sizing:border-box;margin:0}
+body{font-family:Geist,system-ui,sans-serif;background:var(--page);color:var(--ink);padding:28px 16px 90px;-webkit-font-smoothing:antialiased;line-height:1.45}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--coral);outline-offset:2px}
+.wrap{max-width:1248px;margin:0 auto}
+.top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+h1{font-size:32px;font-weight:800;letter-spacing:-.03em;line-height:1.1}
+h2{font-size:24px;font-weight:700;letter-spacing:-.02em;margin:56px 0 8px}
+h3{font-size:18px;font-weight:700;letter-spacing:-.01em;margin:32px 0 4px}
+.lead{max-width:760px;color:var(--ink2);font-size:16px;margin-top:10px}
+.lead b,.txt b{color:var(--ink)}
+.txt{max-width:760px;color:var(--ink2);font-size:15px;margin-top:4px}
+.tog{border:1px solid var(--line2);background:var(--card);font-size:14px;font-weight:600;height:44px;padding:0 16px;border-radius:12px;flex-shrink:0}
+
+/* Las tres puertas */
+.puertas{list-style:none;padding:0;margin:20px 0 0;max-width:760px;background:var(--card);border:1px solid var(--line);border-radius:18px}
+.puertas li{display:grid;grid-template-columns:230px 1fr;gap:16px;padding:14px 18px;border-top:1px solid var(--line);font-size:15px;color:var(--ink2)}
+.puertas li:first-child{border-top:0}
+.puertas b{color:var(--ink)}
+
+/* Selector de persona */
+.quien{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.quien button{height:48px;padding:0 18px;border-radius:999px;border:1px solid var(--line2);background:var(--card);font-size:15px;font-weight:600}
+.quien button[aria-checked=true]{background:var(--fill);color:var(--on);border-color:var(--fill)}
+
+/* Marcos */
+.fila{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start;margin-top:14px}
+.col{display:flex;flex-direction:column;gap:8px}
+.tag{font-size:14px;font-weight:700;color:var(--ink3)}
+.tag.p{color:var(--ink)}
+.cap{font-size:14px;color:var(--ink2)}
+.ph{width:390px;height:780px;zoom:var(--z,.82);background:var(--bg);border-radius:34px;border:1px solid var(--line2);overflow:hidden;position:relative;display:flex;flex-direction:column;font-size:15px}
+.c-ph .cap{max-width:calc(390px*var(--z,.82))}
+.tb{width:900px;height:620px;zoom:.66;background:var(--bg);border-radius:28px;border:1px solid var(--line2);overflow:hidden;position:relative;display:flex;flex-direction:column;font-size:15px}
+.c-tb .cap{max-width:590px}
+.c-tb .esc{overflow-x:auto;max-width:100%}
+.c-tb{max-width:100%}
+.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+
+/* Piezas */
+.leo{width:30px;height:33px;fill:var(--coral);flex-shrink:0}
+.word{font-family:'Bricolage Grotesque',Geist,sans-serif;font-weight:800;letter-spacing:-.045em;font-size:24px}
+.cab{display:flex;align-items:center;gap:10px;height:56px;padding:0 16px;background:var(--card);border-bottom:1px solid var(--line);flex-shrink:0}
+.cab span.b{margin-left:auto;font-size:13px;font-weight:600;border:1px solid var(--line2);border-radius:10px;padding:8px 12px}
+.loc{display:flex;align-items:center;gap:12px}
+.loc b{display:block;font-size:18px;font-weight:700;letter-spacing:-.01em}
+.loc small{display:block;font-size:14px;color:var(--ink3)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--sh)}
+.t1{font-size:24px;font-weight:800;letter-spacing:-.02em;line-height:1.15}
+.sub{font-size:15px;color:var(--ink2);margin-top:4px}
+.g{height:50px;border-radius:12px;border:1px solid #D5D3CE;background:#fff;color:#1F1F1F;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:600;font-size:15px}
+.g svg{width:18px;height:18px}
+.div{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--ink3);margin:16px 0 12px}
+.div::before,.div::after{content:"";flex:1;height:1px;background:var(--line2)}
+.lab{display:block;font-size:14px;font-weight:600;margin:14px 0 6px}
+.lab:first-child{margin-top:0}
+.inp{height:50px;border-radius:12px;border:1px solid var(--line2);background:var(--field);display:flex;align-items:center;padding:0 14px;color:var(--ink3);font-size:16px}
+.inp.v{color:var(--ink)}
+.help{font-size:13px;color:var(--ink3);margin-top:6px}
+.btn{height:54px;border-radius:14px;background:var(--fill);color:var(--on);display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:16px;border:0;width:100%}
+.btn.s{background:var(--card);color:var(--ink);border:1px solid var(--line2)}
+.lnk{display:block;text-align:center;font-size:14px;font-weight:600;color:var(--ink2);background:none;border:0;padding:12px;width:100%}
+.lst{list-style:none;padding:0}
+.lst>li{display:flex;align-items:center;gap:12px;padding:12px 16px;min-height:64px;border-top:1px solid var(--line)}
+.lst>li:first-child{border-top:0}
+.lst .x{flex:1;min-width:0}.lst b{display:block;font-size:16px;font-weight:600}.lst small{display:block;font-size:13.5px;color:var(--ink3)}
+.lst .i{color:var(--ink3)}.lst .ck{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;border:1.6px solid var(--line2)}.lst .ck.on{background:#C2542F;border-color:#C2542F}.lst .ck .i{width:17px;height:17px;stroke-width:2.4;color:#fff}.seg.s4 span{font-size:13px}
+.pt{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--warn);margin-right:6px;vertical-align:1px}
+.seg{display:flex;padding:4px;background:var(--bg2);border-radius:14px;gap:4px}
+.seg span{flex:1;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;gap:7px;font-size:14px;font-weight:600;color:var(--ink2)}
+.seg .on{background:var(--card);color:var(--ink);box-shadow:var(--sh)}
+.pst{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pst span{border:1px solid var(--line2);border-radius:12px;padding:11px 12px;font-size:15px;font-weight:600;background:var(--card)}
+.pst span small{display:block;font-size:12px;font-weight:400;color:var(--ink3);line-height:1.35;margin-top:2px}
+.pst .on{border:2px solid var(--ink);padding:10px 11px}
+
+/* Teclado */
+.pin,[data-pin]{display:flex;flex-direction:column;align-items:center}
+.dots{display:flex;gap:16px;margin:22px 0 24px}
+.dots i{width:16px;height:16px;border-radius:50%;border:1.6px solid var(--ink3)}
+.dots i.on{background:var(--ink);border-color:var(--ink)}
+.kp{display:grid;grid-template-columns:repeat(3,84px);gap:12px}
+.kp button{height:68px;border-radius:16px;border:1px solid var(--line);background:var(--card);font-size:26px;font-weight:600;font-variant-numeric:tabular-nums;display:grid;place-items:center}
+.kp button:active{background:var(--bg2)}
+.kp .v{visibility:hidden}
+
+/* ¿Quién eres? */
+.noms{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.noms button{min-height:92px;border-radius:16px;border:1px solid var(--line);background:var(--card);text-align:left;padding:16px 18px;box-shadow:var(--sh)}
+.noms b{display:block;font-size:20px;font-weight:700;letter-spacing:-.01em;line-height:1.2}
+.noms small{display:block;font-size:15px;color:var(--ink3);margin-top:3px}
+.viejo{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.viejo span{height:98px;border-radius:14px;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:13px;font-weight:600}
+.viejo em{width:42px;height:42px;border-radius:50%;background:var(--bg2);display:grid;place-items:center}
+
+/* Comandas */
+.cms{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;padding:18px 20px}
+.cm{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.cm header{display:flex;justify-content:space-between;align-items:baseline;padding:12px 14px;border-bottom:1px solid var(--line);font-size:18px;font-weight:700}
+.cm header span{font-variant-numeric:tabular-nums;font-size:16px}
+.cm p{padding:9px 14px;font-size:16px;border-top:1px solid var(--line)}.cm header+p{border-top:0}
+.cm p b{display:inline-block;width:24px}
+
+/* Código */
+.cod{display:flex;gap:10px;justify-content:center}
+.cod i{width:62px;height:76px;border-radius:14px;border:1px solid var(--line2);background:var(--card);display:grid;place-items:center;font-style:normal;font-size:34px;font-weight:700;font-variant-numeric:tabular-nums}
+.cod i.on{border:2px solid var(--ink)}
+.ph .cod{gap:7px}.ph .cod i{width:46px;height:60px;font-size:28px;border-radius:12px}
+
+/* WhatsApp */
+.wa{flex:1;background:#E9E2D8;padding:18px 14px;display:flex;flex-direction:column;gap:8px}
+[data-theme=dark] .wa{background:#101A17}
+.wa div{align-self:flex-start;max-width:310px;background:var(--card);border-radius:4px 14px 14px 14px;padding:12px 14px;font-size:16px;line-height:1.45;box-shadow:var(--sh)}
+.wa u{color:#1B6FC2;text-underline-offset:3px}[data-theme=dark] .wa u{color:#7DB8F5}
+.wa small{display:block;text-align:right;font-size:12px;color:var(--ink3);margin-top:4px}
+
+/* Cuenta de toques, tabla, listas */
+.tq{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:0;margin-top:18px;max-width:1000px;background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.tq div{padding:16px 18px;font-size:15px;color:var(--ink2)}
+.tq div+div{border-left:1px solid var(--line)}
+.tq b{display:block;font-size:14px;color:var(--ink3);margin-bottom:4px}.tq .p b{color:var(--ink)}.tq .p{color:var(--ink)}
+.tw{overflow-x:auto;margin-top:14px;border-radius:18px;border:1px solid var(--line);background:var(--card)}
+table{border-collapse:collapse;width:100%;min-width:780px;font-size:15px}
+th,td{text-align:left;padding:14px 18px;border-top:1px solid var(--line);vertical-align:top}
+tr:first-child th{border-top:0;font-size:14px;color:var(--ink3);font-weight:600}
+td{color:var(--ink2)}td:first-child{color:var(--ink);font-weight:600;width:230px}td:first-child small{display:block;font-weight:400;color:var(--ink3);font-size:13.5px}
+ol.d{max-width:820px;margin-top:12px;padding-left:24px;font-size:16px;color:var(--ink2)}
+ol.d li{margin-bottom:14px;padding-left:4px}ol.d b{color:var(--ink)}
+.src{color:var(--ink3);font-size:14px}
+@media(max-width:700px){
+  .puertas li{grid-template-columns:1fr;gap:2px}.tq div+div{border-left:0;border-top:1px solid var(--line)}
+  h1{font-size:26px}.top{flex-direction:column}.c-ph{--z:.82!important}.c-tb .tag::after{content:" · desliza para verla completa";font-weight:400;color:var(--ink3)}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="leo" viewBox="0 0 100 110"><path fill-rule="evenodd" d="M10 0H90Q100 0 100 10V100L91.67 110L83.33 100L75 110L66.67 100L58.33 110L50 100L41.67 110L33.33 100L25 110L16.67 100L8.33 110L0 100V10Q0 0 10 0ZM30 22H41Q44 22 44 25V61H70Q73 61 73 64V75Q73 78 70 78H30Q27 78 27 75V25Q27 22 30 22ZM50 44a11 11 0 1 0 22 0a11 11 0 1 0 -22 0Z"/></symbol>
+  <symbol id="goo" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.600 1.200 9.100 3.600l6.800-6.800C35.800 2.400 30.300 0 24 0 14.600 0 6.500 5.400 2.600 13.200l7.900 6.200C12.400 13.700 17.700 9.500 24 9.500z"/><path fill="#4285F4" d="M47 24.600c0-1.600-.2-3.100-.4-4.600H24v9h12.900c-.6 3-2.300 5.500-4.800 7.200l7.700 6C44.400 38 47 31.900 47 24.600z"/><path fill="#FBBC05" d="M10.500 28.600a14.500 14.500 0 0 1 0-9.200l-7.900-6.200a24 24 0 0 0 0 21.600l7.900-6.200z"/><path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.700-6c-2.200 1.500-4.900 2.300-8.200 2.300-6.300 0-11.600-4.200-13.500-9.900l-7.900 6.200C6.500 42.600 14.600 48 24 48z"/></symbol>
+  <symbol id="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="del" viewBox="0 0 24 24"><path d="M9 5h11v14H9l-6-7zM12 9.500l5 5M17 9.500l-5 5"/></symbol>
+  <symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.500"/><path d="M5 20a7 7 0 0 1 14 0"/></symbol>
+  <symbol id="dots" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><circle cx="5" cy="12" r="1.600"/><circle cx="12" cy="12" r="1.600"/><circle cx="19" cy="12" r="1.600"/></g></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+</svg>
+
+<div class="wrap">
+<div class="top">
+  <h1>Cómo entra cada quien</h1>
+  <button class="tog" type="button" id="tema">Ver en oscuro</button>
+</div>
+<p class="lead">Recorrí el acceso en el lugar de cada persona del restaurante. Lo que propongo cabe en una frase: <b>el aparato ya sabe de qué local es; la persona solo dice quién es.</b> </p>
+<p class="txt"><b>Qué se decidió el 27 de diciembre.</b> El PIN lo crea el sistema al azar, no la persona, y se entra desde cualquier teléfono sin enlazarlo. Con eso se construyó «lo que falla hoy». Los dibujos de la propuesta son los de antes de esa decisión: donde dicen «crea tu PIN», la persona recibe el suyo ya hecho; donde piden un código para conectar la tablet, basta con marcar «Es la tablet o la PC del local» al entrar.</p>
+
+<ul class="puertas">
+  <li><b>En la tablet o PC del local</b><span>Toca su nombre y marca su PIN.</span></li>
+  <li><b>En su propio teléfono</b><span>Solo marca su PIN. Es el mismo.</span></li>
+  <li><b>El dueño</b><span>Con Google o su correo, como hoy.</span></li>
+</ul>
+
+<h2 id="t-quien">¿En los pies de quién?</h2>
+<div class="quien" role="radiogroup" aria-labelledby="t-quien" id="quien"></div>
+<div id="rol" aria-live="polite"></div>
+
+<h2>Del negocio más chico a la franquicia</h2>
+<p class="txt">Es el mismo sistema para todos. Lo que cambia es cuánto se ve: nadie se encuentra con algo que su tamaño no necesita.</p>
+<div class="tw"><table>
+  <tr><th>Restaurante</th><th>Cómo se entra</th><th>Qué no aparece</th></tr>
+  <tr><td>Solo el dueño<small>Gratis y Emprendedor</small></td><td>Google o correo, y cae directo en Hoy.</td><td>PIN, aparatos, equipo ni sucursales.</td></tr>
+  <tr><td>El dueño y dos más<small>Estándar</small></td><td>El dueño igual. Los otros dos, con su PIN en su teléfono o en la tablet.</td><td>Sucursales, usuarios ni contraseñas para el equipo.</td></tr>
+  <tr><td>De 10 a 20 personas<small>Premium, con caja, cocina y salón</small></td><td>Cada aparato abre en lo suyo y enseña primero a la gente de ese puesto.</td><td>Sucursales.</td></tr>
+  <tr><td>Varias sucursales<small>Un solo dueño</small></td><td>Una lista de equipo para todas. Quien rota usa el mismo PIN. Cada tablet enseña solo a la gente de su sucursal.</td><td>Al personal no se le pregunta la sucursal si trabaja en una sola.</td></tr>
+  <tr><td>Franquicia<small>Cada local con su dueño</small></td><td>Cada franquiciatario es dueño de su local y maneja a su gente.</td><td>La marca no toca los accesos de nadie. Verles solo los números sería una función nueva.</td></tr>
+</table></div>
+
+<h2>Y si algo pasa</h2>
+<ul class="puertas">
+  <li><b>Olvidó su PIN</b><span>El dueño o el encargado toca «Crear PIN nuevo» en su ficha y se lo manda.</span></li>
+  <li><b>Perdió el teléfono</b><span>Se le crea otro PIN en su ficha: el anterior deja de servir en todos lados.</span></li>
+  <li><b>Ya no trabaja ahí</b><span>Se quita de Personal y deja de entrar en todos lados. Su historial se queda.</span></li>
+  <li><b>Alguien prueba PIN ajenos</b><span>Se bloquea tras varios intentos, como hoy. En un aparato que no es del local ni siquiera ve los nombres.</span></li>
+</ul>
+
+<h2>Qué fallaba al hacer el diagnóstico</h2>
+<ol class="d">
+  <li><b>La pantalla de cocina se cierra sola.</b> A los 30 minutos sin que nadie la toque vuelve a «¿Quién eres?», y el siguiente pedido no se ve ni suena. <span class="src">Comprobado en la app local, adelantando el reloj de la sesión.</span></li>
+  <li><b>Una tablet nueva no enseña los nombres del equipo.</b> Pide escribirlos, y entrar así no la registra. Personal dice que los aparatos «se apuntan solos», y eso dejó de ser cierto el 27 de noviembre, cuando se protegió la lista de nombres. <span class="src">Comprobado en pantalla y en el código.</span></li>
+  <li><b>Registrar esa tablet obliga al dueño a meter su contraseña en ella.</b> En el teléfono, además, «Dispositivos del local» queda debajo de toda la lista: a 2,466 px con un equipo de 15. <span class="src">Medido en pantalla.</span></li>
+  <li><b>PIN o usuario, nunca los dos.</b> El encargado que entra con usuario desde su casa no sale en la tablet ni puede firmar una anulación. Ocultarlo fue a propósito, cuando la lista de nombres la veía cualquiera; la idea era darle un PIN después desde su ficha, pero ese botón no le aparece. <span class="src">Leído en el código.</span></li>
+  <li><b>Nadie le dice al empleado por dónde entrar.</b> Al agregarlo sale «Persona agregada» y ahí termina: el dueño tiene que explicar la dirección, el usuario y la clave. <span class="src">Leído en el código.</span></li>
+  <li><b>Quien trabaja en dos sucursales necesita dos cuentas.</b> Y un gerente de varias sucursales solo lo puede dar de alta Leogin. <span class="src">Leído en el código.</span></li>
+</ol>
+
+<h2>Lo que te toca decidir</h2>
+<ol class="d">
+  <li><b>¿Quién crea el PIN?</b> <b>Decidido:</b> el sistema, al azar. Se le manda a la persona por WhatsApp junto con su enlace.</li>
+  <li><b>¿Cocina pide PIN?</b> <b>Construido:</b> sí, una vez al abrir, y aguanta 8 horas desde el último toque.</li>
+  <li><b>¿Cuánto dura abierto el teléfono del mesero?</b> <b>Decidido:</b> 12 horas sin usarlo, un turno, y luego solo el PIN. En la tablet y la PC del local se quedan los 30 minutos, porque ahí hay dinero.</li>
+  <li><b>¿El dueño de un solo local cae directo en Hoy?</b> <b>Sin decidir.</b> Propongo que sí. Hoy pasa antes por Mi cuenta, y eso se puso a propósito para que viera dónde crear otro local; Mi cuenta seguiría a un toque, dentro de «⋯».</li>
+</ol>
+
+<h2>En qué orden lo haría</h2>
+<ol class="d">
+  <li><b>Primero lo que hoy falla:</b> que cocina no se cierre, corregir el texto de los aparatos, nombres completos con su puesto en la tablet, y PIN también para quien tiene usuario.</li>
+  <li><b>Después, el enlace del personal y el código para conectar tablets.</b> Es lo que quita usuarios y contraseñas del camino. Quien ya tiene usuario sigue entrando igual.</li>
+  <li><b>Las sucursales, cuando llegue el primer cliente que comparta personal entre locales.</b> La franquicia, después de eso.</li>
+</ol>
+</div>
+
+<script>
+const ic=(n,c='')=>`<svg class="i ${c}" aria-hidden="true"><use href="#${n}"/></svg>`;
+const leo='<svg class="leo" aria-hidden="true"><use href="#leo"/></svg>';
+const goo='<div class="g"><svg aria-hidden="true"><use href="#goo"/></svg>Continuar con Google</div>';
+const local=(sub='',n='Rincón 502')=>`<div class="loc">${leo}<div><b>${n}</b>${sub?`<small>${sub}</small>`:''}</div></div>`;
+const cabLeo=(b='')=>`<div class="cab">${leo}<span class="word">leogin</span>${b?`<span class="b">${b}</span>`:''}</div>`;
+const teclado=(n=0,vivo='')=>`<div class="dots" ${vivo?'data-dots':''}>${[0,1,2,3].map(i=>`<i class="${i<n?'on':''}"></i>`).join('')}</div>
+<div class="kp">${[1,2,3,4,5,6,7,8,9].map(d=>`<button type="button" ${vivo?'data-d':'tabindex="-1"'}>${d}</button>`).join('')}<button type="button" class="v" tabindex="-1" aria-hidden="true"></button><button type="button" ${vivo?'data-d':'tabindex="-1"'}>0</button><button type="button" aria-label="Borrar" ${vivo?'data-b':'tabindex="-1"'}>${ic('del')}</button></div>`;
+const ph=(tag,cuerpo,cap,p)=>`<div class="col c-ph"><span class="tag ${p?'p':''}">${tag}</span><div class="ph">${cuerpo}</div><p class="cap">${cap}</p></div>`;
+const tb=(tag,cuerpo,cap,p)=>`<div class="col c-tb"><span class="tag ${p?'p':''}">${tag}</span><div class="esc"><div class="tb">${cuerpo}</div></div><p class="cap">${cap}</p></div>`;
+const toques=(hoy,pro)=>`<div class="tq"><div><b>Hoy</b>${hoy}</div><div class="p"><b>Propuesta</b>${pro}</div></div>`;
+
+const EQUIPO=[['Brenda López','Caja'],['Marta Estrada','Encargada'],['Andrea Cruz','Mesera'],['Carlos Méndez','Mesero'],['Jorge Ramírez','Mesero'],['Kevin Orellana','Mesero'],['Lucía Pérez','Mesera'],['Rafael Morales','Cocina'],['Silvia Girón','Cocina'],['Sofía Barrios','Recepción'],['Walter Chinchilla','Reparto']];
+
+/* ── Pantallas de hoy ── */
+const hoyRaiz=cabLeo('Crear cuenta')+`<div style="padding:16px"><div class="card" style="padding:20px">
+<div class="t1">Inicia sesión</div><p class="sub">Entra al panel de tu restaurante o a tu cuenta de Leogin.</p><div style="height:16px"></div>${goo}
+<div class="div">o entra con tu correo</div><span class="lab">Correo o usuario</span><div class="inp v">carlos@rincon502</div>
+<p class="help"><b>¿Eres parte del equipo de un restaurante?</b><br>Escribe el usuario que te dio el dueño seguido de <b>@</b> y la dirección del local, por ejemplo <b>carlos@rincon502</b>.</p>
+<span class="lab">Contraseña</span><div class="inp v">••••••••••</div><div style="height:16px"></div><div class="btn">Entrar</div></div></div>`;
+
+const hoyNombre=`<div style="width:420px;margin:120px auto 0">${local('Entra a trabajar')}
+<div class="seg" style="margin:20px 0 16px"><span>Correo o usuario</span><span class="on">Con PIN</span></div>
+<span class="lab">Tu nombre</span><div class="inp">Como te registró el dueño</div><div style="height:10px"></div><div class="btn">Seguir con mi PIN</div>
+<p class="help">Este aparato no es del local, así que no mostramos la lista del personal.</p></div>`;
+
+const hoyGrid=`<div style="width:440px;margin:76px auto 0">${local('Entra a trabajar')}
+<div class="seg" style="margin:18px 0 12px"><span>Correo o usuario</span><span class="on">Con PIN</span></div>
+<div class="viejo">${['Marta Estrada','Carlos Ménd…','Lucía Pérez','Jorge Ramír…','Andrea Cruz','Kevin Orella…','Rafael Moral…','Silvia Girón','Brenda López','Sofía Barrios','Walter Chin…'].map(n=>`<span><em>${ic('user')}</em>${n}</span>`).join('')}</div></div>`;
+
+const hoyAgregar=`<div class="cab"><b style="font-size:20px;font-weight:800">Personal</b></div><div style="padding:16px 16px 0;flex:1;overflow:hidden"><div class="card" style="padding:18px">
+<div class="t1" style="font-size:20px">Agregar al equipo</div><p class="help">Mesero · entra con PIN</p>
+<span class="lab" style="margin-top:12px">Nombre *</span><div class="inp v">Carlos Méndez</div>
+<span class="lab">¿Qué trabajo hace?</span><div class="pst"><span class="on">Mesero<small>Toma pedidos, atiende y cobra</small></span><span>Cocina<small>Prepara en la pantalla de cocina</small></span></div>
+<span class="lab">¿Cómo entra?</span><div class="pst"><span class="on">Con PIN<small>En el aparato del local</small></span><span style="color:var(--ink3)">Con usuario<small>Desde su propio teléfono</small></span></div>
+<span class="lab">PIN de acceso (4 dígitos) *</span><div class="inp v">••••</div><p class="help">Entrará desde «¿Quién eres?» en el aparato del local, sin correo ni contraseña.</p></div></div>
+<div style="padding:12px 16px 18px;background:var(--card);border-top:1px solid var(--line)"><div class="btn">Agregar a Carlos como Mesero</div></div>`;
+
+const hoyMiCuenta=(varias)=>cabLeo('Salir')+`<div style="padding:16px"><div class="seg"><span class="on">Restaurantes</span><span>Finanzas</span><span>Pagos</span></div>
+<div class="t1" style="margin:20px 0 4px">Hola, Andrea</div><p class="sub" style="margin-bottom:14px">${varias?'Hoy van <b style="color:var(--ink)">Q18,420.00</b> en <b style="color:var(--ink)">212 pedidos</b> entre tus 3 restaurantes.':'Hoy van <b style="color:var(--ink)">Q2,318.00</b> en <b style="color:var(--ink)">27 pedidos</b>.'}</p>
+<ul class="lst card">${(varias?[['Rincón 502 Zona 10','Q8,150.00 hoy · 96 pedidos'],['Rincón 502 Antigua','Q6,240.00 hoy · 71 pedidos'],['Rincón 502 Xela','Q4,030.00 hoy · 45 pedidos']]:[['Rincón 502','Q2,318.00 hoy · 27 pedidos']]).map(r=>`<li><span class="x"><b>${r[0]}</b><small>${r[1]}</small></span>${ic('chev')}${ic('dots')}</li>`).join('')}</ul></div>`;
+
+/* ── Pantallas propuestas ── */
+const wa=`<div class="cab"><b style="font-size:17px">Andrea · Rincón 502</b></div><div class="wa"><div>Hola, Carlos. Ya eres parte del equipo de Rincón 502.<br><br>Abre este enlace y crea tu PIN:<br><u>distleogin.com/e/7KQ2M9TX</u><br><br>Es solo para ti y vence en 7 días.<small>9:14 a. m.</small></div></div>`;
+const crear=`<div style="padding:26px 20px 0">${local()}</div><div class="pin" style="padding:44px 20px 0;text-align:center"><div class="t1">Hola, Carlos</div><p class="sub">Crea tu PIN de 4 dígitos.</p>${teclado(2)}<p class="help" style="margin-top:22px;font-size:14px;max-width:280px">Con él entras aquí y en las tablets del local. No lo compartas.</p></div>`;
+const diario=`<div style="padding:26px 20px 0">${local()}</div><div class="pin" style="padding:44px 20px 0;text-align:center"><div class="t1">Hola, Carlos</div><p class="sub">Marca tu PIN.</p><div data-pin="Carlos|Abriendo Tomar pedidos">${teclado(0,1)}</div></div><div style="margin-top:auto;padding:0 20px 18px"><button class="lnk" type="button" tabindex="-1">Olvidé mi PIN</button></div>`;
+
+const raizNueva=cabLeo('Crear cuenta')+`<div style="padding:16px"><div class="card" style="padding:20px"><div class="t1" style="margin-bottom:16px">Entra a tu restaurante</div>${goo}
+<div class="div">o con tu correo</div><span class="lab">Correo</span><div class="inp">tu@correo.com</div><span class="lab">Contraseña</span><div class="inp">Tu contraseña</div><div style="height:16px"></div><div class="btn">Entrar</div><span class="lnk" style="padding-bottom:0">Olvidé mi contraseña</span></div>
+<ul class="lst card" style="margin-top:12px"><li><span class="x"><b>Trabajo en un restaurante</b><small>Entra con el código que te dieron</small></span>${ic('chev')}</li></ul></div>`;
+
+const codigoTel=`<div class="cab"><b style="font-size:18px;flex:1">Conectar un aparato</b>${ic('x')}</div><div style="padding:20px 16px 0">
+<span class="lab">¿Para qué es?</span><div class="pst"><span class="on">Caja</span><span>Cocina</span><span>Tomar pedidos</span><span>Todo el panel</span></div>
+<div class="card" style="padding:22px 14px;margin-top:20px;text-align:center"><p class="sub" style="margin:0 0 14px">Escribe este código en la tablet</p><div class="cod">${[...'482915'].map(d=>`<i style="background:var(--field)">${d}</i>`).join('')}</div><p class="help" style="margin-top:14px;font-size:14px">Vence en 15 minutos.</p></div>
+<p class="help" style="margin-top:16px;font-size:14px">En la tablet abre <b style="color:var(--ink)">distleogin.com</b>, toca «Acceder» y luego «Trabajo en un restaurante».</p></div>`;
+const codigoTab=`<div style="padding:26px 30px 0;display:flex;align-items:center;gap:10px">${leo}<span class="word">leogin</span></div><div style="display:flex;flex-direction:column;align-items:center;padding-top:44px"><div class="t1" style="font-size:28px">Escribe tu código</div><p class="sub">Te lo da el dueño o el encargado desde su teléfono.</p><div style="height:24px"></div><div class="cod">${[...'4829'].map(d=>`<i>${d}</i>`).join('')}<i class="on"></i><i></i></div><div style="height:22px"></div><div class="kp" style="grid-template-columns:repeat(5,84px)">${[1,2,3,4,5,6,7,8,9,0].map(d=>`<button type="button" tabindex="-1">${d}</button>`).join('')}</div></div>`;
+
+const agregarNuevo=`<div class="cab"><b style="font-size:18px;flex:1">Agregar al equipo</b>${ic('x')}</div><div style="padding:18px 16px 0;flex:1"><span class="lab">Nombre</span><div class="inp v">Carlos Méndez</div>
+<span class="lab" style="margin-top:20px">¿Qué trabajo hace?</span><div class="pst">${[['Mesero','Toma pedidos, atiende y cobra'],['Cocina','Prepara en la pantalla de cocina'],['Caja','Cobra, abre y cierra caja'],['Recepción','Sienta grupos y lleva la espera'],['Reparto','Recoge y entrega a domicilio'],['Encargado','Lleva el turno y el equipo']].map((p,i)=>`<span class="${i?'':'on'}">${p[0]}<small>${p[1]}</small></span>`).join('')}</div>
+<ul class="lst card" style="margin-top:20px"><li><span class="x"><b>Qué puede hacer</b><small>Lo mismo que todo mesero</small></span>${ic('chev')}</li></ul></div>
+<div style="padding:12px 16px 20px"><div class="btn">Agregar a Carlos</div></div>`;
+const listo=`<div class="cab"><b style="font-size:18px;flex:1">Carlos Méndez</b>${ic('x')}</div><div style="padding:40px 20px 0;flex:1"><div class="t1">Ya es parte del equipo</div><p class="sub">Falta que cree su PIN. Mándale su enlace y lo hace desde su teléfono.</p><div style="height:24px"></div><div class="btn">Enviar por WhatsApp</div><div style="height:10px"></div><div class="btn s">Está aquí conmigo</div><p class="help" style="font-size:14px;margin-top:12px">Si está contigo, escanea un QR con su teléfono o crea su PIN en este aparato.</p></div>`;
+
+const equipoTodas=cabLeo('Salir')+`<div style="padding:16px"><div class="seg s4"><span>Restaurantes</span><span class="on">Equipo</span><span>Finanzas</span><span>Pagos</span></div>
+<div style="display:flex;gap:8px;margin:16px 0 12px;overflow:hidden">${['Todas','Zona 10','Antigua','Xela'].map((c,i)=>`<span style="height:40px;padding:0 15px;border-radius:999px;display:flex;align-items:center;font-size:14px;font-weight:600;border:1px solid ${i?'var(--line2)':'var(--fill)'};background:${i?'var(--card)':'var(--fill)'};color:${i?'var(--ink)':'var(--on)'}">${c}</span>`).join('')}</div>
+<ul class="lst card">${[['Marta Estrada','Encargada · las 3 sucursales'],['Carlos Méndez','Mesero · Zona 10 y Antigua'],['Brenda López','Caja · Zona 10'],['Diego Xicará','Cocina · Xela','Falta que cree su PIN'],['Lucía Pérez','Mesera · Antigua']].map(r=>`<li><span class="x"><b>${r[0]}</b><small>${r[1]}</small>${r[2]?`<small><i class="pt"></i>${r[2]}</small>`:''}</span>${ic('chev')}</li>`).join('')}</ul><div style="height:14px"></div><div class="btn">Agregar al equipo</div></div>`;
+const donde=`<div class="cab"><b style="font-size:18px;flex:1">Carlos Méndez</b>${ic('x')}</div><div style="padding:18px 16px 0;flex:1"><span class="lab">¿Dónde trabaja?</span><ul class="lst card">${[['Zona 10','Mesero',1],['Antigua','Mesero',1],['Xela','No trabaja aquí',0]].map(r=>`<li><span class="x"><b>${r[0]}</b><small>${r[1]}</small></span><span class="ck ${r[2]?'on':''}">${r[2]?ic('check'):''}</span></li>`).join('')}</ul><p class="help" style="font-size:14px;margin-top:12px">Usa el mismo PIN en las dos.</p></div><div style="padding:12px 16px 20px"><div class="btn">Guardar</div></div>`;
+const elige=`<div style="padding:26px 20px 0"><div class="t1">Hola, Marta</div><p class="sub">¿A cuál vas?</p></div><div style="padding:16px"><ul class="lst card">${[['Zona 10','Q8,150.00 hoy · 96 pedidos'],['Antigua','Q6,240.00 hoy · 71 pedidos'],['Xela','Q4,030.00 hoy · 45 pedidos']].map(r=>`<li><span class="x"><b>${r[0]}</b><small>${r[1]}</small></span>${ic('chev')}</li>`).join('')}</ul></div>`;
+
+const cocinaAbierta=`<div class="cab" style="padding:0 20px"><b style="font-size:20px;font-weight:800;flex:1">Cocina</b><span style="font-size:15px;color:var(--ink2)">Silvia</span>${ic('dots')}</div><div class="cms">${[['Mesa 4','2 min',['2|Rincón Clásica','1|Papas con queso']],['Para llevar','6 min',['1|Doble Bacon','1|Té helado','2|Volcán de chocolate']],['Mesa 9','9 min',['3|Club sándwich','1|Ensalada César']]].map(c=>`<div class="cm"><header>${c[0]}<span>${c[1]}</span></header>${c[2].map(l=>{const[a,b]=l.split('|');return`<p><b>${a}</b>${b}</p>`}).join('')}<div style="padding:12px"><div class="btn" style="height:48px">Marcar todo listo</div></div></div>`).join('')}</div>`;
+
+/* Tablet que se puede tocar */
+let todos=false;
+function quienEres(){
+  const l=todos?[...EQUIPO].sort((a,b)=>a[0].localeCompare(b[0],'es')):EQUIPO.slice(0,2);
+  return `<div style="padding:26px 34px 0">${local('Caja')}</div><div style="padding:${todos?18:54}px 34px 0;flex:1"><div class="t1" style="font-size:28px;margin-bottom:18px">¿Quién eres?</div><div class="noms" ${todos?'style="gap:9px"':''}>${l.map(p=>`<button type="button" data-n="${p[0]}" ${todos?'style="min-height:76px;padding:11px 16px"':''}><b>${p[0]}</b><small>${p[1]}</small></button>`).join('')}</div>
+  <button class="lnk" type="button" data-todos style="width:auto;text-align:left;padding:${todos?10:16}px 0;font-size:16px">${todos?'Ver solo a los de caja':'No estoy aquí: ver a todo el equipo (11)'}</button></div><div style="padding:0 34px 20px"><button class="lnk" type="button" tabindex="-1" style="width:auto;padding:4px 0">Soy el dueño: entrar con mi correo</button></div>`;
+}
+const pinDe=n=>`<div style="padding:26px 34px 0">${local('Caja')}</div><div class="pin" style="padding-top:8px"><div class="t1" style="font-size:28px">Hola, ${n.split(' ')[0]}</div><p class="sub">Marca tu PIN.</p><div data-pin="${n.split(' ')[0]}|Abriendo Caja">${teclado(0,1)}</div><button class="lnk" type="button" data-volver>No soy ${n.split(' ')[0]}</button></div>`;
+
+const ROLES={
+ mesero:['Mesero','Carlos, mesero','Entra a tomar pedidos desde su propio teléfono, con prisa, varias veces por turno.',()=>
+  `<div class="fila" style="--z:.73">${ph('Hoy',hoyRaiz,'Tiene que aprenderse un usuario con la dirección del local y una clave que le inventó el dueño. Al entrar le piden cambiarla.')}${ph('Propuesta · le llega',wa,'El dueño toca «Enviar por WhatsApp» y el mensaje ya va escrito.',1)}${ph('Propuesta · la primera vez',crear,'Crea su PIN y ese teléfono queda como suyo.',1)}${ph('Propuesta · cada día',diario,'Pruébalo: marca cuatro números. Si lo olvida, el encargado le manda otro enlace.',1)}</div>`
+  +toques('La primera vez: usuario, contraseña y dos veces la clave nueva. Con PIN desde su teléfono: escribir su nombre y 4 dígitos, otra vez cada 30 minutos sin uso.','La primera vez: abrir el enlace y crear su PIN. Después: 4 dígitos, una vez por turno.')],
+ cocina:['Cocina','Silvia, cocina','Tiene las manos ocupadas. La pantalla debe estar siempre lista cuando cae un pedido.',()=>
+  `<div class="fila">${tb('Hoy, después de 30 minutos sin tocarla',hoyGrid,'La pantalla se cerró sola. El pedido que entre ahora no se ve ni suena hasta que alguien marque su PIN.')}${tb('Propuesta, a cualquier hora del turno',cocinaAbierta,'Marca su PIN al llegar y la pantalla sigue abierta mientras el local trabaja. Para el relevo: ⋯ › Cambiar de persona.',1)}</div>`
+  +toques('1 toque y 4 dígitos cada vez que la cocina pasa 30 minutos tranquila.','1 toque y 4 dígitos al empezar el turno.')],
+ caja:['Caja','Brenda, caja','Comparte la tablet o la PC del mostrador con el encargado. Entra varias veces al día.',()=>
+  `<div class="fila">${tb('Hoy, en una tablet nueva',hoyNombre,'Pide escribir el nombre igual a como lo registró el dueño. Cuando ya sale la lista, son 11 íconos iguales con nombres cortados.')}<div class="col c-tb"><span class="tag p">Propuesta · tócala</span><div class="esc"><div class="tb" id="viva">${quienEres()}</div></div><p class="cap">En el aparato de Caja salen primero los de caja, con su nombre completo. Los demás, a un toque. Los nombres siguen viéndose solo en los aparatos del local.</p></div></div>`
+  +toques('Escribir el nombre, «Seguir» y 4 dígitos. Y se repite siempre, porque entrar así no registra la tablet.','1 toque y 4 dígitos. Igual que hoy en una tablet ya registrada, pero desde el primer día.')],
+ encargado:['Encargado','Marta, encargada','Abre el local, agrega gente nueva y a veces revisa el cierre desde su casa.',()=>
+  `<div class="fila">${ph('Hoy',hoyAgregar,'Marta le inventa el PIN y luego le explica dónde usarlo. Si Carlos quiere entrar con usuario desde su teléfono, eso solo lo puede dar el dueño.')}${ph('Propuesta · agregar',agregarNuevo,'Nombre y trabajo. Los permisos ya vienen con el puesto y se abren solo si hay que cambiar algo.',1)}${ph('Propuesta · entregar el acceso',listo,'Leogin escribe el mensaje. Mientras Carlos no cree su PIN, la lista lo dice junto a su nombre.',1)}</div>`
+  +toques('Nombre, trabajo, un PIN inventado y «Agregar». Después, explicarlo por fuera.','Nombre, trabajo, «Agregar» y «Enviar por WhatsApp». Marta entra con el mismo PIN en la tablet y en su teléfono.')],
+ dueno:['Dueño de un local','Andrea, dueña de un local','Abre el teléfono para ver cómo va el día. De vez en cuando conecta una tablet.',()=>
+  `<h3>Entrar</h3><div class="fila">${ph('Hoy, cada vez que entra',hoyMiCuenta(0),'Una lista con un solo restaurante. No hay nada que elegir, pero hay que tocarla.')}${ph('Propuesta · la entrada',raizNueva,'Google o correo, y cae directo en Hoy. Lo del equipo deja de ser letra chica: es una fila que se ve.',1)}</div>
+   <h3>Conectar una tablet</h3><div class="fila" style="--z:.7">${ph('Propuesta · en su teléfono',codigoTel,'Dice para qué es y le sale un código.',1)}${tb('Propuesta · en la tablet',codigoTab,'Se escribe el código y la tablet queda conectada: abre en Caja y enseña al equipo. Andrea nunca pone su contraseña en un aparato que usan todos.',1)}</div>`
+  +toques('En la tablet: correo y contraseña del dueño, el restaurante, ⋯, Este aparato, Caja, «Usar para Caja», ⋯ y Cerrar sesión.','En su teléfono: Conectar un aparato y Caja. En la tablet: 6 dígitos.')],
+ varios:['Dueño de varios','Andrea, con tres sucursales','Quiere saber quién trabaja dónde. Marta le lleva las tres; Carlos cubre dos.',()=>
+  `<div class="fila" style="--z:.73">${ph('Hoy',hoyMiCuenta(1),'El equipo vive dentro de cada sucursal. Carlos tiene dos cuentas y dos PIN, y a Marta solo la pudo dar de alta Leogin.')}${ph('Propuesta · todo el equipo',equipoTodas,'Una sola lista, con filtro por sucursal. Solo aparece con dos sucursales o más.',1)}${ph('Propuesta · dónde trabaja',donde,'Se marca otra sucursal y ya. Si deja una, se desmarca.',1)}${ph('Propuesta · Marta entra',elige,'Se le pregunta porque lleva tres. En la tablet de una sucursal no se pregunta nunca.',1)}</div>`
+  +toques('Crear a Carlos dos veces y darle dos accesos. Para Marta, escribirle a Leogin.','Marcar la segunda sucursal en su ficha.')],
+};
+
+const Q=document.getElementById('quien'),R=document.getElementById('rol');
+Q.innerHTML=Object.entries(ROLES).map(([k,v])=>`<button type="button" role="radio" data-k="${k}">${v[0]}</button>`).join('');
+function ver(k){
+  if(!ROLES[k])k='mesero'; todos=false;
+  Q.querySelectorAll('button').forEach(b=>{const s=b.dataset.k===k;b.setAttribute('aria-checked',s);b.tabIndex=s?0:-1});
+  const v=ROLES[k]; R.innerHTML=`<h2 style="margin-top:32px">${v[1]}</h2><p class="txt">${v[2]}</p>${v[3]()}`;
+}
+Q.addEventListener('click',e=>{const b=e.target.closest('button');if(b){history.replaceState(null,'','#'+b.dataset.k);ver(b.dataset.k)}});
+Q.addEventListener('keydown',e=>{const d={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[e.key];if(!d)return;e.preventDefault();const ks=Object.keys(ROLES),i=ks.indexOf(document.activeElement.dataset.k),k=ks[(i+d+ks.length)%ks.length];ver(k);Q.querySelector(`[data-k=${k}]`).focus()});
+R.addEventListener('click',e=>{
+  const viva=document.getElementById('viva'),b=e.target.closest('button'); if(!b)return;
+  if(b.dataset.n){viva.innerHTML=pinDe(b.dataset.n);return}
+  if('volver' in b.dataset){viva.innerHTML=quienEres();return}
+  if('todos' in b.dataset){todos=!todos;viva.innerHTML=quienEres();return}
+  const p=b.closest('[data-pin]'); if(!p)return;
+  let n=+(p.dataset.c||0); n='b' in b.dataset?Math.max(0,n-1):Math.min(4,n+1); p.dataset.c=n;
+  p.querySelectorAll('[data-dots] i').forEach((d,i)=>d.classList.toggle('on',i<n));
+  if(n===4){const[,abre]=p.dataset.pin.split('|'),sub=p.previousElementSibling;sub.textContent=abre+'…';
+    setTimeout(()=>{if(!p.isConnected)return;if(viva&&viva.contains(p)){todos=false;viva.innerHTML=quienEres()}else{p.dataset.c=0;p.querySelectorAll('[data-dots] i').forEach(d=>d.classList.remove('on'));sub.textContent='Marca tu PIN.'}},1500)}
+});
+document.getElementById('tema').onclick=e=>{const h=document.documentElement,o=h.dataset.theme!=='dark';h.dataset.theme=o?'dark':'light';e.target.textContent=o?'Ver en claro':'Ver en oscuro'};
+ver(location.hash.slice(1));
+</script>
+</body>
+</html>

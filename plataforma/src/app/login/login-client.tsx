@@ -7,6 +7,7 @@ import { LeoginMark } from '@/components/leogin-logo';
 import { Icon } from '@/components/icons';
 import { login, logout, type AuthState } from '@/lib/actions/auth';
 import type { ResumeSession } from '@/lib/auth/resume';
+import type { PersonaDelTelefono } from '@/lib/auth/mi-telefono';
 import StaffPinLogin from '@/components/admin/staff-pin-login';
 import GoogleStaffButton from '@/components/auth/google-staff-button';
 import { AuthShell, type AuthHighlight } from '@/components/auth/auth-shell';
@@ -39,6 +40,10 @@ interface Props {
   pinAllowed?: boolean;
   /** ¿Es este uno de los aparatos del local? Si lo es, se abre en la grilla. */
   pinTrusted?: boolean;
+  /** De quién es este teléfono: solo se le pide el PIN. */
+  persona?: PersonaDelTelefono | null;
+  /** Abrió el enlace que le mandó el dueño, aunque ya no se reconozca de quién es. */
+  conEnlace?: boolean;
   next?: string | null;
 }
 
@@ -54,10 +59,15 @@ export default function LoginClient({
   authError,
   pinAllowed = true,
   pinTrusted = false,
+  persona = null,
+  conEnlace = false,
   next,
 }: Props) {
-  const openInPin = pinTrusted && !!restaurantId && !(resume && resume.lowPrivilege);
+  const openInPin = !!restaurantId && pinAllowed
+    && (!!persona || conEnlace || (pinTrusted && !(resume && resume.lowPrivilege)));
   const [mode, setMode] = useState<'password' | 'pin'>(openInPin ? 'pin' : 'password');
+  // «Hola, Carlos» y su PIN, sin nada más que elegir, hasta que diga que no es.
+  const [soyYo, setSoyYo] = useState(!!persona);
   const [state, formAction, isPending] = useActionState(login, emptyState);
   // Controlado a propósito: React 19 vacía los campos no controlados tras
   // cada envío, y quien se equivoca de contraseña tenía que volver a
@@ -75,7 +85,7 @@ export default function LoginClient({
   useEffect(() => { getDeviceId(); }, []);
 
   const hasTenant = !!restaurantName;
-  const conSelector = !!restaurantId && pinAllowed;
+  const conSelector = !!restaurantId && pinAllowed && !soyYo;
   const errorDeAcceso = state && 'error' in state ? state.error : null;
 
   useEffect(() => {
@@ -285,7 +295,9 @@ export default function LoginClient({
           restaurantId={restaurantId}
           hubUrl={hubUrl ?? null}
           hubToken={hubToken ?? null}
-          onBack={conSelector ? undefined : () => setMode('password')}
+          enElLocal={pinTrusted}
+          persona={persona}
+          onOtraPersona={() => setSoyYo(false)}
         />
       ) : (
         tarjetaFormulario

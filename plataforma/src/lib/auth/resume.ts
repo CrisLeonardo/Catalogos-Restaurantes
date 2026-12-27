@@ -3,11 +3,13 @@ import { myOrganizationId } from '@/lib/db/admin';
 import { getRestaurantSlugById } from '@/lib/db/restaurants';
 import { getMyMemberships } from '@/lib/db/membership';
 
-import { headers } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { createClient, getStaffUser } from '@/lib/supabase/server';
 import { resolveStaffDestination } from '@/lib/auth/destination';
 import { isLowPrivilegeRole, shouldHideResume } from '@/lib/auth/resume-policy';
 import { isSessionStale, leerActividad } from '@/lib/auth/session-activity';
+import { marcaDePinVencida, OPERATOR_COOKIE } from '@/lib/auth/operator-session';
+import { leerPersona } from '@/lib/auth/mi-telefono';
 
 /**
  * Sesión de personal ya iniciada, lista para "Continuar como {nombre}" en las
@@ -24,6 +26,7 @@ import { isSessionStale, leerActividad } from '@/lib/auth/session-activity';
  * Devuelve null si no hay sesión utilizable — el login se muestra normal.
  */
 export type ResumeSession = {
+  id: string;
   name: string;
   url: string;
   /**
@@ -88,6 +91,8 @@ export async function getBareLoginSlug(deviceRestaurantId: string | null): Promi
   } catch {
     /* sin sesión utilizable → manda la pista del aparato */
   }
+  // El teléfono de alguien del personal: vuelve al local donde entró.
+  restaurantId ??= (await leerPersona())?.restaurantId ?? null;
   if (!restaurantId) return null;
   const known = await getRestaurantSlugById(restaurantId);
   if (known?.status === 'active') return known.slug;
@@ -124,6 +129,7 @@ export async function getResumeSession(
      dos pantallas — el mismo `isSessionStale` que usan los layouts. */
   const seen = await leerActividad();
   if (isSessionStale(seen, user.id)) return null;
+  if (marcaDePinVencida((await cookies()).get(OPERATOR_COOKIE)?.value, user.id, seen)) return null;
 
   const { data: profile } = await supabase
     .from('profiles')
@@ -155,5 +161,5 @@ export async function getResumeSession(
   // resolveStaffDestination cae a /admin/login cuando no pudo resolver el
   // restaurante (perfil huérfano) — ahí no hay nada útil que "continuar".
   if (url === '/admin/login') return null;
-  return { name, url, lowPrivilege };
+  return { id: user.id, name, url, lowPrivilege };
 }

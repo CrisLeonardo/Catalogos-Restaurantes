@@ -11,6 +11,7 @@ import { getBareLoginSlug, getResumeSession } from '@/lib/auth/resume';
 import { getAgentHubInfo } from '@/lib/print-agent';
 import { isGoogleAuthEnabled } from '@/lib/auth-config';
 import { getPinAccess, readDeviceId, restaurantIdForDevice } from '@/lib/auth/trusted-device';
+import { personaParaEntrar, type PersonaDelTelefono } from '@/lib/auth/mi-telefono';
 import LoginClient from '@/app/login/login-client';
 
 /**
@@ -33,7 +34,7 @@ export async function generateMetadata() {
 export default async function AdminLoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ auth_error?: string; next?: string }>;
+  searchParams: Promise<{ auth_error?: string; yo?: string | string[]; next?: string }>;
 }) {
   // Segundo factor (ACC-01): quien ya dio su contraseña o su Google pero
   // debe el código de su app no tiene nada que hacer en un login — vuelve a
@@ -101,6 +102,11 @@ export default async function AdminLoginPage({
   // Candado de dispositivos (migración 112) — ver /login/page.tsx.
   let pinAllowed = true;
   let pinTrusted = false;
+  // De quién es este teléfono: el enlace que le mandó el dueño (`?yo=`) o el
+  // último que entró aquí con su PIN. Un aparato del local no es de nadie.
+  const { yo } = await searchParams;
+  const codigo = typeof yo === 'string' ? yo : null;
+  let persona: PersonaDelTelefono | null = null;
   if (restaurantId) {
     try {
       const hub = await getAgentHubInfo(restaurantId);
@@ -113,6 +119,7 @@ export default async function AdminLoginPage({
       const access = await getPinAccess(restaurantId);
       pinAllowed = access.allowed;
       pinTrusted = access.trusted;
+      if (pinAllowed && (codigo || !pinTrusted)) persona = await personaParaEntrar(restaurantId, codigo);
     } catch {
       /* sin BD → se deja como estaba */
     }
@@ -125,6 +132,10 @@ export default async function AdminLoginPage({
   } catch {
     /* sin sesión utilizable → login normal */
   }
+
+  // En su teléfono y con su turno abierto, el enlace lo deja trabajando: el PIN
+  // se vuelve a pedir a las 12 horas sin usarlo, no cada vez que lo abre.
+  if (resume && resume.id === persona?.id && !pinTrusted && !authError && !pintadaDeAccion) redirect(next ?? resume.url);
 
   return (
     <LoginClient
@@ -140,6 +151,8 @@ export default async function AdminLoginPage({
       authError={authError}
       pinAllowed={pinAllowed}
       pinTrusted={pinTrusted}
+      persona={persona}
+      conEnlace={!!codigo}
     />
   );
 }

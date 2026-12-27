@@ -6,7 +6,8 @@ import { createServiceClient } from '@/lib/supabase/service';
 import { getRestaurantBySlug } from '@/lib/db/restaurants';
 import { can } from '@/lib/permissions';
 import { authPathFor } from '@/lib/tenant';
-import { isOperatorSessionStale, OPERATOR_COOKIE } from '@/lib/auth/operator-session';
+import { esSesionDePin, isOperatorSessionStale, OPERATOR_COOKIE } from '@/lib/auth/operator-session';
+import { cocinaAbierta } from '@/lib/auth/cocina-abierta';
 import { isSessionStale, leerActividad } from '@/lib/auth/session-activity';
 import { CAMBIO_OBLIGATORIO, debeCambiarContrasena } from '@/lib/auth/password-change-rules';
 import { decideTenantAccess } from '@/lib/auth/tenant-guard';
@@ -17,7 +18,6 @@ import { resolveEffectiveRole } from '@/lib/db/membership';
 import { preferenciasDelAparato } from '@/lib/preferencias-aparato-server';
 import AdminShell from '@/components/admin/shell';
 import OfflineSupport from '@/components/offline-support';
-import OperatorHeartbeat from '@/components/admin/operator-heartbeat';
 import SessionHeartbeat from '@/components/admin/session-heartbeat';
 import type { Metadata } from 'next';
 import { getEsteAparato } from '@/lib/db/aparato';
@@ -67,16 +67,19 @@ export default async function KitchenLayout({ children }: { children: React.Reac
   const cookieStore = await cookies();
   const opCookie = cookieStore.get(OPERATOR_COOKIE)?.value;
   const isOperatorSession = !!opCookie;
-  if (isOperatorSessionStale(opCookie, profile.role as string, user.id)) {
-    redirect(authPathFor('/admin/logout-operator', tenantSlug));
-  }
+  // Esta pantalla se lee sin tocarla: con su pase abierto no la cierran los
+  // 30 min de siempre (lib/auth/cocina-abierta.ts). El Super Admin sí.
+  const enTurno = profile.role !== 'SUPER_ADMIN' && await cocinaAbierta(user.id);
   // Checklist 2026-08-25 §2 — ver (protected)/layout.tsx.
-  if (isSessionStale(await leerActividad(), user.id)) {
+  const actividad = await leerActividad();
+  if (!enTurno && (isOperatorSessionStale(opCookie, profile.role as string, user.id, actividad)
+      || isSessionStale(actividad, user.id))) {
     redirect(authPathFor('/admin/logout-operator', tenantSlug));
   }
   // ACC-05: contraseña que eligió otro (el dueño, o Leogin en un rescate) →
   // primero la cambia por una suya.
-  if (debeCambiarContrasena(user)) redirect(CAMBIO_OBLIGATORIO);
+  // Con PIN no hay contraseña de por medio: se pide cuando entre con ella.
+  if (!esSesionDePin(opCookie, user.id) && debeCambiarContrasena(user)) redirect(CAMBIO_OBLIGATORIO);
 
   const tenant = tenantSlug ? await getRestaurantBySlug(tenantSlug) : null;
   // En pausa por impago: el dueño va a pagar, no a un «no pudimos abrir».
@@ -154,8 +157,7 @@ export default async function KitchenLayout({ children }: { children: React.Reac
       franja={pase && <FranjaSoporte local={restaurantName} cambios={pase.modo === 'cambios'} />}
     >
       <OfflineSupport />
-      {isOperatorSession && <OperatorHeartbeat profileId={user.id} />}
-      <SessionHeartbeat />
+      <SessionHeartbeat tipo="cocina" />
       {children}
     </AdminShell>
   );

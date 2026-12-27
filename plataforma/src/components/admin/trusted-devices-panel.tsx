@@ -18,10 +18,12 @@ import { useReauth } from '@/components/auth/reauth';
 
 const timeAgo = (iso: string): string => haceTiempo(iso);
 
-export default function TrustedDevicesPanel({ restaurantId, devices, requiresTrusted }: {
+export default function TrustedDevicesPanel({ restaurantId, devices, requiresTrusted, direccion }: {
   restaurantId: string;
   devices: TrustedDevice[];
   requiresTrusted: boolean;
+  /** Dónde se entra: lo que se abre en una tablet nueva. */
+  direccion: string | null;
 }) {
   const [thisDeviceId, setThisDeviceId] = useState<string | null>(null);
   const [thisDeviceLabel, setThisDeviceLabel] = useState('Este dispositivo');
@@ -55,8 +57,11 @@ export default function TrustedDevicesPanel({ restaurantId, devices, requiresTru
     >
       <Card className="p-4.5 flex flex-col gap-3.5">
       <p style={{ fontSize: 12, color: 'var(--u-text-3)', margin: 0, lineHeight: 1.5 }}>
-        Estos son los aparatos que tu restaurante reconoce como suyos. Se apuntan solos
-        cada vez que alguien entra con su PIN, así que la lista se llena sin que hagas nada.
+        En estos aparatos tu personal toca su nombre y marca su PIN.
+        {!requiresTrusted && direccion && (
+          <> Para agregar una tablet o una PC, abre ahí <strong style={{ color: 'var(--u-text)', overflowWrap: 'anywhere' }}>{direccion.replace(/^https?:\/\//, '')}</strong>,
+            entra con cualquier PIN del equipo y marca «Es la tablet o la PC del local».</>
+        )}
       </p>
 
       {/* Este aparato */}
@@ -99,13 +104,8 @@ export default function TrustedDevicesPanel({ restaurantId, devices, requiresTru
       {/* Lista */}
       {devices.length === 0 ? (
         /* Primer acceso con PIN (auditoría 26-nov, hallazgo 6): sin aparatos
-           del local, nadie ve la lista de nombres; se dice qué hacer. */
-        <div className="note note-warn" style={{ fontSize: 13 }}>
-          <span>
-            Registra los aparatos del local: abre esta pantalla en cada tablet, teléfono de caja o PC del restaurante y toca
-            <strong> Autorizar</strong>. En ellos tu personal toca su nombre y marca su PIN.
-          </span>
-        </div>
+           del local, nadie ve la lista de nombres. */
+        <p style={{ fontSize: 13, color: 'var(--u-text-3)', margin: 0 }}>Todavía no hay ninguno.</p>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column' }}>
           {devices.map((d) => (
@@ -126,7 +126,7 @@ export default function TrustedDevicesPanel({ restaurantId, devices, requiresTru
                 </div>
                 <div style={{ fontSize: 11, color: 'var(--u-text-4)', marginTop: 1 }}>
                   Última vez {timeAgo(d.last_seen_at)}
-                  {d.auto ? ' · se apuntó solo al entrar con PIN' : ' · autorizado desde el panel'}
+                  {d.auto ? ' · registrado al entrar con PIN' : ' · autorizado desde el panel'}
                 </div>
               </div>
               <form
@@ -162,7 +162,7 @@ export default function TrustedDevicesPanel({ restaurantId, devices, requiresTru
             <p style={{ fontSize: 12, color: 'var(--u-text-3)', margin: '3px 0 0', lineHeight: 1.5 }}>
               {requiresTrusted
                 ? 'Encendido. Desde cualquier otro aparato hay que entrar con correo.'
-                : 'Apagado. Tu personal también puede entrar con su PIN desde fuera del local, escribiendo su nombre. La lista del personal solo se ve en los aparatos de aquí arriba.'}
+                : 'Apagado. Tu personal también entra con su PIN desde su propio teléfono. La lista de nombres solo se ve en los aparatos de aquí arriba.'}
             </p>
           </div>
           <Button

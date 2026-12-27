@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
 import { resolveStaffDestination } from '@/lib/auth/destination';
 import { writeSessionActivity } from '@/lib/auth/session-activity';
+import { borrarMarcaDePin } from '@/lib/auth/operator-session';
 import { publicUrl } from '@/lib/public-origin';
 
 /**
@@ -29,6 +30,7 @@ export async function GET(request: NextRequest) {
 
   // Arranca el reloj de inactividad (checklist 2026-08-25 §2).
   await writeSessionActivity(data.user.id);
+  await borrarMarcaDePin();
 
   const db = createServiceClient();
   await db

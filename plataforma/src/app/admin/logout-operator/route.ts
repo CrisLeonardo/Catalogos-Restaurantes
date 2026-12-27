@@ -5,19 +5,19 @@
 // Component que redirige aquí), así que es donde se cierra la sesión de
 // verdad, sea cual sea la marca que venció.
 import { NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
 import { createClient } from '@/lib/supabase/server';
-import { OPERATOR_COOKIE } from '@/lib/auth/operator-session';
+import { borrarMarcaDePin } from '@/lib/auth/operator-session';
 import { borrarActividad } from '@/lib/auth/session-activity';
+import { cerrarCocina } from '@/lib/auth/cocina-abierta';
 import { publicUrl } from '@/lib/public-origin';
 import { authPathFor } from '@/lib/tenant';
 
 export async function GET(req: Request) {
   const supabase = await createClient();
   await supabase.auth.signOut({ scope: 'local' });
-  const store = await cookies();
-  store.delete(OPERATOR_COOKIE);
+  await borrarMarcaDePin();
   await borrarActividad();
+  await cerrarCocina();
   // `req.url` NO sirve para esto: detrás del proxy de Render devolvía
   // `https://localhost:10000/admin/login`. Ver lib/public-origin.ts — esta
   // ruta era la que rompía "Continuar como {nombre}".

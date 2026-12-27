@@ -7,10 +7,11 @@
    /admin/logout-operator (route handler: ahí sí se pueden escribir
    cookies, a diferencia de un Server Component). */
 
-import { cookies, headers } from 'next/headers';
+import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
-import { OPERATOR_COOKIE, writeOperatorCookie } from '@/lib/auth/operator-session';
+import { borrarMarcaDePin, writeOperatorCookie } from '@/lib/auth/operator-session';
+import { cerrarCocina } from '@/lib/auth/cocina-abierta';
 import { authPathFor } from '@/lib/tenant';
 
 /**
@@ -21,7 +22,7 @@ import { authPathFor } from '@/lib/tenant';
  * comprobar sesión: bastaba llamarla con un uuid cualquiera para que
  * `isOperatorSessionStale` (que solo caduca cuando el id de la cookie COINCIDE
  * con el del perfil) devolviera false para siempre y el cierre por
- * inactividad de 30 min del PIN dejara de existir. Sin sesión válida no se
+ * inactividad del PIN dejara de existir. Sin sesión válida no se
  * escribe nada.
  */
 export async function touchOperatorSession(): Promise<void> {
@@ -41,6 +42,7 @@ export async function changeOperatorUser(): Promise<void> {
   const tenantSlug = (await headers()).get('x-tenant-slug');
   const supabase = await createClient();
   await supabase.auth.signOut({ scope: 'local' });
-  (await cookies()).delete(OPERATOR_COOKIE);
+  await borrarMarcaDePin();
+  await cerrarCocina();
   redirect(authPathFor('/admin/login', tenantSlug));
 }

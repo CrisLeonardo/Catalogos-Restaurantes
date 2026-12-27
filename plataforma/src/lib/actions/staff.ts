@@ -21,7 +21,7 @@ import {
 import { rateLimit } from '@/lib/rate-limit';
 import { verificarCupo } from '@/lib/cupo-usuarios';
 import { logActivity } from '@/lib/activity';
-import { isValidPin, newPinSalt, hashPin, PIN_LENGTH } from '@/lib/staff-pin-crypto';
+import { newPin, newPinSalt, hashPin } from '@/lib/staff-pin-crypto';
 import { isMeseroOnly } from '@/lib/permissions';
 import { componerEquipo, planDeRetiro, type MiembroEquipo, type PerfilEquipo } from '@/lib/equipo-reglas';
 import type { MemberRole } from '@/lib/membership-roles';
@@ -54,6 +54,8 @@ export type StaffMember = {
    *    así, pero las cuentas que existen siguen entrando igual.
    */
   access: 'pin' | 'user' | 'email';
+  /** ¿Tiene PIN en este local? También puede tenerlo quien entra con usuario. */
+  tienePin: boolean;
   /**
    * ¿Su ÚNICO trabajo es el piso? (misma regla que usa el resto del sistema
    * para mandarlo a /admin/mesero en vez de al panel).
@@ -84,6 +86,8 @@ async function buildMemberList(
     .eq('restaurant_id', restaurantId)
     .in('user_id', profiles.map((p) => p.id as string));
   const porId = new Map((miembros ?? []).map((m) => [m.user_id as string, m]));
+  const { data: pines } = await db.from('staff_pins').select('profile_id').eq('restaurant_id', restaurantId);
+  const conPin = new Set((pines ?? []).map((p) => p.profile_id as string));
   return Promise.all(
     profiles.map(async (p) => {
       const { data } = await db.auth.admin.getUserById(p.id as string);
@@ -109,6 +113,7 @@ async function buildMemberList(
         full_name: (p.full_name as string | null) ?? null,
         permissions: perms,
         access: asUser ? ('user' as const) : synthetic ? ('pin' as const) : ('email' as const),
+        tienePin: conPin.has(p.id as string),
         // Se decide AQUÍ, donde se conoce el rol real del perfil; el navegador
         // solo recibe la respuesta.
         meseroOnly: isMeseroOnly(p.role as string | null, perms),
@@ -176,13 +181,16 @@ function errorDeTecho(ctx: Ctx, permissions: string[]): string | null {
     : null;
 }
 
-export type StaffState = { error: string } | { ok: true } | null;
+/** Al dar de alta con PIN vuelve el que creó el sistema: es la única vez que
+    se puede leer, porque se guarda cifrado. */
+export type StaffState = { error: string } | { ok: true; alta?: { id: string; pin: string } } | null;
 
 /**
  * Crea un miembro de personal, con UNA de estas dos credenciales:
  *
- *  · PIN (por defecto) — cajeros, cocina, meseros. Entran en el aparato del
- *    local desde "¿Quién eres?". Por debajo se les crea una cuenta de Supabase
+ *  · PIN (por defecto) — todo el equipo. Lo crea el sistema (decisión del
+ *    dueño, 2026-12-27) y sirve en los aparatos del local y en su propio
+ *    teléfono. Por debajo se les crea una cuenta de Supabase
  *    Auth con un email sintético + contraseña aleatoria que nadie usa: es un
  *    detalle interno para que profiles.id siga siendo un auth.users(id) real,
  *    no una credencial que la persona teclee.
@@ -205,7 +213,6 @@ export async function createStaff(prevState: StaffState, formData: FormData): Pr
   if (!ctx) return { error: 'No autorizado.' };
 
   const fullName = (formData.get('full_name') as string)?.trim() || null;
-  const pin = (formData.get('pin') as string) ?? '';
   const permissions = readPermissions(formData);
   // Cómo va a entrar: con el PIN del aparato del local, o con un USUARIO y
   // contraseña de este restaurante (el administrador que entra desde donde
@@ -251,7 +258,6 @@ export async function createStaff(prevState: StaffState, formData: FormData): Pr
       return { error: 'Has creado varios accesos seguidos. Espera un rato antes de agregar otro.' };
     }
   } else {
-    if (!isValidPin(pin)) return { error: `El PIN debe tener ${PIN_LENGTH} dígitos.` };
     email = syntheticStaffEmail();
     password = crypto.randomBytes(24).toString('base64url');
   }
@@ -305,12 +311,10 @@ export async function createStaff(prevState: StaffState, formData: FormData): Pr
     return { error: 'No se pudo agregar a esta persona. Inténtalo de nuevo.' };
   }
 
-  // Solo quien entra por PIN recibe PIN. Un administrador con usuario NO
-  // aparece en la grilla "¿Quién eres?" del local, que es justo lo que se
-  // busca: su credencial no está a la vista de todo el que abra el login.
-  // (El dueño puede darle un PIN después desde la ficha, si además atiende
-  // caja.)
-  if (!byUser) {
+  // Quien nace con usuario no recibe PIN: se le da después desde su ficha si
+  // además atiende en el local o firma anulaciones (setStaffPin).
+  const pin = byUser ? null : newPin();
+  if (pin) {
     const salt = newPinSalt();
     const pinHash = await hashPin(pin, salt);
     const { error: pinErr } = await ctx.db.from('staff_pins').insert({
@@ -327,7 +331,7 @@ export async function createStaff(prevState: StaffState, formData: FormData): Pr
 
   await logActivity({ restaurantId: ctx.restaurantId, actorId: ctx.userId, action: 'staff', entity: fullName ?? 'Sin nombre', meta: { added: true, role: 'RESTAURANT_STAFF', permissions, puesto, access: byUser ? 'user' : 'pin' } });
   revalidatePath('/admin/personal');
-  return { ok: true };
+  return pin ? { ok: true, alta: { id: created.user.id, pin } } : { ok: true };
 }
 
 export async function updateStaffPermissions(prevState: StaffState, formData: FormData): Promise<StaffState> {

@@ -17,6 +17,7 @@ import { listPendingInvitations } from '@/lib/auth/invitations';
 import { getPanelAccessLog } from '@/lib/auth/access-log';
 import { listTrustedDevices } from '@/lib/auth/trusted-device';
 import { panelLink } from '@/lib/panel-links-server';
+import { authPathFor, marketingUrl } from '@/lib/tenant';
 import { esFallaDeLectura, verificarCupo } from '@/lib/cupo-usuarios';
 
 export const metadata = { title: 'Personal – Panel admin' };
@@ -56,7 +57,7 @@ export default async function AdminPersonalPage() {
     // `slug` viene con lo demás: es la segunda mitad de la credencial del
     // administrador (`carlos@rincon-502`), lo que hace que sirva también
     // fuera del subdominio de este local.
-    db.from('restaurants').select('slug, modules, module_settings, plan_actual, timezone').eq('id', restaurantId).single(),
+    db.from('restaurants').select('name, slug, modules, module_settings, plan_actual, timezone').eq('id', restaurantId).single(),
     db.from('restaurant_themes').select('*').eq('restaurant_id', restaurantId).maybeSingle(),
   ]);
 
@@ -169,6 +170,10 @@ export default async function AdminPersonalPage() {
     }
   }
 
+  // La dirección que se le manda al personal y la que se abre en una tablet.
+  const slug = (restaurant?.slug as string | null) ?? null;
+  const direccion = slug ? marketingUrl(authPathFor('/admin/login', slug)) : null;
+
   return (
     /* El espaciado entre bloques vive AQUÍ, no en un `marginTop: 16` que cada
        panel se ponía por su cuenta: así el primero no llevaba margen, el
@@ -176,7 +181,9 @@ export default async function AdminPersonalPage() {
     <div className="anim-fade-up flex flex-col gap-6">
       <StaffPanel
         restaurantId={restaurantId}
-        slug={(restaurant?.slug as string | null) ?? null}
+        slug={slug}
+        local={(restaurant?.name as string | null) ?? 'tu restaurante'}
+        enlaceAcceso={requiresTrustedDevice ? null : direccion}
         staff={staff}
         activity={activity}
         enabledKeys={enabledKeys}
@@ -204,6 +211,7 @@ export default async function AdminPersonalPage() {
         restaurantId={restaurantId}
         devices={devices}
         requiresTrusted={requiresTrustedDevice}
+        direccion={direccion}
       />
       {/* El candado de Mi cuenta es del dueño: un gerente no le pone a su
           jefe un PIN que su jefe no conoce. */}

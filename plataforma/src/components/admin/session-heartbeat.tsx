@@ -15,7 +15,9 @@ import { enviarLatido } from '@/components/admin/latido';
 
 const THROTTLE_MS = 60_000;
 
-export default function SessionHeartbeat() {
+/** `tipo="cocina"`: en la pantalla de Cocina, que se queda abierta todo el
+    turno (lib/auth/cocina-abierta.ts). */
+export default function SessionHeartbeat({ tipo }: { tipo?: 'cocina' }) {
   const lastTouch = useRef(0);
 
   useEffect(() => {
@@ -25,14 +27,14 @@ export default function SessionHeartbeat() {
       lastTouch.current = now;
       // Sin datos a propósito: la ruta deriva el usuario de la sesión del
       // servidor.
-      enviarLatido();
+      enviarLatido(tipo);
     }
 
     touch();
     const events = ['click', 'keydown', 'touchstart'] as const;
     events.forEach((e) => window.addEventListener(e, touch, { passive: true }));
     return () => events.forEach((e) => window.removeEventListener(e, touch));
-  }, []);
+  }, [tipo]);
 
   return null;
 }

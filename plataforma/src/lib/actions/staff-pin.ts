@@ -15,29 +15,52 @@ import { rateLimit, clientIp } from '@/lib/rate-limit';
 import { logActivity } from '@/lib/activity';
 import { resolveStaffDestination } from '@/lib/auth/destination';
 import { writeOperatorCookie } from '@/lib/auth/operator-session';
+import { writeSessionActivity } from '@/lib/auth/session-activity';
 import { logPanelAccess } from '@/lib/auth/access-log';
 import { getPinAccess, readDeviceId, rememberDevice } from '@/lib/auth/trusted-device';
 import { ownerCtx, assertStaffOfRestaurant } from '@/lib/auth/personal';
+import { recordarPersona } from '@/lib/auth/mi-telefono';
+import { getEsteAparato } from '@/lib/db/aparato';
+import { esPuesto, fueraDelTecho, PUESTO_LABEL, puestoQueCoincide } from '@/lib/permisos-trabajo';
+import { porNombre as ordenAlfabetico, trabajaEnAparato } from '@/lib/personal-acceso';
 import {
-  isValidPin, newPinSalt, hashPin, verifyPin,
-  PIN_LENGTH, PIN_LOCK_AFTER_ATTEMPTS, PIN_LOCK_MS,
+  isValidPin, newPin, newPinSalt, hashPin, verifyPin,
+  PIN_LOCK_AFTER_ATTEMPTS, PIN_LOCK_MS,
 } from '@/lib/staff-pin-crypto';
 
 const UUID_RE = /^[0-9a-f-]{36}$/i;
 
-export type StaffPinState = { error: string } | { ok: true } | null;
+export type StaffPinState = { error: string } | { ok: true; pin: string } | null;
 
-/** El dueño asigna/cambia el PIN de un miembro desde el panel de Personal. */
+/**
+ * Le crea un PIN nuevo a alguien del equipo, entre como entre. El número lo
+ * pone el sistema y se devuelve UNA vez: se guarda cifrado.
+ */
 export async function setStaffPin(prevState: StaffPinState, formData: FormData): Promise<StaffPinState> {
   const ctx = await ownerCtx(formData.get('restaurantId') as string | null);
   if (!ctx) return { error: 'No autorizado.' };
 
   const userId = (formData.get('userId') as string)?.trim();
-  const pin = (formData.get('pin') as string) ?? '';
   // Un PIN abre una sesión de esa cuenta: sólo para cuentas de este local.
-  if (!userId || !(await assertStaffOfRestaurant(ctx, userId, { credencial: true }))) return { error: 'No autorizado.' };
-  if (!isValidPin(pin)) return { error: `El PIN debe tener ${PIN_LENGTH} dígitos.` };
+  if (!userId || !(await assertStaffOfRestaurant(ctx, userId, { credencial: true }))) {
+    return {
+      error: userId && await assertStaffOfRestaurant(ctx, userId)
+        ? 'Esta persona también trabaja en otro restaurante, así que su PIN no se puede cambiar desde aquí.'
+        : 'No autorizado.',
+    };
+  }
 
+  // Quien ve el PIN puede entrar como esa persona: un encargado sólo se lo crea
+  // a quien no hace más que él, el mismo techo que al editarla.
+  if (ctx.as === 'MANAGER') {
+    const { data: miembro } = await ctx.db.from('restaurant_members')
+      .select('permissions').eq('user_id', userId).eq('restaurant_id', ctx.restaurantId).maybeSingle();
+    if (fueraDelTecho(ctx.ownPermissions ?? [], (miembro?.permissions as string[] | null) ?? []).length) {
+      return { error: 'Tiene tareas que tú no tienes, así que su PIN lo crea el dueño.' };
+    }
+  }
+
+  const pin = newPin();
   const salt = newPinSalt();
   const hash = await hashPin(pin, salt);
 
@@ -50,10 +73,15 @@ export async function setStaffPin(prevState: StaffPinState, formData: FormData):
     locked_until: null,
     updated_at: new Date().toISOString(),
   });
-  if (error) return { error: error.message };
+  if (error) return { error: 'No se pudo crear el PIN. Inténtalo de nuevo.' };
 
+  const { data: perfil } = await ctx.db.from('profiles').select('full_name').eq('id', userId).maybeSingle();
+  await logActivity({
+    restaurantId: ctx.restaurantId, actorId: ctx.userId, action: 'staff',
+    entity: (perfil?.full_name as string | null) ?? undefined, meta: { pin_nuevo: true },
+  });
   revalidatePath('/admin/personal');
-  return { ok: true };
+  return { ok: true, pin };
 }
 
 /** El dueño quita el PIN de alguien (ej. deja el restaurante). */
@@ -67,11 +95,18 @@ export async function clearStaffPin(formData: FormData) {
   revalidatePath('/admin/personal');
 }
 
-export type PinStaffMember = { id: string; full_name: string | null };
+export type PinStaffMember = {
+  id: string;
+  full_name: string | null;
+  /** «Mesero», «Caja»… Sin conexión no se sabe. */
+  puesto?: string | null;
+  /** ¿Trabaja en lo que hace este aparato? Los demás salen a un toque. */
+  aqui?: boolean;
+};
 
 /**
- * Grilla "¿Quién eres?" (pre-login): solo nombre + id de quienes tienen PIN
- * activo. A diferencia de listStaff() (para el dueño ya autenticado), esto
+ * Grilla "¿Quién eres?" (pre-login): nombre, puesto e id de quienes tienen
+ * PIN activo. A diferencia de listStaff() (para el dueño ya autenticado), esto
  * es público — nunca exponer email aquí.
  *
  * Y "público" era justo el problema: cualquiera que abriera el login del
@@ -91,27 +126,27 @@ export async function listStaffForPin(restaurantId: string): Promise<PinStaffMem
   if (!access.allowed || !access.trusted) return [];
 
   const db = createServiceClient();
-  const { data } = await db
-    .from('staff_pins')
-    .select('profile_id, profiles(full_name)')
-    .eq('restaurant_id', restaurantId);
+  const [{ data }, { data: miembros }, { uso }] = await Promise.all([
+    db.from('staff_pins').select('profile_id, profiles(full_name, permissions)').eq('restaurant_id', restaurantId),
+    db.from('restaurant_members').select('user_id, puesto, permissions').eq('restaurant_id', restaurantId),
+    getEsteAparato(restaurantId),
+  ]);
+  const miembroDe = new Map((miembros ?? []).map((m) => [m.user_id as string, m]));
 
-  return (data ?? []).map((r) => ({
-    id: r.profile_id as string,
-    full_name: ((r.profiles as unknown as { full_name: string | null } | null))?.full_name ?? null,
-  }));
+  return (data ?? []).map((r) => {
+    const perfil = r.profiles as unknown as { full_name: string | null; permissions: string[] | null } | null;
+    const miembro = miembroDe.get(r.profile_id as string);
+    const permisos = (miembro?.permissions as string[] | null | undefined) ?? perfil?.permissions ?? null;
+    const puesto = esPuesto(miembro?.puesto) ? miembro.puesto : permisos ? puestoQueCoincide(permisos) : null;
+    return {
+      id: r.profile_id as string,
+      full_name: perfil?.full_name ?? null,
+      puesto: puesto ? PUESTO_LABEL[puesto] : null,
+      aqui: trabajaEnAparato(uso, { puesto, permisos }),
+    };
+  }).sort(ordenAlfabetico);
 }
 
-/**
- * ¿Puede este aparato usar el PIN? Solo para explicar una lista vacía.
- *
- * La pantalla de login ya decide esto en el servidor y ni siquiera ofrece el
- * PIN cuando no toca. Esto cubre el hueco de en medio: que el dueño encienda
- * el candado mientras alguien tiene la pantalla abierta. Sin esto, esa
- * persona vería "todavía no hay personal con PIN configurado" —que es falso y
- * manda a buscar el problema donde no está— en vez de "este aparato no está
- * autorizado".
- */
 /**
  * Cómo se entra con PIN desde ESTE aparato:
  *   · 'lista'     — aparato del local: la grilla de nombres;
@@ -143,12 +178,6 @@ async function perfilPorNombre(restaurantId: string, nombre: string): Promise<st
   const primeros = filas.filter((r) => r.nombre.split(' ')[0] === buscado);
   if (primeros.length === 1) return primeros[0].id;
   return primeros.length > 1 ? 'varios' : null;
-}
-
-export async function isPinAllowedHere(restaurantId: string): Promise<boolean> {
-  if (!UUID_RE.test(restaurantId)) return false;
-  const access = await getPinAccess(restaurantId);
-  return access.allowed;
 }
 
 /**
@@ -263,18 +292,27 @@ export async function verifyStaffPin(prevState: PinVerifyState, formData: FormDa
   // auth.getUser() — la sesión acaba de crearse en este mismo request.
   await writeOperatorCookie(profile.id as string);
 
-  // Confianza al primer uso: un PIN correcto registra (o refresca) el aparato.
-  // Así la lista del dueño se llena sola con las tabletas y la computadora que
-  // de verdad se usan, y el día que encienda el candado lo que ya funcionaba
-  // sigue funcionando. Con el candado puesto solo refresca la última visita —
-  // getPinAccess ya cortó arriba a cualquier aparato desconocido, así que esto
-  // nunca puede AÑADIR uno nuevo estando encendido.
-  // Entrar escribiendo el nombre (fuera del local) NO registra el aparato:
-  // si lo hiciera, el teléfono de casa empezaría a ver la lista del personal.
+  /* Dos clases de aparato (2026-12-27):
+     · del local — ya estaba en la lista, o quien entra marcó «Es la tablet o
+       la PC del local»: enseña los nombres del equipo desde ahora. Con el
+       candado encendido no se puede AÑADIR ninguno por aquí: getPinAccess ya
+       cortó arriba a los desconocidos;
+     · su teléfono — solo recuerda quién es, para pedirle nada más el PIN. No
+       entra en la lista: ahí no se ve al resto del personal. */
   const deviceId = await readDeviceId();
-  if (deviceId && !porNombre) {
-    await rememberDevice({ restaurantId, deviceId });
+  const loMarcoDelLocal = !access.trusted && formData.get('delLocal') === '1';
+  if (deviceId && (access.trusted || loMarcoDelLocal)) {
+    const aparato = loMarcoDelLocal ? ((formData.get('aparato') as string | null) ?? '').trim().slice(0, 60) || null : null;
+    await rememberDevice({ restaurantId, deviceId, label: aparato });
+    if (loMarcoDelLocal) {
+      await logActivity({ restaurantId, actorId: profileId, action: 'dispositivo', entity: aparato ?? undefined, meta: { nuevo: true } });
+    }
+  } else {
+    await recordarPersona(restaurantId, profileId);
   }
+  // Al final: aquí se decide cuánto tarda en volver a pedir el PIN, y depende
+  // de si este aparato quedó como del local.
+  await writeSessionActivity(profileId);
 
   await logActivity({
     restaurantId,
