@@ -11,6 +11,7 @@ const estado = { confiable: false, candado: false, uso: null as string | null };
 const rememberDevice = vi.fn();
 const recordarPersona = vi.fn();
 const logActivity = vi.fn();
+const writeSessionActivity = vi.fn();
 
 vi.mock('server-only', () => ({}));
 vi.mock('next/headers', () => ({ headers: async () => new Headers({ 'x-tenant-slug': 'rincon502' }) }));
@@ -20,6 +21,7 @@ vi.mock('@/lib/activity', () => ({ logActivity: (...a: unknown[]) => logActivity
 vi.mock('@/lib/auth/access-log', () => ({ logPanelAccess: vi.fn() }));
 vi.mock('@/lib/auth/destination', () => ({ resolveStaffDestination: async () => '/panel/rincon502' }));
 vi.mock('@/lib/auth/operator-session', () => ({ writeOperatorCookie: vi.fn() }));
+vi.mock('@/lib/auth/session-activity', () => ({ writeSessionActivity: (...a: unknown[]) => writeSessionActivity(...a) }));
 const ctx = { db: null as unknown, restaurantId: LOCAL, userId: 'quien-manda', as: 'OWNER', ownPermissions: null as string[] | null };
 vi.mock('@/lib/auth/personal', () => ({ ownerCtx: async () => ctx, assertStaffOfRestaurant: async () => true }));
 vi.mock('@/lib/auth/mi-telefono', () => ({ recordarPersona: (...a: unknown[]) => recordarPersona(...a) }));
@@ -92,6 +94,8 @@ describe('entrar con PIN', () => {
     expect(await entrar({ nombre: 'carlos', delLocal: '1', aparato: 'Android · Chrome' })).toHaveProperty('url');
     expect(rememberDevice).toHaveBeenCalledWith({ restaurantId: LOCAL, deviceId: 'aparato-1', label: 'Android · Chrome' });
     expect(recordarPersona).not.toHaveBeenCalled();
+    // Primero se registra y luego se decide el plazo: 30 min desde ya, no 12 horas.
+    expect(writeSessionActivity.mock.invocationCallOrder[0]).toBeGreaterThan(rememberDevice.mock.invocationCallOrder[0]);
     expect(logActivity).toHaveBeenCalledWith(expect.objectContaining({ action: 'dispositivo', meta: { nuevo: true } }));
   });
 

@@ -54,11 +54,12 @@ export default async function WaiterLayout({ children }: { children: React.React
   const cookieStore = await cookies();
   const opCookie = cookieStore.get(OPERATOR_COOKIE)?.value;
   const isOperatorSession = !!opCookie;
-  if (isOperatorSessionStale(opCookie, profile.role as string, user.id)) {
+  const actividad = await leerActividad();
+  if (isOperatorSessionStale(opCookie, profile.role as string, user.id, actividad)) {
     redirect(authPathFor('/admin/logout-operator', tenantSlug));
   }
   // Checklist 2026-08-25 §2 — ver (protected)/layout.tsx.
-  if (isSessionStale(await leerActividad(), user.id)) {
+  if (isSessionStale(actividad, user.id)) {
     redirect(authPathFor('/admin/logout-operator', tenantSlug));
   }
   // ACC-05: contraseña que eligió otro (el dueño, o Leogin en un rescate) →

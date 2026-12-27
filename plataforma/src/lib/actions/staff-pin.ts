@@ -15,6 +15,7 @@ import { rateLimit, clientIp } from '@/lib/rate-limit';
 import { logActivity } from '@/lib/activity';
 import { resolveStaffDestination } from '@/lib/auth/destination';
 import { writeOperatorCookie } from '@/lib/auth/operator-session';
+import { writeSessionActivity } from '@/lib/auth/session-activity';
 import { logPanelAccess } from '@/lib/auth/access-log';
 import { getPinAccess, readDeviceId, rememberDevice } from '@/lib/auth/trusted-device';
 import { ownerCtx, assertStaffOfRestaurant } from '@/lib/auth/personal';
@@ -309,6 +310,9 @@ export async function verifyStaffPin(prevState: PinVerifyState, formData: FormDa
   } else {
     await recordarPersona(restaurantId, profileId);
   }
+  // Al final: aquí se decide cuánto tarda en volver a pedir el PIN, y depende
+  // de si este aparato quedó como del local.
+  await writeSessionActivity(profileId);
 
   await logActivity({
     restaurantId,

@@ -30,7 +30,8 @@ const SIN_CUERPO = { status: 204, headers: { 'Cache-Control': 'no-store' } } as 
  */
 async function latidoDeCocina(userId: string): Promise<void> {
   const marcaPin = (await cookies()).get(OPERATOR_COOKIE)?.value;
-  const viva = !marcaDePinVencida(marcaPin, userId) && !isSessionStale(await leerActividad(), userId);
+  const actividad = await leerActividad();
+  const viva = !marcaDePinVencida(marcaPin, userId, actividad) && !isSessionStale(actividad, userId);
   if (!viva && !(await cocinaAbierta(userId))) return;
   await abrirCocina(userId);
   if (!viva) return;

@@ -79,13 +79,14 @@ export default async function AdminProtectedLayout({
   }
 
   const isOperatorSession = !!opCookie;
-  if (isOperatorSessionStale(opCookie, profile.role, ctx.userId)) {
+  const actividad = await leerActividad();
+  if (isOperatorSessionStale(opCookie, profile.role, ctx.userId, actividad)) {
     redirect(authPathFor('/admin/logout-operator', tenantSlug));
   }
   // Checklist 2026-08-25 §2: la sesión de correo/Google (dueño, super admin,
   // o staff que entró por ahí en vez de PIN) también vence a los 30 min sin
   // actividad — antes no tenía ningún límite.
-  if (isSessionStale(await leerActividad(), ctx.userId)) {
+  if (isSessionStale(actividad, ctx.userId)) {
     redirect(authPathFor('/admin/logout-operator', tenantSlug));
   }
 

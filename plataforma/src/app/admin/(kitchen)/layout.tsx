@@ -71,8 +71,9 @@ export default async function KitchenLayout({ children }: { children: React.Reac
   // 30 min de siempre (lib/auth/cocina-abierta.ts). El Super Admin sí.
   const enTurno = profile.role !== 'SUPER_ADMIN' && await cocinaAbierta(user.id);
   // Checklist 2026-08-25 §2 — ver (protected)/layout.tsx.
-  if (!enTurno && (isOperatorSessionStale(opCookie, profile.role as string, user.id)
-      || isSessionStale(await leerActividad(), user.id))) {
+  const actividad = await leerActividad();
+  if (!enTurno && (isOperatorSessionStale(opCookie, profile.role as string, user.id, actividad)
+      || isSessionStale(actividad, user.id))) {
     redirect(authPathFor('/admin/logout-operator', tenantSlug));
   }
   // ACC-05: contraseña que eligió otro (el dueño, o Leogin en un rescate) →

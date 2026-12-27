@@ -5,6 +5,7 @@ import { createOAuthCallbackClient } from '@/lib/supabase/server';
 import { resolveStaffDestination } from '@/lib/auth/destination';
 import { logPanelAccess } from '@/lib/auth/access-log';
 import { writeSessionActivity } from '@/lib/auth/session-activity';
+import { borrarMarcaDePin } from '@/lib/auth/operator-session';
 import { publicOrigin } from '@/lib/public-origin';
 import { aalDelToken, pasoSegundoFactor } from '@/lib/auth/segundo-factor-policy';
 import { marcarIdentidadConfirmada } from '@/lib/auth/reauth';
@@ -107,6 +108,7 @@ export async function GET(request: NextRequest) {
   // Arranca el reloj de inactividad (checklist 2026-08-25 §2) desde ya,
   // cubra o no restaurante todavía — igual que login() con correo.
   await writeSessionActivity(user.id);
+  await borrarMarcaDePin();
 
   // Segundo factor (ACC-01): Google tampoco basta para el Super Admin. Y hay
   // que desviarlo AQUÍ: sin el código la base no le deja leer ni su perfil

@@ -22,6 +22,7 @@ import { sendRecoveryEmail, recuperacionAutomatica } from '@/lib/auth/recovery-e
 import { resolveStaffDestination } from '@/lib/auth/destination';
 import { readResetPass, RESET_COOKIE, resetCookieOptions } from '@/lib/auth/reset-session';
 import { writeSessionActivity } from '@/lib/auth/session-activity';
+import { borrarMarcaDePin } from '@/lib/auth/operator-session';
 import { splitLoginIdentifier } from '@/lib/staff-email';
 
 /**
@@ -132,6 +133,7 @@ export async function setNewPassword(
 
   // Arranca el reloj de inactividad (checklist 2026-08-25 §2).
   await writeSessionActivity(user.id);
+  await borrarMarcaDePin();
 
   const { data: profile } = await supabase
     .from('profiles')

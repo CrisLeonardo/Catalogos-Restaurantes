@@ -73,6 +73,14 @@ export function isSessionStale(cookieValue: string | undefined, userId: string):
 }
 
 /**
+ * Qué clase de aparato dice la marca: `larga` solo si está firmada, vigente y
+ * es de esta persona. Ante la duda, `corta`.
+ */
+export function tipoDeActividad(cookieValue: string | undefined, userId: string): TipoVentana {
+  return readToken(SCOPE, cookieValue) === `${userId}~larga` ? 'larga' : 'corta';
+}
+
+/**
  * ¿Este aparato es del LOCAL? Lo es si algún restaurante lo tiene en su
  * lista de confianza (lo registró un PIN correcto o el dueño a mano) o si es
  * la PC principal de alguno. Cualquier fallo cuenta como «del local»: ante la

@@ -9,6 +9,7 @@ import { rateLimit, clientIp } from '@/lib/rate-limit';
 import { resolveStaffDestination } from '@/lib/auth/destination';
 import { logPanelAccess } from '@/lib/auth/access-log';
 import { writeSessionActivity } from '@/lib/auth/session-activity';
+import { borrarMarcaDePin } from '@/lib/auth/operator-session';
 import { puertaDe } from '@/lib/auth/puerta-del-super';
 import { authPathFor, controlUrl } from '@/lib/tenant';
 import { aalDelToken, pasoSegundoFactor } from '@/lib/auth/segundo-factor-policy';
@@ -111,6 +112,8 @@ export async function login(prevState: AuthState, formData: FormData): Promise<A
         : 'Tu cuenta entra por Leogin Control. Ábrelo desde su ícono o en ' + controlUrl().replace(/^https?:\/\//, '') + '.',
     };
   }
+
+  await borrarMarcaDePin();
 
   // Segundo factor (ACC-01): el Super Admin no ve nada —ni su propio perfil,
   // migración 137— hasta escribir el código de su app. Se le manda a esa
