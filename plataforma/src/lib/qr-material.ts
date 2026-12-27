@@ -7,6 +7,7 @@
                           de puntos va primero).
      · esDireccionDePrueba  el QR apunta a una computadora (local).
      · CARTEL ........... medidas de la hoja carta con dos carteles;
+     · ANUNCIO .......... medidas del cartel de «Pide en línea»;
      · BOLSA ............ medidas de la hoja con ocho tarjetitas.
    El dibujo está en `lib/documents/qr-art.ts`.
    ============================================================ */
@@ -83,6 +84,12 @@ export const CARTEL = {
   lecturaCm: 70,
   ppp: 200,
 } as const;
+
+/**
+ * Un cartel 4:5 por hoja carta, para la entrada o el mostrador. El código
+ * mide 4.4 cm: se lee a unos 45 cm.
+ */
+export const ANUNCIO = { cartelMm: { w: 200, h: 250 }, arribaMm: 10 } as const;
 
 /**
  * Hoja carta con ocho tarjetitas de 95 × 60 mm (2 × 4) para engrapar a la

@@ -10,7 +10,7 @@
    salía un verde oliva que quita el hambre. Se escoge entre los probados.
    ============================================================ */
 
-import type { FormatoId } from '@/lib/formato-ids';
+import type { EnLineaId, FormatoId } from '@/lib/formato-ids';
 import { esDeAntojo, type TipoPlatillo } from '@/lib/frases-atrae';
 
 /** Lo que se sabe de una foto: el tono que más pesa (0 a 360) y qué tan clara es (0 a 255). */
@@ -26,8 +26,8 @@ export interface Colores {
   enFranja: string;
 }
 
-/** «Las fechas» no está: su color es el de cada fecha. Tampoco los que imitan un objeto (lotería, rótulo). */
-export type ConColor = Exclude<FormatoId, 'fechas' | 'loteria' | 'revista' | 'rotulo' | 'quees'>;
+/** «Las fechas» no está: su color es el de cada fecha. Tampoco los que imitan un objeto (lotería, rótulo) ni los de «Pide en línea», que salen con los colores de la carta. */
+export type ConColor = Exclude<FormatoId, 'fechas' | 'loteria' | 'revista' | 'rotulo' | 'quees' | EnLineaId>;
 
 const c = (fondo: string, tinta: string, acento: string, franja = fondo, enFranja = tinta): Colores => ({ fondo, tinta, acento, franja, enFranja });
 
@@ -190,17 +190,17 @@ export function elQueLeVa(id: ConColor, foto: TonoFoto, tipo: TipoPlatillo = 'ge
 
 /* ── Con el color de la marca ─────────────────────────────── */
 
-type Rgb = readonly [number, number, number];
+export type Rgb = readonly [number, number, number];
 
-function rgbDe(hex: string): Rgb | null {
+export function rgbDe(hex: string): Rgb | null {
   let h = hex.trim().replace('#', '');
   if (h.length === 3) h = [...h].map((x) => x + x).join('');
   if (!/^[0-9a-f]{6}/i.test(h)) return null;
   const n = parseInt(h.slice(0, 6), 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
-const hexDe = (r: Rgb) => `#${r.map((x) => Math.round(x).toString(16).padStart(2, '0')).join('')}`;
-const hacia = (a: Rgb, b: Rgb, t: number): Rgb => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+export const hexDe = (r: Rgb) => `#${r.map((x) => Math.round(x).toString(16).padStart(2, '0')).join('')}`;
+export const hacia = (a: Rgb, b: Rgb, t: number): Rgb => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 
 function luminancia([r, g, b]: Rgb): number {
   const f = (x: number) => { const s = x / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; };
@@ -216,7 +216,7 @@ export function contrasteEntre(a: string, b: string): number {
 }
 
 /** El color, llevado hacia `meta` lo justo para que contraste con `contra`. */
-function hastaQueSeLea(color: Rgb, meta: Rgb, contra: string, minimo: number): string {
+export function hastaQueSeLea(color: Rgb, meta: Rgb, contra: string, minimo: number): string {
   for (let t = 0; t < 1; t += 0.06) {
     const h = hexDe(hacia(color, meta, t));
     if (contrasteEntre(h, contra) >= minimo) return h;

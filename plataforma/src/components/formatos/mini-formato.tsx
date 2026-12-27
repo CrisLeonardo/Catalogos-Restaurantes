@@ -28,8 +28,9 @@ export function MiniFormato({ id, datos, fotos, ancho, alt = '', className }: {
     (async () => {
       try {
         const art = await import('@/lib/documents/formatos-art');
-        await art.prepararFormato(id);
-        if (vivo && ref.current) art.pintarFormato(ref.current, id, JSON.parse(firma) as DatosFormato, fotos);
+        const d = JSON.parse(firma) as DatosFormato;
+        await art.prepararFormato(id, d);
+        if (vivo && ref.current) art.pintarFormato(ref.current, id, d, fotos);
       } catch { /* sin miniatura: queda el nombre */ }
     })();
     return () => { vivo = false; };

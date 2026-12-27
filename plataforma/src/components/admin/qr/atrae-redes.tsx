@@ -5,7 +5,9 @@
    ------------------------------------------------------------
    Un platillo con foto sale en uno de los formatos (el que toca hoy o el
    que elija el dueño), en imagen o en video; el premio y cada aviso, en el
-   suyo, y lo que no tiene foto, en el diseño clásico. Reglas de los
+   suyo, y lo que no tiene foto, en el diseño clásico. «Pide en línea» tiene
+   ocho diseños hechos con su carta (`lib/en-linea-atrae.ts`) y pregunta
+   dónde se publica en lugar de si es imagen o video. Reglas de los
    formatos en `lib/formatos-atrae.ts` y dibujo en
    `lib/documents/formatos-art.ts`. «El combo» se crea en la carta desde
    aquí (`lib/actions/combo-atrae.ts`) antes de poder compartirlo.
@@ -35,6 +37,7 @@ import {
   catalogoDePiezas,
   claveEdiciones,
   colorDe,
+  conOrigen,
   estiloInicial,
   estilosPosibles,
   leerEdiciones,
@@ -51,7 +54,9 @@ import {
 } from '@/lib/atrae-clientes';
 import { conMoneda, CUANTOS_CARTELES, DE_MUESTRA, formatoPorId, resenaPara, type FormatoId, type RespuestasFormato } from '@/lib/formatos-atrae';
 import { edicionDeIdea, semanaDeIdeas, type Idea, type SenalesAtrae } from '@/lib/ideas-atrae';
-import { mejorFormato, type ResultadoCartel } from '@/lib/cartel';
+import { ayudaEnLinea, comoSePide, esEnLinea, REDES } from '@/lib/en-linea-atrae';
+import type { Red } from '@/lib/formato-ids';
+import { conCodigo, mejorFormato, type ResultadoCartel } from '@/lib/cartel';
 import { activarOferta, quitarOferta } from '@/lib/actions/carteles';
 import { crearCombo } from '@/lib/actions/combo-atrae';
 import { losQueVan } from '@/lib/combo-atrae';
@@ -402,7 +407,7 @@ function PiezaAbierta({
   const [armando, setArmando] = useState(true);
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [copiado, setCopiado] = useState(false);
+  const [copiado, setCopiado] = useState<'texto' | 'enlace' | null>(null);
   const lienzo = useRef<HTMLCanvasElement | null>(null);
   const logo = useRef<Promise<HTMLImageElement | null> | null>(null);
   const turno = useRef(0);
@@ -428,7 +433,9 @@ function PiezaAbierta({
   const cartel = useCartel({ pieza, atrae, edicion, respuestas, foto, hoy, ofertaPuesta, tira: true });
   // Un combo que todavía no está en la carta no se puede compartir: antes, lo único que toca es ponerlo.
   const porPoner = !!cartel.combo && !cartel.combo.enCarta;
-  const enVideo = salida === 'video' && !!cartel.id && haceVideo && !porPoner;
+  // Los hechos con su carta no se mueven: ahí se escoge dónde se publica.
+  const deCarta = cartel.id && esEnLinea(cartel.id) ? cartel.id : null, red: Red = edicion?.enLinea?.red ?? 'whatsapp';
+  const conVideo = !!cartel.id && !deCarta && haceVideo && !porPoner, enVideo = salida === 'video' && conVideo;
   // El formato queda elegido junto con lo que se le cambia: mañana no salta a otro.
   const setDelCartel = (e: Edicion | undefined) => setEdicion(e && cartel.id ? { ...e, formato: e.formato ?? cartel.id } : e);
 
@@ -476,7 +483,7 @@ function PiezaAbierta({
           canvas = await formatos.dibujarFormato(cartel.id, datosCartel, fotosCartel);
         } else {
           const [imgLogo, imgFoto] = await Promise.all([logo.current, est.cargarFoto(foto)]);
-          canvas = await est.dibujarPieza(pieza.tipo, textos, { restaurantName, direccion: atrae.direccion, accent: color, logo: imgLogo, foto: imgFoto }, { estilo });
+          canvas = await est.dibujarPieza(pieza.tipo, textos, { restaurantName, accent: color, logo: imgLogo, foto: imgFoto }, { estilo });
         }
         const href = await art.vistaPrevia(canvas);
         if (yo !== turno.current) { URL.revokeObjectURL(href); return; }
@@ -493,7 +500,7 @@ function PiezaAbierta({
     return () => { clearTimeout(t); if (url) URL.revokeObjectURL(url); };
     // `firma` resume el cartel o los textos, el estilo, el color y la foto.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [firma, fotosCartel, enVideo, esperando, pieza.tipo, restaurantId, restaurantName, hasLogo, atrae.direccion]);
+  }, [firma, fotosCartel, enVideo, esperando, pieza.tipo, restaurantId, restaurantName, hasLogo]);
 
   async function compartir() {
     const canvas = lienzo.current;
@@ -528,14 +535,17 @@ function PiezaAbierta({
     }
   }
 
-  async function copiar() {
+  async function copiar(que: 'texto' | 'enlace') {
+    // El de responder mensajes cuenta para este cartel; el del perfil sirve para todos y va sin código.
+    const suyo = conOrigen(atrae.enlace, 'estado'), deEste = !!deCarta && red !== 'instagram' && comoSePide(deCarta, red) === 'whatsapp';
+    const enlace = deEste ? conCodigo(suyo, publicar.codigo) : suyo;
     try {
-      await navigator.clipboard.writeText(acompana);
-      if (!falta) publicar.registrar();
-      setCopiado(true);
-      setTimeout(() => setCopiado(false), 2200);
+      await navigator.clipboard.writeText(que === 'texto' ? acompana : enlace);
+      if (!falta && (que === 'texto' || deEste)) publicar.registrar();
+      setCopiado(que);
+      setTimeout(() => setCopiado(null), 2200);
     } catch {
-      setError('No se pudo copiar. Mantén presionado el texto y elige «Copiar».');
+      setError(que === 'texto' ? 'No se pudo copiar. Mantén presionado el texto y elige «Copiar».' : `No se pudo copiar. Tu enlace es ${atrae.enlace}`);
     }
   }
 
@@ -599,14 +609,14 @@ function PiezaAbierta({
     <div className={s.previa} aria-busy={armando}>
       {previa
         // eslint-disable-next-line @next/next/no-img-element -- es un blob local, no una imagen optimizable
-        ? <img src={previa} alt={cartel.id ? `Vista previa: ${formatoPorId(cartel.id).nombre}, ${textos.titulo}` : `Vista previa: ${textos.titulo}`} style={armando ? { opacity: 0.6 } : undefined} />
+        ? <img src={previa} alt={cartel.id ? `Vista previa: ${formatoPorId(cartel.id).nombre}, ${deCarta ? datosCartel?.frase : textos.titulo}` : `Vista previa: ${textos.titulo}`} style={armando ? { opacity: 0.6 } : undefined} />
         : <span className={s.cargando} aria-label="Armando la vista previa" />}
     </div>
   );
 
   const editor = (
     <Editor
-      pieza={pieza} atrae={atrae} original={original} conNombre={!cartel.id || pieza.tipo === 'premio' || (pieza.tipo === 'platillo' && !(cartel.combo && platillo?.partes))} edicion={edicion} setEdicion={setDelCartel} cartel={cartel.id}
+      pieza={pieza} atrae={atrae} original={original} conNombre={!cartel.id || pieza.tipo === 'premio' || (pieza.tipo === 'platillo' && !(cartel.combo && platillo?.partes))} edicion={edicion} setEdicion={setDelCartel} cartel={cartel.id} deQuien={cartel.deQuien}
       frase={datosCartel?.frase ?? ''} frases={cartel.frases} datos={datosCartel} fotos={cartel.fotos}
       estilo={estilo} hayFoto={!!foto} accent={accent} fotoTel={fotoTel} setFotoTel={setFotoTel}
     />
@@ -627,7 +637,7 @@ function PiezaAbierta({
       {cartel.formatos.length > 0 && (
         <TiraFormatos
           formatos={cartel.formatos} elegido={cartel.id} datosDe={cartel.datosDe} fotosDe={cartel.fotosDe}
-          onElegir={(id: FormatoId | 'clasico') => setEdicion({ ...edicion, formato: id })}
+          onElegir={(id: FormatoId | 'clasico') => setEdicion({ ...edicion, formato: id })} clasico={pieza.tipo !== 'sin-llamar'}
         />
       )}
       {cartel.id && formatoPorId(cartel.id).pide && (
@@ -637,10 +647,19 @@ function PiezaAbierta({
         />
       )}
       {pieza.tipo === 'platillo' && !foto && <p className={s.ayuda}>Ponle una foto en «Editar» y te salen {CUANTOS_CARTELES} carteles.</p>}
-      {pieza.tipo !== 'platillo' && !cartel.formatos.length && <p className={s.ayuda}>Ponle una foto en «Editar» y sale con ella en grande, también en video.</p>}
+      {pieza.tipo !== 'platillo' && !cartel.formatos.length && (
+        <p className={s.ayuda}>{pieza.tipo === 'sin-llamar' ? 'Ponle una foto en «Editar» y te salen los carteles hechos con tu carta.' : 'Ponle una foto en «Editar» y sale con ella en grande, también en video.'}</p>
+      )}
       {cartel.falta && <p className={s.falta} role="status">{cartel.falta}</p>}
+      {deCarta && (
+        <div className={s.seg} role="radiogroup" aria-label="Dónde la publicas">
+          {REDES.map(([x, nombre]) => (
+            <button key={x} type="button" role="radio" aria-checked={red === x} onClick={() => setDelCartel({ ...edicion, enLinea: { ...edicion?.enLinea, red: x } })}>{nombre}</button>
+          ))}
+        </div>
+      )}
       {/* El clásico no se mueve: ahí no hay nada que escoger. */}
-      {cartel.id && haceVideo && !porPoner && (
+      {conVideo && (
         <div className={s.seg} role="radiogroup" aria-label="En qué la publicas">
           {SALIDAS.map(([x, nombre]) => (
             <button key={x} type="button" role="radio" aria-checked={enVideo === (x === 'video')} onClick={() => setSalida(x)}>{nombre}</button>
@@ -653,7 +672,17 @@ function PiezaAbierta({
     <div className={s.texto}>
       <span>Texto para acompañarla</span>
       <p>{acompana}</p>
-      <button type="button" className={s.enlace} onClick={copiar}>{copiado ? 'Copiado' : 'Copiar el texto'}</button>
+      <button type="button" className={s.enlace} onClick={() => void copiar('texto')}>{copiado === 'texto' ? 'Copiado' : 'Copiar el texto'}</button>
+    </div>
+  );
+  // Lo que falta para que el cartel funcione en esa red. En la PC el texto ya tiene su botón arriba.
+  const ayuda = deCarta ? ayudaEnLinea(deCarta, red) : null;
+  const comoLlegan = ayuda && (
+    <div className={s.comoLlegan}>
+      <p className={s.ayuda}>{ayuda.dice}</p>
+      {(ayuda.copia === 'enlace' || puedeCompartir) && (
+        <button type="button" className={s.enlace} onClick={() => void copiar(ayuda.copia)}>{copiado === ayuda.copia ? 'Copiado' : ayuda.copia === 'enlace' ? 'Copiar mi enlace' : 'Copiar el texto'}</button>
+      )}
     </div>
   );
 
@@ -714,7 +743,8 @@ function PiezaAbierta({
       {editorPc}
       {textoAparte}
 
-      {!porPoner && (
+      {comoLlegan}
+      {!porPoner && !deCarta && (
         <p className={s.ayuda}>
           Sirve para publicarla y para tu estado de WhatsApp, donde te queda lugar abajo para escribir.{!puedeCompartir && ' Desde el teléfono la compartes directo.'}
         </p>

@@ -4,7 +4,7 @@ import { direccionLegible } from '@/lib/qr-material';
 import { getLoyaltySettings, getPublicRewards, leerAjustesExtraLealtad, loyaltyActive, premioMasFacil } from '@/lib/db/loyalty';
 import { getMasPedidosSemanaCached } from '@/lib/db/menu';
 import { createServiceClient } from '@/lib/supabase/service';
-import { formatPriceCarta } from '@/lib/theme/resolve';
+import { formatPriceCarta, SELF_HOSTED_FONT_VARS } from '@/lib/theme/resolve';
 import { diaDeNegocio } from '@/lib/caja/dia';
 import { corteDelRestaurante } from '@/lib/db/dia-negocio';
 import { partesDe } from '@/lib/combo-atrae';
@@ -12,6 +12,7 @@ import { lineaDeDescripcion } from '@/lib/formatos-atrae';
 import { precioEnCarta } from '@/lib/menu/opciones';
 import { precioSuma } from '@/lib/ideas-atrae';
 import { listoElDe, puntosDelPlatillo, tocaRecordar, type DatosAtrae, type LealtadAtrae, type PlatilloAtrae, type PremioAtrae } from '@/lib/atrae-clientes';
+import type { EstiloCarta, LetraDeCarta } from '@/lib/en-linea-atrae';
 import type { HourExceptions, WeeklyHours } from '@/lib/hours';
 import type { ThemeConfig } from '@/lib/theme/defaults';
 import type { ProductOptionGroup } from '@/types';
@@ -52,8 +53,21 @@ export async function leerDatosAtrae(
     // Lo que cuesta ese platillo, para tacharlo en su cartel: solo si está a la venta.
     premios: premios.map(({ productId, ...p }) => ({ ...p, antes: platillos.find((x) => x.id === productId)?.precioTexto ?? null })),
     acento: config.colorAccent || '#D97757',
+    estilo: estiloDe(config),
     logoDe: config.logoUrl ? restaurant.id : null,
     horario: horas || excepciones ? { semana: horas, excepciones, zona: restaurant.timezone || 'America/Guatemala' } : null,
+  };
+}
+
+/** `var(--font-playfair)` → `--font-playfair`: el lienzo la lee de <html>. */
+const letraDe = (nombre: string): LetraDeCarta => ({ nombre, variable: SELF_HOSTED_FONT_VARS[nombre]?.replace(/^var\(|\)$/g, '') ?? '' });
+
+/** La letra y los colores de su carta, tal como se ven en ella. */
+function estiloDe(config: ThemeConfig): EstiloCarta {
+  return {
+    letra: letraDe(config.fontDisplay), cuerpo: letraDe(config.fontBody),
+    fondo: config.colorBg, fondo2: config.colorBg2, texto: config.colorText,
+    acento: config.colorAccent || '#D97757', sobreAcento: config.onAccent, lema: config.tagline?.trim() ?? '',
   };
 }
 

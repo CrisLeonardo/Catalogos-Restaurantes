@@ -142,13 +142,13 @@ const cual: FormatoArt = {
     const e = salida(tramo(t, 1.6, 2.2));
     c.save();
     c.globalAlpha = e;
-    const lado = d.entrega || 'Pide sin llamar', wl = Math.min(400, ancho(c, d.pie, L.geistb, 30));
+    const lado = d.entrega || (d.gratisEn ? 'Pide sin llamar' : ''), wl = Math.min(400, ancho(c, d.pie, L.geistb, 30));
     const zt = talla(c, d.frase, L.anton, 968 - (d.pie ? wl + 40 : 0), 104);
     // Una frase larga se queda con todo el renglón y lo demás baja con el nombre.
     const sola = zt < 74;
     txt(c, d.frase, 56, base + 128, L.anton, 104, p.tinta, { align: 'left', w: sola ? 968 : 968 - (d.pie ? wl + 40 : 0) });
     if (d.pie && !sola) {
-      txt(c, lado, 1024, base + 78, L.geist, 28, p.tinta, { align: 'right', w: 400 });
+      if (lado) txt(c, lado, 1024, base + 78, L.geist, 28, p.tinta, { align: 'right', w: 400 });
       txt(c, d.pie, 1024, base + 118, L.geistb, 30, p.tinta, { align: 'right', w: 400 });
     }
     const x = 58 + logo(l, 58, base + 158, 76), fin = firma(l, 1024, base + 212, p.tinta) - 24;

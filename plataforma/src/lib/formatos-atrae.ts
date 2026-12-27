@@ -6,7 +6,8 @@
    `formatos-art.ts`, `publicaciones-art.ts`, `motivos-art.ts` y
    `avisos-art.ts`; lo usan el panel (Atrae clientes y «Hoy toca») y la
    página pública /antojo. Lo que dicen los avisos está en
-   `avisos-atrae.ts`, y las cuentas de «El combo», en `combo-atrae.ts`.
+   `avisos-atrae.ts`; los de «Pide en línea», en `en-linea-atrae.ts`, y las
+   cuentas de «El combo», en `combo-atrae.ts`.
 
    Cuál toca hoy depende del platillo: a un capuchino no le sale el cartel
    de un ceviche (`lib/frases-atrae.ts` dice de qué tipo es cada uno).
@@ -22,6 +23,7 @@
 
 import { conOrigen, enFrase, type Edicion, type Pieza, type PlatilloAtrae } from '@/lib/atrae-clientes';
 import { avisoDe, type DatosAviso } from '@/lib/avisos-atrae';
+import { EN_LINEA_ATRAE, esEnLinea, fraseEnLinea, frasesEnLinea, type DatosEnLinea } from '@/lib/en-linea-atrae';
 import { accionDeFecha, fechaElegida, frasesDeFecha, type FechaId } from '@/lib/fechas-atrae';
 import { comidaDe, conArticulo, enUnRenglon, esDeAntojo, frasesDe, hablaDe, momentoDe, tipoDePlatillo, type Comida, type Momento, type TipoPlatillo } from '@/lib/frases-atrae';
 import { esFormato, nombreRetirado, type AvisoId, type FormatoId } from '@/lib/formato-ids';
@@ -78,6 +80,9 @@ export const AVISOS_ATRAE: readonly (FormatoAtrae & { id: AvisoId })[] = [
 
 export const esAviso = (id: FormatoId): id is AvisoId => AVISOS_ATRAE.some((f) => f.id === id);
 
+/** Se le pueden poner a un platillo cualquiera: ni los de un aviso ni los de «Pide en línea». */
+export const esDePlatillo = (id: FormatoId): boolean => FORMATOS_ATRAE.some((f) => f.id === id);
+
 /** Los de la página pública: «¿Cuál va hoy?» pide la foto de cuatro platillos, y ahí se sube una; «El combo» vive en la carta. */
 export const SIN_CUENTA: readonly FormatoAtrae[] = FORMATOS_ATRAE.filter((f) => f.pide !== 'cuatro' && f.pide !== 'combo');
 
@@ -85,7 +90,7 @@ export const SIN_CUENTA: readonly FormatoAtrae[] = FORMATOS_ATRAE.filter((f) => 
 export const CUANTOS_CARTELES = 'más de diez';
 
 export function formatoPorId(id: FormatoId): FormatoAtrae {
-  return (FORMATOS_ATRAE.find((f) => f.id === id) ?? AVISOS_ATRAE.find((f) => f.id === id))!;
+  return [...FORMATOS_ATRAE, ...AVISOS_ATRAE, ...EN_LINEA_ATRAE].find((f) => f.id === id)!;
 }
 
 /** El nombre de un cartel ya compartido, aunque ese formato ya no se ofrezca; null = el clásico u otro. */
@@ -183,11 +188,19 @@ export function formatoDelDia(p: QuePlatillo, fecha: Date): FormatoId {
  * foto). Cada aviso tiene el suyo; en un platillo gana lo que el dueño
  * eligió. Quien ya había editado la suya con el editor clásico la conserva
  * como la dejó.
+ *
+ * «Pide en línea» escoge entre los suyos y «¿Aló?»: el que eligió el dueño si
+ * se le puede ofrecer (`puede`) y, si no, el primero que sí.
  */
-export function formatoDePieza(p: Pieza, hayFoto: boolean, e: Edicion | undefined, fecha: Date): FormatoId | null {
-  if (!hayFoto || e?.formato === 'clasico') return null;
+export function formatoDePieza(p: Pieza, hayFoto: boolean, e: Edicion | undefined, fecha: Date, puede: (id: FormatoId) => boolean = () => true): FormatoId | null {
+  if (!hayFoto) return null;
+  if (p.tipo === 'sin-llamar') {
+    const van = [...EN_LINEA_ATRAE.map((d) => d.id).filter(puede), 'llamada' as const];
+    return van.find((id) => id === e?.formato) ?? van[0];
+  }
+  if (e?.formato === 'clasico') return null;
   const aviso = avisoDe(p.tipo);
-  if (e?.formato && (aviso ? e.formato === aviso : !esAviso(e.formato))) return e.formato;
+  if (e?.formato && (aviso ? e.formato === aviso : esDePlatillo(e.formato))) return e.formato;
   if (e && (e.antetitulo || e.titulo || e.estilo || e.color || e.verPrecio === false || e.verPuntos === false)) return null;
   return aviso ?? formatoDelDia({ ref: p.ref ?? p.clave, nombre: p.nombre, categoria: p.categoria }, fecha);
 }
@@ -283,12 +296,13 @@ const DE_DONDE: Partial<Record<TipoPlatillo, string>> = { sopa: 'de la olla', ca
 
 /** Las frases listas de un formato para ese platillo; vacío = ese cartel no lleva. */
 export function frasesListas(id: FormatoId, x: ParaLaFrase): string[] {
-  const enLinea = () => frasesDe(x.tipo, 'vuelta', x.momento).map(enUnRenglon);
+  if (esEnLinea(id)) return frasesEnLinea(id, x.enLinea !== false);
+  const deCorrido = () => frasesDe(x.tipo, 'vuelta', x.momento).map(enUnRenglon);
   switch (id) {
     case 'redondo': return frasesDe(x.tipo, 'vuelta', x.momento);
     case 'palabras': return frasesDe(x.tipo, 'grito', x.momento);
     case 'mordida': return frasesDe(x.tipo, 'bocado', x.momento);
-    case 'loteria': return enLinea();
+    case 'loteria': return deCorrido();
     case 'yaesta': {
       const c = comidaDe(x.tipo, x.momento);
       return [`Ya está\n${conArticulo(c)}`, 'Pasen\na la mesa', ...(c === 'almuerzo' || c === 'cena' ? [`Ya está\n${conArticulo(c === 'cena' ? 'almuerzo' : 'cena')}`] : [])];
@@ -305,7 +319,7 @@ export function frasesListas(id: FormatoId, x: ParaLaFrase): string[] {
     case 'fechas': return [...frasesDeFecha(fechaElegida(x.hoy ?? new Date(), x.fecha))];
     case 'hora': return ['cuesta\nmenos', 'te sale\nmejor', 'hay\noferta'];
     case 'rotulo': return ['¡Pase adelante!', '¡Aquí le servimos!', '¡Hay lugar!'];
-    case 'revista': return [...(x.linea ? [x.linea] : []), ...enLinea()];
+    case 'revista': return [...(x.linea ? [x.linea] : []), ...deCorrido()];
     case 'quedan': return [x.uno ? 'Cuando se acaba, se acabó.' : 'Cuando se acaban, se acaban.', 'Aparta la tuya.', 'Mañana quién sabe.'];
     case 'suma': return [
       ...(esDeAntojo(x.tipo) ? ['La\npausa'] : x.momento === 'noche' ? ['La noche\nresuelta'] : []),
@@ -333,7 +347,7 @@ export interface PlatoFormato {
 
 export interface DatosFormato {
   restaurante: string;
-  /** El renglón del pie: la dirección de la carta o cómo pedir. */
+  /** El renglón del pie: cómo pedir («Pide en línea») o, en /antojo, el contacto que escribió. */
   pie: string;
   /** «A domicilio o para llevar»; vacío = no se dice. */
   entrega: string;
@@ -367,6 +381,8 @@ export interface DatosFormato {
   aviso?: DatosAviso;
   /** Solo en «El combo»: un renglón por parte. `separado` vacío = no se sabe o no sale más barato. */
   combo?: { partes: string[]; precio: string; separado: string };
+  /** Solo en los de «Pide en línea»: su carta y dónde se publica. */
+  enLinea?: DatosEnLinea;
 }
 
 /** Lo que el dueño contesta para los formatos que piden un dato. No se guarda: mañana será otro. */
@@ -452,6 +468,7 @@ export interface EntradaFormato {
   enLinea?: boolean;
   aviso?: DatosAviso;
   combo?: DatosFormato['combo'];
+  carta?: DatosEnLinea;
 }
 
 const ROTAN: ReadonlySet<FormatoId> = new Set(['redondo', 'palabras', 'mordida', 'loteria', 'limon', 'postre', 'fechas']);
@@ -482,7 +499,7 @@ export function armarDatosFormato(x: EntradaFormato): DatosFormato {
     gratisEn: x.gratisEn,
     plato,
     otros: x.otros.map((o) => platoFormato(o.nombre, x.sinPrecio && formato.aSuGusto ? '' : o.precio)),
-    frase: x.frase?.trim() || lista,
+    frase: esEnLinea(x.id) ? fraseEnLinea(x.id, x.enLinea !== false, x.frase) : x.frase?.trim() || lista,
     numero: x.numero && x.numero > 0 ? x.numero : 1 + (numeroDe(plato.nombre) % 54),
     quedan: r.quedan && r.quedan > 0 ? Math.min(999, Math.floor(r.quedan)) : DE_MUESTRA.quedan,
     oferta: {
@@ -494,6 +511,7 @@ export function armarDatosFormato(x: EntradaFormato): DatosFormato {
     fecha: { id: fecha.id, accion: accionDeFecha(fecha) },
     resena: { texto: hasta(r.resena?.trim() || DE_MUESTRA.resena, MAX_RESENA), quien: r.quien?.trim().slice(0, 24) || 'Un cliente', estrellas: !!x.estrellas },
     ...(x.aviso ? { aviso: x.aviso } : {}),
+    ...(x.carta ? { enLinea: x.carta } : {}),
     // Mientras no escriba el precio sale uno de muestra, menor que la suma.
     ...(x.combo ? { combo: { ...x.combo, precio: x.combo.precio || conMoneda(x.plato.precio, Math.max(1, Math.round((numeroDelPrecio(x.combo.separado) ?? normal ?? 50) * 0.88))) } } : {}),
   };
@@ -567,6 +585,8 @@ const oracion = (frase: string): string => { const f = enUnRenglon(frase); retur
 export function textoDeFormato(id: FormatoId, d: DatosFormato, enlace: string): string {
   const p = d.plato, bajo = enFrase(p.nombre);
   const pide = enlace ? ` 👉 ${enlace}` : '';
+  // El de los que tienen sus propias palabras: `textoParaAcompanar` y `textoEnLinea`.
+  if (esEnLinea(id)) return `${oracion(d.frase)}${pide}`.trim();
   const conPrecio = (x: PlatoFormato, nombre = x.nombre) => (x.precio ? `${nombre}, ${x.precio}` : nombre);
   switch (id) {
     case 'redondo':

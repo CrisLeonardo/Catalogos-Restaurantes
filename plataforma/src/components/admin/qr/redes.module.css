@@ -133,6 +133,10 @@
   justify-self: start; min-height: 40px; padding: 0 4px; border: 0; background: transparent; cursor: pointer;
   font: inherit; font-size: 14px; font-weight: 600; color: var(--brand-accent-ink);
 }
+/* Lo que falta para que el cartel funcione en esa red, con su enlace a la mano. */
+.comoLlegan { display: grid; justify-items: center; }
+.comoLlegan .enlace { justify-self: center; }
+@media (min-width: 1024px) { .comoLlegan { justify-items: start; } .comoLlegan .enlace { justify-self: start; } }
 /* Un enlace y un botón, uno junto al otro, a la misma altura. */
 a.enlace { display: inline-flex; align-items: center; }
 .enlace:hover { text-decoration: underline; }
@@ -196,7 +200,7 @@ a.enlace { display: inline-flex; align-items: center; }
   overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin;
 }
 .formato {
-  flex: 0 0 auto; display: grid; gap: 6px; width: 84px; padding: 0; border: 0; background: transparent; cursor: pointer;
+  flex: 0 0 auto; display: grid; align-content: start; gap: 6px; width: 84px; padding: 0; border: 0; background: transparent; cursor: pointer;
   font: inherit; font-size: 12px; font-weight: 500; line-height: 1.25; text-align: center; color: var(--u-text-2);
 }
 .formatoMini, .formatoClasico { display: block; width: 84px; height: 105px; border-radius: 10px; background: var(--adm-bg-2); }

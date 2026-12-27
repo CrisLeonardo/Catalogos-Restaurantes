@@ -14,8 +14,9 @@
    Lo que dicen sale de `lib/formatos-atrae.ts`. Aquí solo se dibuja, con lo
    que hay en `formatos-pincel.ts`. Los que hacen que la foto mande están
    en `publicaciones-art.ts`; los que tienen su propio motivo, en
-   `motivos-art.ts`, y los avisos y el combo, en `avisos-art.ts`. Aquí
-   quedan los que imitan un objeto.
+   `motivos-art.ts`; los avisos y el combo, en `avisos-art.ts`, y los de
+   «Pide en línea», hechos con su carta, en `en-linea-art.ts`. Aquí quedan
+   los que imitan un objeto.
    ============================================================ */
 
 import {
@@ -24,6 +25,7 @@ import {
   type FormatoArt, type FotosFormato, type Imagen,
 } from '@/lib/documents/formatos-pincel';
 import { AVISOS_ART } from '@/lib/documents/avisos-art';
+import { cargarLetrasDeCarta, EN_LINEA_ART } from '@/lib/documents/en-linea-art';
 import { MOTIVOS_ART } from '@/lib/documents/motivos-art';
 import { PUBLICACIONES_ART } from '@/lib/documents/publicaciones-art';
 import type { DatosFormato, FormatoId, PlatoFormato } from '@/lib/formatos-atrae';
@@ -231,13 +233,13 @@ const revista: FormatoArt = {
 };
 
 export const FORMATOS_ART: Record<FormatoId, FormatoArt> = {
-  ...PUBLICACIONES_ART, ...MOTIVOS_ART, ...AVISOS_ART, loteria, revista, rotulo, quees,
+  ...PUBLICACIONES_ART, ...MOTIVOS_ART, ...AVISOS_ART, ...EN_LINEA_ART, loteria, revista, rotulo, quees,
 };
 
 /* ── Lo que usa la pantalla ───────────────────────────────── */
 
-export async function prepararFormato(id: FormatoId): Promise<void> {
-  await cargarLetras(FORMATOS_ART[id].letras);
+export async function prepararFormato(id: FormatoId, d?: Pick<DatosFormato, 'enLinea'>): Promise<void> {
+  await Promise.all([cargarLetras(FORMATOS_ART[id].letras), d?.enLinea && cargarLetrasDeCarta(d.enLinea.carta)]);
 }
 
 /** Cómo se ve la foto en ese cartel: para moverla con el dedo y saber si saldrá borrosa. */
@@ -274,11 +276,11 @@ export function pintarFormato(canvas: HTMLCanvasElement, id: FormatoId, d: Datos
 }
 
 /** La pieza terminada, al tamaño del archivo que se comparte. */
-export async function dibujarFormato(id: FormatoId, d: DatosFormato, f: FotosFormato): Promise<HTMLCanvasElement> {
-  await prepararFormato(id);
+export async function dibujarFormato(id: FormatoId, d: DatosFormato, f: FotosFormato, ancho = ANCHO): Promise<HTMLCanvasElement> {
+  await prepararFormato(id, d);
   const canvas = document.createElement('canvas');
-  canvas.width = ANCHO;
-  canvas.height = ALTO;
+  canvas.width = ancho;
+  canvas.height = Math.round((ancho * ALTO) / ANCHO);
   pintarFormato(canvas, id, d, f);
   return canvas;
 }

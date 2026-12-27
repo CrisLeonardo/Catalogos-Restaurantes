@@ -13,7 +13,7 @@ import { tipoDePlatillo } from '@/lib/frases-atrae';
 
 type TipoAviso = Exclude<TipoPieza, 'platillo'>;
 
-/** El cartel de cada aviso. */
+/** El cartel de cada aviso. «Pide en línea» tiene además los suyos (`en-linea-atrae.ts`): «¿Aló?» es uno más. */
 const DE_CADA_UNO: Record<TipoAviso, AvisoId> = { premio: 'etiqueta', bienvenida: 'hola', horario: 'letrero', 'sin-llamar': 'llamada' };
 
 /** El que le toca a esa pieza; null si es un platillo. */
@@ -72,7 +72,7 @@ export function datosDeAviso(p: Pieza, d: DatosAtrae, fecha: Date): DatosAviso |
 /* En los mosaicos salen juntos: cada uno toma un platillo distinto de los que
    más se piden. El premio no está: la etiqueta de «gratis» sobre otro plato
    prometería lo que no es. */
-const LUGAR: Partial<Record<TipoPieza, number>> = { bienvenida: 0, horario: 1, 'sin-llamar': 2 };
+const LUGAR: Partial<Record<TipoPieza, number>> = { 'sin-llamar': 0, bienvenida: 1, horario: 2 };
 
 /** De qué platillo es la foto de un aviso que no trae la suya; null = no hay, y sale el diseño clásico. */
 export function platilloDelAviso(tipo: TipoPieza, d: DatosAtrae): PlatilloAtrae | null {
@@ -84,6 +84,15 @@ export function platilloDelAviso(tipo: TipoPieza, d: DatosAtrae): PlatilloAtrae 
   const xs = comida.length ? comida : conFoto;
   return xs.length ? xs[lugar % xs.length] : null;
 }
+
+/** Los platillos de un cartel de «Pide en línea»: el suyo y otros con foto, los que más se piden primero y las bebidas al final. */
+export function platosEnLinea(d: DatosAtrae, suyo: PlatilloAtrae | null, cuantos = 6): PlatilloAtrae[] {
+  const otros = d.platillos.filter((p) => p.foto && p.id !== suyo?.id), esBebida = (p: PlatilloAtrae) => tipoDePlatillo(p.nombre, p.categoria) === 'bebida';
+  return [...otros.filter((p) => !esBebida(p)), ...otros.filter(esBebida)].slice(0, cuantos);
+}
+
+/** Cómo pedir, para el pie de los carteles. Nadie copia una dirección de una foto: el enlace va en el texto que la acompaña. */
+export const comoPedir = (d: DatosAtrae): string => (d.enLinea ? 'Pide en línea' : 'Pide la carta por mensaje');
 
 /** Cómo se entrega, para el pie; vacío = no se piden en línea. */
 export const entregaDe = (d: DatosAtrae): string => (d.enLinea ? modosDeEntrega(d) : '');

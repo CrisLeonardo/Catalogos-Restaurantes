@@ -20,7 +20,8 @@
    ============================================================ */
 
 import type { DayKey, HourExceptions, WeeklyHours } from '@/lib/hours';
-import { esFormato, formatoGuardado, type FormatoId } from '@/lib/formato-ids';
+import type { EstiloCarta } from '@/lib/en-linea-atrae';
+import { esFormato, esRed, formatoGuardado, type FormatoId, type Red } from '@/lib/formato-ids';
 
 /** De qué habla una pieza. */
 export type TipoPieza = 'premio' | 'platillo' | 'bienvenida' | 'sin-llamar' | 'horario';
@@ -78,7 +79,7 @@ export const NOMBRE_TIPO: Record<TipoPieza, string> = {
   premio: 'Premio',
   platillo: 'Platillo',
   bienvenida: 'Bienvenida',
-  'sin-llamar': 'Pide sin llamar',
+  'sin-llamar': 'Pide en línea',
   horario: 'Horario de hoy',
 };
 
@@ -165,6 +166,8 @@ export interface DatosAtrae {
   horario: { semana: WeeklyHours | null; excepciones: HourExceptions | null; zona: string } | null;
   /** El color de su marca, para el cartel que lo quiera. */
   acento?: string;
+  /** La letra y los colores de su carta: con ellos salen los carteles de «Pide en línea». */
+  estilo?: EstiloCarta;
   /** El id del restaurante si tiene logo que poner en el cartel; null si no. */
   logoDe?: string | null;
 }
@@ -231,7 +234,7 @@ export function catalogoDePiezas(d: DatosAtrae, fecha: Date): Pieza[] {
   }
   const horario = horarioDelDia(d.horario, fecha);
   if (horario) avisos.push({ clave: 'horario', tipo: 'horario', grupo: 'avisos', nombre: `Hoy abrimos ${horario.charAt(0).toLowerCase()}${horario.slice(1)}`, foto: null, texto: horario });
-  avisos.push({ clave: 'sin-llamar', tipo: 'sin-llamar', grupo: 'avisos', nombre: d.enLinea ? 'Pide sin llamar' : 'Mira nuestra carta', foto: null });
+  avisos.push({ clave: 'sin-llamar', tipo: 'sin-llamar', grupo: 'avisos', nombre: d.enLinea ? NOMBRE_TIPO['sin-llamar'] : 'Mira nuestra carta', foto: null });
   return [...conFoto.map(platillo), ...premios, ...avisos, ...sinFoto.map(platillo)];
 }
 
@@ -427,6 +430,8 @@ export interface Edicion {
   luz?: boolean;
   /** Los otros platillos del cartel (la otra mitad, los del menú, los de «¿Cuál va hoy?»): sus ids. */
   otros?: string[];
+  /** Los de «Pide en línea»: su frase, su color (0 = el de la carta) y dónde se publican valen para todos los diseños. */
+  enLinea?: { frase?: string; color?: number; red?: Red };
 }
 
 /** El estilo con que sale una pieza que nadie ha tocado. */
@@ -494,9 +499,20 @@ export function leerEdiciones(raw: unknown): Record<string, Edicion> {
     if (encuadre) e.encuadre = encuadre;
     if (x.luz === false) e.luz = false;
     if (Array.isArray(x.otros) && x.otros.length <= 3 && x.otros.every((o) => typeof o === 'string' && o.length <= 64)) e.otros = x.otros as string[];
+    const enLinea = leerEnLinea(x.enLinea);
+    if (enLinea) e.enLinea = enLinea;
     if (Object.keys(e).length) out[clave] = e;
   }
   return out;
+}
+
+function leerEnLinea(raw: unknown): Edicion['enLinea'] {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const x = raw as Record<string, unknown>, e: NonNullable<Edicion['enLinea']> = {};
+  if (typeof x.frase === 'string' && x.frase) e.frase = x.frase.slice(0, MAX_TEXTO);
+  if (typeof x.color === 'number' && Number.isInteger(x.color) && x.color > 0 && x.color <= 9) e.color = x.color;
+  if (esRed(x.red)) e.red = x.red;
+  return Object.keys(e).length ? e : undefined;
 }
 
 /** Dónde se guardan los cambios de las piezas en este aparato. */
@@ -670,11 +686,12 @@ const DETALLE_TIPO: Record<TipoPieza, (n: number) => string> = {
   platillo: (n) => `${n} en tu carta`,
   premio: (n) => (n === 1 ? 'Con puntos' : `${n} premios`),
   bienvenida: () => 'Para gente nueva',
-  'sin-llamar': () => 'Cualquier día',
+  'sin-llamar': () => 'Que todos se enteren',
   horario: () => 'Solo hoy',
 };
 
-const ORDEN_TIPOS: readonly TipoPieza[] = ['platillo', 'premio', 'bienvenida', 'sin-llamar', 'horario'];
+/* Primero, que se sepa que hay carta: sin eso, lo demás no trae pedidos. */
+const ORDEN_TIPOS: readonly TipoPieza[] = ['sin-llamar', 'platillo', 'premio', 'bienvenida', 'horario'];
 
 /**
  * Los mosaicos del paso 1, cada uno con su muestra: la sugerida si es de ese
@@ -688,7 +705,8 @@ export function tiposDePublicacion(piezas: readonly Pieza[], sugerida: Pieza | n
     const muestra = sugerida?.tipo === tipo
       ? sugerida
       : (fecha ? piezaSugerida(delTipo, fecha) : null) ?? delTipo.find((p) => p.foto) ?? delTipo[0];
-    out.push({ tipo, nombre: NOMBRE_TIPO[tipo], detalle: DETALLE_TIPO[tipo](delTipo.length), muestra, piezas: delTipo });
+    // Sin pedidos en línea, esa pieza invita a ver la carta y así se llama.
+    out.push({ tipo, nombre: tipo === 'sin-llamar' ? muestra.nombre : NOMBRE_TIPO[tipo], detalle: DETALLE_TIPO[tipo](delTipo.length), muestra, piezas: delTipo });
   }
   return out;
 }

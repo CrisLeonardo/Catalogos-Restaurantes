@@ -5,22 +5,31 @@
 /** Los de un aviso: cada uno es de una sola pieza (premio, primera vez, horario y «pide sin llamar»). */
 export type AvisoId = 'etiqueta' | 'hola' | 'letrero' | 'llamada';
 
+/** Los de «Pide en línea»: ocho diseños hechos con la letra, los colores y las fotos de su carta. */
+export type EnLineaId = 'mesa' | 'todafoto' | 'ventana' | 'camino' | 'entera' | 'mensaje' | 'mano' | 'antojos';
+
 export type FormatoId =
   | 'redondo' | 'yaesta' | 'palabras' | 'mordida'
   | 'mitades' | 'cual' | 'limon' | 'postre' | 'viernes' | 'horno' | 'fechas' | 'resena'
   | 'quedan' | 'hora' | 'loteria' | 'revista' | 'rotulo' | 'quees' | 'suma'
-  | AvisoId;
+  | AvisoId | EnLineaId;
 
 const IDS: Record<FormatoId, true> = {
   redondo: true, yaesta: true, palabras: true, mordida: true,
   mitades: true, cual: true, limon: true, postre: true, viernes: true, horno: true, fechas: true, resena: true,
   quedan: true, hora: true, loteria: true, revista: true, rotulo: true, quees: true, suma: true,
   etiqueta: true, hola: true, letrero: true, llamada: true,
+  mesa: true, todafoto: true, ventana: true, camino: true, entera: true, mensaje: true, mano: true, antojos: true,
 };
 
 export function esFormato(x: unknown): x is FormatoId {
   return typeof x === 'string' && Object.hasOwn(IDS, x);
 }
+
+/** Dónde se publica un cartel de «Pide en línea»: cambia cómo pide que lo busquen. */
+export type Red = 'whatsapp' | 'instagram' | 'facebook';
+
+export const esRed = (x: unknown): x is Red => x === 'whatsapp' || x === 'instagram' || x === 'facebook';
 
 /* Los que se quitaron el 2026-12-25: la foto casi no se veía y la broma no iba
    con el platillo (etapa 1), o se rehicieron con la foto en grande (etapa 2).

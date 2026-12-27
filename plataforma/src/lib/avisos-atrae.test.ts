@@ -57,9 +57,9 @@ describe('qué dice cada aviso', () => {
 
 describe('de quién es la foto', () => {
   it('cada aviso toma otra, de comida antes que de bebida, y el premio ninguna', () => {
-    expect(platilloDelAviso('bienvenida', BASE)?.id).toBe('p');
-    expect(platilloDelAviso('horario', BASE)?.id).toBe('h');
     expect(platilloDelAviso('sin-llamar', BASE)?.id).toBe('p');
+    expect(platilloDelAviso('bienvenida', BASE)?.id).toBe('h');
+    expect(platilloDelAviso('horario', BASE)?.id).toBe('p');
     expect(platilloDelAviso('premio', BASE)).toBeNull();
     expect(platilloDelAviso('platillo', BASE)).toBeNull();
   });
