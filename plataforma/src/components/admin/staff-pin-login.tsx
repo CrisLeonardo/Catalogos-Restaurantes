@@ -1,12 +1,15 @@
 'use client';
 
-/* Pantalla "¿Quién eres?" — login rápido de personal por PIN de 4 dígitos.
-   Grilla de nombres → pad numérico → auto-envía al 4º dígito. verifyStaffPin
-   deja una sesión REAL de Supabase (no una identidad paralela) y devuelve la
-   URL de destino; la navegación la hace ESTE componente con
-   `window.location.assign` — no un `redirect()` del servidor, que se
-   resuelve por dentro sin pasar por proxy.ts cuando el destino comparte host
-   con esta pantalla (ver la nota en lib/actions/mi-cuenta.ts).
+/* Entrar con PIN. Tres maneras de decir quién eres, según el aparato:
+     · en los del local, tocas tu nombre («¿Quién eres?»);
+     · en tu teléfono, ya te conoce: «Hola, Carlos» y solo el PIN;
+     · en uno nuevo, escribes tu nombre una vez.
+   Al 4.º dígito se envía solo. verifyStaffPin deja una sesión REAL de
+   Supabase (no una identidad paralela) y devuelve la URL de destino; la
+   navegación la hace ESTE componente con `window.location.assign` — no un
+   `redirect()` del servidor, que se resuelve por dentro sin pasar por
+   proxy.ts cuando el destino comparte host con esta pantalla (ver la nota en
+   lib/actions/mi-cuenta.ts).
 
    Fallback offline (hub local, agente-impresion): si el envío falla por
    conectividad, se valida el PIN directo contra el hub para identificar al
@@ -15,49 +18,54 @@
    vuelva la señal (evento 'online'), completando el login real entonces. */
 
 import { useEffect, useRef, useState, useTransition } from 'react';
-import { Glass } from '@/components/glass';
 import { Icon } from '@/components/icons';
+import { Button } from '@/components/ui/button';
 import { listStaffForPin, verifyStaffPin, modoDePin, type PinStaffMember } from '@/lib/actions/staff-pin';
+import { describeThisDevice } from '@/lib/device-id';
 import { tryHubPinStaffList, tryHubPinVerify } from '@/lib/hub-fallback';
-
-const PIN_LEN = 4;
+import { primerNombre } from '@/lib/personal-acceso';
+import { PIN_LENGTH } from '@/lib/staff-pin-constants';
+import s from './staff-pin-login.module.css';
 
 interface Props {
   restaurantId: string;
-  /**
-   * «Entrar con correo». Sin él, la grilla va debajo del selector
-   * «Correo o usuario | Con PIN» del acceso (maqueta aprobada
-   * MAQUETA_ACCESO_Y_EQUIPO_2026-11-22 §2): el selector ya es la salida, y la
-   * grilla se pinta sola, sin tarjeta ni título que repitan la elección.
-   */
-  onBack?: () => void;
+  /** ¿Es un aparato del local? Solo en ellos se enseñan los nombres. */
+  enElLocal: boolean;
+  /** De quién es este teléfono: se salta el «¿Quién eres?». */
+  persona?: PinStaffMember | null;
+  /** «No soy Carlos»: quien lo dibuja vuelve a enseñar las otras formas de entrar. */
+  onOtraPersona?: () => void;
   hubUrl?: string | null;
   hubToken?: string | null;
 }
 
-export default function StaffPinLogin({ restaurantId, onBack, hubUrl = null, hubToken = null }: Props) {
-  const [members, setMembers] = useState<PinStaffMember[] | null>(null);
+export default function StaffPinLogin({ restaurantId, enElLocal, persona = null, onOtraPersona, hubUrl = null, hubToken = null }: Props) {
+  const [members, setMembers] = useState<PinStaffMember[] | null>(enElLocal ? null : []);
   /** Lista vacía porque este aparato no está autorizado, no porque falte personal. */
   const [deviceBlocked, setDeviceBlocked] = useState(false);
   /* Fuera de los aparatos del local no se enseña la lista (auditoría
-     26-nov, hallazgo 6): si el dueño permite el PIN ahí, se escribe el nombre. */
-  const [porNombre, setPorNombre] = useState(false);
+     26-nov, hallazgo 6): se escribe el nombre. */
+  const [porNombre, setPorNombre] = useState(!enElLocal);
   const [nombre, setNombre] = useState('');
-  const [selected, setSelected] = useState<PinStaffMember | null>(null);
+  const [delLocal, setDelLocal] = useState(false);
+  const [verTodos, setVerTodos] = useState(false);
+  const [selected, setSelected] = useState<PinStaffMember | null>(persona);
   const [pin, setPin] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [waitingForReconnect, setWaitingForReconnect] = useState(false);
   const [isPending, startTransition] = useTransition();
+  const [entrando, setEntrando] = useState(false);
   const pendingPinRef = useRef<string | null>(null);
+  const tituloRef = useRef<HTMLHeadingElement>(null);
+  const ocupado = isPending || entrando;
 
   useEffect(() => {
+    if (!enElLocal) return;
     let cancelled = false;
     listStaffForPin(restaurantId)
       .then(async (m) => {
-        if (cancelled) return;
-        setMembers(m);
         // Una lista vacía tiene dos causas muy distintas y el mensaje cambia:
-        // no hay nadie con PIN, o este aparato no está autorizado.
+        // no hay nadie con PIN, o este aparato no enseña los nombres.
         if (m.length === 0) {
           try {
             const modo = await modoDePin(restaurantId);
@@ -66,18 +74,19 @@ export default function StaffPinLogin({ restaurantId, onBack, hubUrl = null, hub
             /* sin respuesta → se deja el mensaje genérico */
           }
         }
+        if (!cancelled) setMembers(m);
       })
       .catch(async () => {
         if (cancelled) return;
         if (hubUrl) {
           const staff = await tryHubPinStaffList(hubUrl, hubToken);
-          if (!cancelled) setMembers((staff ?? []).map((s) => ({ id: s.profileId, full_name: s.fullName })));
+          if (!cancelled) setMembers((staff ?? []).map((p) => ({ id: p.profileId, full_name: p.fullName })));
         } else if (!cancelled) {
           setMembers([]);
         }
       });
     return () => { cancelled = true; };
-  }, [restaurantId, hubUrl, hubToken]);
+  }, [restaurantId, enElLocal, hubUrl, hubToken]);
 
   // Se identificó al operador vía hub mientras no había señal: en cuanto
   // vuelva, se reintenta el mismo PIN por el camino real (abre la sesión).
@@ -92,6 +101,27 @@ export default function StaffPinLogin({ restaurantId, onBack, hubUrl = null, hub
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [waitingForReconnect]);
 
+  // En la PC de caja el PIN también se teclea.
+  useEffect(() => {
+    if (!selected || waitingForReconnect) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement | null)?.closest('input, textarea, select')) return;
+      if (/^\d$/.test(e.key)) { e.preventDefault(); pressDigit(e.key); }
+      else if (e.key === 'Backspace') { e.preventDefault(); backspace(); }
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  // El nombre que se tocó desaparece: el foco sigue a la pantalla nueva.
+  const quien = selected ? `${selected.id}|${selected.full_name}` : null;
+  const antes = useRef(quien);
+  useEffect(() => {
+    if (antes.current === quien) return;
+    antes.current = quien;
+    tituloRef.current?.focus();
+  }, [quien]);
+
   function submit(fullPin: string) {
     if (!selected) return;
     setError(null);
@@ -102,6 +132,10 @@ export default function StaffPinLogin({ restaurantId, onBack, hubUrl = null, hub
         if (selected.id) fd.set('profileId', selected.id);
         else fd.set('nombre', selected.full_name ?? '');
         fd.set('pin', fullPin);
+        if (delLocal && !selected.id) {
+          fd.set('delLocal', '1');
+          fd.set('aparato', describeThisDevice());
+        }
         const result = await verifyStaffPin(null, fd);
         if (result && 'error' in result) {
           setError(result.error);
@@ -110,6 +144,7 @@ export default function StaffPinLogin({ restaurantId, onBack, hubUrl = null, hub
           // Navegación de DOCUMENTO, no un `redirect()` del servidor: mismo
           // motivo que `enterRestaurant` (lib/actions/mi-cuenta.ts) — el
           // destino comparte host con esta pantalla.
+          setEntrando(true);
           window.location.assign(result.url);
           return;
         }
@@ -136,189 +171,139 @@ export default function StaffPinLogin({ restaurantId, onBack, hubUrl = null, hub
   }
 
   function pressDigit(d: string) {
-    if (isPending || pin.length >= PIN_LEN) return;
+    if (ocupado || pin.length >= PIN_LENGTH) return;
     const next = pin + d;
+    setError(null);
     setPin(next);
-    if (next.length === PIN_LEN) submit(next);
+    if (next.length === PIN_LENGTH) submit(next);
   }
 
   function backspace() {
-    if (isPending) return;
+    if (ocupado) return;
     setError(null);
     setPin((p) => p.slice(0, -1));
   }
 
-  const linkStyle: React.CSSProperties = {
-    display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, color: 'var(--u-text-3)',
-    background: 'none', border: 'none', cursor: 'pointer', padding: 0, marginBottom: 14,
-  };
-
-  if (!selected) {
-    const grilla = (
-      <>
-        {onBack && (
-          <>
-            <button type="button" onClick={onBack} style={linkStyle}>
-              <Icon name="chevronLeft" size={14} /> Entrar con correo
-            </button>
-            <p className="t-display" style={{ fontSize: 18, fontWeight: 700, marginBottom: 4 }}>¿Quién eres?</p>
-            <p className="t-mute" style={{ fontSize: 12, marginBottom: 16 }}>{porNombre ? 'Escribe tu nombre y después tu PIN.' : 'Toca tu nombre para entrar con tu PIN.'}</p>
-          </>
-        )}
-
-        {members === null ? (
-          <p style={{ fontSize: 13, color: 'var(--u-text-3)' }}>Cargando…</p>
-        ) : members.length === 0 && porNombre ? (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              const limpio = nombre.trim();
-              if (limpio.length >= 2) { setError(null); setSelected({ id: '', full_name: limpio }); }
-            }}
-            style={{ display: 'grid', gap: 10 }}
-          >
-            <label style={{ display: 'grid', gap: 6, fontSize: 13, fontWeight: 600, color: 'var(--u-text)' }}>
-              Tu nombre
-              <input
-                className="adm-field" value={nombre} onChange={(e) => setNombre(e.target.value)}
-                autoComplete="name" autoCapitalize="words" maxLength={80} placeholder="Como te registró el dueño"
-                style={{ minHeight: 48 }}
-              />
-            </label>
-            <button type="submit" className="press btn-accent" disabled={nombre.trim().length < 2}
-              style={{ minHeight: 48, borderRadius: 'var(--radius-lg)', border: 'none', fontWeight: 700, fontSize: 14, cursor: 'pointer' }}>
-              Seguir con mi PIN
-            </button>
-            <p className="t-mute" style={{ fontSize: 12, margin: 0, lineHeight: 1.5 }}>
-              Este aparato no es del local, así que no mostramos la lista del personal.
-            </p>
-          </form>
-        ) : members.length === 0 ? (
-          <p style={{ fontSize: 13, color: 'var(--u-text-3)', lineHeight: 1.55 }}>
-            {deviceBlocked
-              ? 'Este dispositivo no está autorizado para entrar con PIN. Entra con tu correo, o pídele al dueño que lo autorice desde Personal → Dispositivos del local.'
-              : 'Todavía no hay personal con PIN configurado. El dueño puede asignarlo desde Personal.'}
-          </p>
-        ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(96px, 1fr))', gap: 10 }}>
-            {members.map((m) => (
-              <button
-                key={m.id}
-                type="button"
-                onClick={() => setSelected(m)}
-                className="press glass-quiet"
-                style={{
-                  display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8,
-                  padding: '16px 8px', borderRadius: 'var(--radius-lg)', border: 'none', cursor: 'pointer',
-                }}
-              >
-                <div style={{ width: 40, height: 40, borderRadius: 'var(--radius-full)', background: 'color-mix(in srgb, var(--u-text) 10%, transparent)', display: 'grid', placeItems: 'center', color: 'var(--u-text)' }}>
-                  <Icon name="user" size={19} />
-                </div>
-                <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--u-text)', textAlign: 'center', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>
-                  {m.full_name || 'Sin nombre'}
-                </span>
-              </button>
-            ))}
-          </div>
-        )}
-        {!onBack && members !== null && members.length > 0 && (
-          <p className="t-mute" style={{ fontSize: 13, marginTop: 12, textAlign: 'center' }}>
-            Toca tu nombre y marca tu PIN de 4 dígitos.
-          </p>
-        )}
-      </>
-    );
-    return onBack
-      ? <Glass style={{ padding: '24px 22px' }}>{grilla}</Glass>
-      : <div role="group" aria-label="¿Quién eres?">{grilla}</div>;
-  }
-
-  function backToGrid() {
+  function otraPersona() {
     setSelected(null);
     setPin('');
     setError(null);
     setWaitingForReconnect(false);
     pendingPinRef.current = null;
+    onOtraPersona?.();
   }
+
+  if (!selected) {
+    if (members === null) return <p className={s.texto} role="status">Cargando…</p>;
+
+    if (members.length === 0 && porNombre) {
+      return (
+        <form
+          className={s.form}
+          onSubmit={(e) => {
+            e.preventDefault();
+            const limpio = nombre.trim();
+            if (limpio.length >= 2) { setError(null); setSelected({ id: '', full_name: limpio }); }
+          }}
+        >
+          <label className={s.campo}>
+            Tu nombre
+            <input
+              className="adm-field adm-field-lg" value={nombre} onChange={(e) => setNombre(e.target.value)}
+              autoComplete="name" autoCapitalize="words" maxLength={80} placeholder="Ej. Carlos Méndez" enterKeyHint="next"
+            />
+          </label>
+          <label className={s.casilla}>
+            <input type="checkbox" checked={delLocal} onChange={(e) => setDelLocal(e.target.checked)} />
+            <span>
+              Es la tablet o la PC del local
+              <small>Desde ahora enseñará los nombres del equipo. En tu teléfono, déjalo sin marcar.</small>
+            </span>
+          </label>
+          <Button type="submit" size="action" className="w-full" disabled={nombre.trim().length < 2}>
+            Seguir con mi PIN
+          </Button>
+        </form>
+      );
+    }
+
+    if (members.length === 0) {
+      return (
+        <p className={s.texto}>
+          {deviceBlocked
+            ? 'En este restaurante el PIN solo funciona en los aparatos del local. Entra con tu correo, o pídele al dueño que autorice este en Personal › Dispositivos del local.'
+            : 'Todavía no hay nadie con PIN. El dueño lo crea en Personal al agregar a cada quien.'}
+        </p>
+      );
+    }
+
+    // En la tablet de Cocina, primero los de cocina; los demás, a un toque.
+    const deAqui = members.filter((m) => m.aqui !== false);
+    const hayMas = deAqui.length > 0 && deAqui.length < members.length;
+    const visibles = hayMas && !verTodos ? deAqui : members;
+    return (
+      <div role="group" aria-labelledby="quien-eres" data-nombres="">
+        <h2 id="quien-eres" className={s.titulo} ref={tituloRef} tabIndex={-1}>¿Quién eres?</h2>
+        <div className={s.nombres}>
+          {visibles.map((m) => (
+            <button key={m.id} type="button" className={s.nombre} onClick={() => setSelected(m)}>
+              <b>{m.full_name || 'Sin nombre'}</b>
+              {m.puesto && <span>{m.puesto}</span>}
+            </button>
+          ))}
+        </div>
+        {hayMas && (
+          <button type="button" className={s.enlace} aria-expanded={verTodos} onClick={() => setVerTodos((v) => !v)}>
+            {verTodos ? 'Ver menos' : `No estoy aquí: ver a todo el equipo (${members.length})`}
+          </button>
+        )}
+      </div>
+    );
+  }
+
+  const corto = primerNombre(selected.full_name);
 
   if (waitingForReconnect) {
     return (
-      <Glass style={{ padding: '24px 22px', textAlign: 'center' }}>
-        <button type="button" onClick={backToGrid} style={{ ...linkStyle, marginBottom: 10 }}>
-          <Icon name="chevronLeft" size={14} /> Atrás
-        </button>
-        <Icon name="alertCircle" size={22} style={{ color: 'var(--c-warn)', marginBottom: 10 }} />
-        <p className="t-display" style={{ fontSize: 16, fontWeight: 700, marginBottom: 6 }}>
-          {selected.full_name || 'Identificado'} — sin conexión
+      <div className={s.pin}>
+        <Icon name="alertCircle" size={24} style={{ color: 'var(--c-warn)', marginBottom: 10 }} />
+        <h2 className={s.titulo} ref={tituloRef} tabIndex={-1}>{corto || 'Identificado'}, estamos sin conexión</h2>
+        <p className={s.texto} style={{ marginTop: 6 }} role="status">
+          Tu PIN es correcto, pero hace falta señal para entrar. Se completará solo en cuanto vuelva la conexión.
         </p>
-        <p className="t-mute" style={{ fontSize: 12 }}>
-          Te reconocimos con tu PIN, pero hace falta señal para entrar. Se completará solo en cuanto vuelva la conexión.
-        </p>
-      </Glass>
+        <button type="button" className={s.enlace} onClick={otraPersona}>Volver</button>
+      </div>
     );
   }
 
   return (
-    <Glass style={{ padding: '24px 22px', textAlign: 'center' }}>
-      <button type="button" onClick={backToGrid} style={{ ...linkStyle, marginBottom: 10 }}>
-        <Icon name="chevronLeft" size={14} /> Atrás
-      </button>
-      <p className="t-display" style={{ fontSize: 16, fontWeight: 700, marginBottom: 18 }}>
-        {selected.full_name || 'Tu PIN'}
+    <div className={s.pin}>
+      <h2 className={s.titulo} ref={tituloRef} tabIndex={-1}>{corto ? `Hola, ${corto}` : 'Hola'}</h2>
+      <div className={s.puntos} aria-hidden="true">
+        {Array.from({ length: PIN_LENGTH }, (_, i) => <i key={i} data-on={i < pin.length ? '' : undefined} />)}
+      </div>
+      <p className={s.aviso} role="status" data-error={error ? '' : undefined}>
+        {error
+          ? <>{error}{/incorrecto/.test(error) && <><br />Si lo olvidaste, pide uno nuevo a tu encargado.</>}</>
+          : ocupado ? 'Entrando…' : `Marca tu PIN de ${PIN_LENGTH} dígitos.`}
       </p>
 
-      <div style={{ display: 'flex', justifyContent: 'center', gap: 12, marginBottom: 14 }}>
-        {Array.from({ length: PIN_LEN }).map((_, i) => (
-          <span
-            key={i}
-            style={{
-              width: 14, height: 14, borderRadius: 'var(--radius-full)',
-              background: i < pin.length ? 'var(--u-text)' : 'transparent',
-              border: '1.5px solid var(--u-hair-2)',
-            }}
-          />
-        ))}
-      </div>
-
-      <div style={{ minHeight: 18, marginBottom: 10 }}>
-        {error && <span style={{ fontSize: 13, color: 'var(--c-danger)' }}>{error}</span>}
-      </div>
-
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 64px)', gap: 12, justifyContent: 'center' }}>
+      <div className={s.teclas}>
         {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => (
-          <button
-            key={d}
-            type="button"
-            disabled={isPending}
-            onClick={() => pressDigit(d)}
-            className="press glass-quiet"
-            style={{ width: 64, height: 64, borderRadius: 'var(--radius-lg)', border: 'none', cursor: 'pointer', fontSize: 22, fontWeight: 700, color: 'var(--u-text)' }}
-          >
-            {d}
-          </button>
+          <button key={d} type="button" className={s.tecla} disabled={ocupado} onClick={() => pressDigit(d)}>{d}</button>
         ))}
         <span />
-        <button
-          type="button"
-          disabled={isPending}
-          onClick={() => pressDigit('0')}
-          className="press glass-quiet"
-          style={{ width: 64, height: 64, borderRadius: 'var(--radius-lg)', border: 'none', cursor: 'pointer', fontSize: 22, fontWeight: 700, color: 'var(--u-text)' }}
-        >
-          0
-        </button>
-        <button
-          type="button"
-          disabled={isPending}
-          onClick={backspace}
-          className="press glass-quiet"
-          style={{ width: 64, height: 64, borderRadius: 'var(--radius-lg)', border: 'none', cursor: 'pointer', display: 'grid', placeItems: 'center', color: 'var(--u-text-2)' }}
-          aria-label="Borrar"
-        >
-          <Icon name="x" size={18} />
+        <button type="button" className={s.tecla} disabled={ocupado} onClick={() => pressDigit('0')}>0</button>
+        <button type="button" className={s.tecla} disabled={ocupado} onClick={backspace} aria-label="Borrar">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M9 5h11v14H9l-6-7zM12 9.5l5 5M17 9.5l-5 5" />
+          </svg>
         </button>
       </div>
-    </Glass>
+
+      <button type="button" className={s.enlace} onClick={otraPersona} disabled={ocupado}>
+        {corto ? `No soy ${corto}` : 'Volver'}
+      </button>
+    </div>
   );
 }

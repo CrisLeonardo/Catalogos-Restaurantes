@@ -55,6 +55,11 @@
   gap: 14px;
 }
 
+/* Los nombres del equipo, en tres columnas cuando caben. */
+@media (min-width: 768px) {
+  .columnaLocal:has([data-nombres]) { max-width: 640px; }
+}
+
 @media (min-width: 768px) {
   .paginaLocal {
     justify-content: center;

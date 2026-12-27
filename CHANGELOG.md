@@ -6,6 +6,17 @@ Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop 
 
 ## Sin publicar
 
+### El personal entra más fácil
+Sin migraciones. Diagnóstico y maqueta: [MAQUETA_COMO_ENTRA_CADA_QUIEN_2026-12-27](docs/diseno/MAQUETA_COMO_ENTRA_CADA_QUIEN_2026-12-27.html); el dueño decidió que el PIN lo cree el sistema y que se entre desde cualquier teléfono.
+- **El PIN lo crea el sistema, al azar.** Al agregar a alguien sale su PIN con un mensaje listo para WhatsApp. Se ve una sola vez; si lo olvida, se le crea otro desde su ficha.
+- **Desde cualquier teléfono, sin registrarlo.** El enlace del mensaje ya sabe quién es: «Hola, Carlos» y solo marca su PIN. Las siguientes veces, igual.
+- **La tablet del local se registra al entrar**, marcando «Es la tablet o la PC del local». Ya no hace falta que el dueño ponga su contraseña en ella.
+- **«¿Quién eres?» enseña nombre completo y puesto**, y en la tablet de Cocina o de Caja salen primero los de ahí.
+- **También puede tener PIN quien entra con usuario o correo**, para salir en la tablet y firmar anulaciones.
+- **Un encargado solo le crea el PIN a quien no hace más que él.** A los demás se lo crea el dueño.
+- **Corregido: la pantalla de Cocina se cerraba sola a los 30 minutos** sin tocarla, y el siguiente pedido no se veía ni sonaba. Ahora aguanta 8 horas desde el último toque; Caja y lo demás siguen en 30 minutos.
+- **Corregido:** en Personal, los textos de «Dispositivos del local» decían que los aparatos se apuntaban solos, y no era cierto.
+
 ### Atrae clientes en la portada de la web
 Sin migraciones. Maqueta aprobada por el dueño el 2026-12-27: [MAQUETA_ATRAE_EN_LA_PORTADA_2026-12-27](docs/diseno/MAQUETA_ATRAE_EN_LA_PORTADA_2026-12-27.html).
 - **«Tu platillo, listo para publicar»**, una sección nueva después de «Qué es Leogin». Se ve la foto de un postre y, al llegar, se convierte en anuncio; las miniaturas la enseñan en cinco diseños de «Pide en línea».

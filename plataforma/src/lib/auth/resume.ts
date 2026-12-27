@@ -8,6 +8,7 @@ import { createClient, getStaffUser } from '@/lib/supabase/server';
 import { resolveStaffDestination } from '@/lib/auth/destination';
 import { isLowPrivilegeRole, shouldHideResume } from '@/lib/auth/resume-policy';
 import { isSessionStale, leerActividad } from '@/lib/auth/session-activity';
+import { leerPersona } from '@/lib/auth/mi-telefono';
 
 /**
  * Sesión de personal ya iniciada, lista para "Continuar como {nombre}" en las
@@ -88,6 +89,8 @@ export async function getBareLoginSlug(deviceRestaurantId: string | null): Promi
   } catch {
     /* sin sesión utilizable → manda la pista del aparato */
   }
+  // El teléfono de alguien del personal: vuelve al local donde entró.
+  restaurantId ??= (await leerPersona())?.restaurantId ?? null;
   if (!restaurantId) return null;
   const known = await getRestaurantSlugById(restaurantId);
   if (known?.status === 'active') return known.slug;

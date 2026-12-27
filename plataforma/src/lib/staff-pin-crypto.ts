@@ -15,6 +15,20 @@ export function isValidPin(pin: string): boolean {
   return new RegExp(`^\\d{${PIN_LENGTH}}$`).test(pin);
 }
 
+/** ¿Es de los que se prueban primero? 0000, 1111, 1234, 9876… */
+export function esPinObvio(pin: string): boolean {
+  const d = [...pin].map(Number);
+  return [0, 1, -1].some((paso) => d.every((n, i) => i === 0 || n - d[i - 1] === paso));
+}
+
+/** Un PIN al azar. Lo crea el sistema: nadie lo inventa ni repite el suyo. */
+export function newPin(): string {
+  for (;;) {
+    const pin = String(crypto.randomInt(10 ** PIN_LENGTH)).padStart(PIN_LENGTH, '0');
+    if (!esPinObvio(pin)) return pin;
+  }
+}
+
 export function newPinSalt(): string {
   return crypto.randomBytes(16).toString('hex');
 }

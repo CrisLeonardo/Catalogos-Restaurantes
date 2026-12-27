@@ -6,7 +6,7 @@ import { createServiceClient } from '@/lib/supabase/service';
 import { getRestaurantBySlug } from '@/lib/db/restaurants';
 import { can } from '@/lib/permissions';
 import { planPermiteTomarPedido } from '@/lib/plans';
-import { isOperatorSessionStale, OPERATOR_COOKIE } from '@/lib/auth/operator-session';
+import { esSesionDePin, isOperatorSessionStale, OPERATOR_COOKIE } from '@/lib/auth/operator-session';
 import { isSessionStale, leerActividad } from '@/lib/auth/session-activity';
 import { CAMBIO_OBLIGATORIO, debeCambiarContrasena } from '@/lib/auth/password-change-rules';
 import { decideTenantAccess } from '@/lib/auth/tenant-guard';
@@ -63,7 +63,8 @@ export default async function WaiterLayout({ children }: { children: React.React
   }
   // ACC-05: contraseña que eligió otro (el dueño, o Leogin en un rescate) →
   // primero la cambia por una suya.
-  if (debeCambiarContrasena(user)) redirect(CAMBIO_OBLIGATORIO);
+  // Con PIN no hay contraseña de por medio: se pide cuando entre con ella.
+  if (!esSesionDePin(opCookie, user.id) && debeCambiarContrasena(user)) redirect(CAMBIO_OBLIGATORIO);
 
   const tenantData = tenantSlug ? await getRestaurantBySlug(tenantSlug) : null;
   // En pausa por impago: el dueño va a pagar, no a un «no pudimos abrir».

@@ -678,8 +678,8 @@ export const TUTORIAL_SECTIONS: TutorialSectionDef[] = [
         id: 'alta-mesero',
         title: 'Da de alta a un mesero',
         description:
-          'En Personal toca «+ Nuevo», elige el rol Mesero y ponle un PIN. Entra en el teléfono o tablet del local con «Soy personal del restaurante» y su PIN, sin correo ni contraseña.',
-        route: 'Ajustes → Personal y permisos → + Nuevo → Mesero',
+          'En Personal toca «Agregar», escribe su nombre y elige Mesero. Te damos su PIN, listo para mandárselo por WhatsApp. Con él entra en su teléfono y en la tablet del local, sin correo ni contraseña.',
+        route: 'Ajustes → Personal y permisos → Agregar → Mesero',
       },
       {
         id: 'tomar-pedido',
@@ -772,15 +772,15 @@ export const TUTORIAL_SECTIONS: TutorialSectionDef[] = [
         id: 'nuevo-staff',
         title: 'Da acceso a alguien de tu equipo',
         description:
-          'Toca «+ Nuevo» y elige su rol (Mesero, Cajero, Cocina…): cada rol trae sus permisos y puedes ajustarlos. Decide cómo entra: con un PIN en los aparatos del local, o con un usuario y contraseña.',
-        route: 'Ajustes → Personal y permisos → + Nuevo',
+          'Toca «Agregar», escribe su nombre y elige su trabajo (Mesero, Caja, Cocina…): cada uno trae sus permisos y puedes ajustarlos. Al guardar te damos su PIN, listo para mandárselo por WhatsApp.',
+        route: 'Ajustes → Personal y permisos → Agregar',
       },
       {
         id: 'cambiar-contrasena',
         title: 'Cambia un PIN o una contraseña',
         description:
-          'Toca «Editar» en la persona: ahí cambias su PIN, su contraseña, sus permisos o la quitas del equipo.',
-        route: 'Ajustes → Personal y permisos → Editar',
+          'Toca a la persona: ahí le creas un PIN nuevo, cambias su contraseña o sus permisos, o la quitas del equipo.',
+        route: 'Ajustes → Personal y permisos → la persona',
       },
       {
         id: 'actividad',

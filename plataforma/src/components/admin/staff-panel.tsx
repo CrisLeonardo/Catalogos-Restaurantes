@@ -39,6 +39,7 @@ import { useConfirm } from '@/components/ui/confirm-dialog';
 import { useReauth } from '@/components/auth/reauth';
 import { useToastManager } from '@/components/ui/toast';
 import { moverConFlechas } from './mover-con-flechas';
+import PinListo from './pin-listo';
 import s from './staff-panel.module.css';
 
 /** Cuántas filas de la bitácora se ven antes de «Ver toda la actividad». */
@@ -55,13 +56,14 @@ function iniciales(nombre: string | null): string {
 }
 
 function credencial(m: StaffMember, slug: string | null): string {
-  if (m.access === 'user') return `Usuario ${staffLoginHandle(m.username ?? '', slug)}`;
-  if (m.access === 'email') return m.email ?? 'Con su correo';
-  return 'PIN en el local';
+  const tambien = m.tienePin ? ' y PIN' : '';
+  if (m.access === 'user') return `Usuario ${staffLoginHandle(m.username ?? '', slug)}${tambien}`;
+  if (m.access === 'email') return `${m.email ?? 'Su correo'}${tambien}`;
+  return m.tienePin ? 'PIN' : 'Todavía sin PIN';
 }
 
 export default function StaffPanel({
-  restaurantId, slug, staff, activity, enabledKeys, isOwner = true, techo, navBase, arqueoCiego,
+  restaurantId, slug, local, enlaceAcceso, staff, activity, enabledKeys, isOwner = true, techo, navBase, arqueoCiego,
   currentUserId = null, ownerName = null, equipoCompleto = null, tituloCupo = 'Tu equipo está completo', planesHref = null,
 }: {
   /** Si el equipo ya llenó los usuarios del plan, por qué (LZ-08). Sin
@@ -74,6 +76,10 @@ export default function StaffPanel({
   restaurantId: string;
   /** La dirección del restaurante: segunda mitad de la credencial por usuario. */
   slug: string | null;
+  /** Nombre del restaurante, para el mensaje con el acceso. */
+  local: string;
+  /** Dónde entra el personal desde su teléfono; null si el PIN solo vale en el local. */
+  enlaceAcceso: string | null;
   staff: StaffMember[];
   activity: ActivityRow[];
   /** Llaves que el restaurante tiene activas: no se ofrecen módulos apagados. */
@@ -237,6 +243,8 @@ export default function StaffPanel({
             key={editor.member?.id ?? 'nuevo'}
             restaurantId={restaurantId}
             slug={slug}
+            local={local}
+            enlaceAcceso={enlaceAcceso}
             member={editor.member}
             enabledKeys={enabledKeys}
             isOwner={isOwner}
@@ -268,7 +276,7 @@ export default function StaffPanel({
               {actividadVisible.map((r) => (
                 <ListRow key={r.id}>
                   <span className="min-w-0 flex-1 truncate text-[13px] text-adm-text-2" title={describirActividad(r)}>{describirActividad(r)}</span>
-                  <span className="shrink-0 text-[11px] text-adm-text-4">{haceTiempo(r.created_at)}</span>
+                  <span className="shrink-0 text-[11px] text-adm-text-4" suppressHydrationWarning>{haceTiempo(r.created_at)}</span>
                 </ListRow>
               ))}
               {actividadFiltrada.length > ACTIVIDAD_VISIBLE && (
@@ -308,7 +316,7 @@ function FichaLectura({ member, slug, esYo, ownerName, onClose }: {
       <div className={s.fichaHead}>
         <div style={{ minWidth: 0 }}>
           <h2 id="ficha-titulo">{member.full_name || 'Miembro del equipo'}</h2>
-          <p>{member.puesto ? PUESTO_LABEL[member.puesto] : 'A medida'} · entra con {credencial(member, slug)}</p>
+          <p>{member.puesto ? PUESTO_LABEL[member.puesto] : 'A medida'} · {credencial(member, slug)}</p>
         </div>
         <Button type="button" variant="secondary" size="icon" onClick={onClose} aria-label="Cerrar la ficha">
           <Icon name="x" size={18} />
@@ -378,10 +386,12 @@ function ArqueoCiego({ restaurantId, activo }: { restaurantId: string; activo: b
 }
 
 function Ficha({
-  restaurantId, slug, member, enabledKeys, isOwner, techo, navBase, arqueoCiego, onClose,
+  restaurantId, slug, local, enlaceAcceso, member, enabledKeys, isOwner, techo, navBase, arqueoCiego, onClose,
 }: {
   restaurantId: string;
   slug: string | null;
+  local: string;
+  enlaceAcceso: string | null;
   member: StaffMember | null;
   enabledKeys: string[];
   isOwner: boolean;
@@ -412,20 +422,23 @@ function Ficha({
   const passAction = useActionState<StaffState, FormData>(resetStaffPassword, null);
   const [removeState, removeAction, removing] = useActionState<StaffState, FormData>(removeStaff, null);
   const [state, formAction, isPending] = isNew ? createAction : updateAction;
+  // Alta con PIN: la ficha no se cierra, enseña el PIN para mandarlo.
+  const alta = isNew && state && 'ok' in state ? state.alta ?? null : null;
 
   const toast = useToastManager();
-  const { confirm, dialog } = useConfirm();
+  const { confirm, confirmSubmit, dialog } = useConfirm();
   const { reauthSubmit, dialog: reauthDialog } = useReauth();
   useEffect(() => {
-    if (state && 'ok' in state) {
+    if (state && 'ok' in state && !state.alta) {
       toast.add({ title: isNew ? 'Persona agregada' : 'Cambios guardados', type: 'success' });
       onClose();
     }
   }, [state, onClose, toast, isNew]);
   useEffect(() => { if (removeState && 'ok' in removeState) onClose(); }, [removeState, onClose]);
-  const pinResult = pinAction[0];
+  const [pinState, crearPin, creandoPin] = pinAction;
+  const [pinVisto, setPinVisto] = useState<StaffPinState>(null);
+  const pinNuevo = pinState && 'ok' in pinState && pinState !== pinVisto ? pinState.pin : null;
   const passResult = passAction[0];
-  useEffect(() => { if (pinResult && 'ok' in pinResult) toast.add({ title: 'PIN actualizado', type: 'success' }); }, [pinResult, toast]);
   useEffect(() => {
     if (passResult && 'ok' in passResult) toast.add({ title: 'Contraseña actualizada', description: 'Pásasela a esta persona.', type: 'success' });
   }, [passResult, toast]);
@@ -444,6 +457,12 @@ function Ficha({
     setPerms((prev) => (on ? [...new Set([...prev, k])] : prev.filter((p) => p !== k)));
   }
 
+  const entrega = { local, enlaceAcceso };
+  if (alta) return <PinListo {...entrega} id={alta.id} nombre={nombre} pin={alta.pin} onListo={onClose} />;
+  if (member && pinNuevo) {
+    return <PinListo {...entrega} id={member.id} nombre={member.full_name} pin={pinNuevo} onListo={() => setPinVisto(pinState)} />;
+  }
+
   return (
     <>
       {dialog}
@@ -451,12 +470,38 @@ function Ficha({
       <div className={s.fichaHead}>
         <div style={{ minWidth: 0 }}>
           <h2 id="ficha-titulo">{isNew ? 'Agregar al equipo' : (member.full_name || 'Miembro del equipo')}</h2>
-          <p>{PUESTO_LABEL[puesto as PuestoKey] ?? 'A medida'} · entra con {isNew ? (access === 'pin' ? 'PIN' : 'usuario') : credencial(member, slug)}</p>
+          {!isNew && <p>{PUESTO_LABEL[puesto as PuestoKey] ?? 'A medida'} · {credencial(member, slug)}</p>}
         </div>
         <Button type="button" variant="secondary" size="icon" onClick={onClose} aria-label="Cerrar la ficha">
           <Icon name="x" size={18} />
         </Button>
       </div>
+
+      {/* Arriba, no al final de la ficha: «olvidé mi PIN» es lo que más se pide. */}
+      {member && (
+        <form
+          action={crearPin}
+          className={s.pinForm}
+          onSubmit={member.tienePin ? confirmSubmit({
+            title: `¿Crear un PIN nuevo para ${primerNombre}?`,
+            description: 'El que usa ahora deja de servir.',
+            confirmLabel: 'Crear PIN nuevo',
+          }) : undefined}
+        >
+          <input type="hidden" name="restaurantId" value={restaurantId} />
+          <input type="hidden" name="userId" value={member.id} />
+          <div className={s.filaPin}>
+            <div>
+              <strong>PIN</strong>
+              <span>{member.tienePin ? '¿Lo olvidó? Créale otro.' : 'Con un PIN sale en la tablet del local y entra más rápido.'}</span>
+            </div>
+            <Button type="submit" variant="secondary" size="touch" className="whitespace-nowrap" disabled={creandoPin}>
+              {creandoPin ? 'Creando…' : member.tienePin ? 'Crear PIN nuevo' : 'Darle un PIN'}
+            </Button>
+          </div>
+          {pinState && 'error' in pinState && <p className={s.error} role="alert" style={{ textAlign: 'left', marginTop: 8 }}>{pinState.error}</p>}
+        </form>
+      )}
 
       <div className={s.fichaCuerpo}>
         <form action={formAction} className={s.form}>
@@ -503,30 +548,19 @@ function Ficha({
 
           {isNew && (
             <div>
-              <h3 className={s.pasoTitulo} id="entra-titulo">¿Cómo entra?</h3>
+              <h3 className={s.pasoTitulo}>Cómo entra</h3>
               <input type="hidden" name="access_type" value={access} />
-              <div className={s.entra} role="radiogroup" aria-labelledby="entra-titulo" onKeyDown={moverConFlechas}>
-                <button type="button" role="radio" aria-checked={access === 'pin'} tabIndex={access === 'pin' ? 0 : -1} onClick={() => setAccess('pin')}>
-                  Con PIN<small>En el aparato del local</small>
-                </button>
-                <button
-                  type="button" role="radio" aria-checked={access === 'user'} tabIndex={access === 'user' ? 0 : -1}
-                  disabled={!isOwner} title={!isOwner ? 'Los accesos con usuario los da el dueño' : undefined}
-                  onClick={() => setAccess('user')}
-                >
-                  Con usuario<small>Desde su propio teléfono</small>
-                </button>
-              </div>
-
               {access === 'pin' ? (
-                <div className={s.campo} style={{ marginTop: 12 }}>
-                  <label htmlFor="staff-pin" style={FIELD_LABEL}>PIN de acceso (4 dígitos) *</label>
-                  <input
-                    id="staff-pin" name="pin" type="text" inputMode="numeric" pattern="\d{4}" maxLength={4}
-                    required placeholder="1234" autoComplete="off" className="adm-field" style={{ letterSpacing: '0.3em' }}
-                  />
-                  <p className={s.ayuda}>Entrará desde «¿Quién eres?» en el aparato del local, sin correo ni contraseña.</p>
-                </div>
+                <>
+                  <p className={s.comoEntra}>
+                    Con un PIN que creamos al guardar. Te lo damos listo para mandarlo por WhatsApp.
+                  </p>
+                  {isOwner && (
+                    <button type="button" className={s.otraForma} onClick={() => setAccess('user')}>
+                      Prefiero darle usuario y contraseña
+                    </button>
+                  )}
+                </>
               ) : (
                 <div style={{ display: 'grid', gap: 12, marginTop: 12 }}>
                   <div className={s.campo}>
@@ -548,6 +582,7 @@ function Ficha({
                     <input id="staff-clave" name="password" type="text" minLength={8} required autoComplete="off" placeholder="Ej. Sucursal2026" className="adm-field" />
                     <p className={s.ayuda}>La cambiará por una suya al entrar la primera vez.</p>
                   </div>
+                  <button type="button" className={s.otraForma} onClick={() => setAccess('pin')}>Mejor con PIN</button>
                 </div>
               )}
             </div>
@@ -611,7 +646,7 @@ function Ficha({
 
           <div className={s.pie}>
             {state && 'error' in state && <p className={s.error} role="alert">{state.error}</p>}
-            <p>Los cambios surten efecto en su siguiente acción.</p>
+            {!isNew && <p>Los cambios surten efecto en su siguiente acción.</p>}
             <Button type="submit" size="action" className="w-full" disabled={isPending || perms.length === 0}>
               {isPending ? 'Guardando…' : `${isNew ? 'Agregar' : 'Guardar'} a ${primerNombre} como ${etiquetaPuesto}`}
             </Button>
@@ -625,21 +660,6 @@ function Ficha({
 
       {!isNew && (
         <div className={s.extras}>
-          {member.access === 'pin' && (
-            <>
-              <form action={pinAction[1]} style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
-                <input type="hidden" name="restaurantId" value={restaurantId} />
-                <input type="hidden" name="userId" value={member.id} />
-                <div style={{ flex: 1 }}>
-                  <label htmlFor="staff-nuevo-pin" style={FIELD_LABEL}>Cambiar PIN</label>
-                  <input id="staff-nuevo-pin" name="pin" type="text" inputMode="numeric" pattern="\d{4}" maxLength={4} placeholder="1234" autoComplete="off" className="adm-field" style={{ letterSpacing: '0.3em' }} />
-                </div>
-                <Button type="submit" variant="secondary" size="touch" className="whitespace-nowrap">Cambiar</Button>
-              </form>
-              {pinAction[0] && 'error' in pinAction[0] && <p className={s.error} style={{ textAlign: 'left' }}>{pinAction[0].error}</p>}
-            </>
-          )}
-
           {isOwner && member.access === 'user' && (
             <>
               <form action={passAction[1]} onSubmit={reauthSubmit()} style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>

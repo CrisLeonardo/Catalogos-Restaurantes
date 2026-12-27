@@ -16,7 +16,7 @@ import { can, isMeseroOnly } from '@/lib/permissions';
 import { seccionDeRuta } from '@/lib/admin-nav';
 import { internalPanelPath } from '@/lib/panel-links';
 import { authPathFor } from '@/lib/tenant';
-import { isOperatorSessionStale, OPERATOR_COOKIE } from '@/lib/auth/operator-session';
+import { esSesionDePin, isOperatorSessionStale, OPERATOR_COOKIE } from '@/lib/auth/operator-session';
 import { isSessionStale, leerActividad } from '@/lib/auth/session-activity';
 import { CAMBIO_OBLIGATORIO, debeCambiarContrasena } from '@/lib/auth/password-change-rules';
 import { decideTenantAccess } from '@/lib/auth/tenant-guard';
@@ -52,7 +52,9 @@ export default async function AdminProtectedLayout({
   if (!user) redirect(accesoAlPanel(tenantSlug, headersList.get('x-pathname')));
   // ACC-05: contraseña que eligió otro (el dueño, o Leogin en un rescate) →
   // primero la cambia por una suya.
-  if (debeCambiarContrasena(user)) redirect(CAMBIO_OBLIGATORIO);
+  // Con PIN no hay contraseña de por medio: se pide cuando entre con ella.
+  const opCookie = (await cookies()).get(OPERATOR_COOKIE)?.value;
+  if (!esSesionDePin(opCookie, user.id) && debeCambiarContrasena(user)) redirect(CAMBIO_OBLIGATORIO);
 
   // ctx (perfil/permite) y tenantData (datos del restaurante del subdominio)
   // son consultas independientes — tenantSlug sale de headers, no de ctx.
@@ -76,8 +78,6 @@ export default async function AdminProtectedLayout({
     redirect(await panelLink('/admin/mesero'));
   }
 
-  const cookieStore = await cookies();
-  const opCookie = cookieStore.get(OPERATOR_COOKIE)?.value;
   const isOperatorSession = !!opCookie;
   if (isOperatorSessionStale(opCookie, profile.role, ctx.userId)) {
     redirect(authPathFor('/admin/logout-operator', tenantSlug));
