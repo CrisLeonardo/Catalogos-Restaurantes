@@ -4,8 +4,8 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
-## Sin publicar · «Pide en línea» en video y Atrae clientes en la computadora
-Sin migraciones.
+## v0.63.0 · 2026-12-27 · «Pide en línea» en video y Atrae clientes en la computadora
+PR #336. Sin migraciones.
 
 ### «Pide en línea»: un solo cartel, también en video
 - **El mismo cartel sirve en WhatsApp, Instagram y Facebook.** Dice «Escríbenos MENÚ o toca el enlace de nuestro perfil». Se quitó escoger la red, que confundía; el texto que lo acompaña es uno y lleva el enlace.
