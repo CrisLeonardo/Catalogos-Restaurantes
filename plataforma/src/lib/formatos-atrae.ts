@@ -381,7 +381,7 @@ export interface DatosFormato {
   aviso?: DatosAviso;
   /** Solo en «El combo»: un renglón por parte. `separado` vacío = no se sabe o no sale más barato. */
   combo?: { partes: string[]; precio: string; separado: string };
-  /** Solo en los de «Pide en línea»: su carta y dónde se publica. */
+  /** Solo en los de «Pide en línea»: su carta. */
   enLinea?: DatosEnLinea;
 }
 

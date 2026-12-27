@@ -2,7 +2,7 @@
 
 /* El cartel de «Pide en línea» para imprimir (2026-12-26): el mismo de
    Redes, con la frase, la foto y el color que el dueño le dejó allá, y con el
-   código en lugar de «escríbenos» o «el enlace está en nuestro perfil». Va en
+   código en lugar de «Escríbenos MENÚ». Va en
    papel porque un código en la pantalla del propio teléfono no se puede
    apuntar. Solo se arma cuando se escoge: trae fotos. */
 

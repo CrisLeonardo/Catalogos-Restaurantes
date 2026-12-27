@@ -6,10 +6,9 @@
    Un platillo con foto sale en uno de los formatos (el que toca hoy o el
    que elija el dueño), en imagen o en video; el premio y cada aviso, en el
    suyo, y lo que no tiene foto, en el diseño clásico. «Pide en línea» tiene
-   ocho diseños hechos con su carta (`lib/en-linea-atrae.ts`) y pregunta
-   dónde se publica en lugar de si es imagen o video. Reglas de los
-   formatos en `lib/formatos-atrae.ts` y dibujo en
-   `lib/documents/formatos-art.ts`. «El combo» se crea en la carta desde
+   ocho diseños hechos con su carta (`lib/en-linea-atrae.ts`), que sirven
+   igual en cualquier red, en imagen o en video. Reglas de los formatos en
+   `lib/formatos-atrae.ts` y dibujo en `lib/documents/formatos-art.ts`. «El combo» se crea en la carta desde
    aquí (`lib/actions/combo-atrae.ts`) antes de poder compartirlo.
    Maqueta aprobada: docs/diseno/MAQUETA_ATRAE_Y_PUNTOS_2026-12-08.html
      · Galería: todas las piezas a la vista (una por platillo, una por
@@ -54,9 +53,8 @@ import {
 } from '@/lib/atrae-clientes';
 import { conMoneda, CUANTOS_CARTELES, DE_MUESTRA, formatoPorId, resenaPara, type FormatoId, type RespuestasFormato } from '@/lib/formatos-atrae';
 import { edicionDeIdea, semanaDeIdeas, type Idea, type SenalesAtrae } from '@/lib/ideas-atrae';
-import { ayudaEnLinea, comoSePide, esEnLinea, REDES } from '@/lib/en-linea-atrae';
-import type { Red } from '@/lib/formato-ids';
-import { conCodigo, mejorFormato, type ResultadoCartel } from '@/lib/cartel';
+import { AYUDA_EN_LINEA, esEnLinea } from '@/lib/en-linea-atrae';
+import { mejorFormato, type ResultadoCartel } from '@/lib/cartel';
 import { activarOferta, quitarOferta } from '@/lib/actions/carteles';
 import { crearCombo } from '@/lib/actions/combo-atrae';
 import { losQueVan } from '@/lib/combo-atrae';
@@ -433,9 +431,8 @@ function PiezaAbierta({
   const cartel = useCartel({ pieza, atrae, edicion, respuestas, foto, hoy, ofertaPuesta, tira: true });
   // Un combo que todavía no está en la carta no se puede compartir: antes, lo único que toca es ponerlo.
   const porPoner = !!cartel.combo && !cartel.combo.enCarta;
-  // Los hechos con su carta no se mueven: ahí se escoge dónde se publica.
-  const deCarta = cartel.id && esEnLinea(cartel.id) ? cartel.id : null, red: Red = edicion?.enLinea?.red ?? 'whatsapp';
-  const conVideo = !!cartel.id && !deCarta && haceVideo && !porPoner, enVideo = salida === 'video' && conVideo;
+  const deCarta = esEnLinea(cartel.id);
+  const conVideo = !!cartel.id && haceVideo && !porPoner, enVideo = salida === 'video' && conVideo;
   // El formato queda elegido junto con lo que se le cambia: mañana no salta a otro.
   const setDelCartel = (e: Edicion | undefined) => setEdicion(e && cartel.id ? { ...e, formato: e.formato ?? cartel.id } : e);
 
@@ -536,12 +533,10 @@ function PiezaAbierta({
   }
 
   async function copiar(que: 'texto' | 'enlace') {
-    // El de responder mensajes cuenta para este cartel; el del perfil sirve para todos y va sin código.
-    const suyo = conOrigen(atrae.enlace, 'estado'), deEste = !!deCarta && red !== 'instagram' && comoSePide(deCarta, red) === 'whatsapp';
-    const enlace = deEste ? conCodigo(suyo, publicar.codigo) : suyo;
+    // El enlace se queda en el perfil y sirve para todos los carteles: va sin el código de este.
     try {
-      await navigator.clipboard.writeText(que === 'texto' ? acompana : enlace);
-      if (!falta && (que === 'texto' || deEste)) publicar.registrar();
+      await navigator.clipboard.writeText(que === 'texto' ? acompana : conOrigen(atrae.enlace, 'estado'));
+      if (!falta && que === 'texto') publicar.registrar();
       setCopiado(que);
       setTimeout(() => setCopiado(null), 2200);
     } catch {
@@ -651,13 +646,6 @@ function PiezaAbierta({
         <p className={s.ayuda}>{pieza.tipo === 'sin-llamar' ? 'Ponle una foto en «Editar» y te salen los carteles hechos con tu carta.' : 'Ponle una foto en «Editar» y sale con ella en grande, también en video.'}</p>
       )}
       {cartel.falta && <p className={s.falta} role="status">{cartel.falta}</p>}
-      {deCarta && (
-        <div className={s.seg} role="radiogroup" aria-label="Dónde la publicas">
-          {REDES.map(([x, nombre]) => (
-            <button key={x} type="button" role="radio" aria-checked={red === x} onClick={() => setDelCartel({ ...edicion, enLinea: { ...edicion?.enLinea, red: x } })}>{nombre}</button>
-          ))}
-        </div>
-      )}
       {/* El clásico no se mueve: ahí no hay nada que escoger. */}
       {conVideo && (
         <div className={s.seg} role="radiogroup" aria-label="En qué la publicas">
@@ -675,14 +663,11 @@ function PiezaAbierta({
       <button type="button" className={s.enlace} onClick={() => void copiar('texto')}>{copiado === 'texto' ? 'Copiado' : 'Copiar el texto'}</button>
     </div>
   );
-  // Lo que falta para que el cartel funcione en esa red. En la PC el texto ya tiene su botón arriba.
-  const ayuda = deCarta ? ayudaEnLinea(deCarta, red) : null;
-  const comoLlegan = ayuda && (
+  // Lo que falta para que el cartel funcione, en imagen o en video.
+  const comoLlegan = deCarta && (
     <div className={s.comoLlegan}>
-      <p className={s.ayuda}>{ayuda.dice}</p>
-      {(ayuda.copia === 'enlace' || puedeCompartir) && (
-        <button type="button" className={s.enlace} onClick={() => void copiar(ayuda.copia)}>{copiado === ayuda.copia ? 'Copiado' : ayuda.copia === 'enlace' ? 'Copiar mi enlace' : 'Copiar el texto'}</button>
-      )}
+      <p className={s.ayuda}>{AYUDA_EN_LINEA}</p>
+      <button type="button" className={s.enlace} onClick={() => void copiar('enlace')}>{copiado === 'enlace' ? 'Copiado' : 'Copiar mi enlace'}</button>
     </div>
   );
 
@@ -710,7 +695,9 @@ function PiezaAbierta({
             archivo={`video-${base}.mp4`} texto={acompana} enMedio={enMedio} editar={botonEditar} onListo={salio}
           />
           {editorPc}
+          {error && <p className={s.aviso} role="alert">{error}</p>}
           {textoAparte}
+          {comoLlegan}
         </>
       ) : (
       <>

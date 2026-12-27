@@ -52,9 +52,9 @@ export function useVideoFormato({ id, datos, fotos, archivo, texto, onListo }: {
     if (!cv || !fotos) return;
     const yo = ++turno.current;
     const [art, vid] = await Promise.all([import('@/lib/documents/formatos-art'), import('@/lib/documents/formatos-video')]);
-    await art.prepararFormato(id);
-    if (yo !== turno.current) return;
     const d = JSON.parse(firma) as DatosFormato;
+    await art.prepararFormato(id, d);
+    if (yo !== turno.current) return;
     parar.current();
     if (!forzar && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { art.pintarFormato(cv, id, d, fotos); return; }
     parar.current = vid.animarFormato(cv, id, d, fotos);

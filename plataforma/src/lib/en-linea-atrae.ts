@@ -8,18 +8,19 @@
    `lib/documents/en-linea-art.ts`.
 
      · Nadie copia una dirección escrita en una foto: el cartel dice cómo
-       llegar según dónde se publica («Escríbenos MENÚ», «El enlace está en
-       nuestro perfil», «Toca el enlace de esta publicación»).
+       llegar, y lo mismo sirve en WhatsApp, Instagram y Facebook:
+       «Escríbenos MENÚ o toca el enlace de nuestro perfil» (el dueño quitó
+       el de cada red el 2026-12-26: escoger una confundía).
      · Su color de marca nunca llena el fondo: va en la mitad de la frase y
        en el botón.
      · Solo se ofrecen los que se le van a ver bien, y «En camino» solo a
        quien lleva a domicilio.
-     · Frase, foto, color y dónde se publica valen para los ocho: cambiar de
-       diseño no los borra.
+     · Frase, foto y color valen para los ocho: cambiar de diseño no los
+       borra.
    ============================================================ */
 
 import { contrasteEntre, hacia, hastaQueSeLea, hexDe, rgbDe, type Rgb } from '@/lib/colores-atrae';
-import type { FormatoId, Red, EnLineaId } from '@/lib/formato-ids';
+import type { FormatoId, EnLineaId } from '@/lib/formato-ids';
 import type { FormatoAtrae } from '@/lib/formatos-atrae';
 
 /* ── Cuáles son ───────────────────────────────────────────── */
@@ -117,25 +118,14 @@ export function seOfreceEnLinea(id: EnLineaId, x: { enLinea: boolean; domicilio:
 
 /* ── Cómo llegar a la carta ───────────────────────────────── */
 
-export const REDES: readonly (readonly [Red, string])[] = [['whatsapp', 'WhatsApp'], ['instagram', 'Instagram'], ['facebook', 'Facebook']];
-
-/** «Un mensaje» es una conversación: ahí siempre se pide escribiendo. */
-export const comoSePide = (id: EnLineaId, red: Red): Red => (id === 'mensaje' ? 'whatsapp' : red);
-
-/** El texto que acompaña. En Instagram los enlaces del texto no se tocan: manda al perfil. */
-export function textoEnLinea(id: EnLineaId, red: Red, frase: string, enlace: string): string {
-  const f = frase.trim().replace(/[.\s]+$/, ''), cierra = /[!?…]$/.test(f);
-  if (red === 'instagram') return `${f}${cierra ? '' : '.'} ${id === 'mensaje' ? 'Escríbenos MENÚ y te mandamos el enlace.' : 'El enlace está en nuestro perfil.'}`;
-  return `${f}${cierra ? '' : ':'} ${enlace}`;
+/** El texto que acompaña, con el enlace: en WhatsApp y en Facebook se toca; donde no, el cartel ya dice cómo. */
+export function textoEnLinea(frase: string, enlace: string): string {
+  const f = frase.trim().replace(/[.\s]+$/, '');
+  return `${f}${/[!?…]$/.test(f) ? '' : ':'} ${enlace}`;
 }
 
-/** Lo único que falta hacer para que el cartel funcione en esa red. */
-export function ayudaEnLinea(id: EnLineaId, red: Red): { dice: string; copia: 'enlace' | 'texto' } {
-  const como = comoSePide(id, red);
-  if (como === 'whatsapp') return { dice: 'Cuando te escriban MENÚ, responde con tu enlace.', copia: 'enlace' };
-  if (como === 'instagram') return { dice: 'Pon tu enlace en tu perfil una sola vez: sirve para todas.', copia: 'enlace' };
-  return { dice: 'Al publicar, pega también el texto: ahí va tu enlace.', copia: 'texto' };
-}
+/** Lo único que falta hacer para que el cartel funcione, en cualquier red. */
+export const AYUDA_EN_LINEA = 'Pon tu enlace en tu perfil una sola vez, y mándalo a quien te escriba MENÚ.';
 
 /* ── La frase en dos colores ──────────────────────────────── */
 
@@ -293,8 +283,8 @@ export interface PlatoDeCarta {
 }
 
 export interface DatosEnLinea {
-  /** `qr` = para imprimir. */
-  red: Red | 'qr';
+  /** Para imprimir: lleva el código en lugar de «Escríbenos MENÚ». */
+  impreso: boolean;
   carta: EstiloCarta;
   /** 0 = el de su carta. */
   color: number;
