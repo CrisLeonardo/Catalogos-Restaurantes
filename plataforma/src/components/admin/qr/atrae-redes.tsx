@@ -476,7 +476,7 @@ function PiezaAbierta({
           canvas = await formatos.dibujarFormato(cartel.id, datosCartel, fotosCartel);
         } else {
           const [imgLogo, imgFoto] = await Promise.all([logo.current, est.cargarFoto(foto)]);
-          canvas = await est.dibujarPieza(pieza.tipo, textos, { restaurantName, direccion: atrae.direccion, accent: color, logo: imgLogo, foto: imgFoto }, { estilo });
+          canvas = await est.dibujarPieza(pieza.tipo, textos, { restaurantName, accent: color, logo: imgLogo, foto: imgFoto }, { estilo });
         }
         const href = await art.vistaPrevia(canvas);
         if (yo !== turno.current) { URL.revokeObjectURL(href); return; }
@@ -493,7 +493,7 @@ function PiezaAbierta({
     return () => { clearTimeout(t); if (url) URL.revokeObjectURL(url); };
     // `firma` resume el cartel o los textos, el estilo, el color y la foto.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [firma, fotosCartel, enVideo, esperando, pieza.tipo, restaurantId, restaurantName, hasLogo, atrae.direccion]);
+  }, [firma, fotosCartel, enVideo, esperando, pieza.tipo, restaurantId, restaurantName, hasLogo]);
 
   async function compartir() {
     const canvas = lienzo.current;

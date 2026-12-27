@@ -34,7 +34,7 @@ function abajo(l: Lienzo, color: string, y: number) {
   c.save();
   const fin = firma(l, 1020, y + 44, color);
   c.globalAlpha *= 0.88;
-  // Si con la entrega queda diminuta, va sola la dirección: es lo que se escribe.
+  // Si con la entrega queda diminuto, va solo cómo pedir.
   const w = fin - x - 24, todo = pedir(l);
   txt(c, talla(c, todo, L.geist, w, 28) < 21 ? d.pie : todo, x, y + 44, L.geist, 28, color, { align: 'left', w });
   c.restore();

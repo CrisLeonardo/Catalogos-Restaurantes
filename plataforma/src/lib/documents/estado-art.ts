@@ -11,7 +11,8 @@
    descarga lo guarda tal cual.
 
    Todas terminan igual: «Responde MENÚ…» (en un estado el QR no se puede
-   escanear), la dirección escrita y «hecho con leogin» pequeño.
+   escanear) y «hecho con leogin» pequeño. La dirección no va escrita: nadie
+   la copia de una imagen, y el enlace viaja en el texto que la acompaña.
    La foto del platillo solo se usa si viene por /img (mismo origen): una
    de otro sitio mancharía el canvas y no se podría guardar.
    ============================================================ */
@@ -23,7 +24,6 @@ import { dibujarHecho } from '@/lib/documents/marca-art';
 
 export interface MaterialEstado {
   restaurantName: string;
-  direccion: string;
   accent: string;
   logo: HTMLImageElement | null;
   /** Foto ya cargada (la del platillo, la del premio u otra elegida); null = sin foto. */
@@ -154,10 +154,10 @@ const L = {
   /** Donde empieza el contenido debajo de la cabecera. */
   arriba: 236,
   /** Donde termina el contenido, encima del pie. */
-  fin: 1050,
+  fin: 1090,
   /** El botón «Responde MENÚ»: arriba y alto. */
-  botonY: 1082, botonAlto: 112,
-  dirY: 1214, hechoY: 1302,
+  botonY: 1122, botonAlto: 112,
+  hechoY: 1300,
   /** Alto de la foto en tarjeta y de la tarjeta del premio. */
   fotoAlto: 420, tarjetaAlto: 250,
 } as const;
@@ -193,15 +193,13 @@ function cabecera(ctx: CanvasRenderingContext2D, m: MaterialEstado, p: Paleta, f
   pintar(ctx, b, x + d + 32, y + (d - b.size) / 2, p.tinta);
 }
 
-function pie(ctx: CanvasRenderingContext2D, m: MaterialEstado, p: Paleta, fam: string) {
+function pie(ctx: CanvasRenderingContext2D, p: Paleta, fam: string) {
   const y = L.botonY, alto = L.botonAlto;
   ctx.fillStyle = p.boton;
   redondo(ctx, M, y, ANCHO, alto, alto / 2);
   ctx.fill();
   const b = bloque(ctx, LLAMADA, ANCHO - 96, 44, 32, 1, 700, fam, 1.1);
   pintar(ctx, b, L.w / 2, y + (alto - b.size) / 2, p.enBoton, 'center');
-  const dir = bloque(ctx, m.direccion, ANCHO, 40, 28, 1, 600, fam, 1.1);
-  pintar(ctx, dir, L.w / 2, L.dirY, p.suave, 'center');
   dibujarHecho(ctx, L.w / 2, L.hechoY, 30, p.suave, fam);
 }
 
@@ -434,7 +432,7 @@ export async function dibujarPieza(tipo: TipoPieza, t: TextosPieza, m: MaterialE
     const p: Paleta = { fondo: '#000000', tinta: '#FFFFFF', suave: '#EDE9E3', boton: m.accent, enBoton: sobre(m.accent) };
     fotoCompleta(ctx, t, m.foto, p, fam);
     cabecera(ctx, m, p, fam);
-    pie(ctx, m, p, fam);
+    pie(ctx, p, fam);
     return canvas;
   }
 
@@ -446,7 +444,7 @@ export async function dibujarPieza(tipo: TipoPieza, t: TextosPieza, m: MaterialE
   else if (tipo === 'premio') premio(ctx, t, p, m.accent, fam);
   else if (tipo === 'bienvenida') bienvenida(ctx, t, p, m.accent, fam);
   else aviso(ctx, t, p, fam);
-  pie(ctx, m, p, fam);
+  pie(ctx, p, fam);
   return canvas;
 }
 

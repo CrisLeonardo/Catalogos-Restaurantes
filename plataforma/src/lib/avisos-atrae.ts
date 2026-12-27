@@ -87,3 +87,6 @@ export function platilloDelAviso(tipo: TipoPieza, d: DatosAtrae): PlatilloAtrae 
 
 /** Cómo se entrega, para el pie; vacío = no se piden en línea. */
 export const entregaDe = (d: DatosAtrae): string => (d.enLinea ? modosDeEntrega(d) : '');
+
+/** Cómo pedir, para el pie de los carteles. Nadie copia una dirección de una foto: el enlace va en el texto que la acompaña. */
+export const comoPedir = (d: DatosAtrae): string => (d.enLinea ? 'Pide en línea' : 'Pide la carta por mensaje');

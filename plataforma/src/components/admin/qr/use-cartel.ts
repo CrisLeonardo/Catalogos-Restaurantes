@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { horarioDelDia, textoParaAcompanar, type DatosAtrae, type Edicion, type Pieza, type PlatilloAtrae } from '@/lib/atrae-clientes';
-import { avisoDe, datosDeAviso, entregaDe, platilloDelAviso, type DatosAviso } from '@/lib/avisos-atrae';
+import { avisoDe, comoPedir, datosDeAviso, entregaDe, platilloDelAviso, type DatosAviso } from '@/lib/avisos-atrae';
 import { comboDe, esCombo, faltaEnCombo, renglonesDelCombo, seArmaCombo, type ComboDelCartel } from '@/lib/combo-atrae';
 import {
   acompanantes, armarDatosFormato, enlaceDelPlatillo, enOrdenPara, esAviso, faltaEnFormato, formatoDePieza, formatoPorId, FORMATOS_ATRAE, frasesListas, paraElMenu, paraLaMitad, seOfrece,
@@ -123,7 +123,7 @@ export function useCartel({ pieza, atrae, edicion, respuestas = NADA, foto, hoy,
     ref: platillo?.id,
     tipo,
     restaurante: atrae.restaurantName,
-    pie: atrae.direccion,
+    pie: comoPedir(atrae),
     plato: { nombre, precio },
     otros: otrosDe(f).map((p) => ({ nombre: p.nombre, precio: p.precioTexto })),
     respuestas,

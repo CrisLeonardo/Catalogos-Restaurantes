@@ -160,7 +160,6 @@ function Tarjeta({
         const estilo = edicion?.estilo && estilosPosibles(!!imgFoto).includes(edicion.estilo) ? edicion.estilo : estiloInicial(pieza, !!imgFoto);
         const canvas = await est.dibujarPieza(pieza.tipo, aplicarEdicion(textosDePieza(pieza, atrae), edicion), {
           restaurantName: atrae.restaurantName,
-          direccion: atrae.direccion,
           accent: colorDe(edicion, accent),
           logo: imgLogo,
           foto: imgFoto,
