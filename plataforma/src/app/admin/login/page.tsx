@@ -11,7 +11,8 @@ import { getBareLoginSlug, getResumeSession } from '@/lib/auth/resume';
 import { getAgentHubInfo } from '@/lib/print-agent';
 import { isGoogleAuthEnabled } from '@/lib/auth-config';
 import { getPinAccess, readDeviceId, restaurantIdForDevice } from '@/lib/auth/trusted-device';
-import { personaParaEntrar, type PersonaDelTelefono } from '@/lib/auth/mi-telefono';
+import { esSuTelefono, personaDelEnlace, type PersonaDelTelefono } from '@/lib/auth/mi-telefono';
+import { listStaffForPin, type PinStaffMember } from '@/lib/actions/staff-pin';
 import LoginClient from '@/app/login/login-client';
 
 /**
@@ -102,11 +103,12 @@ export default async function AdminLoginPage({
   // Candado de dispositivos (migración 112) — ver /login/page.tsx.
   let pinAllowed = true;
   let pinTrusted = false;
-  // De quién es este teléfono: el enlace que le mandó el dueño (`?yo=`) o el
-  // último que entró aquí con su PIN. Un aparato del local no es de nadie.
+  // Los nombres de «¿Quién eres?», y a quién señala el enlace (`?yo=`) que le
+  // mandó el dueño.
   const { yo } = await searchParams;
   const codigo = typeof yo === 'string' ? yo : null;
   let persona: PersonaDelTelefono | null = null;
+  let gente: PinStaffMember[] = [];
   if (restaurantId) {
     try {
       const hub = await getAgentHubInfo(restaurantId);
@@ -119,7 +121,8 @@ export default async function AdminLoginPage({
       const access = await getPinAccess(restaurantId);
       pinAllowed = access.allowed;
       pinTrusted = access.trusted;
-      if (pinAllowed && (codigo || !pinTrusted)) persona = await personaParaEntrar(restaurantId, codigo);
+      if (pinAllowed) gente = await listStaffForPin(restaurantId);
+      if (pinAllowed && codigo) persona = await personaDelEnlace(restaurantId, codigo);
     } catch {
       /* sin BD → se deja como estaba */
     }
@@ -135,7 +138,8 @@ export default async function AdminLoginPage({
 
   // En su teléfono y con su turno abierto, el enlace lo deja trabajando: el PIN
   // se vuelve a pedir a las 12 horas sin usarlo, no cada vez que lo abre.
-  if (resume && resume.id === persona?.id && !pinTrusted && !authError && !pintadaDeAccion) redirect(next ?? resume.url);
+  if (resume && restaurantId && !pinTrusted && !authError && !pintadaDeAccion
+    && (resume.id === persona?.id || await esSuTelefono(restaurantId, resume.id))) redirect(next ?? resume.url);
 
   return (
     <LoginClient
@@ -150,9 +154,9 @@ export default async function AdminLoginPage({
       googleEnabled={isGoogleAuthEnabled()}
       authError={authError}
       pinAllowed={pinAllowed}
-      pinTrusted={pinTrusted}
       persona={persona}
       conEnlace={!!codigo}
+      gente={gente}
     />
   );
 }

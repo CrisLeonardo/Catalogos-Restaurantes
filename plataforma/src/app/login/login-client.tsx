@@ -9,6 +9,7 @@ import { login, logout, type AuthState } from '@/lib/actions/auth';
 import type { ResumeSession } from '@/lib/auth/resume';
 import type { PersonaDelTelefono } from '@/lib/auth/mi-telefono';
 import StaffPinLogin from '@/components/admin/staff-pin-login';
+import type { PinStaffMember } from '@/lib/actions/staff-pin';
 import GoogleStaffButton from '@/components/auth/google-staff-button';
 import { AuthShell, type AuthHighlight } from '@/components/auth/auth-shell';
 import a from '@/components/auth/auth.module.css';
@@ -38,9 +39,9 @@ interface Props {
   authError?: boolean;
   /** ¿Puede este aparato usar el PIN? (candado de dispositivos, migración 112). */
   pinAllowed?: boolean;
-  /** ¿Es este uno de los aparatos del local? Si lo es, se abre en la grilla. */
-  pinTrusted?: boolean;
-  /** De quién es este teléfono: solo se le pide el PIN. */
+  /** Quienes entran con PIN: si hay alguien, la pantalla abre en sus nombres. */
+  gente?: PinStaffMember[];
+  /** A quién señala el enlace que abrió: solo se le pide el PIN. */
   persona?: PersonaDelTelefono | null;
   /** Abrió el enlace que le mandó el dueño, aunque ya no se reconozca de quién es. */
   conEnlace?: boolean;
@@ -58,13 +59,13 @@ export default function LoginClient({
   googleEnabled,
   authError,
   pinAllowed = true,
-  pinTrusted = false,
+  gente = [],
   persona = null,
   conEnlace = false,
   next,
 }: Props) {
   const openInPin = !!restaurantId && pinAllowed
-    && (!!persona || conEnlace || (pinTrusted && !(resume && resume.lowPrivilege)));
+    && (!!persona || conEnlace || (gente.length > 0 && !(resume && resume.lowPrivilege)));
   const [mode, setMode] = useState<'password' | 'pin'>(openInPin ? 'pin' : 'password');
   // «Hola, Carlos» y su PIN, sin nada más que elegir, hasta que diga que no es.
   const [soyYo, setSoyYo] = useState(!!persona);
@@ -295,7 +296,7 @@ export default function LoginClient({
           restaurantId={restaurantId}
           hubUrl={hubUrl ?? null}
           hubToken={hubToken ?? null}
-          enElLocal={pinTrusted}
+          gente={gente}
           persona={persona}
           onOtraPersona={() => setSoyYo(false)}
         />

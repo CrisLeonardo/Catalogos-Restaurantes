@@ -1,9 +1,8 @@
 'use client';
 
-/* Entrar con PIN. Tres maneras de decir quién eres, según el aparato:
-     · en los del local, tocas tu nombre («¿Quién eres?»);
-     · en tu teléfono, ya te conoce: «Hola, Carlos» y solo el PIN;
-     · en uno nuevo, escribes tu nombre una vez.
+/* Entrar con PIN: tocas tu nombre («¿Quién eres?») y marcas tu PIN, igual en
+   cualquier teléfono o tablet. Con el enlace que manda el dueño ya sale tu
+   nombre («Hola, Carlos»).
    Al 4.º dígito se envía solo. verifyStaffPin deja una sesión REAL de
    Supabase (no una identidad paralela) y devuelve la URL de destino; la
    navegación la hace ESTE componente con `window.location.assign` — no un
@@ -19,19 +18,17 @@
 
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { Icon } from '@/components/icons';
-import { Button } from '@/components/ui/button';
-import { listStaffForPin, verifyStaffPin, modoDePin, type PinStaffMember } from '@/lib/actions/staff-pin';
-import { describeThisDevice } from '@/lib/device-id';
-import { tryHubPinStaffList, tryHubPinVerify } from '@/lib/hub-fallback';
+import { verifyStaffPin, type PinStaffMember } from '@/lib/actions/staff-pin';
+import { tryHubPinVerify } from '@/lib/hub-fallback';
 import { primerNombre } from '@/lib/personal-acceso';
 import { PIN_LENGTH } from '@/lib/staff-pin-constants';
 import s from './staff-pin-login.module.css';
 
 interface Props {
   restaurantId: string;
-  /** ¿Es un aparato del local? Solo en ellos se enseñan los nombres. */
-  enElLocal: boolean;
-  /** De quién es este teléfono: se salta el «¿Quién eres?». */
+  /** Quienes tienen PIN aquí. */
+  gente: PinStaffMember[];
+  /** A quién señala el enlace que abrió: se salta el «¿Quién eres?». */
   persona?: PinStaffMember | null;
   /** «No soy Carlos»: quien lo dibuja vuelve a enseñar las otras formas de entrar. */
   onOtraPersona?: () => void;
@@ -39,15 +36,7 @@ interface Props {
   hubToken?: string | null;
 }
 
-export default function StaffPinLogin({ restaurantId, enElLocal, persona = null, onOtraPersona, hubUrl = null, hubToken = null }: Props) {
-  const [members, setMembers] = useState<PinStaffMember[] | null>(enElLocal ? null : []);
-  /** Lista vacía porque este aparato no está autorizado, no porque falte personal. */
-  const [deviceBlocked, setDeviceBlocked] = useState(false);
-  /* Fuera de los aparatos del local no se enseña la lista (auditoría
-     26-nov, hallazgo 6): se escribe el nombre. */
-  const [porNombre, setPorNombre] = useState(!enElLocal);
-  const [nombre, setNombre] = useState('');
-  const [delLocal, setDelLocal] = useState(false);
+export default function StaffPinLogin({ restaurantId, gente, persona = null, onOtraPersona, hubUrl = null, hubToken = null }: Props) {
   const [verTodos, setVerTodos] = useState(false);
   const [selected, setSelected] = useState<PinStaffMember | null>(persona);
   const [pin, setPin] = useState('');
@@ -58,35 +47,6 @@ export default function StaffPinLogin({ restaurantId, enElLocal, persona = null,
   const pendingPinRef = useRef<string | null>(null);
   const tituloRef = useRef<HTMLHeadingElement>(null);
   const ocupado = isPending || entrando;
-
-  useEffect(() => {
-    if (!enElLocal) return;
-    let cancelled = false;
-    listStaffForPin(restaurantId)
-      .then(async (m) => {
-        // Una lista vacía tiene dos causas muy distintas y el mensaje cambia:
-        // no hay nadie con PIN, o este aparato no enseña los nombres.
-        if (m.length === 0) {
-          try {
-            const modo = await modoDePin(restaurantId);
-            if (!cancelled) { setDeviceBlocked(modo === 'bloqueado'); setPorNombre(modo === 'nombre'); }
-          } catch {
-            /* sin respuesta → se deja el mensaje genérico */
-          }
-        }
-        if (!cancelled) setMembers(m);
-      })
-      .catch(async () => {
-        if (cancelled) return;
-        if (hubUrl) {
-          const staff = await tryHubPinStaffList(hubUrl, hubToken);
-          if (!cancelled) setMembers((staff ?? []).map((p) => ({ id: p.profileId, full_name: p.fullName })));
-        } else if (!cancelled) {
-          setMembers([]);
-        }
-      });
-    return () => { cancelled = true; };
-  }, [restaurantId, enElLocal, hubUrl, hubToken]);
 
   // Se identificó al operador vía hub mientras no había señal: en cuanto
   // vuelva, se reintenta el mismo PIN por el camino real (abre la sesión).
@@ -129,13 +89,8 @@ export default function StaffPinLogin({ restaurantId, enElLocal, persona = null,
       try {
         const fd = new FormData();
         fd.set('restaurantId', restaurantId);
-        if (selected.id) fd.set('profileId', selected.id);
-        else fd.set('nombre', selected.full_name ?? '');
+        fd.set('profileId', selected.id);
         fd.set('pin', fullPin);
-        if (delLocal && !selected.id) {
-          fd.set('delLocal', '1');
-          fd.set('aparato', describeThisDevice());
-        }
         const result = await verifyStaffPin(null, fd);
         if (result && 'error' in result) {
           setError(result.error);
@@ -153,7 +108,7 @@ export default function StaffPinLogin({ restaurantId, enElLocal, persona = null,
       } catch {
         // Fallo de red de verdad (no un PIN incorrecto): intentar identificar
         // contra el hub local, si hay uno vinculado a este restaurante.
-        if (!hubUrl || !selected.id) {
+        if (!hubUrl) {
           setError('Sin conexión. Inténtalo de nuevo.');
           setPin('');
           return;
@@ -194,53 +149,14 @@ export default function StaffPinLogin({ restaurantId, enElLocal, persona = null,
   }
 
   if (!selected) {
-    if (members === null) return <p className={s.texto} role="status">Cargando…</p>;
-
-    if (members.length === 0 && porNombre) {
-      return (
-        <form
-          className={s.form}
-          onSubmit={(e) => {
-            e.preventDefault();
-            const limpio = nombre.trim();
-            if (limpio.length >= 2) { setError(null); setSelected({ id: '', full_name: limpio }); }
-          }}
-        >
-          <label className={s.campo}>
-            Tu nombre
-            <input
-              className="adm-field adm-field-lg" value={nombre} onChange={(e) => setNombre(e.target.value)}
-              autoComplete="name" autoCapitalize="words" maxLength={80} placeholder="Ej. Carlos Méndez" enterKeyHint="next"
-            />
-          </label>
-          <label className={s.casilla}>
-            <input type="checkbox" checked={delLocal} onChange={(e) => setDelLocal(e.target.checked)} />
-            <span>
-              Es la tablet o la PC del local
-              <small>Desde ahora enseñará los nombres del equipo. En tu teléfono, déjalo sin marcar.</small>
-            </span>
-          </label>
-          <Button type="submit" size="action" className="w-full" disabled={nombre.trim().length < 2}>
-            Seguir con mi PIN
-          </Button>
-        </form>
-      );
-    }
-
-    if (members.length === 0) {
-      return (
-        <p className={s.texto}>
-          {deviceBlocked
-            ? 'En este restaurante el PIN solo funciona en los aparatos del local. Entra con tu correo, o pídele al dueño que autorice este en Personal › Dispositivos del local.'
-            : 'Todavía no hay nadie con PIN. El dueño lo crea en Personal al agregar a cada quien.'}
-        </p>
-      );
+    if (gente.length === 0) {
+      return <p className={s.texto}>Todavía no hay nadie con PIN. El dueño lo crea en Personal al agregar a cada quien.</p>;
     }
 
     // En la tablet de Cocina, primero los de cocina; los demás, a un toque.
-    const deAqui = members.filter((m) => m.aqui !== false);
-    const hayMas = deAqui.length > 0 && deAqui.length < members.length;
-    const visibles = hayMas && !verTodos ? deAqui : members;
+    const deAqui = gente.filter((m) => m.aqui !== false);
+    const hayMas = deAqui.length > 0 && deAqui.length < gente.length;
+    const visibles = hayMas && !verTodos ? deAqui : gente;
     return (
       <div role="group" aria-labelledby="quien-eres" data-nombres="">
         <h2 id="quien-eres" className={s.titulo} ref={tituloRef} tabIndex={-1}>¿Quién eres?</h2>
@@ -254,7 +170,7 @@ export default function StaffPinLogin({ restaurantId, enElLocal, persona = null,
         </div>
         {hayMas && (
           <button type="button" className={s.enlace} aria-expanded={verTodos} onClick={() => setVerTodos((v) => !v)}>
-            {verTodos ? 'Ver menos' : `No estoy aquí: ver a todo el equipo (${members.length})`}
+            {verTodos ? 'Ver menos' : `No estoy aquí: ver a todo el equipo (${gente.length})`}
           </button>
         )}
       </div>

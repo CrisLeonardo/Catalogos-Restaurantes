@@ -3,6 +3,8 @@ import { createServiceClient } from '@/lib/supabase/service';
 import { borrarCookieDeAcceso, escribirCookieDeAcceso, leerCookieDeAcceso } from '@/lib/auth/cookie-de-acceso';
 import { mintToken, readToken } from '@/lib/auth/signed-token';
 import { readDeviceId } from '@/lib/auth/trusted-device';
+import { leerPersona } from '@/lib/auth/mi-telefono';
+import { isLowPrivilegeRole } from '@/lib/auth/resume-policy';
 import { msDeVentana, tipoDeVentana, VENTANA_CORTA_MS, VIDA_DE_LA_MARCA_S, type TipoVentana } from '@/lib/auth/session-window';
 
 /* ============================================================
@@ -104,11 +106,15 @@ async function esAparatoDelLocal(db: ReturnType<typeof createServiceClient>): Pr
 async function ventanaPara(userId: string): Promise<TipoVentana> {
   try {
     const db = createServiceClient();
-    const [{ data: perfil }, delLocal] = await Promise.all([
+    const [{ data: perfil }, delLocal, telefono] = await Promise.all([
       db.from('profiles').select('role').eq('id', userId).maybeSingle(),
       esAparatoDelLocal(db),
+      leerPersona(),
     ]);
-    return tipoDeVentana({ role: (perfil?.role as string | null) ?? null, aparatoDelLocal: delLocal });
+    const role = (perfil?.role as string | null) ?? null;
+    // Un teléfono donde entran varios del equipo cuenta como del local para ellos.
+    const compartido = !!telefono?.compartido && isLowPrivilegeRole(role);
+    return tipoDeVentana({ role, aparatoDelLocal: delLocal || compartido });
   } catch {
     return 'corta';
   }

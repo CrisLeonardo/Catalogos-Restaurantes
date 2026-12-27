@@ -18,12 +18,10 @@ import { useReauth } from '@/components/auth/reauth';
 
 const timeAgo = (iso: string): string => haceTiempo(iso);
 
-export default function TrustedDevicesPanel({ restaurantId, devices, requiresTrusted, direccion }: {
+export default function TrustedDevicesPanel({ restaurantId, devices, requiresTrusted }: {
   restaurantId: string;
   devices: TrustedDevice[];
   requiresTrusted: boolean;
-  /** Dónde se entra: lo que se abre en una tablet nueva. */
-  direccion: string | null;
 }) {
   const [thisDeviceId, setThisDeviceId] = useState<string | null>(null);
   const [thisDeviceLabel, setThisDeviceLabel] = useState('Este dispositivo');
@@ -57,11 +55,8 @@ export default function TrustedDevicesPanel({ restaurantId, devices, requiresTru
     >
       <Card className="p-4.5 flex flex-col gap-3.5">
       <p style={{ fontSize: 12, color: 'var(--u-text-3)', margin: 0, lineHeight: 1.5 }}>
-        En estos aparatos tu personal toca su nombre y marca su PIN.
-        {!requiresTrusted && direccion && (
-          <> Para agregar una tablet o una PC, abre ahí <strong style={{ color: 'var(--u-text)', overflowWrap: 'anywhere' }}>{direccion.replace(/^https?:\/\//, '')}</strong>,
-            entra con cualquier PIN del equipo y marca «Es la tablet o la PC del local».</>
-        )}
+        En los aparatos del local el PIN se vuelve a pedir a los 30 minutos sin usarlo. Para agregar uno,
+        entra ahí con tu cuenta y toca «Autorizar».
       </p>
 
       {/* Este aparato */}
@@ -162,7 +157,7 @@ export default function TrustedDevicesPanel({ restaurantId, devices, requiresTru
             <p style={{ fontSize: 12, color: 'var(--u-text-3)', margin: '3px 0 0', lineHeight: 1.5 }}>
               {requiresTrusted
                 ? 'Encendido. Desde cualquier otro aparato hay que entrar con correo.'
-                : 'Apagado. Tu personal también entra con su PIN desde su propio teléfono. La lista de nombres solo se ve en los aparatos de aquí arriba.'}
+                : 'Apagado. Tu personal también entra con su PIN desde su propio teléfono.'}
             </p>
           </div>
           <Button

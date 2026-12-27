@@ -4,6 +4,14 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
+## Sin publicar
+Sin migraciones.
+
+### Entrar con PIN: salen los nombres en cualquier teléfono
+- **«¿Quién eres?» en cualquier teléfono o tablet**, con nombre y puesto: tocas el tuyo y marcas tu PIN. Se quitan «escribe tu nombre», la casilla «Es la tablet o la PC del local» y el «Hola, Carlos» que recordaba el teléfono. El enlace de WhatsApp sigue abriendo directo en esa persona.
+- **Un teléfono donde entran varios del equipo pide el PIN a los 30 minutos**, como los aparatos del local, sin registrarlo.
+- **Como los nombres se ven sin entrar**, un teléfono desconocido tiene 20 intentos de PIN al día por persona. Con «El PIN solo funciona en estos aparatos» encendido, los nombres salen solo en ellos.
+
 ## v0.64.0 · 2026-12-27 · El personal entra con su PIN y Atrae clientes en la portada
 PR #338, #339 y #340. Sin migraciones.
 

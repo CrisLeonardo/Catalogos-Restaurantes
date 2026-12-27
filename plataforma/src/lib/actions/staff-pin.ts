@@ -19,7 +19,7 @@ import { writeSessionActivity } from '@/lib/auth/session-activity';
 import { logPanelAccess } from '@/lib/auth/access-log';
 import { getPinAccess, readDeviceId, rememberDevice } from '@/lib/auth/trusted-device';
 import { ownerCtx, assertStaffOfRestaurant } from '@/lib/auth/personal';
-import { recordarPersona } from '@/lib/auth/mi-telefono';
+import { leerPersona, recordarPersona } from '@/lib/auth/mi-telefono';
 import { getEsteAparato } from '@/lib/db/aparato';
 import { esPuesto, fueraDelTecho, PUESTO_LABEL, puestoQueCoincide } from '@/lib/permisos-trabajo';
 import { porNombre as ordenAlfabetico, trabajaEnAparato } from '@/lib/personal-acceso';
@@ -105,25 +105,15 @@ export type PinStaffMember = {
 };
 
 /**
- * Grilla "¿Quién eres?" (pre-login): nombre, puesto e id de quienes tienen
- * PIN activo. A diferencia de listStaff() (para el dueño ya autenticado), esto
- * es público — nunca exponer email aquí.
- *
- * Y "público" era justo el problema: cualquiera que abriera el login del
- * restaurante veía los nombres de todo el personal sin iniciar sesión. Con el
- * candado de dispositivos encendido (migración 112) la lista solo se entrega
- * a los aparatos del local. El aparato se lee de su cookie aquí dentro, no de
- * un parámetro: una acción de servidor que se fía de lo que le pasa el
- * cliente no protege nada.
+ * Los nombres de «¿Quién eres?» (pre-login): nombre, puesto e id de quienes
+ * tienen PIN activo. Es público —nunca exponer el correo aquí— y sale en
+ * cualquier teléfono (decisión del dueño, 2026-12-27; antes solo en los
+ * aparatos del local). Con el candado de dispositivos encendido (migración
+ * 112), solo en esos. El aparato se lee de su cookie aquí dentro, no de un
+ * parámetro: una acción de servidor que se fía del cliente no protege nada.
  */
 export async function listStaffForPin(restaurantId: string): Promise<PinStaffMember[]> {
-  if (!UUID_RE.test(restaurantId)) return [];
-
-  /* La lista de nombres solo en los aparatos del local (auditoría 26-nov,
-     hallazgo 6). Con el candado apagado el PIN también sirve fuera, pero
-     ahí la persona escribe su nombre: nadie ve al personal sin entrar. */
-  const access = await getPinAccess(restaurantId);
-  if (!access.allowed || !access.trusted) return [];
+  if (!UUID_RE.test(restaurantId) || !(await getPinAccess(restaurantId)).allowed) return [];
 
   const db = createServiceClient();
   const [{ data }, { data: miembros }, { uso }] = await Promise.all([
@@ -148,39 +138,6 @@ export async function listStaffForPin(restaurantId: string): Promise<PinStaffMem
 }
 
 /**
- * Cómo se entra con PIN desde ESTE aparato:
- *   · 'lista'     — aparato del local: la grilla de nombres;
- *   · 'nombre'    — otro aparato con el candado apagado: escribe tu nombre;
- *   · 'bloqueado' — otro aparato con el candado encendido: con correo.
- */
-export async function modoDePin(restaurantId: string): Promise<'lista' | 'nombre' | 'bloqueado'> {
-  if (!UUID_RE.test(restaurantId)) return 'bloqueado';
-  const access = await getPinAccess(restaurantId);
-  if (!access.allowed) return 'bloqueado';
-  return access.trusted ? 'lista' : 'nombre';
-}
-
-const plegar = (t: string) => t.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/\s+/g, ' ').trim();
-
-/** El perfil con PIN de este local que se llama así: nombre completo, o el primer nombre si es único. */
-async function perfilPorNombre(restaurantId: string, nombre: string): Promise<string | 'varios' | null> {
-  const buscado = plegar(nombre);
-  if (buscado.length < 2) return null;
-  const { data } = await createServiceClient()
-    .from('staff_pins').select('profile_id, profiles(full_name)').eq('restaurant_id', restaurantId);
-  const filas = (data ?? []).map((r) => ({
-    id: r.profile_id as string,
-    nombre: plegar(((r.profiles as unknown as { full_name: string | null } | null))?.full_name ?? ''),
-  })).filter((r) => r.nombre);
-  const exactos = filas.filter((r) => r.nombre === buscado);
-  if (exactos.length === 1) return exactos[0].id;
-  if (exactos.length > 1) return 'varios';
-  const primeros = filas.filter((r) => r.nombre.split(' ')[0] === buscado);
-  if (primeros.length === 1) return primeros[0].id;
-  return primeros.length > 1 ? 'varios' : null;
-}
-
-/**
  * `url` = entra aquí con una navegación de DOCUMENTO desde el cliente
  * (`window.location.assign`), no con el `redirect()` del servidor: mismo
  * motivo que `enterRestaurant` (lib/actions/mi-cuenta.ts).
@@ -189,13 +146,10 @@ export type PinVerifyState = { error: string } | { url: string } | null;
 
 export async function verifyStaffPin(prevState: PinVerifyState, formData: FormData): Promise<PinVerifyState> {
   const restaurantId = (formData.get('restaurantId') as string)?.trim();
-  let profileId = (formData.get('profileId') as string)?.trim() ?? '';
-  /* Fuera de los aparatos del local no hay lista: llega el nombre escrito. */
-  const nombre = ((formData.get('nombre') as string | null) ?? '').slice(0, 80);
-  const porNombre = !profileId && nombre.trim().length > 0;
+  const profileId = (formData.get('profileId') as string)?.trim() ?? '';
   const pin = (formData.get('pin') as string) ?? '';
 
-  if (!UUID_RE.test(restaurantId) || (!porNombre && !UUID_RE.test(profileId))) return { error: 'Solicitud inválida.' };
+  if (!UUID_RE.test(restaurantId) || !UUID_RE.test(profileId)) return { error: 'Solicitud inválida.' };
   if (!isValidPin(pin)) return { error: 'PIN inválido.' };
 
   // Anti fuerza bruta: por IP y por restaurante+persona (mismo patrón que login()).
@@ -204,7 +158,7 @@ export async function verifyStaffPin(prevState: PinVerifyState, formData: FormDa
   // aparato antes dejaría esa consulta fuera de todo límite.
   const ip = clientIp(await headers());
   if (!(await rateLimit(`pin:${ip}`, 20, 5 * 60_000)) ||
-      (!porNombre && !(await rateLimit(`pin:${restaurantId}:${profileId}`, 8, 5 * 60_000)))) {
+      !(await rateLimit(`pin:${restaurantId}:${profileId}`, 8, 5 * 60_000))) {
     return { error: 'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.' };
   }
 
@@ -219,15 +173,14 @@ export async function verifyStaffPin(prevState: PinVerifyState, formData: FormDa
     return { error: 'Este dispositivo no está autorizado para entrar con PIN. Entra con tu correo o pídele al dueño que lo autorice.' };
   }
 
-  if (porNombre) {
-    if (!(await rateLimit(`pin:${restaurantId}:nombre:${plegar(nombre)}`, 8, 5 * 60_000))) {
-      return { error: 'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.' };
-    }
-    const encontrado = await perfilPorNombre(restaurantId, nombre);
-    if (encontrado === 'varios') return { error: 'Hay más de una persona con ese nombre. Escribe tu nombre y apellido.' };
-    // Mismo mensaje para nombre desconocido y PIN incorrecto: no se confirma quién trabaja aquí.
-    if (!encontrado) return { error: 'Nombre o PIN incorrecto.' };
-    profileId = encontrado;
+  /* Los nombres se ven sin entrar, así que desde un teléfono que no es del
+     local ni ya conocido hay pocos intentos al día: 4 dígitos se adivinan
+     probando. En su teléfono y en la tablet no cuenta. */
+  const telefono = await leerPersona();
+  const conocido = access.trusted || (telefono?.restaurantId === restaurantId
+    && (telefono.compartido || telefono.profileId === profileId));
+  if (!conocido && !(await rateLimit(`pin-fuera:${restaurantId}:${profileId}`, 20, 24 * 60 * 60_000))) {
+    return { error: 'Demasiados intentos desde este teléfono. Entra en la tablet del local o inténtalo mañana.' };
   }
 
   const db = createServiceClient();
@@ -237,7 +190,7 @@ export async function verifyStaffPin(prevState: PinVerifyState, formData: FormDa
     .eq('profile_id', profileId)
     .eq('restaurant_id', restaurantId)
     .maybeSingle();
-  if (!row) return { error: porNombre ? 'Nombre o PIN incorrecto.' : 'PIN incorrecto.' };
+  if (!row) return { error: 'PIN incorrecto.' };
 
   if (row.locked_until && new Date(row.locked_until as string) > new Date()) {
     return { error: 'Demasiados intentos fallidos. Espera unos minutos.' };
@@ -255,7 +208,7 @@ export async function verifyStaffPin(prevState: PinVerifyState, formData: FormDa
     if (locked) {
       await logActivity({ restaurantId, actorId: profileId, action: 'pin_bloqueado', meta: { intentos: PIN_LOCK_AFTER_ATTEMPTS } });
     }
-    return { error: locked ? 'Demasiados intentos fallidos. Espera unos minutos.' : porNombre ? 'Nombre o PIN incorrecto.' : 'PIN incorrecto.' };
+    return { error: locked ? 'Demasiados intentos fallidos. Espera unos minutos.' : 'PIN incorrecto.' };
   }
 
   await db.from('staff_pins').update({ failed_attempts: 0, locked_until: null }).eq('profile_id', profileId);
@@ -292,21 +245,12 @@ export async function verifyStaffPin(prevState: PinVerifyState, formData: FormDa
   // auth.getUser() — la sesión acaba de crearse en este mismo request.
   await writeOperatorCookie(profile.id as string);
 
-  /* Dos clases de aparato (2026-12-27):
-     · del local — ya estaba en la lista, o quien entra marcó «Es la tablet o
-       la PC del local»: enseña los nombres del equipo desde ahora. Con el
-       candado encendido no se puede AÑADIR ninguno por aquí: getPinAccess ya
-       cortó arriba a los desconocidos;
-     · su teléfono — solo recuerda quién es, para pedirle nada más el PIN. No
-       entra en la lista: ahí no se ve al resto del personal. */
+  /* Dos clases de aparato (2026-12-27): el del local (ya en la lista) solo
+     refresca su visita; en un teléfono se recuerda quién entró, y si entran
+     varios pide el PIN cada 30 min, como en el local (lib/auth/mi-telefono). */
   const deviceId = await readDeviceId();
-  const loMarcoDelLocal = !access.trusted && formData.get('delLocal') === '1';
-  if (deviceId && (access.trusted || loMarcoDelLocal)) {
-    const aparato = loMarcoDelLocal ? ((formData.get('aparato') as string | null) ?? '').trim().slice(0, 60) || null : null;
-    await rememberDevice({ restaurantId, deviceId, label: aparato });
-    if (loMarcoDelLocal) {
-      await logActivity({ restaurantId, actorId: profileId, action: 'dispositivo', entity: aparato ?? undefined, meta: { nuevo: true } });
-    }
+  if (deviceId && access.trusted) {
+    await rememberDevice({ restaurantId, deviceId });
   } else {
     await recordarPersona(restaurantId, profileId);
   }
