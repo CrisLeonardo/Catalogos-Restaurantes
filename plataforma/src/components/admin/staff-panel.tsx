@@ -11,7 +11,7 @@
    vuelve a comprobar todo: esta pantalla solo evita ofrecer lo que se iba a
    rechazar. */
 
-import { useActionState, useEffect, useMemo, useRef, useState, useTransition, type KeyboardEvent } from 'react';
+import { useActionState, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { Icon } from '@/components/icons';
 import { Card } from '@/components/ui/card';
 import { Select } from '@/components/ui/select';
@@ -38,6 +38,7 @@ import { FIELD_LABEL } from '@/components/admin/field-label';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { useReauth } from '@/components/auth/reauth';
 import { useToastManager } from '@/components/ui/toast';
+import { moverConFlechas } from './mover-con-flechas';
 import s from './staff-panel.module.css';
 
 /** Cuántas filas de la bitácora se ven antes de «Ver toda la actividad». */
@@ -374,20 +375,6 @@ function ArqueoCiego({ restaurantId, activo }: { restaurantId: string; activo: b
       />
     </div>
   );
-}
-
-/** Flechas para moverse dentro de un grupo de opciones (radiogroup). */
-function moverConFlechas(e: KeyboardEvent<HTMLDivElement>) {
-  const claves = ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'];
-  if (!claves.includes(e.key)) return;
-  const opciones = [...e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]:not(:disabled)')];
-  const i = opciones.indexOf(document.activeElement as HTMLButtonElement);
-  if (i < 0) return;
-  e.preventDefault();
-  const paso = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1;
-  const sig = opciones[(i + paso + opciones.length) % opciones.length];
-  sig.focus();
-  sig.click();
 }
 
 function Ficha({
