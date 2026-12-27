@@ -7,6 +7,15 @@ Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop 
 ## Sin publicar
 Sin migraciones.
 
+### Atrae clientes: Platillo, Premio y Bienvenida salen con la estética de cada carta
+Maqueta aprobada por el dueño el 2026-12-27 (con fotos de clientes: no se guarda en el repositorio).
+- **Trece diseños nuevos, en imagen y en video**, con la letra, los colores y las fotos de la carta de cada restaurante, como los de «Pide en línea». Platillo: De película, Lo que trae, El cruce, Ya es hora, Dos palabras, Tres tomas y De galería. Premio: La casa invita, Ya vas aquí y Se destapa. Bienvenida: Tu lugar, Mucho gusto y Primera vez.
+- **Reemplazan a los generales** (En redondo, La mordida, El rótulo, La etiqueta, Hola…). Lo que alguien dejó guardado pasa a su equivalente, y lo ya compartido conserva su nombre en las cuentas. En `/antojo` siguen los generales, porque ahí no hay una carta de la cual tomar la estética.
+- **Los que piden un dato siguen igual** (Quedan pocas, La hora del antojo, Lo dijo un cliente, Las fechas, Mitad y mitad…).
+- **Cada uno sale solo si es cierto y se va a ver bien:** «Lo que trae» pide que la descripción enumere ingredientes; «Ya vas aquí», un platillo que lo acerque al premio; la hora de «Ya es hora» es una a la que ese día está abierto; una foto chica va a «De galería».
+- **Premio y Bienvenida ya no necesitan foto:** sin ella salen la campana o la mesa puesta.
+- **La luz de la foto se corrige solo si le falta.** Antes se corregían todas y las que ya estaban bien salían quemadas.
+
 ### Entrar con PIN: salen los nombres en cualquier teléfono
 - **«¿Quién eres?» en cualquier teléfono o tablet**, con nombre y puesto: tocas el tuyo y marcas tu PIN. Se quitan «escribe tu nombre», la casilla «Es la tablet o la PC del local» y el «Hola, Carlos» que recordaba el teléfono. El enlace de WhatsApp sigue abriendo directo en esa persona.
 - **Un teléfono donde entran varios del equipo pide el PIN a los 30 minutos**, como los aparatos del local, sin registrarlo.

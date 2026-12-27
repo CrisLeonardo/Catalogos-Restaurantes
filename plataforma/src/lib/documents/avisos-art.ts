@@ -2,16 +2,16 @@
    LOS AVISOS CON FOTO Y EL COMBO (SOLO CLIENTE)
    Auditoría 2026-12-25, etapa 3 (maqueta aprobada el 2026-12-26).
    ------------------------------------------------------------
-   Un aviso no es un letrero de color con un ícono: el premio lleva pegada
-   su etiqueta de Q0, la O de «HOLA» es el plato, el horario es el letrero
+   Un aviso no es un letrero de color con un ícono: el horario es el letrero
    que se voltea y «pide sin llamar» es la llamada que nadie contesta. El
-   combo se suma como en el cuaderno.
+   combo se suma como en el cuaderno. El premio y la primera vez nacen de su
+   carta (`carta-art.ts`).
 
    Lo que dicen sale de `lib/avisos-atrae.ts` y `lib/combo-atrae.ts`.
    ============================================================ */
 
 import {
-  ANCHO, caja, circulo, colores, cubrir, degradado, firma, L, logo, nombreAbajo, pedir, plato, platoRedondo, rebote, salida, sinSombra, sombra,
+  ANCHO, caja, circulo, colores, cubrir, degradado, firma, L, logo, nombreAbajo, pedir, plato, rebote, salida, sinSombra, sombra,
   talla, tallaDe, tramo, txt,
   type C, type FormatoArt, type FotosFormato, type Letra, type Lienzo, type Marco,
 } from '@/lib/documents/formatos-pincel';
@@ -39,101 +39,6 @@ function abajo(l: Lienzo, color: string, y: number) {
   txt(c, talla(c, todo, L.geist, w, 28) < 21 ? d.pie : todo, x, y + 44, L.geist, 28, color, { align: 'left', w });
   c.restore();
 }
-
-/* ── El premio: la etiqueta de Q0, pegada encima de la del precio ── */
-
-/** Con la orilla en picos, como las que salen de la pistola de precios. */
-function etiquetaDePrecio(c: C, w: number, h: number, color: string) {
-  const n = Math.round(h / 26), paso = h / n;
-  c.beginPath(); c.moveTo(-w / 2, -h / 2); c.lineTo(w / 2, -h / 2);
-  for (let i = 0; i < n; i++) { c.lineTo(w / 2 + 11, -h / 2 + (i + 0.5) * paso); c.lineTo(w / 2, -h / 2 + (i + 1) * paso); }
-  c.lineTo(-w / 2, h / 2);
-  for (let i = n - 1; i >= 0; i--) { c.lineTo(-w / 2 - 11, -h / 2 + (i + 0.5) * paso); c.lineTo(-w / 2, -h / 2 + i * paso); }
-  c.closePath(); c.fillStyle = color; c.fill();
-}
-
-const etiqueta: FormatoArt = {
-  poster: 9, dura: 4, letras: ['bowlby', 'archivo', 'geist'],
-  marco: { x: 0, y: 0, w: ANCHO, h: 930, z: 1.02 },
-  draw(l) {
-    const { c, t, alto } = l, a = dice(l, 'etiqueta'), p = colores('etiqueta', l), m = etiqueta.marco, y0 = m.h;
-    c.fillStyle = p.fondo; c.fillRect(0, 0, ANCHO, alto);
-    plato(l, seAsienta(m, t));
-    if (!a) return;
-    if (a.antes) {
-      const raya = salida(tramo(t, 0.55, 0.85));
-      c.save(); c.translate(894, y0 - 168); c.rotate(0.1);
-      sombra(c, 'rgba(0,0,0,.35)', 18, 8); etiquetaDePrecio(c, 270, 158, '#FFFFFF'); sinSombra(c);
-      const za = talla(c, a.antes, L.bowlby, 200, 92), wa = ancho(c, a.antes, L.bowlby, za);
-      txt(c, a.antes, 14, za * 0.36, L.bowlby, za, '#1B0D08');
-      if (raya > 0) { c.strokeStyle = '#D6201F'; c.lineWidth = 11; c.lineCap = 'round'; c.beginPath(); c.moveTo(14 - wa / 2 - 12, 16); c.lineTo(14 - wa / 2 - 12 + (wa + 24) * raya, 16 - 30 * raya); c.stroke(); }
-      c.restore();
-    }
-    const e = tramo(t, 1.1, 1.35), k = 1 + 0.9 * (1 - salida(e));
-    if (e > 0) {
-      c.save(); c.translate(a.antes ? 418 : 440, y0 - 96); c.rotate(-0.055); c.scale(k, k); c.globalAlpha = Math.min(1, e * 2);
-      sombra(c, 'rgba(0,0,0,.42)', 26, 12); etiquetaDePrecio(c, 690, 372, p.franja); sinSombra(c);
-      txt(c, `CON ${a.puntos.toLocaleString('en-US')} ${a.puntos === 1 ? 'PUNTO' : 'PUNTOS'}`, 0, -112, L.archi, 58, p.enFranja, { w: 620 });
-      c.fillStyle = p.enFranja; c.fillRect(-310, -88, 620, 5);
-      txt(c, a.cero, 0, 142, L.bowlby, 290, p.enFranja, { w: 600 });
-      c.restore();
-    }
-    const s = salida(tramo(t, 1.5, 2.1));
-    c.save(); c.globalAlpha = s;
-    txt(c, a.titulo, 60, y0 + 172, L.archi, 76, p.tinta, { align: 'left', w: 960 });
-    txt(c, a.regla, 60, y0 + 228, L.geist, 38, p.tinta, { align: 'left', w: 960 });
-    c.fillStyle = p.tinta; c.globalAlpha = s * 0.28; c.fillRect(60, y0 + 262, 960, 2);
-    c.restore();
-    abajo(l, p.tinta, y0 + 328);
-  },
-};
-
-/* ── La primera vez: «HOLA», y la O es el plato ───────────── */
-
-/* El plato es más grande que la letra y se sale un poco: así la comida pesa más. */
-const O = { r: 388, x: 768, y: 356 }, ALTO_H = 624, ALTO_LA = 392;
-const CON_GOOGLE = 'entrando con tu cuenta de Google';
-
-const hola: FormatoArt = {
-  poster: 9, dura: 4, letras: ['anton', 'archivo', 'bricolage', 'geist'],
-  marco: { x: O.x - O.r, y: O.y - O.r, w: 2 * O.r, h: 2 * O.r, z: 1.06, redondo: true },
-  draw(l) {
-    const { c, t, alto } = l, a = dice(l, 'hola'), p = colores('hola', l), f = L.anton;
-    c.fillStyle = p.fondo; c.fillRect(0, 0, ANCHO, alto);
-    c.font = f(1000);
-    const cap = c.measureText('H').actualBoundingBoxAscent / 1000, zH = ALTO_H / cap, zLa = ALTO_LA / cap, yH = 60 + ALTO_H, yLa = yH + 44 + ALTO_LA;
-    const sube = (desde: number, letras: string, size: number, y: number) => {
-      c.save();
-      c.translate(0, (1 - rebote(tramo(t, desde, desde + 0.45))) * 160);
-      c.globalAlpha = tramo(t, desde, desde + 0.2);
-      // Pegadas a la misma orilla: cada letra trae su propio aire a la izquierda.
-      c.font = f(size); c.textAlign = 'left';
-      txt(c, letras, 60 + c.measureText(letras).actualBoundingBoxLeft, y, f, size, p.tinta, { align: 'left' });
-      c.restore();
-    };
-    sube(-0.3, 'H', zH, yH);
-    const g = salida(tramo(t, 0, 1)), k = 0.7 + 0.3 * g;
-    c.save(); c.translate(O.x, O.y); c.rotate((1 - g) * -1.2); c.scale(k, k); c.translate(-O.x, -O.y);
-    platoRedondo(l, O.x, O.y, O.r, hola.marco.z);
-    c.restore();
-    sube(0.5, 'LA', zLa, yLa);
-
-    if (a) {
-      const x = 60 + ancho(c, 'LA', f, zLa) + 40, w = 1020 - x;
-      const zg = talla(c, a.grande, L.archi, w, 128), zr = tallaDe(c, a.resto, L.bri, () => w, 62);
-      const y = yLa - (a.resto.length * zr * 1.12 + 76) + 4;
-      c.save(); c.globalAlpha = salida(tramo(t, 1.2, 1.8));
-      txt(c, a.grande, x, y, L.archi, zg, p.tinta, { align: 'left' });
-      a.resto.forEach((s, i) => txt(c, s, x, y + 22 + zr * 0.86 + i * zr * 1.12, L.bri, zr, p.tinta, { align: 'left' }));
-      txt(c, CON_GOOGLE, x, y + 66 + a.resto.length * zr * 1.12, L.geist, 34, p.tinta, { align: 'left', w });
-      c.restore();
-    }
-    c.save(); c.globalAlpha = salida(tramo(t, 1.6, 2.2));
-    c.fillStyle = p.tinta; c.fillRect(60, yLa + 46, 960, 5);
-    abajo(l, p.tinta, yLa + 116);
-    c.restore();
-  },
-};
 
 /* ── El horario: el letrero que se voltea ─────────────────── */
 
@@ -269,4 +174,4 @@ const suma: FormatoArt = {
   },
 };
 
-export const AVISOS_ART = { etiqueta, hola, letrero, llamada, suma };
+export const AVISOS_ART = { letrero, llamada, suma };

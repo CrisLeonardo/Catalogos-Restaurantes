@@ -235,3 +235,38 @@ export function renglones(frase: string, n: number): string[] {
 
 /** «Las tres de la tarde\nse arreglan así» → en un solo renglón, para leerla o citarla. */
 export const enUnRenglon = (frase: string): string => frase.replace(/\s*\n\s*/g, ' ').trim();
+
+/* ── El nombre ────────────────────────────────────────────── */
+
+const CORTES = new Set(['a', 'al', 'con', 'de', 'del', 'en', 'sin', 'estilo', 'para', 'y']);
+
+/**
+ * El nombre que cabe en grande: entero si cabe y, si no, hasta la última
+ * preposición que quepa («Caldo de res con verduras» → «Caldo de res»).
+ * Nunca corta una palabra.
+ */
+export function nombreCorto(nombre: string, max = 20): string {
+  const limpio = nombre.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim() || nombre.trim();
+  if (limpio.length <= max) return limpio;
+  const ps = limpio.split(' ');
+  const cortes = ps.flatMap((p, i) => (i > 0 && CORTES.has(p.toLowerCase()) ? [i] : []));
+  const corte = cortes.filter((i) => ps.slice(0, i).join(' ').length <= max).at(-1) ?? cortes[0];
+  const cabeza = corte ? ps.slice(0, corte) : ps;
+  // «Alitas BBQ 8 unidades» queda en «Alitas BBQ»: un número solo no dice nada.
+  while (cabeza.length > 1 && (cabeza.join(' ').length > max || /^\d+$/.test(cabeza[cabeza.length - 1]))) cabeza.pop();
+  return cabeza.join(' ');
+}
+
+const FEMENINAS = new Set(['carne', 'sal', 'miel', 'leche', 'nieve', 'coliflor', 'torre']);
+const MASCULINAS = new Set(['agua']);
+
+/** El, La, Los o Las, por la primera palabra: para «LA PIZZA» de la lotería. */
+export function articuloDe(nombre: string): 'El' | 'La' | 'Los' | 'Las' {
+  const p = (nombre.trim().split(/\s+/)[0] ?? '').toLowerCase();
+  if (MASCULINAS.has(p)) return 'El';
+  if (FEMENINAS.has(p)) return 'La';
+  if (/as$/.test(p) || /iones$/.test(p)) return 'Las';
+  if (/s$/.test(p)) return 'Los';
+  if (/(a|ión|dad)$/.test(p)) return 'La';
+  return 'El';
+}

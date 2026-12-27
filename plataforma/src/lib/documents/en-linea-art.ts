@@ -15,116 +15,33 @@
    ============================================================ */
 
 import {
-  ALTO, ANCHO, caja, circulo, cubrir, degradado, plato, salida, sinSombra, sombra, tamano, tramo,
-  type C, type FormatoArt, type Imagen, type Letra, type Lienzo, type Marco,
+  baseEn, capa, CARTA_BASE, cerca, DURA, enMovimiento, entra, entraTitular, escenaDe, firmaEn, lleno, logoEn, marca, mide, pon, redondo, renglones, titular, velo,
+  type EscenaDeCarta,
+} from '@/lib/documents/carta-pincel';
+import {
+  ALTO, ANCHO, caja, circulo, cubrir, plato, salida, sinSombra, sombra, tramo,
+  type C, type FormatoArt, type Imagen, type Lienzo, type Marco,
 } from '@/lib/documents/formatos-pincel';
 import { tonoDe } from '@/lib/documents/foto-luz';
-import { anchoHecho, dibujarHecho } from '@/lib/documents/marca-art';
 import {
-  LADO_CODIGO, conAlfa, enDos, esOscuro, HUECOS, medidaDe, mezcla, pinturaDe, queSeLea, titularDe,
-  type DatosEnLinea, type EstiloCarta, type LetraDeCarta, type MedidaLetra, type Pintura, type PlatoDeCarta, type Tinta,
+  LADO_CODIGO, conAlfa, enDos, esOscuro, HUECOS, mezcla, queSeLea,
+  type DatosEnLinea, type PlatoDeCarta, type Tinta,
 } from '@/lib/en-linea-atrae';
 import type { EnLineaId } from '@/lib/formato-ids';
 
-/* ── La letra de la carta ─────────────────────────────────── */
-
-const RESPALDO = 'Helvetica, Arial, sans-serif';
-
-/** La familia como la conoce el navegador: la nuestra vive en una variable de <html>. */
-function familiaDe(l: LetraDeCarta): string {
-  const nuestra = l.variable ? getComputedStyle(document.documentElement).getPropertyValue(l.variable).trim() : '';
-  return nuestra || (l.nombre ? `'${l.nombre.replace(/['"\\]/g, '')}', ${RESPALDO}` : RESPALDO);
-}
-
-const letraDe = (familia: string, peso: number, cursiva = false): Letra => (z) => `${cursiva ? 'italic ' : ''}${peso} ${z}px ${familia}`;
-
-/** Espera las letras de su carta. Si una no llega, sale con la de respaldo. */
-export async function cargarLetrasDeCarta(e: EstiloCarta): Promise<void> {
-  const m = medidaDe(e.letra.nombre), dis = familiaDe(e.letra), cue = familiaDe(e.cuerpo);
-  const van = [letraDe(dis, m.peso), letraDe(dis, 700), ...(m.cursiva ? [letraDe(dis, m.peso, true)] : []), ...[500, 600, 700].map((p) => letraDe(cue, p))];
-  await Promise.allSettled(van.map((f) => document.fonts.load(f(60), 'AaÑñ¿¡Q0')));
-}
-
 /* ── Lo que comparten los ocho ────────────────────────────── */
 
-const CARTA_BASE: EstiloCarta = {
-  letra: { nombre: 'Geist', variable: '--font-geist-sans' }, cuerpo: { nombre: 'Geist', variable: '--font-geist-sans' },
-  fondo: '#FFFFFF', fondo2: '#F4F2EE', texto: '#17161A', acento: '#C2542F', sobreAcento: '#FFFFFF', lema: '',
-};
-
-interface Escena extends Lienzo {
+interface Escena extends EscenaDeCarta {
   id: EnLineaId;
   e: DatosEnLinea;
-  p: Pintura;
-  m: MedidaLetra;
-  /** La de los nombres, en su peso. */
-  dis: Letra;
-  disi: Letra;
-  /** La de los nombres dentro de la carta. */
-  dis7: Letra;
-  cue5: Letra;
-  cue6: Letra;
-  cue7: Letra;
   /** Los platillos que tienen foto, el del cartel primero. */
   platos: (PlatoDeCarta & { im: Imagen })[];
 }
 
 function escena(l: Lienzo, id: EnLineaId): Escena {
   const e: DatosEnLinea = l.d.enLinea ?? { impreso: false, carta: CARTA_BASE, color: 0, enLinea: true, entrega: '', titulo: 'Nuestra carta', secciones: [], platos: [] };
-  const m = medidaDe(e.carta.letra.nombre), dis = familiaDe(e.carta.letra), cue = familiaDe(e.carta.cuerpo);
   const platos = [l.f.plato, ...l.f.otros].flatMap((im, i) => (im ? [{ ...(e.platos[i] ?? { nombre: '', precio: '', linea: '' }), im }] : []));
-  return {
-    ...l, id, e, m, p: pinturaDe(e.carta, e.color), platos,
-    dis: letraDe(dis, m.peso), disi: letraDe(dis, m.peso, m.cursiva), dis7: letraDe(dis, Math.min(700, m.peso)),
-    cue5: letraDe(cue, 500), cue6: letraDe(cue, 600), cue7: letraDe(cue, 700),
-  };
-}
-
-/* ── El movimiento ────────────────────────────────────────── */
-
-/** Lo que dura; desde ahí es la imagen que se publica. */
-const DURA = 4.5;
-const enMovimiento = (s: Escena) => s.t < DURA;
-
-/** La foto llega un poco más cerca y se acomoda. */
-const cerca = (s: Escena, cuanto = 0.12): number => 1 + cuanto * (1 - salida(tramo(s.t, 0, DURA)));
-
-interface Capas { f: Lienzo['f']; ancho: number; hechas: Map<string, HTMLCanvasElement> }
-/* Las de cada video: se sueltan solas con sus datos. */
-const capas = new WeakMap<Lienzo['d'], Capas>();
-
-/** Pinta algo una sola vez, en un lienzo aparte del mismo tamaño. */
-function capa(s: Escena, cual: string, pinta: (l: Escena) => void): HTMLCanvasElement {
-  const { width, height } = s.c.canvas;
-  let suyas = capas.get(s.d);
-  if (!suyas || suyas.f !== s.f || suyas.ancho !== width) capas.set(s.d, suyas = { f: s.f, ancho: width, hechas: new Map() });
-  let k = suyas.hechas.get(cual);
-  if (!k) {
-    k = document.createElement('canvas');
-    k.width = width;
-    k.height = height;
-    const c = k.getContext('2d');
-    if (c) { c.scale(width / ANCHO, height / ALTO); pinta({ ...s, c }); }
-    suyas.hechas.set(cual, k);
-  }
-  return k;
-}
-
-/** Entra entre los segundos `a` y `b`, desde `dy` más abajo. `firme` = sin aclararse; `viva` = ya adentro se sigue pintando, porque cambia. */
-function entra(s: Escena, cual: string, a: number, b: number, dy: number, pinta: (l: Escena) => void, o: { firme?: true; viva?: true } = {}) {
-  const p = tramo(s.t, a, b);
-  if (!enMovimiento(s) || (o.viva && p === 1)) { pinta(s); return; }
-  if (!p) return;
-  s.c.save();
-  if (!o.firme) s.c.globalAlpha = p;
-  s.c.drawImage(capa(s, cual, pinta), 0, dy * (1 - salida(p)), ANCHO, ALTO);
-  s.c.restore();
-}
-
-/** El titular, un renglón tras otro. `ya` = está desde el primer cuadro, que es la portada del video. */
-function entraTitular(s: Escena, dice: Titular, ya = false) {
-  const desde = ya ? -2 : 0.1;
-  for (let i = 0; i < dice.filas; i++) entra(s, `titular${i}`, desde + i * 0.28, desde + 0.55 + i * 0.28, 46, (l) => dice.pinta(l, i));
+  return { ...escenaDe(l, e.carta, e.color), id, e, platos };
 }
 
 /** Cómo pedir: entra al final, y ahí se escribe «MENÚ». */
@@ -132,165 +49,6 @@ const entraFila = (s: Escena, pinta: (l: Escena) => void) => entra(s, 'fila', 2.
 const letrasEscritas = (s: Escena) => Math.floor(tramo(s.t, 2.95, 3.6) * 4);
 /** Cuánto crece el botón de mandar cuando lo tocan. */
 const alMandar = (s: Escena) => 1 + 0.16 * Math.sin(Math.PI * tramo(s.t, 3.8, 4.2));
-
-/* ── Texto ────────────────────────────────────────────────── */
-
-/** El espacio entre letras, donde el navegador lo sabe hacer. */
-function aire(c: C, px: number) {
-  if ('letterSpacing' in c) c.letterSpacing = `${px}px`;
-}
-
-function mide(c: C, s: string, f: Letra, z: number, em = 0): number {
-  c.save();
-  c.font = f(z);
-  aire(c, em * z);
-  const { width } = c.measureText(s);
-  c.restore();
-  return width;
-}
-
-interface Pon { z: number; color: string; em?: number; align?: CanvasTextAlign; /** Se achica hasta caber. */ w?: number }
-
-/** Escribe apoyado en la línea `y`. Devuelve cuánto ocupó a lo ancho. */
-function pon(c: C, s: string, x: number, y: number, f: Letra, o: Pon): number {
-  let w = mide(c, s, f, o.z, o.em), z = o.z;
-  if (o.w && w > o.w) { z *= o.w / w; w = o.w; }
-  c.save();
-  c.font = f(z);
-  aire(c, (o.em ?? 0) * z);
-  c.textAlign = o.align ?? 'left';
-  c.textBaseline = 'alphabetic';
-  c.fillStyle = o.color;
-  c.fillText(s, x, y);
-  c.restore();
-  return w;
-}
-
-/** De la orilla de arriba de un renglón a su línea base, con las medidas de esa letra. */
-function baseEn(c: C, f: Letra, z: number, lh: number): number {
-  c.save();
-  c.font = f(z);
-  const m = c.measureText('H'), a = m.fontBoundingBoxAscent || z * 0.95, b = m.fontBoundingBoxDescent || z * 0.25;
-  c.restore();
-  return (lh * z - (a + b)) / 2 + a;
-}
-
-/** En `n` renglones como mucho; lo que no cabe se corta con puntos. */
-function renglones(c: C, s: string, f: Letra, z: number, w: number, n: number): string[] {
-  const out: string[] = [], ps = s.split(/\s+/).filter(Boolean);
-  let a = '';
-  while (ps.length) {
-    const q = a ? `${a} ${ps[0]}` : ps[0];
-    if (!a || mide(c, q, f, z) <= w) { a = q; ps.shift(); continue; }
-    if (out.length === n - 1) break;
-    out.push(a);
-    a = '';
-  }
-  const falta = ps.length > 0;
-  while (a.length > 1 && mide(c, falta ? `${a}…` : a, f, z) > w) a = a.slice(0, -1).trimEnd();
-  if (a) out.push(falta ? `${a.replace(/[,.;:]$/, '')}…` : a);
-  return out;
-}
-
-interface Titular { y: number; filas: number; pinta: (l: Escena, fila: number) => void }
-
-/** El titular, con la segunda mitad en el color de la carta. Dice dónde empieza, para acomodar lo demás antes de pintarlo. */
-function titular(s: Escena, tinta: Tinta, o: { max: number; tres?: number; uno?: number; x?: number; w: number; top?: number; bottom?: number }): Titular {
-  const { c, m } = s, ancha = !!m.ancha && !!o.tres, frase = s.d.frase;
-  const filas = titularDe(frase, o.uno && frase.length <= 18 ? 1 : ancha ? 3 : 2);
-  const f = (suyo: boolean) => (suyo ? s.disi : s.dis);
-  const largo = (t: { t: string; suyo: boolean }, z: number) => mide(c, t.t, f(t.suyo), z, m.aire);
-  let z = (filas.length === 1 && o.uno ? o.uno : ancha ? o.tres! : o.max) * m.escala;
-  const w = Math.max(...filas.map((r) => r.reduce((n, t) => n + largo(t, z), 0)));
-  if (w > o.w) z *= o.w / w;
-  const lh = m.renglon ?? 0.98, y = o.top ?? ALTO - o.bottom! - filas.length * lh * z, base = baseEn(c, s.dis, z, lh);
-  return {
-    y,
-    filas: filas.length,
-    pinta: (l, i) => {
-      const r = filas[i];
-      let x = o.x ?? (ANCHO - r.reduce((n, t) => n + largo(t, z), 0)) / 2;
-      for (const t of r) x += pon(l.c, t.t, x, y + i * lh * z + base, f(t.suyo), { z, em: m.aire, color: t.suyo ? tinta.acento : tinta.texto });
-    },
-  };
-}
-
-/* ── El logo y el nombre ──────────────────────────────────── */
-
-interface Logo {
-  /** La luz de cada parte. */
-  luces: number[];
-  /** Trae su propio fondo, de orilla a orilla. */
-  lleno: boolean;
-}
-/** null = no se deja leer. */
-const leidos = new WeakMap<Imagen, Logo | null>();
-function leerLogo(im: Imagen) {
-  const ya = leidos.get(im);
-  if (ya !== undefined) return ya;
-  let r: Logo | null = null;
-  try {
-    const k = document.createElement('canvas'), n = 40;
-    k.width = k.height = n;
-    const c = k.getContext('2d', { willReadFrequently: true })!;
-    c.drawImage(im, 0, 0, n, n);
-    const d = c.getImageData(0, 0, n, n).data, luces: number[] = [];
-    for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 128) luces.push(0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]);
-    const hay = (x: number, y: number) => d[(y * n + x) * 4 + 3] > 200;
-    r = { luces, lleno: hay(1, 1) && hay(n - 2, 1) && hay(1, n - 2) && hay(n - 2, n - 2) };
-  } catch { /* de otro sitio: se dibuja tal cual */ }
-  leidos.set(im, r);
-  return r;
-}
-
-/** Cuánto del logo resalta sobre ese fondo, de 0 a 1. */
-function resalta(im: Imagen, fondo: string): number {
-  const l = leerLogo(im);
-  if (!l || l.lleno || !l.luces.length) return 1;
-  const n = parseInt(fondo.slice(1), 16), luz = 0.3 * (n >> 16) + 0.59 * ((n >> 8) & 255) + 0.11 * (n & 255);
-  return l.luces.filter((x) => Math.abs(x - luz) > 60).length / l.luces.length;
-}
-
-/** Entero dentro de `w` × `h`, desde la izquierda y centrado a lo alto. Devuelve su ancho. */
-function logoEn(c: C, im: Imagen, x: number, cy: number, w: number, h: number, fondo: string): number {
-  const [iw, ih] = tamano(im), k = Math.min(w / iw, h / ih), lw = iw * k, lh = ih * k;
-  c.save();
-  // Un logo oscuro sobre un fondo oscuro no se ve: va sobre su propia placa, del tono contrario.
-  if (resalta(im, fondo) < 1 / 3) {
-    c.fillStyle = esOscuro(fondo) ? '#ffffff' : '#17161a';
-    const p = h * 0.12;
-    caja(c, x, cy - h / 2, lw + 2 * p, h, h * 0.24);
-    c.fill();
-    c.drawImage(im, x + p, cy - (lh * 0.76) / 2, lw, lh * 0.76);
-    c.restore();
-    return lw + 2 * p;
-  }
-  if (leerLogo(im)?.lleno) { caja(c, x, cy - lh / 2, lw, lh, Math.min(lw, lh) * 0.2); c.clip(); }
-  c.drawImage(im, x, cy - lh / 2, lw, lh);
-  c.restore();
-  return lw;
-}
-
-/** Quién invita: el logo y el nombre. Sin `x`, al centro. */
-function marca(s: Escena, tinta: Tinta, top: number, x?: number, abajo = false) {
-  const { c, d, f } = s, im = f.logo ?? null;
-  const [iw, ih] = im ? tamano(im) : [0, 1], solo = iw / ih > 1.9;
-  const alto = im ? (solo ? 88 : 80) : 40, cy = abajo ? top - alto / 2 : top + alto / 2;
-  const wl = im ? (solo ? Math.min(230, (88 * iw) / ih) : Math.min(140, (80 * iw) / ih)) : 0, hueco = im ? 18 : 0;
-  const z = 33 * Math.max(0.86, s.m.escala), wn = solo ? 0 : Math.min(952 - wl - hueco, mide(c, d.restaurante, s.dis7, z, -0.01));
-  let px = x ?? (ANCHO - wl - (wn ? hueco + wn : 0)) / 2;
-  if (im) px += logoEn(c, im, px, cy, solo ? 230 : 140, alto, tinta.fondo) + hueco;
-  if (wn) pon(c, d.restaurante, px, cy - z * 0.6 + baseEn(c, s.dis7, z, 1.2), s.dis7, { z, em: -0.01, color: tinta.texto, w: 952 - wl - hueco });
-}
-
-/** «hecho con leogin», chico. Sin `x`, al centro. */
-function firmaEn(s: Escena, color: string, base: number, x?: number) {
-  const { c } = s, fam = familiaDe(s.e.carta.cuerpo), w = anchoHecho(c, 21, fam);
-  c.save();
-  c.globalAlpha *= 0.66;
-  dibujarHecho(c, x === undefined ? ANCHO / 2 : x + w / 2, base, 21, color, fam);
-  c.restore();
-}
 
 /* ── Los trazos ───────────────────────────────────────────── */
 
@@ -651,26 +409,6 @@ function laFicha(s: Escena) {
 }
 
 /* ── Fondos ───────────────────────────────────────────────── */
-
-type Paso = readonly [number, string];
-/** Un velo de arriba abajo; las paradas, en partes de cien. */
-const velo = (c: C, pasos: readonly Paso[]) => degradado(c, 0, ALTO, pasos.map(([p, col]) => [p / 100, col]));
-
-function lleno(c: C, color: string) {
-  c.fillStyle = color;
-  c.fillRect(0, 0, ANCHO, ALTO);
-}
-
-function redondo(c: C, x: number, y: number, rx: number, ry: number, pasos: readonly Paso[]) {
-  const g = c.createRadialGradient(0, 0, 0, 0, 0, 1);
-  pasos.forEach(([p, col]) => g.addColorStop(p / 100, col));
-  c.save();
-  c.translate(x, y);
-  c.scale(rx, ry);
-  c.fillStyle = g;
-  c.fillRect(-x / rx, -y / ry, ANCHO / rx, ALTO / ry);
-  c.restore();
-}
 
 /** Le baja el color a lo que ya está pintado ahí. */
 function apagar(c: C, m: Marco, cuanto: number) {

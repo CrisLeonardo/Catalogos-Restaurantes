@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
-  acompanantes, aLas, armarDatosFormato, articuloDe, AVISOS_ATRAE, esAviso, conMoneda, CUANTOS_CARTELES, enlaceDelPlatillo, enOrdenPara, faltaEnFormato, formatoDelDia, formatoDePieza, formatosQueLeVan,
+  acompanantes, aLas, armarDatosFormato, articuloDe, AVISOS_ATRAE, esAviso, conMoneda, CUANTOS_CARTELES, DE_PLATILLO, enlaceDelPlatillo, enOrdenPara, faltaEnFormato, formatoDelDia, formatoDePieza, formatosQueLeVan,
   FORMATOS_ATRAE, frasesListas, horaCorta, leQueda, lineaDeDescripcion, LISTOS, loQueQueda, nombreCorto, nombreDeFormato, numeroDelPrecio, paraElMenu, paraLaMitad,
   pideRespuesta, resenaPara, seOfrece, SIN_CUENTA, textoDeFormato, type FormatoId,
 } from './formatos-atrae';
+import { esDeCarta } from './carta-atrae';
 import { RETIRADOS } from './formato-ids';
 import { enUnRenglon, renglones, TIPOS_DE_PLATILLO } from './frases-atrae';
 import type { Pieza, PlatilloAtrae } from './atrae-clientes';
@@ -34,9 +35,8 @@ describe('qué formato sale', () => {
   });
 
   it('lo que toca por la fecha va de segundo en la tira', () => {
-    const orden = (f: Date) => enOrdenPara('alitas', FORMATOS_ATRAE, f).map((x) => x.id).slice(0, 3);
-    expect(orden(new Date(2027, 0, 5))).not.toContain('viernes');
-    expect(orden(new Date(2027, 0, 8))[1]).toBe('viernes');
+    const orden = (f: Date) => enOrdenPara('alitas', DE_PLATILLO, f).map((x) => x.id).slice(0, 3);
+    expect(orden(new Date(2027, 0, 15))).not.toContain('fechas');
     expect(orden(new Date(2027, 4, 4))[1]).toBe('fechas');
   });
 
@@ -60,9 +60,11 @@ describe('qué formato sale', () => {
       expect(van.length).toBeGreaterThanOrEqual(3);
       expect(van.length).not.toBe(7);
       expect(van.every((x) => LISTOS.includes(x) && x !== 'quees')).toBe(true);
-      const orden = enOrdenPara(tipo, FORMATOS_ATRAE).map((f) => f.id);
+      const orden = enOrdenPara(tipo, DE_PLATILLO).map((f) => f.id);
       expect(orden[0]).toBe(van[0]);
-      expect(new Set(orden).size).toBe(FORMATOS_ATRAE.length);
+      expect(new Set(orden).size).toBe(DE_PLATILLO.length);
+      // Los que nacen de su carta van todos delante de los que piden un dato.
+      expect(orden.slice(0, 7).every(esDeCarta), tipo).toBe(true);
     }
   });
 
@@ -71,19 +73,48 @@ describe('qué formato sale', () => {
   });
 
   it('manda lo que eligió el dueño, incluido el clásico', () => {
-    expect(formatoDePieza(PUYAZO, true, { formato: 'rotulo' }, HOY)).toBe('rotulo');
+    expect(formatoDePieza(PUYAZO, true, { formato: 'galeria' }, HOY)).toBe('galeria');
+    expect(formatoDePieza(PUYAZO, true, { formato: 'quedan' }, HOY)).toBe('quedan');
+    // Los generales ya no salen en el panel, ni los de otra pieza.
+    expect(formatoDePieza(PUYAZO, true, { formato: 'rotulo' }, HOY)).toBe(formatoDelDia(QUE, HOY));
+    expect(formatoDePieza(PUYAZO, true, { formato: 'campana' }, HOY)).toBe(formatoDelDia(QUE, HOY));
     expect(formatoDePieza(PUYAZO, true, { formato: 'clasico' }, HOY)).toBeNull();
     expect(formatoDePieza(PUYAZO, true, undefined, HOY)).toBe(formatoDelDia(QUE, HOY));
   });
 
-  it('sin foto se queda el diseño clásico', () => {
-    expect(formatoDePieza(PUYAZO, false, { formato: 'rotulo' }, HOY)).toBeNull();
-    expect(formatoDePieza({ ...PUYAZO, tipo: 'premio' }, false, undefined, HOY)).toBeNull();
+  it('sin foto, el platillo y el horario se quedan en el clásico; el premio y el regalo salen en el que no la lleva', () => {
+    const de = (tipo: Pieza['tipo'], e?: Parameters<typeof formatoDePieza>[2]) => formatoDePieza({ ...PUYAZO, tipo }, false, e, HOY);
+    expect([de('platillo'), de('platillo', { formato: 'cruce' }), de('horario')]).toEqual([null, null, null]);
+    expect([de('premio'), de('bienvenida')]).toEqual(['campana', 'lugar']);
+    expect([de('premio', { formato: 'casa' }), de('bienvenida', { formato: 'primera' })]).toEqual(['campana', 'lugar']);
+    expect(de('premio', { formato: 'clasico' })).toBeNull();
   });
 
-  it('el premio y cada aviso salen en el suyo, y no se le ofrecen a un platillo', () => {
+  it('si el del día no se le puede ofrecer sale el que sigue, y si ninguno, el que nunca falla', () => {
+    const suyo = formatoDelDia(QUE, HOY);
+    expect(formatoDelDia(QUE, HOY, (id) => id !== suyo)).not.toBe(suyo);
+    expect(formatoDelDia(QUE, HOY, () => false)).toBe('galeria');
+    expect(formatoDePieza({ ...PUYAZO, tipo: 'premio' }, true, undefined, HOY, () => false)).toBe('campana');
+    // Lo que escogió el dueño tampoco sale si a esa foto no se le puede ofrecer.
+    expect(formatoDePieza(PUYAZO, true, { formato: 'tomas' }, HOY, (id) => id !== 'tomas')).not.toBe('tomas');
+  });
+
+  it('«Lo que trae» entra en la rueda solo si el platillo enumera lo que lleva', () => {
+    for (const tipo of TIPOS_DE_PLATILLO) {
+      expect(formatosQueLeVan(tipo)).not.toContain('trae');
+      expect(formatosQueLeVan(tipo, true)).toContain('trae');
+      expect(formatosQueLeVan(tipo, true).length).not.toBe(7);
+    }
+  });
+
+  it('el premio y la primera vez salen en los suyos y cambian de día; el horario tiene uno solo', () => {
     const de = (tipo: Pieza['tipo'], e?: Parameters<typeof formatoDePieza>[2]) => formatoDePieza({ ...PUYAZO, tipo }, true, e, HOY);
-    expect([de('premio'), de('bienvenida'), de('horario'), de('sin-llamar')]).toEqual(['etiqueta', 'hola', 'letrero', 'mesa']);
+    expect([de('horario'), de('sin-llamar')]).toEqual(['letrero', 'mesa']);
+    for (const [tipo, suyos] of [['premio', ['casa', 'puntos', 'campana']], ['bienvenida', ['lugar', 'gusto', 'primera']]] as const) {
+      const dias = Array.from({ length: 6 }, (_, i) => formatoDePieza({ ...PUYAZO, tipo }, true, undefined, new Date(2026, 11, 20 + i)));
+      expect(new Set(dias)).toEqual(new Set(suyos));
+      for (const id of suyos) expect(de(tipo, { formato: id })).toBe(id);
+    }
     // «¿Aló?» es uno más de los de «Pide en línea».
     expect(de('sin-llamar', { formato: 'llamada' })).toBe('llamada');
     expect(de('premio', { formato: 'clasico' })).toBeNull();

@@ -4,7 +4,7 @@
    Lo que comparten todos los formatos de Atrae clientes: las letras, el
    texto que se ajusta a su ancho, las formas, la foto y el movimiento.
    Los carteles están en `formatos-art.ts`, `publicaciones-art.ts`,
-   `motivos-art.ts`, `avisos-art.ts` y `en-linea-art.ts`.
+   `motivos-art.ts`, `avisos-art.ts`, `en-linea-art.ts` y `carta-art.ts`.
    ============================================================ */
 
 import type { Encuadre } from '@/lib/atrae-clientes';
@@ -87,6 +87,8 @@ export const L = {
   oldi: letra('imprentaCursiva', 400, true),
   bodo: letra('bodoni', 700),
   bodon: letra('bodoni', 500),
+  /** Los números de una hora en grande. */
+  bodo8: letra('bodoni', 800),
   bodoi: letra('bodoni', 500, true),
   bri: letra('bricolage', 800),
   brim: letra('bricolage', 600),
@@ -95,7 +97,11 @@ export const L = {
   play: letra('playfair', 900, true),
   // Un poco más ancha que la de siempre: la palabra llena el renglón.
   archi: (s) => `900 semi-expanded ${s}px ${FAMILIAS.archivo()}`,
+  /** La más ancha: para los números de una letra ancha que no los trae parejos. */
+  archia: (s) => `900 expanded ${s}px ${FAMILIAS.archivo()}`,
   league: letra('league', 400),
+  // Más angosta todavía, como los créditos de una película.
+  creditos: (s) => `400 condensed ${s}px ${FAMILIAS.league()}`,
   bagel: letra('bagel', 400),
   capra: letra('caprasimo', 400),
   dela: letra('dela', 400),
@@ -105,9 +111,9 @@ export const L = {
 
 const PESOS: Record<NombreFamilia, readonly Letra[]> = {
   bowlby: [L.bowlby], shrikhand: [L.shri], anton: [L.anton], slab: [L.slab],
-  imprenta: [L.old, L.oldn], imprentaCursiva: [L.oldi], bodoni: [L.bodo, L.bodon, L.bodoi],
-  bricolage: [L.bri, L.brim], league: [L.league], bagel: [L.bagel],
-  archivo: [L.archi], playfair: [L.play], fraunces: [L.frau, L.fraui], caprasimo: [L.capra], dela: [L.dela], geist: [L.geist, L.geistb],
+  imprenta: [L.old, L.oldn], imprentaCursiva: [L.oldi], bodoni: [L.bodo, L.bodon, L.bodo8, L.bodoi],
+  bricolage: [L.bri, L.brim], league: [L.league, L.creditos], bagel: [L.bagel],
+  archivo: [L.archi, L.archia], playfair: [L.play], fraunces: [L.frau, L.fraui], caprasimo: [L.capra], dela: [L.dela], geist: [L.geist, L.geistb],
 };
 
 /** Espera las letras de un formato. Si una no llega, sale con la de respaldo: el cartel no se cae por la letra. */
