@@ -1,0 +1,47 @@
+/* ── Atrae clientes en la portada (ver atrae-portada.tsx) ── */
+.pr-atrae { --filo: rgba(245, 240, 230, 0.26); background: var(--pr-ink); color: var(--pr-paper); padding-block: clamp(56px, 7vw, 96px); }
+.pr-atrae-grid {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'texto escena' 'accion escena';
+  column-gap: clamp(32px, 6vw, 88px); row-gap: 32px;
+}
+.pr-atrae-texto { grid-area: texto; align-self: end; }
+.pr-atrae-texto .pr-lead { margin-top: 20px; max-width: 40ch; }
+.pr-atrae-accion { grid-area: accion; align-self: start; }
+.pr-atrae-accion .pr-micro { margin-top: 14px; color: rgba(245, 240, 230, 0.76); }
+
+.pr-atrae-escena { grid-area: escena; display: grid; grid-template-columns: 416px 72px; gap: 20px; align-items: start; }
+.pr-atrae-grande { position: relative; aspect-ratio: 4 / 5; border-radius: 14px; overflow: hidden; background: var(--pr-ink-2); }
+/* Casi todos los anuncios son oscuros: el filo los separa del fondo. */
+.pr-atrae-grande::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--filo); pointer-events: none; }
+.pr-atrae-grande img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.pr-atrae-entra { animation: pr-atrae-entra 620ms var(--pr-ease) both; }
+@keyframes pr-atrae-entra { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
+
+.pr-atrae-tira { display: flex; flex-direction: column; justify-content: space-between; height: 520px; }
+.pr-atrae-tira button {
+  width: 62px; aspect-ratio: 4 / 5; padding: 0; border: 0; border-radius: 8px; background: none; cursor: pointer;
+  transition: transform 180ms var(--pr-ease);
+}
+.pr-atrae-tira button:active { transform: scale(0.95); }
+.pr-atrae-tira img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; display: block; box-shadow: 0 0 0 1px var(--filo); }
+.pr-atrae-tira button[aria-pressed='true'] { outline: 3px solid var(--pr-paper); outline-offset: 3px; border-radius: 8px; }
+.pr .pr-atrae-tira button:focus-visible { outline: 3px solid #ee8a63; outline-offset: 3px; border-radius: 8px; }
+.pr-atrae-pie { grid-column: 1 / -1; margin: 0; font-size: 15px; line-height: 1.5; color: rgba(245, 240, 230, 0.78); }
+.pr-atrae-pie b { color: var(--pr-paper); }
+
+@media (max-width: 980px) {
+  .pr-atrae-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'texto' 'escena' 'accion'; row-gap: 24px; }
+  .pr-atrae-texto .pr-lead { margin-top: 14px; }
+  .pr-atrae-escena { grid-template-columns: minmax(0, 1fr); gap: 14px; justify-items: center; }
+  .pr-atrae-grande { width: min(280px, 100%); }
+  .pr-atrae-tira { flex-direction: row; justify-content: center; height: auto; width: 100%; max-width: 420px; gap: 6px; }
+  .pr-atrae-tira button { flex: 1 1 0; width: auto; max-width: 62px; }
+  .pr-atrae-tira button[aria-pressed='true'] { outline-width: 2px; outline-offset: 2px; }
+  .pr-atrae-pie { display: none; }
+  .pr-atrae-accion { text-align: center; }
+  .pr-atrae-accion .pr-btn { width: 100%; max-width: 420px; }
+  .pr-atrae-accion .pr-micro { margin-inline: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pr-atrae-entra { animation: none; }
+}
