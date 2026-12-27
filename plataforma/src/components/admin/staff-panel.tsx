@@ -23,8 +23,8 @@ import Link from 'next/link';
 import { EmptyState } from '@/components/ui/empty-state';
 import { buildNav, type NavContext } from '@/lib/admin-nav';
 import {
-  AREAS, PUESTOS, PUESTO_LABEL, excepciones, fueraDelTecho, permisosDePuesto, puestoQueCoincide,
-  tareasDelicadas, etiquetaDeTarea, type PuestoKey,
+  AREAS, CONTROL_TOTAL, PUESTOS, esControlTotal, etiquetaDeTrabajo, excepciones, fueraDelTecho,
+  permisosDePuesto, puestoQueCoincide, tareasDelicadas, etiquetaDeTarea, type PuestoKey,
 } from '@/lib/permisos-trabajo';
 import {
   createStaff, updateStaffPermissions, removeStaff, resetStaffPassword, setArqueoCiego,
@@ -200,7 +200,7 @@ export default function StaffPanel({
                         <span className={s.personaTexto}>
                           <span className={s.nombre}>{m.full_name || 'Miembro del equipo'}</span>
                           <span className={s.chips}>
-                            <span className={`${s.chip} ${s.chipPuesto}`}>{m.puesto ? PUESTO_LABEL[m.puesto] : 'A medida'}</span>
+                            <span className={`${s.chip} ${s.chipPuesto}`}>{etiquetaDeTrabajo(m.puesto, m.permissions)}</span>
                             {ex.añadidos.map((k) => <span key={k} className={`${s.chip} ${s.chipExcepcion}`}>+ {etiquetaDeTarea(k)}</span>)}
                             {ex.quitados.map((k) => <span key={k} className={`${s.chip} ${s.chipExcepcion}`}>− {etiquetaDeTarea(k)}</span>)}
                             {m.accesoHeredado && <span className={`${s.chip} ${s.chipRevisar}`}>Revisar</span>}
@@ -316,7 +316,7 @@ function FichaLectura({ member, slug, esYo, ownerName, onClose }: {
       <div className={s.fichaHead}>
         <div style={{ minWidth: 0 }}>
           <h2 id="ficha-titulo">{member.full_name || 'Miembro del equipo'}</h2>
-          <p>{member.puesto ? PUESTO_LABEL[member.puesto] : 'A medida'} · {credencial(member, slug)}</p>
+          <p>{etiquetaDeTrabajo(member.puesto, member.permissions)} · {credencial(member, slug)}</p>
         </div>
         <Button type="button" variant="secondary" size="icon" onClick={onClose} aria-label="Cerrar la ficha">
           <Icon name="x" size={18} />
@@ -443,17 +443,29 @@ function Ficha({
     if (passResult && 'ok' in passResult) toast.add({ title: 'Contraseña actualizada', description: 'Pásasela a esta persona.', type: 'success' });
   }, [passResult, toast]);
 
+  /* Con control total se enseña un resumen en vez de las listas; en cuanto el
+     dueño las abre o toca una tarea, se quedan abiertas. */
+  const total = esControlTotal(puesto, perms);
+  const [ajustando, setAjustando] = useState(false);
+  const resumido = total && !ajustando;
+
   const ex = excepciones(puesto, perms);
   const nExc = ex.añadidos.length + ex.quitados.length;
   const primerNombre = nombre.trim().split(/\s+/)[0] || (isNew ? 'esta persona' : 'Sin nombre');
-  const etiquetaPuesto = puesto ? PUESTO_LABEL[puesto] : 'a medida';
+  const conQue = total ? 'con control total' : `como ${puesto ? etiquetaDeTrabajo(puesto, perms) : 'a medida'}`;
   const fuera = (lista: string[]) => fueraDelTecho(techo, lista);
 
   function elegirPuesto(k: PuestoKey) {
     setPuesto(k);
     setPerms(permisosDePuesto(k));
   }
+  function darControlTotal() {
+    setPuesto(null);
+    setPerms([...CONTROL_TOTAL]);
+    setAjustando(false);
+  }
   function alternar(k: string, on: boolean) {
+    setAjustando(true);
     setPerms((prev) => (on ? [...new Set([...prev, k])] : prev.filter((p) => p !== k)));
   }
 
@@ -470,7 +482,7 @@ function Ficha({
       <div className={s.fichaHead}>
         <div style={{ minWidth: 0 }}>
           <h2 id="ficha-titulo">{isNew ? 'Agregar al equipo' : (member.full_name || 'Miembro del equipo')}</h2>
-          {!isNew && <p>{PUESTO_LABEL[puesto as PuestoKey] ?? 'A medida'} · {credencial(member, slug)}</p>}
+          {!isNew && <p>{etiquetaDeTrabajo(puesto, perms)} · {credencial(member, slug)}</p>}
         </div>
         <Button type="button" variant="secondary" size="icon" onClick={onClose} aria-label="Cerrar la ficha">
           <Icon name="x" size={18} />
@@ -530,7 +542,7 @@ function Ficha({
                     type="button"
                     role="radio"
                     aria-checked={sel}
-                    tabIndex={sel || (!puesto && p.key === 'mesero') ? 0 : -1}
+                    tabIndex={sel || (!puesto && !total && p.key === 'mesero') ? 0 : -1}
                     disabled={bloqueado}
                     title={bloqueado ? 'Incluye tareas que tú no tienes' : undefined}
                     className={s.puesto}
@@ -543,6 +555,21 @@ function Ficha({
                   </button>
                 );
               })}
+              {isOwner && (
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={total}
+                  tabIndex={total ? 0 : -1}
+                  className={`${s.puesto} ${s.total}`}
+                  aria-label="Control total. Todo lo del local, incluidas las ventas y el equipo"
+                  onClick={darControlTotal}
+                >
+                  <b>Control total</b>
+                  <span>Todo lo del local, incluidas las ventas y el equipo</span>
+                  {total && <span className={s.marca} aria-hidden="true"><Icon name="check" size={12} strokeWidth={3} style={{ color: 'var(--adm-card)' }} /></span>}
+                </button>
+              )}
             </div>
           </div>
 
@@ -592,7 +619,7 @@ function Ficha({
             <div className={s.tareasHead}>
               <div>
                 <h3 className={s.pasoTitulo}>Qué puede hacer</h3>
-                <p>{nExc ? `${nExc} ${nExc === 1 ? 'excepción' : 'excepciones'} a la plantilla` : puesto ? 'Igual a la plantilla' : 'Permisos a medida'}</p>
+                {!resumido && <p>{total ? 'Control total' : nExc ? `${nExc} ${nExc === 1 ? 'excepción' : 'excepciones'} a la plantilla` : puesto ? 'Igual a la plantilla' : 'Permisos a medida'}</p>}
               </div>
               {puesto && nExc > 0 && (
                 <Button type="button" variant="secondary" size="sm" onClick={() => setPerms(permisosDePuesto(puesto))}>
@@ -601,7 +628,21 @@ function Ficha({
               )}
             </div>
 
-            {AREAS.map((area) => {
+            {resumido && (
+              <>
+                <div className={s.resumen}>
+                  <strong>Todo el trabajo del local</strong>
+                  <p>Pedidos, cocina, caja y devoluciones, ganancias y reportes, carta, clientes, ajustes y agregar personal.</p>
+                  <strong>Sigue siendo solo tuyo</strong>
+                  <p>El plan de Leogin, encender funciones, las impresoras, crear accesos con contraseña y cambiar a encargados.</p>
+                </div>
+                <button type="button" className={s.otraForma} onClick={() => setAjustando(true)}>
+                  Ajustar tarea por tarea
+                </button>
+              </>
+            )}
+
+            {!resumido && AREAS.map((area) => {
               const visibles = area.tareas.filter((t) => enabledKeys.includes(t.key) || perms.includes(t.key));
               if (visibles.length === 0) return null;
               const n = visibles.filter((t) => perms.includes(t.key)).length;
@@ -648,7 +689,7 @@ function Ficha({
             {state && 'error' in state && <p className={s.error} role="alert">{state.error}</p>}
             {!isNew && <p>Los cambios surten efecto en su siguiente acción.</p>}
             <Button type="submit" size="action" className="w-full" disabled={isPending || perms.length === 0}>
-              {isPending ? 'Guardando…' : `${isNew ? 'Agregar' : 'Guardar'} a ${primerNombre} como ${etiquetaPuesto}`}
+              {isPending ? 'Guardando…' : `${isNew ? 'Agregar' : 'Guardar'} a ${primerNombre} ${conQue}`}
             </Button>
           </div>
         </form>

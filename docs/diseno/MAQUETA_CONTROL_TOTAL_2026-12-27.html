@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maqueta · Control total</title>
+<style>
+:root{--bg:#F2F1EE;--card:#fff;--ink:#17161A;--ink2:#4A484E;--ink3:#6D6A72;--line:#E3E1DC;--line2:#D3D0CA;--on:#fff}
+:root[data-tema=oscuro]{--bg:#0C0B0A;--card:#1A1917;--ink:#F5F3EF;--ink2:#C9C6C0;--ink3:#A19D96;--line:#2B2A27;--line2:#3A3834;--on:#17161A}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Geist,system-ui,sans-serif;padding:24px}
+h1{margin:0 0 4px;font-size:22px}
+.intro{margin:0 0 20px;color:var(--ink2);max-width:760px}
+button{font:inherit;color:inherit}
+.tema{position:fixed;top:12px;right:12px;min-height:40px;padding:8px 14px;border:1px solid var(--line2);border-radius:999px;background:var(--card);cursor:pointer}
+.fila{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+figure{margin:0;width:390px;max-width:100%}
+figure.pc{width:720px}
+figcaption{margin:0 0 8px;font-weight:700}
+figcaption small{display:block;font-weight:400;color:var(--ink3)}
+.ficha{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
+h2{margin:0 0 16px;font-size:22px}
+h3{margin:0 0 8px;font-size:16px;font-weight:600}
+.puestos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pc .puestos{grid-template-columns:repeat(3,minmax(0,1fr))}
+.puesto{position:relative;min-height:76px;padding:12px;border:1px solid var(--line2);border-radius:14px}
+.puesto b{display:block;font-size:15px;font-weight:600;padding-right:22px}
+.puesto span{display:block;margin-top:2px;font-size:12px;color:var(--ink3)}
+.puesto.si{border:2px solid var(--ink);padding:11px}
+.puesto.si::after{content:"✓";position:absolute;top:10px;right:10px;width:18px;height:18px;border-radius:50%;background:var(--ink);color:var(--card);font-size:11px;font-weight:800;display:grid;place-items:center}
+.total{grid-column:1/-1;min-height:64px}
+.sec{margin-top:22px}
+.sub{margin:-6px 0 0;color:var(--ink3);font-size:13px}
+.area{display:flex;justify-content:space-between;gap:10px;min-height:52px;align-items:center;margin-top:8px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;font-weight:600}
+.area em{font-style:normal;font-weight:500;font-size:13px;color:var(--ink3)}
+.resumen{margin-top:8px;padding:14px;border:1px solid var(--line);border-radius:14px}
+.resumen b{display:block;font-size:14px}
+.resumen p{margin:4px 0 0;color:var(--ink2);font-size:13px}
+.resumen hr{border:0;border-top:1px solid var(--line);margin:12px 0}
+.enlace{margin-top:4px;min-height:48px;padding:0;border:0;background:none;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.accion{width:100%;min-height:56px;margin-top:20px;border:0;border-radius:999px;background:var(--ink);color:var(--on);font-weight:700;font-size:15px}
+.persona{display:flex;align-items:center;gap:12px;padding:14px 0;border-top:1px solid var(--line)}
+.persona:first-child{border-top:0;padding-top:0}
+.av{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--line2);display:grid;place-items:center;font-weight:700;font-size:13px}
+.persona b{display:block}
+.chip{display:inline-block;padding:2px 8px;border-radius:999px;background:var(--ink);color:var(--card);font-size:12px;font-weight:600;margin:3px 0}
+.persona small{display:block;color:var(--ink3);font-size:12px}
+</style>
+</head>
+<body>
+<button class="tema" type="button" id="tema">Claro / oscuro</button>
+<h1>Control total para un empleado</h1>
+<p class="intro">Una opción más en «¿Qué trabajo hace?», a lo ancho, debajo de los seis puestos. <strong>Solo la ve el dueño.</strong> Al elegirla, las listas de tareas se cambian por un resumen de dos frases. Se quita igual que cualquier permiso: eliges otro puesto y guardas.</p>
+
+<div class="fila">
+  <figure>
+    <figcaption>Hoy <small>Para darle todo hay que abrir cada lista y encender tarea por tarea.</small></figcaption>
+    <div class="ficha">
+      <h2>Agregar al equipo</h2>
+      <h3>¿Qué trabajo hace?</h3>
+      <div class="puestos">
+        <div class="puesto"><b>Mesero</b><span>Toma pedidos, atiende y cobra</span></div>
+        <div class="puesto"><b>Cocina</b><span>Prepara en la pantalla de cocina</span></div>
+        <div class="puesto"><b>Caja</b><span>Cobra, abre y cierra caja</span></div>
+        <div class="puesto"><b>Recepción</b><span>Sienta grupos y lleva la espera</span></div>
+        <div class="puesto"><b>Reparto</b><span>Recoge y entrega a domicilio</span></div>
+        <div class="puesto si"><b>Encargado</b><span>Lleva el turno y el equipo</span></div>
+      </div>
+      <div class="sec">
+        <h3>Qué puede hacer</h3>
+        <p class="sub">Igual a la plantilla</p>
+        <div class="area">Salón y servicio <em>4 de 4</em></div>
+        <div class="area">Cocina <em>1 de 1</em></div>
+        <div class="area">Caja <em>7 de 7</em></div>
+        <div class="area">Ganancias y reportes <em>Sin acceso</em></div>
+        <div class="area">Carta e inventario <em>4 de 5</em></div>
+        <div class="area">Clientes <em>1 de 4</em></div>
+      </div>
+    </div>
+  </figure>
+
+  <figure>
+    <figcaption>Propuesta · al elegirlo <small>Un toque.</small></figcaption>
+    <div class="ficha">
+      <h2>Agregar al equipo</h2>
+      <h3>¿Qué trabajo hace?</h3>
+      <div class="puestos">
+        <div class="puesto"><b>Mesero</b><span>Toma pedidos, atiende y cobra</span></div>
+        <div class="puesto"><b>Cocina</b><span>Prepara en la pantalla de cocina</span></div>
+        <div class="puesto"><b>Caja</b><span>Cobra, abre y cierra caja</span></div>
+        <div class="puesto"><b>Recepción</b><span>Sienta grupos y lleva la espera</span></div>
+        <div class="puesto"><b>Reparto</b><span>Recoge y entrega a domicilio</span></div>
+        <div class="puesto"><b>Encargado</b><span>Lleva el turno y el equipo</span></div>
+        <div class="puesto total si"><b>Control total</b><span>Todo lo del local, incluidas las ventas y el equipo</span></div>
+      </div>
+      <div class="sec">
+        <h3>Qué puede hacer</h3>
+        <div class="resumen">
+          <b>Todo el trabajo del local</b>
+          <p>Pedidos, cocina, caja y devoluciones, ganancias y reportes, carta, clientes, ajustes y agregar personal.</p>
+          <hr>
+          <b>Sigue siendo solo tuyo</b>
+          <p>El plan de Leogin, encender funciones, las impresoras, crear accesos con contraseña y cambiar a encargados.</p>
+        </div>
+        <button class="enlace" type="button">Ajustar tarea por tarea</button>
+      </div>
+      <button class="accion" type="button">Agregar a Carlos con control total</button>
+    </div>
+  </figure>
+
+  <figure>
+    <figcaption>Propuesta · en la lista <small>Se distingue a simple vista.</small></figcaption>
+    <div class="ficha">
+      <div class="persona"><span class="av">CM</span><div><b>Carlos Méndez</b><span class="chip">Control total</span><small>PIN</small></div></div>
+      <div class="persona"><span class="av">AR</span><div><b>Ana Lucía Ruiz</b><span class="chip">Cocina</span><small>PIN</small></div></div>
+    </div>
+  </figure>
+
+  <figure class="pc">
+    <figcaption>En la computadora <small>Los puestos van de tres en tres y «Control total» ocupa la fila de abajo.</small></figcaption>
+    <div class="ficha">
+      <h3>¿Qué trabajo hace?</h3>
+      <div class="puestos">
+        <div class="puesto si"><b>Mesero</b><span>Toma pedidos, atiende y cobra</span></div>
+        <div class="puesto"><b>Cocina</b><span>Prepara en la pantalla de cocina</span></div>
+        <div class="puesto"><b>Caja</b><span>Cobra, abre y cierra caja</span></div>
+        <div class="puesto"><b>Recepción</b><span>Sienta grupos y lleva la espera</span></div>
+        <div class="puesto"><b>Reparto</b><span>Recoge y entrega a domicilio</span></div>
+        <div class="puesto"><b>Encargado</b><span>Lleva el turno y el equipo</span></div>
+        <div class="puesto total"><b>Control total</b><span>Todo lo del local, incluidas las ventas y el equipo</span></div>
+      </div>
+    </div>
+  </figure>
+</div>
+<script>
+const r=document.documentElement;
+if(matchMedia('(prefers-color-scheme: dark)').matches)r.dataset.tema='oscuro';
+document.getElementById('tema').onclick=()=>{r.dataset.tema=r.dataset.tema==='oscuro'?'':'oscuro'};
+</script>
+</body>
+</html>
