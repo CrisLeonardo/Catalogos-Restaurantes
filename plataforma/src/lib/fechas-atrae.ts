@@ -88,6 +88,9 @@ export function nombreYDia(x: FechaCerca): string {
   return `${n.charAt(0).toUpperCase()}${n.slice(1)}, ${new Intl.DateTimeFormat('es-GT', { day: 'numeric', month: 'long' }).format(x.fecha)}`;
 }
 
+/** «diciembre». */
+export const mesDe = (f: Date): string => new Intl.DateTimeFormat('es-GT', { month: 'long' }).format(f);
+
 const diaDicho = (f: Date) => new Intl.DateTimeFormat('es-GT', { weekday: 'long' }).format(f);
 
 /**

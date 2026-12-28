@@ -11,7 +11,7 @@
    ============================================================ */
 
 import type { DatosFormato, FormatoId } from '@/lib/formatos-atrae';
-import { ALTO, ANCHO, FORMATOS_ART, pintarFormato, prepararFormato, type FotosFormato } from '@/lib/documents/formatos-art';
+import { ALTO, ANCHO, artDe, pintarFormato, prepararFormato, type FotosFormato } from '@/lib/documents/formatos-art';
 
 const TIPOS_MP4 = ['video/mp4;codecs=avc1.640028', 'video/mp4;codecs=avc1.42E01F', 'video/mp4;codecs=avc1', 'video/mp4'] as const;
 
@@ -68,7 +68,7 @@ export function prepararGrabadora(): Promise<void> {
  * pararlo. `alTerminar` se llama solo si llegó al final.
  */
 export function animarFormato(canvas: HTMLCanvasElement, id: FormatoId, d: DatosFormato, f: FotosFormato, alTerminar?: () => void, alAvanzar?: (faltan: number) => void): () => void {
-  const largo = FORMATOS_ART[id].dura + REMATE;
+  const largo = artDe(id, d).dura + REMATE;
   const inicio = performance.now();
   let cuadro = 0;
   const paso = (ahora: number) => {
@@ -90,7 +90,7 @@ export function animarFormato(canvas: HTMLCanvasElement, id: FormatoId, d: Datos
 export async function grabarFormato(canvas: HTMLCanvasElement, id: FormatoId, d: DatosFormato, f: FotosFormato, senal: AbortSignal, alAvanzar: (faltan: number) => void): Promise<Blob> {
   const tipo = tipoMp4();
   if (!tipo) throw new Error('sin-mp4');
-  alAvanzar(Math.ceil(FORMATOS_ART[id].dura + REMATE));
+  alAvanzar(Math.ceil(artDe(id, d).dura + REMATE));
   await Promise.all([prepararFormato(id, d), prepararGrabadora()]);
   senal.throwIfAborted();
   pintarFormato(canvas, id, d, f, 0);

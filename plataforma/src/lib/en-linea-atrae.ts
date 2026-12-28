@@ -197,10 +197,12 @@ export interface MedidaLetra {
   cursiva?: true;
   /** El alto del renglón, si las letras se tocan con el de siempre. */
   renglon?: number;
+  /** Lo que se le suma al espacio entre palabras, si con las letras tan juntas se pegan. */
+  palabra?: number;
 }
 
 const MEDIDAS: Record<string, MedidaLetra> = {
-  'Playfair Display': { peso: 800, aire: -0.028, escala: 1, cursiva: true },
+  'Playfair Display': { peso: 800, aire: -0.028, escala: 1, cursiva: true, palabra: 0.05 },
   Fraunces: { peso: 700, aire: -0.035, escala: 1.02, cursiva: true },
   'Cormorant Garamond': { peso: 700, aire: -0.03, escala: 1.14, cursiva: true },
   'Instrument Serif': { peso: 400, aire: -0.02, escala: 1.14, cursiva: true },

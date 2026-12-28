@@ -26,8 +26,8 @@ export interface Colores {
   enFranja: string;
 }
 
-/** «Las fechas» no está: su color es el de cada fecha. Tampoco los que imitan un objeto (lotería, rótulo) ni los de «Pide en línea» y los que nacen de la carta, que llevan sus colores. */
-export type ConColor = Exclude<FormatoId, 'fechas' | 'loteria' | 'revista' | 'rotulo' | 'quees' | EnLineaId | DeCartaId>;
+/** «Las fechas» no está: su color es el de cada fecha. Tampoco los que imitan un objeto (lotería, rótulo) ni los que solo salen con los colores de una carta. */
+export type ConColor = Exclude<FormatoId, 'fechas' | 'loteria' | 'revista' | 'rotulo' | 'quees' | 'cual' | 'suma' | 'letrero' | EnLineaId | DeCartaId>;
 
 const c = (fondo: string, tinta: string, acento: string, franja = fondo, enFranja = tinta): Colores => ({ fondo, tinta, acento, franja, enFranja });
 
@@ -73,13 +73,6 @@ const HECHOS: Record<ConColor, readonly Colores[]> = {
     c('#0E3B4F', '#EAF6F4', '#FFC94A'),
     c('#F4B41C', '#3B1206', '#8F1B0A'),
   ],
-  cual: [
-    c('#0F4C3A', '#FFF6DF', '#FFD84A'),
-    c('#5E1220', '#FFE9DD', '#FFC7A3'),
-    c('#0E3B4F', '#EAF6F4', '#9BE0F2'),
-    c('#3A1A0E', '#FBEBD9', '#FFC26B'),
-    c('#15110F', '#FFF6EA', '#FF9A4D'),
-  ],
   limon: [
     c('#063B57', '#FFFFFF', '#8ED6EA', '#061E2C', '#D6F05A'),
     c('#0B4A3A', '#FFFFFF', '#A5E4C0', '#06261D', '#D6F05A'),
@@ -115,20 +108,6 @@ const HECHOS: Record<ConColor, readonly Colores[]> = {
     c('#3A1F12', '#FBEBD9', '#F0AE6B'),
     c('#F6E8CF', '#2C160C', '#B3240E'),
   ],
-  suma: [
-    c('#FFD02B', '#1A0E07', '#D3201F'),
-    c('#C81E1E', '#FFF4E2', '#FFD02B'),
-    c('#123C2F', '#F7F2E2', '#FF9A3C'),
-    c('#F3E9DA', '#231610', '#1E5B4A'),
-    c('#17233F', '#F2F4FF', '#FFC83A'),
-  ],
-  letrero: [
-    c('#0F5E57', '#FFF6E3', '#FFF6E3', '#C8201E', '#FFF6E3'),
-    c('#E9B949', '#23140B', '#23140B', '#14532D', '#FFF8E6'),
-    c('#8C1C13', '#FFF1DE', '#FFF1DE', '#F4C542', '#3A0F0A'),
-    c('#F1E4CE', '#26180F', '#26180F', '#1F3F8B', '#FFF9EC'),
-    c('#27303F', '#F5F1E8', '#F5F1E8', '#C23F18', '#FFF7EE'),
-  ],
   llamada: [
     c('#14100D', '#FFFFFF', '#FFFFFF', '#FFFFFF', '#17120E'),
     c('#0B1A2B', '#FFFFFF', '#FFFFFF', '#FFD84A', '#14202E'),
@@ -154,15 +133,12 @@ export function elQueLeVa(id: ConColor, foto: TonoFoto, tipo: TipoPlatillo = 'ge
     case 'hora':
     case 'mordida': return tipo === 'postre' ? 3 : tipo === 'marisco' || tipo === 'bebida' ? 5 : tipo === 'ensalada' ? 4 : tono < 20 ? 2 : 1;
     case 'mitades': return MITADES[tipo] ?? 1;
-    case 'cual': return tipo === 'postre' || tipo === 'pan' ? 2 : tipo === 'marisco' || tipo === 'bebida' ? 3 : tipo === 'cafe' ? 4 : 1;
     case 'limon': return tipo === 'antojito' || tipo === 'bebida' ? 2 : tipo === 'sopa' ? 3 : 1;
     // La fresa chorrea rosado; lo dorado, vainilla; lo café, chocolate.
     case 'postre': return tono < 13 ? 1 : tono < 36 ? (luz < 105 ? 2 : 3) : tono < 75 ? 2 : tono < 180 ? 4 : 1;
     case 'viernes': return tipo === 'marisco' ? 5 : tipo === 'bebida' && tono >= 75 && tono < 180 ? 4 : tono >= 32 && tono < 75 ? 2 : tono >= 300 ? 3 : 1;
     case 'horno': return tipo === 'postre' ? 3 : tipo === 'pizza' || tipo === 'pasta' ? 2 : 1;
     case 'resena': return tipo === 'postre' || tipo === 'pan' ? 2 : tipo === 'marisco' ? 3 : tipo === 'cafe' ? 4 : 1;
-    case 'suma': return tipo === 'pizza' || tipo === 'pasta' ? 2 : tipo === 'marisco' || tipo === 'asiatico' ? 5 : tipo === 'ensalada' || tipo === 'sopa' ? 3 : esDeAntojo(tipo) ? 4 : 1;
-    case 'letrero': return tipo === 'carne' ? 3 : esDeAntojo(tipo) ? 4 : tipo === 'hamburguesa' || tipo === 'alitas' ? 5 : tipo === 'marisco' || tipo === 'ensalada' ? 2 : 1;
     case 'llamada': return tipo === 'marisco' || tipo === 'bebida' ? 2 : tipo === 'desayuno' || tipo === 'carne' ? 3 : 1;
     case 'redondo':
       if (REDONDO[tipo]) return REDONDO[tipo];
@@ -241,10 +217,6 @@ function deLaMarca(id: ConColor, marca: string): Colores | null {
     return c(fondo, '#FFFFFF', '#FFFFFF', sinColor ? '#FFFFFF' : hastaQueSeLea(m, BLANCO, fondo, 7), fondo);
   }
   const meta = tinta === claro ? BLANCO : NEGRO, fondo = hastaQueSeLea(m, tinta === claro ? NEGRO : BLANCO, tinta, 5);
-  // El letrero tiene que saltar del fondo, sea cual sea la marca.
-  if (id === 'letrero') return contrasteEntre('#1C120C', fondo) >= 1.9 ? c(fondo, tinta, tinta, '#1C120C', '#FFF6E3') : c(fondo, tinta, tinta, '#F4C542', '#2A160A');
-  // El precio del combo es lo que más se ve: amarillo o rojo de oferta, y si no saltan, el de la letra.
-  if (id === 'suma') { const precio = tinta === claro ? '#FFD21F' : '#B3121D'; return c(fondo, tinta, contrasteEntre(precio, fondo) >= 3.2 ? precio : tinta); }
   const acento = hastaQueSeLea(hacia(m, meta, 0.45), meta, fondo, 4.5);
   // Abajo la foto se oscurece con su mismo color; el precio va en verde limón.
   if (id === 'limon') return c(fondo, tinta, acento, hexDe(hacia(m, NEGRO, 0.86)), '#D6F05A');

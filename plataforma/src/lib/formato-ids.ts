@@ -14,11 +14,12 @@ export type DeCartaId =
   | 'casa' | 'puntos' | 'campana'
   | 'lugar' | 'gusto' | 'primera';
 
+/** Los que llevan un dato del dueño: en el panel también nacen de su carta (`lib/dato-atrae.ts`). */
+export type ConDatoId = 'yaesta' | 'mitades' | 'cual' | 'horno' | 'fechas' | 'resena' | 'quedan' | 'hora' | 'suma' | 'letrero';
+
 export type FormatoId =
-  | 'redondo' | 'yaesta' | 'palabras' | 'mordida'
-  | 'mitades' | 'cual' | 'limon' | 'postre' | 'viernes' | 'horno' | 'fechas' | 'resena'
-  | 'quedan' | 'hora' | 'loteria' | 'revista' | 'rotulo' | 'quees' | 'suma'
-  | AvisoId | EnLineaId | DeCartaId;
+  | 'redondo' | 'palabras' | 'mordida' | 'limon' | 'postre' | 'viernes' | 'loteria' | 'revista' | 'rotulo' | 'quees'
+  | ConDatoId | AvisoId | EnLineaId | DeCartaId;
 
 const IDS: Record<FormatoId, true> = {
   redondo: true, yaesta: true, palabras: true, mordida: true,

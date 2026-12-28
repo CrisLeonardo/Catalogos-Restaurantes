@@ -3,9 +3,10 @@
    ------------------------------------------------------------
    Reglas puras. El premio, la primera vez, el horario y «pide sin llamar»
    salen con la foto en grande, como los platillos, y todo lo que dicen sale
-   de lo que el restaurante tiene encendido. El horario y «¿Aló?» se dibujan
-   en `lib/documents/avisos-art.ts`; el premio y la primera vez, con la letra
-   y los colores de su carta (`lib/carta-atrae.ts`).
+   de lo que el restaurante tiene encendido. «¿Aló?» se dibuja en
+   `lib/documents/avisos-art.ts`; el premio, la primera vez y el horario, con
+   la letra y los colores de su carta (`lib/carta-atrae.ts` y
+   `lib/dato-atrae.ts`).
    ============================================================ */
 
 import { hayPuntos, hora12, modosDeEntrega, tramosDelDia, type DatosAtrae, type Pieza, type PlatilloAtrae, type TipoPieza } from '@/lib/atrae-clientes';
