@@ -1,7 +1,7 @@
 /* Ajustes › Salón — CÓMO ESTÁ ARMADO el salón.
    ------------------------------------------------------------------
-   La otra mitad de la vieja pantalla «Mesas»: cuántas mesas hay, sus
-   códigos QR y NFC. Se toca una vez al montar el local y casi nunca más,
+   La otra mitad de la vieja pantalla «Mesas»: cuántas mesas hay. Sus
+   códigos se imprimen en Atrae clientes › Códigos QR (2026-12-28). Se toca una vez al montar el local y casi nunca más,
    así que su sitio es Ajustes.
 
    Lo que está pasando en el salón vive en Pedidos › Mesas, y ahí mismo se
@@ -17,7 +17,7 @@ import { getActiveTableNumbers } from '@/lib/db/orders';
 export const metadata = { title: 'Salón – Panel admin' };
 
 export default async function AjustesSalonPage() {
-  const { restaurantId, slug, config, hasWaiterPanel, hasDineIn, cupoMesas, isSuperAdmin, menuUrl } = await getSalonData();
+  const { restaurantId, slug, config, hasWaiterPanel, hasDineIn, cupoMesas, isSuperAdmin } = await getSalonData();
 
   // Mismo candado que la pantalla de operación, para que no haya una
   // puerta de atrás a la configuración.
@@ -41,9 +41,6 @@ export default async function AjustesSalonPage() {
   return (
     <TablesPanel
       restaurantId={restaurantId}
-      slug={slug}
-      menuUrl={menuUrl}
-      restaurantName={config.brandName}
       cupoMesas={cupoMesas}
       ocupadas={ocupadas}
       config={{

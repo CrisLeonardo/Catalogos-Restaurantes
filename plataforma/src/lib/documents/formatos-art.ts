@@ -23,7 +23,7 @@
 import {
   ALTO, ANCHO, caja, cargarLetras, cubrir, degradado, estrella, firma, L, may, nombreEn, papel, pedir, pie, pintarNombre, plato,
   rebote, salida, sinSombra, sombra, talla, tamano, tramo, txt,
-  type FormatoArt, type FotosFormato, type Imagen,
+  type FormatoArt, type FotosFormato, type Imagen, type Marco,
 } from '@/lib/documents/formatos-pincel';
 import { AVISOS_ART } from '@/lib/documents/avisos-art';
 import { CARTA_ART, cargarUtileria } from '@/lib/documents/carta-art';
@@ -266,8 +266,8 @@ export interface Vista {
   redondo: boolean;
 }
 
-export function encuadreDe(id: FormatoId, d: DatosFormato, f: Pick<FotosFormato, 'plato' | 'otros' | 'encuadre'>): Vista {
-  const art = artDe(id, d), m = art.marcoDe?.(d, f) ?? art.marco, [w, h] = tamano(f.plato);
+export function encuadreDe(id: FormatoId, d: DatosFormato, f: Pick<FotosFormato, 'plato' | 'otros' | 'encuadre'>, marco?: Marco): Vista {
+  const art = artDe(id, d), m = marco ?? art.marcoDe?.(d, f) ?? art.marco, [w, h] = tamano(f.plato);
   const escala = Math.max(m.w / w, m.h / h) * m.z * (f.encuadre?.z ?? 1);
   return { escala, ancho: m.w / escala / w, alto: m.h / escala / h, proporcion: m.w / m.h, redondo: !!m.redondo };
 }

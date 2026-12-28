@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Switch } from '@/components/ui/switch';
 import { ACERCA_MAXIMO, limpiarEncuadre, type Encuadre } from '@/lib/atrae-clientes';
 import type { FotosFormato } from '@/lib/documents/formatos-art';
+import type { Marco } from '@/lib/documents/formatos-pincel';
 import type { DatosFormato, FormatoId } from '@/lib/formatos-atrae';
 import s from './redes.module.css';
 
@@ -16,7 +17,7 @@ const entre = (n: number, a: number, b: number) => Math.min(b, Math.max(a, n));
 /* Mover y acercar la foto dentro del marco de ese cartel. Se ve lo mismo que
    va a salir; el cartel grande se vuelve a dibujar al soltar, no en cada
    movimiento. */
-export function AcomodarFoto({ id, datos, fotos, encuadre, onCambio, luz, onLuz }: {
+export function AcomodarFoto({ id, datos, fotos, encuadre, onCambio, luz, onLuz, marco }: {
   id: FormatoId;
   datos: DatosFormato;
   fotos: FotosFormato;
@@ -24,6 +25,8 @@ export function AcomodarFoto({ id, datos, fotos, encuadre, onCambio, luz, onLuz 
   onCambio: (e: Encuadre | undefined) => void;
   luz: boolean;
   onLuz: (v: boolean) => void;
+  /** Dónde va la foto, si no es el cartel 4:5: en papel cambia con el tamaño. */
+  marco?: Marco;
 }) {
   const campo = useId();
   const lienzo = useRef<HTMLCanvasElement | null>(null);
@@ -46,21 +49,21 @@ export function AcomodarFoto({ id, datos, fotos, encuadre, onCambio, luz, onLuz 
   useEffect(() => { actual.current = encuadre ?? ENTERA; setE(actual.current); }, [encuadre]);
   useEffect(() => () => clearTimeout(espera.current), []);
 
-  const vista = art?.encuadreDe(id, datos, { ...fotos, encuadre: e }) ?? null;
+  const vista = art?.encuadreDe(id, datos, { ...fotos, encuadre: e }, marco) ?? null;
 
   useEffect(() => {
     const c = lienzo.current?.getContext('2d');
     if (!c || !art) return;
-    const v = art.encuadreDe(id, datos, { ...fotos, encuadre: e }), [w, h] = art.tamano(fotos.plato);
+    const v = art.encuadreDe(id, datos, { ...fotos, encuadre: e }, marco), [w, h] = art.tamano(fotos.plato);
     const sw = v.ancho * w, sh = v.alto * h;
     c.imageSmoothingQuality = 'high';
     c.drawImage(fotos.plato, entre(e.x * w - sw / 2, 0, w - sw), entre(e.y * h - sh / 2, 0, h - sh), sw, sh, 0, 0, c.canvas.width, c.canvas.height);
-  }, [art, datos, e, fotos, id]);
+  }, [art, datos, e, fotos, id, marco]);
 
   /** Sin pasarse de la orilla: el centro que se guarda es el que se ve. */
   function mover(sig: Encuadre) {
     if (!art) return;
-    const z = entre(sig.z, 1, ACERCA_MAXIMO), v = art.encuadreDe(id, datos, { ...fotos, encuadre: { ...sig, z } });
+    const z = entre(sig.z, 1, ACERCA_MAXIMO), v = art.encuadreDe(id, datos, { ...fotos, encuadre: { ...sig, z } }, marco);
     actual.current = { z, x: entre(sig.x, v.ancho / 2, 1 - v.ancho / 2), y: entre(sig.y, v.alto / 2, 1 - v.alto / 2) };
     setE(actual.current);
   }

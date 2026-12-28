@@ -455,7 +455,7 @@ export interface Edicion {
   /** Los otros platillos del cartel (la otra mitad, los del menú, los de «¿Cuál va hoy?»): sus ids. */
   otros?: string[];
   /** Los que salen con los colores de su carta: el que escogió (0 = el suyo) vale para todos los diseños. En «Pide en línea», también la frase. */
-  enLinea?: { frase?: string; color?: number };
+  enLinea?: { frase?: string; color?: number; /** El renglón de abajo de lo que se imprime. */ nota?: string };
 }
 
 /** El estilo con que sale una pieza que nadie ha tocado. */
@@ -534,6 +534,7 @@ function leerEnLinea(raw: unknown): Edicion['enLinea'] {
   if (!raw || typeof raw !== 'object') return undefined;
   const x = raw as Record<string, unknown>, e: NonNullable<Edicion['enLinea']> = {};
   if (typeof x.frase === 'string' && x.frase) e.frase = x.frase.slice(0, MAX_TEXTO);
+  if (typeof x.nota === 'string' && x.nota) e.nota = x.nota.slice(0, MAX_TEXTO);
   if (typeof x.color === 'number' && Number.isInteger(x.color) && x.color > 0 && x.color <= 9) e.color = x.color;
   return Object.keys(e).length ? e : undefined;
 }

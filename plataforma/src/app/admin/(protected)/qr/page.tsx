@@ -1,8 +1,8 @@
 import { headers } from 'next/headers';
 import { getAdminContext } from '@/lib/db/admin';
 import { getRestaurantBySlug } from '@/lib/db/restaurants';
-import { stableMenuSlugUrl, subdomainUrl } from '@/lib/tenant';
-import { frasesDelCartel, pidenEnLinea } from '@/lib/qr-material';
+import { stableMenuSlugUrl } from '@/lib/tenant';
+import { pidenEnLinea } from '@/lib/qr-material';
 import { leerDatosAtrae, leerResenasParaPublicar } from '@/lib/db/atrae';
 import { resolveModuleContext } from '@/lib/modules-server';
 import { can } from '@/lib/permissions';
@@ -13,6 +13,7 @@ import { diaDeNegocio } from '@/lib/caja/dia';
 import { corteDelRestaurante } from '@/lib/db/dia-negocio';
 import { rangoDePeriodo } from '@/lib/periodo';
 import QRDisplay from '@/components/admin/qr-display';
+import { mesasDeLaUrl } from '@/lib/impresos';
 import { PLANS, type PlanCode } from '@/lib/plans';
 
 export const metadata = { title: 'Atrae clientes – Panel admin' };
@@ -56,8 +57,11 @@ export default async function QRPage({ searchParams }: { searchParams: Promise<R
   ]);
   // La oferta cambia lo que se cobra: pide poder tocar el menú o los cupones.
   const atrae = { ...datos, resenas, cobraOferta: enLinea && (puede('catalogo') || puede('cupones')), creaCombos: puede('catalogo') };
-  const enlaceCorto = subdomainUrl(restaurant.slug);
-  const frases = frasesDelCartel({ ...encendido, puntos: !!atrae.lealtad?.premio });
+  /* ALTA-04: sin el salón en su plan, ni se ofrece (mismo candado que
+     Ajustes › Salón). */
+  const comeEnLocal = orderTypes.includes('dine_in');
+  const mesas = comeEnLocal ? Math.max(1, config.dineInTableCount ?? 1) : 0;
+  const puedeTenerMesas = ctx?.profile.role === 'SUPER_ADMIN' || (PLANS[((fuente.plan_actual ?? 'BASICO') as PlanCode)]?.hasWaiterPanel ?? false);
 
   return (
     <QRDisplay
@@ -65,9 +69,8 @@ export default async function QRPage({ searchParams }: { searchParams: Promise<R
       restaurantId={restaurant.id}
       accent={config.colorAccent || '#D97757'}
       hasLogo={!!config.logoUrl}
+      slug={restaurant.slug}
       urlEstable={stableMenuSlugUrl(restaurant.slug)}
-      enlaceCorto={enlaceCorto}
-      frases={frases}
       atrae={atrae}
       trajo={trajo}
       diasTrajo={DIAS_TRAJO}
@@ -75,12 +78,11 @@ export default async function QRPage({ searchParams }: { searchParams: Promise<R
       ideaInicial={ideaDeLaUrl(params)}
       senales={senales}
       resultados={resultados}
-      /* ALTA-04: el enlace a los QR por mesa llevaba a una pantalla
-         bloqueada en Básico, En línea y Estándar. Solo se ofrece si el
-         salón está disponible (mismo candado que Ajustes › Salón). */
-      conQrPorMesa={ctx?.profile.role === 'SUPER_ADMIN'
-        || (PLANS[((fuente.plan_actual ?? 'BASICO') as PlanCode)]?.hasWaiterPanel ?? false)
-        || orderTypes.includes('dine_in')}
+      mesas={mesas}
+      puedeTenerMesas={puedeTenerMesas}
+      pideEnMesa={modules.orders === true && comeEnLocal}
+      seccionInicial={params.ver === 'codigos' ? 'codigos' : 'redes'}
+      mesasIniciales={mesasDeLaUrl(params.mesas, mesas)}
     />
   );
 }

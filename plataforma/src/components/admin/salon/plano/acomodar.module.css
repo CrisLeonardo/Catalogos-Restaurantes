@@ -56,6 +56,8 @@
   background: var(--adm-card); color: var(--u-text); font: 500 14px var(--ui-font-sans);
 }
 .enTel { display: none; }
+/* Con la mesa elegida hay cinco mandos en una fila: sin ancho, quedan en ícono. */
+@media (max-width: 1239px) { .siCabe { display: none; } .nombre { width: 116px; } }
 .cancelar { padding: 0 8px; }
 
 @media (max-width: 900px) {

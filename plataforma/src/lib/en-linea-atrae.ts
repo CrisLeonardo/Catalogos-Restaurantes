@@ -43,11 +43,8 @@ export const EN_LINEA_ATRAE: readonly DisenoEnLinea[] = [
   { id: 'antojos', nombre: 'Los antojos', para: 'Cuatro platillos y tu carta' },
 ];
 
-/** Los que se imprimen: en los otros el código taparía la comida o el teléfono. */
+/** Los que se imprimen (`lib/impresos.ts`): en los otros el código taparía la comida o el teléfono. */
 export const PARA_IMPRIMIR: readonly EnLineaId[] = ['mesa', 'todafoto', 'mano', 'antojos', 'entera'];
-
-/** Cuánto mide el código en el cartel, de 1080 de ancho. */
-export const LADO_CODIGO = 236;
 
 export const esEnLinea = (id: FormatoId | null | undefined): id is EnLineaId => EN_LINEA_ATRAE.some((d) => d.id === id);
 
@@ -285,8 +282,6 @@ export interface PlatoDeCarta {
 }
 
 export interface DatosEnLinea {
-  /** Para imprimir: lleva el código en lugar de «Escríbenos MENÚ». */
-  impreso: boolean;
   carta: EstiloCarta;
   /** 0 = el de su carta. */
   color: number;

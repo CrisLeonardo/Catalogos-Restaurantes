@@ -3,8 +3,6 @@
 import { useState, useTransition } from 'react';
 import { Icon } from '@/components/icons';
 import { saveOrdersAndCurrency } from '@/lib/actions/restaurant';
-import { stableTableUrl } from '@/lib/tenant';
-import { useToastManager } from '@/components/ui/toast';
 import Link from '@/components/admin/panel-link';
 import PlanoLocal from '@/components/admin/salon/plano/plano-local';
 import { Card } from '@/components/ui/card';
@@ -17,6 +15,7 @@ import type { VistaEnPlano } from '@/lib/servicio/plano-estado';
 import SaveBar, { type SaveStatus } from '@/components/admin/save-bar';
 import { fmtMoney } from '@/lib/money';
 import { useValueDirty } from '@/lib/use-form-dirty';
+import { mesasEnPalabras } from '@/lib/impresos';
 import { MAX_NUMERO_MESA } from '@/lib/mesa-valida';
 
 type Patch = Pick<ThemeConfig,
@@ -27,137 +26,19 @@ type Patch = Pick<ThemeConfig,
 
 interface Props {
   restaurantId: string;
-  /** Va en el QR de cada mesa: /m/<slug>/<mesa>. */
-  slug: string;
-  menuUrl: string | null;
   config: Patch;
   /** El plano guardado. Aquí solo se enseña: se acomoda en Pedidos › Mesas. */
   floorPlan?: ThemeConfig['floorPlan'];
   cupoMesas: number | 'unlimited';
-  /** Para la hoja de QR imprimible. */
-  restaurantName?: string;
   /** Mesas con cuenta abierta (ficha 2.8): no se quitan sin resolverlas. */
   ocupadas?: { n: number; total: number }[];
 }
-
-/** Cuántos QR se ven antes de «Ver los N»: el PDF cubre la descarga de todos. */
-const QR_PREVIEW = 8;
 
 function toggleIn<T>(arr: T[], val: T, on: boolean): T[] {
   const has = arr.includes(val);
   if (on && !has) return [...arr, val];
   if (!on && has) return arr.filter((x) => x !== val);
   return arr;
-}
-
-function TableQRCard({ tableNumber, slug }: { tableNumber: number; slug: string }) {
-  const [downloading, setDownloading] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const toast = useToastManager();
-  // Link ESTABLE corto (/m/<slug>/<mesa>, no la URL del subdominio): sigue
-  // funcionando aunque el restaurante cambie de slug — ver stableTableUrl.
-  const tableUrl = stableTableUrl(slug, tableNumber);
-  const qrSrc = `/api/qr?url=${encodeURIComponent(tableUrl)}`;
-
-  async function copyLink() {
-    try {
-      await navigator.clipboard.writeText(tableUrl);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // fallback: seleccionar texto
-    }
-  }
-
-  async function downloadPng() {
-    setDownloading(true);
-    let downloaded = false;
-    try {
-      const res = await fetch(qrSrc);
-      const svgBlob = await res.blob();
-      const svgUrl = URL.createObjectURL(svgBlob);
-      await new Promise<void>((resolve) => {
-        const img = new window.Image();
-        img.onload = () => {
-          const size = 480;
-          const canvas = document.createElement('canvas');
-          canvas.width = size;
-          canvas.height = size;
-          const ctx = canvas.getContext('2d')!;
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(0, 0, size, size);
-          ctx.drawImage(img, 0, 0, size, size);
-          canvas.toBlob((blob) => {
-            if (blob) {
-              const blobUrl = URL.createObjectURL(blob);
-              const a = document.createElement('a');
-              a.href = blobUrl;
-              a.download = `mesa-${tableNumber}.png`;
-              a.click();
-              URL.revokeObjectURL(blobUrl);
-              downloaded = true;
-            }
-            URL.revokeObjectURL(svgUrl);
-            resolve();
-          }, 'image/png');
-        };
-        img.onerror = () => { URL.revokeObjectURL(svgUrl); resolve(); };
-        img.src = svgUrl;
-      });
-    } catch {
-      const a = document.createElement('a');
-      a.href = qrSrc;
-      a.download = `mesa-${tableNumber}.png`;
-      a.click();
-      downloaded = true;
-    } finally {
-      setDownloading(false);
-      toast.add(downloaded
-        ? { title: 'QR descargado', type: 'success' }
-        : { title: 'No se pudo descargar el QR', type: 'error' });
-    }
-  }
-
-  return (
-    <div style={{
-      display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 9,
-      padding: '14px 10px 12px',
-      background: 'color-mix(in srgb, var(--u-text) 3%, transparent)',
-      borderRadius: 'var(--radius-lg)',
-      border: '1px solid var(--u-hair)',
-    }}>
-      <div style={{ background: '#fff', borderRadius: 'var(--radius-sm)', padding: 7, boxShadow: '0 1px 8px rgba(0,0,0,0.28)' }}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={qrSrc} alt={`Mesa ${tableNumber}`} width={96} height={96} style={{ display: 'block' }} />
-      </div>
-      <span style={{ fontWeight: 700, fontSize: 13, color: 'var(--u-text)' }}>Mesa {tableNumber}</span>
-
-      {/* El enlace para NFC ya no se escribe entero en la tarjeta (9,5 px
-          partidos en cuatro renglones): «Copiar enlace» lo copia (AJU-05). */}
-
-      <div style={{ display: 'flex', gap: 6 }}>
-        <Button
-          onClick={copyLink}
-          title={tableUrl}
-          variant="outline"
-          size="sm"
-          className="h-auto rounded-adm-full px-2.5 py-1 text-[11px]"
-          style={copied ? { background: 'var(--c-ok-bg)', color: 'var(--c-ok)', borderColor: 'transparent' } : undefined}
-        >
-          {copied ? '✓ Copiado' : 'Copiar enlace'}
-        </Button>
-        <Button
-          onClick={downloadPng}
-          disabled={downloading}
-          variant="outline"
-          size="sm"
-          className="h-auto rounded-adm-full px-2.5 py-1 text-[11px]"
-        >
-          {downloading ? '…' : '↓ PNG'}
-        </Button>
-      </div>
-    </div>
-  );
 }
 
 const MESA_LIBRE: VistaEnPlano = { tono: 'libre', dice: '', corto: '', tiempo: null, gente: 0, pide: false };
@@ -195,31 +76,10 @@ function MuestraDelPlano({ floorPlan, mesas }: { floorPlan: ThemeConfig['floorPl
   );
 }
 
-export default function TablesPanel({ restaurantId, slug, menuUrl, config: initial, floorPlan, cupoMesas, restaurantName, ocupadas = [] }: Props) {
+export default function TablesPanel({ restaurantId, config: initial, floorPlan, cupoMesas, ocupadas = [] }: Props) {
   const [patch, setPatch] = useState<Patch>(initial);
-  const [showAllQr, setShowAllQr] = useState(false);
-  const [sheetBusy, setSheetBusy] = useState(false);
-  const qrToast = useToastManager();
-
-  /* Todos los QR en un PDF A4, seis por hoja y con línea de corte. Usa la
-     cantidad de mesas GUARDADA: un QR de una mesa que aún no existe en el
-     servidor no lleva a ningún lado. */
-  async function downloadSheet() {
-    setSheetBusy(true);
-    try {
-      const { downloadTableQrSheet } = await import('@/lib/documents/table-qr-sheet');
-      await downloadTableQrSheet({
-        slug,
-        restaurantName: restaurantName?.trim() || 'Tu restaurante',
-        tableCount: initial.dineInTableCount,
-      });
-      qrToast.add({ title: 'PDF con los QR descargado', type: 'success' });
-    } catch {
-      qrToast.add({ title: 'No se pudo armar el PDF', description: 'Revisa tu conexión e inténtalo otra vez.', type: 'error' });
-    } finally {
-      setSheetBusy(false);
-    }
-  }
+  /** Las que hay de verdad: solo esas tienen código que imprimir. */
+  const [guardadas, setGuardadas] = useState({ total: initial.orderTypes.includes('dine_in') ? initial.dineInTableCount : 0, nuevas: [] as number[] });
   const [isPending, start] = useTransition();
   const [status, setStatus] = useState<SaveStatus>(null);
   const { dirty, markSaved } = useValueDirty(patch);
@@ -248,6 +108,9 @@ export default function TablesPanel({ restaurantId, slug, menuUrl, config: initi
       if (res.error) { setStatus({ error: res.error }); return; }
       markSaved();
       setStatus({ saved: true });
+      const total = dineInEnabled ? patch.dineInTableCount : 0;
+      // Las que se acaban de agregar: son las que faltan por imprimir.
+      setGuardadas((g) => ({ total, nuevas: g.total && total > g.total ? Array.from({ length: total - g.total }, (_, i) => g.total + i + 1) : [] }));
     });
   }
 
@@ -300,7 +163,7 @@ export default function TablesPanel({ restaurantId, slug, menuUrl, config: initi
             <div>
               <div style={{ fontSize: 13, color: 'var(--u-text-2)', fontWeight: 500 }}>Número de mesas</div>
               <div style={{ fontSize: 12, color: 'var(--u-text-4)', marginTop: 2 }}>
-                {cupoMesas === 'unlimited' ? 'Se generará un QR por cada mesa' : `Tu plan incluye hasta ${cupoMesas} mesas con QR`}
+                {cupoMesas === 'unlimited' ? 'Cada mesa tiene su propio código QR' : `Tu plan incluye hasta ${cupoMesas} mesas con QR`}
               </div>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -359,49 +222,22 @@ export default function TablesPanel({ restaurantId, slug, menuUrl, config: initi
       </Card>
       <SaveBar dirty={dirty} pending={isPending} status={status} onSave={save} />
 
-      {/* ── QR por mesa ── */}
-      {dineInEnabled && menuUrl ? (
-        <div>
-          <div style={{ marginBottom: 14, display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-            <div style={{ flex: '1 1 260px' }}>
-              <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--u-text)', marginBottom: 4 }}>
-                Códigos QR por mesa
-              </div>
-              <div style={{ fontSize: 12, color: 'var(--u-text-4)', lineHeight: 1.5 }}>
-                Cada QR lleva al cliente al menú con su mesa ya elegida para el pedido.
-                Descárgalos todos en una hoja lista para imprimir y recortar.
-              </div>
-            </div>
-            <Button type="button" onClick={downloadSheet} disabled={sheetBusy} className="shrink-0 rounded-adm-full">
-              <Icon name="download" size={15} /> {sheetBusy ? 'Armando el PDF…' : 'Descargar todos (PDF)'}
-            </Button>
-          </div>
-
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))',
-            gap: 10,
-          }}>
-            {Array.from({ length: showAllQr ? patch.dineInTableCount : Math.min(patch.dineInTableCount, QR_PREVIEW) }, (_, i) => i + 1).map((n) => (
-              <TableQRCard key={n} tableNumber={n} slug={slug} />
-            ))}
-          </div>
-          {patch.dineInTableCount > QR_PREVIEW && (
-            <div style={{ display: 'flex', justifyContent: 'center', marginTop: 12 }}>
-              <Button type="button" variant="secondary" size="sm" className="rounded-adm-full" onClick={() => setShowAllQr((v) => !v)}>
-                {showAllQr ? 'Ver menos' : `Ver los ${patch.dineInTableCount} QR`}
-              </Button>
-            </div>
-          )}
-        </div>
-      ) : !dineInEnabled ? (
-        <Card className="flex flex-col items-center gap-2.5 p-7 text-center">
-          <Icon name="utensils" size={28} style={{ color: 'var(--u-text-4)' }} />
-          <div style={{ fontSize: 13, color: 'var(--u-text-3)', fontWeight: 500 }}>
-            Activa “Comer en local” y guarda para generar los QR por mesa.
-          </div>
-        </Card>
-      ) : null}
+      {/* Los códigos se imprimen en su lugar, con diseño y tamaño (2026-12-28). */}
+      {dineInEnabled && guardadas.total > 0 && (
+        <Link
+          href={`/admin/ajustes/salon/codigos${guardadas.nuevas.length ? `?mesas=${guardadas.nuevas.join(',')}` : ''}`}
+          className="press flex min-h-14 items-center gap-3 rounded-[18px] border border-adm-border bg-adm-card px-4 py-3 text-adm-text no-underline hover:bg-adm-card-hover"
+        >
+          <span className="min-w-0 flex-1">
+            <span className="block text-[14px] font-semibold">
+              {guardadas.nuevas.length === 0 ? 'Códigos QR de tus mesas'
+                : `Imprimir ${guardadas.nuevas.length === 1 ? 'el código de la mesa' : 'los códigos de las mesas'} ${mesasEnPalabras(guardadas.nuevas)}`}
+            </span>
+            <span className="mt-0.5 block text-[12px] text-adm-text-3">Cada uno con su número, en el tamaño que quieras</span>
+          </span>
+          <Icon name="chevronRight" size={16} className="text-adm-text-3" />
+        </Link>
+      )}
     </div>
   );
 }

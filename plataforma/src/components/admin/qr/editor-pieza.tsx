@@ -13,6 +13,7 @@ import { esConDato } from '@/lib/dato-atrae';
 import { conColor, cuantosColores, elQueLeVa, muestraDe } from '@/lib/colores-atrae';
 import { coloresEnLinea, EN_LINEA_ATRAE, esEnLinea, MAX_FRASE } from '@/lib/en-linea-atrae';
 import type { FotosFormato } from '@/lib/documents/formatos-art';
+import type { Marco } from '@/lib/documents/formatos-pincel';
 import { tonoDe } from '@/lib/documents/foto-luz';
 import { formatoPorId, type DatosFormato, type FormatoId } from '@/lib/formatos-atrae';
 import { enUnRenglon } from '@/lib/frases-atrae';
@@ -27,7 +28,7 @@ function conClave<T>(m: Partial<Record<FormatoId, T>> | undefined, k: FormatoId,
 }
 
 /* ── Editar: lo justo para que sea suya, sin volverse Canva ─────────── */
-export function Editor({ pieza, atrae, original, conNombre, edicion, setEdicion, cartel, deQuien, frase, frases, datos, fotos, estilo, hayFoto, accent, fotoTel, setFotoTel }: {
+export function Editor({ pieza, atrae, original, conNombre, edicion, setEdicion, cartel, deQuien, frase, frases, datos, fotos, estilo, hayFoto, accent, fotoTel, setFotoTel, papel }: {
   pieza: Pieza; atrae: DatosAtrae; original: ReturnType<typeof textosDePieza>; edicion: Edicion | undefined;
   /** El cartel dice el nombre del platillo o del premio: se puede cambiar. */
   conNombre: boolean;
@@ -41,6 +42,8 @@ export function Editor({ pieza, atrae, original, conNombre, edicion, setEdicion,
   datos: DatosFormato | null; fotos: FotosFormato | null;
   estilo: Estilo; hayFoto: boolean; accent: string;
   fotoTel: string | null; setFotoTel: (url: string | null) => void;
+  /** Lo que cambia si se imprime con su código: el lugar de la foto depende del tamaño, y cabe un renglón más. */
+  papel?: { marco: Marco | null; sinFoto: boolean; maxNota: number };
 }) {
   const id = useId();
   const archivo = useRef<HTMLInputElement | null>(null);
@@ -70,7 +73,7 @@ export function Editor({ pieza, atrae, original, conNombre, edicion, setEdicion,
   // El diseño se escoge afuera: no cuenta como cambio.
   const dePideEnLinea = pieza.tipo === 'sin-llamar' && !!cartel;
   const editada = !!fotoTel || (dePideEnLinea
-    ? !!(e.enLinea?.frase || e.enLinea?.color) || Object.keys(e).some((k) => k !== 'formato' && k !== 'enLinea')
+    ? !!(e.enLinea?.frase || e.enLinea?.color || e.enLinea?.nota) || Object.keys(e).some((k) => k !== 'formato' && k !== 'enLinea')
     : !!edicion);
   const formato = cartel ? formatoPorId(cartel) : null;
   const deColor = cartel && !conDato && conColor(cartel) ? cartel : null;
@@ -126,6 +129,12 @@ export function Editor({ pieza, atrae, original, conNombre, edicion, setEdicion,
             onChange={(x) => setEnLinea({ frase: x.target.value.trimStart() })} />
         </div>
       )}
+      {papel && (
+        <label className={s.campo} htmlFor={`${id}-nota`}>Un renglón más, si quieres
+          <input id={`${id}-nota`} className="adm-field" maxLength={papel.maxNota} value={e.enLinea?.nota ?? ''} placeholder="Wi-Fi: rincon · clave: provecho"
+            onChange={(x) => setEnLinea({ nota: x.target.value.trimStart() })} />
+        </label>
+      )}
       {conNombre && (
         <label className={s.campo} htmlFor={`${id}-tit`}>{cartel ? 'Nombre en el cartel' : 'Título'}
           <input id={`${id}-tit`} className="adm-field" maxLength={90} value={e.titulo ?? ''} placeholder={cartel && pieza.tipo === 'premio' ? sinGratis(pieza.nombre) : original.titulo}
@@ -154,7 +163,7 @@ export function Editor({ pieza, atrae, original, conNombre, edicion, setEdicion,
         </div>
       </div>}
 
-      {(!deCarta || deCarta.foto) && !(naceDeCarta?.sinFoto && hayFoto) && <div className={s.campo}>
+      {!papel?.sinFoto && (!deCarta || deCarta.foto) && !(naceDeCarta?.sinFoto && hayFoto) && <div className={s.campo}>
         <div className={s.filaFoto}>
           <span>Foto</span>
           <span className={s.dosEnlaces}>
@@ -171,6 +180,7 @@ export function Editor({ pieza, atrae, original, conNombre, edicion, setEdicion,
         {abre === 'acomodar' && cartel && datos && fotos && (
           <AcomodarFoto
             id={cartel} datos={datos} fotos={fotos} encuadre={e.encuadre} onCambio={(encuadre) => set({ encuadre, ...(deCarta && encuadre && !fotoTel && deQuien ? { fotoDe: deQuien } : {}) })}
+            marco={papel?.marco ?? undefined}
             luz={e.luz !== false} onLuz={(v) => set({ luz: v ? undefined : false })}
           />
         )}
@@ -190,7 +200,7 @@ export function Editor({ pieza, atrae, original, conNombre, edicion, setEdicion,
                 ))}
               </ul>
             )}
-            <small className={s.nota}>La foto del teléfono solo se usa en esta imagen: no se sube a ningún lado.</small>
+            <small className={s.nota}>La foto del teléfono solo se usa {papel ? 'aquí' : 'en esta imagen'}: no se sube a ningún lado.</small>
           </>
         )}
       </div>}
@@ -235,7 +245,7 @@ export function Editor({ pieza, atrae, original, conNombre, edicion, setEdicion,
       {editada && (
         <button type="button" className={s.enlace} onClick={() => { setFotoTel(null); setEdicion(dePideEnLinea ? { formato: e.formato } : undefined); setAbre(null); }}>Volver a como estaba</button>
       )}
-      <small className={s.nota}>{conDato ? 'Tu nombre y «hecho con leogin» van siempre.' : deCarta || naceDeCarta ? 'Tu nombre, cómo pedir y «hecho con leogin» van siempre.' : 'El pie (cómo pedir y «hecho con leogin») va siempre.'} Los cambios se guardan en este aparato.</small>
+      <small className={s.nota}>{papel ? 'El código y «hecho con leogin» van siempre.' : conDato ? 'Tu nombre y «hecho con leogin» van siempre.' : deCarta || naceDeCarta ? 'Tu nombre, cómo pedir y «hecho con leogin» van siempre.' : 'El pie (cómo pedir y «hecho con leogin») va siempre.'} Los cambios se guardan en este aparato.</small>
     </div>
   );
 }

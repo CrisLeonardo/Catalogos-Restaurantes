@@ -115,7 +115,7 @@ export const GUIDED_TOURS: GuidedTourDef[] = [
         target: 'clientes',
         path: '/admin/qr',
         title: 'Que te pidan por tu carta',
-        desc: 'Aquí están los carteles para tu estado de WhatsApp, lo que vendió cada uno, tu código QR para imprimir y el mensaje para responder «¿me manda el menú?». Está en Clientes.',
+        desc: 'Aquí están los carteles para tu estado de WhatsApp, lo que vendió cada uno, tus códigos QR para imprimir y el mensaje para responder «¿me manda el menú?». Está en Clientes.',
       },
       {
         target: 'qr-enlace',
@@ -127,7 +127,7 @@ export const GUIDED_TOURS: GuidedTourDef[] = [
         target: 'qr-descargar',
         path: '/admin/qr',
         title: 'Publícala en tu estado',
-        desc: 'Compártela en tu estado de WhatsApp. En Imprimir está el cartel con tu QR para las mesas y el mostrador.',
+        desc: 'Compártela en tu estado de WhatsApp. En Códigos QR está el cartel de cada mesa, con su número, y el del mostrador.',
       },
     ],
   },
