@@ -5,7 +5,15 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
 ## Sin publicar
-Sin migraciones.
+Migración **229**: se aplica **antes** de desplegar el código.
+
+### Acceso de muestra: entrar al panel de cada demo
+Para enseñarle a un negocio su panel en vivo mientras pide desde su carta. Maqueta aprobada: [`MAQUETA_ACCESO_DE_MUESTRA_2026-12-28.html`](docs/diseno/MAQUETA_ACCESO_DE_MUESTRA_2026-12-28.html).
+- **En la hoja de cada prospecto, «Para enseñarle»:** su carta y su QR, el usuario `demo@…`, la contraseña y «Entrar a su panel», que copia la contraseña y abre sus Pedidos con el usuario ya puesto.
+- **Ventas avisa cuántas cartas de muestra están sin acceso** y las crea de un toque. Las nuevas lo traen desde que se arman.
+- **Tu Excel, con los accesos:** subes tu lista y baja igual, con las columnas Panel, Usuario y Contraseña llenas. Solo se escriben esas celdas; listas desplegables, fechas, colores y fórmulas quedan como estaban.
+- **Al crear el acceso, el local queda como carta de muestra:** no cuenta como cliente ni sale en buscadores.
+- **La llave se muere sola** al empezar la prueba, al quitarle «muestra» o al borrar el local. Esa cuenta no administra el equipo ni ve el cobro del plan, y su contraseña no se cambia.
 
 ### El panel ya no muestra «‹ Ver todos» arriba de cada pantalla
 Con más de un restaurante salía una línea con flecha, «‹ Nombre · Ver todos», que parecía el botón para retroceder. Se quitó. Para cambiar de restaurante sigue «Cambiar de restaurante»: en la barra lateral en PC y dentro de «⋯» en el teléfono.

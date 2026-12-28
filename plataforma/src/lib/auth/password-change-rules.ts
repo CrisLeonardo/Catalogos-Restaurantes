@@ -10,6 +10,7 @@ import { isSyntheticStaffEmail } from '@/lib/staff-email';
 type UsuarioMinimo = {
   email?: string | null;
   identities?: { provider: string }[] | null;
+  app_metadata?: Record<string, unknown> | null;
 };
 
 /** Cuentas de PIN: `staff-<hex>@staff.leogin.internal`. Las de usuario del
@@ -24,6 +25,9 @@ export type PuedeCambiar = { ok: true } | { ok: false; motivo: string; google?: 
 export function puedeCambiarContrasena(user: UsuarioMinimo): PuedeCambiar {
   const email = user.email ?? '';
   if (!email) return { ok: false, motivo: 'Esta cuenta no tiene contraseña.' };
+  if (user.app_metadata?.muestra === true) {
+    return { ok: false, motivo: 'Es un acceso de demostración: su contraseña no se cambia.' };
+  }
   if (esCuentaDePin(email)) {
     return { ok: false, motivo: 'Entras con PIN. Si quieres cambiarlo, pídeselo al dueño del restaurante.' };
   }

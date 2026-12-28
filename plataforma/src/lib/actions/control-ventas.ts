@@ -5,11 +5,14 @@
    quién, sin copiar teléfonos ni notas. */
 
 import { revalidatePath, updateTag } from 'next/cache';
-import { currentSuperAdmin, NO_AUTORIZADO, superAdminConfirmado } from '@/lib/auth/super-admin-guard';
+import { currentSuperAdmin, NO_AUTORIZADO, superAdminConfirmado, type SuperAdminSession } from '@/lib/auth/super-admin-guard';
 import { sendRecoveryEmail } from '@/lib/auth/recovery-email';
 import { hoyEnGuatemala } from '@/lib/cobro-fechas';
 import { hojasDeXlsx } from '@/lib/importar-carta-xlsx';
 import { esPlanPublico } from '@/lib/plans';
+import { asegurarAccesoDeMuestra, quitarAccesoDeMuestra } from '@/lib/super/acceso-muestra';
+import { anotarAccesos } from '@/lib/super/excel-accesos';
+import { entradaDeMuestra, panelDeMuestra, usuarioCompleto } from '@/lib/super/muestra';
 import { logSuper } from '@/lib/super-admin-log';
 import { darDeAlta } from '@/lib/super/alta';
 import { leerProspectos, RESULTADOS, type ResultadoDeVisita } from '@/lib/super/prospectos';
@@ -90,6 +93,52 @@ export async function moverProspecto(id: string, a: 'no' | 'retomar'): Promise<R
   return { aviso: a === 'no' ? 'Quedó en «No por ahora»' : 'De vuelta en la lista' };
 }
 
+async function crearAcceso(sesion: SuperAdminSession, restaurantId: string) {
+  const r = await asegurarAccesoDeMuestra(sesion.db, restaurantId);
+  // Pudo quedar marcada como muestra: su carta se vuelve a pintar.
+  if (!('error' in r) && r.nuevo) updateTag(`restaurant:${restaurantId}`);
+  return r;
+}
+const notaDeAcceso = (restaurantId: string, nombre: string) =>
+  ({ action: 'acceso.crear' as const, targetRestaurantId: restaurantId, targetLabel: `demo de ${nombre}`, meta: { muestra: true } });
+
+export async function crearAccesoDeMuestra(restaurantId: string): Promise<Resultado> {
+  const paso = await superAdminConfirmado();
+  if ('fallo' in paso) return paso.fallo;
+  if (!UUID.test(restaurantId)) return YA_NO_ESTA;
+  const r = await crearAcceso(paso.sesion, restaurantId);
+  if ('error' in r) return r;
+  if (r.nuevo) await logSuper(paso.sesion, notaDeAcceso(restaurantId, r.nombre));
+  refrescar();
+  return { aviso: 'Acceso creado' };
+}
+
+/** Las cartas de muestra que se hicieron antes de que tuvieran acceso, de una vez. */
+export async function crearAccesosQueFaltan(): Promise<Resultado> {
+  const paso = await superAdminConfirmado();
+  if ('fallo' in paso) return paso.fallo;
+  const { db } = paso.sesion;
+  const [prospectos, accesos] = await Promise.all([
+    db.from('prospectos').select('muestra_id').not('muestra_id', 'is', null).in('etapa', ['contactar', 'carta', 'visitado']).limit(1000),
+    db.from('accesos_de_muestra').select('restaurant_id').limit(1000),
+  ]);
+  if (prospectos.error || accesos.error) return NO_SE_PUDO;
+  const hay = new Set(accesos.data.map((a) => a.restaurant_id as string));
+  const faltan = [...new Set(prospectos.data.map((p) => p.muestra_id as string))].filter((id) => !hay.has(id));
+
+  const fallos: string[] = [];
+  let listos = 0;
+  for (const id of faltan) {
+    const r = await crearAcceso(paso.sesion, id);
+    if ('error' in r) { fallos.push(r.error); continue; }
+    listos += 1;
+    if (r.nuevo) await logSuper(paso.sesion, notaDeAcceso(id, r.nombre));
+  }
+  refrescar();
+  if (fallos.length) return { error: `${listos} listos. ${fallos.length} sin crear: ${fallos[0]}` };
+  return { aviso: listos === 1 ? '1 acceso creado' : `${listos} accesos creados` };
+}
+
 /** Su carta de muestra: una que ya hiciste o una nueva, vacía, para ponerle su menú. */
 export async function ponerCarta(_previo: unknown, f: FormData): Promise<Resultado> {
   const paso = await superAdminConfirmado();
@@ -113,6 +162,9 @@ export async function ponerCarta(_previo: unknown, f: FormData): Promise<Resulta
   const { error } = await db.from('prospectos').update({ muestra_id: muestra, cambio_en: new Date().toISOString() }).eq('id', id);
   if (error) return NO_SE_PUDO;
   await logSuper(sesion, { action: 'prospecto.carta', targetRestaurantId: muestra, targetLabel: p.nombre as string, meta: { nueva: !elegida } });
+  // Si no sale, su hoja ofrece «Crear su acceso»: la carta ya quedó puesta.
+  const acceso = await crearAcceso(sesion, muestra);
+  if (!('error' in acceso) && acceso.nuevo) await logSuper(sesion, notaDeAcceso(muestra, acceso.nombre));
   refrescar();
   return elegida ? { aviso: 'Listo, esa es su carta' } : { aviso: 'Carta creada. Falta ponerle su menú', id: muestra };
 }
@@ -141,15 +193,18 @@ export async function empezarPrueba(_previo: unknown, f: FormData): Promise<Resu
   });
   if ('error' in alta) return alta;
   await db.from('prospectos').update({ etapa: 'cliente', cliente_id: alta.id, volver_el: null, sigue: null, cambio_en: new Date().toISOString() }).eq('id', id);
+  // La llave con la que se le enseñó deja de servir: desde aquí entra el dueño con la suya.
+  const sinLlave = await quitarAccesoDeMuestra(db, alta.id);
+  const ojo = sinLlave ? '' : '. Ojo: su usuario «demo» sigue activo';
   await logSuper(sesion, {
     action: 'restaurante.crear', targetUserId: alta.dueno, targetRestaurantId: alta.id, targetLabel: p.nombre as string,
     meta: { slug: alta.slug, plan, muestra: false, prospecto: true },
   });
   updateTag(`restaurant:${alta.id}`);
   refrescar();
-  if (!alta.duenoNuevo) return { aviso: 'Ya es cliente. Entra con la cuenta que ya tenía', id: alta.id };
+  if (!alta.duenoNuevo) return { aviso: `Ya es cliente. Entra con la cuenta que ya tenía${ojo}`, id: alta.id };
   const envio = await sendRecoveryEmail(correo, 'bienvenida');
-  return { aviso: envio.ok ? `Ya es cliente. Su acceso va en camino a ${correo}` : 'Ya es cliente. Falta entregarle su acceso: no salió el correo', id: alta.id };
+  return { aviso: `${envio.ok ? `Ya es cliente. Su acceso va en camino a ${correo}` : 'Ya es cliente. Falta entregarle su acceso: no salió el correo'}${ojo}`, id: alta.id };
 }
 
 export async function borrarProspecto(id: string): Promise<Resultado> {
@@ -194,4 +249,47 @@ export async function importarProspectos(_previo: unknown, f: FormData): Promise
   await logSuper(sesion, { action: 'prospecto.importar', targetLabel: nuevos.length === 1 ? '1 prospecto' : `${nuevos.length} prospectos`, meta: { nuevos: nuevos.length, repetidos } });
   refrescar();
   return { aviso: `${nuevos.length === 1 ? 'Entró 1 prospecto' : `Entraron ${nuevos.length} prospectos`}${repetidos ? `. ${repetidos} ya ${repetidos === 1 ? 'estaba' : 'estaban'}` : ''}` };
+}
+
+/** Tu propio Excel, con Panel, Usuario y Contraseña llenos. */
+export async function excelConAccesos(_previo: unknown, f: FormData): Promise<{ error: string } | { ok: true; xlsx: string; archivo: string; resumen: string }> {
+  const sesion = await currentSuperAdmin();
+  if (!sesion) return NO_AUTORIZADO;
+  const { db } = sesion;
+  const archivo = f.get('archivo');
+  if (!(archivo instanceof File) || !archivo.size) return { error: 'Elige tu archivo de Excel.' };
+  if (!archivo.name.toLowerCase().endsWith('.xlsx')) return { error: 'Solo se leen archivos .xlsx. En Excel: Archivo › Guardar como › Libro de Excel.' };
+
+  const [accesos, prospectos] = await Promise.all([
+    db.from('accesos_de_muestra').select('restaurant_id, clave, restaurants(slug)').limit(1000),
+    db.from('prospectos').select('nombre, lugar, muestra_id').not('muestra_id', 'is', null).limit(1000),
+  ]);
+  if (accesos.error || prospectos.error) return NO_SE_PUDO;
+  const deLocal = new Map(prospectos.data.map((p) => [p.muestra_id as string, p]));
+  const lista = accesos.data.flatMap((a) => {
+    const p = deLocal.get(a.restaurant_id as string);
+    const slug = (a.restaurants as unknown as { slug: string } | null)?.slug;
+    return p && slug ? [{
+      nombre: p.nombre as string, lugar: p.lugar as string | null, slug, clave: a.clave as string,
+      usuario: usuarioCompleto(slug), panel: panelDeMuestra(slug).replace(/^https?:\/\//, ''), entrar: entradaDeMuestra(slug),
+    }] : [];
+  });
+  if (!lista.length) return { error: 'Todavía no hay accesos que anotar. Créalos primero en Ventas.' };
+
+  let hecho;
+  try { hecho = await anotarAccesos(await archivo.arrayBuffer(), lista); } catch (e) {
+    console.error('[ventas] excel con accesos:', e instanceof Error ? e.message : e);
+    return { error: 'No se pudo leer ese archivo. Revisa que sea un libro de Excel.' };
+  }
+  if (!hecho) return { error: 'No se encontró la lista. Falta una columna «Negocio» o «Nombre».' };
+  if (!hecho.puestos) return { error: 'Ningún negocio de ese archivo tiene acceso. ¿Es tu lista de prospectos?' };
+  return {
+    ok: true,
+    xlsx: hecho.xlsx,
+    archivo: `${archivo.name.replace(/(-con-accesos)?\.xlsx$/i, '')}-con-accesos.xlsx`,
+    resumen: [
+      `Descargado: ${hecho.puestos === 1 ? '1 fila con su acceso' : `${hecho.puestos} filas con su acceso`}.`,
+      hecho.sinFila.length && `No están en tu Excel: ${hecho.sinFila.join(', ')}.`,
+    ].filter(Boolean).join(' '),
+  };
 }

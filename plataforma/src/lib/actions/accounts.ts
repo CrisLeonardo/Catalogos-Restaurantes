@@ -151,6 +151,11 @@ export async function resetAccountPassword(
     return { error: 'Primero confirma que la petición vino del número o correo registrado.' };
   }
 
+  // El «demo» de una carta de muestra no se toca: su contraseña se ve en Ventas y en el Excel.
+  const { data: deMuestra, error: errMuestra } = await sesion.db.from('accesos_de_muestra').select('user_id').eq('user_id', userId).maybeSingle();
+  if (errMuestra) return { error: 'No se pudo cambiar. Inténtalo de nuevo.' };
+  if (deMuestra) return { error: 'Es el acceso de una carta de muestra: su contraseña está en Ventas y no se cambia.' };
+
   // ACC-05: repuesta por Leogin (y mandada por WhatsApp) → se cambia al entrar.
   const { error } = await sesion.db.auth.admin.updateUserById(userId, { password, app_metadata: { debe_cambiar_contrasena: true } });
   if (error) return { error: error.message };

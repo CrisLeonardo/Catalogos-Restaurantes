@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="es" data-tema="claro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maqueta: acceso de muestra</title>
+<style>
+  :root {
+    --fondo: #f2f1ee; --panel: #fff; --tarj: #fff; --tarj2: #faf9f7; --tinta: #17161a;
+    --tinta2: rgba(23,22,26,.82); --tinta3: rgba(23,22,26,.66); --linea: rgba(28,22,16,.12);
+    --linea2: rgba(28,22,16,.2); --boton: #17161a; --botont: #fff; --marca: #c2542f; --gris: #f0efec;
+    --ok: #14532d; --sombra: 0 1px 2px rgba(28,22,16,.07); --sombra2: 0 18px 44px rgba(28,22,16,.18);
+  }
+  html[data-tema="oscuro"] {
+    --fondo: #0c0b0a; --panel: #141311; --tarj: #1a1917; --tarj2: #211f1c; --tinta: #f5f3ef;
+    --tinta2: rgba(245,243,239,.74); --tinta3: rgba(245,243,239,.55); --linea: rgba(255,245,235,.11);
+    --linea2: rgba(255,245,235,.18); --boton: #f5f3ef; --botont: #17161a; --marca: #e0714a; --gris: #24221f;
+    --ok: #4ade80; --sombra: 0 1px 2px rgba(0,0,0,.4); --sombra2: 0 20px 52px rgba(0,0,0,.55);
+  }
+  html { color-scheme: light; scrollbar-color: var(--linea2) transparent; }
+  html[data-tema="oscuro"] { color-scheme: dark; }
+  .cuerpo { scrollbar-width: thin; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--fondo); color: var(--tinta); font: 400 14px/1.45 Geist, "Segoe UI", system-ui, sans-serif; font-variant-numeric: tabular-nums; padding: 24px 20px 56px; }
+  main { max-width: 1320px; margin: 0 auto; display: grid; gap: 36px; }
+  h1 { font-size: 24px; letter-spacing: -.02em; }
+  h2 { font-size: 18px; margin-bottom: 14px; }
+  .intro { color: var(--tinta2); max-width: 720px; margin-top: 6px; }
+  .barra { display: flex; justify-content: space-between; gap: 16px; align-items: start; flex-wrap: wrap; }
+  .fila { display: flex; gap: 24px; flex-wrap: wrap; align-items: start; }
+  figure { display: grid; gap: 8px; }
+  figcaption { font-size: 13px; color: var(--tinta2); max-width: 390px; }
+  figcaption b { color: var(--tinta); }
+
+  .boton { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--linea2); background: var(--tarj); color: var(--tinta); box-shadow: var(--sombra); font: 600 13px/1.2 inherit; font-family: inherit; white-space: nowrap; }
+  .principal { background: var(--boton); border-color: var(--boton); color: var(--botont); }
+  .suave { border-color: transparent; background: none; box-shadow: none; color: var(--tinta2); padding: 0 10px; }
+  .icono { width: 44px; padding: 0; flex: none; }
+  svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+  /* hoja */
+  .tel { width: 390px; height: 780px; border: 1px solid var(--linea2); border-radius: 26px; overflow: hidden; background: var(--panel); display: flex; flex-direction: column; box-shadow: var(--sombra2); }
+  .cab { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 3px 12px; padding: 20px 14px 0 22px; }
+  .cab h3 { font-size: 20px; letter-spacing: -.02em; padding-top: 6px; line-height: 1.25; }
+  .cab p { grid-column: 1; color: var(--tinta2); }
+  .cuerpo { flex: 1; overflow: auto; display: grid; gap: 18px; align-content: start; padding: 18px 22px 22px; }
+  .pie { display: flex; gap: 10px; padding: 14px 22px 16px; border-top: 1px solid var(--linea); }
+  .pie .boton { flex: 1; min-height: 48px; font-size: 14px; }
+  .datos { border: 1px solid var(--linea); border-radius: 14px; }
+  .datos > div { display: grid; grid-template-columns: 110px minmax(0,1fr); gap: 12px; align-items: center; min-height: 52px; padding: 10px 14px; }
+  .datos > div + div { border-top: 1px solid var(--linea); }
+  .datos span { color: var(--tinta3); font-size: 13px; }
+  .sub { font-size: 13px; font-weight: 600; color: var(--tinta2); margin-bottom: 8px; }
+  .chico { font-size: 13px; color: var(--tinta2); }
+  .junta { display: flex; gap: 10px; flex-wrap: wrap; }
+  .aparte { margin-top: 12px; }
+  textarea { width: 100%; border: 1px solid var(--linea2); border-radius: 12px; background: var(--tarj); color: var(--tinta); padding: 9px 12px; font: inherit; margin-top: 6px; resize: none; }
+
+  /* lo nuevo */
+  .acceso { border: 1px solid var(--linea2); border-radius: 14px; background: var(--tarj); box-shadow: var(--sombra); }
+  .acceso .r { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 2px 10px; align-items: center; padding: 8px 8px 8px 14px; min-height: 56px; }
+  .acceso .r + .r { border-top: 1px solid var(--linea); }
+  .acceso small { display: block; font-size: 12px; color: var(--tinta3); }
+  .acceso b { display: block; font-weight: 600; overflow-wrap: anywhere; }
+  .acceso .clave { font-size: 18px; letter-spacing: .02em; }
+  .acceso .accion { display: flex; gap: 8px; padding: 10px; border-top: 1px solid var(--linea); }
+  .acceso .accion .boton { flex: 1; min-height: 48px; font-size: 14px; }
+
+  /* Ventas */
+  .cabv { display: flex; align-items: center; gap: 8px; min-height: 64px; padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--linea); }
+  .cabv h3 { font-size: 20px; flex: 1; letter-spacing: -.02em; }
+  .zona { flex: 1; overflow: auto; background: var(--fondo); padding: 14px 14px 20px; }
+  .pasos { display: grid; grid-template-columns: repeat(5,1fr); border-radius: 16px; overflow: hidden; margin-bottom: 14px; }
+  .pasos div { padding: 10px 8px; text-align: center; background: var(--tarj); font-size: 12px; color: var(--tinta2); }
+  .pasos div:nth-child(2) { background: color-mix(in srgb, var(--tinta) 10%, var(--tarj)); }
+  .pasos div:nth-child(3) { background: color-mix(in srgb, var(--tinta) 15%, var(--tarj)); }
+  .pasos div:nth-child(4) { background: color-mix(in srgb, var(--tinta) 21%, var(--tarj)); }
+  .pasos div:nth-child(5) { background: var(--boton); color: var(--botont); }
+  .pasos b { display: block; font-size: 24px; color: var(--tinta); line-height: 1.1; }
+  .pasos div:nth-child(5) b { color: inherit; }
+  .falta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 10px 10px 14px; margin-bottom: 14px; border: 1px solid var(--linea2); border-radius: 16px; background: var(--tarj); }
+  .falta i { width: 8px; height: 8px; border-radius: 4px; background: var(--marca); }
+  .falta span { flex: 1 1 150px; }
+  .lista { background: var(--tarj); border: 1px solid var(--linea); border-radius: 18px; }
+  .lista > div { display: flex; gap: 10px; align-items: center; padding: 12px 14px; }
+  .lista > div + div { border-top: 1px solid var(--linea); }
+  .lista p { flex: 1; min-width: 0; }
+  .lista small { display: block; color: var(--tinta3); font-size: 13px; }
+  .eti { font-size: 12px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--tinta3); margin: 4px 4px 8px; }
+  .menu { position: absolute; right: 16px; top: 56px; width: 250px; background: var(--tarj); border: 1px solid var(--linea2); border-radius: 14px; box-shadow: var(--sombra2); padding: 6px; z-index: 2; }
+  .menu div { display: flex; gap: 10px; align-items: center; min-height: 44px; padding: 0 10px; border-radius: 9px; }
+
+  /* PC */
+  .pcmarco { width: 100%; overflow: hidden; border: 1px solid var(--linea2); border-radius: 14px; box-shadow: var(--sombra2); }
+  .pc { width: 1280px; height: 720px; display: grid; grid-template-columns: 244px minmax(0,1fr); background: var(--fondo); position: relative; transform-origin: 0 0; }
+  .lat { background: var(--panel); border-right: 1px solid var(--linea); padding: 16px 12px; display: grid; gap: 4px; align-content: start; }
+  .lat b { padding: 6px 12px 14px; font-size: 16px; }
+  .lat span { padding: 10px 12px; border-radius: 11px; color: var(--tinta3); font-weight: 500; }
+  .lat span.on { background: var(--gris); color: var(--tinta); }
+  .pccuerpo { display: flex; flex-direction: column; min-height: 0; }
+  .velo { position: absolute; inset: 0; background: rgba(12,11,10,.46); }
+  .cajon { position: absolute; top: 0; right: 0; width: 440px; height: 100%; background: var(--panel); border-left: 1px solid var(--linea); display: flex; flex-direction: column; }
+
+  table { border-collapse: collapse; width: 100%; min-width: 760px; background: var(--tarj); font-size: 13px; }
+  th, td { border: 1px solid var(--linea); padding: 8px 10px; text-align: left; white-space: nowrap; }
+  th { background: var(--gris); font-weight: 600; }
+  .nueva { box-shadow: inset 0 3px 0 var(--marca); }
+  .rueda { overflow-x: auto; }
+  ol { padding-left: 20px; display: grid; gap: 12px; max-width: 800px; }
+  ol span { display: block; color: var(--tinta2); }
+</style>
+</head>
+<body>
+<main>
+  <header class="barra">
+    <div>
+      <h1>Acceso de muestra: entrar al panel de cada demo</h1>
+      <p class="intro">A qué entras: estás frente al dueño y quieres abrir <b>su</b> panel para que vea caer el pedido que acaba de hacer. Datos de ejemplo; nada de esto está construido.</p>
+    </div>
+    <button class="boton" id="tema" type="button">Ver en oscuro</button>
+  </header>
+
+  <section>
+    <h2>Teléfono, 390 px: la hoja de un prospecto</h2>
+    <div class="fila">
+      <figure><div class="tel" id="t-hoy"></div><figcaption><b>Hoy.</b> No hay usuario ni contraseña: la demo nace sin ninguna cuenta.</figcaption></figure>
+      <figure><div class="tel" id="t-prop"></div><figcaption><b>Propuesta.</b> «Para enseñarle» va primero. «Entrar» copia la contraseña y abre su panel con el usuario puesto: pegas y entras.</figcaption></figure>
+      <figure><div class="tel" id="t-lista" style="position:relative"></div><figcaption><b>Ventas, una sola vez.</b> Crea de un toque los accesos de las demos que ya tienes. Cuando no falte ninguno, el aviso desaparece. «⋯» guarda lo del Excel.</figcaption></figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>PC, 1280 px: hoy</h2>
+    <div class="pcmarco"><div class="pc" id="pc-hoy"></div></div>
+  </section>
+  <section>
+    <h2>PC, 1280 px: propuesta</h2>
+    <div class="pcmarco"><div class="pc" id="pc-prop"></div></div>
+  </section>
+
+  <section>
+    <h2>Tu Excel: tres columnas nuevas al final</h2>
+    <div class="rueda"><table>
+      <tr><th>Negocio</th><th>Estado</th><th>Enlace carta demo</th><th class="nueva">Panel</th><th class="nueva">Usuario</th><th class="nueva">Contraseña</th></tr>
+      <tr><td>Pizzería La Esquina</td><td>Carta lista</td><td>pizzeria-la-esquina.distleogin.com</td><td>…/admin</td><td>demo@pizzeria-la-esquina</td><td>mango-4827</td></tr>
+      <tr><td>Café Los Amates</td><td>Carta lista</td><td>cafe-los-amates.distleogin.com</td><td>…/admin</td><td>demo@cafe-los-amates</td><td>canela-1953</td></tr>
+      <tr><td>Asados El Puente</td><td>Por preparar carta</td><td></td><td></td><td></td><td></td></tr>
+    </table></div>
+  </section>
+
+  <section>
+    <h2>Lo que te toca decidir</h2>
+    <ol>
+      <li><b>El Excel.</b><span>Recomiendo: subes el tuyo en Ventas y te lo devuelve con las tres columnas llenas, sin perder tus mensajes. La otra: el panel baja una lista nueva, más corta.</span></li>
+      <li><b>La contraseña.</b><span>Recomiendo: una distinta por negocio, fácil de dictar. La otra: la misma para todas, la memorizas, pero quien la tenga puede entrar a las demos de los demás.</span></li>
+      <li><b>Tus 16 demos de ahora.</b><span>Recomiendo: al crearles el acceso, marcarlas también como «carta de muestra». Hoy cuentan como clientes y Google puede mostrarlas con el nombre del negocio.</span></li>
+      <li><b>Qué puede tocar esa cuenta.</b><span>Recomiendo: todo el servicio y el menú, sin cobro del plan ni personal. La otra: solo Pedidos, Cocina, Mesas y Caja.</span></li>
+    </ol>
+    <p class="intro">Para mostrarte la contraseña después, Leogin tiene que guardarla de forma recuperable. Sería solo para cuentas de muestra, visible solo para tu súper admin, y se borra cuando el negocio pasa a ser cliente.</p>
+  </section>
+</main>
+
+<script>
+const ico = {
+  x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  ver: '<svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg>',
+  qr: '<svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 18v2"/></svg>',
+  copiar: '<svg viewBox="0 0 24 24"><path d="M9 9h11v11H9zM5 15H4V4h11v1"/></svg>',
+  mas: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+  menu: '<svg viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>',
+  subir: '<svg viewBox="0 0 24 24"><path d="M12 16V5M7 10l5-5 5 5M5 20h14"/></svg>',
+  bajar: '<svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
+};
+const datos = `<div class="datos">
+  <div><span>Teléfono</span><p>Doña Marta, 5555-0142 &nbsp;<u>WhatsApp</u></p></div>
+  <div><span>Dónde</span><p>Barrio El Centro &nbsp;<u>Cómo llegar</u></p></div>
+  <div><span>Lo que sigue</span><p><b>Hoy</b><br>Enseñarle su panel</p></div></div>`;
+const resto = `<label class="chico">Notas<textarea rows="3" placeholder="Lo que te dijo, con sus palabras"></textarea></label>
+  <div class="junta"><button class="boton suave">Cambiar sus datos</button><button class="boton suave">No por ahora</button></div>`;
+const cartaHoy = `<div><p class="sub">Su carta de muestra</p><p class="chico">Lista para enseñar. No sale en buscadores.</p>
+  <div class="junta aparte"><button class="boton">${ico.ver}Ver</button><button class="boton">${ico.qr}QR</button><button class="boton suave">Cambiarla</button></div></div>`;
+const paraEnsenar = `<div data-meta><p class="sub">Para enseñarle</p>
+  <div class="acceso">
+    <div class="r"><p><small>Su carta, para que pida</small><b>pizzeria-la-esquina</b></p><span class="junta"><button class="boton icono" aria-label="Ver su carta">${ico.ver}</button><button class="boton icono" aria-label="QR de su carta">${ico.qr}</button></span></div>
+    <div class="r"><p><small>Usuario de su panel</small><b>demo@pizzeria-la-esquina</b></p><button class="boton icono" aria-label="Copiar usuario">${ico.copiar}</button></div>
+    <div class="r"><p><small>Contraseña</small><b class="clave">mango-4827</b></p><button class="boton icono" aria-label="Copiar contraseña">${ico.copiar}</button></div>
+    <div class="accion"><button class="boton principal">Entrar a su panel</button></div>
+  </div></div>`;
+const hoja = (prop) => `<div class="cab"><h3>Pizzería La Esquina</h3><button class="boton suave icono" aria-label="Cerrar">${ico.x}</button><p>Pizzería en El Progreso. Carta lista</p></div>
+  <div class="cuerpo">${prop ? paraEnsenar + datos : datos + cartaHoy}${resto}</div>
+  <div class="pie">${prop ? '<button class="boton">Anotar visita</button>' : '<button class="boton principal">Anotar visita</button>'}</div>`;
+const pasos = '<div class="pasos"><div><b>117</b>Contactar</div><div><b>16</b>Carta</div><div><b>0</b>Visitados</div><div><b>0</b>Prueba</div><div><b>0</b>Pagan</div></div>';
+const falta = `<div class="falta"><i></i><span>16 cartas de muestra sin acceso</span><button class="boton">Crear los que faltan</button></div>`;
+const filas = [['Pizzería La Esquina','Pizzería en El Progreso'],['Café Los Amates','Cafetería en Jutiapa'],['Asados El Puente','Asados en El Progreso'],['Antojitos La Ceiba','Comedor en Asunción Mita'],['Panadería San Lucas','Panadería en Agua Blanca']];
+const lista = '<p class="eti">Sin fecha</p><div class="lista">' + filas.map(f => `<div><p><b>${f[0]}</b><small>${f[1]}. Carta lista</small></p><button class="boton">Anotar visita</button></div>`).join('') + '</div>';
+const cabVentas = (prop) => `<div class="cabv"><h3>Ventas</h3><button class="boton principal">${ico.mas}Prospecto</button>${prop ? `<button class="boton icono" aria-label="Más">${ico.menu}</button>` : ''}</div>`;
+
+document.getElementById('t-hoy').innerHTML = hoja(false);
+document.getElementById('t-prop').innerHTML = hoja(true);
+document.getElementById('t-lista').innerHTML = cabVentas(true) + `<div class="menu"><div>${ico.subir}Traer mi Excel</div><div>${ico.bajar}Bajar mi Excel con accesos</div></div><div class="zona">${pasos}${falta}${lista}</div>`;
+for (const [id, prop] of [['pc-hoy', false], ['pc-prop', true]]) {
+  document.getElementById(id).innerHTML = `<div class="lat"><b>leogin</b><span>Hoy</span><span>Clientes</span><span class="on">Ventas</span><span>Cobros</span><span>Ajustes</span></div>
+    <div class="pccuerpo">${cabVentas(prop)}<div class="zona">${pasos}${prop ? falta : ''}${lista}</div></div>
+    <div class="velo"></div><div class="cajon">${hoja(prop)}</div>`;
+}
+function ajustar() {
+  for (const marco of document.querySelectorAll('.pcmarco')) {
+    const k = Math.min(1, marco.clientWidth / 1280);
+    marco.firstElementChild.style.transform = `scale(${k})`;
+    marco.style.height = 720 * k + 'px';
+  }
+}
+addEventListener('resize', ajustar); ajustar();
+document.getElementById('tema').onclick = (e) => {
+  const oscuro = document.documentElement.dataset.tema !== 'oscuro';
+  document.documentElement.dataset.tema = oscuro ? 'oscuro' : 'claro';
+  e.target.textContent = oscuro ? 'Ver en claro' : 'Ver en oscuro';
+};
+</script>
+</body>
+</html>

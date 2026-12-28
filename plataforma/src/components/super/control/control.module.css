@@ -412,6 +412,19 @@ a.filtro { display: inline-flex; align-items: center; text-decoration: none; }
 .hoja :global(.hoja-operativa-pie) { display: flex; flex-wrap: wrap; gap: 10px; padding: 14px 22px max(14px, env(safe-area-inset-bottom, 0px)); border-color: var(--linea); }
 .hoja :global(.hoja-operativa-pie:empty) { display: none; }
 .hoja :global(.hoja-operativa-pie) .boton { flex: 1 1 130px; min-height: 48px; font-size: 14px; }
+/* lo que se le enseña a un prospecto: su carta y con qué se entra a su panel */
+.llave { border: 1px solid var(--linea2); border-radius: 14px; background: var(--tarj); box-shadow: var(--adm-shadow-xs); }
+.llave > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; min-height: 58px; padding: 8px 8px 8px 14px; }
+.llave > div + div { border-top: 1px solid var(--linea); }
+.llave small { display: block; font-size: 12px; color: var(--tinta3); }
+.llave b { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.llave b[data-clave] { font-size: 18px; letter-spacing: .02em; }
+.llave > div[data-accion] { grid-template-columns: minmax(0, 1fr); padding: 10px; }
+.app .llave [data-accion] .boton { min-height: 48px; font-size: 14px; }
+.llave [data-accion] :is(p, small) { padding-inline: 4px; }
+.par { display: flex; gap: 8px; }
+.app .dicho { margin-top: 6px; }
+.dicho:empty { display: none; }
 .hoja .datos { border: 1px solid var(--linea); border-radius: 14px; }
 .hoja .datos > div { grid-template-columns: 110px minmax(0, 1fr); padding-inline: 14px; }
 .opciones { display: grid; gap: 8px; }

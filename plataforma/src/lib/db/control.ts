@@ -69,7 +69,7 @@ export const getControl = cache(async (): Promise<Control> => {
     return (data ?? []) as Fila[];
   };
 
-  const [locales, resumen, config, cobros, comprobantes, enLinea, salud, guardado, posibles] = await Promise.all([
+  const [locales, resumen, config, cobros, comprobantes, enLinea, salud, guardado, posibles, accesos] = await Promise.all([
     leer('los locales', [], () => filas(db.from('restaurants')
       .select('id, name, slug, status, plan_actual, created_at, whatsapp_number, contact_email, es_muestra, organizations(id, name)')
       .order('created_at', { ascending: false }))),
@@ -87,6 +87,7 @@ export const getControl = cache(async (): Promise<Control> => {
     getClientHealth(),
     estadosDeLaCola(),
     leer('tus prospectos', [], leerFilasDeProspectos),
+    leer('los accesos de muestra', null, () => filas(db.from('accesos_de_muestra').select('restaurant_id, clave'))),
   ]);
   if (salud.estado !== 'ok') fallos.push('la salud de los clientes');
   if (guardado.estado === 'error') fallos.push('lo que ya habías resuelto');
@@ -165,7 +166,8 @@ export const getControl = cache(async (): Promise<Control> => {
   });
 
   const porLocal = new Map(clientes.map((c) => [c.id, c]));
-  const prospectos = posibles.map((f) => armarProspecto(f, porLocal, subdomainUrl));
+  const claves = accesos && new Map(accesos.map((a) => [a.restaurant_id as string, a.clave as string]));
+  const prospectos = posibles.map((f) => armarProspecto(f, porLocal, subdomainUrl, claves));
 
   const reales = clientes.filter((c) => c.etapa !== 'muestra');
   const esReal = new Set(reales.map((c) => c.id));

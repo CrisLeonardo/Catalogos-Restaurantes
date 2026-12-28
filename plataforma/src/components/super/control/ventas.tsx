@@ -7,10 +7,13 @@ import { useMemo, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Icon } from '@/components/icons';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { crearAccesosQueFaltan } from '@/lib/actions/control-ventas';
 import type { PlanPricing } from '@/lib/plans';
 import { sinTildes } from '@/lib/super/clientes';
 import { clavesDe, cuandoToca, enPalabrasLaEtapa, queEs, repartir, type EtapaDeVenta, type PasoDeVenta, type Prospecto } from '@/lib/super/prospectos';
-import HojaProspecto, { HojaExcel, HojaNuevo, type ModoDeHoja } from './prospecto';
+import { useAccion } from './formulario';
+import HojaProspecto, { HojaExcel, HojaExcelConAccesos, HojaNuevo, type ModoDeHoja } from './prospecto';
 import { Cabeza, Eti, Vacio, Zona } from './piezas';
 import s from './control.module.css';
 
@@ -32,7 +35,8 @@ export default function Ventas({ prospectos, pasos, muestras, hoy, precios, dias
   const [cual, setCual] = useDeLaDireccion('p');
   const abierto = prospectos.find((p) => p.id === cual);
   const [modo, setModo] = useState<ModoDeHoja>('ver');
-  const [aparte, setAparte] = useState<'nuevo' | 'excel' | null>(null);
+  const [aparte, setAparte] = useState<'nuevo' | 'excel' | 'accesos' | null>(null);
+  const creacion = useAccion();
   const [busca, setBusca] = useState('');
   const [lugar, setLugar] = useState('');
   const [todos, setTodos] = useState(false);
@@ -44,6 +48,8 @@ export default function Ventas({ prospectos, pasos, muestras, hoy, precios, dias
   }, [prospectos, ver, lugar, busca]);
   const { conFecha, sinFecha } = repartir(visibles);
   const descartados = prospectos.filter((p) => p.etapa === 'no').length;
+  // Las cartas de muestra que se hicieron sin usuario: se arreglan de una vez.
+  const sinAcceso = new Set(prospectos.flatMap((p) => (p.muestra?.acceso === null && p.etapa !== 'cliente' && p.etapa !== 'no' ? [p.muestra.id] : []))).size;
 
   function filtrar(etapa: EtapaDeVenta | null) { setVer(etapa); setTodos(false); }
   function abrir(p: Prospecto, m: ModoDeHoja = 'ver') { setModo(m); setCual(p.id, 'pushState'); }
@@ -68,6 +74,13 @@ export default function Ventas({ prospectos, pasos, muestras, hoy, precios, dias
     <>
       <Cabeza titulo="Ventas">
         <button type="button" className={`${s.boton} ${s.principal}`} onClick={() => setAparte('nuevo')}><Icon name="plus" size={18} strokeWidth={1.75} />Prospecto</button>
+        <DropdownMenu>
+          <DropdownMenuTrigger render={<button type="button" className={`${s.boton} ${s.icono}`} aria-label="Más acciones" />}><Icon name="more" size={20} strokeWidth={1.5} /></DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-[256px]">
+            <DropdownMenuItem className="min-h-11" onClick={() => setAparte('excel')}><Icon name="upload" size={18} strokeWidth={1.5} />Traer mi Excel</DropdownMenuItem>
+            <DropdownMenuItem className="min-h-11" onClick={() => setAparte('accesos')}><Icon name="download" size={18} strokeWidth={1.5} />Bajar mi Excel con accesos</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </Cabeza>
       <Zona tope>
         {aviso}
@@ -81,6 +94,16 @@ export default function Ventas({ prospectos, pasos, muestras, hoy, precios, dias
               : <Link key={x.titulo} href={x.href} aria-label={nombre}>{dentro}</Link>;
           })}
         </nav>
+        {sinAcceso > 0 && (
+          <div className={s.alerta}>
+            <Icon name="key" size={20} strokeWidth={1.5} />
+            <p><b>{sinAcceso === 1 ? '1 carta de muestra sin acceso' : `${sinAcceso} cartas de muestra sin acceso`}</b></p>
+            <button type="button" className={s.boton} disabled={creacion.pendiente} onClick={() => creacion.correr(crearAccesosQueFaltan, { delicada: true })}>
+              {creacion.pendiente ? 'Creando…' : sinAcceso === 1 ? 'Crear su acceso' : 'Crear los que faltan'}
+            </button>
+          </div>
+        )}
+        {creacion.error && <p className={s.error} role="alert">{creacion.error}</p>}
         {prospectos.length > 8 && (
           <div className={s.filtros} data-solo="">
             {lugares.length > 1 && (
@@ -128,6 +151,7 @@ export default function Ventas({ prospectos, pasos, muestras, hoy, precios, dias
       )}
       {aparte === 'nuevo' && <HojaNuevo alCerrar={() => setAparte(null)} alTraerExcel={() => setAparte('excel')} />}
       {aparte === 'excel' && <HojaExcel alCerrar={() => setAparte(null)} />}
+      {aparte === 'accesos' && <HojaExcelConAccesos alCerrar={() => setAparte(null)} />}
     </>
   );
 }

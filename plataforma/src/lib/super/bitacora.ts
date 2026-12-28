@@ -152,6 +152,7 @@ export function detalleDeNota(row: Pick<LogRow, 'action' | 'meta'>): string | nu
   if (row.action === 'seguridad.entrar') return m.aparato ? `desde ${String(m.aparato)}` : null;
   if (row.action === 'seguridad.sesiones') return Number(m.cerradas) === 1 ? '1 sesión' : `${Number(m.cerradas ?? 0)} sesiones`;
   if (row.action === 'llave.crear') return m.local ? `para ${String(m.local)}` : null;
+  if (row.action === 'acceso.crear' && m.muestra) return 'para enseñarle su panel';
   if (row.action === 'acceso.crear' && m.rol) {
     return m.rol === 'RESTAURANT_OWNER' ? 'como dueño' : 'como personal';
   }

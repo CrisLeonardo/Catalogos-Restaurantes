@@ -7,6 +7,7 @@ import { leerPapel } from '@/lib/permisos-trabajo';
 import { createServiceClient } from '@/lib/supabase/service';
 import { sendRecoveryEmail } from '@/lib/auth/recovery-email';
 import { darDeAlta } from '@/lib/super/alta';
+import { borrarCuentaDeMuestra } from '@/lib/super/acceso-muestra';
 import { currentSuperAdmin, NO_AUTORIZADO, superAdminConfirmado, verifySuperAdmin } from '@/lib/auth/super-admin-guard';
 import { logSuper } from '@/lib/super-admin-log';
 import { faltaLaTabla } from '@/lib/db/migracion-ausente';
@@ -471,7 +472,10 @@ export async function deleteRestaurant(formData: FormData) {
   // Guarda sus cobros de Leogin en la bitácora antes de borrar, y no
   // borra si no puede guardarlos (LZ-08 y LZ-10). Ver lib/borrar-local.ts.
   const quien = { actorId: sesion.actorId, actorEmail: sesion.actorEmail, ip: clientIp(await headers()) };
+  // Se anota antes: al borrar el local su fila se va con él y la cuenta quedaría suelta.
+  const { data: deMuestra } = await db.from('accesos_de_muestra').select('user_id').eq('restaurant_id', id).maybeSingle();
   const { nombre, slug, cobrosGuardados, archivos } = await borrarLocal(db, quien, id);
+  if (deMuestra) await borrarCuentaDeMuestra(db, deMuestra.user_id as string);
 
   await logSuper(sesion, {
     action: 'restaurante.borrar',

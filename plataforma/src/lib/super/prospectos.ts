@@ -2,6 +2,7 @@ import { hoyEnGuatemala, sumarDias } from '@/lib/cobro-fechas';
 import { fmtMoney } from '@/lib/money';
 import { waDigits } from '@/lib/reminder';
 import { sinTildes, type Cliente } from '@/lib/super/clientes';
+import { entradaDeMuestra, usuarioCompleto } from '@/lib/super/muestra';
 
 /* ============================================================
    DE PROSPECTO A CLIENTE — en qué va cada negocio y qué sigue
@@ -30,10 +31,14 @@ export type Prospecto = {
   /** YYYY-MM-DD */
   volverEl: string | null;
   notas: string | null;
-  /** `vacia`: ya existe, pero todavía no tiene platillos que enseñar. */
-  muestra: { id: string; url: string; vacia: boolean } | null;
+  /** `vacia`: ya existe, pero todavía no tiene platillos que enseñar.
+      `acceso`: con qué se entra a su panel; null si falta crearlo y ausente
+      si no se pudo leer. */
+  muestra: { id: string; url: string; vacia: boolean; acceso?: AccesoDeMuestra | null } | null;
   visitas: Visita[];
 };
+
+export type AccesoDeMuestra = { usuario: string; clave: string; entrar: string };
 
 /** Las que se trabajan. «Cliente» ya vive en Clientes y «no» se guarda aparte. */
 export const ETAPAS_DE_VENTA = [
@@ -53,10 +58,18 @@ export const RESULTADOS: Record<ResultadoDeVisita, string> = {
 export const esFijo = (telefono: string | null) => /^(?:\+?502)?[267]/.test((telefono ?? '').replace(/[^\d+]/g, ''));
 
 /** Lo guardado, como lo usan las pantallas. */
-export function armarProspecto(f: Record<string, unknown>, clientes: Map<string, Cliente>, urlDe: (slug: string) => string): Prospecto {
+export function armarProspecto(
+  f: Record<string, unknown>, clientes: Map<string, Cliente>, urlDe: (slug: string) => string,
+  /** Contraseña de cada carta de muestra. Sin ella (no se leyó) no se dice nada del acceso. */
+  claves?: Map<string, string> | null,
+): Prospecto {
   const t = (k: string) => (f[k] as string | null) || null;
   const local = f.muestra_id ? clientes.get(f.muestra_id as string) : undefined;
-  const muestra = local ? { id: local.id, url: urlDe(local.slug), vacia: local.platillos === 0 } : null;
+  const clave = local && claves?.get(local.id);
+  const muestra = local ? {
+    id: local.id, url: urlDe(local.slug), vacia: local.platillos === 0,
+    ...(claves ? { acceso: clave ? { usuario: usuarioCompleto(local.slug), clave, entrar: entradaDeMuestra(local.slug) } : null } : {}),
+  } : null;
   const guardada = f.etapa as EtapaDeVenta;
   const telefono = t('telefono');
   return {
@@ -130,7 +143,7 @@ export type FilaDeProspecto = {
 };
 
 /** Cómo se puede llamar cada columna. La primera que coincida gana. */
-const COLUMNAS = {
+export const COLUMNAS = {
   nombre: ['negocio', 'restaurante', 'nombre', 'local'],
   tipo: ['tipo', 'giro'],
   lugar: ['pueblo', 'municipio', 'lugar', 'zona'],
@@ -166,6 +179,9 @@ function etapaDelExcel(estado: string | null, carta: string | null): EtapaDeVent
   return carta || /carta lista/.test(e) ? 'carta' : 'contactar';
 }
 
+/** `https://pizza-sol.distleogin.com` → `pizza-sol`. */
+export const slugDelEnlace = (enlace: string) => /^https?:\/\/([a-z0-9-]+)\./i.exec(enlace.trim())?.[1]?.toLowerCase() ?? null;
+
 /** Busca la lista en las hojas del libro. null si ninguna trae una columna con el nombre del negocio. */
 export function leerProspectos(hojas: unknown[][][]): FilaDeProspecto[] | null {
   for (const celdas of hojas) {
@@ -186,7 +202,7 @@ export function leerProspectos(hojas: unknown[][][]): FilaDeProspecto[] | null {
       const clave = `${nombre}|${lugar ?? ''}`.toLowerCase();
       if (vistas.has(clave)) continue;
       vistas.add(clave);
-      const carta = /^https?:\/\/([a-z0-9-]+)\./i.exec(texto(de('carta'), 300) ?? '')?.[1]?.toLowerCase() ?? null;
+      const carta = slugDelEnlace(texto(de('carta'), 300) ?? '');
       const volver = fecha(de('volver'));
       const objecion = texto(de('objecion'), 500);
       filas.push({
