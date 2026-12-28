@@ -188,6 +188,13 @@
 .puesto[aria-checked='true'] { border: 2px solid var(--u-text); padding: 11px; }
 .puesto:disabled { opacity: 0.5; cursor: not-allowed; }
 .puesto:focus-visible, .entra button:focus-visible { outline: 2px solid var(--brand-accent-ink, var(--adm-accent-500)); outline-offset: 2px; }
+/* Control total (2026-12-27): a lo ancho, debajo de los seis puestos, y un
+   resumen en lugar de las listas. */
+.total { grid-column: 1 / -1; min-height: 64px; }
+.resumen { padding: 14px; border: 1px solid var(--adm-border); border-radius: 14px; }
+.resumen strong { display: block; font-size: 14px; font-weight: 600; color: var(--u-text); }
+.resumen p { margin: 4px 0 0; font-size: 13px; line-height: 1.45; color: var(--u-text-2); }
+.resumen p + strong { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--adm-border); }
 .marca {
   position: absolute;
   top: 10px;

@@ -7,6 +7,11 @@ Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop 
 ## Sin publicar
 Sin migraciones.
 
+### Control total para alguien de confianza
+Maqueta: [MAQUETA_CONTROL_TOTAL_2026-12-27](docs/diseno/MAQUETA_CONTROL_TOTAL_2026-12-27.html).
+- **Una opción más en «¿Qué trabajo hace?»**, debajo de los puestos, que solo ve el dueño: todo el trabajo del local, incluidas la caja, las ventas, los clientes y agregar personal. En la lista del equipo sale como «Control total».
+- **Sigue siendo solo del dueño:** el plan de Leogin, encender funciones, las impresoras, crear accesos con contraseña y cambiar a encargados.
+
 ### Entrar con PIN: salen los nombres en cualquier teléfono
 - **«¿Quién eres?» en cualquier teléfono o tablet**, con nombre y puesto: tocas el tuyo y marcas tu PIN. Se quitan «escribe tu nombre», la casilla «Es la tablet o la PC del local» y el «Hola, Carlos» que recordaba el teléfono. El enlace de WhatsApp sigue abriendo directo en esa persona.
 - **Un teléfono donde entran varios del equipo pide el PIN a los 30 minutos**, como los aparatos del local, sin registrarlo.

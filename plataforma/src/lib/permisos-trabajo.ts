@@ -156,6 +156,31 @@ export function etiquetaDeTarea(key: string): string {
   return TAREA_POR_LLAVE.get(key)?.label ?? key;
 }
 
+/** Se pueden marcar una por una, pero el servidor sólo deja cambiarlas al
+ *  dueño: darlas enseñaría pantallas que rechazan cada cambio. */
+const EL_SERVIDOR_PIDE_AL_DUENO = ['modulos', 'impresion'];
+
+/**
+ * CONTROL TOTAL (decisión del dueño, 2026-12-27): todo el trabajo del local,
+ * para la persona de confianza. No es un puesto de la base: se guarda como la
+ * lista completa, sin puesto. Trae «personal», así que sólo el dueño lo da
+ * (`fueraDelTecho`). Una llave nueva entra sola aquí, pero quien ya lo tiene
+ * no la recibe: la migración que la agregue debe dársela.
+ */
+export const CONTROL_TOTAL: string[] = STAFF_ASSIGNABLE.filter((k) => !EL_SERVIDOR_PIDE_AL_DUENO.includes(k));
+
+export function esControlTotal(puesto: PuestoKey | null, permisos: readonly string[] | null): boolean {
+  if (puesto || !permisos) return false;
+  const tiene = new Set(permisos);
+  return CONTROL_TOTAL.every((k) => tiene.has(k));
+}
+
+/** Cómo se llama el trabajo de alguien en la lista y en su ficha. */
+export function etiquetaDeTrabajo(puesto: PuestoKey | null, permisos: readonly string[] | null): string {
+  if (puesto) return PUESTO_LABEL[puesto];
+  return esControlTotal(puesto, permisos) ? 'Control total' : 'A medida';
+}
+
 /** Sólo llaves que existen y se pueden delegar, sin repetir y en orden estable. */
 export function normalizarPermisos(lista: readonly unknown[]): string[] {
   const set = new Set(lista.filter((x): x is string => typeof x === 'string' && STAFF_ASSIGNABLE.includes(x)));
