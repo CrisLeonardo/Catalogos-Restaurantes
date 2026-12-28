@@ -35,13 +35,17 @@ export async function generateMetadata() {
 export default async function AdminLoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ auth_error?: string; yo?: string | string[]; next?: string }>;
+  searchParams: Promise<{ auth_error?: string; yo?: string | string[]; next?: string; usuario?: string | string[] }>;
 }) {
   // Segundo factor (ACC-01): quien ya dio su contraseña o su Google pero
   // debe el código de su app no tiene nada que hacer en un login — vuelve a
   // esa pantalla (desde ahí puede salir y entrar con otra cuenta). Es por
   // donde llega el Super Admin cuando /super lo rebota sin sesión.
   const next = destinoDePanel((await searchParams).next);
+  // «Entrar a su panel» desde Ventas: llega con el usuario de la demo escrito y
+  // entra quien diga el enlace, aunque este teléfono tenga abierta otra sesión.
+  const { usuario } = await searchParams;
+  const usuarioInicial = typeof usuario === 'string' && /^[a-z0-9._-]{1,40}$/i.test(usuario) ? usuario : null;
   if ((await getStaffSessionRaw()).paso !== 'listo') redirect(segundoFactorPara(next));
 
   const cabeceras = await headers();
@@ -131,7 +135,7 @@ export default async function AdminLoginPage({
   // pinTrusted tiene que estar resuelto ANTES de esto — ver /login/page.tsx.
   let resume = null;
   try {
-    resume = await getResumeSession({ restaurantId, pinTrusted });
+    if (!usuarioInicial) resume = await getResumeSession({ restaurantId, pinTrusted });
   } catch {
     /* sin sesión utilizable → login normal */
   }
@@ -157,6 +161,7 @@ export default async function AdminLoginPage({
       persona={persona}
       conEnlace={!!codigo}
       gente={gente}
+      usuarioInicial={usuarioInicial}
     />
   );
 }

@@ -8,6 +8,7 @@ import { currentSuperAdmin, NO_AUTORIZADO, superAdminConfirmado } from '@/lib/au
 import { listAccounts } from '@/lib/db/accounts';
 import { getControl } from '@/lib/db/control';
 import { logSuper } from '@/lib/super-admin-log';
+import { quitarAccesoDeMuestra } from '@/lib/super/acceso-muestra';
 import { AJUSTES, hrefDeAjuste } from '@/lib/super/ajustes';
 import { hashPin, isValidPin, newPinSalt, PIN_LENGTH } from '@/lib/staff-pin-crypto';
 import { estadoDe, sinTildes } from '@/lib/super/clientes';
@@ -106,6 +107,10 @@ export async function marcarMuestra(id: string, esMuestra: boolean): Promise<Res
   if (!UUID.test(id)) return { error: 'Local inválido.' };
   const { data: local, error } = await sesion.db.from('restaurants').update({ es_muestra: esMuestra }).eq('id', id).select('name').maybeSingle();
   if (error || !local) return { error: 'No se pudo guardar. Inténtalo de nuevo.' };
+  if (!esMuestra && !(await quitarAccesoDeMuestra(sesion.db, id))) {
+    await sesion.db.from('restaurants').update({ es_muestra: true }).eq('id', id);
+    return { error: 'No se pudo quitar su acceso de muestra. Sigue como muestra; inténtalo de nuevo.' };
+  }
   await logSuper(sesion, {
     action: 'restaurante.datos', targetRestaurantId: id, targetLabel: local.name as string,
     meta: { cambios: [{ que: 'es_muestra', antes: String(!esMuestra), despues: String(esMuestra) }] },

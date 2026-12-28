@@ -46,6 +46,8 @@ interface Props {
   /** Abrió el enlace que le mandó el dueño, aunque ya no se reconozca de quién es. */
   conEnlace?: boolean;
   next?: string | null;
+  /** El enlace ya dice con qué usuario se entra: solo falta la contraseña. */
+  usuarioInicial?: string | null;
 }
 
 export default function LoginClient({
@@ -63,8 +65,9 @@ export default function LoginClient({
   persona = null,
   conEnlace = false,
   next,
+  usuarioInicial = null,
 }: Props) {
-  const openInPin = !!restaurantId && pinAllowed
+  const openInPin = !!restaurantId && pinAllowed && !usuarioInicial
     && (!!persona || conEnlace || (gente.length > 0 && !(resume && resume.lowPrivilege)));
   const [mode, setMode] = useState<'password' | 'pin'>(openInPin ? 'pin' : 'password');
   // «Hola, Carlos» y su PIN, sin nada más que elegir, hasta que diga que no es.
@@ -73,7 +76,7 @@ export default function LoginClient({
   // Controlado a propósito: React 19 vacía los campos no controlados tras
   // cada envío, y quien se equivoca de contraseña tenía que volver a
   // escribir su correo. La contraseña sí se borra.
-  const [credencial, setCredencial] = useState('');
+  const [credencial, setCredencial] = useState(usuarioInicial ?? '');
   const [verClave, setVerClave] = useState(false);
   const [capsLock, setCapsLock] = useState(false);
 
@@ -185,7 +188,7 @@ export default function LoginClient({
             autoCorrect="off"
             spellCheck={false}
             enterKeyHint="next"
-            autoFocus={!openInPin}
+            autoFocus={!openInPin && !usuarioInicial}
             aria-invalid={errorDeAcceso ? true : undefined}
             aria-describedby="ayuda-usuario"
             value={credencial}
@@ -220,6 +223,7 @@ export default function LoginClient({
               type={verClave ? 'text' : 'password'}
               required
               autoComplete="current-password"
+              autoFocus={!!usuarioInicial}
               enterKeyHint="done"
               aria-invalid={errorDeAcceso ? true : undefined}
               onKeyDown={revisarMayusculas}

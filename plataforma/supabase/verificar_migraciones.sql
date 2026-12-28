@@ -483,7 +483,10 @@ huellas(n, que, ok, cuando) as (values
   ('228', 'prospectos y visitas en el super admin',
      to_regclass('public.prospectos') is not null
      and to_regprocedure('public.leogin_prospecto_visita(uuid,text,date,text)') is not null,
-     'antes del despliegue: sin ella Ventas dice que no pudo leer los prospectos')
+     'antes del despliegue: sin ella Ventas dice que no pudo leer los prospectos'),
+  ('229', 'el acceso de cada carta de muestra',
+     to_regclass('public.accesos_de_muestra') is not null,
+     'antes del despliegue: sin ella Ventas dice que no pudo leer los accesos')
 )
 select n as migracion,
        case when ok is null then '—' when ok then 'sí' else 'NO' end as aplicada,

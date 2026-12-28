@@ -9,13 +9,14 @@ import { useRouter } from 'next/navigation';
 import { Icon } from '@/components/icons';
 import { HojaOperativa } from '@/components/ui/hoja-operativa';
 import {
-  anotarVisita, borrarProspecto, empezarPrueba, guardarProspecto, importarProspectos, moverProspecto, ponerCarta,
+  anotarVisita, borrarProspecto, empezarPrueba, excelConAccesos, guardarProspecto, importarProspectos, moverProspecto, ponerCarta,
 } from '@/lib/actions/control-ventas';
 import { sumarDias } from '@/lib/cobro-fechas';
 import { diaMes } from '@/lib/dates';
 import { PUBLIC_PLANS, planPresentation, type PlanCode, type PlanPricing } from '@/lib/plans';
 import { cuandoToca, enPalabrasLaEtapa, queEs, RESULTADOS, type Prospecto, type ResultadoDeVisita } from '@/lib/super/prospectos';
 import Formulario, { useAccion } from './formulario';
+import ParaEnsenar from './para-ensenar';
 import { dinero } from './piezas';
 import s from './control.module.css';
 
@@ -39,6 +40,10 @@ function HojaVer({ p, alCerrar, hoy, alCambiar }: Comun & { hoy: string; alCambi
   const { correr, pendiente, error } = useAccion();
   const [notas, setNotas] = useState(p.notas ?? '');
   const visitar = <button type="button" className={s.boton} onClick={() => alCambiar('visita')}>Anotar visita</button>;
+  // Con la carta lista, lo principal es entrar a enseñarle el panel; al
+  // visitado ya le toca empezar la prueba.
+  const enseñar = !!p.muestra && !p.muestra.vacia && p.etapa !== 'cliente' && p.etapa !== 'visitado' && p.etapa !== 'no' && p.muestra.acceso !== undefined;
+  const fuerte = enseñar ? s.boton : `${s.boton} ${s.principal}`;
   const mapa = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([p.nombre, p.direccion, p.lugar].filter(Boolean).join(', '))}`;
   const dato = (nombre: string, valor: ReactNode) => <div><dt>{nombre}</dt><dd>{valor}</dd></div>;
 
@@ -50,12 +55,13 @@ function HojaVer({ p, alCerrar, hoy, alCambiar }: Comun & { hoy: string; alCambi
           {p.etapa === 'contactar' && <>{visitar}{p.muestra
             ? <Link className={`${s.boton} ${s.principal}`} href={`/super/restaurantes/${p.muestra.id}`}>Terminar su carta</Link>
             : <button type="button" className={`${s.boton} ${s.principal}`} onClick={() => alCambiar('carta')}>Armar su carta</button>}</>}
-          {p.etapa === 'carta' && <button type="button" className={`${s.boton} ${s.principal}`} onClick={() => alCambiar('visita')}>Anotar visita</button>}
+          {p.etapa === 'carta' && <button type="button" className={fuerte} onClick={() => alCambiar('visita')}>Anotar visita</button>}
           {p.etapa === 'visitado' && <>{visitar}<button type="button" className={`${s.boton} ${s.principal}`} onClick={() => alCambiar('prueba')}>Empezar prueba</button></>}
           {p.etapa === 'no' && <button type="button" className={`${s.boton} ${s.principal}`} disabled={pendiente} onClick={() => correr(() => moverProspecto(p.id, 'retomar'), { alTerminar: alCerrar })}>Retomar</button>}
         </>
       )}
     >
+      {p.muestra && <ParaEnsenar id={p.muestra.id} muestra={p.muestra} conAcceso={p.etapa !== 'cliente'} principal={enseñar} />}
       <dl className={s.datos}>
         {dato('Teléfono', p.telefono
           ? <>{p.contacto ? `${p.contacto}, ` : ''}{p.telefono}<a className={s.enlace} href={p.whatsapp ? `https://wa.me/${p.whatsapp}` : `tel:${p.telefono.replace(/[^\d+]/g, '')}`} target={p.whatsapp ? '_blank' : undefined} rel="noopener noreferrer">{p.whatsapp ? 'WhatsApp' : 'Llamar'}</a></>
@@ -64,17 +70,6 @@ function HojaVer({ p, alCerrar, hoy, alCambiar }: Comun & { hoy: string; alCambi
         {p.usa && dato('Hoy usa', p.usa)}
         {p.etapa !== 'no' && dato('Lo que sigue', p.volverEl || p.sigue ? <>{p.volverEl && <b>{cuandoToca(p.volverEl, hoy)}</b>}{p.sigue}</> : 'Sin fecha')}
       </dl>
-      {p.muestra && (
-        <div>
-          <h3 className={s.sub}>Su carta de muestra</h3>
-          <p className={`${s.t2} ${s.chico}`}>{p.muestra.vacia ? 'Todavía no tiene platillos.' : 'Lista para enseñar.'} No sale en buscadores.</p>
-          <div className={`${s.junta} ${s.aparte}`}>
-            <a className={s.boton} href={p.muestra.url} target="_blank" rel="noopener noreferrer"><Icon name="arrowUpRight" size={18} strokeWidth={1.5} />Ver</a>
-            <a className={s.boton} href={`/api/qr?url=${encodeURIComponent(p.muestra.url)}`} target="_blank" rel="noopener noreferrer"><Icon name="qr" size={18} strokeWidth={1.5} />QR</a>
-            {!p.muestra.vacia && <Link className={`${s.boton} ${s.suave}`} href={`/super/restaurantes/${p.muestra.id}`}>Cambiarla</Link>}
-          </div>
-        </div>
-      )}
       {p.visitas.length > 0 && (
         <div>
           <h3 className={s.sub}>{p.visitas.length === 1 ? 'Una visita' : `${p.visitas.length} visitas`}</h3>
@@ -93,6 +88,7 @@ function HojaVer({ p, alCerrar, hoy, alCambiar }: Comun & { hoy: string; alCambi
       </Formulario>
       <div className={s.junta}>
         <button type="button" className={`${s.boton} ${s.suave}`} onClick={() => alCambiar('editar')}>Cambiar sus datos</button>
+        {p.muestra && !p.muestra.vacia && <Link className={`${s.boton} ${s.suave}`} href={`/super/restaurantes/${p.muestra.id}`}>Cambiar su carta</Link>}
         {p.etapa !== 'no' && <button type="button" className={`${s.boton} ${s.suave}`} disabled={pendiente} onClick={() => correr(() => moverProspecto(p.id, 'no'), { alTerminar: alCerrar })}>No por ahora</button>}
       </div>
       {error && <p className={s.error} role="alert">{error}</p>}
@@ -264,6 +260,44 @@ export function HojaNuevo({ alCerrar, alTraerExcel }: { alCerrar: () => void; al
         )}
       </Formulario>
       <button type="button" className={`${s.boton} ${s.suave}`} onClick={alTraerExcel}><Icon name="upload" size={18} strokeWidth={1.5} />Traer una lista de Excel</button>
+    </HojaOperativa>
+  );
+}
+
+function descargar(base64: string, nombre: string) {
+  const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+  const url = URL.createObjectURL(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = nombre;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+export function HojaExcelConAccesos({ alCerrar }: { alCerrar: () => void }) {
+  const [hecho, setHecho] = useState<string | null>(null);
+  return (
+    <HojaOperativa
+      className={s.hoja} label="Tu Excel con accesos" onClose={alCerrar} resumen="Sube tu lista y baja con Panel, Usuario y Contraseña llenos."
+      footer={<button type="submit" form="excel-accesos" className={`${s.boton} ${s.principal}`}>Bajar con accesos</button>}
+    >
+      <Formulario
+        id="excel-accesos" clase={s.pila}
+        accion={async (previo, datos) => {
+          setHecho(null);
+          const r = await excelConAccesos(previo, datos);
+          if ('xlsx' in r) { descargar(r.xlsx, r.archivo); setHecho(r.resumen); }
+          return r;
+        }}
+      >
+        {(llenando) => (
+          <>
+            <label className={s.campo}>Archivo de Excel<input name="archivo" type="file" required accept=".xlsx" /></label>
+            <p className={s.t2}>{llenando ? 'Llenando tu lista…' : 'Tus mensajes y las demás columnas se quedan como están.'}</p>
+          </>
+        )}
+      </Formulario>
+      {hecho && <p role="status">{hecho}</p>}
     </HojaOperativa>
   );
 }
