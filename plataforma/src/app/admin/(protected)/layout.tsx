@@ -8,7 +8,6 @@ import { preferenciasDelAparato } from '@/lib/preferencias-aparato-server';
 import AdminShell from '@/components/admin/shell';
 import { PlanPricingProvider } from '@/components/plan-pricing-context';
 import { getEffectivePlanPricing } from '@/lib/db/billing';
-import GroupOwnerBanner from '@/components/admin/group-owner-banner';
 import VerifyEmailBanner from '@/components/admin/verify-email-banner';
 import OperatorHeartbeat from '@/components/admin/operator-heartbeat';
 import SessionHeartbeat from '@/components/admin/session-heartbeat';
@@ -136,8 +135,6 @@ export default async function AdminProtectedLayout({
   // desaparecía).
   let logoBg: string | null = null;
   let zone = '';
-  // URL del panel del grupo para volver (solo dueño de grupo "entrando" a una sucursal).
-  let groupReturnUrl: string | null = null;
 
   // A partir de aquí solo se arma lo que se PINTA: el candado de arriba ya
   // decidió que esta sesión puede estar en este subdominio.
@@ -162,20 +159,6 @@ export default async function AdminProtectedLayout({
     getMyMemberships(),
     getEsteAparato(currentRestaurant?.id ?? null),
   ]);
-
-  // Enlace "ver el conjunto": quien tiene DOS O MÁS restaurantes propios,
-  // estando dentro de uno. Antes esto dependía de que existiera una fila en
-  // `organizations` (que solo creaba Leogin) y apuntaba a otro subdominio;
-  // hoy el consolidado es una sección de Mi cuenta y lo abre cualquiera que
-  // tenga con qué compararlo.
-  //
-  // El enlace va RELATIVO a propósito: el proxy no reescribe /mi-cuenta bajo
-  // el subdominio del panel, así que funciona igual en local y en producción
-  // sin saltar a un host donde quizá no haya sesión.
-  if (currentRestaurant
-      && memberships.filter((m) => m.role === 'OWNER').length > 1) {
-    groupReturnUrl = '/mi-cuenta';
-  }
 
   // Aviso de correo sin confirmar: solo al DUEÑO (el personal entra por PIN
   // con correos inventados) y solo si de verdad podemos mandar el correo —
@@ -218,9 +201,6 @@ export default async function AdminProtectedLayout({
       franja={pase && <FranjaSoporte local={restaurantName} cambios={pase.modo === 'cambios'} />}
     >
       {needsEmailVerification && <VerifyEmailBanner email={user.email ?? null} />}
-      {groupReturnUrl && (
-        <GroupOwnerBanner branchName={restaurantName} returnUrl={groupReturnUrl} />
-      )}
       {isOperatorSession && <OperatorHeartbeat profileId={ctx.userId} />}
       <SessionHeartbeat />
       {children}
