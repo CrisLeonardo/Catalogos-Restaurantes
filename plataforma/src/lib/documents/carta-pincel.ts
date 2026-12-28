@@ -2,7 +2,8 @@
    DIBUJAR CON LA CARTA DE CADA RESTAURANTE (SOLO CLIENTE)
    ------------------------------------------------------------
    Lo que comparten los carteles que salen con la letra, los colores y el
-   logo de su carta: «Pide en línea» (`en-linea-art.ts`), los de un platillo,
+   logo de su carta: «Pide en línea» (`en-linea-art.ts`), los
+   que se imprimen con su código (`impreso-art.ts`), los de un platillo,
    un premio o la primera vez (`carta-art.ts`) y los que llevan un dato del
    dueño (`dato-art.ts`).
    ============================================================ */
@@ -208,7 +209,7 @@ export function bloque(s: EscenaDeCarta, tinta: Pick<Tinta, 'texto' | 'acento'>,
 }
 
 /** El titular de una frase, con la segunda mitad en el color de la carta. */
-export function titular(s: EscenaDeCarta, tinta: Tinta, o: { max: number; tres?: number; uno?: number; x?: number; w: number; top?: number; bottom?: number }): Titular {
+export function titular(s: EscenaDeCarta, tinta: Tinta, o: { max: number; tres?: number; uno?: number; x?: number; w: number; top?: number; bottom?: number }): Titular & { z: number; alto: number } {
   const ancha = !!s.m.ancha && !!o.tres, frase = s.d.frase, filas = titularDe(frase, o.uno && frase.length <= 18 ? 1 : ancha ? 3 : 2);
   return bloque(s, tinta, filas, { ...o, z: filas.length === 1 && o.uno ? o.uno : ancha ? o.tres! : o.max });
 }

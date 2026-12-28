@@ -1,0 +1,101 @@
+/* Atrae clientes › Códigos QR (maqueta docs/diseno/MAQUETA_CODIGOS_QR_2026-12-28.html).
+   El papel va sobre el gris del panel; los cortes miran el ancho que queda
+   junto a la barra lateral, como las otras dos pestañas. */
+.codigos { display: grid; gap: 14px; min-width: 0; }
+.armando { display: block; min-height: 420px; border-radius: 18px; background: var(--adm-bg-2); }
+.icono { width: 22px; height: 22px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Dónde va. */
+.lugares { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.lugares button, .dos button, .tres button, .numeros button {
+  display: grid; place-items: center; align-content: center; gap: 4px; min-height: 60px; padding: 8px 4px; cursor: pointer;
+  border: 1px solid var(--adm-border-2); border-radius: 12px; background: var(--adm-card); font: inherit; color: var(--u-text); text-align: center;
+}
+.lugares b, .dos b, .tres b { display: block; font-size: 13px; font-weight: 600; line-height: 1.25; }
+.lugares b { font-size: 12px; }
+.lugares small, .dos small, .tres small { display: block; font-size: 12px; line-height: 1.3; color: var(--u-text-3); }
+:is(.lugares, .dos, .tres, .numeros) button:hover { background: var(--adm-card-hover); }
+:is(.lugares, .dos, .tres) button[aria-checked='true'] { border-color: var(--u-text); box-shadow: inset 0 0 0 1px var(--u-text); }
+:is(.lugares, .dos, .tres, .numeros, .filas, .pasos) button:focus-visible { outline: 2px solid var(--brand-accent-ink); outline-offset: 2px; }
+
+/* Cómo se ve. */
+.visor { display: grid; justify-items: center; align-content: start; gap: 12px; min-width: 0; padding: 12px; border-radius: 18px; background: color-mix(in srgb, var(--u-text) 8%, var(--adm-bg)); }
+.papel, .hueco { display: block; width: min(100%, max(200px, calc(42dvh * var(--razon)))); height: auto; aspect-ratio: var(--razon); }
+.papel { background: #fff; border-radius: 3px; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.16); }
+.hueco { border-radius: 3px; background: var(--adm-card); opacity: 0.6; }
+.seg { display: flex; gap: 2px; width: min(100%, 240px); padding: 3px; border-radius: 12px; background: color-mix(in srgb, var(--u-text) 8%, transparent); }
+.seg button { flex: 1; min-height: 40px; border: 0; border-radius: 9px; background: transparent; cursor: pointer; font: inherit; font-size: 13px; font-weight: 500; color: var(--u-text-2); }
+.seg button[aria-checked='true'] { background: var(--adm-card); color: var(--u-text); font-weight: 600; box-shadow: var(--adm-shadow-sm); }
+:global(html[data-scheme='dark']) .seg button[aria-checked='true'] { background: color-mix(in srgb, var(--u-text) 16%, var(--adm-card)); }
+.seg button:focus-visible { outline: 2px solid var(--brand-accent-ink); outline-offset: 1px; }
+.pie { display: grid; justify-items: center; gap: 2px; }
+.pie small { font-size: 13px; color: var(--u-text-2); }
+.pasos { display: flex; align-items: center; gap: 4px; }
+.pasos span { min-width: 104px; text-align: center; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--u-text); }
+.pasos button { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 12px; background: transparent; cursor: pointer; color: var(--u-text); }
+.pasos button:hover:not(:disabled) { background: color-mix(in srgb, var(--u-text) 8%, var(--adm-bg-2)); }
+.pasos button:disabled { opacity: 0.35; cursor: default; }
+
+/* Los diseños, cada uno ya dibujado con su foto y su mesa. */
+.disenos { display: flex; gap: 10px; margin: 0 -4px; padding: 4px 4px 8px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; }
+.disenos button { flex: 0 0 84px; display: grid; align-content: start; gap: 6px; padding: 0; border: 0; background: transparent; cursor: pointer; font: inherit; color: var(--u-text-2); }
+.disenos button > :first-child { width: 100%; height: auto; border-radius: 6px; box-shadow: 0 0 0 1px var(--adm-border-2); }
+.disenos button > :last-child { font-size: 12px; font-weight: 500; line-height: 1.25; text-align: center; }
+.disenos button[aria-checked='true'] { color: var(--u-text); }
+.disenos button[aria-checked='true'] > :last-child { font-weight: 700; }
+.disenos button[aria-checked='true'] > :first-child { box-shadow: none; outline: 3px solid var(--adm-accent-fill); outline-offset: 1px; }
+.disenos button:focus-visible { outline: none; }
+.disenos button:focus-visible > :first-child { outline: 3px solid var(--brand-accent-ink); outline-offset: 2px; }
+
+.dos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.numeros { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; max-height: 194px; margin: 8px -3px 0; padding: 3px; overflow-y: auto; scrollbar-width: thin; }
+.numeros button { min-height: 44px; padding: 0; border-radius: 10px; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.numeros button[aria-pressed='true'] { border-color: transparent; background: var(--adm-accent-fill); color: var(--adm-on-accent); }
+
+/* El teléfono: cada ajuste en su fila, con lo que tiene puesto. */
+.filas { overflow: hidden; border: 1px solid var(--adm-border); border-radius: 16px; background: var(--adm-card); }
+.fila + .fila { border-top: 1px solid var(--adm-border); }
+.fila > button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 8px 12px 8px 14px; border: 0; background: transparent; cursor: pointer; font: inherit; font-size: 14px; text-align: left; color: var(--u-text); }
+.fila > button:focus-visible { outline-offset: -2px; }
+.fila > button > b { flex: 1; min-width: 0; overflow: hidden; font-weight: 500; text-align: right; text-overflow: ellipsis; white-space: nowrap; color: var(--u-text-2); }
+.fila > button .icono { width: 18px; height: 18px; color: var(--u-text-3); transition: transform 160ms cubic-bezier(.22, 1, .36, 1); }
+.fila > button[aria-expanded='true'] .icono { transform: rotate(180deg); }
+.fila > div { padding: 2px 14px 14px; }
+@media (prefers-reduced-motion: reduce) { .fila > button .icono { transition: none; } }
+.previaChica { display: block; margin: 0 auto; width: min(100%, calc(190px * var(--razon))); height: auto; border-radius: 3px; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.16); }
+
+.consejo { margin: 0; font-size: 13px; line-height: 1.5; color: var(--u-text-2); }
+.botones { display: grid; gap: 8px; }
+
+/* ── La computadora: dónde va, cómo se ve, cómo se quiere ─── */
+.controles { display: grid; align-content: start; gap: 16px; min-width: 0; }
+.grupo { display: grid; gap: 8px; min-width: 0; }
+.titulo { display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 600; color: var(--u-text-2); }
+.titulo > button { min-height: 28px; }
+
+@container (min-width: 700px) {
+  .codigos { grid-template: 'lugares lugares' auto 'visor controles' auto / minmax(0, 1fr) 300px; gap: 16px 20px; align-items: start; }
+  .codigos[data-solo] { grid-template: 'visor controles' auto / minmax(0, 1fr) 340px; }
+  .codigos > .armando { grid-column: 1 / -1; }
+  .lugares { grid-area: lugares; }
+  .visor { grid-area: visor; position: sticky; top: var(--bajo-las-barras); gap: 14px; padding: 16px; }
+  .controles { grid-area: controles; }
+  .lugares button { grid-template-columns: auto minmax(0, 1fr); gap: 12px; padding: 8px 12px; text-align: left; justify-items: start; }
+  .lugares b { font-size: 14px; }
+  .papel, .hueco { width: min(100%, max(220px, calc((100dvh - 335px) * var(--razon)))); }
+  .dos button, .tres button { min-height: 52px; padding: 6px 4px; }
+  .disenos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 10px; margin: 0; padding: 3px; overflow: visible; }
+}
+@container (min-width: 940px) {
+  .codigos { grid-template: 'lugares visor controles' auto / 208px minmax(0, 1fr) 300px; gap: 20px; }
+  .lugares { grid-auto-flow: row; gap: 2px; }
+  .lugares button { min-height: 60px; border: 0; background: none; }
+  .lugares button[aria-checked='true'] { background: var(--adm-card); box-shadow: inset 3px 0 0 var(--adm-marca), var(--adm-shadow-xs); }
+  /* Si no caben, los ajustes se mueven solos: el cartel no se va. */
+  .controles { position: sticky; top: var(--bajo-las-barras); max-height: calc(100dvh - 151px); margin: -4px; padding: 4px; overflow-y: auto; scrollbar-width: thin; }
+  /* Lo que se vino a hacer queda a la mano aunque los ajustes sigan hacia abajo. */
+  .controles > .botones { position: sticky; bottom: -4px; z-index: 1; margin: 0 -4px; padding: 10px 4px 4px; background: var(--adm-bg); }
+}
+@container (min-width: 1080px) { .codigos { grid-template-columns: 232px minmax(0, 1fr) 340px; gap: 28px; } }
+@container (min-width: 1400px) { .codigos { grid-template-columns: 272px minmax(0, 1fr) 400px; gap: 36px; } .disenos { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

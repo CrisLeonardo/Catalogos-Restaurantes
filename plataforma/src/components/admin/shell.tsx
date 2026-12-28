@@ -463,6 +463,7 @@ export default function AdminShell({
        grupo: la barra no decía en qué pantalla se estaba (auditoría
        2026-10-02, T-10). Van antes de '/admin/ajustes' porque gana el
        primer prefijo que coincide. */
+    '/admin/ajustes/salon/codigos': 'Códigos QR',
     '/admin/ajustes/salon': 'Salón',
     '/admin/repartidores': 'Repartidores',
     '/admin/whatsapp': 'WhatsApp',

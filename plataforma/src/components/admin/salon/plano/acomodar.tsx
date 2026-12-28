@@ -13,6 +13,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { Icon } from '@/components/icons';
 import { useConfirm } from '@/components/ui/confirm-dialog';
+import Link from '@/components/admin/panel-link';
 import { useLeaveGuard } from '@/components/admin/save-bar';
 import { FIXTURE_META } from '@/components/admin/salon/fixtures';
 import { guardarPlano } from '@/lib/actions/plano';
@@ -264,7 +265,9 @@ export default function Acomodar({ restaurantId, inicial, mesas, cupo, nivelInic
                 <span>{mesa.seats ?? 4} {(mesa.seats ?? 4) === 1 ? 'silla' : 'sillas'}</span>
                 <button type="button" aria-label="Más sillas" disabled={(mesa.seats ?? 4) >= 40} onClick={() => cambiaMesa(mesa.n, { seats: (mesa.seats ?? 4) + 1 })}><Icon name="plus" size={18} /></button>
               </span>
-              <button type="button" className="pase-boton" onClick={quitar} aria-label="Quitar"><Icon name="trash" size={17} /><span className={css.enPc}>Quitar</span></button>
+              {/* Solo las guardadas: el código de una mesa que no existe no abre. */}
+              {mesa.n <= mesas && <span className={css.enPc}><Link href={`/admin/ajustes/salon/codigos?mesas=${mesa.n}`} className="pase-boton" aria-label={`Imprimir el código QR de la mesa ${mesa.n}`} title="Imprimir su código QR"><Icon name="print" size={17} /><span className={css.siCabe}>Su código QR</span></Link></span>}
+              <button type="button" className="pase-boton" onClick={quitar} aria-label="Quitar"><Icon name="trash" size={17} /><span className={css.siCabe}>Quitar</span></button>
             </div>
           ) : pieza ? (
             <div className={css.mando}>

@@ -24,22 +24,22 @@ import {
 } from '@/lib/documents/formatos-pincel';
 import { tonoDe } from '@/lib/documents/foto-luz';
 import {
-  LADO_CODIGO, conAlfa, enDos, esOscuro, HUECOS, mezcla, queSeLea,
+  conAlfa, enDos, esOscuro, HUECOS, mezcla, queSeLea,
   type DatosEnLinea, type PlatoDeCarta, type Tinta,
 } from '@/lib/en-linea-atrae';
 import type { EnLineaId } from '@/lib/formato-ids';
 
 /* ── Lo que comparten los ocho ────────────────────────────── */
 
-interface Escena extends EscenaDeCarta {
+export interface Escena extends EscenaDeCarta {
   id: EnLineaId;
   e: DatosEnLinea;
   /** Los platillos que tienen foto, el del cartel primero. */
   platos: (PlatoDeCarta & { im: Imagen })[];
 }
 
-function escena(l: Lienzo, id: EnLineaId): Escena {
-  const e: DatosEnLinea = l.d.enLinea ?? { impreso: false, carta: CARTA_BASE, color: 0, enLinea: true, entrega: '', titulo: 'Nuestra carta', secciones: [], platos: [] };
+export function escena(l: Lienzo, id: EnLineaId): Escena {
+  const e: DatosEnLinea = l.d.enLinea ?? { carta: CARTA_BASE, color: 0, enLinea: true, entrega: '', titulo: 'Nuestra carta', secciones: [], platos: [] };
   const platos = [l.f.plato, ...l.f.otros].flatMap((im, i) => (im ? [{ ...(e.platos[i] ?? { nombre: '', precio: '', linea: '' }), im }] : []));
   return { ...escenaDe(l, e.carta, e.color), id, e, platos };
 }
@@ -104,54 +104,31 @@ function cajaMenu(s: Escena, tinta: Tinta, x: number, cy: number): number {
   return w;
 }
 
-/** El código en su placa blanca, que la cámara necesita. */
-function codigo({ c, f }: Escena, x: number, y: number) {
-  c.fillStyle = '#ffffff';
-  caja(c, x, y, LADO_CODIGO + 36, LADO_CODIGO + 36, 26);
-  c.fill();
-  if (!f.qr) return;
-  c.save();
-  c.imageSmoothingEnabled = false;
-  c.drawImage(f.qr, x + 18, y + 18, LADO_CODIGO, LADO_CODIGO);
-  c.restore();
-}
-
-/** Cuánto mide de alto la fila según cómo se llega. */
-const altoFila = (s: Escena): number => (s.e.impreso ? LADO_CODIGO + 36 : 88);
+/** Lo alto de la fila que dice cómo se llega. */
+const FILA = 88;
 
 /** Dónde termina lo que va encima de la fila cuando la fila está a 106 del borde: `justo` es el aire de la más baja. */
-const sobreLaFila = (s: Escena, justo: number): number => 106 + altoFila(s) + (altoFila(s) > 88 ? 38 : justo);
+const sobreLaFila = (justo: number): number => 106 + FILA + justo;
 
-const apunta = (s: Escena): [string, string] => ['Apunta tu cámara', s.e.enLinea ? 'y pide aquí' : 'y mira la carta'];
 /** El otro camino: en Instagram se busca ahí, y también sirve en WhatsApp y Facebook. */
 const EN_EL_PERFIL = ['o toca el enlace', 'de nuestro perfil'] as const;
 
 /** La fila que dice qué hacer. `x` a la izquierda o, sin ella, al centro; `bottom` = del borde de abajo. */
 function pideAsi(s: Escena, tinta: Tinta, bottom: number, x?: number) {
-  const { c, e } = s, alto = altoFila(s), dos = e.impreso ? apunta(s) : EN_EL_PERFIL;
-  const [f, z, lh, em] = e.impreso ? [s.cue7, 42, 1.12, -0.02] as const : [s.cue6, 32, 1.16, -0.01] as const;
-  const we = mide(c, 'Escríbenos', s.cue7, 42, -0.02), wc = 34 + mide(c, 'MENÚ', s.cue7, 40, 0.02) + 134;
-  const antes = e.impreso ? LADO_CODIGO + 36 + 28 : we + 22 + wc + 22;
-  const w = antes + Math.max(...dos.map((t) => mide(c, t, f, z, em)));
+  const { c } = s, f = s.cue6, z = 32, lh = 1.16, em = -0.01;
+  const we = mide(c, 'Escríbenos', s.cue7, 42, -0.02), antes = we + 22 + 34 + mide(c, 'MENÚ', s.cue7, 40, 0.02) + 134 + 22;
+  const w = antes + Math.max(...EN_EL_PERFIL.map((t) => mide(c, t, f, z, em)));
   c.save();
-  c.translate(x ?? (ANCHO - w) / 2, ALTO - bottom - alto / 2);
-  if (e.impreso) codigo(s, 0, -alto / 2);
-  else {
-    pon(c, 'Escríbenos', 0, -25 + baseEn(c, s.cue7, 42, 1.2), s.cue7, { z: 42, em: -0.02, color: tinta.texto });
-    cajaMenu(s, tinta, we + 22, 0);
-  }
-  dos.forEach((t, i) => pon(c, t, antes, (i - 1) * lh * z + baseEn(c, f, z, lh), f, { z, em, color: tinta.texto }));
+  c.translate(x ?? (ANCHO - w) / 2, ALTO - bottom - FILA / 2);
+  pon(c, 'Escríbenos', 0, -25 + baseEn(c, s.cue7, 42, 1.2), s.cue7, { z: 42, em: -0.02, color: tinta.texto });
+  cajaMenu(s, tinta, we + 22, 0);
+  EN_EL_PERFIL.forEach((t, i) => pon(c, t, antes, (i - 1) * lh * z + baseEn(c, f, z, lh), f, { z, em, color: tinta.texto }));
   c.restore();
 }
 
 /** Lo mismo en una columna, para cuando el teléfono ocupa el otro lado. */
 function pideEnColumna(s: Escena, tinta: Tinta, bottom: number, x: number) {
   const { c } = s, y = ALTO - bottom;
-  if (s.e.impreso) {
-    codigo(s, x, y - LADO_CODIGO - 36);
-    apunta(s).forEach((t, i) => pon(c, t, x, y - LADO_CODIGO - 36 - 22 + (i - 2) * 46 + baseEn(c, s.cue7, 40, 1.12), s.cue7, { z: 40, em: -0.02, color: tinta.texto }));
-    return;
-  }
   EN_EL_PERFIL.forEach((t, i) => pon(c, t, x, y + (i - 2) * 38 + baseEn(c, s.cue6, 32, 1.18), s.cue6, { z: 32, em: -0.01, color: tinta.texto }));
   cajaMenu(s, tinta, x, y - 76 - 18 - 44);
   pon(c, 'Escríbenos', x, y - 76 - 18 - 88 - 16 - 50 + baseEn(c, s.cue7, 42, 1.2), s.cue7, { z: 42, em: -0.02, color: tinta.texto });
@@ -170,7 +147,7 @@ function enAngulo(c: C, grados: number, w: number, h: number, pasos: readonly (r
 /** El ancho que tiene la pantalla para el que dibuja adentro. */
 const PANTALLA = 390;
 
-interface Telefono { x: number; y: number; w: number; giro?: number; fondo: string; brillo?: number; /** Alto de lo de adentro, en el cartel; si no, el de un teléfono. */ alto?: number }
+export interface Telefono { x: number; y: number; w: number; giro?: number; fondo: string; brillo?: number; /** Alto de lo de adentro, en el cartel; si no, el de un teléfono. */ alto?: number }
 
 function medidasDe(o: Telefono) {
   const { w } = o, p = w * 0.027, wp = w - 2 * p, barra = w * 0.082, hp = barra + (o.alto ?? wp * 2.164);
@@ -206,7 +183,7 @@ function toque(s: Escena, o: Telefono, x: number, y: number, a = 1.75) {
 }
 
 /** El aparato, con la hora y la batería. `adentro` dibuja en un ancho de 390, desde debajo de la hora. */
-function telefono(s: Escena, o: Telefono, adentro: () => void) {
+export function telefono(s: Escena, o: Telefono, adentro: () => void) {
   const { c } = s, { w, p, wp, barra, hp, h } = medidasDe(o), r = w * 0.145;
   c.save();
   enElAparato(c, o);
@@ -287,7 +264,7 @@ function tarjeta(c: C, x: number, y: number, w: number, h: number, r: number, fo
   c.stroke();
 }
 
-function fotoEn(s: Escena, i: number, x: number, y: number, w: number, h: number, r: number | readonly [number, number, number, number], z = 1) {
+export function fotoEn(s: Escena, i: number, x: number, y: number, w: number, h: number, r: number | readonly [number, number, number, number], z = 1) {
   const { c } = s, p = s.platos[i % s.platos.length];
   c.save();
   caja(c, x, y, w, h, r);
@@ -314,7 +291,7 @@ function laGrande(s: Escena) {
 const tocaElMas = (s: Escena, o: Telefono) => { const { y, alto } = laGrande(s); toque(s, o, 340, y + alto - 34); };
 
 /** Su carta, como la ve quien entra. */
-function laCarta(s: Escena) {
+export function laCarta(s: Escena) {
   const { c, d, e, f, p } = s, q = piel(s), k = s.m.escala;
   // Quién es.
   let x = 16;
@@ -381,7 +358,7 @@ function laCarta(s: Escena) {
 }
 
 /** Un platillo abierto en su carta. */
-function laFicha(s: Escena) {
+export function laFicha(s: Escena) {
   const { c, e, p } = s, q = piel(s), [uno] = s.platos, k = s.m.escala;
   c.fillStyle = mezcla(q.fondo, '#000000', 0.5);
   c.fillRect(0, -60, PANTALLA, 200);
@@ -421,7 +398,7 @@ function apagar(c: C, m: Marco, cuanto: number) {
 }
 
 /** La foto desenfocada a todo lo que da el cartel. Se hace a mano: Safari no tiene `filter` en el lienzo. */
-function desenfoque(s: Escena) {
+export function desenfoque(s: Escena, alto = ALTO) {
   const w = 108, h = 135, k = document.createElement('canvas');
   k.width = w;
   k.height = h;
@@ -446,7 +423,7 @@ function desenfoque(s: Escena) {
   } catch { /* sin permiso de leerla queda la foto chica ampliada, que también va borrosa */ }
   s.c.save();
   s.c.imageSmoothingQuality = 'high';
-  s.c.drawImage(k, 0, 0, ANCHO, ALTO);
+  s.c.drawImage(k, 0, 0, ANCHO, alto);
   s.c.restore();
 }
 
@@ -458,9 +435,7 @@ const DIBUJO: Record<EnLineaId, (s: Escena) => void> = {
     lleno(c, h);
     plato(s, { ...HUECOS.mesa, z: HUECOS.mesa.z * cerca(s) });
     velo(c, [[0, h], [18.4, h], [m.ancha ? 33 : t.clara ? 32 : 28, a(t.clara ? 0.95 : 0.84)], [m.ancha ? 41 : t.clara ? 39 : 36, a(t.clara ? 0.5 : 0.3)], [m.ancha ? 52 : t.clara ? 49 : 47, a(0)], [100, a(0)]]);
-    // Con el código, lo que se lee ocupa más y la foto le deja más lugar.
-    const qr = s.e.impreso;
-    redondo(c, 43, ALTO, qr ? 720 : 660, qr ? 800 : 500, [[0, a(0.97)], [qr ? 46 : 34, a(0.97)], [qr ? 66 : 58, a(0.8)], [100, a(0)]]);
+    redondo(c, 43, ALTO, 660, 500, [[0, a(0.97)], [34, a(0.97)], [58, a(0.8)], [100, a(0)]]);
     const tel: Telefono = { x: 566, y: m.ancha ? 545 : 512, w: 462, giro: 7, fondo: s.e.carta.fondo };
     entra(s, 'telefono', 0.6, 1.5, 900, (l) => telefono(l, tel, () => laCarta(l)), { firme: true });
     tocaElMas(s, tel);
@@ -473,8 +448,8 @@ const DIBUJO: Record<EnLineaId, (s: Escena) => void> = {
     const { c, p } = s, t = p.sobreFoto(tonoDe(s.f.plato).luz), h = t.fondo, a = (x: number) => conAlfa(h, x), cl = t.clara;
     lleno(c, h);
     plato(s, { ...HUECOS.todafoto, z: HUECOS.todafoto.z * cerca(s, 0.24) });
-    // El velo sube con el titular: con tres renglones, o con el código, hay más que tapar.
-    const dice = titular(s, t, { max: 148, tres: 160, x: 64, w: 952, bottom: sobreLaFila(s, 58) }), y = Math.min(60, dice.y / 13.5);
+    // El velo sube con el titular: con tres renglones hay más que tapar.
+    const dice = titular(s, t, { max: 148, tres: 160, x: 64, w: 952, bottom: sobreLaFila(58) }), y = Math.min(60, dice.y / 13.5);
     velo(c, [[0, a(cl ? 0.7 : 0.78)], [15, a(0.18)], [26, a(0)], [Math.max(27, y - 16), a(0)], [y + (cl ? 2 : 6), a(cl ? 0.86 : 0.72)], [y + (cl ? 14 : 22), a(0.98)], [cl ? 86 : 91, h], [100, h]]);
     marca(s, t, 56, 64);
     entraTitular(s, dice);
@@ -536,7 +511,7 @@ const DIBUJO: Record<EnLineaId, (s: Escena) => void> = {
     marca(s, t, 56, 64);
     entraTitular(s, titular(s, t, { max: 150, x: 64, w: 952, top: 164 }));
     // El seguimiento, como lo ve quien pidió.
-    const alto = 232, y = ALTO - sobreLaFila(s, 50) - alto, x = 64, w = 952;
+    const alto = 232, y = ALTO - sobreLaFila(50) - alto, x = 64, w = 952;
     // Los pasos se van llenando; `van` es el que sale en negrita.
     const lleva = (i: number) => (i < 3 ? tramo(s.t, 1.2 + i * 0.4, 1.55 + i * 0.4) : 0), van = [2, 1, 0].find((i) => lleva(i) > 0) ?? 0;
     entra(s, 'tarjeta', 0.65, 1.15, 120, (l) => {
@@ -592,7 +567,7 @@ const DIBUJO: Record<EnLineaId, (s: Escena) => void> = {
       }
     });
     c.restore();
-    const dice = titular(s, t, { max: 134, x: 64, w: 952, bottom: sobreLaFila(s, 42) }), y = Math.min(63, dice.y / 13.5);
+    const dice = titular(s, t, { max: 134, x: 64, w: 952, bottom: sobreLaFila(42) }), y = Math.min(63, dice.y / 13.5);
     velo(c, [[0, a(0)], [y - 25, a(0)], [y - 7, a(0.92)], [y - 1, t.fondo], [100, t.fondo]]);
     marca(s, t, dice.y - 18, 64, true);
     entraTitular(s, dice);
@@ -652,8 +627,7 @@ const DIBUJO: Record<EnLineaId, (s: Escena) => void> = {
     else desenfoque(s);
     velo(c, [[0, a(0.92)], [8, a(0.92)], [28, a(t.clara ? 0.66 : 0.62)], [60, a(t.clara ? 0.3 : 0.26)], [100, a(0.4)]]);
     entra(s, 'telefono', 0.6, 1.6, 960, (l) => telefono(l, { x: 278, y: 392, w: 524, fondo: mezcla(s.e.carta.fondo, '#000000', 0.5) }, () => laFicha(l)), { firme: true });
-    const sube = Math.max(0, altoFila(s) - 124) / 13.5;
-    velo(c, [[0, a(0)], [79 - sube, a(0)], [86 - sube, a(0.95)], [88.5 - sube, h], [100, h]]);
+    velo(c, [[0, a(0)], [79, a(0)], [86, a(0.95)], [88.5, h], [100, h]]);
     marca(s, t, 50);
     entraTitular(s, titular(s, t, { max: 118, w: 900, top: m.ancha ? 178 : 148 }));
     entraFila(s, (l) => pideAsi(l, t, 78));
@@ -666,8 +640,7 @@ const DIBUJO: Record<EnLineaId, (s: Escena) => void> = {
     const tel: Telefono = { x: 317, y: 404, w: 446, fondo: e.carta.fondo };
     entra(s, 'telefono', 0.6, 1.5, 950, (l) => telefono(l, tel, () => laCarta(l)), { firme: true });
     tocaElMas(s, tel);
-    const sube = Math.max(0, altoFila(s) - 124) / 13.5;
-    velo(c, [[0, a(0)], [72 - sube, a(0)], [84 - sube, a(0.92)], [88 - sube, fondo], [100, fondo]]);
+    velo(c, [[0, a(0)], [72, a(0)], [84, a(0.92)], [88, fondo], [100, fondo]]);
     marca(s, t, 46);
     entraTitular(s, titular(s, t, { max: 122, w: 930, top: m.ancha ? 176 : 144 }));
     entraFila(s, (l) => pideAsi(l, t, 78));

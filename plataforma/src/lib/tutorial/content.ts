@@ -326,7 +326,7 @@ export const TUTORIAL_SECTIONS: TutorialSectionDef[] = [
   {
     id: 'qr',
     title: 'Atrae clientes',
-    description: 'Carteles y videos de tus platillos, tu código QR y el mensaje que lleva a tus clientes a pedir por tu carta.',
+    description: 'Carteles y videos de tus platillos, tus códigos QR y el mensaje que lleva a tus clientes a pedir por tu carta.',
     icon: 'image',
     planLevel: 'all',
     steps: [
@@ -364,18 +364,19 @@ export const TUTORIAL_SECTIONS: TutorialSectionDef[] = [
       },
       {
         id: 'descargar',
-        title: 'Tu QR para imprimir',
+        title: 'El código de cada mesa',
         description:
-          'En Imprimir descarga el cartel (dos por hoja carta) o solo el código para tu imprenta. Imprímelo en «Tamaño real» para que el código mida 7 cm.',
-        route: 'Clientes → Atrae clientes → Imprimir',
-        tip: 'En Mensaje está el texto para guardar como respuesta rápida en WhatsApp Business: respondes «¿me manda el menú?» con dos toques.',
+          'En Códigos QR cada mesa sale con su número: al escanear el suyo, el pedido llega con esa mesa. Escoge todas o solo algunas, si va de pie, en acrílico o pegado, el tamaño y el diseño. En «Editar» cambias la frase, la foto y el color, y le agregas un renglón, como el Wi-Fi.',
+        route: 'Clientes → Atrae clientes → Códigos QR → Mesas',
+        tip: 'Imprime en «Tamaño real» o al 100 %, no en «Ajustar a la página»: así cada pieza mide lo que dice.',
       },
       {
         id: 'qr-mesas',
-        title: 'Un QR por mesa',
+        title: 'El del mostrador, la bolsa y tu imprenta',
         description:
-          'Si tus clientes piden desde la mesa, cada mesa tiene su propio QR: al escanearlo, el pedido llega con el número de mesa. Están en Salón, uno por mesa.',
-        route: 'Ajustes → Salón → Códigos QR por mesa',
+          'Ahí mismo están el cartel para la caja o la puerta, las tarjetitas para engrapar a la bolsa y el código solo, si lo diseña tu imprenta.',
+        route: 'Clientes → Atrae clientes → Códigos QR',
+        tip: 'En Mensaje está el texto para guardar como respuesta rápida en WhatsApp Business: respondes «¿me manda el menú?» con dos toques.',
       },
       {
         id: 'probar',
@@ -654,7 +655,7 @@ export const TUTORIAL_SECTIONS: TutorialSectionDef[] = [
         id: 'configurar-salon',
         title: 'Configura tu salón',
         description:
-          'Toca «Acomodar» y agrega mesas, cocina, barra, caja o baños: las paredes y las ventanas se dibujan solas alrededor. Arrastra cada pieza a su lugar. Cuántas mesas tienes y sus códigos QR están en Ajustes → Salón.',
+          'Toca «Acomodar» y agrega mesas, cocina, barra, caja o baños: las paredes y las ventanas se dibujan solas alrededor. Arrastra cada pieza a su lugar. Cuántas mesas tienes está en Ajustes → Salón, y sus códigos, en Atrae clientes → Códigos QR.',
         route: 'Pedidos → Mesas → Acomodar',
       },
       {

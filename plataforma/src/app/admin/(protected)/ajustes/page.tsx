@@ -149,7 +149,7 @@ export default async function AdminAjustesPage() {
        pantalla sencillamente no existía. Ver la prueba de admin-nav.test.ts,
        que ahora compara las dos listas. */
     ...(mesasAccesible
-      ? [{ href: '/admin/ajustes/salon', icon: 'grid', label: 'Salón', desc: 'Cuántas mesas hay, el plano del local y el QR de cada mesa', key: 'mesas', value: salon } as Row]
+      ? [{ href: '/admin/ajustes/salon', icon: 'grid', label: 'Salón', desc: 'Cuántas mesas hay, el plano del local y sus códigos QR', key: 'mesas', value: salon } as Row]
       : []),
     ...(ordersEnabled
       ? [{ href: '/admin/ajustes/entrega', icon: 'mapPin', label: 'Zona de entrega', desc: 'Dónde estás y hasta dónde repartes a domicilio', key: 'ajustes', ...(deliveryEnabled ? { value: entrega.texto, tone: entrega.tono } : {}) } as Row]

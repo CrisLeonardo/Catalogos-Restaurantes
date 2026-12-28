@@ -32,8 +32,6 @@ export interface FotosFormato {
   logo?: Imagen | null;
   /** Cómo acomodó el dueño la foto del platillo. */
   encuadre?: Encuadre;
-  /** El código, solo en el cartel de «Pide en línea» que se imprime. */
-  qr?: Imagen | null;
 }
 
 export interface Lienzo {

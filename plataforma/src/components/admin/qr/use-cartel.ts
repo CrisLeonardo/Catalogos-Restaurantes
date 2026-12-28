@@ -50,7 +50,7 @@ export interface Cartel {
    pieza abierta, «Tu semana», los mosaicos, la tarjeta «Hoy toca» y el cartel
    que se imprime. Un aviso sin foto propia toma la de un platillo de los que
    más se piden. */
-export function useCartel({ pieza, atrae, edicion, respuestas = NADA, foto, hoy, ofertaPuesta = false, chico = false, tira = false, qr }: {
+export function useCartel({ pieza, atrae, edicion, respuestas = NADA, foto, hoy, ofertaPuesta = false, chico = false, tira = false, impreso = false }: {
   pieza: Pieza | null; atrae: DatosAtrae; edicion: Edicion | undefined; respuestas?: RespuestasFormato; foto: string | null; hoy: Date | null;
   /** La oferta de «La hora del antojo» ya está en la carta: su texto lleva el enlace. */
   ofertaPuesta?: boolean;
@@ -58,8 +58,8 @@ export function useCartel({ pieza, atrae, edicion, respuestas = NADA, foto, hoy,
   chico?: boolean;
   /** Se enseñan todos los formatos: pide también las fotos que solo salen en otros. */
   tira?: boolean;
-  /** Para imprimir «Pide en línea»: el código, en lugar de «Escríbenos MENÚ». null = se está armando. */
-  qr?: Imagen | null;
+  /** Va a papel, con su código: solo los que le dejan lugar. */
+  impreso?: boolean;
 }): Cartel {
   const platillo = pieza?.tipo === 'platillo' ? atrae.platillos.find((p) => p.id === pieza.ref) : undefined;
   // Lo que dice el aviso; null si es un platillo o ya no hay qué prometer (hoy no abre, no hay premios).
@@ -73,7 +73,6 @@ export function useCartel({ pieza, atrae, edicion, respuestas = NADA, foto, hoy,
 
   const ancho = chico ? 640 : 1080;
   const principal = useFoto(src, ancho, edicion?.luz !== false);
-  const impreso = qr !== undefined;
   // «Pide en línea»: los que se le van a ver bien, con su foto y con cuántas tiene.
   const conCarta = pieza?.tipo === 'sin-llamar' && !!aviso && !!atrae.estilo, deSuTelefono = !!src?.startsWith('blob:');
   const suFoto = conCarta && !deSuTelefono ? atrae.platillos.find((p) => p.id === edicion?.fotoDe) ?? prestado : null;
@@ -141,10 +140,10 @@ export function useCartel({ pieza, atrae, edicion, respuestas = NADA, foto, hoy,
     for (const { id: f } of EN_LINEA_ATRAE) {
       const volteada = f === 'camino' && otroEnCamino, n = volteada ? 1 : Math.min(vanCon.length, ACOMPANAN[f] ?? 0), otras = lasQueVan.slice(0, n);
       if (otras.length < n || otras.includes(undefined)) continue;
-      out[f] = { ...sola, qr, ...(volteada && otras[0] ? { plato: otras[0], otros: [] } : { otros: otras as (Imagen | null)[] }) };
+      out[f] = { ...sola, ...(volteada && otras[0] ? { plato: otras[0], otros: [] } : { otros: otras as (Imagen | null)[] }) };
     }
     return out;
-  }, [conCarta, lasQueVan, otroEnCamino, qr, sola, vanCon.length]);
+  }, [conCarta, lasQueVan, otroEnCamino, sola, vanCon.length]);
   const fotosDe = (f: FormatoId) => (esEnLinea(f) ? deSuCarta[f] ?? null : f === 'mitades' ? partida : f === 'yaesta' ? delDia : f === 'suma' ? sumadas : VARIAS[f] ? varias : sola);
 
   // Sin foto que se pueda dibujar (no cargó o es de otro sitio), sale el clásico.
@@ -178,7 +177,7 @@ export function useCartel({ pieza, atrae, edicion, respuestas = NADA, foto, hoy,
     const volteada = f === 'camino' && otroEnCamino;
     const van = volteada ? [vanCon[0]] : [suFoto, ...vanCon.slice(0, ACOMPANAN[f] ?? 0)];
     return {
-      impreso, carta: atrae.estilo!, color: edicion?.enLinea?.color ?? 0, enLinea: atrae.enLinea,
+      carta: atrae.estilo!, color: edicion?.enLinea?.color ?? 0, enLinea: atrae.enLinea,
       entrega: !atrae.enLinea ? '' : atrae.domicilio ? 'A domicilio' : 'Para llevar',
       titulo: van.every((p) => p?.lugar != null) ? 'Lo más pedido' : 'Nuestra carta',
       secciones: [...new Set(atrae.platillos.map((p) => p.categoria).filter((x): x is string => !!x))].slice(0, 4),
@@ -239,7 +238,7 @@ function conTitulo(a: DatosAviso | null, titulo: string | undefined): DatosAviso
 
 /** Para los que no llevan foto. */
 let hoja: HTMLCanvasElement | null = null;
-function enBlanco(): HTMLCanvasElement {
+export function enBlanco(): HTMLCanvasElement {
   if (!hoja) { hoja = document.createElement('canvas'); hoja.width = hoja.height = 1; }
   return hoja;
 }
@@ -305,7 +304,7 @@ function pedirLogo(restaurantId: string): Promise<HTMLImageElement | null> {
 }
 
 /** undefined = cargando, null = no tiene. */
-function useLogo(de: string | null): HTMLImageElement | null | undefined {
+export function useLogo(de: string | null): HTMLImageElement | null | undefined {
   const [lista, setLista] = useState<{ de: string; img: HTMLImageElement | null } | null>(null);
   useEffect(() => {
     if (!de) return;

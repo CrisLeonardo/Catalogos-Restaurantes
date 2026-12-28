@@ -15,6 +15,16 @@ Para enseñarle a un negocio su panel en vivo mientras pide desde su carta. Maqu
 - **Al crear el acceso, el local queda como carta de muestra:** no cuenta como cliente ni sale en buscadores.
 - **La llave se muere sola** al empezar la prueba, al quitarle «muestra» o al borrar el local. Esa cuenta no administra el equipo ni ve el cobro del plan, y su contraseña no se cambia.
 
+### Códigos QR: todos en un solo lugar, con diseño y del tamaño que se necesite
+Los de las mesas estaban en Ajustes › Salón y el del mostrador en Atrae clientes, y ninguno decía cómo iba a quedar impreso. Maqueta: [`MAQUETA_CODIGOS_QR_2026-12-28.html`](docs/diseno/MAQUETA_CODIGOS_QR_2026-12-28.html). Los códigos ya impresos siguen sirviendo: los enlaces no cambian.
+- **Atrae clientes › Códigos QR** (antes «Imprimir»): Mesas, Mostrador, Bolsa y Solo código.
+- **Cada mesa sale con su número**, todas o solo las que se escojan, y el pedido llega con esa mesa.
+- **Se dice cómo va y de qué tamaño:** de pie y doblado, en acrílico, pegado, carta o media carta. Se ve la pieza y también la hoja, con cuántas caben, dónde cortar y dónde doblar, y a qué distancia se lee.
+- **Los diseños de «Pide en línea», adaptados a cada tamaño**, más uno de poca tinta. Se escogen viéndolos, no en una lista.
+- **Se editan como las publicaciones:** frase, foto, encuadre y color, más un renglón propio, como el Wi-Fi. Se recuerda en ese aparato.
+- **Imprimir directo desde la computadora**, o descargar el PDF. «Solo código» baja las imágenes para la imprenta, juntas en un archivo.
+- **Ajustes › Salón quedó corto:** una fila lleva a los códigos y, al agregar mesas, ofrece imprimir solo las nuevas. En el plano, cada mesa tiene el suyo. Quien solo tiene permiso de Mesas los sigue imprimiendo.
+
 ### El panel ya no muestra «‹ Ver todos» arriba de cada pantalla
 Con más de un restaurante salía una línea con flecha, «‹ Nombre · Ver todos», que parecía el botón para retroceder. Se quitó. Para cambiar de restaurante sigue «Cambiar de restaurante»: en la barra lateral en PC y dentro de «⋯» en el teléfono.
 
