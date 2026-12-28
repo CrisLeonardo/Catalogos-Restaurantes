@@ -7,6 +7,9 @@ Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop 
 ## Sin publicar
 Sin migraciones.
 
+### El panel ya no muestra «‹ Ver todos» arriba de cada pantalla
+Con más de un restaurante salía una línea con flecha, «‹ Nombre · Ver todos», que parecía el botón para retroceder. Se quitó. Para cambiar de restaurante sigue «Cambiar de restaurante»: en la barra lateral en PC y dentro de «⋯» en el teléfono.
+
 ### Atrae clientes: los diez que llevan un dato también salen con la estética de cada carta
 Maqueta aprobada por el dueño el 2026-12-27 (con fotos de clientes: no se guarda en el repositorio). Con estos, todas las publicaciones del panel nacen de la carta de cada restaurante.
 - **Diez diseños nuevos, en imagen y en video**, con su letra, sus colores, su logo y sus fotos:
