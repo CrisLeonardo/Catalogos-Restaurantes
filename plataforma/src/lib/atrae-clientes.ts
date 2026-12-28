@@ -399,7 +399,8 @@ export function textoParaAcompanar(p: Pieza, datos: DatosAtrae): string {
       : `Tu primer pedido con nosotros suma el doble de puntos 🎁 Pide aquí: ${d.enlace}`;
   }
   if (p.tipo === 'horario' && p.texto) {
-    return d.enLinea ? `Hoy abrimos ${enFrase(p.texto)}. Pide aquí: ${d.enlace}` : `Hoy abrimos ${enFrase(p.texto)}. Mira la carta: ${d.enlace}`;
+    // «10 p. m.» ya trae su punto.
+    return `Hoy abrimos ${enFrase(p.texto).replace(/\.$/, '')}. ${d.enLinea ? 'Pide aquí' : 'Mira la carta'}: ${d.enlace}`;
   }
   return d.enLinea
     ? `Pide sin llamar y sin esperar: ${d.enlace}`
