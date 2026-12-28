@@ -2,9 +2,9 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { can, isMeseroOnly, CAJA_CAPACIDADES, STAFF_ASSIGNABLE } from '@/lib/permissions';
+import { can, isMeseroOnly, isRepartidorOnly, CAJA_CAPACIDADES, STAFF_ASSIGNABLE } from '@/lib/permissions';
 import {
-  AREAS, PUESTOS, excepciones, fueraDelTecho, normalizarPermisos, permisosDePuesto,
+  AREAS, CONTROL_TOTAL, PUESTOS, esControlTotal, etiquetaDeTrabajo, excepciones, fueraDelTecho, normalizarPermisos, permisosDePuesto,
   puestoQueCoincide, tareasDelicadas,
 } from '@/lib/permisos-trabajo';
 import { buildNav, type NavContext } from '@/lib/admin-nav';
@@ -98,6 +98,41 @@ describe('techo de quien reparte', () => {
   });
   it('un encargado no da lo que no tiene ni crea pares', () => {
     expect(fueraDelTecho(['mesero', 'personal'], ['mesero', 'finanzas', 'personal'])).toEqual(['finanzas', 'personal']);
+  });
+});
+
+describe('control total', () => {
+  it('es todo lo delegable menos lo que el servidor sólo deja al dueño', () => {
+    expect(STAFF_ASSIGNABLE.filter((k) => !CONTROL_TOTAL.includes(k))).toEqual(['modulos', 'impresion']);
+    for (const k of ['personal', 'finanzas', 'clientes', 'respaldo', ...CAJA_CAPACIDADES]) expect(CONTROL_TOTAL).toContain(k);
+    expect(can(STAFF, CONTROL_TOTAL, 'suscripcion')).toBe(false);
+    expect(isMeseroOnly(STAFF, CONTROL_TOTAL)).toBe(false);
+    expect(isRepartidorOnly(STAFF, CONTROL_TOTAL)).toBe(false);
+  });
+
+  /* Quien ya lo tiene guardó la lista completa de ESE día. Si esta prueba cae
+     porque se agregó una llave, la migración que la agregue debe dársela. */
+  it('avisa cuando aparece una llave nueva', () => {
+    expect(CONTROL_TOTAL).toHaveLength(34);
+  });
+
+  it('se reconoce por la lista, sin puesto y en cualquier orden', () => {
+    expect(esControlTotal(null, [...CONTROL_TOTAL].reverse())).toBe(true);
+    expect(esControlTotal(null, STAFF_ASSIGNABLE)).toBe(true);
+    expect(esControlTotal(null, CONTROL_TOTAL.filter((k) => k !== 'caja.devolver'))).toBe(false);
+    expect(esControlTotal('encargado', CONTROL_TOTAL)).toBe(false);
+    expect(esControlTotal(null, null)).toBe(false);
+    expect(normalizarPermisos(CONTROL_TOTAL)).toEqual(CONTROL_TOTAL);
+  });
+
+  it('se nombra en la lista y en la ficha', () => {
+    expect(etiquetaDeTrabajo(null, CONTROL_TOTAL)).toBe('Control total');
+    expect(etiquetaDeTrabajo('cocina', ['cocina'])).toBe('Cocina');
+    expect(etiquetaDeTrabajo(null, ['cocina', 'inventario'])).toBe('A medida');
+  });
+
+  it('sólo el dueño lo da: ni quien ya lo tiene puede repartirlo', () => {
+    expect(fueraDelTecho(CONTROL_TOTAL, CONTROL_TOTAL)).toEqual(['personal']);
   });
 });
 
