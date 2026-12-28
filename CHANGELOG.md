@@ -7,6 +7,15 @@ Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop 
 ## Sin publicar
 Sin migraciones.
 
+### Atrae clientes: Platillo, Premio y Bienvenida salen con la estética de cada carta
+Maqueta aprobada por el dueño el 2026-12-27 (con fotos de clientes: no se guarda en el repositorio).
+- **Trece diseños nuevos, en imagen y en video**, con la letra, los colores y las fotos de la carta de cada restaurante, como los de «Pide en línea». Platillo: De película, Lo que trae, El cruce, Ya es hora, Dos palabras, Tres tomas y De galería. Premio: La casa invita, Ya vas aquí y Se destapa. Bienvenida: Tu lugar, Mucho gusto y Primera vez.
+- **Reemplazan a los generales** (En redondo, La mordida, El rótulo, La etiqueta, Hola…). Lo que alguien dejó guardado pasa a su equivalente, y lo ya compartido conserva su nombre en las cuentas. En `/antojo` siguen los generales, porque ahí no hay una carta de la cual tomar la estética.
+- **Los que piden un dato siguen igual** (Quedan pocas, La hora del antojo, Lo dijo un cliente, Las fechas, Mitad y mitad…).
+- **Cada uno sale solo si es cierto y se va a ver bien:** «Lo que trae» pide que la descripción enumere ingredientes; «Ya vas aquí», un platillo que lo acerque al premio; la hora de «Ya es hora» es una a la que ese día está abierto; una foto chica va a «De galería».
+- **Premio y Bienvenida ya no necesitan foto:** sin ella salen la campana o la mesa puesta.
+- **La luz de la foto se corrige solo si le falta.** Antes se corregían todas y las que ya estaban bien salían quemadas.
+
 ### Control total para alguien de confianza
 Maqueta: [MAQUETA_CONTROL_TOTAL_2026-12-27](docs/diseno/MAQUETA_CONTROL_TOTAL_2026-12-27.html).
 - **Una opción más en «¿Qué trabajo hace?»**, debajo de los puestos, que solo ve el dueño: todo el trabajo del local, incluidas la caja, las ventas, los clientes y agregar personal. En la lista del equipo sale como «Control total».

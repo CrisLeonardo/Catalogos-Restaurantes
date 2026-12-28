@@ -8,6 +8,7 @@ import { formatPriceCarta, SELF_HOSTED_FONT_VARS } from '@/lib/theme/resolve';
 import { diaDeNegocio } from '@/lib/caja/dia';
 import { corteDelRestaurante } from '@/lib/db/dia-negocio';
 import { partesDe } from '@/lib/combo-atrae';
+import { descripcionDeCartel, loQueTrae } from '@/lib/carta-atrae';
 import { lineaDeDescripcion } from '@/lib/formatos-atrae';
 import { precioEnCarta } from '@/lib/menu/opciones';
 import { precioSuma } from '@/lib/ideas-atrae';
@@ -143,6 +144,8 @@ async function leerPlatillos(restaurantId: string, config: ThemeConfig, lealtad:
         nuevo: !!p.created_at && new Date(p.created_at).getTime() >= desde,
         quedan: p.track_stock && p.stock !== null && p.stock >= 1 ? Math.floor(p.stock) : null,
         linea: lineaDeDescripcion(p.description),
+        descripcion: descripcionDeCartel(p.description),
+        trae: loQueTrae(p.description),
         categoria: (Array.isArray(p.categories) ? p.categories[0] : p.categories)?.name ?? null,
         precioSuma: precioSuma(p.options),
         partes: partesDe(p.options),

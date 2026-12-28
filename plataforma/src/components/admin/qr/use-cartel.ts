@@ -1,13 +1,14 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { conOrigen, horarioDelDia, textoParaAcompanar, type DatosAtrae, type Edicion, type Pieza, type PlatilloAtrae } from '@/lib/atrae-clientes';
+import { abiertoA, conOrigen, horarioDelDia, textoParaAcompanar, type DatosAtrae, type Edicion, type Pieza, type PlatilloAtrae } from '@/lib/atrae-clientes';
 import { avisoDe, comoPedir, datosDeAviso, entregaDe, platilloDelAviso, platosEnLinea, type DatosAviso } from '@/lib/avisos-atrae';
+import { deCartaPara, esDeCarta, seOfreceDeCarta } from '@/lib/carta-atrae';
 import { comboDe, esCombo, faltaEnCombo, renglonesDelCombo, seArmaCombo, type ComboDelCartel } from '@/lib/combo-atrae';
 import { ACOMPANAN, EN_LINEA_ATRAE, esEnLinea, PARA_IMPRIMIR, seOfreceEnLinea, textoEnLinea, type DatosEnLinea } from '@/lib/en-linea-atrae';
 import type { EnLineaId } from '@/lib/formato-ids';
 import {
-  acompanantes, armarDatosFormato, enlaceDelPlatillo, enOrdenPara, esAviso, faltaEnFormato, formatoDePieza, formatoPorId, FORMATOS_ATRAE, frasesListas, paraElMenu, paraLaMitad, seOfrece,
+  acompanantes, armarDatosFormato, enlaceDelPlatillo, enOrdenPara, esAviso, faltaEnFormato, formatoDePieza, formatoPorId, DE_PLATILLO, frasesListas, paraElMenu, paraLaMitad, seOfrece,
   textoDeFormato,
   type DatosFormato, type FormatoAtrae, type FormatoId, type RespuestasFormato,
 } from '@/lib/formatos-atrae';
@@ -39,7 +40,7 @@ export interface Cartel {
   falta: string | null;
   /** El texto que acompaña, con el enlace que abre ESE platillo. */
   texto: string;
-  /** De qué platillo es la foto; null = es de su teléfono o no se sabe. */
+  /** De qué platillo es la foto; null = es de su teléfono, no se sabe o el cartel no lleva. */
   deQuien: string | null;
 }
 
@@ -77,16 +78,21 @@ export function useCartel({ pieza, atrae, edicion, respuestas = NADA, foto, hoy,
   const suFoto = conCarta && !deSuTelefono ? atrae.platillos.find((p) => p.id === edicion?.fotoDe) ?? prestado : null;
   const vanCon = useMemo(() => (conCarta ? platosEnLinea(atrae, suFoto) : []), [atrae, conCarta, suFoto]);
   const [anchoFoto, altoFoto] = principal ? medidaDe(principal) : [0, 0];
-  const ofrecidos = useMemo(() => {
-    // Una foto que llenó lo que se pidió es de sobra: solo cuenta su forma.
-    const k = anchoFoto >= ancho ? Math.max(1, 1080 / anchoFoto) : 1;
-    return !conCarta ? [] : EN_LINEA_ATRAE.filter((x) => (!impreso || PARA_IMPRIMIR.includes(x.id)) && seOfreceEnLinea(x.id, {
-      enLinea: atrae.enLinea, domicilio: atrae.domicilio, conFoto: vanCon.length + 1, foto: anchoFoto ? [anchoFoto * k, altoFoto * k] : null,
-    }));
-  }, [altoFoto, ancho, anchoFoto, atrae.domicilio, atrae.enLinea, conCarta, impreso, vanCon.length]);
-  const puede = (f: FormatoId) => ofrecidos.some((x) => x.id === f);
+  // Una foto que llenó lo que se pidió es de sobra: solo cuenta su forma.
+  const deSobra = anchoFoto >= ancho ? Math.max(1, 1080 / anchoFoto) : 1, anchoReal = anchoFoto * deSobra, altoReal = altoFoto * deSobra;
+  const ofrecidos = useMemo(() => (!conCarta ? [] : EN_LINEA_ATRAE.filter((x) => (!impreso || PARA_IMPRIMIR.includes(x.id)) && seOfreceEnLinea(x.id, {
+    enLinea: atrae.enLinea, domicilio: atrae.domicilio, conFoto: vanCon.length + 1, foto: anchoReal ? [anchoReal, altoReal] : null,
+  }))), [altoReal, anchoReal, atrae.domicilio, atrae.enLinea, conCarta, impreso, vanCon.length]);
+  // Los que nacen de su carta: un platillo, un premio o la primera vez.
+  const conNombre = !deSuTelefono && !!(edicion?.fotoDe ? atrae.platillos.some((p) => p.id === edicion.fotoDe) : platillo ?? prestado);
+  const conEjemplo = aviso?.id === 'premio' && !!aviso.ejemplo, cuantoTrae = platillo?.trae?.length ?? 0, de = pieza?.tipo;
+  const deCarta = useMemo(() => (!atrae.estilo || !de || (de !== 'platillo' && !aviso) ? [] : deCartaPara(de).filter((x) => (src || x.sinFoto) && seOfreceDeCarta(x.id, {
+    trae: cuantoTrae, conNombre, conEjemplo, foto: anchoReal ? [anchoReal, altoReal] : null,
+  }))), [altoReal, anchoReal, atrae.estilo, aviso, conEjemplo, conNombre, cuantoTrae, de, src]);
+  const puede = (f: FormatoId) => (esDeCarta(f) ? deCarta : ofrecidos).some((x) => x.id === f) || (de === 'platillo' && !esDeCarta(f));
 
-  const toca = pieza && hoy ? formatoDePieza(pieza, !!src, edicion, hoy, puede) : null;
+  const conQue = !!platillo || !!aviso;
+  const toca = pieza && hoy && conQue ? formatoDePieza(pieza, !!src, edicion, hoy, puede) : null;
   const cuantas = tira ? 3 : (toca && VARIAS[toca]) || 0;
   // Las de los otros van livianas mientras solo salgan en la tira: son cuatro más en la memoria del teléfono.
   const deVarias = toca && VARIAS[toca] ? ancho : 640;
@@ -105,10 +111,12 @@ export function useCartel({ pieza, atrae, edicion, respuestas = NADA, foto, hoy,
   const otroEnCamino = conCarta && !deSuTelefono && !edicion?.fotoDe && !edicion?.encuadre && !!vanCon[0] && tipoDePlatillo(vanCon[0].nombre, vanCon[0].categoria) !== 'bebida';
   const cuantasVan = !conCarta ? 0 : tira ? vanCon.length : esEnLinea(toca) ? (toca === 'camino' ? Number(otroEnCamino) : ACOMPANAN[toca] ?? 0) : 0;
   const lasQueVan = useFotos(vanCon.slice(0, cuantasVan).map((p, i) => ({ src: p.foto!, ancho: toca === 'camino' && i === 0 ? ancho : chico ? 384 : 640 })), edicion?.luz !== false);
-  const logo = useLogo(src ? atrae.logoDe ?? null : null);
+  // La campana y la mesa puesta no llevan foto: salen aunque no haya o no haya cargado.
+  const sinFoto = principal === null && !!hoy && deCarta.some((x) => x.sinFoto);
+  const logo = useLogo(src || sinFoto ? atrae.logoDe ?? null : null);
   const encuadre = edicion?.encuadre;
   // Cada formato espera solo sus fotos: el primero que se ve no se atrasa por las de los demás.
-  const sola = useMemo<FotosFormato | null>(() => (principal && logo !== undefined ? { plato: principal, otros: [], logo, encuadre } : null), [encuadre, logo, principal]);
+  const sola = useMemo<FotosFormato | null>(() => ((principal || sinFoto) && logo !== undefined ? { plato: principal ?? enBlanco(), otros: [], logo, encuadre } : null), [encuadre, logo, principal, sinFoto]);
   const partida = useMemo<FotosFormato | null>(() => (sola && laMitad !== undefined ? { ...sola, otros: [laMitad] } : null), [laMitad, sola]);
   const varias = useMemo<FotosFormato | null>(
     () => (sola && primera !== undefined && segunda !== undefined && tercera !== undefined ? { ...sola, otros: [primera, segunda, tercera] } : null),
@@ -132,23 +140,24 @@ export function useCartel({ pieza, atrae, edicion, respuestas = NADA, foto, hoy,
 
   // Sin foto que se pueda dibujar (no cargó o es de otro sitio), sale el clásico.
   const hayFoto = !!src && principal !== null;
-  const id = pieza && hoy ? formatoDePieza(pieza, hayFoto, edicion, hoy, puede) : null;
+  const id = pieza && hoy && conQue ? formatoDePieza(pieza, hayFoto, edicion, hoy, puede) : null;
   // De qué es la foto, para sus colores: el platillo, el premio o el que se prestó.
   const deQuien = platillo ?? (edicion?.fotoDe ? atrae.platillos.find((p) => p.id === edicion.fotoDe) : undefined) ?? prestado;
   const tipo = tipoDePlatillo(deQuien?.nombre ?? (pieza?.tipo === 'premio' ? pieza.nombre : ''), deQuien?.categoria);
   // Solo los que le quedan a ese platillo y se pueden armar con su carta; el que ya eligió se queda.
-  const suyo = pieza && aviso ? avisoDe(pieza.tipo) : null;
+  const suyo = aviso && de ? avisoDe(de) : null;
   const yaEsCombo = esCombo(platillo);
   const formatos = useMemo(() => {
+    if (de === 'premio' || de === 'bienvenida') return deCarta.filter((x) => hayFoto || x.sinFoto);
     if (!hayFoto) return [];
     if (suyo) return [...ofrecidos, formatoPorId(suyo)];
     if (!platillo) return [];
-    const van = enOrdenPara(tipo, FORMATOS_ATRAE.filter((f) => (
-      f.id === id || (seOfrece(f.id, tipo) && (f.pide === 'rival' ? mitad.length >= 1 : f.pide === 'cuatro' ? conFoto.length >= 3 : f.pide === 'menu' ? delMenu.length >= 2 : f.pide === 'combo' ? seCombina : true))
+    const van = enOrdenPara(tipo, DE_PLATILLO.filter((f) => (
+      f.id === id || (esDeCarta(f.id) && !deCarta.some((x) => x.id === f.id) ? false : seOfrece(f.id, tipo) && (f.pide === 'rival' ? mitad.length >= 1 : f.pide === 'cuatro' ? conFoto.length >= 3 : f.pide === 'menu' ? delMenu.length >= 2 : f.pide === 'combo' ? seCombina : true))
     )), hoy);
     // Un combo de la carta se enseña primero como lo que es.
     return yaEsCombo ? [...van.filter((f) => f.id === 'suma'), ...van.filter((f) => f.id !== 'suma')] : van;
-  }, [conFoto.length, delMenu.length, hayFoto, hoy, id, mitad.length, ofrecidos, platillo, seCombina, suyo, tipo, yaEsCombo]);
+  }, [conFoto.length, de, deCarta, delMenu.length, hayFoto, hoy, id, mitad.length, ofrecidos, platillo, seCombina, suyo, tipo, yaEsCombo]);
 
   const nombre = edicion?.titulo?.trim() || pieza?.nombre || '';
   const precio = platillo?.precioTexto ?? '';
@@ -167,6 +176,7 @@ export function useCartel({ pieza, atrae, edicion, respuestas = NADA, foto, hoy,
       platos: van.map((p) => ({ nombre: p?.nombre ?? '', precio: p?.precioTexto ?? '', linea: p?.linea?.trim() ?? '' })),
     };
   };
+  const abre = (h: number) => !hoy || abiertoA(atrae.horario, hoy, h);
   const datosDe = (f: FormatoId) => {
     const carta = esEnLinea(f) && atrae.estilo ? cartaDe(f) : undefined;
     return armarDatosFormato({
@@ -175,8 +185,11 @@ export function useCartel({ pieza, atrae, edicion, respuestas = NADA, foto, hoy,
       tipo,
       restaurante: atrae.restaurantName,
       pie: comoPedir(atrae),
-      plato: carta ? carta.platos[0] : { nombre, precio },
+      // «Mucho gusto» presenta al platillo de la foto; los demás, a lo que se anuncia.
+      plato: carta ? carta.platos[0] : { nombre: f === 'gusto' ? deQuien?.nombre ?? '' : nombre, precio },
       carta,
+      deCarta: esDeCarta(f) && atrae.estilo ? { carta: atrae.estilo, color: edicion?.enLinea?.color ?? 0, descripcion: platillo?.descripcion ?? '', trae: platillo?.trae ?? [] } : undefined,
+      abre,
       otros: otrosDe(f).map((p) => ({ nombre: p.nombre, precio: p.precioTexto })),
       respuestas,
       frase: carta ? edicion?.enLinea?.frase : edicion?.frases?.[f],
@@ -185,7 +198,7 @@ export function useCartel({ pieza, atrae, edicion, respuestas = NADA, foto, hoy,
       fecha: hoy,
       entrega: entregaDe(atrae),
       enLinea: atrae.enLinea,
-      aviso: esAviso(f) ? aviso ?? undefined : undefined,
+      aviso: esAviso(f) || esDeCarta(f) ? aviso ?? undefined : undefined,
       // El nombre que le puso al cartel vale también aquí, si el platillo es una de las partes.
       combo: f === 'suma' && combo
         ? { partes: renglonesDelCombo(yaEsCombo ? combo.partes : combo.partes.map((p, i) => (i ? p : { nombre }))), precio: combo.precio, separado: combo.separado } : undefined,
@@ -197,12 +210,12 @@ export function useCartel({ pieza, atrae, edicion, respuestas = NADA, foto, hoy,
   };
   const otros = id ? otrosDe(id) : [];
   const frases = id
-    ? frasesListas(id, { tipo, momento: momentoDe(hoy), linea: platillo?.linea?.trim(), uno: respuestas.quedan === 1, nombre: pieza?.nombre ?? '', hoy, fecha: respuestas.fecha, enLinea: atrae.enLinea }) : [];
+    ? frasesListas(id, { tipo, momento: momentoDe(hoy), linea: platillo?.linea?.trim(), uno: respuestas.quedan === 1, nombre: pieza?.nombre ?? '', hoy, fecha: respuestas.fecha, enLinea: atrae.enLinea, abre }) : [];
   const enSuma = id === 'suma' ? combo : null;
   const falta = enSuma ? faltaEnCombo(enSuma) : id ? faltaEnFormato(id, respuestas, otros.length, precio) : null;
   // El enlace abre lo que se anuncia: el platillo o, en «El combo», el combo.
-  const abre = enSuma ? enSuma.enCarta : platillo;
-  const texto = id && platillo ? textoDeFormato(id, datosDe(id), !abre || (id === 'hora' && !ofertaPuesta) ? '' : enlaceDelPlatillo(atrae.enlace, abre, atrae.platillos))
+  const seAnuncia = enSuma ? enSuma.enCarta : platillo;
+  const texto = id && platillo ? textoDeFormato(id, datosDe(id), !seAnuncia || (id === 'hora' && !ofertaPuesta) ? '' : enlaceDelPlatillo(atrae.enlace, seAnuncia, atrae.platillos))
     : id && esEnLinea(id) ? textoEnLinea(datosDe(id).frase, conOrigen(atrae.enlace, 'estado'))
     : id && pieza ? textoParaAcompanar(pieza, atrae) : '';
 
@@ -212,7 +225,14 @@ export function useCartel({ pieza, atrae, edicion, respuestas = NADA, foto, hoy,
 /** El premio con el nombre que le puso el dueño. */
 function conTitulo(a: DatosAviso | null, titulo: string | undefined): DatosAviso | null {
   const t = titulo?.trim();
-  return a?.id === 'etiqueta' && t ? { ...a, titulo: t } : a;
+  return a?.id === 'premio' && t ? { ...a, nombre: t } : a;
+}
+
+/** Para los que no llevan foto. */
+let hoja: HTMLCanvasElement | null = null;
+function enBlanco(): HTMLCanvasElement {
+  if (!hoja) { hoja = document.createElement('canvas'); hoja.width = hoja.height = 1; }
+  return hoja;
 }
 
 interface FotoLista { cruda: Imagen | null; clara: Imagen | null }

@@ -51,7 +51,7 @@ describe('las ideas de hoy', () => {
   it('lo que ayer se acabó y lo que queda poco van primero', () => {
     const d = datos({ platillos: [plato('a', { lugar: 0 }), plato('b', { quedan: 5 }), plato('c')] });
     const ideas = ideasDeHoy(base(d, senales({ agotados: [{ id: 'c', hora: 14 }] })), MIE);
-    expect(ideas[0]).toMatchObject({ formato: 'rotulo', motivo: 'Ayer se acabó a las 2 p. m. Avisa temprano que hoy sí hay.' });
+    expect(ideas[0]).toMatchObject({ formato: 'pelicula', motivo: 'Ayer se acabó a las 2 p. m. Avisa temprano que hoy sí hay.' });
     expect(ideas[1]).toMatchObject({ formato: 'quedan', respuestas: { quedan: 5 }, motivo: 'Tu inventario marca que quedan 5 porciones.' });
   });
   it('en la hora floja propone la oferta y dice que falta el precio', () => {
@@ -78,7 +78,10 @@ describe('las ideas de hoy', () => {
   });
   it('propone el cartel que mejor le ha funcionado, si no pide un dato', () => {
     const con = (m: string) => ideasDeHoy(base(datos(), null, m), MIE).some((i) => /más pedidos te trajo/.test(i.motivo));
-    expect(con('rotulo')).toBe(true);
+    expect(con('cruce')).toBe(true);
+    // Un general ya no sale en el panel, y «Lo que trae» pide una descripción que lo enumere.
+    expect(con('rotulo')).toBe(false);
+    expect(con('trae')).toBe(false);
     // Ya no se ofrece: aunque haya traído pedidos, no se propone.
     expect(con('recibo')).toBe(false);
     expect(con('quedan')).toBe(false);
@@ -100,11 +103,11 @@ describe('las ideas con cartel propio', () => {
     expect(de(new Date(2027, 0, 15, 9))[0]).toMatchObject({ formato: 'fechas', respuestas: { fecha: 'quincena' }, motivo: 'Hoy es quincena: hay con qué darse un gusto.' });
   });
   it('el viernes es para los que se piden al salir, no para un capuchino', () => {
-    const v = de(new Date(2027, 0, 8, 9)).find((i) => i.formato === 'viernes')!;
-    expect(v.motivo).toBe('Es viernes: dales una razón para salir.');
+    const v = de(new Date(2027, 0, 8, 9)).find((i) => /^Es viernes/.test(i.motivo))!;
+    expect(v).toMatchObject({ formato: 'grito', motivo: 'Es viernes: dales una razón para salir.' });
     expect(['a', 'b', 'c']).toContain(v.pieza.ref);
-    expect(de(MIE).some((i) => i.formato === 'viernes')).toBe(false);
-    expect(de(new Date(2027, 0, 8, 9), { platillos: [plato('d', { nombre: 'Capuchino' })] }).some((i) => i.formato === 'viernes')).toBe(false);
+    expect(de(MIE).some((i) => /^Es viernes/.test(i.motivo))).toBe(false);
+    expect(de(new Date(2027, 0, 8, 9), { platillos: [plato('d', { nombre: 'Capuchino' })] }).some((i) => /^Es viernes/.test(i.motivo))).toBe(false);
   });
   it('parte la foto solo con otro de lo mismo y pone a escoger si hay cuatro', () => {
     const formatos = (platillos: PlatilloAtrae[]) => Array.from({ length: 5 }, (_, i) => de(new Date(2027, 0, 4 + i, 9), { platillos })).flat().map((i) => [i.formato, i.pieza.ref]);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DatosAtrae, Pieza, PlatilloAtrae, TipoPieza } from './atrae-clientes';
-import { avisoDe, datosDeAviso, platilloDelAviso, turno } from './avisos-atrae';
+import { avisoDe, datosDeAviso, platilloDelAviso, puntos, sinGratis, turno } from './avisos-atrae';
 
 const plato = (id: string, nombre: string, x: Partial<PlatilloAtrae> = {}): PlatilloAtrae => ({ id, nombre, precioTexto: 'Q50', foto: `/${id}.webp`, puntos: null, masPedido: false, lugar: null, nuevo: false, ...x });
 const LUNES = new Date(2027, 0, 4, 9);
@@ -15,9 +15,19 @@ const pieza = (tipo: TipoPieza, ref?: string): Pieza => ({ clave: tipo, tipo, gr
 
 describe('qué dice cada aviso', () => {
   it('el premio, con lo que cuesta en la carta solo si se sabe', () => {
-    expect(datosDeAviso(pieza('premio', 'r1'), BASE, LUNES)).toEqual({ id: 'etiqueta', titulo: 'Chocoflán gratis', puntos: 30, cero: 'Q0', antes: 'Q25', regla: 'Cada Q10 que pides en línea te da 1 punto.' });
+    expect(datosDeAviso(pieza('premio', 'r1'), BASE, LUNES)).toEqual({ id: 'premio', nombre: 'Chocoflán', puntos: 30, cero: 'Q0', antes: 'Q25', regla: 'Cada Q10 que pides en línea te da 1 punto.', ejemplo: null });
     expect(datosDeAviso(pieza('premio', 'r2'), BASE, LUNES)).toMatchObject({ antes: '' });
     expect(datosDeAviso(pieza('premio', 'otro'), BASE, LUNES)).toBeNull();
+  });
+  it('el ejemplo es un platillo que lo acerca sin darlo entero', () => {
+    const con = (puntos: number) => datosDeAviso(pieza('premio', 'r1'), { ...BASE, platillos: [plato('p', 'Pepián', { puntos })] }, LUNES);
+    expect(con(6)).toMatchObject({ ejemplo: { nombre: 'Pepián', lleva: 6 } });
+    expect(con(30)).toMatchObject({ ejemplo: null });
+    expect(con(0)).toMatchObject({ ejemplo: null });
+  });
+  it('un premio que ya dice «gratis» no lo repite', () => {
+    expect([sinGratis('Postre gratis'), sinGratis('Postre'), sinGratis('Gratis')]).toEqual(['Postre', 'Postre', 'Gratis']);
+    expect([puntos(1), puntos(1200)]).toEqual(['1 punto', '1,200 puntos']);
   });
   it('el cero respeta la moneda del restaurante', () => {
     const en = (montoTexto: string) => datosDeAviso(pieza('premio', 'r1'), { ...BASE, lealtad: { ...BASE.lealtad!, montoTexto } }, LUNES);
@@ -26,8 +36,8 @@ describe('qué dice cada aviso', () => {
     expect(en('Q1,000.00')).toMatchObject({ cero: 'Q0' });
   });
   it('la primera vez, con los puntos de regalo o con el doble', () => {
-    expect(datosDeAviso(pieza('bienvenida'), BASE, LUNES)).toEqual({ id: 'hola', grande: '50 puntos', resto: ['de regalo en tu', 'primer pedido'] });
-    expect(datosDeAviso(pieza('bienvenida'), { ...BASE, lealtad: { ...BASE.lealtad!, bienvenida: 0 } }, LUNES)).toMatchObject({ grande: 'El doble' });
+    expect(datosDeAviso(pieza('bienvenida'), BASE, LUNES)).toEqual({ id: 'regalo', cuanto: '50 puntos', deRegalo: '50 puntos de regalo' });
+    expect(datosDeAviso(pieza('bienvenida'), { ...BASE, lealtad: { ...BASE.lealtad!, bienvenida: 0 } }, LUNES)).toMatchObject({ cuanto: 'El doble de puntos' });
     expect(datosDeAviso(pieza('bienvenida'), { ...BASE, lealtad: null }, LUNES)).toBeNull();
   });
   it('las horas, un renglón por turno, y nada si ese día no abre', () => {

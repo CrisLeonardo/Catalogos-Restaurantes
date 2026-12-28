@@ -130,8 +130,12 @@ export interface PlatilloAtrae {
   nuevo: boolean;
   /** Las porciones que marca su existencia; null si no la lleva (o si se acabó). */
   quedan?: number | null;
-  /** El primer renglón de su descripción, para «La portada». */
+  /** El primer renglón de su descripción. */
   linea?: string;
+  /** La descripción que cabe en un cartel. */
+  descripcion?: string;
+  /** Lo que lleva, uno por uno, si su descripción lo enumera. */
+  trae?: string[];
   /** La sección de la carta donde está: ayuda a saber qué platillo es. */
   categoria?: string | null;
   /** Su precio sale de sumar partes: la oferta no se puede cobrar sola. */
@@ -199,6 +203,8 @@ export interface Pieza {
   ref?: string;
   /** Platillo: su sección de la carta. */
   categoria?: string | null;
+  /** Platillo: su descripción enumera lo que lleva. */
+  trae?: true;
   /** Horario: «De 11 a. m. a 9 p. m.». */
   texto?: string;
 }
@@ -219,6 +225,13 @@ export function tramosDelDia(h: DatosAtrae['horario'], fecha: Date): [string, st
   return h.excepciones?.[clave] ?? h.semana?.[String(fecha.getDay()) as DayKey] ?? [];
 }
 
+/** A esa hora (de 0 a 24) de ese día está abierto; sin horario puesto no se sabe, y se toma como que sí. */
+export function abiertoA(h: DatosAtrae['horario'], fecha: Date, hora: number): boolean {
+  if (!h?.semana) return true;
+  const enHoras = (t: string) => Number(t.slice(0, 2)) + Number(t.slice(3, 5)) / 60;
+  return tramosDelDia(h, fecha).some(([a, c]) => { const de = enHoras(a), al = enHoras(c); return al > de ? hora >= de && hora < al : hora >= de || hora < al; });
+}
+
 /** El horario de la fecha dada («De 11 a. m. a 9 p. m.»); null si cierra o no hay horario. */
 export function horarioDelDia(h: DatosAtrae['horario'], fecha: Date): string | null {
   const tramos = tramosDelDia(h, fecha);
@@ -234,7 +247,7 @@ export function horarioDelDia(h: DatosAtrae['horario'], fecha: Date): string | n
 export function catalogoDePiezas(d: DatosAtrae, fecha: Date): Pieza[] {
   const conFoto = d.platillos.filter((p) => p.foto);
   const sinFoto = d.platillos.filter((p) => !p.foto);
-  const platillo = (p: PlatilloAtrae): Pieza => ({ clave: `platillo:${p.id}`, tipo: 'platillo', grupo: 'platillos', nombre: p.nombre, foto: p.foto, ref: p.id, ...(p.categoria ? { categoria: p.categoria } : {}) });
+  const platillo = (p: PlatilloAtrae): Pieza => ({ clave: `platillo:${p.id}`, tipo: 'platillo', grupo: 'platillos', nombre: p.nombre, foto: p.foto, ref: p.id, ...(p.categoria ? { categoria: p.categoria } : {}), ...(p.trae?.length ? { trae: true as const } : {}) });
   const premios: Pieza[] = hayPuntos(d)
     ? d.premios.filter((p) => p.puntos > 0).map((p) => ({ clave: `premio:${p.id}`, tipo: 'premio', grupo: 'premios', nombre: premioGratis(p.titulo), foto: p.foto, ref: p.id }))
     : [];
@@ -440,7 +453,7 @@ export interface Edicion {
   luz?: boolean;
   /** Los otros platillos del cartel (la otra mitad, los del menú, los de «¿Cuál va hoy?»): sus ids. */
   otros?: string[];
-  /** Los de «Pide en línea»: su frase y su color (0 = el de la carta) valen para todos los diseños. */
+  /** Los que salen con los colores de su carta: el que escogió (0 = el suyo) vale para todos los diseños. En «Pide en línea», también la frase. */
   enLinea?: { frase?: string; color?: number };
 }
 
@@ -475,6 +488,8 @@ const MAX_TEXTO = 90;
 
 /** Su frase nombra un día o una comida («Mamá no cocina el 10 de mayo», «Ya está la cena»): guardada, otro día mentiría. */
 const DE_ESE_DIA: ReadonlySet<FormatoId> = new Set(['fechas', 'viernes', 'yaesta']);
+/** Lo mismo con un grito que dice el día: «Ya es viernes.» */
+const DICE_EL_DIA = /\b(lunes|martes|miércoles|jueves|viernes|sábado|domingo)\b/i;
 
 /** Lo guardado en el aparato, limpio: lo que no se entiende se descarta. */
 export function leerEdiciones(raw: unknown): Record<string, Edicion> {
@@ -494,10 +509,8 @@ export function leerEdiciones(raw: unknown): Record<string, Edicion> {
     const formato = x.formato === 'clasico' ? 'clasico' : formatoGuardado(x.formato);
     if (formato) e.formato = formato;
     const frases: Partial<Record<FormatoId, string>> = {};
-    // Antes solo la lotería llevaba frase, y se guardaba suelta.
-    if (typeof x.frase === 'string' && x.frase) frases.loteria = x.frase.slice(0, MAX_TEXTO);
     if (x.frases && typeof x.frases === 'object') {
-      for (const [f, t] of Object.entries(x.frases)) if (esFormato(f) && !DE_ESE_DIA.has(f) && typeof t === 'string' && t) frases[f] = t.slice(0, MAX_TEXTO);
+      for (const [f, t] of Object.entries(x.frases)) if (esFormato(f) && !DE_ESE_DIA.has(f) && typeof t === 'string' && t && !(f === 'grito' && DICE_EL_DIA.test(t))) frases[f] = t.slice(0, MAX_TEXTO);
     }
     if (Object.keys(frases).length) e.frases = frases;
     if (x.tonos && typeof x.tonos === 'object') {

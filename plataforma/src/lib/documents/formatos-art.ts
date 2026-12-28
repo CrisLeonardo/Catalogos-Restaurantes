@@ -25,7 +25,10 @@ import {
   type FormatoArt, type FotosFormato, type Imagen,
 } from '@/lib/documents/formatos-pincel';
 import { AVISOS_ART } from '@/lib/documents/avisos-art';
-import { cargarLetrasDeCarta, EN_LINEA_ART } from '@/lib/documents/en-linea-art';
+import { CARTA_ART, cargarUtileria } from '@/lib/documents/carta-art';
+import { cargarLetrasDeCarta } from '@/lib/documents/carta-pincel';
+import { EN_LINEA_ART } from '@/lib/documents/en-linea-art';
+import { esDeCarta } from '@/lib/carta-atrae';
 import { MOTIVOS_ART } from '@/lib/documents/motivos-art';
 import { PUBLICACIONES_ART } from '@/lib/documents/publicaciones-art';
 import type { DatosFormato, FormatoId, PlatoFormato } from '@/lib/formatos-atrae';
@@ -233,13 +236,14 @@ const revista: FormatoArt = {
 };
 
 export const FORMATOS_ART: Record<FormatoId, FormatoArt> = {
-  ...PUBLICACIONES_ART, ...MOTIVOS_ART, ...AVISOS_ART, ...EN_LINEA_ART, loteria, revista, rotulo, quees,
+  ...PUBLICACIONES_ART, ...MOTIVOS_ART, ...AVISOS_ART, ...EN_LINEA_ART, ...CARTA_ART, loteria, revista, rotulo, quees,
 };
 
 /* ── Lo que usa la pantalla ───────────────────────────────── */
 
-export async function prepararFormato(id: FormatoId, d?: Pick<DatosFormato, 'enLinea'>): Promise<void> {
-  await Promise.all([cargarLetras(FORMATOS_ART[id].letras), d?.enLinea && cargarLetrasDeCarta(d.enLinea.carta)]);
+export async function prepararFormato(id: FormatoId, d?: Pick<DatosFormato, 'enLinea' | 'deCarta'>): Promise<void> {
+  const carta = d?.enLinea?.carta ?? d?.deCarta?.carta;
+  await Promise.all([cargarLetras(FORMATOS_ART[id].letras), carta && cargarLetrasDeCarta(carta), carta && esDeCarta(id) && cargarUtileria(id, carta)]);
 }
 
 /** Cómo se ve la foto en ese cartel: para moverla con el dedo y saber si saldrá borrosa. */

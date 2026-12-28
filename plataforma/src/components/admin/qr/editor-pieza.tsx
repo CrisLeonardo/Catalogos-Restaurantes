@@ -7,6 +7,8 @@ import {
   COLORES_EXTRA, estilosPosibles, NOMBRE_ESTILO,
   type DatosAtrae, type Edicion, type Estilo, type Pieza, type textosDePieza,
 } from '@/lib/atrae-clientes';
+import { sinGratis } from '@/lib/avisos-atrae';
+import { disenoDeCarta, esDeCarta } from '@/lib/carta-atrae';
 import { conColor, cuantosColores, elQueLeVa, muestraDe } from '@/lib/colores-atrae';
 import { coloresEnLinea, EN_LINEA_ATRAE, esEnLinea, MAX_FRASE } from '@/lib/en-linea-atrae';
 import type { FotosFormato } from '@/lib/documents/formatos-art';
@@ -58,6 +60,8 @@ export function Editor({ pieza, atrae, original, conNombre, edicion, setEdicion,
     const sig = Object.fromEntries(Object.entries({ ...e.enLinea, ...cambio }).filter(([, v]) => v !== undefined && v !== '' && v !== 0));
     set({ enLinea: Object.keys(sig).length ? sig : undefined });
   };
+  // Los que nacen de su carta llevan sus colores, y algunos no llevan foto: si no hay ninguna, se deja ponerle una y le salen los demás.
+  const naceDeCarta = cartel && esDeCarta(cartel) ? disenoDeCarta(cartel) : null;
   const suFrase = e.enLinea?.frase && !frases.includes(e.enLinea.frase) ? e.enLinea.frase : '';
   const tienePuntos = !!(original.insignia || original.tarjeta);
   // El diseño se escoge afuera: no cuenta como cambio.
@@ -121,7 +125,7 @@ export function Editor({ pieza, atrae, original, conNombre, edicion, setEdicion,
       )}
       {conNombre && (
         <label className={s.campo} htmlFor={`${id}-tit`}>{cartel ? 'Nombre en el cartel' : 'Título'}
-          <input id={`${id}-tit`} className="adm-field" maxLength={90} value={e.titulo ?? ''} placeholder={cartel && pieza.tipo === 'premio' ? pieza.nombre : original.titulo}
+          <input id={`${id}-tit`} className="adm-field" maxLength={90} value={e.titulo ?? ''} placeholder={cartel && pieza.tipo === 'premio' ? sinGratis(pieza.nombre) : original.titulo}
             onChange={(x) => set({ titulo: x.target.value })} />
         </label>
       )}
@@ -147,17 +151,17 @@ export function Editor({ pieza, atrae, original, conNombre, edicion, setEdicion,
         </div>
       </div>}
 
-      {(!deCarta || deCarta.foto) && <div className={s.campo}>
+      {(!deCarta || deCarta.foto) && !(naceDeCarta?.sinFoto && hayFoto) && <div className={s.campo}>
         <div className={s.filaFoto}>
           <span>Foto</span>
           <span className={s.dosEnlaces}>
-            {cartel && fotos && (
+            {cartel && fotos && !naceDeCarta?.sinFoto && (
               <button type="button" className={s.enlace} onClick={() => setAbre(abre === 'acomodar' ? null : 'acomodar')} aria-expanded={abre === 'acomodar'}>
                 {abre === 'acomodar' ? 'Cerrar' : 'Mover y acercar'}
               </button>
             )}
             <button type="button" className={s.enlace} onClick={() => setAbre(abre === 'fotos' ? null : 'fotos')} aria-expanded={abre === 'fotos'}>
-              {abre === 'fotos' ? 'Cerrar' : hayFoto || cartel ? 'Cambiar' : 'Ponerle una'}
+              {abre === 'fotos' ? 'Cerrar' : hayFoto || (cartel && !naceDeCarta?.sinFoto) ? 'Cambiar' : 'Ponerle una'}
             </button>
           </span>
         </div>
@@ -188,7 +192,7 @@ export function Editor({ pieza, atrae, original, conNombre, edicion, setEdicion,
         )}
       </div>}
 
-      {deCarta && atrae.estilo && (
+      {(deCarta || naceDeCarta) && atrae.estilo && (
         <div className={s.campo}>
           Color
           <div className={s.colores} role="radiogroup" aria-label="Color">
@@ -228,7 +232,7 @@ export function Editor({ pieza, atrae, original, conNombre, edicion, setEdicion,
       {editada && (
         <button type="button" className={s.enlace} onClick={() => { setFotoTel(null); setEdicion(dePideEnLinea ? { formato: e.formato } : undefined); setAbre(null); }}>Volver a como estaba</button>
       )}
-      <small className={s.nota}>{deCarta ? 'Tu nombre, cómo pedir y «hecho con leogin» van siempre.' : 'El pie (cómo pedir y «hecho con leogin») va siempre.'} Los cambios se guardan en este aparato.</small>
+      <small className={s.nota}>{deCarta || naceDeCarta ? 'Tu nombre, cómo pedir y «hecho con leogin» van siempre.' : 'El pie (cómo pedir y «hecho con leogin») va siempre.'} Los cambios se guardan en este aparato.</small>
     </div>
   );
 }

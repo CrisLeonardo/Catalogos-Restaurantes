@@ -1,33 +1,36 @@
 /* ============================================================
-   LOS CUATRO AVISOS CON FOTO: QUÉ DICEN (auditoría 2026-12-25, etapa 3)
+   LOS PREMIOS Y LOS AVISOS: QUÉ DICEN (auditoría 2026-12-25, etapa 3)
    ------------------------------------------------------------
    Reglas puras. El premio, la primera vez, el horario y «pide sin llamar»
-   salen con la foto en grande, como los platillos. Cada uno tiene su propio
-   cartel, y todo lo que dice sale de lo que el restaurante tiene encendido.
-   El dibujo está en `lib/documents/avisos-art.ts`.
+   salen con la foto en grande, como los platillos, y todo lo que dicen sale
+   de lo que el restaurante tiene encendido. El horario y «¿Aló?» se dibujan
+   en `lib/documents/avisos-art.ts`; el premio y la primera vez, con la letra
+   y los colores de su carta (`lib/carta-atrae.ts`).
    ============================================================ */
 
-import { hayPuntos, hora12, modosDeEntrega, premioGratis, tramosDelDia, type DatosAtrae, type Pieza, type PlatilloAtrae, type TipoPieza } from '@/lib/atrae-clientes';
+import { hayPuntos, hora12, modosDeEntrega, tramosDelDia, type DatosAtrae, type Pieza, type PlatilloAtrae, type TipoPieza } from '@/lib/atrae-clientes';
 import type { AvisoId } from '@/lib/formato-ids';
 import { tipoDePlatillo } from '@/lib/frases-atrae';
 
-type TipoAviso = Exclude<TipoPieza, 'platillo'>;
+/** El cartel del horario y el de «pide sin llamar», que tiene además los suyos (`en-linea-atrae.ts`): «¿Aló?» es uno más. */
+const DE_CADA_UNO: Partial<Record<TipoPieza, AvisoId>> = { horario: 'letrero', 'sin-llamar': 'llamada' };
 
-/** El cartel de cada aviso. «Pide en línea» tiene además los suyos (`en-linea-atrae.ts`): «¿Aló?» es uno más. */
-const DE_CADA_UNO: Record<TipoAviso, AvisoId> = { premio: 'etiqueta', bienvenida: 'hola', horario: 'letrero', 'sin-llamar': 'llamada' };
-
-/** El que le toca a esa pieza; null si es un platillo. */
-export const avisoDe = (tipo: TipoPieza): AvisoId | null => (tipo === 'platillo' ? null : DE_CADA_UNO[tipo]);
+/** El que le toca a esa pieza; null si no es de esas dos. */
+export const avisoDe = (tipo: TipoPieza): AvisoId | null => DE_CADA_UNO[tipo] ?? null;
 
 export type DatosAviso =
-  /** `antes` = lo que cuesta ese platillo en la carta; vacío si el premio no es un platillo con precio. */
-  | { id: 'etiqueta'; titulo: string; puntos: number; cero: string; antes: string; regla: string }
-  | { id: 'hola'; grande: string; resto: string[] }
+  /** `antes` = lo que cuesta ese platillo en la carta; vacío si el premio no es un platillo con precio. `ejemplo` = un platillo y los puntos que da; null si con él no se ve cuánto se acercan. */
+  | { id: 'premio'; nombre: string; puntos: number; cero: string; antes: string; regla: string; ejemplo: { nombre: string; lleva: number } | null }
+  /** «20 puntos» y «20 puntos de regalo»; si el primer pedido suma doble, las dos dicen «El doble de puntos». */
+  | { id: 'regalo'; cuanto: string; deRegalo: string }
   /** Un renglón por turno. */
   | { id: 'letrero'; horas: string[] }
   | { id: 'llamada'; burbujas: [string, string, string]; apoyo: string };
 
-const puntos = (n: number) => `${n.toLocaleString('en-US')} ${n === 1 ? 'punto' : 'puntos'}`;
+export const puntos = (n: number) => `${n.toLocaleString('en-US')} ${n === 1 ? 'punto' : 'puntos'}`;
+
+/** «Postre gratis» → «Postre»: en el cartel ya se ve que no se paga. */
+export const sinGratis = (titulo: string): string => titulo.trim().replace(/\s+gratis$/i, '');
 
 /** El mismo formato de precio con un cero: «Q10» → «Q0». */
 const enCero = (precio: string): string => (/\d/.test(precio) ? precio.replace(/\d[\d.,]*/, '0') : '0');
@@ -45,17 +48,18 @@ export function datosDeAviso(p: Pieza, d: DatosAtrae, fecha: Date): DatosAviso |
     const premio = hayPuntos(d) ? d.premios.find((x) => x.id === p.ref) : undefined;
     if (!premio || !d.lealtad) return null;
     const { puntosPorMonto, montoTexto } = d.lealtad;
+    // De los que más se piden, uno que lo acerque sin darlo entero.
+    const uno = platosEnLinea(d, null, 12).find((x) => x.puntos && x.puntos > 0 && x.puntos < premio.puntos);
     return {
-      id: 'etiqueta', titulo: premioGratis(premio.titulo), puntos: premio.puntos, cero: enCero(montoTexto), antes: premio.antes ?? '',
+      id: 'premio', nombre: sinGratis(premio.titulo), puntos: premio.puntos, cero: enCero(montoTexto), antes: premio.antes ?? '',
       regla: `Cada ${montoTexto} que pides en línea te da ${puntos(puntosPorMonto)}.`,
+      ejemplo: uno ? { nombre: uno.nombre, lleva: uno.puntos! } : null,
     };
   }
   if (p.tipo === 'bienvenida') {
     if (!hayPuntos(d)) return null;
     const n = d.lealtad.bienvenida;
-    return n > 0
-      ? { id: 'hola', grande: puntos(n), resto: ['de regalo en tu', 'primer pedido'] }
-      : { id: 'hola', grande: 'El doble', resto: ['de puntos en tu', 'primer pedido'] };
+    return n > 0 ? { id: 'regalo', cuanto: puntos(n), deRegalo: `${puntos(n)} de regalo` } : { id: 'regalo', cuanto: 'El doble de puntos', deRegalo: 'El doble de puntos' };
   }
   if (p.tipo === 'horario') {
     const horas = tramosDelDia(d.horario, fecha).map(turno);

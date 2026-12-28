@@ -6,14 +6,19 @@
    `formatos-art.ts`, `publicaciones-art.ts`, `motivos-art.ts` y
    `avisos-art.ts`; lo usan el panel (Atrae clientes y «Hoy toca») y la
    página pública /antojo. Lo que dicen los avisos está en
-   `avisos-atrae.ts`; los de «Pide en línea», en `en-linea-atrae.ts`, y las
-   cuentas de «El combo», en `combo-atrae.ts`.
+   `avisos-atrae.ts`; los de «Pide en línea», en `en-linea-atrae.ts`; los que
+   nacen de su carta, en `carta-atrae.ts`, y las cuentas de «El combo», en
+   `combo-atrae.ts`.
+
+   Los que no piden nada (`redondo`, `palabras`…) solo salen en /antojo, donde
+   no hay una carta de la cual tomar la letra y los colores. En el panel, desde
+   el 2026-12-27, su lugar es de los que nacen de la carta.
 
    Cuál toca hoy depende del platillo: a un capuchino no le sale el cartel
    de un ceviche (`lib/frases-atrae.ts` dice de qué tipo es cada uno).
 
    Lo que un cartel promete tiene que ser cierto:
-     · unos salen solos con foto, nombre y precio (`LISTOS`);
+     · unos salen solos con foto, nombre y precio (en el panel, `LISTOS`);
      · los otros piden un dato (`pide`) y sin él no se comparten: cuántas
        porciones quedan, la oferta y sus horas, a qué hora sale del horno, lo
        que escribió un cliente, el precio del combo o los otros platillos que
@@ -23,13 +28,16 @@
 
 import { conOrigen, enFrase, type Edicion, type Pieza, type PlatilloAtrae } from '@/lib/atrae-clientes';
 import { avisoDe, type DatosAviso } from '@/lib/avisos-atrae';
+import { DE_CARTA_ATRAE, deCartaPara, esDeCarta, frasesDeCarta, gritoPropio, horaDe, nombraUnDia, type DatosDeCarta } from '@/lib/carta-atrae';
 import { EN_LINEA_ATRAE, esEnLinea, fraseEnLinea, frasesEnLinea, type DatosEnLinea } from '@/lib/en-linea-atrae';
 import { accionDeFecha, fechaElegida, frasesDeFecha, type FechaId } from '@/lib/fechas-atrae';
-import { comidaDe, conArticulo, enUnRenglon, esDeAntojo, frasesDe, hablaDe, momentoDe, tipoDePlatillo, type Comida, type Momento, type TipoPlatillo } from '@/lib/frases-atrae';
+import {
+  articuloDe, comidaDe, conArticulo, enUnRenglon, esDeAntojo, frasesDe, hablaDe, momentoDe, nombreCorto, tipoDePlatillo, type Comida, type Momento, type TipoPlatillo,
+} from '@/lib/frases-atrae';
 import { esFormato, nombreRetirado, type AvisoId, type FormatoId } from '@/lib/formato-ids';
 import { slugPlatillo } from '@/lib/menu/enlace-platillo';
 
-export { esFormato, type FormatoId };
+export { articuloDe, esFormato, nombreCorto, type FormatoId };
 
 /** El dato que falta para que la pieza diga la verdad. Los otros platillos y la fecha se escogen solos; lo demás solo lo sabe el dueño. */
 export type DatoExtra = 'rival' | 'menu' | 'cuatro' | 'fecha' | 'quedan' | 'oferta' | 'resena' | 'hornada' | 'combo';
@@ -72,16 +80,17 @@ export const FORMATOS_ATRAE: readonly FormatoAtrae[] = [
 
 /** Los de los avisos: uno por pieza, y no se ofrecen a los platillos. */
 export const AVISOS_ATRAE: readonly (FormatoAtrae & { id: AvisoId })[] = [
-  { id: 'etiqueta', nombre: 'La etiqueta', para: 'El premio, a cero' },
-  { id: 'hola', nombre: 'Hola', para: 'Para quien pide por primera vez' },
   { id: 'letrero', nombre: 'El letrero', para: 'A qué hora encontrarte', frase: { renglones: 1, max: 18 } },
   { id: 'llamada', nombre: '¿Aló?', para: 'Que pidan sin llamar', frase: { renglones: 2, max: 34 } },
 ];
 
 export const esAviso = (id: FormatoId): id is AvisoId => AVISOS_ATRAE.some((f) => f.id === id);
 
-/** Se le pueden poner a un platillo cualquiera: ni los de un aviso ni los de «Pide en línea». */
-export const esDePlatillo = (id: FormatoId): boolean => FORMATOS_ATRAE.some((f) => f.id === id);
+/** Los de un platillo en el panel: los que nacen de su carta y los que llevan un dato suyo. */
+export const DE_PLATILLO: readonly FormatoAtrae[] = [...deCartaPara('platillo'), ...FORMATOS_ATRAE.filter((f) => f.pide)];
+
+/** Se le pueden poner a un platillo en el panel: ni los de un aviso, ni los de «Pide en línea», ni los que solo salen en /antojo. */
+export const esDePlatillo = (id: FormatoId): boolean => DE_PLATILLO.some((f) => f.id === id);
 
 /** Los de la página pública: «¿Cuál va hoy?» pide la foto de cuatro platillos, y ahí se sube una; «El combo» vive en la carta. */
 export const SIN_CUENTA: readonly FormatoAtrae[] = FORMATOS_ATRAE.filter((f) => f.pide !== 'cuatro' && f.pide !== 'combo');
@@ -90,7 +99,7 @@ export const SIN_CUENTA: readonly FormatoAtrae[] = FORMATOS_ATRAE.filter((f) => 
 export const CUANTOS_CARTELES = 'más de diez';
 
 export function formatoPorId(id: FormatoId): FormatoAtrae {
-  return [...FORMATOS_ATRAE, ...AVISOS_ATRAE, ...EN_LINEA_ATRAE].find((f) => f.id === id)!;
+  return [...FORMATOS_ATRAE, ...AVISOS_ATRAE, ...EN_LINEA_ATRAE, ...DE_CARTA_ATRAE].find((f) => f.id === id)!;
 }
 
 /** El nombre de un cartel ya compartido, aunque ese formato ya no se ofrezca; null = el clásico u otro. */
@@ -99,8 +108,8 @@ export const nombreDeFormato = (id: string): string | null => (esFormato(id) ? f
 /** Ese dato solo lo sabe el dueño, y es de hoy: sin él no se propone ni se comparte. */
 export const pideRespuesta = (id: FormatoId): boolean => { const { pide } = formatoPorId(id); return !!pide && !SE_ESCOGE_SOLO.has(pide); };
 
-/** Los que salen sin preguntar nada. */
-export const LISTOS: readonly FormatoId[] = FORMATOS_ATRAE.filter((f) => !f.pide).map((f) => f.id);
+/** Los del panel que salen sin preguntar nada. */
+export const LISTOS: readonly FormatoId[] = DE_PLATILLO.filter((f) => !f.pide).map((f) => f.id);
 
 function numeroDe(t: string): number {
   let n = 0;
@@ -110,25 +119,25 @@ function numeroDe(t: string): number {
 
 /* ── Cuál le va a cada platillo ───────────────────────────── */
 
-/* Con estos rota la pieza de cada día. «¿Qué es?» no está: acercar la foto a
-   propósito solo sirve si el dueño sabe que el platillo no es obvio. */
+/* Con estos rota la pieza de cada día. «Lo que trae» no está: se suma en los
+   platillos que enumeran lo que llevan (`formatosQueLeVan`). */
 const LE_VAN: Record<TipoPlatillo, readonly FormatoId[]> = {
-  cafe: ['redondo', 'palabras', 'revista'],
-  desayuno: ['redondo', 'palabras', 'loteria', 'mordida'],
-  sopa: ['redondo', 'palabras', 'loteria', 'rotulo'],
-  carne: ['palabras', 'redondo', 'revista'],
-  pizza: ['palabras', 'mordida', 'redondo', 'revista'],
-  marisco: ['limon', 'redondo', 'palabras', 'revista'],
-  hamburguesa: ['mordida', 'palabras', 'revista'],
-  alitas: ['mordida', 'palabras', 'redondo'],
-  antojito: ['mordida', 'loteria', 'palabras', 'rotulo'],
-  pasta: ['redondo', 'palabras', 'revista'],
-  ensalada: ['redondo', 'mordida', 'revista'],
-  asiatico: ['palabras', 'redondo', 'mordida'],
-  postre: ['postre', 'redondo', 'mordida', 'palabras', 'revista'],
-  pan: ['redondo', 'postre', 'palabras', 'mordida'],
-  bebida: ['palabras', 'mordida', 'revista'],
-  general: ['redondo', 'palabras', 'mordida', 'revista'],
+  cafe: ['reloj', 'galeria', 'cruce', 'pelicula'],
+  desayuno: ['reloj', 'pelicula', 'cruce', 'grito'],
+  sopa: ['pelicula', 'grito', 'galeria', 'cruce'],
+  carne: ['pelicula', 'cruce', 'grito', 'tomas'],
+  pizza: ['pelicula', 'reloj', 'grito', 'cruce', 'tomas'],
+  marisco: ['grito', 'pelicula', 'cruce', 'galeria'],
+  hamburguesa: ['pelicula', 'tomas', 'grito', 'cruce'],
+  alitas: ['grito', 'pelicula', 'tomas', 'cruce'],
+  antojito: ['grito', 'cruce', 'pelicula', 'tomas'],
+  pasta: ['galeria', 'pelicula', 'cruce', 'tomas'],
+  ensalada: ['cruce', 'galeria', 'pelicula', 'tomas'],
+  asiatico: ['galeria', 'cruce', 'pelicula', 'tomas'],
+  postre: ['reloj', 'galeria', 'cruce', 'grito', 'pelicula'],
+  pan: ['reloj', 'galeria', 'cruce', 'pelicula'],
+  bebida: ['grito', 'cruce', 'pelicula', 'galeria'],
+  general: ['pelicula', 'cruce', 'grito', 'galeria', 'reloj'],
 };
 
 /* Los que solo tienen sentido con ciertos platillos: un capuchino no lleva
@@ -142,6 +151,8 @@ const SOLO_PARA: Partial<Record<FormatoId, readonly TipoPlatillo[]>> = {
   rotulo: ['antojito', 'desayuno', 'sopa', 'carne', 'alitas', 'marisco', 'pan', 'hamburguesa', 'pizza', 'bebida', 'general'],
   // Una pizza se reconoce de cerca y de lejos: ahí no hay nada que adivinar.
   quees: ['antojito', 'desayuno', 'sopa', 'carne', 'marisco', 'pasta', 'asiatico', 'postre', 'pan', 'general'],
+  // «Huélelo» no le queda a una limonada, y de cerca es solo un vaso.
+  tomas: ['cafe', 'desayuno', 'sopa', 'carne', 'pizza', 'marisco', 'hamburguesa', 'alitas', 'antojito', 'pasta', 'ensalada', 'asiatico', 'postre', 'pan', 'general'],
 };
 
 /** Le queda a ese tipo de platillo. */
@@ -150,20 +161,21 @@ export const leQueda = (id: FormatoId, tipo: TipoPlatillo): boolean => SOLO_PARA
 /** Se ofrece para escogerlo: los que le quedan y, si no se sabe qué platillo es, todos. */
 export const seOfrece = (id: FormatoId, tipo: TipoPlatillo): boolean => tipo === 'general' || leQueda(id, tipo);
 
-/** Los que le quedan bien a un platillo sin pedirle nada al dueño. */
-export const formatosQueLeVan = (tipo: TipoPlatillo): readonly FormatoId[] => LE_VAN[tipo];
+/** Los que le quedan bien a un platillo sin pedirle nada al dueño. `trae` = su descripción enumera lo que lleva. */
+export const formatosQueLeVan = (tipo: TipoPlatillo, trae = false): readonly FormatoId[] => (trae ? [LE_VAN[tipo][0], 'trae', ...LE_VAN[tipo].slice(1)] : LE_VAN[tipo]);
 
-/** De jueves a domingo se sale: ahí toca «Viernes». */
-const esFinDeSemana = (f: Date): boolean => f.getDay() === 0 || f.getDay() >= 4;
+/** Se pide al salir con los amigos: unas alitas sí, un capuchino no. */
+export const esDeSalir = (tipo: TipoPlatillo): boolean => SOLO_PARA.viernes!.includes(tipo);
 
 /** Todos, con los que mejor le van delante: así salen en la tira. Lo que toca por la fecha va de segundo. */
 export function enOrdenPara(tipo: TipoPlatillo, formatos: readonly FormatoAtrae[], hoy?: Date | null): FormatoAtrae[] {
-  const van = [...LE_VAN[tipo]];
-  if (!esDeAntojo(tipo)) van.splice(1, 0, 'yaesta');
-  if (hoy && esFinDeSemana(hoy) && leQueda('viernes', tipo)) van.splice(1, 0, 'viernes');
+  // Primero los que nacen de su carta, y ahí mismo «Lo que trae» si se le puede ofrecer.
+  const van = [...formatosQueLeVan(tipo, true)];
+  for (const { id } of deCartaPara('platillo')) if (!van.includes(id)) van.push(id);
   if (hoy && fechaElegida(hoy).id !== 'quincena') van.splice(1, 0, 'fechas');
   // Después, los que se hicieron para platillos como ese; el menú de la hora, al final si es un café o un postre.
-  for (const x of ['limon', 'horno'] as const) if (!van.includes(x) && leQueda(x, tipo)) van.push(x);
+  if (!esDeAntojo(tipo)) van.push('yaesta');
+  if (leQueda('horno', tipo)) van.push('horno');
   const lugar = (f: FormatoAtrae) => { const i = van.indexOf(f.id); return i >= 0 ? i : van.length + (f.id === 'yaesta' ? 1 : 0); };
   return [...formatos].sort((a, b) => lugar(a) - lugar(b));
 }
@@ -171,74 +183,48 @@ export function enOrdenPara(tipo: TipoPlatillo, formatos: readonly FormatoAtrae[
 const diaCorrido = (f: Date): number => Math.floor(Date.UTC(f.getFullYear(), f.getMonth(), f.getDate()) / 86_400_000);
 
 /** El platillo de una pieza, para saber de qué tipo es. */
-export interface QuePlatillo { ref: string; nombre: string; categoria?: string | null }
+export interface QuePlatillo { ref: string; nombre: string; categoria?: string | null; /** Su descripción enumera lo que lleva. */ trae?: boolean }
+
+/** Cada día uno distinto, y otro de una pieza a otra; si a ese no se le puede ofrecer, el que sigue. `siempre` = el que nunca falla. */
+function elDeEseDia(van: readonly FormatoId[], ref: string, fecha: Date, puede: (id: FormatoId) => boolean, siempre: FormatoId): FormatoId {
+  const n = (diaCorrido(fecha) + numeroDe(ref)) % van.length;
+  return [...van.slice(n), ...van.slice(0, n)].find(puede) ?? siempre;
+}
 
 /**
  * El formato que toca hoy para un platillo: uno de los que le van, distinto
  * cada día y de un platillo a otro. (Ninguna lista tiene siete: el mismo día
  * de la semana siguiente tampoco repite.)
  */
-export function formatoDelDia(p: QuePlatillo, fecha: Date): FormatoId {
-  const van = LE_VAN[tipoDePlatillo(p.nombre, p.categoria)];
-  return van[(diaCorrido(fecha) + numeroDe(p.ref)) % van.length];
-}
+export const formatoDelDia = (p: QuePlatillo, fecha: Date, puede: (id: FormatoId) => boolean = () => true): FormatoId =>
+  elDeEseDia(formatosQueLeVan(tipoDePlatillo(p.nombre, p.categoria), p.trae), p.ref, fecha, puede, 'galeria');
 
 /**
- * Con qué formato sale una pieza; null = el diseño clásico (lo que no tiene
- * foto). Cada aviso tiene el suyo; en un platillo gana lo que el dueño
- * eligió. Quien ya había editado la suya con el editor clásico la conserva
+ * Con qué formato sale una pieza; null = el diseño clásico (un platillo o el
+ * horario sin foto: un premio y un regalo tienen los suyos). Gana lo que el dueño eligió, si se le puede ofrecer (`puede`); si no,
+ * el del día. Quien ya había editado la suya con el editor clásico la conserva
  * como la dejó.
  *
- * «Pide en línea» escoge entre los suyos y «¿Aló?»: el que eligió el dueño si
- * se le puede ofrecer (`puede`) y, si no, el primero que sí.
+ * «Pide en línea» escoge entre los suyos y «¿Aló?», y el horario tiene uno solo.
  */
 export function formatoDePieza(p: Pieza, hayFoto: boolean, e: Edicion | undefined, fecha: Date, puede: (id: FormatoId) => boolean = () => true): FormatoId | null {
-  if (!hayFoto) return null;
+  const suyos = deCartaPara(p.tipo).filter((d) => hayFoto || d.sinFoto).map((d) => d.id);
+  if (!hayFoto && !suyos.length) return null;
   if (p.tipo === 'sin-llamar') {
     const van = [...EN_LINEA_ATRAE.map((d) => d.id).filter(puede), 'llamada' as const];
     return van.find((id) => id === e?.formato) ?? van[0];
   }
   if (e?.formato === 'clasico') return null;
-  const aviso = avisoDe(p.tipo);
-  if (e?.formato && (aviso ? e.formato === aviso : esDePlatillo(e.formato))) return e.formato;
-  if (e && (e.antetitulo || e.titulo || e.estilo || e.color || e.verPrecio === false || e.verPuntos === false)) return null;
-  return aviso ?? formatoDelDia({ ref: p.ref ?? p.clave, nombre: p.nombre, categoria: p.categoria }, fecha);
+  const aviso = p.tipo === 'horario' ? avisoDe(p.tipo) : null;
+  if (e?.formato && (aviso ? e.formato === aviso : p.tipo === 'platillo' ? esDePlatillo(e.formato) : suyos.some((x) => x === e.formato)) && puede(e.formato)) return e.formato;
+  if (e && !e.formato && (e.antetitulo || e.titulo || e.estilo || e.color || e.verPrecio === false || e.verPuntos === false)) return null;
+  if (aviso) return aviso;
+  return p.tipo === 'platillo'
+    ? formatoDelDia({ ref: p.ref ?? p.clave, nombre: p.nombre, categoria: p.categoria, trae: p.trae }, fecha, puede)
+    : elDeEseDia(suyos, p.ref ?? p.clave, fecha, puede, p.tipo === 'premio' ? 'campana' : 'lugar');
 }
 
 /* ── Las palabras ─────────────────────────────────────────── */
-
-const CORTES = new Set(['a', 'al', 'con', 'de', 'del', 'en', 'sin', 'estilo', 'para', 'y']);
-
-/**
- * El nombre que cabe en grande: entero si cabe y, si no, hasta la última
- * preposición que quepa («Caldo de res con verduras» → «Caldo de res»).
- * Nunca corta una palabra.
- */
-export function nombreCorto(nombre: string, max = 20): string {
-  const limpio = nombre.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim() || nombre.trim();
-  if (limpio.length <= max) return limpio;
-  const ps = limpio.split(' ');
-  const cortes = ps.flatMap((p, i) => (i > 0 && CORTES.has(p.toLowerCase()) ? [i] : []));
-  const corte = cortes.filter((i) => ps.slice(0, i).join(' ').length <= max).at(-1) ?? cortes[0];
-  const cabeza = corte ? ps.slice(0, corte) : ps;
-  // «Alitas BBQ 8 unidades» queda en «Alitas BBQ»: un número solo no dice nada.
-  while (cabeza.length > 1 && (cabeza.join(' ').length > max || /^\d+$/.test(cabeza[cabeza.length - 1]))) cabeza.pop();
-  return cabeza.join(' ');
-}
-
-const FEMENINAS = new Set(['carne', 'sal', 'miel', 'leche', 'nieve', 'coliflor', 'torre']);
-const MASCULINAS = new Set(['agua']);
-
-/** El, La, Los o Las, por la primera palabra: para «LA PIZZA» de la lotería. */
-export function articuloDe(nombre: string): 'El' | 'La' | 'Los' | 'Las' {
-  const p = (nombre.trim().split(/\s+/)[0] ?? '').toLowerCase();
-  if (MASCULINAS.has(p)) return 'El';
-  if (FEMENINAS.has(p)) return 'La';
-  if (/as$/.test(p) || /iones$/.test(p)) return 'Las';
-  if (/s$/.test(p)) return 'Los';
-  if (/(a|ión|dad)$/.test(p)) return 'La';
-  return 'El';
-}
 
 /** El mismo formato de precio con otro número: («Q95», 0) → «Q0». */
 export function conMoneda(precioTexto: string, n: number): string {
@@ -287,6 +273,8 @@ export interface ParaLaFrase {
   fecha?: FechaId;
   /** Se le puede pedir por la carta: cambia lo que dice «¿Aló?». */
   enLinea?: boolean;
+  /** A esa hora de ese día está abierto: «Ya es hora» no llama a almorzar a donde solo se cena. */
+  abre?: (hora: number) => boolean;
 }
 
 const DIAS_DE_SALIR = ['Domingo', 'Viernes', 'Viernes', 'Viernes', 'Jueves', 'Viernes', 'Sábado'] as const;
@@ -297,6 +285,7 @@ const DE_DONDE: Partial<Record<TipoPlatillo, string>> = { sopa: 'de la olla', ca
 /** Las frases listas de un formato para ese platillo; vacío = ese cartel no lleva. */
 export function frasesListas(id: FormatoId, x: ParaLaFrase): string[] {
   if (esEnLinea(id)) return frasesEnLinea(id, x.enLinea !== false);
+  if (esDeCarta(id)) return frasesDeCarta(id, { ...x, deSalir: esDeSalir(x.tipo) });
   const deCorrido = () => frasesDe(x.tipo, 'vuelta', x.momento).map(enUnRenglon);
   switch (id) {
     case 'redondo': return frasesDe(x.tipo, 'vuelta', x.momento);
@@ -383,6 +372,8 @@ export interface DatosFormato {
   combo?: { partes: string[]; precio: string; separado: string };
   /** Solo en los de «Pide en línea»: su carta. */
   enLinea?: DatosEnLinea;
+  /** Solo en los que nacen de su carta. */
+  deCarta?: DatosDeCarta;
 }
 
 /** Lo que el dueño contesta para los formatos que piden un dato. No se guarda: mañana será otro. */
@@ -469,9 +460,12 @@ export interface EntradaFormato {
   aviso?: DatosAviso;
   combo?: DatosFormato['combo'];
   carta?: DatosEnLinea;
+  /** Los que nacen de su carta: con qué se pintan y qué trae el platillo. */
+  deCarta?: Omit<DatosDeCarta, 'hora'>;
+  abre?: (hora: number) => boolean;
 }
 
-const ROTAN: ReadonlySet<FormatoId> = new Set(['redondo', 'palabras', 'mordida', 'loteria', 'limon', 'postre', 'fechas']);
+const ROTAN: ReadonlySet<FormatoId> = new Set(['redondo', 'palabras', 'mordida', 'loteria', 'limon', 'postre', 'fechas', 'grito']);
 
 const conMayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
@@ -482,11 +476,12 @@ export function armarDatosFormato(x: EntradaFormato): DatosFormato {
   const r = x.respuestas;
   const normal = numeroDelPrecio(x.plato.precio);
   const tipo = x.tipo ?? tipoDePlatillo(x.plato.nombre, x.plato.categoria), momento = momentoDe(x.fecha);
-  const listas = frasesListas(x.id, { tipo, momento, linea: x.linea?.trim(), uno: r.quedan === 1, nombre: x.plato.nombre, hoy: x.fecha, fecha: r.fecha, enLinea: x.enLinea });
-  // Las que hablan del platillo o de la fecha cambian cada día; en las demás la primera es la buena.
-  const rota = ROTAN.has(x.id);
+  const listas = frasesListas(x.id, { tipo, momento, linea: x.linea?.trim(), uno: r.quedan === 1, nombre: x.plato.nombre, hoy: x.fecha, fecha: r.fecha, enLinea: x.enLinea, abre: x.abre });
+  // Las que hablan del platillo o de la fecha cambian cada día; en las demás la primera es la buena. El grito no cambia si es el del día o el propio de ese platillo.
+  const rota = ROTAN.has(x.id) && !(x.id === 'grito' && (nombraUnDia(listas[0] ?? '') || !!gritoPropio(x.plato.nombre)));
   const fecha = fechaElegida(x.fecha ?? new Date(), r.fecha);
   const lista = listas[rota && x.ref ? (numeroDe(x.ref) + (x.fecha ? diaCorrido(x.fecha) : 0)) % listas.length : 0] ?? '';
+  const frase = esEnLinea(x.id) ? fraseEnLinea(x.id, x.enLinea !== false, x.frase) : x.frase?.trim() || lista;
   return {
     restaurante: x.restaurante.trim(),
     pie: x.pie,
@@ -499,7 +494,7 @@ export function armarDatosFormato(x: EntradaFormato): DatosFormato {
     gratisEn: x.gratisEn,
     plato,
     otros: x.otros.map((o) => platoFormato(o.nombre, x.sinPrecio && formato.aSuGusto ? '' : o.precio)),
-    frase: esEnLinea(x.id) ? fraseEnLinea(x.id, x.enLinea !== false, x.frase) : x.frase?.trim() || lista,
+    frase,
     numero: x.numero && x.numero > 0 ? x.numero : 1 + (numeroDe(plato.nombre) % 54),
     quedan: r.quedan && r.quedan > 0 ? Math.min(999, Math.floor(r.quedan)) : DE_MUESTRA.quedan,
     oferta: {
@@ -512,6 +507,7 @@ export function armarDatosFormato(x: EntradaFormato): DatosFormato {
     resena: { texto: hasta(r.resena?.trim() || DE_MUESTRA.resena, MAX_RESENA), quien: r.quien?.trim().slice(0, 24) || 'Un cliente', estrellas: !!x.estrellas },
     ...(x.aviso ? { aviso: x.aviso } : {}),
     ...(x.carta ? { enLinea: x.carta } : {}),
+    ...(x.deCarta ? { deCarta: { ...x.deCarta, hora: horaDe(frase, tipo, momento, x.abre) } } : {}),
     // Mientras no escriba el precio sale uno de muestra, menor que la suma.
     ...(x.combo ? { combo: { ...x.combo, precio: x.combo.precio || conMoneda(x.plato.precio, Math.max(1, Math.round((numeroDelPrecio(x.combo.separado) ?? normal ?? 50) * 0.88))) } } : {}),
   };
@@ -589,6 +585,14 @@ export function textoDeFormato(id: FormatoId, d: DatosFormato, enlace: string): 
   if (esEnLinea(id)) return `${oracion(d.frase)}${pide}`.trim();
   const conPrecio = (x: PlatoFormato, nombre = x.nombre) => (x.precio ? `${nombre}, ${x.precio}` : nombre);
   switch (id) {
+    case 'pelicula':
+    case 'galeria': return `${oracion(d.frase)} ${conPrecio(p)}.${pide}`.trim();
+    // «Lomito, chorizo, guacamol. Y tú.»: lo mismo que se lee en el cartel, y de qué es.
+    case 'trae': return `${conPrecio(p)}. ${d.deCarta?.trae.length ? `${d.deCarta.trae.map((x, i) => (i ? enFrase(x) : x)).join(', ')}. ` : ''}${oracion(d.frase)}${pide}`;
+    case 'cruce': return `${conPrecio(p)}.${d.deCarta?.descripcion ? ` ${oracion(d.deCarta.descripcion)}` : ''}${pide}`;
+    case 'reloj':
+    case 'grito':
+    case 'tomas':
     case 'redondo':
     case 'palabras':
     case 'mordida':
@@ -615,8 +619,12 @@ export function textoDeFormato(id: FormatoId, d: DatosFormato, enlace: string): 
       return `${[primera, ...resto.map(enFrase)].join(' + ')} por ${d.combo.precio}.${d.combo.separado ? ` Por separado son ${d.combo.separado}.` : ''}${pide}`;
     }
     // El texto de los avisos no depende del cartel: está en `textoParaAcompanar`.
-    case 'etiqueta':
-    case 'hola':
+    case 'casa':
+    case 'puntos':
+    case 'campana':
+    case 'lugar':
+    case 'gusto':
+    case 'primera':
     case 'letrero':
     case 'llamada': return `${oracion(d.frase)}${pide}`.trim();
   }

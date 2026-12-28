@@ -53,7 +53,8 @@ import {
   type Pieza,
   type PlatilloAtrae,
 } from '@/lib/atrae-clientes';
-import { conMoneda, CUANTOS_CARTELES, DE_MUESTRA, formatoPorId, resenaPara, type FormatoId, type RespuestasFormato } from '@/lib/formatos-atrae';
+import { puntos } from '@/lib/avisos-atrae';
+import { conMoneda, DE_MUESTRA, formatoPorId, resenaPara, type FormatoId, type RespuestasFormato } from '@/lib/formatos-atrae';
 import { edicionDeIdea, semanaDeIdeas, type Idea, type SenalesAtrae } from '@/lib/ideas-atrae';
 import { AYUDA_EN_LINEA, esEnLinea } from '@/lib/en-linea-atrae';
 import { mejorFormato, type ResultadoCartel } from '@/lib/cartel';
@@ -242,7 +243,7 @@ export function AtraeRedes({ restaurantId, restaurantName, accent, hasLogo, atra
     if (paso === 'premio') {
       cuerpo = (
         <ul className={s.opciones}>
-          {t.piezas.map((p) => fila(p, `${atrae.premios.find((x) => x.id === p.ref)?.puntos ?? ''} puntos`))}
+          {t.piezas.map((p) => fila(p, puntos(atrae.premios.find((x) => x.id === p.ref)?.puntos ?? 0)))}
         </ul>
       );
     } else {
@@ -364,7 +365,7 @@ export function AtraeRedes({ restaurantId, restaurantName, accent, hasLogo, atra
           detalle={tipoAbierto?.detalle ?? ''}
           elegido={sePuedeCambiar ? {
             detalle: pieza.tipo === 'premio'
-              ? `Premio · ${atrae.premios.find((x) => x.id === pieza.ref)?.puntos ?? ''} puntos`
+              ? `Premio · ${puntos(atrae.premios.find((x) => x.id === pieza.ref)?.puntos ?? 0)}`
               : `Platillo · ${atrae.platillos.find((x) => x.id === pieza.ref)?.precioTexto ?? ''}`,
             onCambiar: () => {
               if (pieza.tipo === 'platillo' || pieza.tipo === 'premio') irA(pieza.tipo);
@@ -700,10 +701,11 @@ function PiezaAbierta({
           setOtros={(ids) => setDelCartel({ ...edicion, otros: ids })} respuestas={respuestas} setRespuestas={(r) => { setErrorCombo(null); cambiarRespuestas(r); }} oferta={ofertaSola} combo={comboEnCarta}
         />
       )}
-      {pieza.tipo === 'platillo' && !foto && <p className={s.ayuda}>Ponle una foto en «Editar» y te salen {CUANTOS_CARTELES} carteles.</p>}
+      {pieza.tipo === 'platillo' && !foto && <p className={s.ayuda}>Ponle una foto en «Editar» y te salen los carteles hechos con tu carta.</p>}
       {pieza.tipo !== 'platillo' && !cartel.formatos.length && (
         <p className={s.ayuda}>{pieza.tipo === 'sin-llamar' ? 'Ponle una foto en «Editar» y te salen los carteles hechos con tu carta.' : 'Ponle una foto en «Editar» y sale con ella en grande, también en video.'}</p>
       )}
+      {(pieza.tipo === 'premio' || pieza.tipo === 'bienvenida') && !foto && cartel.formatos.length > 0 && <p className={s.ayuda}>Ponle una foto en «Editar» y te salen más diseños.</p>}
       {cartel.falta && <p className={s.falta} role="status">{cartel.falta}</p>}
     </>
   );

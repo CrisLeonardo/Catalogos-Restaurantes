@@ -181,7 +181,7 @@ describe('editar una pieza', () => {
 
   it('lo que se guardó con un cartel que ya no se ofrece pasa al que lo reemplaza', () => {
     expect(leerEdiciones({ a: { formato: 'camioneta' }, b: { formato: 'recibo' }, c: { formato: 'periodico' }, d: { formato: 'loteria', frase: '¡Corre y se va!' }, e: { formato: 'servilleta' }, f: { formato: 'lucha' } })).toEqual({
-      a: { formato: 'mordida' }, b: { formato: 'redondo' }, c: { formato: 'palabras' }, d: { formato: 'loteria', frases: { loteria: '¡Corre y se va!' } },
+      a: { formato: 'cruce' }, b: { formato: 'galeria' }, c: { formato: 'grito' }, d: { formato: 'galeria' },
       e: { formato: 'resena' }, f: { formato: 'cual' },
     });
   });
@@ -196,6 +196,8 @@ describe('editar una pieza', () => {
   it('la frase que nombra un día o una comida no se guarda: otro día mentiría', () => {
     expect(leerEdiciones({ a: { formato: 'fechas', frases: { fechas: 'Mamá no cocina\nel 10 de mayo.', viernes: 'Sábado', yaesta: 'Ya está\nla cena', limon: 'Más limón' } } }))
       .toEqual({ a: { formato: 'fechas', frases: { limon: 'Más limón' } } });
+    expect(leerEdiciones({ a: { formato: 'grito', frases: { grito: 'Ya es\nviernes.' } }, b: { formato: 'grito', frases: { grito: 'Hoy\nsí.' } } }))
+      .toEqual({ a: { formato: 'grito' }, b: { formato: 'grito', frases: { grito: 'Hoy\nsí.' } } });
   });
 
   it('lo guardado en el aparato se limpia', () => {
@@ -205,7 +207,7 @@ describe('editar una pieza', () => {
       b: { formato: 'clasico' },
       c: { formato: 'inventado', frases: 7, tonos: [], encuadre: { z: 'mucho' }, luz: 'sí', otros: ['p2', 5] },
     })).toEqual({
-      a: { formato: 'redondo', frases: { redondo: 'Se acaba\nrápido' }, tonos: { redondo: 0 }, otros: ['p2', 'p3'] },
+      a: { formato: 'galeria', frases: { redondo: 'Se acaba\nrápido' }, tonos: { redondo: 0 }, otros: ['p2', 'p3'] },
       b: { formato: 'clasico' },
     });
     expect(leerEdiciones({
