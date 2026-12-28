@@ -41,6 +41,8 @@ export interface ComboDelCartel {
   enCarta: { id: string; nombre: string } | null;
   /** Las fotos de lo que lo acompaña, si todas tienen: van lado a lado. */
   juntas: string[];
+  /** La foto es la de lo primero que trae; si no, enseña el combo entero. */
+  deLaPrimera: boolean;
 }
 
 /** Este platillo ya es un combo que se puede enseñar como suma. */
@@ -110,7 +112,7 @@ export function comboDe(todos: readonly PlatilloAtrae[], p: PlatilloAtrae, r: Pi
       partes: solas ? partes : [{ nombre: p.nombre, foto: p.foto, precioTexto: null }, ...partes],
       precio: p.precioTexto, suman: separado, separado: masBarato(p.precioTexto, separado) ? separado : '', enCarta: { id: p.id, nombre: p.nombre },
       // Si le pusieron su propia foto, esa enseña el combo entero.
-      juntas: solas && partes[0].foto === p.foto ? fotosDe(partes) : [],
+      juntas: solas && partes[0].foto === p.foto ? fotosDe(partes) : [], deLaPrimera: !solas || partes[0].foto === p.foto,
     };
   }
   const con = losQueVan(todos, p, r.con), partes = [p, ...con];
@@ -120,7 +122,7 @@ export function comboDe(todos: readonly PlatilloAtrae[], p: PlatilloAtrae, r: Pi
   return {
     partes: partes.map((x) => ({ nombre: x.nombre, foto: x.foto, precioTexto: x.precioTexto })),
     precio, suman: separado, separado: !precio || masBarato(precio, separado) ? separado : '', enCarta: hecho ? { id: hecho.id, nombre: hecho.nombre } : null,
-    juntas: fotosDe(partes),
+    juntas: fotosDe(partes), deLaPrimera: true,
   };
 }
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { coloresDe, contrasteEntre, cuantosColores, elQueLeVa, muestraDe, type Colores, type ConColor } from './colores-atrae';
 import { TIPOS_DE_PLATILLO } from './frases-atrae';
 
-const TODOS: ConColor[] = ['redondo', 'yaesta', 'palabras', 'mordida', 'mitades', 'cual', 'limon', 'postre', 'viernes', 'horno', 'resena', 'quedan', 'hora', 'suma', 'letrero', 'llamada'];
+const TODOS: ConColor[] = ['redondo', 'yaesta', 'palabras', 'mordida', 'mitades', 'limon', 'postre', 'viernes', 'horno', 'resena', 'quedan', 'hora', 'llamada'];
 const FOTO = { tono: 20, luz: 110 };
 const MARCAS = ['#C2542F', '#FFD23F', '#1F6F5C', '#000000', '#FFFFFF', '#7FD0F5', '#8E2C48', '#808080', '#00FF00', '#0000FF'];
 
@@ -24,10 +24,10 @@ describe('los colores de los carteles', () => {
     for (const id of TODOS) for (const marca of MARCAS) legible(id, coloresDe(id, { tono: 0, marca, foto: FOTO }), `${id} ${marca}`);
   });
 
-  it('el letrero y la burbuja saltan del fondo con cualquier marca', () => {
-    for (const id of ['letrero', 'llamada'] as const) for (const marca of MARCAS) {
-      const p = coloresDe(id, { tono: 0, marca, foto: FOTO });
-      expect(contrasteEntre(p.franja, p.fondo), `${id} ${marca}`).toBeGreaterThanOrEqual(1.2);
+  it('la burbuja salta del fondo con cualquier marca', () => {
+    for (const marca of MARCAS) {
+      const p = coloresDe('llamada', { tono: 0, marca, foto: FOTO });
+      expect(contrasteEntre(p.franja, p.fondo), marca).toBeGreaterThanOrEqual(1.2);
     }
   });
 

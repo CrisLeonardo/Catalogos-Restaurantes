@@ -4,6 +4,30 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
+## Sin publicar
+Sin migraciones.
+
+### Atrae clientes: los diez que llevan un dato también salen con la estética de cada carta
+Maqueta aprobada por el dueño el 2026-12-27 (con fotos de clientes: no se guarda en el repositorio). Con estos, todas las publicaciones del panel nacen de la carta de cada restaurante.
+- **Diez diseños nuevos, en imagen y en video**, con su letra, sus colores, su logo y sus fotos:
+  - Ya está: las fotos van entre las palabras del menú.
+  - Mitad y mitad: dos platillos y una «y» enorme que los une.
+  - ¿Cuál va hoy?: cuatro fotos con su número, para que contesten.
+  - Sale del horno: la hora tiembla con el calor.
+  - Las fechas: el platillo se ve por dentro del número del día.
+  - Lo dijo un cliente: la frase rodea el plato.
+  - Quedan pocas: una foto por cada porción que queda.
+  - La hora del antojo: la foto solo tiene color en el tramo de la oferta.
+  - El combo: cada cosa en su lugar de la caja, y el precio en el último.
+  - El letrero: una puerta abierta, con el horario en la luz.
+- **En video cada uno cuenta su dato** y termina exactamente en la imagen que se publica: los números caen, las porciones se cuentan, la franja recorre el día, la puerta se abre.
+- **El cartel del horario cambia de frases:** «Pasa adelante.», «Te esperamos.» y «Aquí estamos.».
+- **«Mitad y mitad» y «La hora del antojo» ya no llevan frase** en el panel: lo dicen con el dibujo, y el campo no aparece en Editar.
+- **Para editarlos se escogen los colores de la carta**, y «Mover y acercar» respeta el marco de cada uno, también en los que cambian según lo que digan.
+- **«Puyazo e hilachas»:** la «y» cambia a «e» cuando le toca.
+- **Un nombre largo ya no pierde su última letra** al repartirse en dos renglones, y el texto del horario ya no sale con dos puntos seguidos («10 p. m..»).
+- En `/antojo` siguen los dibujos generales, porque ahí no hay una carta de la cual tomar la estética.
+
 ## v0.65.0 · 2026-12-27 · Publicaciones con la estética de cada carta y control total para alguien de confianza
 PR #342, #343 y #344. Sin migraciones.
 

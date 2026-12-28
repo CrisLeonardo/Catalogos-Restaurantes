@@ -7,8 +7,8 @@
    `avisos-art.ts`; lo usan el panel (Atrae clientes y «Hoy toca») y la
    página pública /antojo. Lo que dicen los avisos está en
    `avisos-atrae.ts`; los de «Pide en línea», en `en-linea-atrae.ts`; los que
-   nacen de su carta, en `carta-atrae.ts`, y las cuentas de «El combo», en
-   `combo-atrae.ts`.
+   nacen de su carta, en `carta-atrae.ts` y, si llevan un dato del dueño, en
+   `dato-atrae.ts`, y las cuentas de «El combo», en `combo-atrae.ts`.
 
    Los que no piden nada (`redondo`, `palabras`…) solo salen en /antojo, donde
    no hay una carta de la cual tomar la letra y los colores. En el panel, desde
@@ -30,9 +30,9 @@ import { conOrigen, enFrase, type Edicion, type Pieza, type PlatilloAtrae } from
 import { avisoDe, type DatosAviso } from '@/lib/avisos-atrae';
 import { DE_CARTA_ATRAE, deCartaPara, esDeCarta, frasesDeCarta, gritoPropio, horaDe, nombraUnDia, type DatosDeCarta } from '@/lib/carta-atrae';
 import { EN_LINEA_ATRAE, esEnLinea, fraseEnLinea, frasesEnLinea, type DatosEnLinea } from '@/lib/en-linea-atrae';
-import { accionDeFecha, fechaElegida, frasesDeFecha, type FechaId } from '@/lib/fechas-atrae';
+import { accionDeFecha, fechaElegida, frasesDeFecha, mesDe, type FechaId } from '@/lib/fechas-atrae';
 import {
-  articuloDe, comidaDe, conArticulo, enUnRenglon, esDeAntojo, frasesDe, hablaDe, momentoDe, nombreCorto, tipoDePlatillo, type Comida, type Momento, type TipoPlatillo,
+  articuloDe, comidaDe, conArticulo, enUnRenglon, esDeAntojo, frasesDe, hablaDe, momentoDe, nombreCorto, tipoDePlatillo, yDe, type Comida, type Momento, type TipoPlatillo,
 } from '@/lib/frases-atrae';
 import { esFormato, nombreRetirado, type AvisoId, type FormatoId } from '@/lib/formato-ids';
 import { slugPlatillo } from '@/lib/menu/enlace-platillo';
@@ -80,7 +80,7 @@ export const FORMATOS_ATRAE: readonly FormatoAtrae[] = [
 
 /** Los de los avisos: uno por pieza, y no se ofrecen a los platillos. */
 export const AVISOS_ATRAE: readonly (FormatoAtrae & { id: AvisoId })[] = [
-  { id: 'letrero', nombre: 'El letrero', para: 'A qué hora encontrarte', frase: { renglones: 1, max: 18 } },
+  { id: 'letrero', nombre: 'El letrero', para: 'A qué hora encontrarte', frase: { renglones: 2, max: 24 } },
   { id: 'llamada', nombre: '¿Aló?', para: 'Que pidan sin llamar', frase: { renglones: 2, max: 34 } },
 ];
 
@@ -273,6 +273,8 @@ export interface ParaLaFrase {
   fecha?: FechaId;
   /** Se le puede pedir por la carta: cambia lo que dice «¿Aló?». */
   enLinea?: boolean;
+  /** Sale con su carta: «Mitad y mitad» y «La hora del antojo» ahí lo dicen sin frase. */
+  conCarta?: boolean;
   /** A esa hora de ese día está abierto: «Ya es hora» no llama a almorzar a donde solo se cena. */
   abre?: (hora: number) => boolean;
 }
@@ -296,7 +298,7 @@ export function frasesListas(id: FormatoId, x: ParaLaFrase): string[] {
       const c = comidaDe(x.tipo, x.momento);
       return [`Ya está\n${conArticulo(c)}`, 'Pasen\na la mesa', ...(c === 'almuerzo' || c === 'cena' ? [`Ya está\n${conArticulo(c === 'cena' ? 'almuerzo' : 'cena')}`] : [])];
     }
-    case 'mitades': return ['Mitad tuya,\nmitad mía.', 'Pide dos\ny no hay pleito.', '¿Para qué escoger?\nPide dos.'];
+    case 'mitades': return x.conCarta ? [] : ['Mitad tuya,\nmitad mía.', 'Pide dos\ny no hay pleito.', '¿Para qué escoger?\nPide dos.'];
     case 'cual': return ['¿Cuál va hoy?', '¿Qué se te antoja?', '¿Por cuál empiezas?'];
     case 'limon': return ['Con limón\ny sin prisa.', 'Con limón\ny con hambre.', 'Más limón,\npor favor.'];
     case 'postre': return ['Primero\nel postre', 'Siempre queda\nun huequito', 'Algo dulce,\npor favor'];
@@ -306,15 +308,14 @@ export function frasesListas(id: FormatoId, x: ParaLaFrase): string[] {
       return [`${sale} ${DE_DONDE[x.tipo] ?? 'del horno'}`, 'Te esperamos', 'Ven con hambre'];
     }
     case 'fechas': return [...frasesDeFecha(fechaElegida(x.hoy ?? new Date(), x.fecha))];
-    case 'hora': return ['cuesta\nmenos', 'te sale\nmejor', 'hay\noferta'];
+    case 'hora': return x.conCarta ? [] : ['cuesta\nmenos', 'te sale\nmejor', 'hay\noferta'];
     case 'rotulo': return ['¡Pase adelante!', '¡Aquí le servimos!', '¡Hay lugar!'];
     case 'revista': return [...(x.linea ? [x.linea] : []), ...deCorrido()];
     case 'quedan': return [x.uno ? 'Cuando se acaba, se acabó.' : 'Cuando se acaban, se acaban.', 'Aparta la tuya.', 'Mañana quién sabe.'];
     case 'suma': return [
-      ...(esDeAntojo(x.tipo) ? ['La\npausa'] : x.momento === 'noche' ? ['La noche\nresuelta'] : []),
-      'Todo\njunto', 'Para\ntodos', 'Ven con\nhambre',
+      'Todo\njunto.', ...(esDeAntojo(x.tipo) ? ['La\npausa.'] : x.momento === 'noche' ? ['Noche\nresuelta.'] : []), 'Para\ntodos.', 'Ven con\nhambre.',
     ];
-    case 'letrero': return ['Abierto hoy', 'Te esperamos', 'Aquí estamos'];
+    case 'letrero': return ['Pasa\nadelante.', 'Te\nesperamos.', 'Aquí\nestamos.'];
     case 'llamada': return x.enLinea === false
       ? ['Todo está\nen la carta.', 'Mírala antes\nde venir.', 'Pregúntale\na la carta.']
       : ['Pide sin\nllamar.', 'Sin esperar\nen la línea.', 'Pide desde\ndonde estés.'];
@@ -362,17 +363,17 @@ export interface DatosFormato {
   oferta: { desde: number; hasta: number; precio: string };
   /** A qué hora sale del horno, de 0 a 23. */
   sale: number;
-  /** De qué fecha habla «Las fechas» y qué se le pide a quien lo ve. */
-  fecha: { id: FechaId; accion: string };
+  /** De qué fecha habla «Las fechas», su día y su mes («31», «diciembre») y qué se le pide a quien lo ve. */
+  fecha: { id: FechaId; accion: string; dia: number; mes: string };
   /** `estrellas` = la dejó en la encuesta con cinco; si la escribió el dueño, no se dibujan. */
   resena: { texto: string; quien: string; estrellas: boolean };
   /** Solo en los avisos. */
   aviso?: DatosAviso;
-  /** Solo en «El combo»: un renglón por parte. `separado` vacío = no se sabe o no sale más barato. */
-  combo?: { partes: string[]; precio: string; separado: string };
+  /** Solo en «El combo»: un renglón por parte. `separado` vacío = no se sabe o no sale más barato. `deLaPrimera` = la foto grande es la de la primera parte y no la del combo entero. */
+  combo?: { partes: string[]; precio: string; separado: string; deLaPrimera: boolean };
   /** Solo en los de «Pide en línea»: su carta. */
   enLinea?: DatosEnLinea;
-  /** Solo en los que nacen de su carta. */
+  /** Solo en los que salen con su carta. */
   deCarta?: DatosDeCarta;
 }
 
@@ -460,7 +461,7 @@ export interface EntradaFormato {
   aviso?: DatosAviso;
   combo?: DatosFormato['combo'];
   carta?: DatosEnLinea;
-  /** Los que nacen de su carta: con qué se pintan y qué trae el platillo. */
+  /** Los que salen con su carta: con qué se pintan y qué trae el platillo. */
   deCarta?: Omit<DatosDeCarta, 'hora'>;
   abre?: (hora: number) => boolean;
 }
@@ -476,12 +477,12 @@ export function armarDatosFormato(x: EntradaFormato): DatosFormato {
   const r = x.respuestas;
   const normal = numeroDelPrecio(x.plato.precio);
   const tipo = x.tipo ?? tipoDePlatillo(x.plato.nombre, x.plato.categoria), momento = momentoDe(x.fecha);
-  const listas = frasesListas(x.id, { tipo, momento, linea: x.linea?.trim(), uno: r.quedan === 1, nombre: x.plato.nombre, hoy: x.fecha, fecha: r.fecha, enLinea: x.enLinea, abre: x.abre });
+  const listas = frasesListas(x.id, { tipo, momento, linea: x.linea?.trim(), uno: r.quedan === 1, nombre: x.plato.nombre, hoy: x.fecha, fecha: r.fecha, enLinea: x.enLinea, conCarta: !!x.deCarta, abre: x.abre });
   // Las que hablan del platillo o de la fecha cambian cada día; en las demás la primera es la buena. El grito no cambia si es el del día o el propio de ese platillo.
   const rota = ROTAN.has(x.id) && !(x.id === 'grito' && (nombraUnDia(listas[0] ?? '') || !!gritoPropio(x.plato.nombre)));
   const fecha = fechaElegida(x.fecha ?? new Date(), r.fecha);
   const lista = listas[rota && x.ref ? (numeroDe(x.ref) + (x.fecha ? diaCorrido(x.fecha) : 0)) % listas.length : 0] ?? '';
-  const frase = esEnLinea(x.id) ? fraseEnLinea(x.id, x.enLinea !== false, x.frase) : x.frase?.trim() || lista;
+  const frase = esEnLinea(x.id) ? fraseEnLinea(x.id, x.enLinea !== false, x.frase) : listas.length ? x.frase?.trim() || lista : '';
   return {
     restaurante: x.restaurante.trim(),
     pie: x.pie,
@@ -503,7 +504,7 @@ export function armarDatosFormato(x: EntradaFormato): DatosFormato {
       precio: conMoneda(x.plato.precio, r.precioOferta && r.precioOferta > 0 ? r.precioOferta : Math.max(1, Math.round((normal ?? 50) * 0.85))),
     },
     sale: r.sale ?? DE_MUESTRA.sale,
-    fecha: { id: fecha.id, accion: accionDeFecha(fecha) },
+    fecha: { id: fecha.id, accion: accionDeFecha(fecha), dia: fecha.fecha.getDate(), mes: mesDe(fecha.fecha) },
     resena: { texto: hasta(r.resena?.trim() || DE_MUESTRA.resena, MAX_RESENA), quien: r.quien?.trim().slice(0, 24) || 'Un cliente', estrellas: !!x.estrellas },
     ...(x.aviso ? { aviso: x.aviso } : {}),
     ...(x.carta ? { enLinea: x.carta } : {}),
@@ -526,14 +527,15 @@ export function lineaDeDescripcion(descripcion: string | null | undefined, max =
 
 /**
  * Los platillos con los que se arma un menú con este: primero los de la misma
- * comida, para que «Ya está el almuerzo» no salga con un flan y una cerveza.
+ * comida, para que «Ya está el almuerzo» no salga con un flan y una cerveza, y
+ * de esos, los que tienen foto que enseñar.
  */
 export function paraElMenu(todos: readonly PlatilloAtrae[], ref: string | undefined): PlatilloAtrae[] {
   const de = (p: PlatilloAtrae) => comidaDe(tipoDePlatillo(p.nombre, p.categoria), null);
   const este = todos.find((p) => p.id === ref);
   if (!este) return [...todos];
-  const comida = de(este);
-  return [...todos.filter((p) => de(p) === comida), ...todos.filter((p) => de(p) !== comida)];
+  const comida = de(este), lugar = (p: PlatilloAtrae) => (de(p) === comida ? 0 : 2) + (p.foto ? 0 : 1);
+  return [...todos].sort((a, b) => lugar(a) - lugar(b));
 }
 
 /** La otra mitad, de lo mismo: con una pizza, otra pizza. Si no hay, de su sección de la carta. */
@@ -553,8 +555,8 @@ export function resenaPara<R extends { texto: string }>(resenas: readonly R[] | 
 
 /**
  * Los otros platillos que acompañan a uno: los que eligió el dueño y, si no,
- * los más pedidos. Casi todos enseñan su foto; «Ya está» solo los nombra y le
- * sirve cualquiera.
+ * los más pedidos. Casi todos necesitan su foto; a «Ya está» le sirve cualquiera:
+ * el que no tiene sale con su nombre.
  */
 export function acompanantes(todos: readonly PlatilloAtrae[], ref: string | undefined, elegidos: readonly (string | undefined)[], cuantos: number, conFoto = true): PlatilloAtrae[] {
   const out: PlatilloAtrae[] = [];
@@ -600,7 +602,7 @@ export function textoDeFormato(id: FormatoId, d: DatosFormato, enlace: string): 
     case 'postre': return `${oracion(d.frase)} ${conPrecio(p)}.${pide}`.trim();
     case 'revista': return `${conPrecio(p)}.${pide}`;
     case 'yaesta': return `${enUnRenglon(d.frase).replace(/[.:]$/, '')}: ${[p, ...d.otros.slice(0, 2)].map((x) => (x.precio ? `${x.corto} ${x.precio}` : x.corto)).join(', ')}.${pide}`;
-    case 'mitades': return `${oracion(d.frase)} ${conPrecio(p)}${d.otros[0] ? ` y ${conPrecio(d.otros[0], enFrase(d.otros[0].nombre))}` : ''}.${pide}`;
+    case 'mitades': return `${oracion(d.frase)} ${conPrecio(p)}${d.otros[0] ? ` ${yDe(d.otros[0].nombre)} ${conPrecio(d.otros[0], enFrase(d.otros[0].nombre))}` : ''}.${pide}`.trim();
     case 'cual': return `${enUnRenglon(d.frase)} ${[p, ...d.otros.slice(0, 3)].map((x, i) => `${i + 1}. ${x.precio ? `${x.corto} ${x.precio}` : x.corto}`).join('  ')}  Responde con el número.${pide}`;
     // «Viernes de alitas», como se dice; con otra palabra, la frase va aparte.
     case 'viernes': return `${/^(lunes|martes|miércoles|jueves|viernes|sábado|domingo)$/i.test(d.frase.trim()) ? `${d.frase.trim()} de ${bajo}` : `${oracion(d.frase)} ${p.nombre}`}${p.precio ? `, ${p.precio}` : ''}.${pide}`;

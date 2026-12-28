@@ -1,19 +1,16 @@
 /* ============================================================
-   LOS AVISOS CON FOTO Y EL COMBO (SOLO CLIENTE)
+   «¿ALÓ?», EL AVISO DE «PIDE SIN LLAMAR» (SOLO CLIENTE)
    Auditoría 2026-12-25, etapa 3 (maqueta aprobada el 2026-12-26).
    ------------------------------------------------------------
-   Un aviso no es un letrero de color con un ícono: el horario es el letrero
-   que se voltea y «pide sin llamar» es la llamada que nadie contesta. El
-   combo se suma como en el cuaderno. El premio y la primera vez nacen de su
-   carta (`carta-art.ts`).
-
-   Lo que dicen sale de `lib/avisos-atrae.ts` y `lib/combo-atrae.ts`.
+   Un aviso no es un letrero de color con un ícono: es la llamada que nadie
+   contesta. Los demás avisos y el combo salen con su carta (`carta-art.ts` y
+   `dato-art.ts`). Lo que dice sale de `lib/avisos-atrae.ts`.
    ============================================================ */
 
 import {
-  ANCHO, caja, circulo, colores, cubrir, degradado, firma, L, logo, nombreAbajo, pedir, plato, rebote, salida, sinSombra, sombra,
+  ANCHO, caja, colores, degradado, firma, L, logo, nombreAbajo, pedir, plato, rebote, salida, sinSombra, sombra,
   talla, tallaDe, tramo, txt,
-  type C, type FormatoArt, type FotosFormato, type Letra, type Lienzo, type Marco,
+  type C, type FormatoArt, type Letra, type Lienzo, type Marco,
 } from '@/lib/documents/formatos-pincel';
 import type { DatosAviso } from '@/lib/avisos-atrae';
 import { renglones } from '@/lib/frases-atrae';
@@ -39,47 +36,6 @@ function abajo(l: Lienzo, color: string, y: number) {
   txt(c, talla(c, todo, L.geist, w, 28) < 21 ? d.pie : todo, x, y + 44, L.geist, 28, color, { align: 'left', w });
   c.restore();
 }
-
-/* ── El horario: el letrero que se voltea ─────────────────── */
-
-const letrero: FormatoArt = {
-  poster: 9, dura: 4, letras: ['slab', 'bricolage', 'geist'],
-  marco: { x: 0, y: 470, w: ANCHO, h: 730, z: 1.02 },
-  draw(l) {
-    const { c, d, t, alto } = l, a = dice(l, 'letrero'), p = colores('letrero', l), m = letrero.marco;
-    c.fillStyle = p.fondo; c.fillRect(0, 0, ANCHO, alto);
-    plato(l, seAsienta(m, t));
-    degradado(c, m.y, m.y + 200, [[0, 'rgba(0,0,0,.34)'], [1, 'rgba(0,0,0,0)']]);
-    const w = 860, h = 430, cx = 540, ys = 118;
-    const vuelta = tramo(t, 0.7, 1.3), gira = Math.abs(Math.cos(vuelta * Math.PI)), abierto = vuelta >= 0.5;
-    const mece = t < 1.3 ? 0 : Math.sin((t - 1.3) * 5) * 0.035 * Math.exp(-(t - 1.3) * 1.4);
-    c.save(); c.translate(cx, -10); c.rotate(mece - 0.012); c.translate(-cx, 10);
-    // Los dos cordeles.
-    c.strokeStyle = p.tinta; c.lineWidth = 7; c.lineCap = 'round';
-    c.beginPath(); c.moveTo(cx - 300 * gira, ys + 14); c.lineTo(cx, -10); c.lineTo(cx + 300 * gira, ys + 14); c.stroke();
-    c.translate(cx, ys + h / 2); c.scale(Math.max(0.02, gira), 1);
-    sombra(c, 'rgba(0,0,0,.42)', 34, 16);
-    c.fillStyle = abierto ? p.franja : p.tinta; caja(c, -w / 2, -h / 2, w, h, 34); c.fill(); sinSombra(c);
-    const col = abierto ? p.enFranja : p.fondo;
-    c.strokeStyle = col; c.lineWidth = 6; caja(c, -w / 2 + 20, -h / 2 + 20, w - 40, h - 40, 20); c.stroke();
-    for (const s of [-1, 1]) circulo(c, s * 300, -h / 2 + 44, 9, col);
-    if (abierto) {
-      const hs = a?.horas ?? [], n = hs.length, zt = talla(c, d.frase, L.slab, 700, n > 2 ? 100 : 150), sep = n > 1 ? 30 : 44;
-      // Con muchos turnos se achican hasta caber entre los filetes.
-      const zh = Math.min(tallaDe(c, hs, L.bri, () => 740, n > 2 ? 66 : n > 1 ? 84 : 112), (h - 130 - zt * 0.72 - sep) / ((n - 1) * 1.08 + 0.72));
-      const tot = zt * 0.72 + sep + ((n - 1) * 1.08 + 0.72) * zh, y = -tot / 2 + zt * 0.72 + 12;
-      txt(c, d.frase, 0, y, L.slab, zt, col);
-      hs.forEach((s, i) => txt(c, s, 0, y + sep + zh * 0.72 + i * zh * 1.08, L.bri, zh, col));
-    } else {
-      // El primer cuadro es la miniatura del video: nunca dice «Cerrado».
-      txt(c, '¿Hay', 0, -18, L.slab, 150, col, { w: 700 });
-      txt(c, 'hambre?', 0, 128, L.slab, 150, col, { w: 700 });
-    }
-    c.restore();
-    c.fillStyle = p.fondo; c.fillRect(0, m.y + m.h, ANCHO, alto);
-    abajo(l, p.tinta, 1262);
-  },
-};
 
 /* ── Pide sin llamar: la llamada que no contestan ─────────── */
 
@@ -114,64 +70,4 @@ const llamada: FormatoArt = {
   },
 };
 
-/* ── El combo: la suma ────────────────────────────────────── */
-
-const Y_RAYA = 984;
-/** Las que van lado a lado: la del platillo y las de lo que lo acompaña. */
-const juntas = (f: Pick<FotosFormato, 'otros'>): number => (f.otros.length && f.otros.every(Boolean) ? f.otros.length + 1 : 1);
-
-/** La cruz de «más» entre dos cosas. */
-function mas(c: C, x: number, y: number, r: number, grueso: number, color: string) {
-  c.fillStyle = color;
-  c.fillRect(x - r, y - grueso / 2, 2 * r, grueso);
-  c.fillRect(x - grueso / 2, y - r, grueso, 2 * r);
-}
-
-const suma: FormatoArt = {
-  poster: 9, dura: 4.5, letras: ['archivo', 'bricolage', 'geist'],
-  marco: { x: 0, y: 0, w: ANCHO, h: 620, z: 1.02 },
-  marcoDe: (f) => ({ ...suma.marco, w: ANCHO / juntas(f) }),
-  draw(l) {
-    const { c, d, f, t, alto } = l, p = colores('suma', l), partes = d.combo?.partes ?? [d.plato.corto], n = partes.length;
-    const pasoMax = n > 3 ? 88 : n === 3 ? 104 : 124, z = tallaDe(c, partes, L.archi, () => 850, pasoMax * 0.86), paso = Math.min(pasoMax, z * 1.2);
-    // La foto se queda con lo que no ocupa la lista.
-    const h = Math.min(690, Y_RAYA - 70 - n * paso), cuantas = juntas(f), w = ANCHO / cuantas;
-    c.fillStyle = p.fondo; c.fillRect(0, 0, ANCHO, alto);
-    plato(l, seAsienta({ ...suma.marco, w: cuantas > 1 ? w - 5 : w, h }, t));
-    if (cuantas > 1) f.otros.forEach((im, i) => { if (im) cubrir(c, im, (i + 1) * w + 5, 0, w - (i + 2 < cuantas ? 10 : 5), h, 1.02 + 0.08 * (1 - salida(tramo(t, 0, 4)))); });
-    for (let i = 1; i < cuantas; i++) {
-      const e = rebote(tramo(t, i * 0.45 - 0.05, i * 0.45 + 0.35));
-      c.save(); c.translate(i * w, h / 2); c.scale(e, e); circulo(c, 0, 0, 62, p.fondo); mas(c, 0, 0, 32, 16, p.tinta); c.restore();
-    }
-
-    // Como en el cuaderno: cada cosa en su renglón, la raya y el total.
-    const y0 = h + 22, ini = y0 + (Y_RAYA - 22 - y0 - n * paso) / 2;
-    partes.forEach((s, i) => {
-      const e = salida(tramo(t, -0.3 + i * 0.45, 0.2 + i * 0.45)), y = ini + (i + 0.5) * paso + z * 0.35;
-      c.save(); c.globalAlpha = e; c.translate((1 - e) * -50, 0);
-      if (i) mas(c, 60 + z * 0.26, y - z * 0.35, z * 0.26, z * 0.125, p.acento);
-      txt(c, s, 150, y, L.archi, z, p.tinta, { align: 'left' });
-      c.restore();
-    });
-    const fin = n * 0.45;
-    c.fillStyle = p.tinta; c.fillRect(60, Y_RAYA, 960 * salida(tramo(t, fin, fin + 0.4)), 9);
-    const e = rebote(tramo(t, fin + 0.35, fin + 0.8)), precio = d.combo?.precio ?? d.plato.precio, separado = d.combo?.separado ?? '';
-    if (e > 0) {
-      const zp = talla(c, precio, L.archi, 500, 196), wt = 920 - ancho(c, precio, L.archi, zp);
-      c.save(); c.translate(1020, Y_RAYA + 172); c.scale(e, e); txt(c, precio, 0, 0, L.archi, zp, p.acento, { align: 'right' }); c.restore();
-      c.save(); c.globalAlpha = tramo(t, fin + 0.55, fin + 1.05);
-      const ls = renglones(d.frase, 2), zt = tallaDe(c, ls, L.bri, () => wt, separado ? 50 : 62), y = Y_RAYA + (separado ? 122 : 168);
-      ls.forEach((s, i) => txt(c, s, 60, y - (ls.length - 1 - i) * zt * 1.02, L.bri, zt, p.tinta, { align: 'left' }));
-      if (separado) {
-        const antes = 'Por separado ', z2 = talla(c, antes + separado, L.geistb, wt, 38), x = 60 + ancho(c, antes, L.geist, z2);
-        txt(c, antes, 60, Y_RAYA + 172, L.geist, z2, p.tinta, { align: 'left' });
-        txt(c, separado, x, Y_RAYA + 172, L.geistb, z2, p.tinta, { align: 'left' });
-        c.fillStyle = p.acento; c.fillRect(x - 4, Y_RAYA + 156, ancho(c, separado, L.geistb, z2) + 8, 5);
-      }
-      c.restore();
-    }
-    abajo(l, p.tinta, 1262);
-  },
-};
-
-export const AVISOS_ART = { letrero, llamada, suma };
+export const AVISOS_ART = { llamada };

@@ -14,9 +14,10 @@
    Lo que dicen sale de `lib/formatos-atrae.ts`. Aquí solo se dibuja, con lo
    que hay en `formatos-pincel.ts`. Los que hacen que la foto mande están
    en `publicaciones-art.ts`; los que tienen su propio motivo, en
-   `motivos-art.ts`; los avisos y el combo, en `avisos-art.ts`, y los de
-   «Pide en línea», hechos con su carta, en `en-linea-art.ts`. Aquí quedan
-   los que imitan un objeto.
+   `motivos-art.ts`, y «¿Aló?», en `avisos-art.ts`. Los que salen con su
+   carta: «Pide en línea», en `en-linea-art.ts`; los que nacen de ella, en
+   `carta-art.ts`, y los que llevan un dato del dueño, en `dato-art.ts`. Aquí
+   quedan los que imitan un objeto.
    ============================================================ */
 
 import {
@@ -29,6 +30,8 @@ import { CARTA_ART, cargarUtileria } from '@/lib/documents/carta-art';
 import { cargarLetrasDeCarta } from '@/lib/documents/carta-pincel';
 import { EN_LINEA_ART } from '@/lib/documents/en-linea-art';
 import { esDeCarta } from '@/lib/carta-atrae';
+import { esConDato } from '@/lib/dato-atrae';
+import { DATO_ART } from '@/lib/documents/dato-art';
 import { MOTIVOS_ART } from '@/lib/documents/motivos-art';
 import { PUBLICACIONES_ART } from '@/lib/documents/publicaciones-art';
 import type { DatosFormato, FormatoId, PlatoFormato } from '@/lib/formatos-atrae';
@@ -235,15 +238,20 @@ const revista: FormatoArt = {
   },
 };
 
-export const FORMATOS_ART: Record<FormatoId, FormatoArt> = {
-  ...PUBLICACIONES_ART, ...MOTIVOS_ART, ...AVISOS_ART, ...EN_LINEA_ART, ...CARTA_ART, loteria, revista, rotulo, quees,
+/* Los que llevan un dato tienen dos dibujos: el suyo, con la carta, y el
+   general que sigue en /antojo. Los que solo salen en el panel, uno. */
+const FORMATOS_ART: Record<FormatoId, FormatoArt> = {
+  ...DATO_ART, ...PUBLICACIONES_ART, ...MOTIVOS_ART, ...AVISOS_ART, ...EN_LINEA_ART, ...CARTA_ART, loteria, revista, rotulo, quees,
 };
+
+/** El dibujo que le toca: con una carta de la cual tomar la letra y los colores, el que sale de ella. */
+export const artDe = (id: FormatoId, d?: Pick<DatosFormato, 'deCarta'>): FormatoArt => (d?.deCarta && esConDato(id) ? DATO_ART[id] : FORMATOS_ART[id]);
 
 /* ── Lo que usa la pantalla ───────────────────────────────── */
 
 export async function prepararFormato(id: FormatoId, d?: Pick<DatosFormato, 'enLinea' | 'deCarta'>): Promise<void> {
   const carta = d?.enLinea?.carta ?? d?.deCarta?.carta;
-  await Promise.all([cargarLetras(FORMATOS_ART[id].letras), carta && cargarLetrasDeCarta(carta), carta && esDeCarta(id) && cargarUtileria(id, carta)]);
+  await Promise.all([cargarLetras(artDe(id, d).letras), carta && cargarLetrasDeCarta(carta), carta && esDeCarta(id) && cargarUtileria(id, carta)]);
 }
 
 /** Cómo se ve la foto en ese cartel: para moverla con el dedo y saber si saldrá borrosa. */
@@ -258,8 +266,8 @@ export interface Vista {
   redondo: boolean;
 }
 
-export function encuadreDe(id: FormatoId, f: Pick<FotosFormato, 'plato' | 'otros' | 'encuadre'>): Vista {
-  const art = FORMATOS_ART[id], m = art.marcoDe?.(f) ?? art.marco, [w, h] = tamano(f.plato);
+export function encuadreDe(id: FormatoId, d: DatosFormato, f: Pick<FotosFormato, 'plato' | 'otros' | 'encuadre'>): Vista {
+  const art = artDe(id, d), m = art.marcoDe?.(d, f) ?? art.marco, [w, h] = tamano(f.plato);
   const escala = Math.max(m.w / w, m.h / h) * m.z * (f.encuadre?.z ?? 1);
   return { escala, ancho: m.w / escala / w, alto: m.h / escala / h, proporcion: m.w / m.h, redondo: !!m.redondo };
 }
@@ -271,7 +279,7 @@ export function encuadreDe(id: FormatoId, f: Pick<FotosFormato, 'plato' | 'otros
 export function pintarFormato(canvas: HTMLCanvasElement, id: FormatoId, d: DatosFormato, f: FotosFormato, t?: number): void {
   const c = canvas.getContext('2d');
   if (!c) throw new Error('canvas');
-  const art = FORMATOS_ART[id];
+  const art = artDe(id, d);
   c.setTransform(canvas.width / ANCHO, 0, 0, canvas.height / ALTO, 0, 0);
   c.clearRect(0, 0, ANCHO, ALTO);
   c.save();

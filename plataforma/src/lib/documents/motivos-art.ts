@@ -2,9 +2,10 @@
    LOS CARTELES CON SU PROPIO MOTIVO (SOLO CLIENTE)
    Auditoría 2026-12-25, etapa 2 (maqueta aprobada).
    ------------------------------------------------------------
-   Los ocho que nacen de una razón para pedir hoy: dos mitades, el limón, el
+   Los que nacen de una razón para pedir hoy: dos mitades, el limón, el
    antojo de media tarde, la noche del viernes, la hora en que sale el pan,
-   lo que dijo un cliente, cuatro para escoger y las fechas de aquí.
+   lo que dijo un cliente y las fechas de aquí. Solo salen en /antojo: en el
+   panel, los que siguen ahí se dibujan con su carta (`dato-art.ts`).
 
    La foto siempre va en grande y es la del restaurante. Lo que solo sabe el
    dueño (la hora, la reseña) lo escribe él: aquí no se inventa nada.
@@ -108,52 +109,6 @@ const mitades: FormatoArt = {
     if (zp >= 27) txt(c, par.join('   '), 60, 1246, L.geistb, zp, p.acento, { align: 'left' });
     else par.forEach((s, i) => txt(c, s, 60, 1222 + i * 36, L.geistb, 31, p.acento, { align: 'left', w: f1 - 60 }));
     txt(c, pedir(l), 60, 1302, L.geist, 28, p.tinta, { align: 'left', w: f2 - 60 });
-    c.restore();
-  },
-};
-
-/* ── ¿Cuál va hoy? ────────────────────────────────────────── */
-
-const cual: FormatoArt = {
-  poster: 9, dura: 4, letras: ['anton', 'geist'],
-  marco: { x: 0, y: 0, w: 534, h: 534, z: 1.06 },
-  draw(l) {
-    const { c, d, f, t, alto } = l, p = colores('cual', l), { w, h, z } = cual.marco, base = 2 * h + 12;
-    c.fillStyle = p.fondo;
-    c.fillRect(0, 0, ANCHO, alto);
-    [d.plato, ...d.otros].slice(0, 4).forEach((x, i) => {
-      const e = salida(tramo(t, i * 0.4 - 0.6, i * 0.4)), px = (i % 2) * 546, py = i > 1 ? h + 12 : 0, foto = i ? f.otros[i - 1] : f.plato;
-      if (e <= 0) return;
-      c.save();
-      c.beginPath(); c.rect(px, py, w, h); c.clip();
-      c.globalAlpha = e;
-      if (!i) plato(l, { x: px, y: py, w, h, z: z + 0.12 * (1 - e) });
-      else if (foto) cubrir(c, foto, px, py, w, h, z + 0.12 * (1 - e));
-      // Ya oscura a la altura del nombre: sobre un plato blanco también se lee.
-      const g = c.createLinearGradient(0, py + h - 270, 0, py + h);
-      g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.45, 'rgba(0,0,0,.6)'); g.addColorStop(1, 'rgba(0,0,0,.88)');
-      c.fillStyle = g; c.fillRect(px, py + h - 270, w, 270);
-      const lleno = 478;
-      txt(c, x.corto, px + 28, py + h - (x.precio ? 94 : 34), L.geistb, 38, '#fff', { align: 'left', w: lleno });
-      if (x.precio) txt(c, x.precio, px + 28, py + h - 26, L.anton, 62, p.acento, { align: 'left', w: lleno });
-      c.restore();
-    });
-
-    const e = salida(tramo(t, 1.6, 2.2));
-    c.save();
-    c.globalAlpha = e;
-    const lado = d.entrega || (d.gratisEn ? 'Pide sin llamar' : ''), wl = Math.min(400, ancho(c, d.pie, L.geistb, 30));
-    const zt = talla(c, d.frase, L.anton, 968 - (d.pie ? wl + 40 : 0), 104);
-    // Una frase larga se queda con todo el renglón y lo demás baja con el nombre.
-    const sola = zt < 74;
-    txt(c, d.frase, 56, base + 128, L.anton, 104, p.tinta, { align: 'left', w: sola ? 968 : 968 - (d.pie ? wl + 40 : 0) });
-    if (d.pie && !sola) {
-      if (lado) txt(c, lado, 1024, base + 78, L.geist, 28, p.tinta, { align: 'right', w: 400 });
-      txt(c, d.pie, 1024, base + 118, L.geistb, 30, p.tinta, { align: 'right', w: 400 });
-    }
-    const x = 58 + logo(l, 58, base + 158, 76), fin = firma(l, 1024, base + 212, p.tinta) - 24;
-    nombreAbajo(c, d.restaurante, L.geistb, x, base + (sola ? 180 : 212), (sola ? 1024 : fin) - x, 36, p.tinta);
-    if (sola && d.pie) txt(c, d.pie, x, base + 218, L.geist, 28, p.tinta, { align: 'left', w: fin - x });
     c.restore();
   },
 };
@@ -618,4 +573,4 @@ const resena: FormatoArt = {
   },
 };
 
-export const MOTIVOS_ART = { mitades, cual, limon, postre, viernes, horno, fechas, resena };
+export const MOTIVOS_ART = { mitades, limon, postre, viernes, horno, fechas, resena };

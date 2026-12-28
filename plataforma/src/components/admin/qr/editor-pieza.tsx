@@ -9,6 +9,7 @@ import {
 } from '@/lib/atrae-clientes';
 import { sinGratis } from '@/lib/avisos-atrae';
 import { disenoDeCarta, esDeCarta } from '@/lib/carta-atrae';
+import { esConDato } from '@/lib/dato-atrae';
 import { conColor, cuantosColores, elQueLeVa, muestraDe } from '@/lib/colores-atrae';
 import { coloresEnLinea, EN_LINEA_ATRAE, esEnLinea, MAX_FRASE } from '@/lib/en-linea-atrae';
 import type { FotosFormato } from '@/lib/documents/formatos-art';
@@ -62,6 +63,8 @@ export function Editor({ pieza, atrae, original, conNombre, edicion, setEdicion,
   };
   // Los que nacen de su carta llevan sus colores, y algunos no llevan foto: si no hay ninguna, se deja ponerle una y le salen los demás.
   const naceDeCarta = cartel && esDeCarta(cartel) ? disenoDeCarta(cartel) : null;
+  // Los que llevan un dato también salen con ella.
+  const conDato = esConDato(cartel) && !!atrae.estilo;
   const suFrase = e.enLinea?.frase && !frases.includes(e.enLinea.frase) ? e.enLinea.frase : '';
   const tienePuntos = !!(original.insignia || original.tarjeta);
   // El diseño se escoge afuera: no cuenta como cambio.
@@ -70,7 +73,7 @@ export function Editor({ pieza, atrae, original, conNombre, edicion, setEdicion,
     ? !!(e.enLinea?.frase || e.enLinea?.color) || Object.keys(e).some((k) => k !== 'formato' && k !== 'enLinea')
     : !!edicion);
   const formato = cartel ? formatoPorId(cartel) : null;
-  const deColor = cartel && conColor(cartel) ? cartel : null;
+  const deColor = cartel && !conDato && conColor(cartel) ? cartel : null;
   // Sin escoger, el marcado es el que ya se ve: el que le va a su foto.
   const tono = deColor && datos && fotos ? e.tonos?.[deColor] ?? elQueLeVa(deColor, tonoDe(fotos.plato), datos.tipo, datos.comida === 'cena') : null;
 
@@ -92,7 +95,7 @@ export function Editor({ pieza, atrae, original, conNombre, edicion, setEdicion,
             onChange={(x) => set({ antetitulo: x.target.value })} />
         </label>
       )}
-      {cartel && formato?.frase && (
+      {cartel && formato?.frase && frases.length > 0 && (
         <div className={s.campo}>
           <label htmlFor={`${id}-frase`}>Frase</label>
           {frases.length > 1 && (
@@ -165,9 +168,9 @@ export function Editor({ pieza, atrae, original, conNombre, edicion, setEdicion,
             </button>
           </span>
         </div>
-        {abre === 'acomodar' && cartel && fotos && (
+        {abre === 'acomodar' && cartel && datos && fotos && (
           <AcomodarFoto
-            id={cartel} fotos={fotos} encuadre={e.encuadre} onCambio={(encuadre) => set({ encuadre, ...(deCarta && encuadre && !fotoTel && deQuien ? { fotoDe: deQuien } : {}) })}
+            id={cartel} datos={datos} fotos={fotos} encuadre={e.encuadre} onCambio={(encuadre) => set({ encuadre, ...(deCarta && encuadre && !fotoTel && deQuien ? { fotoDe: deQuien } : {}) })}
             luz={e.luz !== false} onLuz={(v) => set({ luz: v ? undefined : false })}
           />
         )}
@@ -192,7 +195,7 @@ export function Editor({ pieza, atrae, original, conNombre, edicion, setEdicion,
         )}
       </div>}
 
-      {(deCarta || naceDeCarta) && atrae.estilo && (
+      {(deCarta || naceDeCarta || conDato) && atrae.estilo && (
         <div className={s.campo}>
           Color
           <div className={s.colores} role="radiogroup" aria-label="Color">
@@ -232,7 +235,7 @@ export function Editor({ pieza, atrae, original, conNombre, edicion, setEdicion,
       {editada && (
         <button type="button" className={s.enlace} onClick={() => { setFotoTel(null); setEdicion(dePideEnLinea ? { formato: e.formato } : undefined); setAbre(null); }}>Volver a como estaba</button>
       )}
-      <small className={s.nota}>{deCarta || naceDeCarta ? 'Tu nombre, cómo pedir y «hecho con leogin» van siempre.' : 'El pie (cómo pedir y «hecho con leogin») va siempre.'} Los cambios se guardan en este aparato.</small>
+      <small className={s.nota}>{conDato ? 'Tu nombre y «hecho con leogin» van siempre.' : deCarta || naceDeCarta ? 'Tu nombre, cómo pedir y «hecho con leogin» van siempre.' : 'El pie (cómo pedir y «hecho con leogin») va siempre.'} Los cambios se guardan en este aparato.</small>
     </div>
   );
 }

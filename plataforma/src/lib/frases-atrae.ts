@@ -260,6 +260,9 @@ export function nombreCorto(nombre: string, max = 20): string {
 const FEMENINAS = new Set(['carne', 'sal', 'miel', 'leche', 'nieve', 'coliflor', 'torre']);
 const MASCULINAS = new Set(['agua']);
 
+/** «Puyazo y lomito», pero «puyazo e hilachas»: lo que las une antes de esa palabra. */
+export const yDe = (sigue: string): 'y' | 'e' => (/^h?[ií](?![aeoáéó])/i.test(sigue.trim()) ? 'e' : 'y');
+
 /** El, La, Los o Las, por la primera palabra: para «LA PIZZA» de la lotería. */
 export function articuloDe(nombre: string): 'El' | 'La' | 'Los' | 'Las' {
   const p = (nombre.trim().split(/\s+/)[0] ?? '').toLowerCase();

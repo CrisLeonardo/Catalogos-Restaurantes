@@ -2,8 +2,9 @@
    DIBUJAR CON LA CARTA DE CADA RESTAURANTE (SOLO CLIENTE)
    ------------------------------------------------------------
    Lo que comparten los carteles que salen con la letra, los colores y el
-   logo de su carta: «Pide en línea» (`en-linea-art.ts`) y los de un
-   platillo, un premio o la primera vez (`carta-art.ts`).
+   logo de su carta: «Pide en línea» (`en-linea-art.ts`), los de un platillo,
+   un premio o la primera vez (`carta-art.ts`) y los que llevan un dato del
+   dueño (`dato-art.ts`).
    ============================================================ */
 
 import {
@@ -111,29 +112,30 @@ export function entraTitular(s: EscenaDeCarta, dice: Titular, ya = false) {
 
 /* ── Texto ────────────────────────────────────────────────── */
 
-/** El espacio entre letras, donde el navegador lo sabe hacer. */
-export function aire(c: C, px: number) {
+/** El espacio entre letras y entre palabras, donde el navegador lo sabe hacer. */
+export function aire(c: C, px: number, palabra = 0) {
   if ('letterSpacing' in c) c.letterSpacing = `${px}px`;
+  if (palabra && 'wordSpacing' in c) c.wordSpacing = `${palabra}px`;
 }
 
-export function mide(c: C, s: string, f: Letra, z: number, em = 0): number {
+export function mide(c: C, s: string, f: Letra, z: number, em = 0, palabra = 0): number {
   c.save();
   c.font = f(z);
-  aire(c, em * z);
+  aire(c, em * z, palabra * z);
   const { width } = c.measureText(s);
   c.restore();
   return width;
 }
 
-export interface Pon { z: number; color: string; em?: number; align?: CanvasTextAlign; /** Se achica hasta caber. */ w?: number }
+export interface Pon { z: number; color: string; em?: number; /** Lo que se suma entre palabras, en partes del tamaño. */ palabra?: number; align?: CanvasTextAlign; /** Se achica hasta caber. */ w?: number }
 
 /** Escribe apoyado en la línea `y`. Devuelve cuánto ocupó a lo ancho. */
 export function pon(c: C, s: string, x: number, y: number, f: Letra, o: Pon): number {
-  let w = mide(c, s, f, o.z, o.em), z = o.z;
+  let w = mide(c, s, f, o.z, o.em, o.palabra), z = o.z;
   if (o.w && w > o.w) { z *= o.w / w; w = o.w; }
   c.save();
   c.font = f(z);
-  aire(c, (o.em ?? 0) * z);
+  aire(c, (o.em ?? 0) * z, (o.palabra ?? 0) * z);
   c.textAlign = o.align ?? 'left';
   c.textBaseline = 'alphabetic';
   c.fillStyle = o.color;
@@ -183,12 +185,14 @@ export interface Bloque {
   bottom?: number;
   /** Crece hasta llenar `w`, sin pasar de este alto. */
   llena?: number;
+  /** Lo que se suma entre palabras, en partes del tamaño. */
+  palabra?: number;
 }
 
 /** Un titular con sus renglones ya partidos. Dice dónde empieza, para acomodar lo demás antes de pintarlo. */
 export function bloque(s: EscenaDeCarta, tinta: Pick<Tinta, 'texto' | 'acento'>, filas: readonly (readonly Trozo[])[], o: Bloque): Titular & { z: number; alto: number } {
   const { c, m } = s, f = (suyo: boolean) => (suyo ? s.disi : s.dis), lh = o.lh ?? m.renglon ?? 0.98;
-  const largo = (r: readonly Trozo[], z: number) => r.reduce((n, t) => n + mide(c, t.t, f(t.suyo), z, m.aire), 0);
+  const largo = (r: readonly Trozo[], z: number) => r.reduce((n, t) => n + mide(c, t.t, f(t.suyo), z, m.aire, o.palabra), 0);
   let z = o.z * m.escala;
   const w = Math.max(1, ...filas.map((r) => largo(r, z)));
   if (w > o.w || o.llena) z *= o.w / w;
@@ -198,7 +202,7 @@ export function bloque(s: EscenaDeCarta, tinta: Pick<Tinta, 'texto' | 'acento'>,
     y, z, alto, filas: filas.length,
     pinta: (l, i) => {
       let x = o.x ?? (ANCHO - largo(filas[i], z)) / 2;
-      for (const t of filas[i]) x += pon(l.c, t.t, x, y + i * lh * z + base, f(t.suyo), { z, em: m.aire, color: t.suyo ? tinta.acento : tinta.texto });
+      for (const t of filas[i]) x += pon(l.c, t.t, x, y + i * lh * z + base, f(t.suyo), { z, em: m.aire, palabra: o.palabra, color: t.suyo ? tinta.acento : tinta.texto });
     },
   };
 }
@@ -265,16 +269,16 @@ export function logoEn(c: C, im: Imagen, x: number, cy: number, w: number, h: nu
   return lw;
 }
 
-/** Quién invita: el logo y el nombre. Sin `x`, al centro. */
-export function marca(s: EscenaDeCarta, tinta: Tinta, top: number, x?: number, abajo = false) {
+/** Quién invita: el logo y el nombre. Sin `x`, al centro. `max` = lo más ancho que puede quedar. */
+export function marca(s: EscenaDeCarta, tinta: Tinta, top: number, x?: number, abajo = false, max = 952) {
   const { c, d, f } = s, im = f.logo ?? null;
   const [iw, ih] = im ? tamano(im) : [0, 1], solo = iw / ih > 1.9;
   const alto = im ? (solo ? 88 : 80) : 40, cy = abajo ? top - alto / 2 : top + alto / 2;
   const wl = im ? (solo ? Math.min(230, (88 * iw) / ih) : Math.min(140, (80 * iw) / ih)) : 0, hueco = im ? 18 : 0;
-  const z = 33 * Math.max(0.86, s.m.escala), wn = solo ? 0 : Math.min(952 - wl - hueco, mide(c, d.restaurante, s.dis7, z, -0.01));
+  const z = 33 * Math.max(0.86, s.m.escala), wn = solo ? 0 : Math.min(max - wl - hueco, mide(c, d.restaurante, s.dis7, z, -0.01));
   let px = x ?? (ANCHO - wl - (wn ? hueco + wn : 0)) / 2;
   if (im) px += logoEn(c, im, px, cy, solo ? 230 : 140, alto, tinta.fondo) + hueco;
-  if (wn) pon(c, d.restaurante, px, cy - z * 0.6 + baseEn(c, s.dis7, z, 1.2), s.dis7, { z, em: -0.01, color: tinta.texto, w: 952 - wl - hueco });
+  if (wn) pon(c, d.restaurante, px, cy - z * 0.6 + baseEn(c, s.dis7, z, 1.2), s.dis7, { z, em: -0.01, color: tinta.texto, w: max - wl - hueco });
 }
 
 /** «hecho con leogin», chico. Sin `x`, al centro. */

@@ -4,7 +4,8 @@
    Lo que comparten todos los formatos de Atrae clientes: las letras, el
    texto que se ajusta a su ancho, las formas, la foto y el movimiento.
    Los carteles están en `formatos-art.ts`, `publicaciones-art.ts`,
-   `motivos-art.ts`, `avisos-art.ts`, `en-linea-art.ts` y `carta-art.ts`.
+   `motivos-art.ts`, `avisos-art.ts`, `en-linea-art.ts`, `carta-art.ts` y
+   `dato-art.ts`.
    ============================================================ */
 
 import type { Encuadre } from '@/lib/atrae-clientes';
@@ -55,8 +56,8 @@ export interface FormatoArt {
   letras: readonly NombreFamilia[];
   /** El marco de la foto en su lugar final: con él se mueve arrastrando. */
   marco: Marco;
-  /** Si cambia con las fotos que lleva: «El combo» la pone sola o al lado de las demás. */
-  marcoDe?: (f: Pick<FotosFormato, 'otros'>) => Marco;
+  /** Si cambia con lo que dice o las fotos que lleva: «Quedan pocas» la repite por porción. */
+  marcoDe?: (d: DatosFormato, f: Pick<FotosFormato, 'otros'>) => Marco;
   draw: (l: Lienzo) => void;
 }
 
