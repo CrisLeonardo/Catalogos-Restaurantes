@@ -4,8 +4,8 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
-## Sin publicar
-Sin migraciones.
+## v0.65.0 · 2026-12-27 · Publicaciones con la estética de cada carta y control total para alguien de confianza
+PR #342, #343 y #344. Sin migraciones.
 
 ### Atrae clientes: Platillo, Premio y Bienvenida salen con la estética de cada carta
 Maqueta aprobada por el dueño el 2026-12-27 (con fotos de clientes: no se guarda en el repositorio).
