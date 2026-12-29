@@ -85,21 +85,33 @@ function ToggleRow({ label, desc, value, onChange }: {
   );
 }
 
-/** Fila con un número (minutos, porcentaje). */
+/** Fila con un número (minutos, porcentaje).
+ *
+ *  Mientras se teclea manda lo tecleado y el límite se aplica al salir del
+ *  campo. Al forzarlo en cada tecla, escribir «25» con un mínimo de 11 daba
+ *  «115»: el «2» se volvía 11 y el «5» se pegaba detrás. */
 function NumberRow({ label, desc, value, min, max, suffix, onChange }: {
   label: string; desc?: string; value: number; min: number; max: number;
   suffix?: string; onChange: (v: number) => void;
 }) {
+  const [tecleado, setTecleado] = useState<string | null>(null);
   return (
     <ListRow>
       <ListText title={label} desc={desc} />
       <div className="flex shrink-0 items-center gap-2">
         <input
           type="number" inputMode="numeric"
-          value={value} min={min} max={max}
+          value={tecleado ?? value} min={min} max={max}
           onChange={(e) => {
-            const n = Math.max(min, Math.min(max, parseInt(e.target.value, 10) || min));
-            onChange(n);
+            setTecleado(e.target.value);
+            const n = parseInt(e.target.value, 10);
+            if (n >= min && n <= max) onChange(n);
+          }}
+          onBlur={() => {
+            const n = parseInt(tecleado ?? '', 10);
+            // Vacío = se arrepintió: vuelve el que estaba.
+            if (Number.isFinite(n)) onChange(Math.max(min, Math.min(max, n)));
+            setTecleado(null);
           }}
           aria-label={label}
           className="adm-field adm-field-auto adm-field-mono" style={{ width: 72, textAlign: 'center', padding: '8px 6px' }}
@@ -333,13 +345,13 @@ export default function OrdersCurrencyEditor({ restaurantId, config: initial }: 
         <List>
           <NumberRow
             label="Pasa a ámbar" suffix="min"
-            value={patch.kdsYellowMin} min={1} max={120}
-            onChange={(v) => set('kdsYellowMin', Math.min(v, patch.kdsRedMin - 1))}
+            value={patch.kdsYellowMin} min={1} max={Math.min(120, patch.kdsRedMin - 1)}
+            onChange={(v) => set('kdsYellowMin', v)}
           />
           <NumberRow
             label="Pasa a rojo" suffix="min"
-            value={patch.kdsRedMin} min={2} max={240}
-            onChange={(v) => set('kdsRedMin', Math.max(v, patch.kdsYellowMin + 1))}
+            value={patch.kdsRedMin} min={patch.kdsYellowMin + 1} max={240}
+            onChange={(v) => set('kdsRedMin', v)}
           />
         </List>
         {/* Ficha 2.8 (R29.3): el semáforo como línea de tiempo. */}
