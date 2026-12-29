@@ -6,6 +6,7 @@ import type { LoyaltyReward } from '@/types';
 import { canjesPorPremio, DIAS_CANJES, type MovimientoCanje } from '@/lib/lealtad-premios';
 import { faltaLaFuncion } from '@/lib/db/migracion-ausente';
 import { porBloques } from '@/lib/db/por-bloques';
+import { telefonoReal } from '@/lib/reminder';
 
 /** ¿Está activo el módulo de lealtad para este restaurante? (entitlement + on) */
 export async function loyaltyActive(restaurantId: string): Promise<boolean> {
@@ -504,8 +505,7 @@ export async function puntosDelPedido(restaurantId: string, orderId: string): Pr
         /* Sin cuenta, «doble por ser el primero» salía en CADA pedido
            (auditoría 28-nov, CHK-11): solo si ese teléfono no había pedido
            antes aquí. */
-        const tel = ((order.customer_phone as string | null) ?? '').replace(/\D/g, '');
-        if (!tel) {
+        if (!telefonoReal(order.customer_phone as string | null)) {
           doble = false;
         } else {
           const { count } = await db

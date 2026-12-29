@@ -5,6 +5,7 @@ import { markPickedUp, markDelivered } from '@/lib/actions/drivers';
 import type { DriverOrder, ShiftSummary } from '@/lib/db/drivers';
 import { fmtMoney } from '@/lib/money';
 import { shortOrderNumber } from '@/lib/order-number';
+import { telefonoReal } from '@/lib/reminder';
 
 /* ============================================================
    Pantalla del repartidor (Fase 2)
@@ -129,9 +130,11 @@ export default function DriverBoard({
             </div>
 
             <div style={{ display: 'flex', gap: 10, marginTop: 12, flexWrap: 'wrap' }}>
-              <a href={`tel:${o.customer_phone}`} className="chip" style={{ textDecoration: 'none' }}>
-                <Icon name="phone" size={12} /> Llamar
-              </a>
+              {telefonoReal(o.customer_phone) && (
+                <a href={`tel:${o.customer_phone}`} className="chip" style={{ textDecoration: 'none' }}>
+                  <Icon name="phone" size={12} /> Llamar
+                </a>
+              )}
               {mapUrl && (
                 <a href={mapUrl} target="_blank" rel="noopener noreferrer" className="chip" style={{ textDecoration: 'none' }}>
                   <Icon name="mapPin" size={12} /> Ver mapa

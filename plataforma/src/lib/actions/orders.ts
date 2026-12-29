@@ -84,6 +84,7 @@ import type {
   OrderStatus,
   ProductOptionGroup,
 } from '@/types';
+import { telefonoReal } from '@/lib/reminder';
 
 export interface CreateOrderResult {
   success?: boolean;
@@ -2613,7 +2614,7 @@ async function buildOrdersExportData(
       date: fecha,
       time: hora,
       customerName: String(o.customer_name),
-      customerPhone: String(o.customer_phone),
+      customerPhone: telefonoReal(o.customer_phone as string | null) ?? '',
       orderType: o.order_type === 'PICKUP' ? 'Para llevar' : o.order_type === 'DINE_IN' ? 'Comer en local' : 'A domicilio',
       status: ORDER_STATUS_LABEL[o.status as OrderStatus] ?? String(o.status),
       items,

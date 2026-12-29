@@ -29,6 +29,7 @@ import { longDate } from '@/lib/documents/format';
 import { labelOf } from '@/lib/payment-method';
 import { todasLasFilas } from '@/lib/db/todas-las-filas';
 import { lineasEnPie } from '@/lib/pedido-cantidades';
+import { telefonoReal } from '@/lib/reminder';
 
 const UUID_RE = /^[0-9a-f-]{36}$/i;
 
@@ -236,7 +237,7 @@ export async function exportBackupXlsx(
       .map((it) => `${it.quantity}x ${it.name_snapshot}`)
       .join(' | ');
     return [
-      String(o.order_number), fecha, hora, String(o.customer_name ?? ''), String(o.customer_phone ?? ''),
+      String(o.order_number), fecha, hora, String(o.customer_name ?? ''), telefonoReal(o.customer_phone as string | null) ?? '',
       ORDER_TYPE_LABEL[o.order_type as string] ?? String(o.order_type),
       o.table_number == null ? '' : String(o.table_number),
       ORDER_STATUS_LABEL[o.status as string] ?? String(o.status),

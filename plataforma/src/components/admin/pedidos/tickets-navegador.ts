@@ -9,6 +9,7 @@ import { shortOrderNumber } from '@/lib/order-number';
 import { fmtCurrency, type PanelCurrency } from '@/lib/money';
 import { nombreConGrupo, porPersona } from '@/lib/pedido-grupo';
 import { lineasEnPie } from '@/lib/pedido-cantidades';
+import { telefonoReal } from '@/lib/reminder';
 
 /** Todo el texto del pedido, escapado: el nombre, la dirección y las notas
     los escribe quien pide, y aquí se arma HTML con ellos. */
@@ -246,7 +247,7 @@ export function buildReceiptHtml(pedido: OrderWithItems, currency: PanelCurrency
 <hr class="sep">
 <div class="label">Cliente</div>
 <div class="value">${nombreConGrupo(order.customer_name, order.items)}</div>
-<div class="small">${order.customer_phone}</div>
+${telefonoReal(order.customer_phone) ? `<div class="small">${order.customer_phone}</div>` : ''}
 <div class="label" style="margin-top:5px">Tipo</div>
 <div class="value">${orderTypeLabel}</div>
 ${addressHtml}
