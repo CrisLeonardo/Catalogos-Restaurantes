@@ -16,7 +16,7 @@ export interface AppliedCoupon { discount: number; code: string }
    pintar la lista entera. Lo que se escribe en el cupón vive aquí dentro. */
 const OrderSummary = memo(function OrderSummary({
   restaurantId, items, total, pointsToRedeem, deliveryFee, discount, tipAmount, tipAvailable,
-  finalTotal, hasCoupons, appliedCoupon, onCouponChange, colapsable = false, soloTotales = false,
+  finalTotal, hasCoupons, appliedCoupon, onCouponChange, avisoCupon = null, colapsable = false, soloTotales = false,
 }: {
   restaurantId: string;
   items: CartItem[];
@@ -30,6 +30,8 @@ const OrderSummary = memo(function OrderSummary({
   hasCoupons: boolean;
   appliedCoupon: AppliedCoupon | null;
   onCouponChange: (c: AppliedCoupon | null) => void;
+  /** Por qué se quitó solo el cupón al cambiar el pedido. */
+  avisoCupon?: string | null;
   /** En Checkout Express (hoja): el comensal acaba de ver la bolsa; colapsa el detalle a 1 toque. */
   colapsable?: boolean;
   /** La lista ya está arriba, separada por persona (pedido entre amigos, 223). */
@@ -125,7 +127,7 @@ const OrderSummary = memo(function OrderSummary({
 
         {/* Cupón — solo si el restaurante tiene cupones activos */}
         {hasCoupons && (
-          <CouponBox restaurantId={restaurantId} total={total} applied={appliedCoupon} onChange={onCouponChange} />
+          <CouponBox restaurantId={restaurantId} total={total} applied={appliedCoupon} onChange={onCouponChange} aviso={avisoCupon} />
         )}
 
         {/* Propina — obligatoria cuando el restaurante la habilita. */}
@@ -149,11 +151,12 @@ const OrderSummary = memo(function OrderSummary({
 
 export default OrderSummary;
 
-function CouponBox({ restaurantId, total, applied, onChange }: {
+function CouponBox({ restaurantId, total, applied, onChange, aviso }: {
   restaurantId: string;
   total: number;
   applied: AppliedCoupon | null;
   onChange: (c: AppliedCoupon | null) => void;
+  aviso: string | null;
 }) {
   const [code, setCode] = useState('');
   const [msg, setMsg] = useState('');
@@ -208,7 +211,7 @@ function CouponBox({ restaurantId, total, applied, onChange }: {
           </button>
         </div>
       )}
-      {msg && <p style={{ fontSize: 'var(--m-fs-xs)', color: 'var(--c-danger)', marginTop: 7 }}>{msg}</p>}
+      {(msg || aviso) && <p role="status" style={{ fontSize: 'var(--m-fs-xs)', color: 'var(--c-danger)', marginTop: 7 }}>{msg || aviso}</p>}
     </div>
   );
 }

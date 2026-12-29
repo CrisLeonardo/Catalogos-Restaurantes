@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState, useTransition } from 'react';
+import React, { useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { Icon } from '@/components/icons';
@@ -32,6 +32,7 @@ import {
   type OrderType, type PendingSnapshot, type CheckoutDone,
 } from '@/components/checkout/checkout-model';
 import OrderSummary, { type AppliedCoupon } from '@/components/checkout/order-summary';
+import { validateCoupon } from '@/lib/actions/cupones';
 import CheckoutSuccess from '@/components/checkout/checkout-success';
 import { PayOption, FormSection, CheckoutQueued } from '@/components/checkout/form-parts';
 import EmptyCart from '@/components/checkout/empty-cart';
@@ -505,11 +506,29 @@ export default function CheckoutForm({
   const valid = !errs.cuando && !errs.name && !errs.phone && !errs.address && !errs.zone && !errs.geo && !errs.table
     && !outOfZone && !geoOutOfRange && cashAmountValid && !avisoCanje && !problemaDomicilio;
 
-  // Si cambia el carrito o el tipo de pedido, el cupón se revalida (se limpia).
+  /* Si cambia lo que lleva, el cupón se vuelve a comprobar con el subtotal
+     nuevo: se queda si sigue valiendo y, si no, la caja del cupón dice por
+     qué. El envío no entra: el descuento sale solo del subtotal, y antes
+     elegir la zona lo borraba sin decir nada (auditoría 2026-12-29). */
+  const cuponPuesto = appliedCoupon?.code ?? null;
+  const [avisoCupon, setAvisoCupon] = useState<string | null>(null);
+  const cambiarCupon = useCallback((c: AppliedCoupon | null) => { setAppliedCoupon(c); setAvisoCupon(null); }, []);
+  const totalDelCupon = useRef(total);
   useEffect(() => {
-    if (appliedCoupon) setAppliedCoupon(null);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [total, deliveryFee]);
+    if (totalDelCupon.current === total) return;
+    totalDelCupon.current = total;
+    if (!cuponPuesto) return;
+    let vigente = true;
+    validateCoupon(restaurantId, cuponPuesto, total)
+      .then((r) => {
+        if (!vigente) return;
+        setAppliedCoupon(r.ok ? { discount: r.discount, code: r.code } : null);
+        setAvisoCupon(r.ok ? null : `Quitamos el cupón ${cuponPuesto}: ${r.error}`);
+      })
+      // Sin señal se queda: el servidor lo vuelve a comprobar al confirmar.
+      .catch(() => {});
+    return () => { vigente = false; };
+  }, [total, cuponPuesto, restaurantId]);
 
   /** Aplica el resultado exitoso de createOrder (primer intento o reintento
       desde la cola) usando el snapshot congelado del pedido, no el estado
@@ -1011,7 +1030,8 @@ export default function CheckoutForm({
         finalTotal={finalTotal}
         hasCoupons={hasCoupons}
         appliedCoupon={appliedCoupon}
-        onCouponChange={setAppliedCoupon}
+        onCouponChange={cambiarCupon}
+        avisoCupon={avisoCupon}
         colapsable={enHoja}
       />
 
