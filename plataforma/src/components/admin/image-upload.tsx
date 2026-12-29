@@ -92,6 +92,27 @@ export async function compressImage(file: File, maxDim = 1600, quality = 0.82): 
   }
 }
 
+/** ¿El navegador puede pintar este archivo? Un HEIC de iPhone en una PC, o un
+    documento renombrado a .jpg, no: antes se subía igual y la carta quedaba
+    con un cuadro vacío (auditoría 2026-12-29). */
+export async function seVeComoImagen(file: File): Promise<boolean> {
+  if (typeof createImageBitmap !== 'function') return true;
+  try {
+    (await createImageBitmap(file)).close();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** El almacén contesta en inglés. */
+export function errorDeSubida(mensaje: string): string {
+  if (/maximum allowed size|too large/i.test(mensaje)) return 'La imagen pesa demasiado. Prueba con una más liviana.';
+  if (/mime type/i.test(mensaje)) return 'Ese formato no se puede usar. Sube una foto JPG, PNG o WebP.';
+  if (/row-level security|not authorized|jwt/i.test(mensaje)) return 'Tu sesión no puede cambiar esta foto. Vuelve a entrar e inténtalo de nuevo.';
+  return 'No se pudo subir la imagen. Revisa tu conexión e inténtalo de nuevo.';
+}
+
 export default function ImageUpload({
   restaurantId,
   currentUrl,
@@ -128,6 +149,8 @@ export default function ImageUpload({
 
   async function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
+    // Sin esto, volver a elegir el mismo archivo tras un error no hacía nada.
+    e.target.value = '';
     if (!file) return;
 
     // Validación local
@@ -138,6 +161,11 @@ export default function ImageUpload({
 
     setError(null);
     setUploading(true);
+    if (!(await seVeComoImagen(file))) {
+      setError('No pudimos abrir esa imagen. Sube una foto JPG, PNG o WebP; si es de un iPhone, envíatela por WhatsApp y usa esa.');
+      setUploading(false);
+      return;
+    }
 
     // Preview inmediato
     setLocalPreview(URL.createObjectURL(file));
@@ -164,7 +192,7 @@ export default function ImageUpload({
       .upload(path, upload, { upsert: true, cacheControl: '31536000' });
 
     if (uploadError) {
-      setError(uploadError.message);
+      setError(errorDeSubida(uploadError.message));
       setLocalPreview(currentUrl ?? null);
       setUploading(false);
       return;
