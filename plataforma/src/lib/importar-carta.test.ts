@@ -45,6 +45,29 @@ describe('leerLista', () => {
   });
 });
 
+describe('precios de cuatro cifras', () => {
+  const enHoja = (precio: unknown) => {
+    const r = leerHoja([['Platillo', 'Precio'], ['Pastel', precio]]);
+    return 'filas' in r ? r.filas[0] : null;
+  };
+  it.each(['1,250', 'Q1,250.00', 'Q. 1,250'])('«%s» son mil doscientos cincuenta y queda en duda', (p) => {
+    expect(leerLista(`Pastel de bodas ${p}`)[0]).toMatchObject({ nombre: 'Pastel de bodas', precio: 1250, duda: 'precio-raro' });
+    expect(enHoja(p)).toMatchObject({ precio: 1250, duda: 'precio-raro' });
+  });
+  it('«1.250» no se adivina: se pide el precio', () => {
+    expect(leerLista('Pastel 1.250')[0]).toMatchObject({ nombre: 'Pastel', precio: null, duda: 'sin-precio' });
+    expect(enHoja('1.250')).toMatchObject({ precio: null, duda: 'sin-precio' });
+    expect(enHoja(12.345)).toMatchObject({ precio: 12.35, duda: null });
+  });
+  it('la coma decimal sigue siendo decimal', () => {
+    expect(leerLista('Caldo 45,50')[0].precio).toBe(45.5);
+    expect(enHoja('45,50')?.precio).toBe(45.5);
+  });
+  it('no recorta la lista: la pantalla dice cuántas quedaron fuera', () => {
+    expect(leerLista(Array.from({ length: 620 }, (_, i) => `Plato ${String.fromCharCode(65 + (i % 26))}${i} ${i + 1}`).join('\n'))).toHaveLength(620);
+  });
+});
+
 describe('leerHoja y leerCsv', () => {
   it('lee la plantilla con sus encabezados, en cualquier orden', () => {
     const r = leerHoja([['Precio', 'Producto', 'Categoría'], ['Q 25', 'Tacos', 'Cena'], ['', '', ''], ['abc', 'Atol', 'Cena']]);

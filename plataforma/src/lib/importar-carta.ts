@@ -9,6 +9,8 @@
    No se inventa nada: ni descripciones, ni alérgenos, ni fotos.
    ============================================================ */
 
+import { leerMonto } from './money';
+
 export type Duda = 'sin-precio' | 'precio-raro' | 'repetido';
 
 export interface FilaImportada {
@@ -31,6 +33,8 @@ export interface FilaRevisada extends FilaImportada {
   marcada: boolean;
 }
 
+/** Lo que se revisa y publica de una vez. Los lectores no recortan: la
+    pantalla enseña las primeras y dice cuántas quedaron fuera. */
 export const MAX_FILAS = 500;
 /** Un precio desde aquí probablemente es otra cosa (ml, gramos, un código). */
 export const PRECIO_RARO = 1000;
@@ -54,14 +58,25 @@ function sinViñeta(linea: string): string {
   return linea.replace(/^\s*(?:[-–—•*·]+|\d{1,3}[.)])\s+/, '');
 }
 
+/** El precio de una carta; null si no se entiende. «1.250» puede ser mil
+    doscientos cincuenta o uno con veinticinco: no se adivina, se pregunta. */
+function precioDeCarta(crudo: unknown): number | null {
+  if (typeof crudo === 'string' && /^\D*\d{1,3}\.\d{3}\D*$/.test(crudo)) return null;
+  const n = leerMonto(crudo);
+  return Number.isFinite(n) ? cent(n) : null;
+}
+
+const dudaDePrecio = (precio: number | null): Duda | null =>
+  precio === null ? 'sin-precio' : precio <= 0 || precio >= PRECIO_RARO ? 'precio-raro' : null;
+
 /** El precio al final de la línea y lo que queda antes como nombre. */
-function separarPrecio(linea: string): { nombre: string; precio: number } | null {
-  const m = linea.match(/^(.*?)(?:[\s.\-–—:|·…]+)(?:Q\s*\.?\s*)?(\d{1,6}(?:[.,]\d{1,2})?)\s*$/i)
-    ?? linea.match(/^(.*?)Q\s*\.?\s*(\d{1,6}(?:[.,]\d{1,2})?)\s*$/i);
+function separarPrecio(linea: string): { nombre: string; precio: number | null } | null {
+  const m = linea.match(/^(.*?)(?:[\s.\-–—:|·…]+)(?:Q\s*\.?\s*)?(\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?|\d{1,6}(?:[.,]\d{1,2})?)\s*$/i)
+    ?? linea.match(/^(.*?)Q\s*\.?\s*(\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?|\d{1,6}(?:[.,]\d{1,2})?)\s*$/i);
   if (!m) return null;
   const nombre = m[1].replace(/[\s.\-–—:|·…]+$/, '').trim();
   if (!nombre) return null;
-  return { nombre, precio: cent(Number(m[2].replace(',', '.'))) };
+  return { nombre, precio: precioDeCarta(m[2]) };
 }
 
 /**
@@ -75,7 +90,7 @@ export function leerLista(texto: string): FilaImportada[] {
   let categoria: string | null = null;
   let anteriorEnBlanco = true;
   const lineas = texto.replace(/\r/g, '').split('\n');
-  for (let i = 0; i < lineas.length && filas.length < MAX_FILAS; i++) {
+  for (let i = 0; i < lineas.length; i++) {
     const cruda = lineas[i].trim();
     if (!cruda) { anteriorEnBlanco = true; continue; }
     const linea = sinViñeta(cruda);
@@ -83,7 +98,7 @@ export function leerLista(texto: string): FilaImportada[] {
     if (conPrecio) {
       filas.push({
         linea: i + 1, categoria, nombre: conPrecio.nombre.slice(0, 120), precio: conPrecio.precio, descripcion: null,
-        duda: conPrecio.precio <= 0 || conPrecio.precio >= PRECIO_RARO ? 'precio-raro' : null,
+        duda: dudaDePrecio(conPrecio.precio),
       });
     } else {
       const pareceTitulo = (linea === linea.toUpperCase() && /[A-ZÁÉÍÓÚÑ]/.test(linea)) || /[:：]\s*$/.test(linea) || anteriorEnBlanco;
@@ -119,20 +134,19 @@ export function leerHoja(celdas: unknown[][]): { filas: FilaImportada[] } | { er
   const iCategoria = col('categoria');
   const iDescripcion = col('descripcion');
   const filas: FilaImportada[] = [];
-  for (let r = 1; r < celdas.length && filas.length < MAX_FILAS; r++) {
+  for (let r = 1; r < celdas.length; r++) {
     const fila = celdas[r] ?? [];
     const nombre = String(fila[iNombre] ?? '').trim().slice(0, 120);
-    const precioCrudo = String(fila[iPrecio] ?? '').replace(/q/gi, '').replace(/\s/g, '').replace(',', '.');
+    const precioCrudo = String(fila[iPrecio] ?? '').trim();
     if (!nombre && !precioCrudo) continue;
-    const precioNum = precioCrudo ? Number(precioCrudo) : NaN;
-    const precio = Number.isFinite(precioNum) ? cent(precioNum) : null;
+    const precio = precioDeCarta(fila[iPrecio]);
     filas.push({
       linea: r + 1,
       categoria: iCategoria >= 0 ? (String(fila[iCategoria] ?? '').trim().slice(0, 60) || null) : null,
       nombre,
       precio,
       descripcion: iDescripcion >= 0 ? (String(fila[iDescripcion] ?? '').trim().slice(0, 500) || null) : null,
-      duda: precio === null ? 'sin-precio' : precio <= 0 || precio >= PRECIO_RARO ? 'precio-raro' : null,
+      duda: dudaDePrecio(precio),
     });
   }
   return { filas: marcarRepetidos(filas) };

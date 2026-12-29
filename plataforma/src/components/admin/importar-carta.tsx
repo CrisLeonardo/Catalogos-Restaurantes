@@ -8,10 +8,10 @@ import { panelBaseFrom, panelHref } from '@/lib/panel-links';
 import { importarCarta, leerHojaDeCalculo, leerPdfDeCarta } from '@/lib/actions/importar-carta';
 import { leerFotoDeCarta } from '@/lib/ocr-carta';
 import {
-  leerLista, resumenDeImportacion, revisar, PRECIO_RARO,
+  leerLista, resumenDeImportacion, revisar, MAX_FILAS, PRECIO_RARO,
   type FilaImportada, type FilaRevisada,
 } from '@/lib/importar-carta';
-import { fmtMoney } from '@/lib/money';
+import { fmtMoney, leerMonto } from '@/lib/money';
 import s from './importar-carta.module.css';
 
 /* ============================================================
@@ -63,6 +63,8 @@ export default function ImportarCarta({
   const fotoPdf = useRef<HTMLInputElement>(null);
   const [texto, setTexto] = useState('');
   const [filas, setFilas] = useState<FilaRevisada[] | null>(null);
+  /** Lo que no cupo en esta tanda. Antes se perdía sin decirlo. */
+  const [fuera, setFuera] = useState<{ cuantas: number; desde: string } | null>(null);
   const [soloDudas, setSoloDudas] = useState(false);
   const [error, setError] = useState('');
   const [pending, start] = useTransition();
@@ -72,7 +74,8 @@ export default function ImportarCarta({
     if (leidas.length === 0) { setError('No encontramos platillos. Revisa que cada línea tenga nombre y precio.'); return; }
     setError('');
     setSoloDudas(false);
-    setFilas(revisar(leidas, existentes));
+    setFuera(leidas.length > MAX_FILAS ? { cuantas: leidas.length - MAX_FILAS, desde: leidas[MAX_FILAS].nombre } : null);
+    setFilas(revisar(leidas.slice(0, MAX_FILAS), existentes));
     window.scrollTo({ top: 0 });
   }
 
@@ -189,6 +192,12 @@ export default function ImportarCarta({
         </div>
 
         {error && <p role="alert" className={s.error}>{error}</p>}
+        {fuera && (
+          <p role="status" className={s.leido}>
+            {fuera.cuantas === 1 ? 'Queda fuera 1 platillo' : `Quedan fuera ${fuera.cuantas} platillos`}: aquí caben {MAX_FILAS} a la vez.
+            {' '}Agrega estos y luego sube otra lista desde «{fuera.desde}».
+          </p>
+        )}
 
         <div className={s.tabla} role="table" aria-label="Revisión de la carta">
           <div className={s.encabezado} role="row">
@@ -230,7 +239,7 @@ export default function ImportarCarta({
                       placeholder="0.00"
                       aria-label={`Precio de ${f.nombre}`}
                       onBlur={(e) => {
-                        const n = Math.round(Number(e.target.value.replace(',', '.')) * 100) / 100;
+                        const n = Math.round(leerMonto(e.target.value) * 100) / 100;
                         cambiar(i, { precio: e.target.value.trim() && Number.isFinite(n) ? n : null });
                       }}
                     />
