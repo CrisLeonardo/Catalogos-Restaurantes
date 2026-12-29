@@ -25,6 +25,7 @@ import { newPin, newPinSalt, hashPin } from '@/lib/staff-pin-crypto';
 import { isMeseroOnly } from '@/lib/permissions';
 import { componerEquipo, planDeRetiro, type MiembroEquipo, type PerfilEquipo } from '@/lib/equipo-reglas';
 import type { MemberRole } from '@/lib/membership-roles';
+import { olvidarAvisos } from '@/lib/avisos-de-quien';
 
 /** Email interno autogenerado por miembro de staff — nunca se le pide al
     dueño ni se le muestra a la persona: solo satisface el requisito de
@@ -504,6 +505,7 @@ export async function removeStaff(_prevState: StaffState, formData: FormData): P
       return { error: FALLO };
     }
     await ctx.db.from('staff_pins').delete().eq('profile_id', userId).eq('restaurant_id', ctx.restaurantId);
+    await olvidarAvisos(ctx.db, userId, ctx.restaurantId);
   } else {
     /* El perfil cae en cascada. Antes no se miraba el resultado: si borrar
        fallaba —pasaba con quien había anulado algún pedido, porque

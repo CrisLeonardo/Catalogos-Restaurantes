@@ -486,7 +486,11 @@ huellas(n, que, ok, cuando) as (values
      'antes del despliegue: sin ella Ventas dice que no pudo leer los prospectos'),
   ('229', 'el acceso de cada carta de muestra',
      to_regclass('public.accesos_de_muestra') is not null,
-     'antes del despliegue: sin ella Ventas dice que no pudo leer los accesos')
+     'antes del despliegue: sin ella Ventas dice que no pudo leer los accesos'),
+  ('230', 'de quién es cada aparato que recibe avisos',
+     exists (select 1 from information_schema.columns where table_schema = 'public'
+             and table_name = 'push_subscriptions' and column_name = 'user_id'),
+     'antes del despliegue: sin ella quien sale del equipo sigue recibiendo avisos')
 )
 select n as migracion,
        case when ok is null then '—' when ok then 'sí' else 'NO' end as aplicada,

@@ -101,6 +101,7 @@ async function trySubscribePush(
 async function saveSub(
   sub: PushSubscription,
   restaurantId: string,
+  repaso = false,
 ): Promise<{ ok: boolean; error?: string }> {
   try {
     const json = sub.toJSON();
@@ -109,6 +110,7 @@ async function saveSub(
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         restaurantId,
+        repaso,
         endpoint: sub.endpoint,
         keys: { p256dh: json.keys?.p256dh ?? '', auth: json.keys?.auth ?? '' },
       }),
@@ -247,8 +249,10 @@ export default function AdminNotifications({
       swRegRef.current = reg;
       const existing   = await reg.pushManager.getSubscription();
       setState(existing ? 'on' : 'basic');
+      // Con dos locales, la campana en verde tiene que valer también para este.
+      if (existing) void saveSub(existing, restaurantId, true);
     }).catch(() => setState('basic'));
-  }, []);
+  }, [restaurantId]);
 
   /** Notificación de fondo (pedido nuevo / llamada al mesero): dentro de
       Leogin Desktop usa el plugin nativo de Tauri; en navegador, Push/SW si
