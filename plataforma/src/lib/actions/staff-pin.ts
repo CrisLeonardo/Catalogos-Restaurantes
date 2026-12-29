@@ -15,6 +15,7 @@ import { rateLimit, clientIp } from '@/lib/rate-limit';
 import { logActivity } from '@/lib/activity';
 import { resolveStaffDestination } from '@/lib/auth/destination';
 import { writeOperatorCookie } from '@/lib/auth/operator-session';
+import { cerrarSesionesDe } from '@/lib/cerrar-sesiones';
 import { writeSessionActivity } from '@/lib/auth/session-activity';
 import { logPanelAccess } from '@/lib/auth/access-log';
 import { getPinAccess, readDeviceId, rememberDevice } from '@/lib/auth/trusted-device';
@@ -60,6 +61,7 @@ export async function setStaffPin(prevState: StaffPinState, formData: FormData):
     }
   }
 
+  const { data: anterior } = await ctx.db.from('staff_pins').select('profile_id').eq('profile_id', userId).maybeSingle();
   const pin = newPin();
   const salt = newPinSalt();
   const hash = await hashPin(pin, salt);
@@ -74,6 +76,8 @@ export async function setStaffPin(prevState: StaffPinState, formData: FormData):
     updated_at: new Date().toISOString(),
   });
   if (error) return { error: 'No se pudo crear el PIN. Inténtalo de nuevo.' };
+  // Si ya tenía uno, quien lo supiera se queda fuera: la sesión no vence sola.
+  if (anterior) await cerrarSesionesDe(ctx.db, userId);
 
   const { data: perfil } = await ctx.db.from('profiles').select('full_name').eq('id', userId).maybeSingle();
   await logActivity({
@@ -92,6 +96,8 @@ export async function clearStaffPin(formData: FormData) {
   if (!userId || !(await assertStaffOfRestaurant(ctx, userId))) return;
   // Sólo el PIN de este local: el de otra sucursal no es asunto de éste.
   await ctx.db.from('staff_pins').delete().eq('profile_id', userId).eq('restaurant_id', ctx.restaurantId);
+  // Sus sesiones solo si su cuenta es de este local: si no, las del otro no son asunto de éste.
+  if (await assertStaffOfRestaurant(ctx, userId, { credencial: true })) await cerrarSesionesDe(ctx.db, userId);
   revalidatePath('/admin/personal');
 }
 
@@ -240,22 +246,18 @@ export async function verifyStaffPin(prevState: PinVerifyState, formData: FormDa
   if (otpErr) return { error: 'No se pudo iniciar sesión.' };
 
   // El PIN ya quedó validado y el perfil confirmado como staff de ESTE
-  // restaurante (arriba), así que este id es de fiar. Se escribe la cookie
-  // directamente en vez de pasar por touchOperatorSession(), que la deriva de
-  // auth.getUser() — la sesión acaba de crearse en este mismo request.
+  // restaurante (arriba), así que este id es de fiar.
   await writeOperatorCookie(profile.id as string);
 
   /* Dos clases de aparato (2026-12-27): el del local (ya en la lista) solo
-     refresca su visita; en un teléfono se recuerda quién entró, y si entran
-     varios pide el PIN cada 30 min, como en el local (lib/auth/mi-telefono). */
+     refresca su visita; en un teléfono se recuerda quién entró
+     (lib/auth/mi-telefono). */
   const deviceId = await readDeviceId();
   if (deviceId && access.trusted) {
     await rememberDevice({ restaurantId, deviceId });
   } else {
     await recordarPersona(restaurantId, profileId);
   }
-  // Al final: aquí se decide cuánto tarda en volver a pedir el PIN, y depende
-  // de si este aparato quedó como del local.
   await writeSessionActivity(profileId);
 
   await logActivity({

@@ -490,7 +490,10 @@ huellas(n, que, ok, cuando) as (values
   ('230', 'de quién es cada aparato que recibe avisos',
      exists (select 1 from information_schema.columns where table_schema = 'public'
              and table_name = 'push_subscriptions' and column_name = 'user_id'),
-     'antes del despliegue: sin ella quien sale del equipo sigue recibiendo avisos')
+     'antes del despliegue: sin ella quien sale del equipo sigue recibiendo avisos'),
+  ('231', 'cerrar las sesiones de alguien del equipo',
+     to_regprocedure('public.leogin_cerrar_sesiones_de(uuid)') is not null,
+     'antes del despliegue: sin ella quitar un PIN no cierra la sesión abierta')
 )
 select n as migracion,
        case when ok is null then '—' when ok then 'sí' else 'NO' end as aplicada,

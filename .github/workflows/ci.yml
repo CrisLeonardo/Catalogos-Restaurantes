@@ -180,6 +180,9 @@ jobs:
           docker exec -i supabase_db_plataforma psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < supabase/pruebas/205_prueba_por_dueno.sql
           docker exec -i supabase_db_plataforma psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < supabase/pruebas/206_bajar_mensualidades.sql
 
+      - name: Avisos y sesiones del equipo en Postgres
+        run: docker exec -i supabase_db_plataforma psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < supabase/pruebas/231_avisos_y_sesiones.sql
+
       - name: Caché de Next.js (.next/cache)
         uses: actions/cache@v6
         with:
