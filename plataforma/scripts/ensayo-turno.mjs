@@ -149,9 +149,24 @@ try {
     await page.goto(`${host}/checkout`, { waitUntil: 'networkidle', timeout: 120_000 });
     const llevar = page.getByRole('button', { name: 'Para llevar' });
     if (await llevar.count()) await llevar.click();
-    await page.getByPlaceholder('¿Cómo te llamas?').fill(nombre);
+    // Desde el segundo pedido el teléfono recuerda los datos y los resume:
+    // hay que abrirlos para poner los de este comensal.
+    const editar = page.getByRole('button', { name: 'Editar', exact: true });
+    const campoNombre = page.getByPlaceholder('¿Cómo te llamas?');
+    await editar.or(campoNombre).first().waitFor();
+    if (await editar.count()) await editar.click();
+    await campoNombre.fill(nombre);
     await page.getByPlaceholder('5xxx xxxx').fill(`5555${String(1000 + n).slice(-4)}`);
     return page.getByRole('button', { name: 'Confirmar pedido' });
+  };
+
+  /** Confirma; si es igual al anterior, la carta pregunta antes de repetirlo. */
+  const confirmarRepetido = async (tel, boton) => {
+    await boton.click();
+    const otraVez = tel.page.getByRole('button', { name: 'Pedirlo otra vez' });
+    const enviado = tel.page.getByText('¡Pedido enviado!');
+    await otraVez.or(enviado).first().waitFor({ timeout: 15_000 }).catch(() => {});
+    if (await otraVez.count()) await otraVez.click();
   };
 
   /** Los dos paneles deben ver el pedido, sin recargar. */
@@ -375,7 +390,7 @@ try {
   const nombreC = `Rol C ${sello}`;
   const nombreD = `Rol D ${sello}`;
   extras.push(nombreC, nombreD);
-  await (await prepararCheckout(telA, nombreC, 1, 92)).click();
+  await confirmarRepetido(telA, await prepararCheckout(telA, nombreC, 1, 92));
   await llegaALosPaneles(nombreC, 'rol: ');
   const cajaVeC = await tarjeta(caja.page, nombreC).first()
     .waitFor({ timeout: ESPERA_PANEL_MS }).then(() => true, () => false);
@@ -387,7 +402,7 @@ try {
   if (errQuitar) falla(`rol: no se pudo quitar el acceso a Caja: ${errQuitar.message}`);
   else personal.splice(personal.indexOf(caja.id), 1);
   await caja.page.waitForTimeout(2000);
-  await (await prepararCheckout(telB, nombreD, 1, 93)).click();
+  await confirmarRepetido(telB, await prepararCheckout(telB, nombreD, 1, 93));
   await llegaALosPaneles(nombreD, 'rol: ');
   await caja.page.waitForTimeout(5000); // lo que tardó en llegar a los paneles, y más
   const cajaVeD = await tarjeta(caja.page, nombreD).count();
