@@ -2635,6 +2635,10 @@ html[data-canvas="movil"] .m-grid[data-cols="3"] {
   border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   background: var(--hoja-superficie);
   color: var(--u-text);
+  /* Se abre dentro de donde esté su botón: sin esto heredaba el estilo de
+     ese sitio («Nuevo cobro» salía toda en mayúsculas). */
+  letter-spacing: normal;
+  text-transform: none;
   overscroll-behavior: contain;
 }
 .hoja-operativa[open] { display: flex; flex-direction: column; }

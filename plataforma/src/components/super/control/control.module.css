@@ -433,7 +433,7 @@ a.filtro { display: inline-flex; align-items: center; text-decoration: none; }
 .opciones button:hover { background: var(--tarj2); }
 .opciones button:disabled { opacity: .5; cursor: default; }
 .opciones button[aria-pressed="true"] { border-color: var(--tinta); box-shadow: inset 0 0 0 1px var(--tinta); font-weight: 600; }
-.app .pregunta { width: min(420px, calc(100% - 32px)); max-width: none; margin: auto; padding: 22px; border: 1px solid var(--linea); border-radius: 20px; background: var(--alta); color: var(--tinta); box-shadow: var(--adm-shadow-lg); animation: sube .18s var(--cur); }
+.app .pregunta { width: min(420px, calc(100% - 32px)); max-width: none; margin: auto; padding: 22px; border: 1px solid var(--linea); border-radius: 20px; background: var(--alta); color: var(--tinta); box-shadow: var(--adm-shadow-lg); letter-spacing: normal; text-transform: none; animation: sube .18s var(--cur); }
 .pregunta[open] { display: grid; gap: 12px; }
 .pregunta::backdrop { background: rgb(12 11 10 / .46); animation: velo .16s ease-out; }
 .pregunta h2 { font-size: 18px; font-weight: 700; letter-spacing: -.015em; line-height: 1.25; outline: 0; }
