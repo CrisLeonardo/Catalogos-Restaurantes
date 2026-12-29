@@ -6,6 +6,7 @@ import { preferenciasDelAparato } from '@/lib/preferencias-aparato-server';
 import { anchoEstimadoDelModulo } from '@/lib/preferencias-aparato';
 import SalonBoard from '@/components/admin/salon-board';
 import PlanLockedScreen from '@/components/admin/plan-locked-screen';
+import { PLAN_MINIMO_CON_MESAS } from '@/lib/planes-comparativa';
 import { getActiveTableNumbers, getPendingTableCalls, getTableTurnsToday } from '@/lib/db/orders';
 import { ConteosDePedidos } from '@/components/admin/pedidos/barra';
 import { contarPedidosEnCurso } from '@/lib/db/conteos-pedidos';
@@ -28,7 +29,8 @@ export default async function MesasPage({ searchParams }: { searchParams: Promis
     return (
       <PlanLockedScreen
         feature="Gestión de mesas"
-        description="Activa Comer en local en tu plan de pago para ver qué mesas están libres, ocupadas o por cobrar."
+        description="Mira qué mesas están libres, ocupadas o por cobrar."
+        plan={PLAN_MINIMO_CON_MESAS}
         icon="grid"
       />
     );

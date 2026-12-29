@@ -9,6 +9,7 @@ import SelectorPeriodo from '@/components/admin/selector-periodo';
 import { rangoEnPalabras } from '@/lib/rango-en-palabras';
 import PlatillosAnalitica from '@/components/admin/platillos-analitica';
 import { EmptyState } from '@/components/ui/empty-state';
+import { nombrePlanMinimo } from '@/lib/planes-comparativa';
 import { panelBase, panelLink } from '@/lib/panel-links-server';
 import { panelHref } from '@/lib/panel-links';
 import { diaDeNegocio } from '@/lib/caja/dia';
@@ -53,6 +54,13 @@ const isYmd = (s: string | undefined): s is string => !!s && /^\d{4}-\d{2}-\d{2}
 const fmtMin = (m: number | null) => (m == null ? '–' : m >= 60 ? `${(m / 60).toFixed(1)} h` : `${Math.round(m)} min`);
 const pedidos = (n: number) => (n === 1 ? '1 pedido' : `${n.toLocaleString('es-GT')} pedidos`);
 
+/** El menú ya la enseñaba con candado, pero la página solo miraba si había
+    pedidos: escribiendo la dirección se abría en cualquier plan de pago. */
+function traeAnalitica(modules: unknown): boolean {
+  const m = modules as { orders?: boolean; analitica?: boolean } | null | undefined;
+  return m?.orders === true && m?.analitica === true;
+}
+
 export default async function AdminAnaliticaPage({
   searchParams,
 }: {
@@ -64,7 +72,7 @@ export default async function AdminAnaliticaPage({
 
   let restaurantId: string | null = null;
   let timezone = 'America/Guatemala';
-  let ordersEnabled = false;
+  let activa = false;
 
   if (ctx.profile.role === 'SUPER_ADMIN') {
     const slug = (await headers()).get('x-tenant-slug');
@@ -72,22 +80,22 @@ export default async function AdminAnaliticaPage({
       const t = await getRestaurantBySlug(slug);
       restaurantId = t?.restaurant.id ?? null;
       timezone = t?.restaurant.timezone ?? timezone;
-      ordersEnabled = (t?.restaurant.modules as { orders?: boolean } | null)?.orders === true;
+      activa = traeAnalitica(t?.restaurant.modules);
     }
   } else {
     restaurantId = ctx.profile.restaurant_id;
     timezone = ctx.restaurant?.timezone ?? timezone;
-    ordersEnabled = (ctx.restaurant?.modules as { orders?: boolean } | null)?.orders === true;
+    activa = traeAnalitica(ctx.restaurant?.modules);
   }
 
   if (!restaurantId) redirect('/admin/login');
 
-  if (!ordersEnabled) {
+  if (!activa) {
     return (
       <EmptyState
         icon="chart"
         title="Analítica todavía no está activa"
-        desc="Se basa en los pedidos en línea. Enciende la función Pedidos (plan Estándar) para ver horas pico, velocidad de platillos, cancelaciones y tiempos."
+        desc={`Viene con el plan ${nombrePlanMinimo('analytics')}: tus horas pico, la velocidad de cada platillo, las cancelaciones y los tiempos.`}
         action={{ href: '/admin/suscripcion', label: 'Ver planes' }}
       />
     );

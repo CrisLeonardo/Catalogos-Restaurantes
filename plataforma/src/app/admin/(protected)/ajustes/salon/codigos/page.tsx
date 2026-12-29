@@ -9,6 +9,7 @@
 import { redirect } from 'next/navigation';
 import { CodigosMesas } from '@/components/admin/qr/codigos-mesas';
 import PlanLockedScreen from '@/components/admin/plan-locked-screen';
+import { PLAN_MINIMO_CON_MESAS } from '@/lib/planes-comparativa';
 import { getAdminContext } from '@/lib/db/admin';
 import { leerDatosAtrae } from '@/lib/db/atrae';
 import { getRestaurantBySlug } from '@/lib/db/restaurants';
@@ -23,7 +24,7 @@ export const metadata = { title: 'Códigos QR – Panel admin' };
 export default async function CodigosDeMesasPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const [{ mesas: pedidas }, ctx, { slug, hasWaiterPanel, hasDineIn, isSuperAdmin }] = await Promise.all([searchParams, getAdminContext(), getSalonData()]);
   if (!isSuperAdmin && !hasWaiterPanel && !hasDineIn) {
-    return <PlanLockedScreen feature="Códigos QR de tus mesas" description="Activa Comer en local en tu plan de pago para que cada mesa tenga el suyo." icon="grid" />;
+    return <PlanLockedScreen feature="Códigos QR de tus mesas" description="Cada mesa tiene el suyo: el cliente lo escanea y pide desde su lugar." plan={PLAN_MINIMO_CON_MESAS} icon="grid" />;
   }
   const data = slug ? await getRestaurantBySlug(slug) : null;
   if (!data || !hasDineIn) redirect(await panelLink('/admin/ajustes/salon'));

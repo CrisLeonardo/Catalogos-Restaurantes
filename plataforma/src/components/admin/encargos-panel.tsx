@@ -23,6 +23,7 @@ import { HojaOperativa } from '@/components/ui/hoja-operativa';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { Icon } from '@/components/icons';
 import { fmtMoney } from '@/lib/money';
+import { nombrePlanMinimo } from '@/lib/planes-comparativa';
 import {
   actualizarTrabajoGaleria,
   cambiarEstadoEncargo,
@@ -218,7 +219,7 @@ export default function EncargosPanel({
         <EmptyState
           icon="calendar"
           title="Recibe encargos y cotizaciones en tu panel"
-          desc="En tu plan actual ya puedes publicar tu galería de trabajos como vitrina pública. Activa el plan Estándar para recibir solicitudes con fecha, fotos de referencia y confirmación del cliente."
+          desc={`En tu plan actual ya puedes publicar tu galería de trabajos como vitrina pública. Activa el plan ${nombrePlanMinimo('encargos')} para recibir solicitudes con fecha, fotos de referencia y confirmación del cliente.`}
           action={{ label: 'Ver planes y prueba de 14 días', href: suscripcionHref, icon: null }}
         />
       )}

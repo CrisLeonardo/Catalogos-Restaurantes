@@ -24,6 +24,7 @@ import { RecepcionesPendientes } from '@/components/admin/caja/traspaso-caja';
 import { getCashHistory } from '@/lib/actions/finanzas';
 import { getRecepcionesCaja } from '@/lib/actions/caja-traspasos';
 import { EmptyState } from '@/components/ui/empty-state';
+import { nombrePlanMinimo } from '@/lib/planes-comparativa';
 import { panelLink } from '@/lib/panel-links-server';
 
 export const metadata = { title: 'Caja – Panel admin' };
@@ -76,7 +77,7 @@ export default async function AdminCajaPage() {
       <EmptyState
         icon="banknote"
         title="La caja todavía no está activa"
-        desc="El cierre de caja se basa en los pedidos: cuánto entró en efectivo, qué salió y cuánta propina hubo. Enciende la función Pedidos (plan Estándar) para empezar a cuadrar."
+        desc={`El cierre de caja se basa en los pedidos: cuánto entró en efectivo, qué salió y cuánta propina hubo. Enciende la función Pedidos (plan ${nombrePlanMinimo('orders')}) para empezar a cuadrar.`}
         action={{ href: '/admin/suscripcion', label: 'Ver planes' }}
       />
     );

@@ -13,6 +13,7 @@ import { DeDondeVino, LoMasVendido } from '@/components/admin/finanzas-tarjetas'
 import { ChartReadout } from '@/components/ui/chart-readout';
 import { fmtMoney } from '@/lib/money';
 import { EmptyState } from '@/components/ui/empty-state';
+import { nombrePlanMinimo } from '@/lib/planes-comparativa';
 import { panelLink } from '@/lib/panel-links-server';
 import { diaDeNegocio } from '@/lib/caja/dia';
 import { corteDelRestaurante } from '@/lib/db/dia-negocio';
@@ -100,7 +101,7 @@ export default async function AdminFinanzasPage({
       <EmptyState
         icon="banknote"
         title="Finanzas todavía no está activa"
-        desc="Los reportes financieros y el corte de caja se basan en los pedidos en línea. Enciende la función Pedidos (plan Estándar) para empezar a medir ingresos, utilidad y margen."
+        desc={`Los reportes financieros y el corte de caja se basan en los pedidos en línea. Enciende la función Pedidos (plan ${nombrePlanMinimo('orders')}) para empezar a medir ingresos, utilidad y margen.`}
         action={{ href: '/admin/suscripcion', label: 'Ver planes' }}
       />
     );
