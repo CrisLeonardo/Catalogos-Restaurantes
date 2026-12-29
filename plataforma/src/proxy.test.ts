@@ -718,3 +718,22 @@ describe('control.<raíz>', () => {
     expect((await pide('/admin/login')).headers.get('x-robots-tag')).toBe('noindex, nofollow');
   });
 });
+
+/* Prueba de fuego 2026-12-29: la política permitía `https://*.hub…` sin
+   puerto, que para el navegador es solo el 443. El hub escucha en el 47443:
+   en producción ningún pedido llegaba a la PC del local sin internet. */
+describe('la política deja hablarle a la PC del local', () => {
+  afterEach(() => { delete process.env.LEOGIN_HUB_DOMAIN; });
+  const conexiones = async () => {
+    h.behaviour = async () => ({ error: null });
+    const csp = (await proxy(panelRequest(''))).headers.get('content-security-policy') ?? '';
+    return csp.split(';').find((d) => d.trim().startsWith('connect-src')) ?? '';
+  };
+  it('con el puerto en el que escucha', async () => {
+    process.env.LEOGIN_HUB_DOMAIN = 'hub.leogin.online';
+    expect((await conexiones()).split(' ')).toContain('https://*.hub.leogin.online:47443');
+  });
+  it('sin dominio configurado no abre nada', async () => {
+    expect(await conexiones()).not.toContain('47443');
+  });
+});

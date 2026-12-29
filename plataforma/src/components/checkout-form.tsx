@@ -191,12 +191,6 @@ export default function CheckoutForm({
   const labelShadow = shadowCss(config.checkoutTextShadow);
   const payGlass    = config.checkoutPayGlass !== false;
 
-  // Precalienta el hub HTTPS (DNS + permiso de red local) mientras hay señal,
-  // para que el fallback funcione si el internet se cae a mitad del pedido.
-  useEffect(() => {
-    warmUpHub(hubUrl);
-  }, [hubUrl]);
-
   const [step, setStep] = useState<Step>('form');
   /* Si la cola del aparato NO pudo guardar el pedido (memoria llena,
      modo privado), la pantalla «sin conexión» no puede decir «se guardó»:
@@ -387,6 +381,14 @@ export default function CheckoutForm({
     const t = setTimeout(() => guardarBorrador(restaurantId, { name, phone, address, notes, zone }), 400);
     return () => clearTimeout(t);
   }, [profileChecked, restaurantId, name, phone, address, notes, zone]);
+
+  // Precalienta el hub HTTPS (DNS + permiso de red local) mientras hay señal,
+  // para que el fallback funcione si el internet se cae a mitad del pedido.
+  // Solo a quien está en el local: el navegador pregunta por el permiso, y a
+  // quien pide desde su casa no se le pide nada que no le sirve.
+  useEffect(() => {
+    if (hasScannedTable || isKioskMode()) warmUpHub(hubUrl);
+  }, [hubUrl, hasScannedTable]);
 
   useEffect(() => {
     if (!config.orderTypes.includes('dine_in')) return;

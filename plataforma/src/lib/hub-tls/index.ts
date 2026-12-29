@@ -19,11 +19,11 @@ import { createHash } from 'node:crypto';
 import { createServiceClient } from '@/lib/supabase/service';
 import { getZoneId, upsertARecord } from './cloudflare';
 import { issueWildcardCert } from './acme';
+import { HUB_TLS_PORT } from './puerto';
 
 type Db = ReturnType<typeof createServiceClient>;
 
-/** Puerto HTTPS del hub — debe coincidir con TLS_PORT del agente. */
-export const HUB_TLS_PORT = 47443;
+export { HUB_TLS_PORT };
 
 /** Renovar cuando falten menos de 30 días (Let's Encrypt dura 90). */
 const RENEW_BEFORE_MS = 30 * 24 * 60 * 60 * 1000;
