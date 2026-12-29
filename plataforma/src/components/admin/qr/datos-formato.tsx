@@ -10,6 +10,8 @@ import { numeroDelPrecio, type DatoExtra, type RespuestasFormato } from '@/lib/f
 import type { DatosAtrae, PlatilloAtrae } from '@/lib/atrae-clientes';
 import { hora12 } from '@/lib/atrae-clientes';
 import s from './redes.module.css';
+import { ListRow } from '@/components/ui/list-row';
+import { cn } from '@/lib/utils';
 
 const HORAS = Array.from({ length: 24 }, (_, h) => h);
 
@@ -217,10 +219,10 @@ export function DatosDelFormato({ pide, platillo, atrae, hoy, otros, setOtros, r
         }}>{respuestas.resena ? 'Ver otro comentario' : 'Usar uno de tus clientes'}</button>
       )}
       {elegida?.quien && (
-        <div className={s.interruptor}>
+        <ListRow className={cn('min-h-0 p-0', s.interruptor)}>
           <span>Firmar como {elegida.quien}, con su permiso</span>
           <Switch checked={respuestas.quien === elegida.quien} onCheckedChange={(v) => set({ quien: v ? elegida.quien! : undefined })} aria-label={`Firmar como ${elegida.quien}`} />
-        </div>
+        </ListRow>
       )}
     </div>
   );

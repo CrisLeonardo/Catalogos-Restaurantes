@@ -19,6 +19,8 @@ import { formatoPorId, type DatosFormato, type FormatoId } from '@/lib/formatos-
 import { enUnRenglon } from '@/lib/frases-atrae';
 import { AcomodarFoto } from './acomodar-foto';
 import s from './redes.module.css';
+import { ListRow } from '@/components/ui/list-row';
+import { cn } from '@/lib/utils';
 
 /** El mapa con esa clave puesta, o sin ella si el valor vuelve al de siempre; undefined si queda vacío. */
 function conClave<T>(m: Partial<Record<FormatoId, T>> | undefined, k: FormatoId, v: T | undefined): Partial<Record<FormatoId, T>> | undefined {
@@ -230,16 +232,16 @@ export function Editor({ pieza, atrae, original, conNombre, edicion, setEdicion,
       )}
 
       {(deCarta ? datos?.enLinea?.platos[0]?.precio : original.precio) && (!formato || formato.aSuGusto) && (
-        <div className={s.interruptor}>
+        <ListRow className={cn('min-h-0 p-0', s.interruptor)}>
           <span>Mostrar el precio</span>
           <Switch checked={e.verPrecio !== false} onCheckedChange={(v) => set({ verPrecio: v ? undefined : false })} aria-label="Mostrar el precio" />
-        </div>
+        </ListRow>
       )}
       {tienePuntos && !cartel && (
-        <div className={s.interruptor}>
+        <ListRow className={cn('min-h-0 p-0', s.interruptor)}>
           <span>Mostrar los puntos</span>
           <Switch checked={e.verPuntos !== false} onCheckedChange={(v) => set({ verPuntos: v ? undefined : false })} aria-label="Mostrar los puntos" />
-        </div>
+        </ListRow>
       )}
 
       {editada && (

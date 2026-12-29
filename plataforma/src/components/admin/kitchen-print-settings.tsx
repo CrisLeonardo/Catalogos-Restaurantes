@@ -21,6 +21,7 @@ import {
   buildTestKitchenEscPos,
   buildTestReceiptEscPos,
 } from '@/lib/escpos';
+import { ListRow } from '@/components/ui/list-row';
 
 /** @deprecated usa los helpers de '@/lib/printing'. Se mantiene por compatibilidad. */
 export const KITCHEN_PRINT_KEY = PRINT_KEYS.kitchenEnabled;
@@ -124,7 +125,7 @@ export default function KitchenPrintSettings() {
       <div style={{ borderTop: '1px solid var(--u-hair)' }} />
 
       {/* ── Toggle: comanda automática ───────────────────────────────────── */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+      <ListRow className="min-h-0 p-0" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
         <div>
           <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--u-text)' }}>
             Imprimir comanda de cocina al confirmar
@@ -134,7 +135,7 @@ export default function KitchenPrintSettings() {
           </div>
         </div>
         <Switch checked={enabled} onCheckedChange={toggle} aria-label="Imprimir comanda de cocina al confirmar" />
-      </div>
+      </ListRow>
 
       <div style={{ borderTop: '1px solid var(--u-hair)' }} />
 

@@ -8,6 +8,7 @@ import { useFormDirty } from '@/lib/use-form-dirty';
 import { friendlyError } from '@/lib/friendly-error';
 import type { Restaurant } from '@/types';
 import SaveBar from '@/components/admin/save-bar';
+import { ListRow } from '@/components/ui/list-row';
 
 interface ProfileFormProps {
   restaurantId: string;
@@ -141,7 +142,7 @@ export default function ProfileForm({ restaurantId, restaurant }: ProfileFormPro
               </p>
             )}
 
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginTop: 14, paddingTop: 14, borderTop: '1px solid var(--u-hair-2)' }}>
+            <ListRow className="min-h-0 p-0" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginTop: 14, paddingTop: 14, borderTop: '1px solid var(--u-hair-2)' }}>
               <div>
                 <div style={{ fontSize: 13, fontWeight: 600 }}>Botón «Enviar mi pedido por WhatsApp»</div>
                 <p style={{ fontSize: 12, color: 'var(--u-text-4)', marginTop: 2 }}>
@@ -154,7 +155,7 @@ export default function ProfileForm({ restaurantId, restaurant }: ProfileFormPro
                 onCheckedChange={setOrdersWaEnabled}
                 aria-label="Botón «Enviar mi pedido por WhatsApp»"
               />
-            </div>
+            </ListRow>
           </Card>
 
           <SaveBar
