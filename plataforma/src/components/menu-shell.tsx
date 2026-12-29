@@ -157,10 +157,10 @@ export default function MenuShell({ config, content, categories, products: carta
       const params = new URLSearchParams(window.location.search);
       params.delete('mesa');
       const qs = params.toString();
-      // Sin `__NA`: con él, el router de Next no se entera del cambio de URL.
-      const { __NA: _na, ...estado } = (window.history.state ?? {}) as Record<string, unknown>;
-      void _na;
-      window.history.replaceState({ ...estado, [MARCA_MESA]: estado[MARCA_MESA] ?? Date.now() }, '', window.location.pathname + (qs ? `?${qs}` : ''));
+      // Se conserva el estado que ya hay: sin las marcas de Next, cerrar una
+      // hoja («Atrás») recargaba la carta entera.
+      const estado = window.history.state as Record<string, unknown> | null;
+      window.history.replaceState({ ...estado, [MARCA_MESA]: estado?.[MARCA_MESA] ?? Date.now() }, '', window.location.pathname + (qs ? `?${qs}` : ''));
     }
   }, [initialMesa, restaurantId, config.dineInTableCount]);
 
