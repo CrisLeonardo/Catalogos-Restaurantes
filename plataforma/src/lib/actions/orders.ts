@@ -2655,11 +2655,11 @@ export interface PendingNewOrder {
  * Ventana de 30 minutos: al abrir el panel interesa saber qué entró y sigue sin
  * atender, no arrastrar un pedido NEW olvidado de ayer.
  */
-export async function getPendingNewOrders(restaurantId: string): Promise<PendingNewOrder[]> {
-  if (!restaurantId) return [];
+export async function getPendingNewOrders(restaurantId: string): Promise<PendingNewOrder[] | null> {
+  if (!restaurantId) return null;
 
   const { data: { user } } = await getStaffUser();
-  if (!user) return [];
+  if (!user) return null;
 
   const db = createServiceClient();
   const { data: profile } = await db
@@ -2667,7 +2667,7 @@ export async function getPendingNewOrders(restaurantId: string): Promise<Pending
     .select('role, restaurant_id')
     .eq('id', user.id)
     .single();
-  if (!profile) return [];
+  if (!profile) return null;
 
   // Cualquier miembro del restaurante puede ver el aviso (dueño, caja, mesero):
   // el objetivo es justamente que no dependa de que una persona concreta esté
@@ -2675,7 +2675,7 @@ export async function getPendingNewOrders(restaurantId: string): Promise<Pending
   const ownsBranch = profile.role === 'SUPER_ADMIN'
     || (await canActOnGroupBranch(restaurantId))
     || (await canActOnRestaurant(profile.restaurant_id, restaurantId));
-  if (!ownsBranch) return [];
+  if (!ownsBranch) return null;
 
   const since = new Date(Date.now() - 30 * 60_000).toISOString();
   /* `*` y no la lista de columnas: así la marca de programado aceptado
@@ -2689,7 +2689,8 @@ export async function getPendingNewOrders(restaurantId: string): Promise<Pending
     .order('created_at', { ascending: true })
     .limit(30);
 
-  if (error) return [];
+  /* `null` = no se pudo leer: quien avisa no debe callarse por eso. */
+  if (error) return null;
   /* Un programado que el local ya aceptó espera su hora en NEW: no es un
      pedido sin atender y no debe sonar. Uno sin aceptar sí. */
   return ((data ?? []) as (PendingNewOrder & { programado_aceptado_at?: string | null })[])

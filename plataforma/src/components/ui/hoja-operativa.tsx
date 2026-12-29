@@ -17,7 +17,8 @@ export function HojaOperativa({
   title?: ReactNode;
   resumen?: ReactNode;
   children: ReactNode;
-  footer: ReactNode;
+  /** Sin acción que fijar abajo, no hay pie. */
+  footer?: ReactNode;
   onClose: () => void;
   closeLabel?: string;
   className?: string;
@@ -117,7 +118,7 @@ export function HojaOperativa({
         {resumen && <div className="hoja-operativa-resumen">{resumen}</div>}
       </header>
       <div className="hoja-operativa-cuerpo">{children}</div>
-      <footer className="hoja-operativa-pie">{footer}</footer>
+      {footer && <footer className="hoja-operativa-pie">{footer}</footer>}
     </dialog>
   );
 }

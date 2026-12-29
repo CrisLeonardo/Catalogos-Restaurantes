@@ -4,6 +4,8 @@
 .cocina { container: cocina / inline-size; min-height: 100%; color: var(--u-text); font-family: var(--ui-font-sans); }
 .cocina :is(h2, h3, p, ul) { margin: 0; }
 .cocina ul { padding: 0; list-style: none; }
+/* Sitio para que el aviso fijo de «Recibida» no tape el último botón. */
+.cocina[data-con-aviso] { padding-bottom: 112px; }
 .relleno { flex: 1; }
 .mandos .suman { flex: 1; min-width: 0; margin: 0; }
 

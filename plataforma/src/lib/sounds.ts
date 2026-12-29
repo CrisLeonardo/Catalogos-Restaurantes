@@ -294,6 +294,9 @@ function reproducir(
     const dur = buf ? (reps - 1) * g.cada + g.audible : spanSintesis;
     const base = force ? ctx.currentTime : claimSlot(kind, ctx, dur);
     if (base == null) return;
+    /* Solo lo que se oyó de verdad: una pestaña sin sonido no debe callar a
+       las demás. «Probar» no cuenta. */
+    if (!force && ctx.state === 'running') marcarSonado(kind);
     if (buf) for (let r = 0; r < reps; r++) tocarBuffer(ctx, buf, base + r * g.cada, volume);
     else sintesis(ctx, base, reps, volume);
   };
@@ -449,94 +452,83 @@ export function playKitchenAttentionSound(volume = 0.5, opts?: { force?: boolean
     spanOf(ATTENTION_NOTES.length, ATTENTION_STEP, ATTENTION_DUR, 1, 1));
 }
 
-/* ── Recordatorio insistente de pedido sin atender ───────────────────── */
+/* ── Cuándo sonó cada aviso ──────────────────────────────────────────────
+   Compartido entre pestañas: con el panel abierto en dos, la insistencia
+   (lib/insistencia.ts) no puede sonar el doble. */
+const SONADO_KEY = 'leogin-aviso-sonado-';
 
-/**
- * Mientras haya un pedido nuevo que nadie ha atendido, el aviso se repite
- * cada NAG_EVERY_MS. Un solo chime se pierde con facilidad: si el encargado
- * estaba en la bodega, atendiendo a alguien en la caja o el local está
- * ruidoso, ese único sonido ya pasó y el pedido queda invisible hasta que
- * alguien se acuerde de mirar la pantalla.
- *
- * Singleton a propósito: dos componentes montados a la vez no pueden crear
- * dos recordatorios que se pisen. Tiene tope (MAX_NAGS) para que un panel
- * abandonado toda la noche no quede sonando indefinidamente.
- */
-const NAG_EVERY_MS = 22_000;
-const MAX_NAGS     = 10;
+function marcarSonado(kind: SoundKind): void {
+  try { localStorage.setItem(SONADO_KEY + kind, String(Date.now())); } catch {}
+}
 
-let nagTimer: ReturnType<typeof setInterval> | null = null;
-let nagCount = 0;
-
-/* Throttle compartido entre pestañas para el recordatorio. claimSoundEvent no
-   sirve aquí porque no hay un id de evento: el recordatorio no es un pedido
-   concreto sino "sigue habiendo algo sin atender". Con dos pestañas abiertas,
-   cada una con su propio intervalo desfasado, se oirían recordatorios el doble
-   de seguido y a contratiempo — justo el efecto de "suenan varias a la vez".
-   La primera que llega en cada ventana toca; la otra se calla ese turno. */
-const NAG_TICK_KEY = 'leogin-notif-nag-order-at';
-
-function nagTickIsMine(): boolean {
-  if (typeof window === 'undefined') return true;
+export function ultimoSonido(kind: SoundKind): number {
   try {
-    const now  = Date.now();
-    const prev = Number(localStorage.getItem(NAG_TICK_KEY) ?? 0);
-    // 0.8× para que una sola pestaña nunca se bloquee a sí misma por la
-    // deriva normal de setInterval.
-    if (Number.isFinite(prev) && now - prev < NAG_EVERY_MS * 0.8) return false;
-    localStorage.setItem(NAG_TICK_KEY, String(now));
-    return true;
-  } catch { return true; }
+    const t = Number(localStorage.getItem(SONADO_KEY + kind) ?? 0);
+    return Number.isFinite(t) ? t : 0;
+  } catch { return 0; }
 }
 
-export function startOrderNag(volume: number, repeat: number): void {
-  stopOrderNag();
-  nagCount = 0;
-  nagTimer = setInterval(() => {
-    nagCount += 1;
-    if (nagCount > MAX_NAGS) { stopOrderNag(); return; }
-    if (!nagTickIsMine()) return;
-    playOrderSound(volume, repeat);
-  }, NAG_EVERY_MS);
-}
-
-export function stopOrderNag(): void {
-  if (nagTimer) { clearInterval(nagTimer); nagTimer = null; }
-  nagCount = 0;
-}
-
-/* ── Configuración de sonido (localStorage) ──────────────────────────── */
+/* ── Configuración de sonido (localStorage, por aparato) ─────────────── */
 const SETTINGS_KEY = 'notif-sound-v1';
 
+/** Se dispara al guardar, para que lo ya montado se entere sin recargar. */
+export const EVENTO_AJUSTES = 'leogin:sonido-ajustes';
+
+/** Para abrir la hoja «Avisos» desde otra parte del panel (Cocina › ⋯). */
+export const EVENTO_ABRIR_AVISOS = 'leogin:abrir-avisos';
+
 export interface SoundSettings {
-  orderVolume:   number; // 0-1
-  waiterVolume:  number;
-  kitchenVolume: number;
-  orderRepeat:   number; // 1-3
-  waiterRepeat:  number;
-  kitchenRepeat: number;
-  /** Repetir el aviso de pedido nuevo hasta que alguien lo atienda. */
-  orderNag:      boolean;
+  /** 0-1. Uno solo: cada aparato está en un lugar. */
+  volume:     number;
+  /** Seguir sonando hasta que alguien atienda, por tipo de aviso. */
+  orderNag:   boolean;
+  waiterNag:  boolean;
+  kitchenNag: boolean;
 }
 
 export const DEFAULT_SOUND_SETTINGS: SoundSettings = {
-  orderVolume:   0.7,
-  waiterVolume:  0.75,
-  kitchenVolume: 0.5,
-  orderRepeat:   2,
-  waiterRepeat:  3,
-  kitchenRepeat: 1,
-  orderNag:      true,
+  volume:     0.7,
+  orderNag:   true,
+  waiterNag:  true,
+  kitchenNag: true,
 };
 
-export function loadSoundSettings(): SoundSettings {
+/** Lee lo guardado, también con la forma anterior (un volumen por tipo). */
+export function leerAjustes(raw: string | null): SoundSettings {
+  const base = { ...DEFAULT_SOUND_SETTINGS };
+  if (!raw) return base;
   try {
-    const raw = localStorage.getItem(SETTINGS_KEY);
-    if (!raw) return { ...DEFAULT_SOUND_SETTINGS };
-    return { ...DEFAULT_SOUND_SETTINGS, ...(JSON.parse(raw) as Partial<SoundSettings>) };
-  } catch { return { ...DEFAULT_SOUND_SETTINGS }; }
+    const d = JSON.parse(raw) as Record<string, unknown>;
+    const numero = (v: unknown) => (typeof v === 'number' && v >= 0 && v <= 1 ? v : null);
+    /* Antes había tres volúmenes: se queda el más alto, para no dejar de oír. */
+    const viejos = [d.orderVolume, d.waiterVolume, d.kitchenVolume].map(numero).filter((v): v is number => v !== null);
+    const volume = numero(d.volume) ?? (viejos.length ? Math.max(...viejos) : base.volume);
+    const si = (v: unknown, porDefecto: boolean) => (typeof v === 'boolean' ? v : porDefecto);
+    return {
+      volume,
+      orderNag:   si(d.orderNag,   base.orderNag),
+      waiterNag:  si(d.waiterNag,  base.waiterNag),
+      kitchenNag: si(d.kitchenNag, base.kitchenNag),
+    };
+  } catch { return base; }
+}
+
+export function loadSoundSettings(): SoundSettings {
+  try { return leerAjustes(localStorage.getItem(SETTINGS_KEY)); }
+  catch { return { ...DEFAULT_SOUND_SETTINGS }; }
 }
 
 export function saveSoundSettings(s: SoundSettings): void {
   try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(s)); } catch {}
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(EVENTO_AJUSTES));
+}
+
+/** El aviso de `kind` tal como lo tiene este aparato. `force` es «Probar». */
+export function sonarAviso(kind: SoundKind, opts?: { force?: boolean }): void {
+  const { volume } = loadSoundSettings();
+  if (volume <= 0) return;
+  if (kind === 'order')        playOrderSound(volume, 2, opts);
+  else if (kind === 'waiter')  playWaiterSound(volume, 3, opts);
+  else if (kind === 'kitchen') playKitchenSound(volume, 1, opts);
+  else                         playKitchenAttentionSound(volume, opts);
 }

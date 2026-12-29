@@ -7,6 +7,15 @@ Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop 
 ## Sin publicar
 Migraciones **229**, **230**, **231** y **232**: se aplican **antes** de desplegar el código.
 
+### Avisos que insisten hasta que alguien atienda
+Maqueta aprobada: [`MAQUETA_AVISOS_SONIDO_2026-12-29.html`](docs/diseno/MAQUETA_AVISOS_SONIDO_2026-12-29.html).
+- **Una sola campana arriba** abre «Avisos»: un volumen para el aparato, un interruptor por aviso y «Avisar con Leogin cerrado». El punto rojo sale solo cuando el sonido está apagado.
+- **Pedido nuevo, llamada de mesa y comanda en cocina** suenan cada 20 s hasta que alguien atienda, con tope de 30 minutos. Cada uno se puede dejar en «solo suena al llegar». Los tres vienen encendidos.
+- **Cocina:** aviso fijo con **«Recibida»** para callar una comanda sin empezar a prepararla. Las anulaciones insisten hasta «Confirmar anulación», y ahora también suenan las parciales.
+- Corregido: en Pedidos, **aceptar no callaba el aviso**; seguía hasta 10 veces y sin botón para pararlo.
+- Cambia: ya no hay un volumen por tipo de aviso (se conserva el más alto que tenías) ni «1× 2× 3×». Para no oír un tipo se apaga su insistencia; el primer sonido llega igual.
+- Límite: insiste con Leogin abierto. Con la app cerrada o la pantalla del teléfono apagada llega la notificación del sistema, una sola vez.
+
 ### La sesión ya no se cierra sola
 En la PC de caja se cerraba a los 30 minutos sin tocarla, y con ella se iban los pedidos de la pantalla: el escritorio dejaba de sonar sin que nadie se diera cuenta.
 - **Nadie de un restaurante tiene que volver a entrar** por haber dejado el aparato quieto, ni con correo, Google o PIN. El control total de Leogin sí sigue cerrándose a los 30 minutos.

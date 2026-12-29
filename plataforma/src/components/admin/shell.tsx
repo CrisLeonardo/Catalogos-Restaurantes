@@ -1001,6 +1001,8 @@ export default function AdminShell({
             <AdminNotifications
               restaurantId={restaurantId}
               kitchenMode={isKitchen}
+              conMesa={llamadaMeseroActive}
+              conCocina={rutasPermitidas.has('/admin/cocina')}
             />
           ) : (
             <span className="glass-quiet adm-desk-only" style={{ width: 42, height: 42, borderRadius: 'calc(12px * var(--admin-panel-radius, 1))', display: 'grid', placeItems: 'center', color: 'var(--u-text)', boxShadow: 'var(--adm-shadow-xs, none)' }}>

@@ -6,7 +6,10 @@ import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { syncRealtimeAuth } from '@/lib/supabase/realtime-auth';
 import { transicionCocina, reimprimirCopiaCocina, type AccionCocina } from '@/lib/actions/cocina';
-import { isAudioUnlocked, loadSoundSettings, playKitchenAttentionSound, playKitchenSound, primeAudio, tryAutoUnlockAudio } from '@/lib/sounds';
+import {
+  DEFAULT_SOUND_SETTINGS, EVENTO_ABRIR_AVISOS, EVENTO_AJUSTES, isAudioUnlocked, loadSoundSettings, primeAudio, sonarAviso, tryAutoUnlockAudio,
+} from '@/lib/sounds';
+import { esperaDesde, INSISTE_TOPE_MS, porAtender } from '@/lib/insistencia';
 import type { OrderWithItems } from '@/lib/db/orders';
 import { remainingQuantity } from '@/lib/pedido-cantidades';
 import type { OrderItem } from '@/types';
@@ -27,9 +30,7 @@ import {
   PASE, GENERAL, etapaDe, estacionDe, lineasVivas, ultimaAnulacion, opcionesDe, alergenosDe,
   agruparPreparaciones, totalesPorHacer, type EstacionCocina,
 } from '@/lib/cocina/tablero';
-import {
-  hayComandaOlvidada, lineasResueltas, PLAZO_LINEA_MS, RECORDATORIO_MS, type LineaEnCamino,
-} from '@/lib/cocina/toques';
+import { lineasResueltas, PLAZO_LINEA_MS, porRecibir, sinEmpezar, type LineaEnCamino } from '@/lib/cocina/toques';
 import styles from './kitchen-display.module.css';
 
 type Props = {
@@ -122,7 +123,15 @@ export default function KitchenDisplay({
     eventos.forEach((e) => document.addEventListener(e, alTocar, { once: true }));
     return () => { vivo = false; eventos.forEach((e) => document.removeEventListener(e, alTocar)); };
   }, []);
-  const ajustes = useRef(loadSoundSettings());
+  /* Los ajustes se cambian en la hoja «Avisos», sin recargar. */
+  const [ajustes, setAjustes] = useState(DEFAULT_SOUND_SETTINGS);
+  useEffect(() => {
+    const leer = () => setAjustes(loadSoundSettings());
+    leer();
+    window.addEventListener(EVENTO_AJUSTES, leer);
+    window.addEventListener('storage', leer);
+    return () => { window.removeEventListener(EVENTO_AJUSTES, leer); window.removeEventListener('storage', leer); };
+  }, []);
   const muteKey = 'leogin:cocina:silencio:' + restaurantId;
 
   const porEstacion = useMemo(() => {
@@ -205,11 +214,27 @@ export default function KitchenDisplay({
   const anunciadas = useRef(new Set(initialOrders.map((o) => o.id)));
   const canceladas = useRef(new Set(initialOrders.filter((o) => o.status === 'CANCEL').map((o) => o.id)));
   const sonar = useCallback((atencion = false) => {
-    const { kitchenVolume, kitchenRepeat } = ajustes.current;
-    if (silencioRef.current || kitchenVolume === 0) return;
+    if (silencioRef.current) return;
     if (!isAudioUnlocked()) { setAudioListo(false); return; }
-    if (atencion) playKitchenAttentionSound(kitchenVolume);
-    else playKitchenSound(kitchenVolume, kitchenRepeat);
+    sonarAviso(atencion ? 'attention' : 'kitchen');
+  }, []);
+  /* «Comanda nueva» que todavía nadie ha recibido aquí (id → desde cuándo).
+     Lo que ya estaba sin empezar al abrir cuenta también. */
+  const [anunciadasSinRecibir, setSinRecibir] = useState<ReadonlyMap<string, number>>(() => new Map(
+    sinEmpezar(initialOrders.filter((o) => !enEspera(o, new Date(ahoraInicial))))
+      .map((o) => [o.id, esperaDesde(o.created_at, false, ahoraInicial)]),
+  ));
+  /* ¿Va a insistir este aparato? Entonces el aviso se queda, con «Recibida». */
+  const insiste = ajustes.kitchenNag && ajustes.volume > 0 && !silencio;
+  const insisteRef = useRef(insiste);
+  useEffect(() => { insisteRef.current = insiste; }, [insiste]);
+  const recibida = useCallback((ids: string[]) => {
+    setSinRecibir((antes) => {
+      if (!ids.some((id) => antes.has(id))) return antes;
+      const quedan = new Map(antes);
+      for (const id of ids) quedan.delete(id);
+      return quedan;
+    });
   }, []);
 
   /* Una comanda nueva suena venga por donde venga: el canal en vivo o la
@@ -222,7 +247,12 @@ export default function KitchenDisplay({
     if (anunciadas.current.has(o.id)) return;
     anunciadas.current.add(o.id);
     if (!reciente) return;
-    setAviso({ tono: 'info', titulo: 'Comanda nueva · ' + nombrePedido(o), detalle: shortOrderNumber(o.order_number) });
+    setSinRecibir((antes) => new Map(antes).set(o.id, Date.now()));
+    /* Si insiste, el aviso fijo ocupa su lugar; uno con «Deshacer» o de error
+       se respeta y el fijo sale al cerrarse. */
+    setAviso((antes) => insisteRef.current
+      ? (antes && (antes.deshacer || antes.tono === 'error') ? antes : null)
+      : { tono: 'info', titulo: 'Comanda nueva · ' + nombrePedido(o), detalle: shortOrderNumber(o.order_number) });
     sonar();
   }, [sonar]);
 
@@ -231,15 +261,7 @@ export default function KitchenDisplay({
     for (const o of initialOrders) if (!enEspera(o, ahora)) anunciar(o, true);
   }, [initialOrders, anunciar]);
 
-  /* Mientras una comanda nueva siga sin aceptar pasado un minuto, se
-     recuerda cada 45 s: la que llegó sin que nadie la viera no se queda ahí. */
   const ordenesRef = useRef<OrderWithItems[]>([]);
-  useEffect(() => {
-    const id = setInterval(() => {
-      if (hayComandaOlvidada(ordenesRef.current, Date.now())) sonar(true);
-    }, RECORDATORIO_MS);
-    return () => clearInterval(id);
-  }, [sonar]);
 
   /* Un plato tocado deja de estar «en camino» cuando la lectura lo confirma. */
   useEffect(() => {
@@ -285,7 +307,9 @@ export default function KitchenDisplay({
     try { localStorage.setItem(muteKey, silencio ? '0' : '1'); } catch { /* preferencia opcional */ }
   }
 
-  async function probarSonido() {
+  const abrirAvisos = () => window.dispatchEvent(new Event(EVENTO_ABRIR_AVISOS));
+
+  async function activarSonido() {
     primeAudio();
     await new Promise((resolve) => setTimeout(resolve, 150));
     if (!isAudioUnlocked()) {
@@ -293,9 +317,9 @@ export default function KitchenDisplay({
       setAviso({ tono: 'error', titulo: 'Este aparato bloqueó el sonido', detalle: 'Los avisos en pantalla siguen activos.' });
       return;
     }
-    const { kitchenVolume, kitchenRepeat } = ajustes.current;
-    playKitchenSound(kitchenVolume || 0.5, kitchenRepeat, { force: true });
     setAudioListo(true);
+    if (loadSoundSettings().volume <= 0) { abrirAvisos(); return; }
+    sonarAviso('kitchen', { force: true });
     setAviso({ tono: 'ok', titulo: 'Así suena una comanda nueva' });
   }
 
@@ -307,6 +331,7 @@ export default function KitchenDisplay({
     const porLinea = (accion === 'preparar' || accion === 'reabrir') && lineas.length > 0;
     const desde = horaDelToque();
     propios.current.set(pedido.id, desde);
+    if (accion === 'aceptar' || accion === 'preparar') recibida([pedido.id]);
     if (porLinea) {
       setLineasEnCamino((antes) => {
         const siguiente = new Map(antes);
@@ -401,12 +426,42 @@ export default function KitchenDisplay({
 
   const grupos = useMemo(() => agruparPreparaciones(ordenes, estacion), [ordenes, estacion]);
 
+  /* ── Lo que insiste en esta pantalla ───────────────────────── */
+  /* Pasado el tope ya no suena, y el aviso fijo tampoco se queda diciéndolo. */
+  const nuevas = useMemo(
+    () => porRecibir(anunciadasSinRecibir, ordenes, estacion).filter((n) => ahora - n.desde < INSISTE_TOPE_MS),
+    [anunciadasSinRecibir, ordenes, estacion, ahora],
+  );
+  useEffect(() => { porAtender('kitchen', silencio ? [] : nuevas.map((n) => n.desde)); }, [nuevas, silencio]);
+
+  /* Una anulación suena al aparecer e insiste hasta «Confirmar». */
+  const anulacionesVistas = useRef<Map<string, number> | null>(null);
+  useEffect(() => {
+    const primera = anulacionesVistas.current === null;
+    const vistas = (anulacionesVistas.current ??= new Map());
+    let suena = false;
+    const desdes = anulaciones.map(({ o, marca }) => {
+      const clave = o.id + '|' + marca;
+      let desde = vistas.get(clave);
+      if (desde === undefined) {
+        desde = esperaDesde(marca, !primera);
+        vistas.set(clave, desde);
+        /* La cancelación en vivo ya sonó al llegar por el canal. */
+        if (!primera && !(o.status === 'CANCEL' && canceladas.current.has(o.id))) suena = true;
+      }
+      return desde;
+    });
+    if (suena) sonar(true);
+    porAtender('attention', silencio ? [] : desdes);
+  }, [anulaciones, silencio, sonar]);
+  useEffect(() => () => { porAtender('kitchen', []); porAtender('attention', []); }, []);
+
   const masOpciones = (
     <DropdownMenu>
       <DropdownMenuTrigger className="pase-boton" data-ico aria-label="Más opciones de Cocina" title="Más opciones"><Icon name="more" size={18} /></DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuItem className="min-h-11" onClick={() => setResumenAbierto(true)}><Icon name="clock" size={15} /> Preparaciones y demoras</DropdownMenuItem>
-        <DropdownMenuItem className="min-h-11" onClick={() => void probarSonido()}><Icon name="volume" size={15} /> Probar sonido</DropdownMenuItem>
+        <DropdownMenuItem className="min-h-11" onClick={abrirAvisos}><Icon name="volume" size={15} /> Avisos y sonido</DropdownMenuItem>
         <DropdownMenuItem className="min-h-11" onClick={alternarSilencio}><Icon name={silencio ? 'check' : 'x'} size={15} /> {silencio ? 'Reactivar avisos' : 'Silenciar avisos'}</DropdownMenuItem>
         {modo && !modo.active && <DropdownMenuItem className="min-h-11" onClick={modo.toggle}><Icon name="monitor" size={15} /> Pantalla completa</DropdownMenuItem>}
       </DropdownMenuContent>
@@ -426,7 +481,7 @@ export default function KitchenDisplay({
   );
 
   return (
-    <section className={styles.cocina} aria-label="Tablero de Cocina">
+    <section className={styles.cocina} aria-label="Tablero de Cocina" data-con-aviso={(insiste && nuevas.length > 0) || undefined}>
       <h1 className="sr-only">Cocina</h1>
 
       <div className={`pase-mandos ${styles.mandos}`}>
@@ -460,7 +515,7 @@ export default function KitchenDisplay({
           {(silencio || !audioListo) && (
             <div className={styles.aviso}>
               <span role="status">{silencio ? 'Los avisos están en silencio.' : 'El sonido está apagado en este aparato.'}</span>
-              <button type="button" onClick={() => { if (silencio) alternarSilencio(); else void probarSonido(); }}>{silencio ? 'Reactivar avisos' : 'Activar sonido'}</button>
+              <button type="button" onClick={() => { if (silencio) alternarSilencio(); else void activarSonido(); }}>{silencio ? 'Reactivar avisos' : 'Activar sonido'}</button>
             </div>
           )}
           {anulaciones.length > 1 && (
@@ -530,8 +585,22 @@ export default function KitchenDisplay({
         </div>
       )}
 
+      {!aviso && insiste && nuevas.length > 0 && (
+        <AvisoFlotante
+          key="nuevas"
+          fijo
+          tono="info"
+          titulo={nuevas.length === 1 ? 'Comanda nueva · ' + nombrePedido(nuevas[0].pedido) : `${nuevas.length} comandas nuevas`}
+          detalle={nuevas.length === 1 ? 'Suena hasta que la recibas' : 'Suena hasta que las recibas'}
+          accion={{ etiqueta: nuevas.length === 1 ? 'Recibida' : 'Recibidas', onClick: () => recibida(nuevas.map((n) => n.pedido.id)) }}
+          onCerrar={() => {}}
+          duracion={0}
+        />
+      )}
+
       {aviso && (
         <AvisoFlotante
+          key="paso"
           tono={aviso.tono}
           titulo={aviso.titulo}
           detalle={aviso.detalle}

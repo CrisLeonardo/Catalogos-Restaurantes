@@ -369,8 +369,10 @@ test('1.5 · prepara por puesto y conserva el orden de 30 comandas', async ({ br
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     }
     await page.getByRole('button', { name: 'Más opciones de Cocina' }).click();
-    await page.getByRole('menuitem', { name: 'Probar sonido' }).click();
-    await expect(page.getByText('Así suena una comanda nueva')).toBeVisible();
+    await page.getByRole('menuitem', { name: 'Avisos y sonido' }).click();
+    const avisos = page.getByRole('dialog', { name: 'Avisos' });
+    await expect(avisos.getByRole('button', { name: 'Probar Comanda en cocina' })).toBeVisible();
+    await avisos.getByRole('button', { name: 'Cerrar' }).click();
     await sale.getByRole('button', { name: 'Confirmar salida' }).click();
     await expect(sale).toHaveCount(0);
     expect(check(await db.from('orders').select('status,served_at').eq('id', id).single())).toEqual({ status: 'READY', served_at: null });

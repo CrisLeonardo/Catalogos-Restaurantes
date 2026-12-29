@@ -16,6 +16,8 @@ import styles from './aviso-flotante.module.css';
  *   el error se queda hasta cerrarlo. Se pausa con el puntero o el foco.
  * - El de «Deshacer» no lleva ×: así el texto cabe en un renglón. Se cierra
  *   solo, con Esc o deslizándolo hacia abajo.
+ * - `fijo`: el que espera una respuesta (Cocina, «Recibida»). No lo cierran
+ *   ni Esc ni el deslizamiento: callarlo sin querer sería perder el aviso.
  * - Va en un portal a <body>: dentro de una vista con `transform` el
  *   `position: fixed` se medía contra la vista y salía a media pantalla.
  */
@@ -30,6 +32,8 @@ export type AvisoFlotanteProps = {
   onCerrar: () => void;
   /** Milisegundos antes de cerrarse solo. `0` = no se cierra solo. */
   duracion?: number;
+  /** Solo se cierra con su botón. */
+  fijo?: boolean;
 };
 
 const ICONO: Record<TonoAviso, string> = { ok: 'check', info: 'bell', error: 'alertCircle' };
@@ -75,7 +79,7 @@ export function AvisoFila({
 
 export const avisoClases = styles;
 
-export function AvisoFlotante({ tono = 'ok', titulo, detalle, accion, onCerrar, duracion }: AvisoFlotanteProps) {
+export function AvisoFlotante({ tono = 'ok', titulo, detalle, accion, onCerrar, duracion, fijo = false }: AvisoFlotanteProps) {
   const [montado, setMontado] = React.useState(false);
   const [pausa, setPausa] = React.useState(false);
   const [arrastre, setArrastre] = React.useState(0);
@@ -102,15 +106,16 @@ export function AvisoFlotante({ tono = 'ok', titulo, detalle, accion, onCerrar, 
   }, [clave, total, pausa]);
 
   React.useEffect(() => {
+    if (fijo) return;
     const tecla = (e: KeyboardEvent) => { if (e.key === 'Escape') cerrarRef.current(); };
     window.addEventListener('keydown', tecla);
     return () => window.removeEventListener('keydown', tecla);
-  }, []);
+  }, [fijo]);
 
   // Deslizar hacia abajo para cerrar (teléfono).
   const desde = React.useRef<number | null>(null);
   const alBajar = (e: React.PointerEvent) => {
-    if (e.pointerType === 'mouse') return;
+    if (fijo || e.pointerType === 'mouse') return;
     if ((e.target as HTMLElement).closest('button')) return;
     desde.current = e.clientY;
     setPausa(true);

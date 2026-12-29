@@ -21,7 +21,8 @@ import { useEffect, useRef, useState, useTransition, useCallback } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { syncRealtimeAuth } from '@/lib/supabase/realtime-auth';
 import { Icon } from '@/components/icons';
-import { primeAudio, playWaiterSound, loadSoundSettings, claimSoundEvent } from '@/lib/sounds';
+import { primeAudio, sonarAviso, claimSoundEvent } from '@/lib/sounds';
+import { esperaDesde, porAtender } from '@/lib/insistencia';
 import {
   getPendingWaiterCalls,
   resolveWaiterCall,
@@ -77,6 +78,8 @@ export default function WaiterCallsAlert({
   // montar no deben sonar (evita un "beep" retroactivo al recargar la página
   // con una llamada de hace rato aún sin atender).
   const seenIds = useRef<Set<string> | null>(null);
+  /* Las que ya estaban pendientes en la primera lectura. */
+  const primeras = useRef(new Set<string>());
 
   const noteNew = useCallback((id: string) => {
     if (seenIds.current === null || seenIds.current.has(id)) return;
@@ -89,9 +92,23 @@ export default function WaiterCallsAlert({
     // La tarjeta sí se muestra en todas; solo el audio se reparte.
     if (!claimSoundEvent('waiter', id)) return;
     primeAudio();
-    const s = loadSoundSettings();
-    playWaiterSound(s.waiterVolume, s.waiterRepeat);
+    sonarAviso('waiter');
   }, []);
+
+  /* La llamada insiste hasta «Atendido», aquí o en otro aparato. Lo que ya
+     esperaba al abrir cuenta desde que llamaron; lo que llega, desde ahora. */
+  const desdes = useRef(new Map<string, number>());
+  useEffect(() => {
+    porAtender('waiter', muteChime ? [] : calls.map((c) => {
+      let d = desdes.current.get(c.id);
+      if (d === undefined) {
+        d = esperaDesde(c.created_at, !primeras.current.has(c.id));
+        desdes.current.set(c.id, d);
+      }
+      return d;
+    }));
+  }, [calls, muteChime]);
+  useEffect(() => () => porAtender('waiter', []), []);
 
   // Carga (o recarga) de llamadas pendientes del servidor.
   const refresh = useCallback(async () => {
@@ -101,6 +118,7 @@ export default function WaiterCallsAlert({
     if (seenIds.current === null) {
       // Snapshot inicial: se marcan como "vistas" sin sonar.
       seenIds.current = new Set(list.map((c) => c.id));
+      primeras.current = new Set(seenIds.current);
     } else {
       list.forEach((c) => noteNew(c.id));
     }

@@ -7,19 +7,13 @@
 
 import type { OrderWithItems } from '@/lib/db/orders';
 import { esDeMesaSinConfirmar } from '@/lib/pedido/mesa-qr';
-import { etapaDe } from '@/lib/cocina/tablero';
+import { etapaDe, lineasVivas, PASE } from '@/lib/cocina/tablero';
 
 /** Lo que el plato debe mostrar mientras llega la confirmación. */
 export type LineaEnCamino = { lista: boolean; desde: number };
 
 /** Tiempo máximo que un plato se muestra «en camino» sin confirmar. */
 export const PLAZO_LINEA_MS = 20_000;
-
-/** Cada cuánto se recuerda una comanda nueva que nadie acepta. */
-export const RECORDATORIO_MS = 45_000;
-
-/** Desde cuándo una comanda sin aceptar se considera olvidada. */
-export const OLVIDADA_MS = 60_000;
 
 /** Quita los platos que el servidor ya confirma o que vencieron. */
 export function lineasResueltas(
@@ -44,8 +38,26 @@ export function lineasResueltas(
   return cambio ? quedan : enCamino;
 }
 
-/** Hay alguna comanda nueva sin aceptar desde hace más de un minuto. */
-export function hayComandaOlvidada(ordenes: readonly OrderWithItems[], ahora: number): boolean {
-  return ordenes.some((o) =>
-    etapaDe(o) === 'espera' && !esDeMesaSinConfirmar(o) && ahora - Date.parse(o.created_at) >= OLVIDADA_MS);
+/** Las que nadie ha empezado al abrir la pantalla: siguen por recibir. */
+export function sinEmpezar(ordenes: readonly OrderWithItems[]): OrderWithItems[] {
+  return ordenes.filter((o) => etapaDe(o) === 'espera' && !esDeMesaSinConfirmar(o));
+}
+
+/** De lo anunciado como «Comanda nueva», lo que en este aparato sigue sin
+    darse por recibido: deja de estarlo cuando alguien marca un plato o la
+    comanda sale del tablero. Con una estación elegida, solo lo suyo. */
+export function porRecibir(
+  anunciadas: ReadonlyMap<string, number>,
+  ordenes: readonly OrderWithItems[],
+  estacion: string = PASE,
+): { pedido: OrderWithItems; desde: number }[] {
+  return ordenes.flatMap((o) => {
+    const desde = anunciadas.get(o.id);
+    if (desde === undefined) return [];
+    const etapa = etapaDe(o);
+    if (etapa !== 'espera' && etapa !== 'preparacion') return [];
+    const suyas = lineasVivas(o, estacion);
+    if (!suyas.length || suyas.some((l) => l.cocina_preparada_at)) return [];
+    return [{ pedido: o, desde }];
+  });
 }
