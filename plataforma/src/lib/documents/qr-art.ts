@@ -1,7 +1,7 @@
 /* ============================================================
    EL CÓDIGO QR, DIBUJADO (SOLO CLIENTE)
    ------------------------------------------------------------
-   · `qrPng` / `codigoSolo` .. el código limpio, para los carteles
+   · `codigoConLogo` ....... el código con el logo del restaurante, para los carteles
      (`impreso-art.ts`, que los acomoda en la hoja `hoja-impresa.ts`);
    · `dibujarCodigo` ......... el código solo, 1200 px, con el logo, para
      la imprenta;
@@ -54,9 +54,28 @@ export async function cargarLogo(restaurantId: string): Promise<HTMLImageElement
   }
 }
 
-/** El código sin nada encima, listo para dibujarlo en un cartel. */
-export async function codigoSolo(url: string, px: number): Promise<HTMLImageElement> {
-  return loadImage(await qrPng(url, px));
+/** El código para un cartel, con el logo del restaurante si lo tiene; si no, limpio. */
+export async function codigoConLogo(url: string, px: number, logo: HTMLImageElement | null): Promise<HTMLImageElement> {
+  if (!logo) return loadImage(await qrPng(url, px));
+  const canvas = await qrWithLogo(url, logo, px);
+  const img = await loadImage(canvas.toDataURL('image/png'));
+  // Un local grande junta cien: el lienzo no se queda en la memoria.
+  canvas.width = 0;
+  return img;
+}
+
+/** Un logo claro y sin fondo se perdería sobre el marco blanco. */
+function esClaro(logo: HTMLImageElement): boolean {
+  const n = 32, [, c] = lienzo(n, n);
+  c.drawImage(logo, 0, 0, n, n);
+  const { data } = c.getImageData(0, 0, n, n);
+  let luz = 0, tinta = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    const a = data[i + 3] / 255;
+    tinta += a;
+    luz += a * (0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]);
+  }
+  return tinta > 0 && tinta < n * n * 0.9 && luz / tinta > 200;
 }
 
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
@@ -77,16 +96,21 @@ async function qrWithLogo(url: string, logo: HTMLImageElement | null, px: number
   const ctx = canvas.getContext('2d')!;
   ctx.drawImage(await loadImage(await qrPng(url, px, logo ? 'H' : 'M')), 0, 0, px, px);
   if (logo) {
-    const box = Math.round(px * 0.22);
-    const x = (px - box) / 2;
-    ctx.fillStyle = '#ffffff';
-    roundRect(ctx, x, x, box, box, box * 0.2);
-    ctx.fill();
-    const pad = box * 0.12;
-    const inner = box - pad * 2;
-    const ratio = logo.width / logo.height || 1;
-    const w = ratio >= 1 ? inner : inner * ratio;
-    const h = ratio >= 1 ? inner / ratio : inner;
+    // El marco toma la forma del logo —uno alargado se ve igual de bien que uno
+    // cuadrado— sin tapar más de lo mismo.
+    const ratio = logo.width / logo.height || 1, forma = Math.sqrt(Math.min(2.2, Math.max(1 / 2.2, ratio)));
+    const bw = Math.round(px * 0.22 * forma), bh = Math.round((px * 0.22) / forma);
+    const lado = Math.min(bw, bh), aire = lado * 0.1;
+    const marco = (borde: number, color: string) => {
+      ctx.fillStyle = color;
+      roundRect(ctx, (px - bw) / 2 + borde, (px - bh) / 2 + borde, bw - borde * 2, bh - borde * 2, lado * 0.2 - borde * 0.5);
+      ctx.fill();
+    };
+    marco(0, '#ffffff');
+    const claro = esClaro(logo);
+    if (claro) marco(aire * 0.8, '#17161a');
+    const dentro = claro ? aire * 2 : aire, k = Math.min((bw - dentro * 2) / logo.width, (bh - dentro * 2) / logo.height);
+    const w = logo.width * k, h = logo.height * k;
     ctx.drawImage(logo, (px - w) / 2, (px - h) / 2, w, h);
   }
   return canvas;
