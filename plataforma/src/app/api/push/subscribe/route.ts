@@ -12,16 +12,16 @@ import { faltaLaColumna } from '@/lib/db/migracion-ausente';
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json() as {
+    const body = await req.json().catch(() => null) as {
       restaurantId?: string;
       endpoint: string;
       keys: { p256dh: string; auth: string };
       /** Refresco silencioso al abrir el panel: nadie tocó la campana. */
       repaso?: boolean;
-    };
+    } | null;
 
-    const { endpoint, keys } = body;
-    if (!endpoint || !keys?.p256dh || !keys?.auth) {
+    const { endpoint, keys } = body ?? {};
+    if (!body || !endpoint || !keys?.p256dh || !keys?.auth) {
       return NextResponse.json({ error: 'Suscripción inválida.' }, { status: 400 });
     }
 
@@ -64,8 +64,8 @@ export async function POST(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   try {
-    const body = await req.json() as { endpoint: string };
-    const { endpoint } = body;
+    const body = await req.json().catch(() => null) as { endpoint?: string } | null;
+    const endpoint = body?.endpoint;
     if (!endpoint) return NextResponse.json({ error: 'Endpoint requerido.' }, { status: 400 });
 
     const supabase = await createClient();

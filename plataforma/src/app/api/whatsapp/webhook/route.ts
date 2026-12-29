@@ -55,7 +55,8 @@ export async function GET(req: Request) {
 
   const expected = process.env.WHATSAPP_VERIFY_TOKEN;
   if (!expected) {
-    return new NextResponse('WHATSAPP_VERIFY_TOKEN no configurado', { status: 500 });
+    // Sin configurar no hay webhook: un 500 llenaba el monitoreo de fallos falsos.
+    return new NextResponse('Not found', { status: 404 });
   }
 
   if (mode === 'subscribe' && token && safeEqual(token, expected) && challenge) {
@@ -73,7 +74,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   const appSecret = process.env.WHATSAPP_APP_SECRET;
   if (!appSecret) {
-    return new NextResponse('WHATSAPP_APP_SECRET no configurado', { status: 500 });
+    return new NextResponse('Not found', { status: 404 });
   }
 
   const raw = await req.text();
