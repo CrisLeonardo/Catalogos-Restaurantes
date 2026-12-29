@@ -60,7 +60,7 @@ export async function POST(req: Request) {
   if (typeof body.deviceName === 'string' && body.deviceName.length <= 80) {
     patch.device_name = body.deviceName;
   }
-  const { data: agentRow } = await db
+  const { data: agentRow, error: heartbeatError } = await db
     .from('print_agents')
     .update(patch)
     .eq('id', agent.agentId)
@@ -76,9 +76,11 @@ export async function POST(req: Request) {
     console.error('[hub-tls] ensureHubTls falló:', (e as Error).message);
   }
 
-  // URL del hub de emergencia (mig. 062). Update APARTE y best-effort: si la
-  // migración no está aplicada, el fallo no debe romper el heartbeat.
-  if (typeof body.hubUrl === 'string' && body.hubUrl.length <= 120) {
+  // La URL ya viajó en el heartbeat. Solo reintentarla por separado si la
+  // actualización completa falló (por ejemplo, por una columna nueva que
+  // aún no existe). Así conservamos el respaldo sin escribir lo mismo cada
+  // tres segundos ni retrasar el reclamo de la comanda con otro viaje a BD.
+  if (heartbeatError && typeof body.hubUrl === 'string' && body.hubUrl.length <= 120) {
     await db.from('print_agents').update({ hub_url: body.hubUrl }).eq('id', agent.agentId);
   }
 
