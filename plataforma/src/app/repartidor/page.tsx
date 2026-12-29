@@ -47,7 +47,7 @@ export default async function RepartidorPage() {
 
   const [orders, summary] = await Promise.all([
     getActiveDriverOrders(driver.id),
-    getDriverShiftSummary(driver.id),
+    getDriverShiftSummary(driver.id, driver.restaurantId),
   ]);
 
   return <DriverBoard driverName={driver.nombre} orders={orders} summary={summary} salir={salir} />;

@@ -1,4 +1,5 @@
 import { createServiceClient } from '@/lib/supabase/service';
+import { inicioDelMes } from '@/lib/db/dia-negocio';
 
 export interface Supplier {
   id: string;
@@ -101,14 +102,11 @@ export interface SupplierSummary {
 
 export async function getSupplierSummary(restaurantId: string): Promise<SupplierSummary> {
   const db = createServiceClient();
-  const [{ count: supCount }, orders] = await Promise.all([
+  const [{ count: supCount }, orders, monthStart] = await Promise.all([
     db.from('suppliers').select('id', { count: 'exact', head: true }).eq('restaurant_id', restaurantId).eq('active', true),
     getPurchaseOrders(restaurantId, 200),
+    inicioDelMes(restaurantId),
   ]);
-
-  const monthStart = new Date();
-  monthStart.setDate(1);
-  monthStart.setHours(0, 0, 0, 0);
 
   const gastoMes = orders
     .filter((o) => o.estado === 'RECIBIDA' && o.received_at && new Date(o.received_at) >= monthStart)
