@@ -10,6 +10,11 @@ import { Icon } from '@/components/icons';
 import { List, ListLink, ListRow, ListText } from '@/components/ui/list';
 import { Section } from '@/components/ui/section';
 import MenuLanguagesEditor from '@/components/admin/menu-languages-editor';
+import BloqueoFila from '@/components/admin/bloqueo/bloqueo-ajuste';
+import { minutosDeBloqueo } from '@/lib/auth/bloqueo';
+import { pinDeDesbloqueo } from '@/lib/db/pin-de-desbloqueo';
+import { getEsteAparato } from '@/lib/db/aparato';
+import { USOS } from '@/lib/aparato';
 import type { Restaurant } from '@/types';
 import { ACTIVATABLE_MODULES, isModuleActive, type ModulesMap, type ModuleSettings } from '@/lib/modules';
 import { whatsappVisiblePara } from '@/lib/whatsapp/visible';
@@ -188,11 +193,20 @@ export default async function AdminAjustesPage() {
     { href: '/admin/ayuda', icon: 'helpCircle', label: 'Ayuda y tutoriales', desc: 'Guías paso a paso de cada pantalla', key: 'ayuda' },
   ];
 
-  type Group = { title: string; rows: Row[]; extra?: 'idiomas' };
+  /* Bloqueo de pantalla: es de este aparato, y lo enciende quien lleva al equipo. */
+  const bloqueo = showPersonal && restaurantId
+    ? await Promise.all([
+        minutosDeBloqueo(),
+        pinDeDesbloqueo(createServiceClient(), ctx.userId),
+        getEsteAparato(restaurantId),
+      ])
+    : null;
+
+  type Group = { title: string; rows: Row[]; extra?: 'idiomas' | 'bloqueo' };
   const groups: Group[] = ([
     { title: 'Tu restaurante', rows: negocio, extra: 'idiomas' },
     { title: 'Servicio', rows: servicio },
-    { title: 'El equipo', rows: equipo },
+    { title: 'El equipo', rows: equipo, extra: 'bloqueo' },
     { title: 'Tu cuenta', rows: cuenta },
   ] as Group[])
     // 'personal' no es delegable: su llave es el rol, y ya se aplicó arriba.
@@ -276,6 +290,14 @@ export default async function AdminAjustesPage() {
                   </span>
                   <MenuLanguagesEditor restaurant={restaurant} translated={translated} />
                 </ListRow>
+              )}
+              {g.extra === 'bloqueo' && bloqueo && restaurantId && (
+                <BloqueoFila
+                  restaurantId={restaurantId}
+                  minutos={bloqueo[0]}
+                  pin={bloqueo[1] ? (bloqueo[1].tabla === 'staff_pins' ? 'equipo' : 'propio') : null}
+                  aparato={bloqueo[2].nombre || (bloqueo[2].uso ? USOS[bloqueo[2].uso].label : null)}
+                />
               )}
             </List>
           </Section>

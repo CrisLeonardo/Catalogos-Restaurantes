@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { createClient } from '@/lib/supabase/server';
-import { leerActividad, marcaCaducada, writeSessionActivity } from '@/lib/auth/session-activity';
+import { leerActividad, marcaCaducada, renovarActividad } from '@/lib/auth/session-activity';
 import { esSesionDePin, OPERATOR_COOKIE, writeOperatorCookie } from '@/lib/auth/operator-session';
 
 /**
@@ -26,7 +26,7 @@ export async function POST() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return new NextResponse(null, SIN_CUERPO);
   // Un toque no revive una marca ya vencida: hay que volver a entrar.
-  if (!marcaCaducada(await leerActividad(), user.id)) await writeSessionActivity(user.id);
+  if (!marcaCaducada(await leerActividad(), user.id)) await renovarActividad(user.id);
   // La de PIN se renueva para que dure lo que dura la sesión.
   if (esSesionDePin((await cookies()).get(OPERATOR_COOKIE)?.value, user.id)) await writeOperatorCookie(user.id);
   return new NextResponse(null, SIN_CUERPO);

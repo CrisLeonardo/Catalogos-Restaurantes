@@ -5,14 +5,24 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
 ## Sin publicar
-Migraciones **229**, **230** y **231**: se aplican **antes** de desplegar el código.
+Migraciones **229**, **230**, **231** y **232**: se aplican **antes** de desplegar el código.
 
 ### La sesión ya no se cierra sola
 En la PC de caja se cerraba a los 30 minutos sin tocarla, y con ella se iban los pedidos de la pantalla: el escritorio dejaba de sonar sin que nadie se diera cuenta.
 - **Nadie de un restaurante tiene que volver a entrar** por haber dejado el aparato quieto, ni con correo, Google o PIN. El control total de Leogin sí sigue cerrándose a los 30 minutos.
 - **Para sacar a alguien:** «Salir», «Cambiar de usuario», quitarlo del equipo, o **quitarle o cambiarle el PIN, que ahora cierra lo que tuviera abierto**. Cambiar la contraseña hace lo mismo.
-- **Ojo:** quien tome un aparato con la sesión abierta actúa como esa persona. El bloqueo de pantalla con PIN, opcional, está por diseñarse.
+- **Ojo:** quien tome un aparato con la sesión abierta actúa como esa persona. Para eso está el bloqueo de pantalla, abajo.
 - Corregido: un toque en la pantalla después de vencida la sesión la revivía.
+
+### Bloqueo de pantalla con PIN, sin cerrar la sesión
+Viene apagado. Maqueta aprobada: [`MAQUETA_BLOQUEO_CON_PIN_2026-12-28.html`](docs/diseno/MAQUETA_BLOQUEO_CON_PIN_2026-12-28.html).
+- **Ajustes › El equipo › Bloqueo de pantalla:** nunca, o al minuto, a los 5, 15 o 30. Vale **solo para ese aparato**: la caja se bloquea y tu teléfono ni se entera.
+- **Los pedidos siguen llegando y sonando** con la pantalla bloqueada, y se ve cuántos esperan, sin nombres ni dinero.
+- **Volver son 4 toques** y todo queda donde estaba, también lo escrito a medias. Recargar la página no la abre.
+- **El equipo usa su PIN de entrar.** El dueño o quien no tenga uno lo crea al encenderlo.
+- **«Soy otra persona»** deja entrar a otro del equipo con su PIN, y **«Bloquear ahora»** está en el menú de la cuenta.
+- La pantalla de Cocina nunca se bloquea, y sin internet no se bloquea sola: no habría cómo desbloquear.
+- Es un bloqueo de pantalla: frena a quien llega al aparato, no a quien sabe usar las herramientas del navegador.
 
 ### Avisos de pedidos: al local correcto, y ya no a quien salió del equipo
 - **Quien tiene dos locales se apuntaba siempre al primero.** La campana vale ahora para el panel donde está, y al pasar al otro local se apunta también a ese.

@@ -1,0 +1,80 @@
+/* Pantalla bloqueada y su ajuste (2026-12-29).
+   Maqueta: docs/diseno/MAQUETA_BLOQUEO_CON_PIN_2026-12-28.html */
+
+/* Visible aun antes de que el navegador la suba a la capa de arriba: así una
+   recarga bloqueada nunca enseña lo de atrás. */
+.pantalla {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  border: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--adm-bg);
+  color: var(--u-text);
+}
+.pantalla::backdrop { background: var(--adm-bg); }
+
+/* Mi cuenta no es área del panel: se le dan sus superficies claras. */
+:global(html:not([data-admin-area])) .pantalla {
+  --adm-bg: #f2f1ee;
+  --adm-card: #ffffff;
+  --adm-card-hover: #faf9f7;
+  --adm-bg-2: #ffffff;
+  --adm-border: rgba(28, 22, 16, 0.12);
+  --adm-border-2: rgba(28, 22, 16, 0.20);
+  --adm-accent-500: #17161a;
+  --brand-accent-ink: #17161a;
+}
+
+.dentro { display: grid; gap: 16px; width: 100%; max-width: 360px; margin: auto; }
+.lado { display: grid; gap: 16px; align-content: center; justify-items: center; text-align: center; }
+
+.local { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0; font-size: 14px; color: var(--u-text-2); }
+.reloj { display: none; }
+
+.nuevos {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 16px;
+  border: 1px solid var(--adm-border-2);
+  border-radius: 14px;
+  background: var(--adm-card);
+  text-align: left;
+}
+.nuevos i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--c-warn); }
+.nuevos b { display: block; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.nuevos span { display: block; font-size: 13px; color: var(--u-text-3); }
+
+.ancho { width: 100%; }
+.enlaces { display: grid; justify-items: center; margin-top: 8px; }
+
+@media (min-width: 900px) and (min-height: 560px) {
+  .dentro { grid-template-columns: minmax(0, 1fr) 340px; align-items: center; gap: 56px; max-width: 760px; }
+  .lado { justify-items: start; text-align: left; }
+  .local { justify-content: flex-start; }
+  .reloj { display: block; }
+  .reloj b { display: block; font-size: 40px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .reloj span { display: block; font-size: 16px; color: var(--u-text-2); }
+  .nuevos { max-width: 320px; }
+}
+
+/* ── La hoja de Ajustes ─────────────────────────────────── */
+.opciones { display: grid; margin: 0; padding: 0; border: 0; }
+.opciones label { display: flex; align-items: center; gap: 12px; min-height: 48px; font-size: 16px; cursor: pointer; }
+.opciones label + label { border-top: 1px solid var(--adm-border); }
+.opciones input { flex: none; width: 20px; height: 20px; accent-color: var(--adm-marca-fill); }
+.nota { display: flex; gap: 10px; margin: 12px 0 0; font-size: 14px; line-height: 1.5; color: var(--u-text-2); }
+.nota svg { flex: none; margin-top: 2px; }
+.paso { display: flex; flex-direction: column; align-items: center; text-align: center; outline: none; }
+.error { margin: 8px 0 0; font-size: 14px; line-height: 1.5; color: var(--c-danger); }

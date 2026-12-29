@@ -8,6 +8,8 @@ import { Icon } from '@/components/icons';
 import { isSyntheticStaffEmail } from '@/lib/staff-email';
 import { logout } from '@/lib/actions/auth';
 import SessionHeartbeat from '@/components/admin/session-heartbeat';
+import BloqueoDePantalla from '@/components/admin/bloqueo/bloqueo-de-pantalla';
+import { bloqueoDe } from '@/lib/auth/bloqueo';
 import { ToastProvider, Toaster } from '@/components/ui/toast';
 import MiCuentaNav from './mi-cuenta-nav';
 import s from '@/components/mi-cuenta/mi-cuenta.module.css';
@@ -47,6 +49,8 @@ export default async function MiCuentaPanelLayout({ children }: { children: Reac
   }
 
   const scope = await getMyGroupScope();
+  // Si no, bloquear el panel se saltaba entrando por Mi cuenta.
+  const bloqueo = await bloqueoDe(user.id);
 
   /* El Toaster va aquí porque los avisos de las secciones consolidadas
      (exportar el Excel/PDF del grupo) los emite `useToastManager`, y sin un
@@ -55,6 +59,7 @@ export default async function MiCuentaPanelLayout({ children }: { children: Reac
   return (
     <ToastProvider>
     <SessionHeartbeat />
+    <BloqueoDePantalla {...bloqueo} userId={user.id} local="Mi cuenta" restaurantId={null} />
     <main style={{ minHeight: '100svh', display: 'flex', flexDirection: 'column' }}>
       <header
         className="glass-solid"

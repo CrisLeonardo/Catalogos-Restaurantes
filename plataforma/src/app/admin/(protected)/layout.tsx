@@ -17,6 +17,8 @@ import { authPathFor } from '@/lib/tenant';
 import { esSesionDePin, OPERATOR_COOKIE } from '@/lib/auth/operator-session';
 import { isSessionStale, leerActividad } from '@/lib/auth/session-activity';
 import { CAMBIO_OBLIGATORIO, debeCambiarContrasena } from '@/lib/auth/password-change-rules';
+import BloqueoDePantalla from '@/components/admin/bloqueo/bloqueo-de-pantalla';
+import { bloqueoDe } from '@/lib/auth/bloqueo';
 import { decideTenantAccess } from '@/lib/auth/tenant-guard';
 import { exigirPase } from '@/lib/auth/pase-panel';
 import FranjaSoporte from '@/components/admin/franja-soporte';
@@ -77,6 +79,7 @@ export default async function AdminProtectedLayout({
   }
 
   const isOperatorSession = !!opCookie;
+  const bloqueo = await bloqueoDe(user.id);
   // Solo el Super Admin se cierra por inactividad (session-window.ts).
   if (isSessionStale(await leerActividad(), ctx.userId, profile.role)) {
     redirect(authPathFor('/admin/logout-operator', tenantSlug));
@@ -191,12 +194,14 @@ export default async function AdminProtectedLayout({
       hasMultipleRestaurants={memberships.length > 1}
       tourEnEspera={tourEnEspera}
       isOperatorSession={isOperatorSession}
+      bloqueoActivo={bloqueo.minutos > 0}
       franja={pase && <FranjaSoporte local={restaurantName} cambios={pase.modo === 'cambios'} />}
     >
       {needsEmailVerification && <VerifyEmailBanner email={user.email ?? null} />}
       <SessionHeartbeat />
       {children}
     </AdminShell>
+    <BloqueoDePantalla {...bloqueo} userId={user.id} local={restaurantName} restaurantId={currentRestaurant?.id ?? null} />
     </PlanPricingProvider>
   );
 }

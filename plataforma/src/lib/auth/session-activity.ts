@@ -1,4 +1,5 @@
 import 'server-only';
+import { abrirPantalla } from '@/lib/auth/bloqueo';
 import { borrarCookieDeAcceso, escribirCookieDeAcceso, leerCookieDeAcceso } from '@/lib/auth/cookie-de-acceso';
 import { mintToken, readToken } from '@/lib/auth/signed-token';
 import { VENTANA_SUPER_MS, VIDA_DE_LA_MARCA_S } from '@/lib/auth/session-window';
@@ -51,14 +52,21 @@ export function isSessionStale(cookieValue: string | undefined, userId: string, 
 }
 
 /**
- * Escribe/renueva la marca de actividad para `userId`.
+ * Renueva la marca de actividad para `userId` (el latido).
  *
  * Escribe cookies → solo desde una Server Action o un Route Handler. Quien
  * llama responde por que `userId` salga de una sesión ya verificada del lado
  * del servidor, nunca del cliente.
  */
-export async function writeSessionActivity(userId: string): Promise<void> {
+export async function renovarActividad(userId: string): Promise<void> {
   // El `maxAge` NO es el plazo (ese va firmado dentro): si fueran iguales, el
   // navegador borraría la marca justo cuando toca detectarla como vencida.
   await escribirCookieDeAcceso(COOKIE, mintToken(SCOPE, userId, VENTANA_SUPER_MS), VIDA_DE_LA_MARCA_S);
+}
+
+/** Alguien acaba de entrar de verdad: además de la marca, la pantalla queda
+    abierta (lib/auth/bloqueo.ts). El latido NO pasa por aquí. */
+export async function writeSessionActivity(userId: string): Promise<void> {
+  await renovarActividad(userId);
+  await abrirPantalla(userId);
 }

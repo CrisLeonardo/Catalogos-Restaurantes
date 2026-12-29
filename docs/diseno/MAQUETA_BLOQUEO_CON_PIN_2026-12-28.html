@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="es" data-tema="claro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maqueta · Bloqueo de pantalla con PIN</title>
+<style>
+:root{
+  --bg:#f2f1ee;--bg2:#fff;--card:#fff;--borde:rgba(28,22,16,.12);--borde2:rgba(28,22,16,.20);
+  --t:#17161a;--t2:rgba(23,22,26,.82);--t3:rgba(23,22,26,.66);--tinta:#17161a;--sobre:#fff;
+  --marca:#c2542f;--ok:#14532d;--warn:#78350f;--punto:#d97706;--sombra:0 1px 2px rgba(28,22,16,.07),0 3px 10px rgba(28,22,16,.06);--velo:rgba(23,22,26,.45);
+}
+html[data-tema="oscuro"]{
+  --bg:#0c0b0a;--bg2:#141311;--card:#1a1917;--borde:rgba(255,245,235,.11);--borde2:rgba(255,245,235,.18);
+  --t:#f5f3ef;--t2:rgba(245,243,239,.74);--t3:rgba(245,243,239,.56);--tinta:#f5f3ef;--sobre:#17161a;
+  --marca:#e0714a;--ok:#4ade80;--warn:#fbbf24;--punto:#fbbf24;--sombra:0 1px 2px rgba(0,0,0,.4),0 4px 12px rgba(0,0,0,.3);--velo:rgba(0,0,0,.6);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--t);font:14px/1.45 Geist,"Segoe UI",system-ui,sans-serif;padding:24px;font-variant-numeric:tabular-nums}
+header.doc{max-width:980px;margin:0 auto 24px}
+h1{font-size:24px;margin:0 0 6px;letter-spacing:-.01em}
+h2{font-size:18px;margin:32px auto 4px;max-width:1600px}
+p.nota{margin:4px auto 14px;max-width:1600px;color:var(--t2)}
+.mandos{position:sticky;top:0;z-index:9;display:flex;gap:8px;flex-wrap:wrap;background:var(--bg);padding:10px 0;justify-content:center;border-bottom:1px solid var(--borde)}
+.mandos button{min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--borde2);background:var(--card);color:var(--t);font:600 14px inherit;font-family:inherit;cursor:pointer}
+.mandos button[aria-pressed="true"]{background:var(--tinta);color:var(--sobre);border-color:var(--tinta)}
+.par{display:grid;gap:24px;max-width:1600px;margin:0 auto;justify-content:center}
+.par.tel{grid-template-columns:repeat(auto-fit,minmax(300px,390px))}
+.par.pc{grid-template-columns:minmax(0,1060px)}
+figure{margin:0;min-width:0}
+figcaption{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;margin:0 0 8px;font-weight:700;font-size:15px}
+figcaption small{font-weight:400;font-size:12px;color:var(--t3)}
+.marco{overflow:hidden;border:1px solid var(--borde2);border-radius:18px;background:var(--bg)}
+.lienzo{position:relative;transform-origin:0 0;overflow:hidden;background:var(--bg)}
+.tel .lienzo{width:390px;height:780px}
+.pc .lienzo{width:1280px;height:760px}
+svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* armazón del panel */
+.barra{height:56px;display:flex;align-items:center;gap:10px;padding:0 16px;background:var(--bg2);border-bottom:1px solid var(--borde);font-weight:700;font-size:16px}
+.barra .der{margin-left:auto;font-weight:400;font-size:13px;color:var(--t3)}
+.cuerpo{padding:14px 16px;display:flex;flex-direction:column;gap:18px}
+.lado{position:absolute;inset:0 auto 0 0;width:232px;background:var(--bg2);border-right:1px solid var(--borde);padding:16px 10px}
+.lado b{display:block;padding:0 10px 14px;font-size:15px}
+.lado span{display:block;padding:11px 12px;border-radius:12px;color:var(--t2);font-size:14px}
+.lado span[data-on]{background:var(--bg);color:var(--t);font-weight:700;box-shadow:inset 3px 0 0 var(--marca)}
+.con-lado{margin-left:232px}
+.ancho{max-width:920px;margin:0 auto;width:100%}
+.buscar{height:44px;border:1px solid var(--borde2);border-radius:12px;background:var(--card);color:var(--t3);display:flex;align-items:center;gap:8px;padding:0 12px}
+.columnas{columns:2;column-gap:20px}
+.grupo{break-inside:avoid;margin-bottom:18px}
+.grupo h4{margin:0 0 6px;font-size:13px;color:var(--t3);font-weight:600}
+.lista{background:var(--card);border:1px solid var(--borde);border-radius:18px;box-shadow:var(--sombra);overflow:hidden}
+.fila{display:flex;align-items:center;gap:12px;padding:10px 14px;min-height:58px;border-top:1px solid var(--borde)}
+.fila:first-child{border-top:0}
+.fila .ic{width:28px;height:28px;border-radius:10px;background:var(--bg);display:grid;place-items:center;color:var(--t2)}
+.fila .tx{flex:1;min-width:0}
+.fila .tx b{display:block;font-size:14px}
+.fila .tx small{display:block;font-size:12px;color:var(--t3)}
+.fila .val{font-size:13px;color:var(--t3);white-space:nowrap}
+.fila[data-nueva]{outline:2px solid var(--marca);outline-offset:-2px}
+
+/* hoja */
+.velo{position:absolute;inset:0;background:var(--velo)}
+.hoja{position:absolute;background:var(--card);border:1px solid var(--borde);box-shadow:0 10px 28px rgba(0,0,0,.25);padding:18px}
+.tel .hoja{left:0;right:0;bottom:0;border-radius:22px 22px 0 0}
+.pc .hoja{width:460px;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:18px}
+.hoja h3{margin:0;font-size:20px}
+.hoja .sub{margin:2px 0 12px;color:var(--t3);font-size:13px}
+.op{display:flex;align-items:center;gap:12px;min-height:48px;border-top:1px solid var(--borde);font-size:15px}
+.op i{margin-left:auto;width:20px;height:20px;border-radius:50%;border:2px solid var(--borde2)}
+.op[data-on]{font-weight:700}
+.op[data-on] i{border:6px solid var(--tinta)}
+.aviso-hoja{margin:12px 0;font-size:13px;color:var(--t2);display:flex;gap:8px}
+.boton{display:flex;align-items:center;justify-content:center;height:56px;border-radius:14px;background:var(--tinta);color:var(--sobre);font-weight:700;font-size:16px}
+
+/* pedidos */
+.tres{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.ped{background:var(--card);border:1px solid var(--borde);border-radius:18px;padding:14px;box-shadow:var(--sombra);margin-top:8px}
+.ped .cab{display:flex;justify-content:space-between;font-weight:700}
+.ped p{margin:4px 0 10px;color:var(--t2);font-size:13px}
+.ped .b{height:44px;border-radius:12px;background:var(--tinta);color:var(--sobre);display:grid;place-items:center;font-weight:700}
+.col h4{margin:0;font-size:13px;color:var(--t3)}
+
+/* bloqueo */
+.bloqueo{position:absolute;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:12px}
+.bloqueo .local{font-size:13px;color:var(--t3);display:flex;gap:6px;align-items:center}
+.pendiente{display:flex;align-items:center;gap:10px;width:100%;max-width:340px;padding:12px 14px;border:1px solid var(--borde2);border-radius:14px;background:var(--card);font-weight:700}
+.pendiente i{width:10px;height:10px;border-radius:50%;background:var(--punto);flex:none}
+.pendiente small{margin-left:auto;font-weight:400;color:var(--t3);font-size:12px}
+.pin{width:100%;max-width:340px;display:flex;flex-direction:column;align-items:center;padding:22px 16px 6px;background:var(--card);border:1px solid var(--borde);border-radius:18px;box-shadow:var(--sombra)}
+.pin h3{margin:0;font-size:24px;font-weight:800}
+.puntos{display:flex;gap:16px;margin:18px 0}
+.puntos i{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--t3)}
+.puntos i:nth-child(-n+2){background:var(--t);border-color:var(--t)}
+.teclas{display:grid;grid-template-columns:repeat(3,84px);gap:12px}
+.teclas span{height:64px;border:1px solid var(--borde2);border-radius:16px;display:grid;place-items:center;font-size:24px;font-weight:600}
+.teclas span.v{border:0}
+.enlace{min-height:48px;display:flex;align-items:center;font-weight:600;text-decoration:underline;text-underline-offset:3px;color:var(--t2)}
+.pc .bloqueo{flex-direction:row;gap:96px}
+.info{width:400px}
+.info h3{margin:6px 0 2px;font-size:40px;letter-spacing:-.02em}
+.info .pendiente{max-width:400px;margin-top:24px;min-height:64px;font-size:18px}
+
+.decide{max-width:980px;margin:12px auto 0;background:var(--card);border:1px solid var(--borde);border-radius:18px;padding:6px 20px 14px}
+.decide li{margin:14px 0}
+.decide b{display:block}
+.decide em{font-style:normal;color:var(--t2);display:block;font-size:13px}
+</style>
+</head>
+<body>
+
+<header class="doc">
+  <h1>Bloqueo de pantalla con PIN</h1>
+  <p style="margin:0;color:var(--t2)">Quien usa la caja entra a <b>dejar el aparato un momento sin que otro cobre a su nombre, y sin perder ni un pedido</b>. La sesión ya no se cierra (PR #354). Bloquear es opcional y viene apagado. Nada de esto está construido.</p>
+</header>
+
+<div class="mandos">
+  <button id="b-claro" aria-pressed="true" onclick="tema('claro')">Claro</button>
+  <button id="b-oscuro" aria-pressed="false" onclick="tema('oscuro')">Oscuro</button>
+</div>
+
+<h2>1 · Dónde se enciende: Ajustes</h2>
+<p class="nota">Una fila más junto a «Personal y permisos». Se toca casi nunca, así que no sale en ningún otro lado. Contenido desde 70 px, igual que hoy.</p>
+<div class="par tel" id="aj-tel"></div>
+<div class="par pc" id="aj-pc" style="margin-top:24px"></div>
+
+<h2>2 · Lo que se escoge</h2>
+<p class="nota">Encenderlo son 3 toques: la fila, el tiempo y «Guardar». La primera vez, si quien guarda no tiene PIN, se le crea ahí mismo (decisión 2).</p>
+<div class="par tel" id="hj-tel"></div>
+<div class="par pc" id="hj-pc" style="margin-top:24px"></div>
+
+<h2>3 · La caja sin nadie enfrente, 5 minutos después</h2>
+<p class="nota">Volver son 4 toques (el PIN) y la pantalla queda donde estaba. Detrás, los pedidos siguen llegando y sonando. Solo se dice cuántos esperan: sin nombres ni dinero. Si no hay ninguno, no se pinta nada.</p>
+<div class="par tel" id="bl-tel"></div>
+<div class="par pc" id="bl-pc" style="margin-top:24px"></div>
+
+<h2>Lo que te toca decidir</h2>
+<ol class="decide">
+  <li><b>¿Qué aparatos se bloquean?</b><em><u>Recomendado:</u> cada aparato por separado; lo enciendes en la caja o en la tablet y tu teléfono ni se entera. Otra: un solo ajuste para todos los aparatos del local, que se cambia desde cualquier lado. Otra: también los teléfonos del equipo.</em></li>
+  <li><b>¿Cómo desbloquea el dueño, que hoy no tiene PIN?</b><em><u>Recomendado:</u> crea uno de 4 números al encender el bloqueo. Otra: con su contraseña o «Continuar con Google», más lento y a la vista del equipo.</em></li>
+  <li><b>¿Qué tiempos se ofrecen?</b><em><u>Recomendado:</u> Nunca (de fábrica), 1, 5, 15 y 30 minutos.</em></li>
+  <li><b>¿Botón «Bloquear ahora» en el menú de la cuenta?</b><em><u>Recomendado:</u> sí, solo cuando el bloqueo está encendido.</em></li>
+  <li><b>¿La pantalla de Cocina se bloquea?</b><em><u>Recomendado:</u> nunca. Se lee sin tocarla.</em></li>
+  <li><b>¿Sumamos «Cerrar sesión en mis otros aparatos» en Ajustes › Tu cuenta?</b><em><u>Recomendado:</u> sí. Sin vencimiento, es la forma de sacar un teléfono perdido si entras con Google y no tienes contraseña que cambiar.</em></li>
+</ol>
+
+<script>
+const P = {
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+  users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5"/><path d="M16 5a3.5 3.5 0 0 1 0 7M18.5 15.5c1.8.8 2.8 2.3 3 4.5"/>',
+  lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  grid:'<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>',
+  wallet:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M16 12h2"/>',
+  monitor:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+  chev:'<path d="m9 6 6 6-6 6"/>'
+};
+const i = n => `<svg class="i" viewBox="0 0 24 24">${P[n]}</svg>`;
+const fila = (ic,t,d,v,n) => `<div class="fila"${n?' data-nueva':''}><span class="ic">${i(ic)}</span><span class="tx"><b>${t}</b><small>${d}</small></span>${v?`<span class="val">${v}</span>`:''}${i('chev')}</div>`;
+const grupo = (t,f) => `<div class="grupo"><h4>${t}</h4><div class="lista">${f}</div></div>`;
+
+function ajustes(pc, nueva, valor='No se bloquea'){
+  const equipo = grupo('El equipo',
+    fila('users','Personal y permisos','Quién entra al panel y qué puede ver','') +
+    (nueva ? fila('lock','Bloqueo de pantalla','Pide el PIN si este aparato queda sin usar',valor,true) : ''));
+  const local = grupo('Tu restaurante', fila('user','Perfil del negocio','Nombre y contacto','Rincón 502') + fila('clock','Horarios','A qué hora abres cada día','Abierto'));
+  const servicio = grupo('Servicio', fila('grid','Salón','Mesas, plano y códigos QR','12 mesas') + fila('wallet','Pedidos y cobro','Propina, moneda y cocina','Q · 10 %') + fila('monitor','La PC del local','Imprime comandas sola','Conectada'));
+  const cuenta = grupo('Tu cuenta', fila('wallet','Mi suscripción','Tu plan y cómo cambiarlo','Premium'));
+  const buscar = `<div class="buscar">${i('search')} Buscar un ajuste</div>`;
+  if(!pc) return `<div class="barra">Ajustes</div><div class="cuerpo">${buscar}<div>${local}${servicio}${equipo}</div></div>`;
+  return `<div class="lado"><b>Rincón 502</b><span>Hoy</span><span>Pedidos</span><span>Caja</span><span>Menú</span><span data-on>Ajustes</span></div>
+    <div class="con-lado"><div class="barra">Ajustes</div><div class="cuerpo"><div class="ancho">${buscar}<div class="columnas" style="margin-top:18px">${local}${equipo}${servicio}${cuenta}</div></div></div></div>`;
+}
+
+function hoja(pc, sinPin){
+  const ops = [['Nunca'],['Al minuto'],['A los 5 minutos',1],['A los 15 minutos'],['A los 30 minutos']]
+    .map(([t,on])=>`<div class="op"${on?' data-on':''}>${t}<i></i></div>`).join('');
+  return ajustes(pc,true) + `<div class="velo"></div><div class="hoja"><h3>Bloqueo de pantalla</h3><p class="sub">En este aparato · ${pc?'PC de caja':'tablet del salón'}</p>${ops}
+    <p class="aviso-hoja">${i('lock')}<span>Los pedidos siguen llegando y sonando con la pantalla bloqueada.</span></p>
+    <div class="boton">${sinPin?'Crear mi PIN y guardar':'Guardar'}</div></div>`;
+}
+
+const ped = (n,quien,que,accion) => `<div class="ped"><div class="cab"><span>#${n} · ${quien}</span><span>Q128.00</span></div><p>${que}</p><div class="b">${accion}</div></div>`;
+function pedidos(pc){
+  const nuevos = ped(131,'Mesa 4','2 pepián · 1 horchata','Aceptar') + ped(132,'María L.','3 tacos · domicilio','Aceptar');
+  if(!pc) return `<div class="barra">Pedidos<span class="der">Carlos</span></div><div class="cuerpo"><div>${nuevos}${ped(130,'Mesa 2','1 caldo de res','Cobrar Q128.00')}</div></div>`;
+  return `<div class="lado"><b>Rincón 502</b><span>Hoy</span><span data-on>Pedidos</span><span>Caja</span><span>Menú</span><span>Ajustes</span></div>
+    <div class="con-lado"><div class="barra">Pedidos<span class="der">Carlos Méndez</span></div><div class="cuerpo"><div class="tres">
+    <div class="col"><h4>Nuevos · 2</h4>${nuevos}</div><div class="col"><h4>En preparación · 1</h4>${ped(129,'Mesa 7','2 churrascos','Marcar listo')}</div><div class="col"><h4>Listos · 1</h4>${ped(130,'Mesa 2','1 caldo de res','Cobrar Q128.00')}</div></div></div></div>`;
+}
+
+function bloqueado(pc){
+  const teclas = [1,2,3,4,5,6,7,8,9,'',0,'⌫'].map(k=>k===''?'<span class="v"></span>':`<span>${k}</span>`).join('');
+  const aviso = `<div class="pendiente"><i></i>2 pedidos nuevos<small>hace 1 min</small></div>`;
+  const local = `<div class="local">${i('lock')} Rincón 502 · pantalla bloqueada</div>`;
+  const pin = `<div class="pin"><h3>Hola, Carlos</h3><div class="puntos"><i></i><i></i><i></i><i></i></div><div class="teclas">${teclas}</div><div class="enlace">Soy otra persona</div></div>`;
+  if(!pc) return `<div class="bloqueo">${local}${aviso}${pin}</div>`;
+  return `<div class="bloqueo"><div class="info">${local}<h3>12:47</h3><span style="color:var(--t3)">Lunes 28 de diciembre</span>${aviso}</div>${pin}</div>`;
+}
+
+const fig = (titulo, nota, html) => `<figure><figcaption>${titulo} <small>${nota}</small></figcaption><div class="marco"><div class="lienzo">${html}</div></div></figure>`;
+const poner = (id, a, b) => document.getElementById(id).innerHTML = a + b;
+for (const [suf,pc,ancho] of [['tel',false,'390 px'],['pc',true,'1280 px']]) {
+  poner('aj-'+suf, fig('Hoy', ancho+' · no hay dónde escoger', ajustes(pc,false)), fig('Propuesta', ancho+' · una fila, con su estado', ajustes(pc,true)));
+  poner('hj-'+suf, fig('Propuesta', ancho+' · quien ya tiene PIN', hoja(pc,false)), fig('Propuesta', ancho+' · primera vez, sin PIN', hoja(pc,true)));
+  poner('bl-'+suf, fig('Hoy', ancho+' · queda abierta: cualquiera acepta y cobra', pedidos(pc)), fig('Propuesta', ancho+' · se sigue enterando, pero nadie toca', bloqueado(pc)));
+}
+
+function ajustar(){
+  document.querySelectorAll('.marco').forEach(m=>{
+    const l = m.firstElementChild, s = Math.min(1, m.clientWidth / l.offsetWidth);
+    l.style.transform = `scale(${s})`;
+    m.style.height = l.offsetHeight * s + 'px';
+  });
+}
+function tema(t){
+  document.documentElement.dataset.tema = t;
+  for (const n of ['claro','oscuro']) document.getElementById('b-'+n).setAttribute('aria-pressed', n===t);
+}
+addEventListener('resize', ajustar);
+ajustar();
+</script>
+</body>
+</html>

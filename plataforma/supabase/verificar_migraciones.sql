@@ -493,7 +493,10 @@ huellas(n, que, ok, cuando) as (values
      'antes del despliegue: sin ella quien sale del equipo sigue recibiendo avisos'),
   ('231', 'cerrar las sesiones de alguien del equipo',
      to_regprocedure('public.leogin_cerrar_sesiones_de(uuid)') is not null,
-     'antes del despliegue: sin ella quitar un PIN no cierra la sesión abierta')
+     'antes del despliegue: sin ella quitar un PIN no cierra la sesión abierta'),
+  ('232', 'el PIN de desbloqueo de la pantalla',
+     to_regclass('public.pins_de_bloqueo') is not null,
+     'antes del despliegue: sin ella el dueño no puede encender el bloqueo de pantalla')
 )
 select n as migracion,
        case when ok is null then '—' when ok then 'sí' else 'NO' end as aplicada,
