@@ -65,10 +65,7 @@ function campoMesa(porNumero: boolean, tableNumber: number): [string, string | n
 import { resolveRestaurantBranding } from '@/lib/documents/branding';
 import { getOrdersForTable, type OrderWithItems } from '@/lib/db/orders';
 import { emitirFacturaAutomatica } from '@/lib/actions/fel';
-import {
-  createBrandedWorkbook, addBrandedHeader, writeStyledTable, freezeHeaderRow, autoFitColumns,
-  workbookToBase64,
-} from '@/lib/documents/excel';
+import { libroPorPartes } from '@/lib/documents/excel-por-partes';
 import { longDate } from '@/lib/documents/format';
 import { orderTypesForPlan, planPermiteTomarPedido } from '@/lib/plans';
 import { conPunto, fraseDeRegreso, pausaVigente } from '@/lib/pausa-pedidos';
@@ -2720,24 +2717,19 @@ export async function exportOrdersXlsx(
   if ('error' in data) return data;
   const { rows, branding, filename } = data;
 
-  const subtitle = `Últimos ${days} días · Generado el ${longDate(new Date().toISOString())}`;
-  const wb = await createBrandedWorkbook();
-  const ws = wb.addWorksheet('Pedidos');
-  addBrandedHeader(ws, { branding, title: 'Listado de pedidos', subtitle, columnsSpan: 12 });
-
-  const { headerRow } = writeStyledTable(
-    ws, branding,
-    ['Número', 'Fecha', 'Hora', 'Cliente', 'Teléfono', 'Tipo', 'Estado', 'Platillos', 'Subtotal', 'Envío', 'Total', 'Notas'],
-    rows.map((r) => [
+  const libro = await libroPorPartes(branding);
+  await libro.hoja({
+    nombre: 'Pedidos', titulo: 'Listado de pedidos',
+    subtitulo: `Últimos ${days} días · Generado el ${longDate(new Date().toISOString())}`,
+    columnas: ['Número', 'Fecha', 'Hora', 'Cliente', 'Teléfono', 'Tipo', 'Estado', 'Platillos', 'Subtotal', 'Envío', 'Total', 'Notas'],
+    filas: rows.map((r) => [
       r.orderNumber, r.date, r.time, r.customerName, r.customerPhone, r.orderType, r.status, r.items,
       r.subtotal, r.deliveryFee, r.total, r.notes,
     ]),
-    { currencyCols: [9, 10, 11] },
-  );
-  freezeHeaderRow(ws, headerRow);
-  autoFitColumns(ws, { max: 36 });
+    dinero: [9, 10, 11], anchoMaximo: 36,
+  });
 
-  const xlsx = await workbookToBase64(wb);
+  const xlsx = await libro.terminar();
   return { xlsx, filename: `${filename}.xlsx` };
 }
 

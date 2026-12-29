@@ -18,9 +18,7 @@ import { can } from '@/lib/permissions';
 import { getAllCustomersForExport, type CustomerExportRow } from '@/lib/db/customers';
 import { loyaltyActive } from '@/lib/db/loyalty';
 import { resolveRestaurantBranding } from '@/lib/documents/branding';
-import {
-  createBrandedWorkbook, addBrandedHeader, writeStyledTable, freezeHeaderRow, autoFitColumns, workbookToBase64,
-} from '@/lib/documents/excel';
+import { libroPorPartes } from '@/lib/documents/excel-por-partes';
 import { longDate } from '@/lib/documents/format';
 import type { DocumentBranding } from '@/lib/documents/types';
 
@@ -94,17 +92,15 @@ export async function exportCustomersXlsx(
   if ('error' in data) return data;
   const { rows, branding, includeLoyalty, slug } = data;
 
-  const subtitle = `${rows.length} cliente${rows.length === 1 ? '' : 's'} · Generado el ${longDate(new Date().toISOString())}`;
-  const wb = await createBrandedWorkbook();
-  const ws = wb.addWorksheet('Clientes');
+  const columnas = ['Nombre', 'Teléfono', 'Email', 'Dirección', 'Zona', 'Pedidos', 'Total gastado', 'Primer pedido', 'Último pedido'];
+  if (includeLoyalty) columnas.push('Puntos');
 
-  const headers = ['Nombre', 'Teléfono', 'Email', 'Dirección', 'Zona', 'Pedidos', 'Total gastado', 'Primer pedido', 'Último pedido'];
-  if (includeLoyalty) headers.push('Puntos');
-  addBrandedHeader(ws, { branding, title: 'Listado de clientes', subtitle, columnsSpan: headers.length });
-
-  const { headerRow } = writeStyledTable(
-    ws, branding, headers,
-    rows.map((c) => {
+  const libro = await libroPorPartes(branding);
+  await libro.hoja({
+    nombre: 'Clientes', titulo: 'Listado de clientes',
+    subtitulo: `${rows.length} cliente${rows.length === 1 ? '' : 's'} · Generado el ${longDate(new Date().toISOString())}`,
+    columnas,
+    filas: rows.map((c) => {
       const base: (string | number | null)[] = [
         c.name, c.phone, c.email ?? '', c.default_address ?? '', c.default_zone ?? '',
         c.total_orders, c.total_spent, c.first_order_at?.slice(0, 10) ?? '', c.last_order_at?.slice(0, 10) ?? '',
@@ -112,11 +108,9 @@ export async function exportCustomersXlsx(
       if (includeLoyalty) base.push(c.pointsBalance ?? 0);
       return base;
     }),
-    { currencyCols: [7] },
-  );
-  freezeHeaderRow(ws, headerRow);
-  autoFitColumns(ws);
+    dinero: [7],
+  });
 
-  const xlsx = await workbookToBase64(wb);
+  const xlsx = await libro.terminar();
   return { xlsx, filename: `clientes-${slug}-${new Date().toISOString().slice(0, 10)}.xlsx` };
 }

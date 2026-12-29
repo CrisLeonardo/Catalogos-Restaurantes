@@ -22,9 +22,7 @@ import { can } from '@/lib/permissions';
 import { getAllCustomersForExport } from '@/lib/db/customers';
 import { loyaltyActive } from '@/lib/db/loyalty';
 import { resolveRestaurantBranding } from '@/lib/documents/branding';
-import {
-  createBrandedWorkbook, addBrandedHeader, writeStyledTable, freezeHeaderRow, autoFitColumns, workbookToBase64,
-} from '@/lib/documents/excel';
+import { libroPorPartes, type FilaDeHoja } from '@/lib/documents/excel-por-partes';
 import { longDate } from '@/lib/documents/format';
 import { labelOf } from '@/lib/payment-method';
 import { todasLasFilas } from '@/lib/db/todas-las-filas';
@@ -116,6 +114,44 @@ async function authRestaurant(restaurantId: string): Promise<{ error: string } |
   return { role: efectivo.role };
 }
 
+function filaDePedido(o: Record<string, unknown>, tz: string): FilaDeHoja {
+  const [fecha, hora] = fechaHora(o.created_at as string, tz);
+  const items = lineasEnPie(o.items as { id: string; name_snapshot: string; quantity: number }[] | null, o.voids as { item_id: string | null; quantity: number }[] | null)
+    .map((it) => `${it.quantity}x ${it.name_snapshot}`)
+    .join(' | ');
+  return [
+    String(o.order_number), fecha, hora, String(o.customer_name ?? ''), telefonoReal(o.customer_phone as string | null) ?? '',
+    ORDER_TYPE_LABEL[o.order_type as string] ?? String(o.order_type),
+    o.table_number == null ? '' : String(o.table_number),
+    ORDER_STATUS_LABEL[o.status as string] ?? String(o.status),
+    labelOf(o.payment_method as string | null),
+    items, Number(o.subtotal), Number(o.discount ?? 0) + Number(o.loyalty_discount ?? 0),
+    Number(o.delivery_fee ?? 0), Number(o.tip ?? 0), Number(o.total),
+    (o.notes as string | null) ?? '', o.es_prueba ? 'Sí' : '',
+  ];
+}
+
+function filaDeCobro(c: Record<string, unknown>, tz: string): FilaDeHoja {
+  const [fecha, hora] = fechaHora(c.created_at as string, tz);
+  return [
+    fecha, hora, numeroDe(c.order), COBRO_LABEL[c.kind as string] ?? String(c.kind ?? ''),
+    labelOf(c.method as string | null), Number(c.amount),
+    c.cash_received == null ? null : Number(c.cash_received), (c.reason as string | null) ?? '',
+  ];
+}
+
+function filaDeFactura(f: Record<string, unknown>, tz: string): FilaDeHoja {
+  return [
+    fechaHora((f.fecha_certificacion ?? f.created_at) as string, tz)[0],
+    f.es_fiscal === false ? `${String(f.tipo ?? '')} (no fiscal)` : String(f.tipo ?? ''),
+    String(f.serie ?? ''), String(f.numero ?? ''), String(f.numero_autorizacion ?? f.uuid_sat ?? ''),
+    String(f.receptor_nit ?? ''), String(f.receptor_nombre ?? ''),
+    Number(f.monto_total ?? 0), Number(f.monto_iva ?? 0),
+    f.fecha_anulacion ? 'Anulada' : FEL_ESTADO_LABEL[f.estado as string] ?? String(f.estado ?? ''),
+    numeroDe(f.order), fechaHora(f.fecha_anulacion as string | null, tz)[0], (f.motivo_anulacion as string | null) ?? '',
+  ];
+}
+
 /** Respaldo completo: catálogo, clientes, todos los pedidos, cobros y facturas FEL, en un solo .xlsx. */
 export async function exportBackupXlsx(
   restaurantId: string,
@@ -134,7 +170,10 @@ export async function exportBackupXlsx(
   const slug = (rest?.slug as string) ?? 'restaurante';
   const tz = (rest?.timezone as string) || 'America/Guatemala';
 
-  type Filas = { filas: Record<string, unknown>[]; truncado: boolean };
+  // Cada página se convierte en filas de la hoja al llegar: así no se guardan
+  // en memoria miles de pedidos completos (ver excel-por-partes.ts).
+  type Filas = { filas: FilaDeHoja[]; truncado: boolean };
+  type Cruda = Record<string, unknown>;
   let pedidos: Filas;
   let cobros: Filas;
   let facturas: Filas;
@@ -144,27 +183,27 @@ export async function exportBackupXlsx(
   ]);
   try {
     [pedidos, cobros, facturas] = await Promise.all([
-      todasLasFilas<Record<string, unknown>>((desde, hasta) => db
+      todasLasFilas<Cruda, FilaDeHoja>((desde, hasta) => db
         .from('orders')
         .select('order_number, created_at, customer_name, customer_phone, order_type, table_number, status, payment_method, subtotal, discount, loyalty_discount, delivery_fee, tip, total, notes, es_prueba, items:order_items(id, name_snapshot, quantity), voids:order_voids(item_id, quantity)')
         .eq('restaurant_id', restaurantId)
         .order('created_at', { ascending: false })
         .order('id', { ascending: true })
-        .range(desde, hasta), TOPE_FILAS),
-      todasLasFilas<Record<string, unknown>>((desde, hasta) => db
+        .range(desde, hasta), TOPE_FILAS, (o) => filaDePedido(o, tz)),
+      todasLasFilas<Cruda, FilaDeHoja>((desde, hasta) => db
         .from('order_payments')
         .select('created_at, kind, method, amount, cash_received, reason, order:orders(order_number)')
         .eq('restaurant_id', restaurantId)
         .order('created_at', { ascending: false })
         .order('id', { ascending: true })
-        .range(desde, hasta), TOPE_FILAS),
-      todasLasFilas<Record<string, unknown>>((desde, hasta) => db
+        .range(desde, hasta), TOPE_FILAS, (c) => filaDeCobro(c, tz)),
+      todasLasFilas<Cruda, FilaDeHoja>((desde, hasta) => db
         .from('fel_documents')
         .select('created_at, fecha_certificacion, tipo, serie, numero, numero_autorizacion, uuid_sat, receptor_nit, receptor_nombre, monto_total, monto_iva, estado, fecha_anulacion, motivo_anulacion, es_fiscal, order:orders(order_number)')
         .eq('restaurant_id', restaurantId)
         .order('created_at', { ascending: false })
         .order('id', { ascending: true })
-        .range(desde, hasta), TOPE_FILAS),
+        .range(desde, hasta), TOPE_FILAS, (f) => filaDeFactura(f, tz)),
     ]);
   } catch (e) {
     console.error('[respaldo] no se pudo leer', restaurantId, e instanceof Error ? e.message : e);
@@ -174,143 +213,73 @@ export async function exportBackupXlsx(
   const categoryName = new Map(categories.map((c) => [c.id, c.name]));
   const today = new Date().toISOString().slice(0, 10);
   const generated = `Generado el ${longDate(new Date().toISOString())}`;
+  const cuantos = (n: number, uno: string) => `${n} ${uno}${n === 1 ? '' : 's'}`;
 
-  const wb = await createBrandedWorkbook();
+  const libro = await libroPorPartes(branding);
 
-  // ── Catálogo ─────────────────────────────────────────────
-  const wsCat = wb.addWorksheet('Catálogo');
-  addBrandedHeader(wsCat, {
-    branding, title: 'Catálogo', columnsSpan: 8,
-    subtitle: `${products.length} platillo${products.length === 1 ? '' : 's'} · ${generated}`,
-  });
-  const catHeader = writeStyledTable(
-    wsCat, branding,
-    ['Categoría', 'Platillo', 'Precio', 'Costo', 'Stock', 'Con control de stock', 'Activo', 'Disponible'],
-    products.map((p) => [
+  await libro.hoja({
+    nombre: 'Catálogo', titulo: 'Catálogo', subtitulo: `${cuantos(products.length, 'platillo')} · ${generated}`,
+    columnas: ['Categoría', 'Platillo', 'Precio', 'Costo', 'Stock', 'Con control de stock', 'Activo', 'Disponible'],
+    filas: products.map((p) => [
       categoryName.get(p.category_id ?? '') ?? 'Sin categoría', p.name, p.price, p.cost,
       p.track_stock ? p.stock : null, p.track_stock ? 'Sí' : 'No', p.is_active ? 'Sí' : 'No', p.is_available ? 'Sí' : 'No',
     ]),
-    { currencyCols: [3, 4] },
-  );
-  freezeHeaderRow(wsCat, catHeader.headerRow);
-  autoFitColumns(wsCat);
+    dinero: [3, 4],
+  });
 
-  // ── Categorías ───────────────────────────────────────────
-  const wsCatg = wb.addWorksheet('Categorías');
-  addBrandedHeader(wsCatg, { branding, title: 'Categorías', columnsSpan: 3, subtitle: generated });
-  const catgHeader = writeStyledTable(
-    wsCatg, branding,
-    ['Nombre', 'Orden', 'Activa'],
-    categories.map((c) => [c.name, c.sort_order, c.is_active ? 'Sí' : 'No']),
-  );
-  freezeHeaderRow(wsCatg, catgHeader.headerRow);
-  autoFitColumns(wsCatg);
+  await libro.hoja({
+    nombre: 'Categorías', titulo: 'Categorías', subtitulo: generated,
+    columnas: ['Nombre', 'Orden', 'Activa'],
+    filas: categories.map((c) => [c.name, c.sort_order, c.is_active ? 'Sí' : 'No']),
+  });
 
-  // ── Clientes ─────────────────────────────────────────────
-  const wsCli = wb.addWorksheet('Clientes');
   const cliHeaders = ['Nombre', 'Teléfono', 'Email', 'Dirección', 'Zona', 'Pedidos', 'Total gastado', 'Primer pedido', 'Último pedido'];
   if (includeLoyalty) cliHeaders.push('Puntos');
-  addBrandedHeader(wsCli, {
-    branding, title: 'Clientes', columnsSpan: cliHeaders.length,
-    subtitle: `${customers.length} cliente${customers.length === 1 ? '' : 's'} · ${generated}`,
-  });
-  const cliHeader = writeStyledTable(
-    wsCli, branding, cliHeaders,
-    customers.map((c) => {
-      const base: (string | number | null)[] = [
+  await libro.hoja({
+    nombre: 'Clientes', titulo: 'Clientes', subtitulo: `${cuantos(customers.length, 'cliente')} · ${generated}`,
+    columnas: cliHeaders,
+    filas: customers.map((c) => {
+      const base: FilaDeHoja = [
         c.name, c.phone, c.email ?? '', c.default_address ?? '', c.default_zone ?? '',
         c.total_orders, c.total_spent, c.first_order_at?.slice(0, 10) ?? '', c.last_order_at?.slice(0, 10) ?? '',
       ];
       if (includeLoyalty) base.push(c.pointsBalance ?? 0);
       return base;
     }),
-    { currencyCols: [7] },
-  );
-  freezeHeaderRow(wsCli, cliHeader.headerRow);
-  autoFitColumns(wsCli);
+    dinero: [7],
+  });
 
-  // ── Pedidos (ventas) ─────────────────────────────────────
-  const wsOrd = wb.addWorksheet('Pedidos');
-  const ordRows = pedidos.filas.map((o) => {
-    const [fecha, hora] = fechaHora(o.created_at as string, tz);
-    const items = lineasEnPie(o.items as { id: string; name_snapshot: string; quantity: number }[] | null, o.voids as { item_id: string | null; quantity: number }[] | null)
-      .map((it) => `${it.quantity}x ${it.name_snapshot}`)
-      .join(' | ');
-    return [
-      String(o.order_number), fecha, hora, String(o.customer_name ?? ''), telefonoReal(o.customer_phone as string | null) ?? '',
-      ORDER_TYPE_LABEL[o.order_type as string] ?? String(o.order_type),
-      o.table_number == null ? '' : String(o.table_number),
-      ORDER_STATUS_LABEL[o.status as string] ?? String(o.status),
-      labelOf(o.payment_method as string | null),
-      items, Number(o.subtotal), Number(o.discount ?? 0) + Number(o.loyalty_discount ?? 0),
-      Number(o.delivery_fee ?? 0), Number(o.tip ?? 0), Number(o.total),
-      (o.notes as string | null) ?? '', o.es_prueba ? 'Sí' : '',
-    ];
-  });
-  addBrandedHeader(wsOrd, {
-    branding, title: 'Pedidos (ventas)', columnsSpan: 17,
-    subtitle: `${ordRows.length} pedido${ordRows.length === 1 ? '' : 's'}${pedidos.truncado ? ' (los más recientes)' : ', todos'} · ${generated}`,
-  });
-  const ordHeader = writeStyledTable(
-    wsOrd, branding,
-    ['Número', 'Fecha', 'Hora', 'Cliente', 'Teléfono', 'Tipo', 'Mesa', 'Estado', 'Forma de pago', 'Platillos',
+  await libro.hoja({
+    nombre: 'Pedidos', titulo: 'Pedidos (ventas)',
+    subtitulo: `${cuantos(pedidos.filas.length, 'pedido')}${pedidos.truncado ? ' (los más recientes)' : ', todos'} · ${generated}`,
+    columnas: ['Número', 'Fecha', 'Hora', 'Cliente', 'Teléfono', 'Tipo', 'Mesa', 'Estado', 'Forma de pago', 'Platillos',
       'Subtotal', 'Descuento', 'Envío', 'Propina', 'Total', 'Notas', 'De práctica'],
-    ordRows,
-    { currencyCols: [11, 12, 13, 14, 15] },
-  );
-  freezeHeaderRow(wsOrd, ordHeader.headerRow);
-  autoFitColumns(wsOrd);
+    filas: pedidos.filas,
+    dinero: [11, 12, 13, 14, 15],
+  });
 
-  // ── Cobros ───────────────────────────────────────────────
   // Cada movimiento de caja de un pedido: cobros, cuentas divididas,
   // devoluciones y cambios de forma de pago, con su motivo.
-  const wsCob = wb.addWorksheet('Cobros');
-  addBrandedHeader(wsCob, {
-    branding, title: 'Cobros', columnsSpan: 8,
-    subtitle: `${cobros.filas.length} movimiento${cobros.filas.length === 1 ? '' : 's'}${cobros.truncado ? ' (los más recientes)' : ''} · ${generated}`,
+  await libro.hoja({
+    nombre: 'Cobros', titulo: 'Cobros',
+    subtitulo: `${cuantos(cobros.filas.length, 'movimiento')}${cobros.truncado ? ' (los más recientes)' : ''} · ${generated}`,
+    columnas: ['Fecha', 'Hora', 'Pedido', 'Movimiento', 'Forma de pago', 'Monto', 'Efectivo recibido', 'Motivo'],
+    filas: cobros.filas,
+    dinero: [6, 7],
   });
-  const cobHeader = writeStyledTable(
-    wsCob, branding,
-    ['Fecha', 'Hora', 'Pedido', 'Movimiento', 'Forma de pago', 'Monto', 'Efectivo recibido', 'Motivo'],
-    cobros.filas.map((c) => {
-      const [fecha, hora] = fechaHora(c.created_at as string, tz);
-      return [
-        fecha, hora, numeroDe(c.order), COBRO_LABEL[c.kind as string] ?? String(c.kind ?? ''),
-        labelOf(c.method as string | null), Number(c.amount),
-        c.cash_received == null ? null : Number(c.cash_received), (c.reason as string | null) ?? '',
-      ];
-    }),
-    { currencyCols: [6, 7] },
-  );
-  freezeHeaderRow(wsCob, cobHeader.headerRow);
-  autoFitColumns(wsCob);
 
-  // ── Facturas FEL (solo si el local factura) ──────────────
+  // Solo si el local factura.
   if (facturas.filas.length > 0) {
-    const wsFel = wb.addWorksheet('Facturas FEL');
-    addBrandedHeader(wsFel, {
-      branding, title: 'Facturas FEL', columnsSpan: 13,
-      subtitle: `${facturas.filas.length} documento${facturas.filas.length === 1 ? '' : 's'} · el XML certificado lo guardan la SAT y tu certificador · ${generated}`,
+    await libro.hoja({
+      nombre: 'Facturas FEL', titulo: 'Facturas FEL',
+      subtitulo: `${cuantos(facturas.filas.length, 'documento')} · el XML certificado lo guardan la SAT y tu certificador · ${generated}`,
+      columnas: ['Fecha', 'Tipo', 'Serie', 'Número', 'Autorización', 'NIT', 'Nombre', 'Total', 'IVA', 'Estado', 'Pedido', 'Anulada el', 'Motivo de anulación'],
+      filas: facturas.filas,
+      dinero: [8, 9],
     });
-    const felHeader = writeStyledTable(
-      wsFel, branding,
-      ['Fecha', 'Tipo', 'Serie', 'Número', 'Autorización', 'NIT', 'Nombre', 'Total', 'IVA', 'Estado', 'Pedido', 'Anulada el', 'Motivo de anulación'],
-      facturas.filas.map((f) => [
-        fechaHora((f.fecha_certificacion ?? f.created_at) as string, tz)[0],
-        f.es_fiscal === false ? `${String(f.tipo ?? '')} (no fiscal)` : String(f.tipo ?? ''),
-        String(f.serie ?? ''), String(f.numero ?? ''), String(f.numero_autorizacion ?? f.uuid_sat ?? ''),
-        String(f.receptor_nit ?? ''), String(f.receptor_nombre ?? ''),
-        Number(f.monto_total ?? 0), Number(f.monto_iva ?? 0),
-        f.fecha_anulacion ? 'Anulada' : FEL_ESTADO_LABEL[f.estado as string] ?? String(f.estado ?? ''),
-        numeroDe(f.order), fechaHora(f.fecha_anulacion as string | null, tz)[0], (f.motivo_anulacion as string | null) ?? '',
-      ]),
-      { currencyCols: [8, 9] },
-    );
-    freezeHeaderRow(wsFel, felHeader.headerRow);
-    autoFitColumns(wsFel);
   }
 
-  const xlsx = await workbookToBase64(wb);
+  const xlsx = await libro.terminar();
   // El superadmin la ve antes de borrar el local (LZ-10, migración 195). Si
   // no se puede anotar, el respaldo se entrega igual: es solo un aviso.
   const { error: sinFecha } = await db.from('restaurants')
