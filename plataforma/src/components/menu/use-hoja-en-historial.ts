@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { MARCA_MESA } from '@/lib/table-session';
 
 /* ============================================================
    «ATRÁS» Y ESC CIERRAN LA HOJA, NO EL MENÚ
@@ -35,6 +36,13 @@ const MARCA = '__leoginHoja';
 export function leerHojaGuardada(): string | null {
   const v = (window.history.state as Record<string, unknown> | null)?.[MARCA];
   return typeof v === 'string' ? v : null;
+}
+
+/** Apila la entrada de la hoja. Lleva la hora en que se escaneó la mesa: si el
+    teléfono recarga con la hoja abierta, no debe parecer un escaneo nuevo. */
+function apilar(hoja: string | null): void {
+  const mesa = (window.history.state as Record<string, unknown> | null)?.[MARCA_MESA];
+  window.history.pushState({ [MARCA]: hoja, ...(mesa ? { [MARCA_MESA]: mesa } : {}) }, '');
 }
 
 /** Quita la marca de la entrada actual (la hoja ya no se puede reabrir). */
@@ -81,7 +89,7 @@ export function useHojaEnHistorial({ hoja, cerrarTodo, cerrarArriba }: Opciones)
         retirando.current = false;
         if (apilarAlVolver.current) {
           apilarAlVolver.current = false;
-          window.history.pushState({ [MARCA]: nombre.current }, '');
+          apilar(nombre.current);
           entrada.current = true;
         }
         return;
@@ -104,7 +112,7 @@ export function useHojaEnHistorial({ hoja, cerrarTodo, cerrarArriba }: Opciones)
     } else {
       // Ya hay una entrada nuestra: se vuelve a la hoja desde otra página,
       // o se recargó con ella abierta. Se adopta en vez de apilar otra.
-      if (!leerHojaGuardada()) window.history.pushState({ [MARCA]: nombre.current }, '');
+      if (!leerHojaGuardada()) apilar(nombre.current);
       entrada.current = true;
     }
     /* «Ir a pagar» cierra el carrito Y navega en el mismo toque. Si al

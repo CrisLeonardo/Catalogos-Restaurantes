@@ -20,7 +20,7 @@ import { useCart, carritoGuardadoTieneAlgo } from '@/lib/cart-context';
 import { useGrupo } from '@/lib/grupo-context';
 import { sumaDe } from '@/lib/pedido-grupo';
 import { AvisoGrupo, TiraGrupo } from '@/components/menu/grupo/piezas';
-import { getScannedTable, watchScannedTable, isStandaloneLaunch } from '@/lib/table-session';
+import { getScannedTable, watchScannedTable, escaneadaEn } from '@/lib/table-session';
 import { getServiceMode, saveServiceMode, type SavedServiceMode } from '@/lib/customer-local';
 import { mesaExiste } from '@/lib/mesa-valida';
 import { isKioskMode } from '@/lib/kiosk';
@@ -258,7 +258,7 @@ export default function MenuClient({
 
   useEffect(() => {
     if (!restaurantId) return;
-    const trustInitialMesa = initialMesa != null && initialMesa > 0 && !isStandaloneLaunch();
+    const trustInitialMesa = initialMesa != null && initialMesa > 0 && escaneadaEn() !== null;
     const leida = getScannedTable(restaurantId);
     const guardada = mesaExiste(leida, config.dineInTableCount) ? leida : null;
     setTableScanned(trustInitialMesa || guardada !== null);
@@ -767,6 +767,7 @@ export default function MenuClient({
           googleReviewUrl={googleReviewUrl}
           checkoutData={esDemo ? null : checkoutData}
           serviceMode={serviceMode}
+          onServiceMode={setServiceMode}
           puntosCarta={puntosCarta}
           onClose={() => { setCartOpen(false); setAvisoRepetir(null); }}
           onEditar={(item) => {
@@ -779,6 +780,8 @@ export default function MenuClient({
           onPedirDemo={demo ? () => { setCartOpen(false); setDemoOpen(true); } : undefined}
           onOrderConfirmed={() => {
             setCartOpen(false);
+            // Lo que pidió para llevar ya salió: lo siguiente vuelve a ser de su mesa.
+            if (tableScanned && allowedOrderTypes.includes('dine_in')) setServiceMode('DINE_IN');
             setHasActiveOrder(true);
             setOrderRefreshKey((k) => k + 1);
             openPedidos();

@@ -26,6 +26,12 @@ Los de las mesas estaban en Ajustes › Salón y el del mostrador en Atrae clien
 - **Imprimir directo desde la computadora**, o descargar el PDF. «Solo código» baja las imágenes para la imprenta, juntas en un archivo.
 - **Ajustes › Salón quedó corto:** una fila lleva a los códigos y, al agregar mesas, ofrece imprimir solo las nuevas. En el plano, cada mesa tiene el suyo. Quien solo tiene permiso de Mesas los sigue imprimiendo.
 
+### El código de la mesa funciona también dentro de la app, y desde la mesa se pide para llevar
+- **La mesa se detecta aunque el teléfono abra el código en la app instalada** (la de Leogin o la del restaurante). Antes, ahí se ignoraba y la carta ofrecía domicilio.
+- **La mesa vence a las tres horas del escaneo**, también si el teléfono recarga la carta o la vuelve a abrir sola: antes recargar la alargaba.
+- **«Comer aquí» y «Para llevar» a la vista al pagar desde una mesa.** «A domicilio» queda en un enlace, para quien ya no está en el local.
+- **Elegir «Para llevar» en la carta se respeta al pagar.** Antes volvía solo a «Comer aquí». Enviado ese pedido, lo siguiente vuelve a ser de la mesa.
+
 ### El panel ya no muestra «‹ Ver todos» arriba de cada pantalla
 Con más de un restaurante salía una línea con flecha, «‹ Nombre · Ver todos», que parecía el botón para retroceder. Se quitó. Para cambiar de restaurante sigue «Cambiar de restaurante»: en la barra lateral en PC y dentro de «⋯» en el teléfono.
 

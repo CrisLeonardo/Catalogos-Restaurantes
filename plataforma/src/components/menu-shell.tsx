@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { setScannedTable, isStandaloneLaunch } from '@/lib/table-session';
+import { MARCA_MESA, escaneadaEn, setScannedTable } from '@/lib/table-session';
 import { capturarPasePrueba, leerPasePrueba } from '@/lib/pedido-prueba-cliente';
 import { capturarOrigen } from '@/lib/origen-cliente';
 import { contarVisitaDeCartel } from '@/lib/actions/carteles';
@@ -143,20 +143,24 @@ export default function MenuShell({ config, content, categories, products: carta
   const mesaInvalida = initialMesa && initialMesa > 0 && !mesaExiste(initialMesa, config.dineInTableCount) ? initialMesa : null;
   useEffect(() => {
     if (initialMesa && initialMesa > 0) {
-      // "Añadir a inicio" guarda la URL con ?mesa= para siempre (ver
-      // isStandaloneLaunch) — si se abre así, NO se re-marca la mesa: se deja
-      // que localStorage + TTL decidan si la sesión de mesa sigue vigente.
-      if (!isStandaloneLaunch() && mesaExiste(initialMesa, config.dineInTableCount)) {
-        setScannedTable(restaurantId, initialMesa);
+      // Una dirección vieja que se reabre sola no re-marca la mesa (ver
+      // escaneadaEn): ahí deciden localStorage + TTL si sigue vigente.
+      const escaneada = escaneadaEn();
+      if (escaneada !== null && mesaExiste(initialMesa, config.dineInTableCount)) {
+        setScannedTable(restaurantId, initialMesa, escaneada);
       }
       // Se borra el ?mesa= de la URL tras leerlo: si no, cada vez que el
       // navegador recarga o restaura esta misma pestaña (común en iOS/Android
       // horas después) se vuelve a "escanear" la mesa y el TTL de la sesión
-      // nunca llega a cumplirse.
+      // nunca llega a cumplirse. En `/m/<slug>/<mesa>` la mesa va en la ruta y
+      // no se puede quitar: por eso queda anotada la hora en que se leyó.
       const params = new URLSearchParams(window.location.search);
       params.delete('mesa');
       const qs = params.toString();
-      window.history.replaceState(null, '', window.location.pathname + (qs ? `?${qs}` : ''));
+      // Se conserva el estado que ya hay: sin las marcas de Next, cerrar una
+      // hoja («Atrás») recargaba la carta entera.
+      const estado = window.history.state as Record<string, unknown> | null;
+      window.history.replaceState({ ...estado, [MARCA_MESA]: estado?.[MARCA_MESA] ?? Date.now() }, '', window.location.pathname + (qs ? `?${qs}` : ''));
     }
   }, [initialMesa, restaurantId, config.dineInTableCount]);
 
