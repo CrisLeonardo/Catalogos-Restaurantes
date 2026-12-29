@@ -2779,6 +2779,8 @@ export interface PublicOrder {
   items: PublicOrderItem[];
   /** Pedido de prueba del dueño (183): el seguimiento lo dice. */
   esPrueba?: boolean;
+  /** Ya mandó su calificación: la encuesta no se vuelve a ofrecer al recargar. */
+  calificado?: boolean;
   /** Pedido programado (209): para cuándo y si el local ya lo aceptó. */
   programadoPara?: string | null;
   programadoAceptado?: boolean;
@@ -2875,10 +2877,13 @@ export async function getPublicOrder(
   } | null;
 
   // Solo los abonos reales de este pedido. El saldo total de la cuenta sigue siendo privado.
-  const { data: abonos } = data.status === 'DELIVERED' || data.status === 'SERVED'
-    ? await db.from('loyalty_transactions').select('tipo, points')
-        .eq('restaurant_id', restaurantId).eq('order_id', data.id).in('tipo', ['EARN', 'SIGNUP'])
-    : { data: null };
+  const [{ data: abonos }, { data: calificacion }] = data.status === 'DELIVERED' || data.status === 'SERVED'
+    ? await Promise.all([
+        db.from('loyalty_transactions').select('tipo, points')
+          .eq('restaurant_id', restaurantId).eq('order_id', data.id).in('tipo', ['EARN', 'SIGNUP']),
+        db.from('order_ratings').select('id').eq('order_id', data.id).limit(1),
+      ])
+    : [{ data: null }, { data: null }];
   const compraPts = (abonos ?? []).filter((m) => m.tipo === 'EARN').reduce((n, m) => n + Number(m.points), 0);
   const bienvenidaPts = (abonos ?? []).filter((m) => m.tipo === 'SIGNUP').reduce((n, m) => n + Number(m.points), 0);
 
@@ -2905,6 +2910,7 @@ export async function getPublicOrder(
     readyAt: (data.ready_at as string | null) ?? null,
     finishedAt: ((data.served_at ?? data.delivered_at) as string | null) ?? null,
     esPrueba: data.es_prueba === true,
+    calificado: !!calificacion?.length,
     platos: (() => {
       const deCocina = ((data.items as Record<string, unknown>[] | null) ?? []).filter((it) => it.cocina_estacion_id);
       return deCocina.length ? { listos: deCocina.filter((it) => it.cocina_preparada_at).length, total: deCocina.length } : null;

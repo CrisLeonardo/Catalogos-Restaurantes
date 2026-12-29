@@ -69,6 +69,9 @@ export default function OrderTracker({
   const backHref = useTenantPrefix('/');
   const trackTitleT = useText('heading', 'trackingTitle');
   const [order, setOrder] = useState<PublicOrder>(initialOrder);
+  /* Lo que ya estaba al abrir la página. No sigue al pedido en vivo: quitaría
+     el «gracias» y el enlace a Google justo después de enviarla. */
+  const [yaCalificado] = useState(initialOrder.calificado === true);
   const orderRef = useRef(initialOrder);
   useEffect(() => {
     orderRef.current = order;
@@ -505,7 +508,7 @@ export default function OrderTracker({
       </div>
 
       {/* La encuesta, cuando ya comió (auditoría 28-nov, CHK-07). */}
-      {encuestasActive && !order.esPrueba && (order.status === 'DELIVERED' || order.status === 'SERVED') && (
+      {encuestasActive && !order.esPrueba && !yaCalificado && (order.status === 'DELIVERED' || order.status === 'SERVED') && (
         <div style={{ marginBottom: 18 }}>
           <RatingBox restaurantId={restaurantId} orderId={order.orderId} customerName={order.customerName} googleReviewUrl={googleReviewUrl} />
         </div>
