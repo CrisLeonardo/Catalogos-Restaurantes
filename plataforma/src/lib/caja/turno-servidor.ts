@@ -23,6 +23,7 @@ import { diaDeNegocio } from './dia';
 import {
   cuadrarPeriodo, inicioDelPeriodo, netoPorMetodo,
   type CuadreDelPeriodo, type Movimiento, type PedidoSinFilas, type ClaseMovimiento,
+  propinaQueQueda,
 } from './libro';
 
 type Db = ReturnType<typeof createServiceClient>;
@@ -433,8 +434,12 @@ export async function leerTurno(db: Db, opts: {
      este turno. */
   const porMesero = new Map<string, { name: string; tables: Set<string>; amount: number }>();
   let propinasTotal = 0;
+  const devueltoPorPedido = new Map<string, number>();
+  for (const f of filasDeEntregados) {
+    if (f.kind === 'REFUND') devueltoPorPedido.set(f.order_id, cent((devueltoPorPedido.get(f.order_id) ?? 0) - Number(f.amount)));
+  }
   for (const o of entregados) {
-    const monto = Number(o.tip ?? 0);
+    const monto = propinaQueQueda(Number(o.tip ?? 0), Number(o.total ?? 0), devueltoPorPedido.get(o.id) ?? 0);
     if (!(monto > 0)) continue;
     if (o.order_type === 'DINE_IN' && !conFilas.has(o.id)) continue; // liberada sin cobrar
     propinasTotal = cent(propinasTotal + monto);
