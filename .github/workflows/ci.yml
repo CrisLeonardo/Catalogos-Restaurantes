@@ -194,6 +194,9 @@ jobs:
       - name: Lo anulado fuera de lo vendido y totales sin tope (236)
         run: docker exec -i supabase_db_plataforma psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < supabase/pruebas/236_anulados_y_totales.sql
 
+      - name: Lo servido sin internet se cobra (237)
+        run: docker exec -i supabase_db_plataforma psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < supabase/pruebas/237_pedido_sin_internet.sql
+
       - name: Caché de Next.js (.next/cache)
         uses: actions/cache@v6
         with:

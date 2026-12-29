@@ -512,7 +512,10 @@ huellas(n, que, ok, cuando) as (values
   ('236', 'lo anulado fuera de lo vendido y totales completos',
      to_regprocedure('public.leogin_analitica(uuid, date, date, text, integer)') is not null
      and pg_get_functiondef(to_regprocedure('public.leogin_sales_report(uuid, date, date, text, integer)')) like '%order_voids%',
-     'ANTES del despliegue: el código nuevo le pide estos totales a la base')
+     'ANTES del despliegue: el código nuevo le pide estos totales a la base'),
+  ('237', 'lo servido sin internet se cobra aunque el inventario no alcance',
+     to_regprocedure('public.leogin_pedido_sin_internet(uuid, jsonb, jsonb)') is not null,
+     'en cualquier momento: sin ella un pedido servido durante un corte se pierde si el inventario decía menos')
 )
 select n as migracion,
        case when ok is null then '—' when ok then 'sí' else 'NO' end as aplicada,
