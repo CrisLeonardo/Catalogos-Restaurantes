@@ -21,6 +21,7 @@ Viene apagado. Maqueta aprobada: [`MAQUETA_BLOQUEO_CON_PIN_2026-12-28.html`](doc
 - **Volver son 4 toques** y todo queda donde estaba, también lo escrito a medias. Recargar la página no la abre.
 - **El equipo usa su PIN de entrar.** El dueño o quien no tenga uno lo crea al encenderlo.
 - **«Soy otra persona»** deja entrar a otro del equipo con su PIN, y **«Bloquear ahora»** está en el menú de la cuenta.
+- **Ajustes › Tu cuenta › Cerrar sesión en otros aparatos**, para un teléfono perdido: se van esas sesiones y sus avisos; este aparato sigue igual.
 - La pantalla de Cocina nunca se bloquea, y sin internet no se bloquea sola: no habría cómo desbloquear.
 - Es un bloqueo de pantalla: frena a quien llega al aparato, no a quien sabe usar las herramientas del navegador.
 

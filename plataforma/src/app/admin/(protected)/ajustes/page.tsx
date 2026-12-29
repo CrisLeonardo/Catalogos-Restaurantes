@@ -11,6 +11,7 @@ import { List, ListLink, ListRow, ListText } from '@/components/ui/list';
 import { Section } from '@/components/ui/section';
 import MenuLanguagesEditor from '@/components/admin/menu-languages-editor';
 import BloqueoFila from '@/components/admin/bloqueo/bloqueo-ajuste';
+import CerrarOtrasFila from '@/components/admin/cerrar-otras-sesiones';
 import { minutosDeBloqueo } from '@/lib/auth/bloqueo';
 import { pinDeDesbloqueo } from '@/lib/db/pin-de-desbloqueo';
 import { getEsteAparato } from '@/lib/db/aparato';
@@ -202,12 +203,12 @@ export default async function AdminAjustesPage() {
       ])
     : null;
 
-  type Group = { title: string; rows: Row[]; extra?: 'idiomas' | 'bloqueo' };
+  type Group = { title: string; rows: Row[]; extra?: 'idiomas' | 'bloqueo' | 'sesiones' };
   const groups: Group[] = ([
     { title: 'Tu restaurante', rows: negocio, extra: 'idiomas' },
     { title: 'Servicio', rows: servicio },
     { title: 'El equipo', rows: equipo, extra: 'bloqueo' },
-    { title: 'Tu cuenta', rows: cuenta },
+    { title: 'Tu cuenta', rows: cuenta, extra: 'sesiones' },
   ] as Group[])
     // 'personal' no es delegable: su llave es el rol, y ya se aplicó arriba.
     .map((g) => ({ ...g, rows: g.rows.filter((r) => r.key === 'personal' || allow(r.key)) }))
@@ -299,6 +300,7 @@ export default async function AdminAjustesPage() {
                   aparato={bloqueo[2].nombre || (bloqueo[2].uso ? USOS[bloqueo[2].uso].label : null)}
                 />
               )}
+              {g.extra === 'sesiones' && <CerrarOtrasFila />}
             </List>
           </Section>
         ))}
