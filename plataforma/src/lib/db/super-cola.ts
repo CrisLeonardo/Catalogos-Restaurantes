@@ -1,5 +1,6 @@
 import 'server-only';
 import { createServiceClient } from '@/lib/supabase/service';
+import { porBloques } from '@/lib/db/por-bloques';
 import { faltaLaTabla } from '@/lib/db/migracion-ausente';
 import type { EstadoGuardado } from '@/lib/super/cola';
 
@@ -25,10 +26,10 @@ export type EventoSuper = {
 
 export async function estadosDeLaCola(): Promise<{ guardados: Map<string, EstadoGuardado>; estado: EstadoCola }> {
   const db = createServiceClient();
-  const { data, error } = await db
+  const { data, error } = await porBloques<Record<string, unknown>>((a, b) => db
     .from('super_asuntos')
     .select('clave, estado, hasta, motivo, evidencia')
-    .limit(5000);
+    .order('clave').range(a, b));
   if (error) {
     if (faltaLaTabla(error)) return { guardados: new Map(), estado: 'falta-migracion' };
     console.error('[super-cola] estados:', error.message);

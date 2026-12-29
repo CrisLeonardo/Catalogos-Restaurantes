@@ -1,5 +1,7 @@
 import { createServiceClient } from '@/lib/supabase/service';
+import { inicioDelMes } from '@/lib/db/dia-negocio';
 import { lecturaDe, type Lectura } from '@/lib/db/lectura';
+import { porBloques } from '@/lib/db/por-bloques';
 
 export interface OrderRating {
   id: string;
@@ -49,9 +51,7 @@ export async function getRatings(restaurantId: string, limit = 100): Promise<Lec
 /** Sin la migración 208 (o si la lectura falla) devuelve `disponible: false`. */
 export async function getResenasGoogle(restaurantId: string): Promise<ResenasGoogle> {
   const db = createServiceClient();
-  const inicioDeMes = new Date();
-  inicioDeMes.setDate(1);
-  inicioDeMes.setHours(0, 0, 0, 0);
+  const inicioDeMes = await inicioDelMes(restaurantId);
   const [rest, abiertos] = await Promise.all([
     db.from('restaurants').select('google_review_url').eq('id', restaurantId).maybeSingle(),
     db.from('order_ratings').select('id', { count: 'exact', head: true })
@@ -67,19 +67,20 @@ export async function getResenasGoogle(restaurantId: string): Promise<ResenasGoo
 
 export async function getRatingsSummary(restaurantId: string): Promise<Lectura<RatingsSummary>> {
   const db = createServiceClient();
-  const { data, error } = await db
-    .from('order_ratings')
-    .select('rating, created_at')
-    .eq('restaurant_id', restaurantId);
+  const [{ data, error }, monthStart] = await Promise.all([
+    porBloques<{ rating: number; created_at: string }>((a, b) => db
+      .from('order_ratings')
+      .select('rating, created_at')
+      .eq('restaurant_id', restaurantId)
+      .order('created_at', { ascending: false }).order('id').range(a, b)),
+    inicioDelMes(restaurantId),
+  ]);
   if (error) return lecturaDe(error, null, resumenVacio(), { contexto: 'getRatingsSummary' });
 
   const rows = data ?? [];
   const dist: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
   let sum = 0;
 
-  const monthStart = new Date();
-  monthStart.setDate(1);
-  monthStart.setHours(0, 0, 0, 0);
   let monthSum = 0, monthCount = 0;
 
   for (const r of rows) {

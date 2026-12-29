@@ -16,13 +16,20 @@ describe('porBloques (CV-09)', () => {
     const t = tabla(2 * BLOQUE + 200);
     const r = await porBloques(t.pedir);
     expect(r.data).toHaveLength(2 * BLOQUE + 200);
-    expect(t.pedidas).toEqual([[0, 999], [1000, 1999], [2000, 2999]]);
+    expect(r.data?.map((f) => f.id)).toEqual(Array.from({ length: 2 * BLOQUE + 200 }, (_, i) => i));
+    expect(t.pedidas.slice(0, 3)).toEqual([[0, 999], [1000, 1999], [2000, 2999]]);
   });
 
-  it('con exactamente 1,000 pide un bloque más y termina vacío', async () => {
+  it('con menos de 1,000 pide un solo bloque', async () => {
+    const t = tabla(40);
+    expect((await porBloques(t.pedir)).data).toHaveLength(40);
+    expect(t.pedidas).toEqual([[0, 999]]);
+  });
+
+  it('con exactamente 1,000 sigue pidiendo y no repite ninguna', async () => {
     const t = tabla(BLOQUE);
     expect((await porBloques(t.pedir)).data).toHaveLength(BLOQUE);
-    expect(t.pedidas).toHaveLength(2);
+    expect(t.pedidas[1]).toEqual([1000, 1999]);
   });
 
   it('un error en un bloque no se hace pasar por lectura completa', async () => {

@@ -3,6 +3,7 @@ import { headers } from 'next/headers';
 import { getAdminContext } from '@/lib/db/admin';
 import { getRestaurantBySlug } from '@/lib/db/restaurants';
 import { createServiceClient } from '@/lib/supabase/service';
+import { porBloques } from '@/lib/db/por-bloques';
 import { can } from '@/lib/permissions';
 import ImportarCarta from '@/components/admin/importar-carta';
 
@@ -25,14 +26,14 @@ export default async function ImportarCartaPage() {
   }
   if (!restaurantId) redirect('/admin/login');
 
-  const { data } = await createServiceClient()
-    .from('products').select('id, name, price').eq('restaurant_id', restaurantId).limit(5000);
+  const { data } = await porBloques<{ id: string; name: string; price: number }>((a, b) => createServiceClient()
+    .from('products').select('id, name, price').eq('restaurant_id', restaurantId).order('id').range(a, b));
 
   return (
     <div className="anim-fade-up">
       <ImportarCarta
         restaurantId={restaurantId}
-        existentes={(data ?? []).map((p) => ({ id: p.id as string, name: p.name as string, price: Number(p.price) }))}
+        existentes={(data ?? []).map((p) => ({ id: p.id, name: p.name, price: Number(p.price) }))}
       />
     </div>
   );

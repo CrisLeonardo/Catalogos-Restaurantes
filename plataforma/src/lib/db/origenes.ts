@@ -1,4 +1,5 @@
 import { createServiceClient } from '@/lib/supabase/service';
+import { porBloques } from '@/lib/db/por-bloques';
 import { medianocheLocalUtc, sumarDias } from '@/lib/periodo';
 import { ORIGENES, esOrigen, type Origen } from '@/lib/atrae-clientes';
 
@@ -27,18 +28,18 @@ export async function pedidosPorOrigen(
 ): Promise<PedidosDeOrigen[]> {
   if (!/^[0-9a-f-]{36}$/i.test(restaurantId)) return [];
   const db = createServiceClient();
-  const { data, error } = await db
+  const { data, error } = await porBloques<{ origen: unknown; total: number | string | null; status: string; es_prueba: boolean | null }>((a, b) => db
     .from('orders')
     .select('origen, total, status, es_prueba')
     .eq('restaurant_id', restaurantId)
     .not('origen', 'is', null)
     .gte('created_at', medianocheLocalUtc(from, timezone))
     .lt('created_at', medianocheLocalUtc(sumarDias(to, 1), timezone))
-    .limit(5000);
+    .order('created_at').order('id').range(a, b));
   if (error || !data) return [];
 
   const suma = new Map<Origen, PedidosDeOrigen>();
-  for (const fila of data as { origen: unknown; total: number | string | null; status: string; es_prueba: boolean | null }[]) {
+  for (const fila of data) {
     if (!esOrigen(fila.origen) || fila.status === 'CANCEL' || fila.es_prueba === true) continue;
     const r = suma.get(fila.origen) ?? { origen: fila.origen, pedidos: 0, ventas: 0 };
     r.pedidos += 1;

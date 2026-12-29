@@ -5,6 +5,7 @@ import { isModuleActive, type ModulesMap, type ModuleSettings } from '@/lib/modu
 import type { LoyaltyReward } from '@/types';
 import { canjesPorPremio, DIAS_CANJES, type MovimientoCanje } from '@/lib/lealtad-premios';
 import { faltaLaFuncion } from '@/lib/db/migracion-ausente';
+import { porBloques } from '@/lib/db/por-bloques';
 
 /** ¿Está activo el módulo de lealtad para este restaurante? (entitlement + on) */
 export async function loyaltyActive(restaurantId: string): Promise<boolean> {
@@ -107,13 +108,14 @@ export async function getLoyaltySummary(restaurantId: string): Promise<LoyaltySu
   /* Antes se contaba solo `REDEEM` (el descuento a mano) y nunca los premios
      canjeados desde la carta, que se guardan como `REDEEM_REWARD`. */
   const [{ data: accounts }, { data: txns }] = await Promise.all([
-    db.from('loyalty_accounts').select('points_balance').eq('restaurant_id', restaurantId),
-    db.from('loyalty_transactions').select('reward_id, order_id, tipo')
-      .eq('restaurant_id', restaurantId).in('tipo', ['REDEEM_REWARD', 'REFUND']).gte('created_at', desde).limit(5000),
+    porBloques<{ points_balance: number }>((a, b) => db.from('loyalty_accounts').select('points_balance')
+      .eq('restaurant_id', restaurantId).order('id').range(a, b)),
+    porBloques<MovimientoCanje>((a, b) => db.from('loyalty_transactions').select('reward_id, order_id, tipo')
+      .eq('restaurant_id', restaurantId).in('tipo', ['REDEEM_REWARD', 'REFUND']).gte('created_at', desde).order('id').range(a, b)),
   ]);
 
   const saldos = (accounts ?? []).map((r) => Number(r.points_balance) || 0);
-  const porPremio = canjesPorPremio((txns ?? []) as MovimientoCanje[]);
+  const porPremio = canjesPorPremio(txns ?? []);
   return {
     members: saldos.length,
     conPuntos: saldos.filter((n) => n > 0).length,
