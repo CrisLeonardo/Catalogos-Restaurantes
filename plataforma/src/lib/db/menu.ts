@@ -95,7 +95,10 @@ export function withStockLeft<T extends { id: string }>(
  */
 export const getMenuData = cache(
   async (restaurantId: string): Promise<MenuData> => {
-    const supabase = await createClient();
+    /* Con la llave de servicio, como la variante cacheada: la llave pública ya
+       no lee las existencias (migración 234). Por eso el filtro de «visible»
+       va escrito aquí. */
+    const supabase = createServiceClient();
 
     const [{ data: categories }, { data: products }] = await Promise.all([
       supabase
@@ -109,6 +112,7 @@ export const getMenuData = cache(
         .from('products')
         .select(MENU_QUERY_COLUMNS)
         .eq('restaurant_id', restaurantId)
+        .eq('is_active', true)
         .order('sort_order')
         .order('id')
         .range(desde, hasta)),

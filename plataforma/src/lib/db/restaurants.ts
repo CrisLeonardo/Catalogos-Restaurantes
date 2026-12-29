@@ -50,36 +50,22 @@ export const getRestaurantBySlug = cache(
       return null;
     }
 
-    const supabase = await createClient();
-
     /* Restaurante y tema en UNA consulta (el tema cuelga del restaurante por
        su clave primaria, así que PostgREST lo incrusta). Antes eran dos en
-       fila, y esto corre en cada pantalla del panel. */
-    let { data: row, error } = await supabase
+       fila, y esto corre en cada pantalla del panel.
+
+       Con la llave de servicio y no con la sesión de quien mira: el estado
+       «activo» va escrito en el filtro y quién puede entrar lo decide el
+       candado del panel, no esta lectura. Así un token que no se refrescó a
+       tiempo no se confunde con «no existe» (auditoría 2026-10-02, N-10), y la
+       base puede cerrar a la llave pública lo que no es de la carta
+       (migración 234). */
+    const { data: row, error } = await createServiceClient()
       .from('restaurants')
       .select('*, restaurant_themes(*)')
       .eq('slug', slug)
       .eq('status', 'active')
       .single();
-
-    /* PGRST116 = no hay filas: el restaurante de verdad no existe. Cualquier
-       otro error —en la práctica, un token de sesión que el servidor no logró
-       refrescar a tiempo en esta petición— NO es «no existe»: el candado del
-       panel lo tomaba así y te mandaba a Platillos (o al login) con la sesión
-       viva, de vez en cuando (auditoría 2026-10-02, N-10/REN-10). Se repite
-       con la llave de servicio: esta fila la puede leer cualquiera
-       (`restaurants_select_active`, la usa el menú público), así que no se
-       da acceso a nada nuevo. */
-    if (error && error.code !== 'PGRST116') {
-      const retry = await createServiceClient()
-        .from('restaurants')
-        .select('*, restaurant_themes(*)')
-        .eq('slug', slug)
-        .eq('status', 'active')
-        .single();
-      row = retry.data;
-      error = retry.error;
-    }
 
     if (error || !row) return null;
 
@@ -115,9 +101,8 @@ export const getRestaurantSlugById = cache(
       return null;
     }
 
-    const supabase = await createClient();
-
-    const { data, error } = await supabase
+    // Llave de servicio: también resuelve un local en pausa, que la pública no ve.
+    const { data, error } = await createServiceClient()
       .from('restaurants')
       .select('slug, status')
       .eq('id', restaurantId)
