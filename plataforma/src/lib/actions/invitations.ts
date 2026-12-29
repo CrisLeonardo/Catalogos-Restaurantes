@@ -180,7 +180,7 @@ export type InvitationInfo = {
 
 export type InviteLookup =
   | { ok: true; invitation: InvitationInfo }
-  | { ok: false; reason: 'unknown' | 'expired' | 'used' };
+  | { ok: false; reason: 'unknown' | 'expired' | 'used'; /** Su panel, si quien mira es quien ya la aceptó. */ url?: string };
 
 /**
  * Lee una invitación por su token. Sin efectos: la usa la página para pintar
@@ -197,7 +197,15 @@ export async function lookupInvitation(token: string): Promise<InviteLookup> {
     .maybeSingle();
 
   if (!data) return { ok: false, reason: 'unknown' };
-  if (data.accepted_at) return { ok: false, reason: 'used' };
+  if (data.accepted_at) {
+    /* Al aceptar se abre la sesión y esta página se vuelve a pintar antes de
+       que el navegador salga hacia el panel: quien acababa de aceptar se
+       quedaba leyendo «ya se usó» (auditoría 2026-12-29). */
+    const { data: { user } } = await (await createClient()).auth.getUser();
+    if (user?.email?.toLowerCase() !== data.email) return { ok: false, reason: 'used' };
+    const { data: suyo } = await db.from('restaurants').select('slug').eq('id', data.restaurant_id as string).maybeSingle();
+    return { ok: false, reason: 'used', url: suyo ? adminUrl(suyo.slug as string) : undefined };
+  }
   if (new Date(data.expires_at as string).getTime() < Date.now()) return { ok: false, reason: 'expired' };
 
   const { data: rest } = await db
