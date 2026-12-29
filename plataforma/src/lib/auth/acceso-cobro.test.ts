@@ -41,8 +41,12 @@ describe('panel de un restaurante en pausa por impago', () => {
     expect(await destinoDelPanelEnPausa('comedor')).toBeNull();
   });
 
-  it('suspendido por otra razón: decide el candado de siempre', async () => {
+  it('pausado a mano por Leogin: lo dice, sin mandar a pagar ni culpar a la dirección', async () => {
     estado.fila = { ...enPausa, restaurant_billing: { suspended_for_nonpayment: false } };
+    expect(await destinoDelPanelEnPausa('comedor')).toBe('/mi-cuenta?acceso=pausado');
+    estado.rol = 'WAITER';
+    expect(await destinoDelPanelEnPausa('comedor')).toBe('/mi-cuenta?acceso=en-pausa');
+    estado.rol = null;
     expect(await destinoDelPanelEnPausa('comedor')).toBeNull();
   });
 

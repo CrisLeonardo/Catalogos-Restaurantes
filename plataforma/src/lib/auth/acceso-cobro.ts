@@ -71,8 +71,10 @@ export async function duenoDelRestaurante(restaurantId: string): Promise<string 
  *  · dueño    → Mi cuenta › Pagos, donde puede pagarlo;
  *  · personal → Mi cuenta, que le dice que está en pausa sin contarle la
  *    deuda: eso es cosa del dueño.
- * Null en cualquier otro caso (activo, suspendido por otra razón, ajeno), y
- * entonces decide el candado de siempre.
+ * Si lo pausó Leogin a mano no hay nada que pagar: a los dos se les dice que
+ * está en pausa, y al dueño, con quién hablar.
+ * Null en cualquier otro caso (activo, borrador, ajeno), y entonces decide el
+ * candado de siempre.
  */
 export async function destinoDelPanelEnPausa(slug: string | null | undefined): Promise<string | null> {
   if (!slug) return null;
@@ -81,9 +83,10 @@ export async function destinoDelPanelEnPausa(slug: string | null | undefined): P
     .select('id, status, restaurant_billing(suspended_for_nonpayment)')
     .eq('slug', slug)
     .maybeSingle();
-  if (!data || estadoPublico(data) !== 'solo-carta') return null;
+  if (!data || data.status !== 'suspended') return null;
   const miembro = await getMyMembership(data.id as string);
   if (!miembro) return null;
+  if (miembro.role !== 'OWNER') return '/mi-cuenta?acceso=en-pausa';
   // La misma condición con que Pagos elige qué restaurantes enseña.
-  return miembro.role === 'OWNER' ? '/mi-cuenta/pagos' : '/mi-cuenta?acceso=en-pausa';
+  return estadoPublico(data) === 'solo-carta' ? '/mi-cuenta/pagos' : '/mi-cuenta?acceso=pausado';
 }
