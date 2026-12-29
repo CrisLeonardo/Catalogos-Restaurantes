@@ -68,6 +68,19 @@ export function isUnavailable(p: AvailabilityFields, now: number = Date.now()): 
 }
 
 /**
+ * ¿El servidor puede venderlo? Existe, está «Visible» y no está agotado.
+ *
+ * El menú no necesita mirar «Visible» porque lo oculto ni le llega; el
+ * servidor sí: puede venir en un carrito guardado de ayer o escrito a mano
+ * (auditoría 2026-12-29: se podía pedir y pagar un platillo oculto).
+ */
+export function seVende<T extends AvailabilityFields & { is_active?: boolean | null }>(
+  p: T | null | undefined, now: number = Date.now(),
+): p is T {
+  return !!p && p.is_active !== false && !isUnavailable(p, now);
+}
+
+/**
  * La misma lista con `is_available` ya resuelto: `true` si hoy se puede
  * pedir. Es para las pantallas que pintan la columna tal cual (lista de
  * Platillos, ficha del platillo, Tomar pedidos).

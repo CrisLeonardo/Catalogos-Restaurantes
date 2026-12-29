@@ -26,7 +26,7 @@ import { createServiceClient } from '@/lib/supabase/service';
 import { authenticateAgent, type AgentIdentity } from '@/lib/print-agent';
 import { createOrderSchema } from '@/lib/schemas';
 import { resolveItemOptions } from '@/lib/order-options';
-import { isUnavailable } from '@/lib/product-availability';
+import { seVende } from '@/lib/product-availability';
 import { resolveTheme, computeTip, type ThemeRow } from '@/lib/theme/resolve';
 import { sendPushToRestaurant } from '@/lib/push';
 import { leerCartel } from '@/lib/db/carteles';
@@ -97,7 +97,7 @@ async function syncOne(db: Db, agent: AgentIdentity, rawOrder: unknown): Promise
   const productIds = [...new Set(items.map((i) => i.productId))];
   const { data: dbProducts, error: productsError } = await db
     .from('products')
-    .select('id, name, price, cost, is_available, unavailable_at, vuelve_at, track_stock, stock, options')
+    .select('id, name, price, cost, is_active, is_available, unavailable_at, vuelve_at, track_stock, stock, options')
     .eq('restaurant_id', restaurantId)
     .in('id', productIds);
   if (productsError) return { clientId, ok: false, error: productsError.message };
@@ -114,7 +114,7 @@ async function syncOne(db: Db, agent: AgentIdentity, rawOrder: unknown): Promise
 
   for (const item of items) {
     const product = productById.get(item.productId);
-    if (!product || isUnavailable(product, ahora)) {
+    if (!seVende(product, ahora)) {
       return { clientId, ok: false, error: `"${item.name}" ya no está disponible.` };
     }
     const resolvedOpts = resolveItemOptions(

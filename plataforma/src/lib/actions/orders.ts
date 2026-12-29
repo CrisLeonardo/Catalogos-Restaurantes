@@ -35,7 +35,7 @@ import { pasePruebaValido } from '@/lib/pedido-prueba';
 import { notifyOrderStatus } from '@/lib/whatsapp/notify';
 import { getCustomerIdByAuthUser, resolveDinerAuthUserId } from '@/lib/db/loyalty';
 import { resolveItemOptions } from '@/lib/order-options';
-import { isUnavailable } from '@/lib/product-availability';
+import { seVende } from '@/lib/product-availability';
 import { isPaymentMethod, type PaymentMethod } from '@/lib/payment-method';
 import { leerCartel, type CartelPublicado } from '@/lib/db/carteles';
 import { baseConCartel } from '@/lib/cartel';
@@ -134,7 +134,7 @@ async function verifyAndPriceItems(
   const [{ data: dbProducts, error: productsError }, cartel] = await Promise.all([
     db
       .from('products')
-      .select('id, name, price, cost, is_available, unavailable_at, vuelve_at, track_stock, stock, options')
+      .select('id, name, price, cost, is_active, is_available, unavailable_at, vuelve_at, track_stock, stock, options')
       .eq('restaurant_id', restaurantId)
       .in('id', productIds),
     porCartel?.cartel ?? null,
@@ -157,7 +157,7 @@ async function verifyAndPriceItems(
 
   for (const item of items) {
     const product = productById.get(item.productId);
-    if (!product || isUnavailable(product, ahora)) {
+    if (!seVende(product, ahora)) {
       return { error: `"${item.name}" ya no está disponible.${notAvailableSuffix}` };
     }
 
