@@ -6,8 +6,7 @@ import { createServiceClient } from '@/lib/supabase/service';
 import { getRestaurantBySlug } from '@/lib/db/restaurants';
 import { can } from '@/lib/permissions';
 import { authPathFor } from '@/lib/tenant';
-import { esSesionDePin, isOperatorSessionStale, OPERATOR_COOKIE } from '@/lib/auth/operator-session';
-import { cocinaAbierta } from '@/lib/auth/cocina-abierta';
+import { esSesionDePin, OPERATOR_COOKIE } from '@/lib/auth/operator-session';
 import { isSessionStale, leerActividad } from '@/lib/auth/session-activity';
 import { CAMBIO_OBLIGATORIO, debeCambiarContrasena } from '@/lib/auth/password-change-rules';
 import { decideTenantAccess } from '@/lib/auth/tenant-guard';
@@ -67,13 +66,8 @@ export default async function KitchenLayout({ children }: { children: React.Reac
   const cookieStore = await cookies();
   const opCookie = cookieStore.get(OPERATOR_COOKIE)?.value;
   const isOperatorSession = !!opCookie;
-  // Esta pantalla se lee sin tocarla: con su pase abierto no la cierran los
-  // 30 min de siempre (lib/auth/cocina-abierta.ts). El Super Admin sí.
-  const enTurno = profile.role !== 'SUPER_ADMIN' && await cocinaAbierta(user.id);
-  // Checklist 2026-08-25 §2 — ver (protected)/layout.tsx.
-  const actividad = await leerActividad();
-  if (!enTurno && (isOperatorSessionStale(opCookie, profile.role as string, user.id, actividad)
-      || isSessionStale(actividad, user.id))) {
+  // Solo el Super Admin se cierra por inactividad (session-window.ts).
+  if (isSessionStale(await leerActividad(), user.id, profile.role as string)) {
     redirect(authPathFor('/admin/logout-operator', tenantSlug));
   }
   // ACC-05: contraseña que eligió otro (el dueño, o Leogin en un rescate) →
@@ -157,7 +151,7 @@ export default async function KitchenLayout({ children }: { children: React.Reac
       franja={pase && <FranjaSoporte local={restaurantName} cambios={pase.modo === 'cambios'} />}
     >
       <OfflineSupport />
-      <SessionHeartbeat tipo="cocina" />
+      <SessionHeartbeat />
       {children}
     </AdminShell>
   );

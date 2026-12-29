@@ -33,12 +33,6 @@ export default async function SuperLayout({
   } = await getStaffUser();
   if (!user) redirect('/login');
 
-  // Checklist 2026-08-25 §2 — ver /admin/(protected)/layout.tsx. El super
-  // admin no tenía NINGÚN candado de inactividad hasta ahora.
-  if (isSessionStale(await leerActividad(), user.id)) {
-    redirect('/admin/logout-operator');
-  }
-
   const { data: profile } = await supabase
     .from('profiles')
     .select('role')
@@ -46,6 +40,7 @@ export default async function SuperLayout({
     .single();
 
   if (profile?.role !== 'SUPER_ADMIN') redirect('/admin');
+  if (isSessionStale(await leerActividad(), user.id, profile.role)) redirect('/admin/logout-operator');
   if (await puertaCerrada()) redirect(controlUrl('/super'));
 
   // Desde dónde se usa esta sesión: es lo que enseña Ajustes › Seguridad.

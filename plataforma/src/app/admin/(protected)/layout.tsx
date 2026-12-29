@@ -9,13 +9,12 @@ import AdminShell from '@/components/admin/shell';
 import { PlanPricingProvider } from '@/components/plan-pricing-context';
 import { getEffectivePlanPricing } from '@/lib/db/billing';
 import VerifyEmailBanner from '@/components/admin/verify-email-banner';
-import OperatorHeartbeat from '@/components/admin/operator-heartbeat';
 import SessionHeartbeat from '@/components/admin/session-heartbeat';
 import { can, isMeseroOnly } from '@/lib/permissions';
 import { seccionDeRuta } from '@/lib/admin-nav';
 import { internalPanelPath } from '@/lib/panel-links';
 import { authPathFor } from '@/lib/tenant';
-import { esSesionDePin, isOperatorSessionStale, OPERATOR_COOKIE } from '@/lib/auth/operator-session';
+import { esSesionDePin, OPERATOR_COOKIE } from '@/lib/auth/operator-session';
 import { isSessionStale, leerActividad } from '@/lib/auth/session-activity';
 import { CAMBIO_OBLIGATORIO, debeCambiarContrasena } from '@/lib/auth/password-change-rules';
 import { decideTenantAccess } from '@/lib/auth/tenant-guard';
@@ -78,14 +77,8 @@ export default async function AdminProtectedLayout({
   }
 
   const isOperatorSession = !!opCookie;
-  const actividad = await leerActividad();
-  if (isOperatorSessionStale(opCookie, profile.role, ctx.userId, actividad)) {
-    redirect(authPathFor('/admin/logout-operator', tenantSlug));
-  }
-  // Checklist 2026-08-25 §2: la sesión de correo/Google (dueño, super admin,
-  // o staff que entró por ahí en vez de PIN) también vence a los 30 min sin
-  // actividad — antes no tenía ningún límite.
-  if (isSessionStale(actividad, ctx.userId)) {
+  // Solo el Super Admin se cierra por inactividad (session-window.ts).
+  if (isSessionStale(await leerActividad(), ctx.userId, profile.role)) {
     redirect(authPathFor('/admin/logout-operator', tenantSlug));
   }
 
@@ -201,7 +194,6 @@ export default async function AdminProtectedLayout({
       franja={pase && <FranjaSoporte local={restaurantName} cambios={pase.modo === 'cambios'} />}
     >
       {needsEmailVerification && <VerifyEmailBanner email={user.email ?? null} />}
-      {isOperatorSession && <OperatorHeartbeat profileId={ctx.userId} />}
       <SessionHeartbeat />
       {children}
     </AdminShell>

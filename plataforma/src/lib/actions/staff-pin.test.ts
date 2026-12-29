@@ -17,6 +17,8 @@ const agotadas: string[] = [];
 const limites: string[] = [];
 const logActivity = vi.fn();
 const writeSessionActivity = vi.fn();
+const cerrarSesionesDe = vi.fn();
+vi.mock('@/lib/cerrar-sesiones', () => ({ cerrarSesionesDe: (_db: unknown, id: string) => cerrarSesionesDe(id) }));
 
 vi.mock('server-only', () => ({}));
 vi.mock('next/headers', () => ({ headers: async () => new Headers({ 'x-tenant-slug': 'rincon502' }) }));
@@ -58,14 +60,14 @@ vi.mock('@/lib/supabase/service', () => ({
         single: async () => ({ data: tablas[t].fila }),
         then: (ok: (v: unknown) => unknown) => Promise.resolve({ data: tablas[t].filas, error: null }).then(ok),
       };
-      for (const m of ['select', 'eq', 'update']) q[m] = () => q;
+      for (const m of ['select', 'eq', 'update', 'delete']) q[m] = () => q;
       q.upsert = async (fila: Record<string, unknown>) => { guardados.push(fila); return { error: null }; };
       return q;
     },
   }),
 }));
 
-const { verifyStaffPin, listStaffForPin, setStaffPin } = await import('./staff-pin');
+const { verifyStaffPin, listStaffForPin, setStaffPin, clearStaffPin } = await import('./staff-pin');
 const { hashPin, newPinSalt, verifyPin } = await import('@/lib/staff-pin-crypto');
 const { createServiceClient } = await import('@/lib/supabase/service');
 
@@ -202,5 +204,34 @@ describe('crear un PIN nuevo', () => {
     tablas.restaurant_members.fila = { permissions: ['mesero'] };
     Object.assign(ctx, { as: 'MANAGER', ownPermissions: ['personal', 'mesero'] });
     expect(await crear()).toHaveProperty('pin');
+  });
+});
+
+describe('las sesiones abiertas, que ya no vencen solas', () => {
+  const formulario = () => {
+    const f = new FormData();
+    f.set('restaurantId', LOCAL);
+    f.set('userId', CARLOS);
+    return f;
+  };
+
+  it('cambiar un PIN las cierra', async () => {
+    tablas.staff_pins.fila = { profile_id: CARLOS };
+    cerrarSesionesDe.mockClear();
+    await setStaffPin(null, formulario());
+    expect(cerrarSesionesDe).toHaveBeenCalledWith(CARLOS);
+  });
+
+  it('crear el primero no saca a nadie', async () => {
+    tablas.staff_pins.fila = null;
+    cerrarSesionesDe.mockClear();
+    await setStaffPin(null, formulario());
+    expect(cerrarSesionesDe).not.toHaveBeenCalled();
+  });
+
+  it('quitar el PIN las cierra', async () => {
+    cerrarSesionesDe.mockClear();
+    await clearStaffPin(formulario());
+    expect(cerrarSesionesDe).toHaveBeenCalledWith(CARLOS);
   });
 });

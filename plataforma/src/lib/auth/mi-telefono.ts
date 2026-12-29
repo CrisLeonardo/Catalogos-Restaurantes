@@ -10,7 +10,7 @@ import { createServiceClient } from '@/lib/supabase/service';
    En un aparato que no es del local se recuerda quién entró con su PIN. No es
    un permiso: no abre sesión ni autoriza el aparato. Sirve para que
      · quien abre el acceso con su turno abierto pase directo;
-     · un teléfono donde entran varios pida el PIN cada 30 min, no cada 12 h;
+     · en un teléfono donde entran varios no se salte la pantalla de PIN;
      · los demás teléfonos tengan pocos intentos de PIN al día.
    ============================================================ */
 
