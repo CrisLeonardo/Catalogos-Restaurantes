@@ -148,12 +148,17 @@ export default function NuevoRestaurante({
     const todas = leerLista(lista);
     const leidas = todas.filter((f) => f.precio !== null && f.precio > 0 && !f.duda);
     if (leidas.length === 0) { setAvisoLista('No encontramos platillos con precio. Revisa que cada línea tenga nombre y precio.'); return; }
-    setFilas(leidas.slice(0, 20).map((f) => ({ nombre: f.nombre, precio: String(f.precio) })));
+    /* Lo que ya escribió se queda y la lista va detrás: antes se borraba sin
+       avisar (auditoría 2026-12-29). Si un platillo se repite, manda la lista. */
+    const enLista = new Set(leidas.map((f) => f.nombre.trim().toLowerCase()));
+    const escritas = filas.filter((f) => f.nombre.trim() && !enLista.has(f.nombre.trim().toLowerCase()));
+    const caben = Math.max(0, 20 - escritas.length);
+    setFilas([...escritas, ...leidas.slice(0, caben).map((f) => ({ nombre: f.nombre, precio: String(f.precio) }))]);
     /* Lo que no se usó se dice, con nombre: nunca se descarta en silencio. */
     const fuera = todas.filter((f) => !leidas.includes(f)).map((f) => f.nombre);
     const avisos = [
       fuera.length ? `No usamos ${fuera.length === 1 ? 'una línea' : `${fuera.length} líneas`} sin precio claro (${fuera.slice(0, 3).join(', ')}${fuera.length > 3 ? '…' : ''}); agrégalas a mano.` : null,
-      leidas.length > 20 ? 'Tomamos los primeros 20. El resto lo importas desde tu panel, en Menú › Importar carta.' : null,
+      leidas.length > caben ? 'Aquí caben 20 platillos. El resto lo importas desde tu panel, en Menú › Importar carta.' : null,
     ].filter(Boolean);
     setAvisoLista(avisos.length ? avisos.join(' ') : null);
     setPegando(false);
