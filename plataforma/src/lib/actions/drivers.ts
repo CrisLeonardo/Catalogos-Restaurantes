@@ -100,11 +100,26 @@ export async function saveDriver(prevState: DriverState, formData: FormData): Pr
   const nombre = (formData.get('nombre') as string)?.trim();
   if (!nombre) return { error: 'El nombre es requerido.' };
 
+  /* El usuario que se enlaza tiene que ser de este equipo: el id llega del
+     formulario, y un enlace a alguien de otro local ocupaba el suyo (es único)
+     y dejaba a ese repartidor sin sus entregas. */
+  const profileId = (formData.get('profile_id') as string)?.trim() || null;
+  if (profileId) {
+    const { data: miembro } = await ctx.db
+      .from('restaurant_members')
+      .select('user_id')
+      .eq('restaurant_id', ctx.restaurantId)
+      .eq('user_id', profileId)
+      .eq('status', 'active')
+      .maybeSingle();
+    if (!miembro) return { error: 'Esa persona ya no está en tu equipo. Elige otra.' };
+  }
+
   const row = {
     nombre,
     telefono: (formData.get('telefono') as string)?.trim() || null,
     vehiculo: (formData.get('vehiculo') as string)?.trim() || null,
-    profile_id: (formData.get('profile_id') as string)?.trim() || null,
+    profile_id: profileId,
     updated_at: new Date().toISOString(),
   };
 
@@ -112,6 +127,7 @@ export async function saveDriver(prevState: DriverState, formData: FormData): Pr
     ? await ctx.db.from('drivers').update(row).eq('id', id).eq('restaurant_id', ctx.restaurantId)
     : await ctx.db.from('drivers').insert({ ...row, restaurant_id: ctx.restaurantId });
 
+  if (error?.code === '23505') return { error: 'Esa persona ya está enlazada a otro repartidor.' };
   if (error) return { error: error.message };
 
   revalidatePath('/admin/repartidores');

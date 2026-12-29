@@ -1,10 +1,13 @@
 import { redirect } from 'next/navigation';
+import { cookies } from 'next/headers';
 import { getAdminContext } from '@/lib/db/admin';
 import { can } from '@/lib/permissions';
+import { OPERATOR_COOKIE } from '@/lib/auth/operator-session';
 import {
   getDriverByProfile, getActiveDriverOrders, getDriverShiftSummary,
 } from '@/lib/db/drivers';
 import DriverBoard from '@/components/admin/driver-board';
+import LogoutButton from '@/components/admin/logout-button';
 
 export const metadata = { title: 'Mis entregas – Leogin' };
 
@@ -25,6 +28,9 @@ export default async function RepartidorPage() {
   if (!ctx) redirect('/admin/login');
   if (!can(ctx.profile.role, ctx.profile.permissions, 'reparto')) redirect('/admin');
 
+  // Aquí no hay armazón del panel: sin esto no tenía cómo salir de su cuenta.
+  const salir = <LogoutButton isOperatorSession={!!(await cookies()).get(OPERATOR_COOKIE)?.value} />;
+
   const driver = await getDriverByProfile(ctx.profile.id);
   if (!driver || !driver.activo) {
     return (
@@ -32,8 +38,9 @@ export default async function RepartidorPage() {
         <h1 style={{ fontSize: 20, fontWeight: 700, marginBottom: 8 }}>Mis entregas</h1>
         <p style={{ fontSize: 14, color: 'var(--u-text-3)' }}>
           Tu usuario todavía no está dado de alta como repartidor, o está
-          desactivado. Pedile al encargado que te agregue en Repartidores.
+          desactivado. Pide al encargado que te agregue en Repartidores.
         </p>
+        <div style={{ marginTop: 16 }}>{salir}</div>
       </div>
     );
   }
@@ -43,5 +50,5 @@ export default async function RepartidorPage() {
     getDriverShiftSummary(driver.id),
   ]);
 
-  return <DriverBoard driverName={driver.nombre} orders={orders} summary={summary} />;
+  return <DriverBoard driverName={driver.nombre} orders={orders} summary={summary} salir={salir} />;
 }
