@@ -111,8 +111,7 @@ export default async function LoginPage({
     /* sin sesión utilizable → login normal */
   }
 
-  // En su teléfono y con su turno abierto, el enlace lo deja trabajando: el PIN
-  // se vuelve a pedir a las 12 horas sin usarlo, no cada vez que lo abre.
+  // En su teléfono y con su turno abierto, el enlace lo deja trabajando.
   if (resume && restaurantId && !pinTrusted && !authError && !pintadaDeAccion
     && (resume.id === persona?.id || await esSuTelefono(restaurantId, resume.id))) redirect(resume.url);
 

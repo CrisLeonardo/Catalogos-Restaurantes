@@ -3,12 +3,11 @@ import { myOrganizationId } from '@/lib/db/admin';
 import { getRestaurantSlugById } from '@/lib/db/restaurants';
 import { getMyMemberships } from '@/lib/db/membership';
 
-import { cookies, headers } from 'next/headers';
+import { headers } from 'next/headers';
 import { createClient, getStaffUser } from '@/lib/supabase/server';
 import { resolveStaffDestination } from '@/lib/auth/destination';
 import { isLowPrivilegeRole, shouldHideResume } from '@/lib/auth/resume-policy';
 import { isSessionStale, leerActividad } from '@/lib/auth/session-activity';
-import { marcaDePinVencida, OPERATOR_COOKIE } from '@/lib/auth/operator-session';
 import { leerPersona } from '@/lib/auth/mi-telefono';
 
 /**
@@ -64,14 +63,13 @@ export async function getBareLoginSlug(deviceRestaurantId: string | null): Promi
   try {
     const { data: { user } } = await getStaffUser();
     if (user) {
-      const seen = await leerActividad();
-      if (!isSessionStale(seen, user.id)) {
-        const supabase = await createClient();
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('role, restaurant_id')
-          .eq('id', user.id)
-          .single();
+      const supabase = await createClient();
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('role, restaurant_id')
+        .eq('id', user.id)
+        .single();
+      if (!isSessionStale(await leerActividad(), user.id, profile?.role as string | undefined)) {
         /* Quien tiene Mi cuenta como casa (dueño, super admin, quien trabaja en
            varios locales) no tiene UN restaurante: el «de casa» de su perfil es
            solo el primero que creó. Mandarlo ahí lo dejaba en el login de ese
@@ -119,24 +117,18 @@ export async function getResumeSession(
   const { data: { user } } = await getStaffUser();
   if (!user) return null;
 
-  /* Vencida por inactividad: NO se ofrece continuar.
-     La cookie de Supabase puede seguir viva días, pero los layouts de destino
-     (mi-cuenta, admin, super) aplican su propia ventana de 30 min y rebotan a
-     /admin/logout-operator. Sin esta comprobación, "Continuar como {nombre}"
-     prometía algo que la pantalla siguiente deshacía: el dueño pulsaba su
-     nombre y aterrizaba de vuelta en el login con la sesión ya cerrada, que
-     es exactamente lo que se reportó el 2026-09-02. Un solo reloj para las
-     dos pantallas — el mismo `isSessionStale` que usan los layouts. */
-  const seen = await leerActividad();
-  if (isSessionStale(seen, user.id)) return null;
-  if (marcaDePinVencida((await cookies()).get(OPERATOR_COOKIE)?.value, user.id, seen)) return null;
-
   const { data: profile } = await supabase
     .from('profiles')
     .select('role, permissions, full_name, restaurant_id')
     .eq('id', user.id)
     .single();
   if (!profile) return null;
+
+  /* Vencida por inactividad (solo el Super Admin): NO se ofrece continuar. El
+     layout de destino rebotaría a /admin/logout-operator y «Continuar como
+     {nombre}» prometería algo que la pantalla siguiente deshace (2026-09-02).
+     Un solo reloj para las dos pantallas. */
+  if (isSessionStale(await leerActividad(), user.id, profile.role as string)) return null;
 
   const lowPrivilege = isLowPrivilegeRole(profile.role as string);
   // Aparato de confianza del local: la grilla de PIN manda para cualquier

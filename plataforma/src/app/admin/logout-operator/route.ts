@@ -1,14 +1,11 @@
 // Destino de redirect cuando un layout detecta una sesión vencida por
-// inactividad — la de operador/PIN (ver isOperatorSessionStale) o, desde el
-// checklist 2026-08-25 §2, también la de correo/Google (ver isSessionStale).
+// inactividad (hoy solo la del Super Admin, ver lib/auth/session-window.ts).
 // Un route handler SÍ puede escribir cookies (a diferencia del Server
-// Component que redirige aquí), así que es donde se cierra la sesión de
-// verdad, sea cual sea la marca que venció.
+// Component que redirige aquí), así que es donde se cierra la sesión de verdad.
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { borrarMarcaDePin } from '@/lib/auth/operator-session';
 import { borrarActividad } from '@/lib/auth/session-activity';
-import { cerrarCocina } from '@/lib/auth/cocina-abierta';
 import { publicUrl } from '@/lib/public-origin';
 import { authPathFor } from '@/lib/tenant';
 
@@ -17,7 +14,6 @@ export async function GET(req: Request) {
   await supabase.auth.signOut({ scope: 'local' });
   await borrarMarcaDePin();
   await borrarActividad();
-  await cerrarCocina();
   // `req.url` NO sirve para esto: detrás del proxy de Render devolvía
   // `https://localhost:10000/admin/login`. Ver lib/public-origin.ts — esta
   // ruta era la que rompía "Continuar como {nombre}".

@@ -6,7 +6,7 @@ import { createServiceClient } from '@/lib/supabase/service';
 import { getRestaurantBySlug } from '@/lib/db/restaurants';
 import { can } from '@/lib/permissions';
 import { planPermiteTomarPedido } from '@/lib/plans';
-import { esSesionDePin, isOperatorSessionStale, OPERATOR_COOKIE } from '@/lib/auth/operator-session';
+import { esSesionDePin, OPERATOR_COOKIE } from '@/lib/auth/operator-session';
 import { isSessionStale, leerActividad } from '@/lib/auth/session-activity';
 import { CAMBIO_OBLIGATORIO, debeCambiarContrasena } from '@/lib/auth/password-change-rules';
 import { decideTenantAccess } from '@/lib/auth/tenant-guard';
@@ -17,7 +17,6 @@ import { resolveEffectiveRole } from '@/lib/db/membership';
 import { authPathFor } from '@/lib/tenant';
 import { preferenciasDelAparato } from '@/lib/preferencias-aparato-server';
 import AdminShell from '@/components/admin/shell';
-import OperatorHeartbeat from '@/components/admin/operator-heartbeat';
 import SessionHeartbeat from '@/components/admin/session-heartbeat';
 import type { Metadata } from 'next';
 import { panelLink } from '@/lib/panel-links-server';
@@ -54,12 +53,8 @@ export default async function WaiterLayout({ children }: { children: React.React
   const cookieStore = await cookies();
   const opCookie = cookieStore.get(OPERATOR_COOKIE)?.value;
   const isOperatorSession = !!opCookie;
-  const actividad = await leerActividad();
-  if (isOperatorSessionStale(opCookie, profile.role as string, user.id, actividad)) {
-    redirect(authPathFor('/admin/logout-operator', tenantSlug));
-  }
-  // Checklist 2026-08-25 §2 — ver (protected)/layout.tsx.
-  if (isSessionStale(actividad, user.id)) {
+  // Solo el Super Admin se cierra por inactividad (session-window.ts).
+  if (isSessionStale(await leerActividad(), user.id, profile.role as string)) {
     redirect(authPathFor('/admin/logout-operator', tenantSlug));
   }
   // ACC-05: contraseña que eligió otro (el dueño, o Leogin en un rescate) →
@@ -155,7 +150,6 @@ export default async function WaiterLayout({ children }: { children: React.React
       isOperatorSession={isOperatorSession}
       franja={pase && <FranjaSoporte local={restaurantName} cambios={pase.modo === 'cambios'} />}
     >
-      {isOperatorSession && <OperatorHeartbeat profileId={user.id} />}
       <SessionHeartbeat />
       {children}
     </AdminShell>

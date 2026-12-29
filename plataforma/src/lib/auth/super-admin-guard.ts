@@ -51,7 +51,7 @@ export async function currentSuperAdmin(): Promise<SuperAdminSession | null> {
     data: { user },
   } = await getStaffUser();
   if (!user) return null;
-  if (isSessionStale(await leerActividad(), user.id)) return null;
+  if (isSessionStale(await leerActividad(), user.id, 'SUPER_ADMIN')) return null;
 
   const { data: profile } = await supabase
     .from('profiles')

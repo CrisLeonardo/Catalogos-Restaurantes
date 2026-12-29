@@ -55,8 +55,7 @@ export default function TrustedDevicesPanel({ restaurantId, devices, requiresTru
     >
       <Card className="p-4.5 flex flex-col gap-3.5">
       <p style={{ fontSize: 12, color: 'var(--u-text-3)', margin: 0, lineHeight: 1.5 }}>
-        En los aparatos del local el PIN se vuelve a pedir a los 30 minutos sin usarlo. Para agregar uno,
-        entra ahí con tu cuenta y toca «Autorizar».
+        Para agregar un aparato del local, entra ahí con tu cuenta y toca «Autorizar».
       </p>
 
       {/* Este aparato */}

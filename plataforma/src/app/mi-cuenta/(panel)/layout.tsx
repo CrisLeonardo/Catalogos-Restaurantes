@@ -7,7 +7,6 @@ import LeoginLogo from '@/components/leogin-logo';
 import { Icon } from '@/components/icons';
 import { isSyntheticStaffEmail } from '@/lib/staff-email';
 import { logout } from '@/lib/actions/auth';
-import { isSessionStale, leerActividad } from '@/lib/auth/session-activity';
 import SessionHeartbeat from '@/components/admin/session-heartbeat';
 import { ToastProvider, Toaster } from '@/components/ui/toast';
 import MiCuentaNav from './mi-cuenta-nav';
@@ -40,12 +39,6 @@ export default async function MiCuentaPanelLayout({ children }: { children: Reac
   const { data: { user } } = await getStaffUser();
   if (!user) redirect('/admin/login');
 
-  // Checklist 2026-08-25 §2 — ver /admin/(protected)/layout.tsx. Mi cuenta
-  // (dueño de grupo, o dueño con varios restaurantes) tampoco tenía ningún
-  // candado de inactividad.
-  if (isSessionStale(await leerActividad(), user.id)) {
-    redirect('/admin/logout-operator');
-  }
   // ACC-05: contraseña que eligió otro → a cambiarla, desde cualquier pestaña
   // de Mi cuenta salvo la de Seguridad, que es donde se cambia.
   if (debeCambiarContrasena(user)

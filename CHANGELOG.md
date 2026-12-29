@@ -5,7 +5,14 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
 ## Sin publicar
-Migraciones **229** y **230**: se aplican **antes** de desplegar el código.
+Migraciones **229**, **230** y **231**: se aplican **antes** de desplegar el código.
+
+### La sesión ya no se cierra sola
+En la PC de caja se cerraba a los 30 minutos sin tocarla, y con ella se iban los pedidos de la pantalla: el escritorio dejaba de sonar sin que nadie se diera cuenta.
+- **Nadie de un restaurante tiene que volver a entrar** por haber dejado el aparato quieto, ni con correo, Google o PIN. El control total de Leogin sí sigue cerrándose a los 30 minutos.
+- **Para sacar a alguien:** «Salir», «Cambiar de usuario», quitarlo del equipo, o **quitarle o cambiarle el PIN, que ahora cierra lo que tuviera abierto**. Cambiar la contraseña hace lo mismo.
+- **Ojo:** quien tome un aparato con la sesión abierta actúa como esa persona. El bloqueo de pantalla con PIN, opcional, está por diseñarse.
+- Corregido: un toque en la pantalla después de vencida la sesión la revivía.
 
 ### Avisos de pedidos: al local correcto, y ya no a quien salió del equipo
 - **Quien tiene dos locales se apuntaba siempre al primero.** La campana vale ahora para el panel donde está, y al pasar al otro local se apunta también a ese.
