@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Maqueta de la demo de Leogin · Rincón 502</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f2f1ee;
+      --surface: #fff;
+      --subtle: #e9e7e2;
+      --border: #d6d2ca;
+      --ink: #17161a;
+      --muted: #56515a;
+      --accent: #a8441f;
+      --on-accent: #fff;
+      --ok-bg: #e3f3e8;
+      --ok: #205e36;
+      --warn-bg: #fdf1d8;
+      --warn: #755000;
+      --menu-bg: #faf6ef;
+      --menu-border: #e4d9cc;
+      --menu-ink: #291e18;
+      --menu-muted: #635247;
+      --menu-accent: #ad4123;
+      font-family: Geist, "Segoe UI", system-ui, sans-serif;
+      line-height: 1.45;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        color-scheme: dark;
+        --bg: #0c0b0a;
+        --surface: #1a1917;
+        --subtle: #25231f;
+        --border: #403c36;
+        --ink: #f5f3ef;
+        --muted: #d3cfc8;
+        --accent: #f08a60;
+        --on-accent: #23130d;
+        --ok-bg: #16281c;
+        --ok: #8bdda0;
+        --warn-bg: #2b2210;
+        --warn: #efc671;
+      }
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; background: var(--bg); color: var(--ink); }
+    h1, h2, h3, p { margin: 0; }
+    h1, h2, h3 { line-height: 1.2; letter-spacing: -.025em; }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    a { color: var(--accent); text-underline-offset: 4px; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    [tabindex="-1"]:focus { outline: none; }
+    img { display: block; max-width: 100%; }
+    small { font-size: 13px; }
+    .money { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .muted { color: var(--muted); }
+    .top {
+      max-width: 1080px;
+      min-height: 64px;
+      padding: 8px clamp(12px, 3vw, 24px);
+      margin-inline: auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 7px; font-size: 18px; font-weight: 800; letter-spacing: -.035em; }
+    .switch, .categories, .workspace-nav { display: flex; gap: 4px; }
+    .switch { border: 1px solid var(--border); border-radius: 12px; background: var(--surface); padding: 3px; }
+    .switch button, .categories button, .workspace-nav button {
+      min-height: 44px;
+      padding: 0 12px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 650;
+      white-space: nowrap;
+    }
+    .switch [aria-pressed="true"], .workspace-nav [aria-current="page"] { background: var(--ink); color: var(--surface); }
+    .switch button:hover:not([aria-pressed="true"]), .workspace-nav button:hover:not([aria-current]) { background: var(--subtle); color: var(--ink); }
+    .stage { max-width: 1080px; margin: 0 auto; }
+    .menu, .menu-dialog {
+      color-scheme: light;
+      --ink: var(--menu-ink);
+      --muted: var(--menu-muted);
+      --accent: var(--menu-accent);
+      --surface: #fff;
+      --on-accent: #fff;
+      --border: var(--menu-border);
+      --subtle: #f2e9dd;
+      color: var(--ink);
+      background: var(--menu-bg);
+    }
+    .menu { width: min(100%, 460px); margin-inline: auto; padding: 0 15px 16px; border: 1px solid var(--border); border-radius: 18px; }
+    .restaurant { padding: 14px 0 10px; }
+    .restaurant h1 { font-size: clamp(28px, 5vw, 34px); font-weight: 800; }
+    .restaurant p { color: var(--muted); font-size: 14px; margin-top: 3px; }
+    .categories { overflow-x: auto; scrollbar-width: thin; padding: 5px 4px 7px; margin-inline: -4px; }
+    .categories button { padding-inline: 11px; border: 1px solid var(--border); background: var(--surface); }
+    .categories [aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+    .products { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 5px; }
+    .dish { display: flex; flex-direction: column; padding: 0; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; background: var(--surface); color: var(--ink); text-align: left; }
+    button.dish:hover { border-color: var(--accent); }
+    .dish img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+    .dish-copy { display: flex; flex: 1; flex-direction: column; justify-content: space-between; gap: 4px; padding: 9px 10px 10px; }
+    .dish-copy strong { font-size: 15px; line-height: 1.2; }
+    .dish-price { display: flex; justify-content: space-between; align-items: center; gap: 4px; font-weight: 700; color: var(--accent); }
+    .dish-price svg { width: 21px; height: 21px; }
+    .menu-action { position: sticky; bottom: 0; padding-block: 8px max(8px, env(safe-area-inset-bottom)); margin-top: 4px; background: var(--menu-bg); }
+    .menu-action button { width: 100%; justify-content: space-between; }
+    .primary, .secondary, .text-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 46px;
+      padding: 0 14px;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .primary { color: var(--on-accent); background: var(--accent); }
+    .primary:hover { opacity: .9; }
+    .secondary { border-color: var(--border); color: var(--ink); background: var(--surface); }
+    .secondary:hover { background: var(--subtle); }
+    .text-button { color: var(--accent); padding-inline: 4px; background: transparent; }
+    .text-button:hover { text-decoration: underline; }
+    .panel { margin-inline: 12px; border: 1px solid var(--border); border-radius: 18px; background: var(--surface); }
+    .workspace-nav { padding: 10px 11px; border-bottom: 1px solid var(--border); }
+    .workspace-nav button { flex: 0 1 auto; }
+    .workspace-body { min-height: 310px; padding: clamp(13px, 3vw, 27px); }
+    .workspace-body h1 { font-size: 25px; }
+    .workspace-body h2 { font-size: 17px; }
+    .flow-layout { display: grid; grid-template-columns: minmax(0, 540px) minmax(0, 1fr); gap: 16px 24px; align-items: start; }
+    .flow-layout > * { min-width: 0; }
+    .summary { padding: 11px 0; }
+    .summary strong { display: block; font-size: 36px; line-height: 1.15; letter-spacing: -.035em; }
+    .rows { margin: 8px 0 0; padding: 0; list-style: none; }
+    .rows li { display: flex; align-items: baseline; justify-content: space-between; gap: 8px 14px; padding: 11px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+    .rows li:last-child { border-bottom: 0; }
+    .rows small { display: block; color: var(--muted); }
+    .row-right { text-align: right; }
+    .ticket { padding: 14px; border: 1px solid var(--border); border-radius: 14px; margin-top: 11px; }
+    .ticket-head, .total { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+    .ticket-head p { font-size: 14px; color: var(--muted); }
+    .ticket .actions { margin-top: 8px; }
+    .status { display: inline-block; border-radius: 999px; background: var(--subtle); color: var(--ink); padding: 3px 9px; font-size: 13px; font-weight: 650; }
+    .status.attention { background: var(--warn-bg); color: var(--warn); }
+    .status.ok { background: var(--ok-bg); color: var(--ok); }
+    .actions { display: flex; flex-wrap: wrap; gap: 5px 12px; margin-top: 12px; }
+    .guidance { border-radius: 12px; background: var(--subtle); padding: 12px 14px; }
+    .guidance p { font-size: 14px; color: var(--muted); margin-top: 4px; }
+    .workspace-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 8px; border-top: 1px solid var(--border); padding: 4px 12px; }
+    .module-list { padding: 0; margin: 6px 0 0; list-style: none; max-width: 600px; }
+    .module-list li + li { border-top: 1px solid var(--border); }
+    .module-list button { width: 100%; min-height: 48px; padding: 4px 8px; display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--ink); text-align: left; border: 0; background: transparent; border-radius: 8px; }
+    .module-list button:hover { background: var(--subtle); }
+    .module-list button svg { flex: none; width: 16px; height: 16px; }
+    .menu-dialog { width: min(430px, calc(100% - 24px)); max-height: calc(100dvh - 24px); border: 1px solid var(--border); border-radius: 18px; padding: 16px; }
+    .menu-dialog::backdrop { background: #181414a8; }
+    .dialog-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .dialog-head h2 { font-size: 21px; }
+    .dialog-close { width: 44px; min-height: 44px; padding: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 9px; color: var(--ink); font-size: 22px; flex: none; }
+    .dialog-description { font-size: 14px; color: var(--muted); margin-top: 5px; }
+    .option { display: flex; align-items: center; gap: 9px; min-height: 44px; border-bottom: 1px solid var(--border); font-size: 14px; }
+    .option input { width: 18px; height: 18px; accent-color: var(--accent); }
+    .total { padding-top: 10px; margin-top: 8px; border-top: 1px solid var(--border); }
+    .wide { width: 100%; }
+    .review { max-width: 1080px; padding: 26px 16px 44px; margin-inline: auto; }
+    .review details { border-top: 1px solid var(--border); }
+    .review details:last-child { border-bottom: 1px solid var(--border); }
+    .review summary { min-height: 46px; padding: 12px 0; font-weight: 700; cursor: pointer; }
+    .review details p, .review details li { max-width: 75ch; font-size: 14px; color: var(--muted); }
+    .review details p { margin: 0 0 10px; }
+    .review li + li { margin-top: 6px; }
+    .comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 12px 0; }
+    .reference { margin: 0; min-width: 0; }
+    .reference figcaption { margin-bottom: 5px; font-size: 13px; font-weight: 700; }
+    .reference-screen { padding: 11px; border-radius: 12px; border: 1px solid var(--menu-border); background: var(--menu-bg); color: var(--menu-ink); }
+    .reference-screen.before { background: #191714; border-color: #38322d; color: #f7f3ef; }
+    .reference-screen h2 { font-size: 18px; margin: 5px 0 9px; overflow-wrap: anywhere; }
+    .reference-screen img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 8px; }
+    .reference-screen span, .reference-screen strong { display: block; font-size: 13px; margin-top: 5px; }
+    .review-links { display: flex; flex-wrap: wrap; gap: 0 14px; margin-bottom: 8px; }
+    .review-links a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    @media (max-width: 600px) {
+      .flow-layout { grid-template-columns: 1fr; }
+      .workspace-nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding-inline: 6px; gap: 2px; }
+      .workspace-nav button { padding-inline: 3px; font-size: 13px; }
+    }
+    @media (max-width: 420px) {
+      .categories button { padding-inline: 7px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><img src="../../plataforma/public/logo-mark.svg" width="24" height="24" alt="">leogin</div>
+    <nav class="switch" aria-label="Vistas de la demo">
+      <button type="button" data-view="carta" aria-pressed="true">Carta</button>
+      <button type="button" data-view="panel" aria-pressed="false">Panel de prueba</button>
+    </nav>
+  </header>
+  <main class="stage" id="demo">
+    <section class="menu" id="carta" aria-labelledby="carta-titulo">
+      <header class="restaurant">
+        <h1 id="carta-titulo" tabindex="-1">Rincón 502</h1>
+        <p>Hamburguesas, pizzas y pastas</p>
+      </header>
+      <nav class="categories" aria-label="Categorías de la carta" id="categorias"></nav>
+      <div class="products" id="productos"></div>
+      <div class="menu-action" id="carta-accion" hidden></div>
+    </section>
+    <section class="panel" id="panel" aria-label="Panel de prueba de Rincón 502" hidden>
+      <nav class="workspace-nav" aria-label="Secciones del panel">
+        <button type="button" data-screen="hoy" aria-current="page">Hoy</button>
+        <button type="button" data-screen="servicio">Servicio</button>
+        <button type="button" data-screen="cocina">Cocina</button>
+        <button type="button" data-screen="caja">Caja</button>
+        <button type="button" data-screen="mas">Más</button>
+      </nav>
+      <div class="workspace-body" id="panel-contenido"></div>
+      <footer class="workspace-foot">
+        <small class="muted">Rincón 502 · Datos ficticios</small>
+        <button class="text-button" type="button" data-action="reset">Reiniciar demo</button>
+      </footer>
+    </section>
+  </main>
+  <div class="sr-only" id="anuncio" role="status"></div>
+  <dialog class="menu-dialog" id="detalle" aria-labelledby="detalle-titulo"></dialog>
+
+  <aside class="review" aria-label="Notas de la maqueta">
+    <details>
+      <summary>Comparar con la demo actual</summary>
+      <div class="comparison">
+        <figure class="reference">
+          <figcaption>Antes · Carta pública</figcaption>
+          <div class="reference-screen before">
+            <h2>Rincón 502</h2>
+            <span>Lo más pedido esta semana</span>
+            <strong>Rincón Clásica · Q52.00</strong>
+            <span>Todo · Hamburguesas</span>
+            <img src="../../plataforma/public/demo/rincon502/rincon-clasica.webp" alt="" loading="lazy" width="170" height="113">
+          </div>
+        </figure>
+        <figure class="reference">
+          <figcaption>Propuesta · Carta clara</figcaption>
+          <div class="reference-screen">
+            <h2>Rincón 502</h2>
+            <span>Todo · Hamburguesas</span>
+            <img src="../../plataforma/public/demo/rincon502/rincon-clasica.webp" alt="" loading="lazy" width="170" height="113">
+            <strong>Rincón Clásica · Q52.00</strong>
+          </div>
+        </figure>
+      </div>
+      <p>Comparación esquemática con ilustraciones del repositorio. La carta en producción usa el catálogo, las fotos y el tema de Rincón 502. En la propuesta, los platillos quedan justo después de la marca y una fila de categorías. «Panel de prueba» abre el lado del restaurante en un toque.</p>
+      <p>A 390 × 844 px, la cuadrícula de la carta pública empieza a 344 px del borde superior, debajo de «Lo más pedido». En la maqueta empieza a 211 px. A 1280 × 844 px pasa de 333 px a 218 px.</p>
+      <div class="review-links">
+        <a href="https://demo.distleogin.com/">Ver la carta actual</a>
+        <a href="https://demo.distleogin.com/?caso=mesas">Recorrido de mesas</a>
+        <a href="https://demo.distleogin.com/?caso=mostrador">Recorrido de mostrador</a>
+        <a href="https://distleogin.com/#demo">Prueba con QR en la web</a>
+      </div>
+    </details>
+    <details>
+      <summary>Cómo se podría construir</summary>
+      <ol>
+        <li><strong>Carta clara.</strong> Aplicar una variante clara de superficies sólidas solo en el contexto de la demo pública, tanto al leer la carta existente como al usar el respaldo estático. El tema se resuelve al cargar para que la carta abra clara desde el primer render, incluso con el dispositivo en oscuro.</li>
+        <li><strong>Un pedido en dos vistas.</strong> «Probar la demo» abre la carta y deja «Panel de prueba» a un toque. En la maqueta, enviar comanda requiere cuatro toques desde la carta con un producto básico. En Cocina puedes aceptarla y marcarla lista. Servicio la entrega, Caja registra el cobro de prueba y Hoy muestra la venta. El QR y los recorridos por tipo de negocio quedan como accesos secundarios.</li>
+        <li><strong>El panel real en un entorno de prueba.</strong> Reutilizar pantallas y permisos de la aplicación con una instancia aislada y datos sembrados a partir del catálogo de muestra. Dar a cada visita una sesión independiente, con estado reiniciable y sin credenciales públicas compartidas. Probar primero el pedido conectado y ofrecer Catálogo, Inventario, Reservaciones y Lealtad como exploración. Los datos históricos se pueden sembrar con identificadores ficticios.</li>
+        <li><strong>Antes de publicar el panel.</strong> Probar aislamiento entre visitantes, expiración y límites de uso. Hacer simuladas las integraciones de impresión, WhatsApp, correo, cobros y facturación. Mostrar los módulos con el plan que los habilita.</li>
+      </ol>
+      <p>Esta maqueta guarda el pedido en memoria mientras está abierta. Usa un pedido para llevar con un pago en efectivo de prueba y ejemplos de lectura para los módulos secundarios. Queda por decidir qué módulos, además del pedido, se podrán modificar en el panel público.</p>
+    </details>
+  </aside>
+
+  <script>
+    const assets = '../../plataforma/public/demo/rincon502/';
+    const dishes = [
+      { id: 'clasica', name: 'Rincón Clásica', price: 52, category: 'Hamburguesas', image: 'rincon-clasica', description: 'Carne de 150 g, queso cheddar, lechuga, tomate, cebolla morada y papas.', onion: true },
+      { id: 'limonada', name: 'Limonada con Menta', price: 18, category: 'Bebidas', image: 'limonada-con-menta', description: 'Limonada de la casa con menta fresca.' },
+      { id: 'pizza', name: 'Pizza Margarita', price: 75, category: 'Pizzas', image: 'pizza-margarita', description: 'Pizza mediana con tomate, mozzarella y albahaca.' },
+      { id: 'volcan', name: 'Volcán de Chocolate', price: 32, category: 'Postres', image: 'volcan-de-chocolate', description: 'Pastel tibio con centro fundido.' },
+    ];
+    const categories = ['Todo', 'Hamburguesas', 'Bebidas', 'Pizzas', 'Postres'];
+    const stages = ['Nuevo', 'En cocina', 'Listo para entregar', 'Entregado', 'Cobrado'];
+    const modules = {
+      catalogo: { name: 'Catálogo', rows: dishes.map(dish => [dish.name, dish.category, money(dish.price)]) },
+      inventario: { name: 'Inventario', rows: [['Queso cheddar', 'Mínimo de 3 kg', '2 kg · Bajo'], ['Pan brioche', 'Mínimo de 20 unidades', '36 unidades']] },
+      reservas: { name: 'Reservaciones', rows: [['Mesa para 4', 'Hoy, 19:00', 'Confirmada'], ['Mesa para 2', 'Hoy, 19:30', 'Pendiente']] },
+      lealtad: { name: 'Lealtad', rows: [['10 puntos por Q100', 'Acumulación de la muestra', 'Activo'], ['Limonada con Menta', 'Recompensa de la muestra', '50 puntos']] },
+    };
+    const byId = id => document.getElementById(id);
+    const dialog = byId('detalle');
+    const plus = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+    const chevron = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+    const sampleSales = 1240;
+    const sampleOrders = 32;
+    let view = 'carta';
+    let screen = 'hoy';
+    let category = 'Todo';
+    let cart = [];
+    let order = null;
+    let selected = null;
+    let dialogTrigger = null;
+
+    function money(amount) {
+      return `Q${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+
+    function total(items) {
+      return items.reduce((sum, item) => sum + item.dish.price * item.quantity, 0);
+    }
+
+    function announce(message) {
+      byId('anuncio').textContent = message;
+    }
+
+    function renderProducts() {
+      byId('categorias').innerHTML = categories.map(name => `
+        <button type="button" data-category="${name}" aria-pressed="${name === category}">${name}</button>`).join('');
+      const element = order ? 'article' : 'button';
+      byId('productos').innerHTML = dishes.filter(dish => category === 'Todo' || dish.category === category).map(dish => `
+        <${element} class="dish" ${order ? '' : `type="button" data-dish="${dish.id}"`}>
+          <img src="${assets}${dish.image}.webp" alt="" width="200" height="150">
+          <span class="dish-copy"><strong>${dish.name}</strong><span class="dish-price"><span class="money">${money(dish.price)}</span>${order ? '' : plus}</span></span>
+        </${element}>`).join('');
+    }
+
+    function renderMenuAction() {
+      const area = byId('carta-accion');
+      area.hidden = !cart.length && !order;
+      area.innerHTML = cart.length
+        ? `<button class="primary" type="button" data-action="cart">Ver carrito <span class="money">${money(total(cart))}</span></button>`
+        : order ? `<button class="secondary" type="button" data-action="track">Ver pedido #121 <span>${stages[order.stage]}</span></button>` : '';
+    }
+
+    function show(nextView, nextScreen = screen) {
+      view = nextView;
+      screen = nextScreen;
+      byId('carta').hidden = view !== 'carta';
+      byId('panel').hidden = view !== 'panel';
+      document.querySelectorAll('.switch [data-view]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.view === view)));
+      if (view === 'panel') renderPanel();
+      else renderMenuAction();
+      const heading = document.querySelector(`#${view} h1`);
+      heading.focus({ preventScroll: true });
+      window.scrollTo(0, 0);
+    }
+
+    function dialogContent(title, content) {
+      dialog.innerHTML = `
+        <header class="dialog-head"><h2 id="detalle-titulo">${title}</h2><button class="dialog-close" type="button" data-action="close" aria-label="Cerrar" autofocus>×</button></header>
+        ${content}`;
+      if (!dialog.open) dialog.showModal();
+    }
+
+    function openDish(dish) {
+      selected = dish;
+      dialogContent(dish.name, `
+        <p class="dialog-description">${dish.description}</p>
+        ${dish.onion ? '<label class="option"><input type="checkbox" id="sin-cebolla"> Sin cebolla</label>' : ''}
+        <div class="actions"><button class="primary wide" type="button" data-action="add">Agregar ${money(dish.price)}</button></div>`);
+    }
+
+    function itemRows(items, removable = false) {
+      return `<ul class="rows">${items.map((item, index) => `
+        <li><span><strong>${item.quantity} × ${item.dish.name}</strong>${item.onion ? '<small>Sin cebolla</small>' : ''}</span>
+          <span class="row-right"><span class="money">${money(item.dish.price * item.quantity)}</span>
+          ${removable ? `<button class="text-button" type="button" data-remove="${index}" aria-label="Quitar ${item.dish.name} del carrito">Quitar</button>` : ''}</span></li>`).join('')}</ul>`;
+    }
+
+    function openCart() {
+      dialogContent('Tu carrito', `
+        <p class="dialog-description">Para llevar · Pedido de prueba</p>
+        ${itemRows(cart, true)}
+        <p class="total"><strong>Total</strong><strong class="money">${money(total(cart))}</strong></p>
+        <div class="actions"><button class="primary wide" type="button" data-action="send">Enviar pedido de prueba</button></div>`);
+    }
+
+    function track() {
+      const messages = [
+        'Tu pedido ya aparece en Cocina.',
+        'Cocina está preparando tu pedido.',
+        'Ya puedes pasar a recogerlo.',
+        'Servicio marcó el pedido como entregado.',
+        'Caja registró el cobro de prueba.',
+      ];
+      dialogContent('Pedido #121', `
+        <p class="dialog-description"><strong>${stages[order.stage]}</strong> · ${messages[order.stage]}</p>
+        <div class="actions"><button class="primary wide" type="button" data-jump="${nextStep().screen}">${nextStep().label}</button></div>`);
+    }
+
+    function nextStep() {
+      if (order.stage < 2) return { screen: 'cocina', label: 'Abrir Cocina', help: 'Aquí reciben y preparan la comanda.' };
+      if (order.stage === 2) return { screen: 'servicio', label: 'Abrir Servicio', help: 'Aquí confirman que el pedido se entregó.' };
+      if (order.stage === 3) return { screen: 'caja', label: 'Abrir Caja', help: 'Aquí registran el cobro del pedido.' };
+      return { screen: 'hoy', label: 'Ver ventas de hoy', help: 'El dueño ya puede ver la venta.' };
+    }
+
+    function status() {
+      const tone = order.stage === 0 ? 'attention' : order.stage >= 2 ? 'ok' : '';
+      return `<span class="status ${tone}">${stages[order.stage]}</span>`;
+    }
+
+    function ticket(action, detail = '') {
+      return `<article class="ticket">
+        <div class="ticket-head"><div><h2>Pedido #121</h2><p>Para llevar</p></div>${status()}</div>
+        ${itemRows(order.items)}${detail}
+        ${action ? `<div class="actions">${action}</div>` : ''}
+      </article>`;
+    }
+
+    function actionAdvance(label) {
+      return `<button type="button" class="primary" data-action="advance">${label}</button>`;
+    }
+
+    function sampleRows(rows) {
+      return `<ul class="rows">${rows.map(([name, note, value]) => `
+        <li><span><strong>${name}</strong>${note ? `<small>${note}</small>` : ''}</span><span class="row-right">${value}</span></li>`).join('')}</ul>`;
+    }
+
+    function guidance() {
+      if (!order) return '<aside class="guidance"><h2>Prueba un pedido</h2><p>Elige algo en la carta y sigue tu pedido por el panel.</p><button class="text-button" type="button" data-view="carta">Abrir la carta</button></aside>';
+      const step = nextStep();
+      if (screen === step.screen) return '';
+      return `<aside class="guidance"><h2>${order.stage === 4 ? 'Venta registrada' : 'Sigue el pedido'}</h2><p>${step.help}</p><button class="text-button" type="button" data-jump="${step.screen}">${step.label}</button></aside>`;
+    }
+
+    function renderPanel() {
+      const active = modules[screen] ? 'mas' : screen;
+      document.querySelectorAll('.workspace-nav button').forEach(button => {
+        if (button.dataset.screen === active) button.setAttribute('aria-current', 'page');
+        else button.removeAttribute('aria-current');
+      });
+      const hasPayment = order?.stage === 4;
+      const taken = hasPayment ? total(order.items) : 0;
+      const wrap = (title, body) => `<div class="flow-layout"><div><h1 class="${modules[screen] ? '' : 'sr-only'}" tabindex="-1">${title}</h1>${body}</div>${guidance()}</div>`;
+
+      const views = {
+        hoy: () => wrap('Hoy', `
+          <div class="summary"><p class="muted">Ventas de hoy</p><strong class="money">${money(sampleSales + taken)}</strong></div>
+          ${sampleRows([['Pedidos cobrados', '', sampleOrders + Number(hasPayment)], ['Efectivo', '', money(640 + taken)], ['Tarjeta', '', money(600)]])}
+          ${hasPayment ? `<p class="total"><strong>Pedido #121 · Cobrado</strong><strong class="money">${money(taken)}</strong></p>` : ''}`),
+        servicio: () => wrap('Servicio', `
+          ${order ? ticket(order.stage === 2 ? actionAdvance('Entregar pedido') : '') : ''}
+          ${sampleRows([['Mesa 2', '2 personas', 'En cocina'], ['Mesa 4', '', 'Libre']])}`),
+        cocina: () => wrap('Cocina', order
+          ? ticket(order.stage === 0 ? actionAdvance('Aceptar comanda') : order.stage === 1 ? actionAdvance('Marcar listo') : '')
+          : '<p class="summary muted">Aquí aparecerá el pedido que envíes desde la carta.</p>'),
+        caja: () => wrap('Caja', `
+          ${sampleRows([['Efectivo en turno', 'Incluye fondo inicial de Q100.00', money(740 + taken)], ['Cobros con tarjeta', '', money(600)]])}
+          ${order ? ticket(order.stage === 3 ? actionAdvance('Registrar cobro de prueba') : '', `<p class="total"><strong>${hasPayment ? 'Cobrado en efectivo' : 'Total del pedido'}</strong><strong class="money">${money(total(order.items))}</strong></p>`) : ''}`),
+        mas: () => wrap('Más del panel', `<ul class="module-list">${Object.entries(modules).map(([id, module]) => `
+          <li><button type="button" data-screen="${id}">${module.name}${chevron}</button></li>`).join('')}</ul>`),
+      };
+      const module = modules[screen];
+      byId('panel-contenido').innerHTML = module
+        ? wrap(module.name, sampleRows(module.rows) + '<button class="text-button" type="button" data-screen="mas">Volver a Más</button>')
+        : views[screen]();
+    }
+
+    dialog.addEventListener('close', () => {
+      if (dialog.open) return;
+      const trigger = dialogTrigger;
+      dialogTrigger = null;
+      if (!trigger) return;
+      if (trigger.isConnected) trigger.focus({ preventScroll: true });
+      else (byId('carta-accion').querySelector('button') ?? byId('carta-titulo')).focus({ preventScroll: true });
+    });
+
+    document.addEventListener('click', event => {
+      const button = event.target.closest('button');
+      if (!button) return;
+      const { view: nextView, screen: nextScreen, category: nextCategory, dish, action, jump, remove } = button.dataset;
+      if (nextView) return show(nextView);
+      if (nextScreen) return show('panel', nextScreen);
+      if (jump) {
+        dialogTrigger = null;
+        if (dialog.open) dialog.close();
+        return show('panel', jump);
+      }
+      if (nextCategory) {
+        category = nextCategory;
+        renderProducts();
+        byId('categorias').querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
+        return;
+      }
+      if (dish) {
+        dialogTrigger = button;
+        openDish(dishes.find(item => item.id === dish));
+        return;
+      }
+      if (remove !== undefined) {
+        cart.splice(Number(remove), 1);
+        renderMenuAction();
+        if (cart.length) {
+          openCart();
+          dialog.querySelector('[data-action="send"]').focus();
+        } else {
+          dialog.close();
+          announce('Tu carrito está vacío.');
+        }
+        return;
+      }
+      switch (action) {
+        case 'close': dialog.close(); break;
+        case 'cart': dialogTrigger = button; openCart(); break;
+        case 'track': dialogTrigger = button; track(); break;
+        case 'add': {
+          const onion = byId('sin-cebolla')?.checked ?? false;
+          const item = cart.find(entry => entry.dish.id === selected.id && entry.onion === onion);
+          if (item) item.quantity += 1;
+          else cart.push({ dish: selected, onion, quantity: 1 });
+          renderMenuAction();
+          dialog.close();
+          announce(`${selected.name} en el carrito. Total ${money(total(cart))}.`);
+          break;
+        }
+        case 'send':
+          order = { items: cart, stage: 0 };
+          cart = [];
+          renderProducts();
+          renderMenuAction();
+          track();
+          dialog.querySelector('[data-jump]').focus();
+          announce('Pedido de prueba enviado a Cocina.');
+          break;
+        case 'advance':
+          order.stage += 1;
+          show('panel');
+          announce(`Pedido #121. ${stages[order.stage]}.`);
+          break;
+        case 'reset':
+          cart = [];
+          order = null;
+          category = 'Todo';
+          renderProducts();
+          show('carta', 'hoy');
+          announce('Demo reiniciada.');
+          break;
+      }
+    });
+
+    renderProducts();
+  </script>
+</body>
+</html>
