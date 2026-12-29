@@ -4,7 +4,7 @@
    error junto a los campos sin borrar lo escrito.
    Con `delicado`, <ConIdentidad> pide el código antes de que salga. */
 
-import { useCallback, useState, useTransition, type ReactNode, type Ref } from 'react';
+import { useCallback, useRef, useState, useTransition, type ReactNode, type Ref } from 'react';
 import { useToastManager } from '@/components/ui/toast';
 import { useIdentidad } from '@/components/super/identidad';
 import { useFormDirty } from '@/lib/use-form-dirty';
@@ -21,20 +21,30 @@ export function useAccion() {
   const asegurar = useIdentidad();
   const [error, setError] = useState<string | null>(null);
   const [pendiente, start] = useTransition();
+  /* Un doble toque llega antes de que `pendiente` apague el botón, y varias
+     hojas tienen el suyo fuera del formulario: «Crear cobro» cobraba dos
+     veces. La segunda vuelta se ignora mientras la primera no termine. */
+  const enCurso = useRef(false);
   const correr = useCallback((accion: () => Promise<Respuesta>, o: { aviso?: string; delicada?: boolean; alTerminar?: () => void } = {}) => {
+    if (enCurso.current) return;
+    enCurso.current = true;
     setError(null);
     start(async () => {
-      if (o.delicada && !(await asegurar())) return;
-      let r: Respuesta;
-      try { r = await accion(); } catch (e) {
-        // Una redirección no es un error: la termina Next.
-        if (e instanceof Error && 'digest' in e && String(e.digest).startsWith('NEXT_')) throw e;
-        setError(SIN_RED); return;
+      try {
+        if (o.delicada && !(await asegurar())) return;
+        let r: Respuesta;
+        try { r = await accion(); } catch (e) {
+          // Una redirección no es un error: la termina Next.
+          if (e instanceof Error && 'digest' in e && String(e.digest).startsWith('NEXT_')) throw e;
+          setError(SIN_RED); return;
+        }
+        if (r?.error) { setError(r.error); return; }
+        const aviso = r?.msg ?? r?.aviso ?? (typeof r?.ok === 'string' ? r.ok : o.aviso);
+        if (aviso) toast.add({ title: aviso, type: 'success' });
+        o.alTerminar?.();
+      } finally {
+        enCurso.current = false;
       }
-      if (r?.error) { setError(r.error); return; }
-      const aviso = r?.msg ?? r?.aviso ?? (typeof r?.ok === 'string' ? r.ok : o.aviso);
-      if (aviso) toast.add({ title: aviso, type: 'success' });
-      o.alTerminar?.();
     });
   }, [asegurar, toast]);
   return { correr, pendiente, error, setError };
