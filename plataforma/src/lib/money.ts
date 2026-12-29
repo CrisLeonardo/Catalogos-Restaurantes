@@ -39,6 +39,24 @@ export function fmtMoney(n: number, currency = 'GTQ', decimals = 2): string {
   return `${num < 0 ? '−' : ''}${sym}${Math.abs(num).toLocaleString(LOCALE, { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}`;
 }
 
+/**
+ * El monto que alguien escribió a mano; NaN si no se entiende. En Guatemala
+ * el punto es decimal y la coma separa los miles («Q1,250»), pero también se
+ * usa de decimal («45,50»): tres cifras tras la coma son miles, una o dos son
+ * centavos. Con `replace(',', '.')` suelto, «Q1,250» se guardaba como Q1.25
+ * (auditoría 2026-12-29).
+ */
+export function leerMonto(escrito: unknown): number {
+  if (typeof escrito === 'number') return escrito;
+  const t = String(escrito ?? '').replace(/\s/g, '')
+    .replace(/^(-?)(?:Q|GTQ)\.?/i, '$1').replace(/(?:Q|GTQ|quetzal(?:es)?)$/i, '');
+  if (!t) return NaN;
+  if (/^-?[1-9]\d{0,2}(?:,\d{3})+(?:\.\d{1,2})?$/.test(t)) return Number(t.replace(/,/g, ''));
+  // «1.250,50», como en España: el punto agrupa solo si la coma lleva los centavos.
+  if (/^-?[1-9]\d{0,2}(?:\.\d{3})+,\d{1,2}$/.test(t)) return Number(t.replace(/\./g, '').replace(',', '.'));
+  return Number(t.replace(',', '.'));
+}
+
 /** Cómo escribe los importes un restaurante (Ajustes › Pedidos y cobro):
  *  símbolo, delante o detrás, y los separadores de su país. */
 export interface PanelCurrency {

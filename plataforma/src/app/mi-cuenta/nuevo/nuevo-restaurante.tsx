@@ -14,7 +14,7 @@ import {
   type ComoTePiden, type HorarioAlta, type IntencionAlta, type ModoPedido, type PlanAlta,
 } from '@/lib/alta';
 import { diaDeCobroDelAlta } from '@/lib/billing-signup';
-import { fmtMoney } from '@/lib/money';
+import { fmtMoney, leerMonto } from '@/lib/money';
 import { TEXTO_SIN_PRUEBA, type MotivoSinPrueba } from '@/lib/prueba-del-dueno';
 import { ErrorBox, Field, Stepper, WizardNav, enfocarCampo, localSlugify } from '@/components/signup/wizard-ui';
 import { leerLista } from '@/lib/importar-carta';
@@ -190,7 +190,7 @@ export default function NuevoRestaurante({
 
   /* Lo que ya se puede pintar en la carta: filas completas y válidas. */
   const platos = useMemo(() => filas
-    .map((f) => ({ nombre: f.nombre.trim(), precio: Math.round(Number(f.precio.replace(',', '.')) * 100) / 100 }))
+    .map((f) => ({ nombre: f.nombre.trim(), precio: Math.round(leerMonto(f.precio) * 100) / 100 }))
     .filter((p) => p.nombre.length >= 2 && Number.isFinite(p.precio) && p.precio > 0), [filas]);
 
   const pasos = esElPrimero ? ['Tu cuenta', 'Tu negocio', 'Qué vendes', 'Tu carta'] : ['Tu negocio', 'Qué vendes', 'Tu carta'];

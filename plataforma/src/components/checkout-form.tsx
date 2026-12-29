@@ -43,6 +43,7 @@ import { CuandoPedido, type ProgramadosCheckout } from '@/components/checkout/cu
 import { cuandoLargo } from '@/lib/programados';
 import PuntosAlPagarLinea, { type PuntosAlPagar } from '@/components/checkout/puntos-al-pagar';
 import { useGrupo } from '@/lib/grupo-context';
+import { leerMonto } from '@/lib/money';
 import { ListaGrupo } from '@/components/menu/grupo/piezas';
 import { sumaDe } from '@/lib/pedido-grupo';
 
@@ -483,7 +484,7 @@ export default function CheckoutForm({
 
   // cashAmount: opcional para efectivo a domicilio; si se llena, debe cubrir el total final
   const cashAmountTrim = cashAmount.trim();
-  const cashAmountNum = cashAmountTrim ? Number(cashAmountTrim.replace(',', '.')) : NaN;
+  const cashAmountNum = leerMonto(cashAmountTrim);
   const cashAmountValidoNum = Number.isFinite(cashAmountNum) && cashAmountNum > 0;
   const pagoEnEfectivo = type === 'DELIVERY' && paymentMethod === 'CASH';
   const cashAmountErr = pagoEnEfectivo && cashAmountTrim

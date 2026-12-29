@@ -4,6 +4,7 @@ import { useState, type CSSProperties } from 'react';
 import { Icon } from '@/components/icons-carta';
 import { linkMyAccountByPhone } from '@/lib/actions/loyalty';
 import { getLocalProfile } from '@/lib/customer-local';
+import { leerMonto } from '@/lib/money';
 
 const campo: CSSProperties = {
   width: '100%',
@@ -32,7 +33,7 @@ export default function RecuperarPedidos({ restaurantId, onLinked }: {
     e.preventDefault();
     if (busy) return;
     const numero = phone.replace(/\D/g, '');
-    const monto = Number(total.replace(',', '.'));
+    const monto = leerMonto(total);
     if (numero.length < 8) { setError('Ingresa tu número de 8 dígitos.'); return; }
     if (!total.trim() || !Number.isFinite(monto) || monto < 0) {
       setError('Ingresa el total de tu pedido más reciente.'); return;

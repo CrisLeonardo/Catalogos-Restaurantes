@@ -24,6 +24,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '@/components/icons';
 import { Seg } from '@/components/admin/waiter/pieces';
 import { PAYMENT_LABEL, PAYMENT_METHODS, type PaymentMethod } from '@/lib/payment-method';
+import { leerMonto } from '@/lib/money';
 
 interface Props {
   /** Para el título: «Cerrar la mesa 4». */
@@ -80,7 +81,7 @@ export default function CloseTableSheet({
   }, [onCancel, busy]);
 
   const recibidoNum = useMemo(() => {
-    const n = Number(recibido.replace(',', '.'));
+    const n = leerMonto(recibido);
     return Number.isFinite(n) && n > 0 ? n : 0;
   }, [recibido]);
 
@@ -95,7 +96,7 @@ export default function CloseTableSheet({
   const puesto = useMemo(() => {
     const out: { method: PaymentMethod; amount: number }[] = [];
     for (const m of PAYMENT_METHODS) {
-      const n = Number((partes[m] ?? '').replace(',', '.'));
+      const n = leerMonto(partes[m]);
       if (Number.isFinite(n) && n > 0) out.push({ method: m, amount: Math.round(n * 100) / 100 });
     }
     return out;

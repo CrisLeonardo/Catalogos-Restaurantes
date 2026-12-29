@@ -17,6 +17,7 @@ import {
 import { importeLinea, type LineaServicio, type ResumenComanda } from '@/lib/servicio/comanda';
 import { PAYMENT_LABEL, PAYMENT_METHODS, type PaymentMethod } from '@/lib/payment-method';
 import type { BillBreakdown } from '@/lib/bill-split';
+import { leerMonto } from '@/lib/money';
 import type { ContextoCobroMesa, PagoCobro, RepartoCobro } from '@/lib/cobro-intento';
 import css from './cobro.module.css';
 
@@ -66,7 +67,7 @@ export default function HojaCobro({
   }, [restaurantId, nota]);
   function abrirAhora() {
     if (!restaurantId) return;
-    const n = Number(fondo.replace(',', '.')) || 0;
+    const n = leerMonto(fondo) || 0;
     setErrorTurno(null);
     startAbrir(async () => {
       const r = await abrirTurno({ restaurantId, openingFloat: n });

@@ -19,6 +19,7 @@ import {
   crearReconocimiento, emparejarDictado, partirDictado, textoDeResultado,
 } from '@/lib/servicio/voz';
 import { importeLinea, type LineaServicio } from '@/lib/servicio/comanda';
+import { leerMonto } from '@/lib/money';
 import { subtituloDeMesa, type MesaServicio } from '@/lib/servicio/estado';
 import type { Product } from '@/types';
 
@@ -627,7 +628,7 @@ export function HojaLibre({ nombreInicial, money, onClose, onAgregar }: {
   const [qty, setQty] = useState(1);
   const [nota, setNota] = useState('');
 
-  const valor = Number(precio.replace(',', '.'));
+  const valor = leerMonto(precio);
   const precioOk = precio.trim() !== '' && Number.isFinite(valor) && valor >= 0 && valor <= 100_000;
   const listo = nombre.trim().length > 0 && precioOk;
   const total = precioOk ? valor * qty : 0;
