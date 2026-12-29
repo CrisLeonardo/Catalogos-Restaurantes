@@ -18,6 +18,7 @@
 
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { Icon } from '@/components/icons';
+import { PuntosPin, TecladoPin } from '@/components/admin/teclado-pin';
 import { verifyStaffPin, type PinStaffMember } from '@/lib/actions/staff-pin';
 import { tryHubPinVerify } from '@/lib/hub-fallback';
 import { primerNombre } from '@/lib/personal-acceso';
@@ -195,27 +196,14 @@ export default function StaffPinLogin({ restaurantId, gente, persona = null, onO
   return (
     <div className={s.pin}>
       <h2 className={s.titulo} ref={tituloRef} tabIndex={-1}>{corto ? `Hola, ${corto}` : 'Hola'}</h2>
-      <div className={s.puntos} aria-hidden="true">
-        {Array.from({ length: PIN_LENGTH }, (_, i) => <i key={i} data-on={i < pin.length ? '' : undefined} />)}
-      </div>
+      <PuntosPin escritos={pin.length} />
       <p className={s.aviso} role="status" data-error={error ? '' : undefined}>
         {error
           ? <>{error}{/incorrecto/.test(error) && <><br />Si lo olvidaste, pide uno nuevo a tu encargado.</>}</>
           : ocupado ? 'Entrando…' : `Marca tu PIN de ${PIN_LENGTH} dígitos.`}
       </p>
 
-      <div className={s.teclas}>
-        {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => (
-          <button key={d} type="button" className={s.tecla} disabled={ocupado} onClick={() => pressDigit(d)}>{d}</button>
-        ))}
-        <span />
-        <button type="button" className={s.tecla} disabled={ocupado} onClick={() => pressDigit('0')}>0</button>
-        <button type="button" className={s.tecla} disabled={ocupado} onClick={backspace} aria-label="Borrar">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M9 5h11v14H9l-6-7zM12 9.5l5 5M17 9.5l-5 5" />
-          </svg>
-        </button>
-      </div>
+      <TecladoPin onDigito={pressDigit} onBorrar={backspace} ocupado={ocupado} />
 
       <button type="button" className={s.enlace} onClick={otraPersona} disabled={ocupado}>
         {corto ? `No soy ${corto}` : 'Volver'}

@@ -9,6 +9,8 @@ import { planPermiteTomarPedido } from '@/lib/plans';
 import { esSesionDePin, OPERATOR_COOKIE } from '@/lib/auth/operator-session';
 import { isSessionStale, leerActividad } from '@/lib/auth/session-activity';
 import { CAMBIO_OBLIGATORIO, debeCambiarContrasena } from '@/lib/auth/password-change-rules';
+import BloqueoDePantalla from '@/components/admin/bloqueo/bloqueo-de-pantalla';
+import { bloqueoDe } from '@/lib/auth/bloqueo';
 import { decideTenantAccess } from '@/lib/auth/tenant-guard';
 import { exigirPase } from '@/lib/auth/pase-panel';
 import FranjaSoporte from '@/components/admin/franja-soporte';
@@ -53,6 +55,7 @@ export default async function WaiterLayout({ children }: { children: React.React
   const cookieStore = await cookies();
   const opCookie = cookieStore.get(OPERATOR_COOKIE)?.value;
   const isOperatorSession = !!opCookie;
+  const bloqueo = await bloqueoDe(user.id);
   // Solo el Super Admin se cierra por inactividad (session-window.ts).
   if (isSessionStale(await leerActividad(), user.id, profile.role as string)) {
     redirect(authPathFor('/admin/logout-operator', tenantSlug));
@@ -132,6 +135,7 @@ export default async function WaiterLayout({ children }: { children: React.React
   }
 
   return (
+    <>
     <AdminShell
       aparato={await getEsteAparato(restaurantId)}
       preferencias={await preferenciasDelAparato()}
@@ -148,10 +152,13 @@ export default async function WaiterLayout({ children }: { children: React.React
       // El recorrido de bienvenida habla de Menú y Ajustes: aquí tapaba las mesas.
       tourEnEspera
       isOperatorSession={isOperatorSession}
+      bloqueoActivo={bloqueo.minutos > 0}
       franja={pase && <FranjaSoporte local={restaurantName} cambios={pase.modo === 'cambios'} />}
     >
       <SessionHeartbeat />
       {children}
     </AdminShell>
+    <BloqueoDePantalla {...bloqueo} userId={user.id} local={restaurantName} restaurantId={restaurantId} />
+    </>
   );
 }

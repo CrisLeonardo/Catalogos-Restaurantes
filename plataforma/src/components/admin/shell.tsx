@@ -16,6 +16,7 @@ import { Icon } from '@/components/icons';
 import { ServiceModeContext } from '@/components/admin/service-mode';
 import { Badge } from '@/components/ui/badge';
 import LogoutButton from '@/components/admin/logout-button';
+import { bloquearAhora } from '@/components/admin/bloqueo/bloqueo-de-pantalla';
 import AdminNotifications from '@/components/admin/notifications';
 import WaiterCallsAlert from '@/components/admin/waiter-calls-alert';
 import NewOrdersAlert from '@/components/admin/new-orders-alert';
@@ -122,6 +123,8 @@ interface Props {
   preview?: boolean;
   /** Sesión iniciada por PIN — cambia "Salir" por "Cambiar de usuario". */
   isOperatorSession?: boolean;
+  /** Este aparato se bloquea solo: el menú ofrece «Bloquear ahora». */
+  bloqueoActivo?: boolean;
   /** Para qué es este aparato (ficha 2.6, migración 184). */
   aparato?: { uso: UsoAparato | null; nombre: string | null };
   /** Lo que este aparato recuerda (cookies): para pintar ya en su forma. */
@@ -146,7 +149,7 @@ export default function AdminShell({
   llamadaMeseroActive = false,
   logoUrl, logoBg, zone, role, permissions, userName, canManageStaff, hasMultipleRestaurants = false,
   tourEnEspera = false, planActual, dineInEnabled = false, cocinaConPantalla = true, deliveryEnabled = false, whatsappReady = false, preview = false,
-  isOperatorSession = false, aparato, preferencias = PREFERENCIAS_POR_DEFECTO, franja, children,
+  isOperatorSession = false, bloqueoActivo = false, aparato, preferencias = PREFERENCIAS_POR_DEFECTO, franja, children,
 }: Props) {
   const realPathname = usePathname();
 
@@ -926,6 +929,20 @@ export default function AdminShell({
           </button>
         )}
 
+        {bloqueoActivo && !preview && (
+          <button
+            type="button"
+            onClick={bloquearAhora}
+            className="press glass-quiet admin-switch-restaurant"
+            style={{ borderRadius: 'var(--radius-lg)', padding: '10px 12px', marginBottom: 8, border: 'none', cursor: 'pointer', width: '100%', textAlign: 'left', font: 'inherit' }}
+          >
+            <Icon name="lock" size={15} style={{ color: 'var(--u-text-3)', flexShrink: 0 }} />
+            <span style={{ flex: 1, minWidth: 0, fontSize: 12, fontWeight: 600, color: 'var(--u-text-2)' }}>
+              Bloquear ahora
+            </span>
+          </button>
+        )}
+
         <div className="glass-quiet admin-usercard" style={{ borderRadius: 'var(--radius-lg)', padding: 12 }}>
           <div className="admin-usericon" data-etiqueta={roleLabel} style={{ width: 34, height: 34, borderRadius: 'var(--radius-full)', background: 'color-mix(in srgb, var(--u-text) 10%, transparent)', display: 'grid', placeItems: 'center', color: 'var(--u-text)', flexShrink: 0 }}>
             <Icon name="user" size={17} />
@@ -1003,6 +1020,7 @@ export default function AdminShell({
               hasMultipleRestaurants={hasMultipleRestaurants}
               helpSection={helpSection}
               isOperatorSession={isOperatorSession}
+              bloqueoActivo={bloqueoActivo}
               aparato={puedeCambiarAparato ? (usoAparato ? USOS[usoAparato].label : 'Panel completo') : null}
               onAparato={() => setHojaAparato(true)}
             />

@@ -14,3 +14,9 @@
 export const PIN_LENGTH = 4;
 export const PIN_LOCK_AFTER_ATTEMPTS = 5;
 export const PIN_LOCK_MS = 5 * 60_000;
+
+/** ¿Es de los que se prueban primero? 0000, 1111, 1234, 9876… */
+export function esPinObvio(pin: string): boolean {
+  const d = [...pin].map(Number);
+  return [0, 1, -1].some((paso) => d.every((n, i) => i === 0 || n - d[i - 1] === paso));
+}

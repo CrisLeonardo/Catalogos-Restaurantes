@@ -25,6 +25,7 @@ import { Icon } from '@/components/icons';
 import { useAdminScheme } from '@/components/admin/theme-toggle';
 import { logout } from '@/lib/actions/auth';
 import { changeOperatorUser } from '@/lib/actions/operator';
+import { bloquearAhora } from '@/components/admin/bloqueo/bloqueo-de-pantalla';
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -44,6 +45,7 @@ interface Props {
   /** Sección del centro de ayuda de la pantalla actual, si tiene. */
   helpSection?: string | null;
   isOperatorSession?: boolean;
+  bloqueoActivo?: boolean;
   /** Para qué es este aparato (ficha 2.6); null = no lo puede cambiar. */
   aparato?: string | null;
   onAparato?: () => void;
@@ -51,7 +53,7 @@ interface Props {
 
 export default function AdminMoreMenu({
   restaurantName, roleLabel, planLabel, planColor,
-  hasMultipleRestaurants = false, helpSection, isOperatorSession = false, aparato = null, onAparato,
+  hasMultipleRestaurants = false, helpSection, isOperatorSession = false, bloqueoActivo = false, aparato = null, onAparato,
 }: Props) {
   /* Prefijo del origen unico ('' en el subdominio de hoy). Ver lib/panel-links.ts. */
   const base = panelBaseFrom(useRutaNavegador());
@@ -140,6 +142,12 @@ export default function AdminMoreMenu({
         )}
 
         <DropdownMenuSeparator />
+
+        {bloqueoActivo && (
+          <DropdownMenuItem onClick={bloquearAhora}>
+            <Icon name="lock" size={16} /> Bloquear ahora
+          </DropdownMenuItem>
+        )}
 
         {/* Cerrar sesión: `render` con el <button> del formulario para que
             siga siendo un submit de la acción de servidor y no dependa de
