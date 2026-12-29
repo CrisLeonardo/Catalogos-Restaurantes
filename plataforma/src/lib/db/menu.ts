@@ -1,8 +1,8 @@
 import { cache } from 'react';
 import { porBloques } from '@/lib/db/por-bloques';
 import { unstable_cache } from 'next/cache';
-import { createClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
+import { leerUnidadesVendidas } from '@/lib/db/unidades-vendidas';
 import type { Category, Product } from '@/types';
 import { isOutOfStock } from '@/lib/product-availability';
 
@@ -264,24 +264,9 @@ export interface MasPedido { id: string; unidades: number }
 export const getMasPedidosSemanaCached = cache(function getMasPedidosSemanaCached(restaurantId: string): Promise<MasPedido[]> {
   return unstable_cache(
     async () => {
-      if (!/^[0-9a-f-]{36}$/i.test(restaurantId)) return [];
       const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
-      const db = createServiceClient();
-      const { data, error } = await db
-        .from('order_items')
-        .select('product_id, quantity, order:orders!inner(restaurant_id, created_at, status)')
-        .eq('order.restaurant_id', restaurantId)
-        .gte('order.created_at', since)
-        .neq('order.status', 'CANCEL')
-        .not('product_id', 'is', null)
-        .limit(2000);
-      if (error || !data) return [];
-      const unidades = new Map<string, number>();
-      for (const row of data as { product_id: string | null; quantity: number }[]) {
-        if (!row.product_id) continue;
-        unidades.set(row.product_id, (unidades.get(row.product_id) ?? 0) + (Number(row.quantity) || 0));
-      }
-      return [...unidades.entries()].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([id, n]) => ({ id, unidades: n }));
+      const vendidas = await leerUnidadesVendidas(restaurantId, since) ?? [];
+      return vendidas.slice(0, 12).map(({ id, unidades }) => ({ id, unidades }));
     },
     ['mas-pedidos-semana', restaurantId],
     { revalidate: 3600 },
@@ -291,24 +276,9 @@ export const getMasPedidosSemanaCached = cache(function getMasPedidosSemanaCache
 export function getTopSellingProductIdsCached(restaurantId: string): Promise<string[]> {
   return unstable_cache(
     async () => {
-      if (!/^[0-9a-f-]{36}$/i.test(restaurantId)) return [];
       const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
-      const db = createServiceClient();
-      const { data, error } = await db
-        .from('order_items')
-        .select('product_id, quantity, order:orders!inner(restaurant_id, created_at, status)')
-        .eq('order.restaurant_id', restaurantId)
-        .gte('order.created_at', since)
-        .neq('order.status', 'CANCEL')
-        .not('product_id', 'is', null)
-        .limit(2000);
-      if (error || !data) return [];
-      const unidades = new Map<string, number>();
-      for (const row of data as { product_id: string | null; quantity: number }[]) {
-        if (!row.product_id) continue;
-        unidades.set(row.product_id, (unidades.get(row.product_id) ?? 0) + (Number(row.quantity) || 0));
-      }
-      return [...unidades.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => id);
+      const vendidas = await leerUnidadesVendidas(restaurantId, since) ?? [];
+      return vendidas.map(({ id }) => id);
     },
     ['top-selling-products', restaurantId],
     { revalidate: 3600 },

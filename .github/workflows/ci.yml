@@ -191,6 +191,9 @@ jobs:
           docker exec -i supabase_db_plataforma psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < supabase/pruebas/234_costos_fuera_de_lo_publico.sql
           docker exec -i supabase_db_plataforma psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < supabase/pruebas/235_fotos_con_permiso.sql
 
+      - name: Lo anulado fuera de lo vendido y totales sin tope (236)
+        run: docker exec -i supabase_db_plataforma psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < supabase/pruebas/236_anulados_y_totales.sql
+
       - name: Caché de Next.js (.next/cache)
         uses: actions/cache@v6
         with:

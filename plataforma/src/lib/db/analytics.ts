@@ -1,5 +1,5 @@
 import { createServiceClient } from '@/lib/supabase/service';
-import { diaDeNegocio } from '@/lib/caja/dia';
+import { porBloques } from '@/lib/db/por-bloques';
 import { corteDelRestaurante } from '@/lib/db/dia-negocio';
 import { normalize as normalizarMetodo, labelOf as nombreDelMetodo } from '@/lib/payment-method';
 import type { EstadoLectura } from '@/lib/db/lectura';
@@ -59,27 +59,13 @@ const EMPTY = (from: string, to: string, estado: EstadoLectura = 'ok'): Analytic
   avgPrepMin: null, avgDeliveryMin: null, prepSamples: 0, deliverySamples: 0,
 });
 
-type Row = {
-  created_at: string;
-  order_type: string;
-  payment_method: string | null;
-  delivery_zone: string | null;
-  status: string;
-  ready_at: string | null;
-  delivered_at: string | null;
-  items: { product_id: string | null; name_snapshot: string; quantity: number }[] | null;
+/** Lo que devuelve `leogin_analitica` (migración 236). */
+type Resumen = {
+  pedidos: number; cancelados: number; calor: HeatCell[];
+  canales: Record<string, number>; pagos: Record<string, number>; zonas: Record<string, number>;
+  prep: { min: number | null; n: number }; entrega: { min: number | null; n: number };
+  platillos: { id: string | null; name: string; qty: number }[];
 };
-
-/** Hora local 0–23 del restaurante. */
-function localHour(d: Date, tz: string): number {
-  try {
-    const s = new Intl.DateTimeFormat('en-GB', {
-      timeZone: tz, hour: '2-digit', hour12: false, hourCycle: 'h23',
-    }).format(d);
-    const n = parseInt(s, 10);
-    return isNaN(n) ? 0 : n % 24;
-  } catch { return d.getHours(); }
-}
 
 export async function getAnalytics(
   restaurantId: string,
@@ -91,93 +77,42 @@ export async function getAnalytics(
   if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to)) return EMPTY(from, to);
 
   const db = createServiceClient();
-  const sinceUtc = new Date(`${from}T00:00:00Z`); sinceUtc.setUTCDate(sinceUtc.getUTCDate() - 1);
-  const untilUtc = new Date(`${to}T00:00:00Z`); untilUtc.setUTCDate(untilUtc.getUTCDate() + 2);
-
-  const TOPE_PEDIDOS = 20000, TOPE_PRODUCTOS = 2000;
-  const [{ data: orderData, error: errPedidos }, { data: productData, error: errProductos }] = await Promise.all([
-    db.from('orders')
-      .select('created_at, order_type, payment_method, delivery_zone, status, ready_at, delivered_at, items:order_items(product_id, name_snapshot, quantity)')
-      .eq('restaurant_id', restaurantId)
-      .gte('created_at', sinceUtc.toISOString())
-      .lte('created_at', untilUtc.toISOString())
-      .limit(TOPE_PEDIDOS),
-    db.from('products').select('id, name, is_available').eq('restaurant_id', restaurantId).limit(TOPE_PRODUCTOS),
+  const corte = await corteDelRestaurante(restaurantId);
+  /* Suma la base (migración 236). Leyendo los pedidos uno por uno, PostgREST
+     entrega 1,000 y calla: con 4,078 pedidos esta pantalla decía 978
+     (auditoría 2026-12-29). */
+  const [resumen, carta] = await Promise.all([
+    db.rpc('leogin_analitica', { p_restaurant: restaurantId, p_from: from, p_to: to, p_timezone: timezone, p_cutoff_minutes: corte }),
+    porBloques<{ id: string; name: string; is_available: boolean | null }>((a, b) => db
+      .from('products').select('id, name, is_available').eq('restaurant_id', restaurantId).order('id').range(a, b)),
   ]);
-  if (errPedidos || errProductos) {
-    console.error('[analytics]', errPedidos?.code ?? '', errPedidos?.message ?? '', errProductos?.code ?? '', errProductos?.message ?? '');
+  if (resumen.error || !resumen.data || carta.error) {
+    console.error('[analytics]', resumen.error?.code ?? '', resumen.error?.message ?? '', carta.error?.code ?? '', carta.error?.message ?? '');
     return EMPTY(from, to, 'error');
   }
-  const estado: EstadoLectura =
-    (orderData?.length ?? 0) >= TOPE_PEDIDOS || (productData?.length ?? 0) >= TOPE_PRODUCTOS ? 'parcial' : 'ok';
-
-  const rows = (orderData ?? []) as Row[];
-
-  // Filtrar al rango exacto de días de NEGOCIO (migración 143): el pedido
-  // de la 1:30 es del día anterior, igual que en la caja y en el reporte.
-  const corte = await corteDelRestaurante(restaurantId);
-  const fromKey = from, toKey = to;
-  const inRange = (d: Date) => { const k = diaDeNegocio(d, timezone, corte); return k >= fromKey && k <= toKey; };
-
-  const heatMap = new Map<string, number>();   // "day-hour" → count
+  const d = resumen.data as Resumen;
+  const totalOrders = d.pedidos, cancelled = d.cancelados;
+  const heat = d.calor;
   const weekdayCount = new Array(7).fill(0);
+  for (const c of heat) weekdayCount[c.day] += c.count;
+
+  // Por id del platillo, no por el nombre del pedido: renombrar un
+  // platillo partía su ranking en dos (auditoría 2026-11-03, X19/PA-T14).
   const sellMap = new Map<string, number>();
   const nombreVendido = new Map<string, string>();   // id → nombre del pedido, si el platillo ya no está
-  const channel = new Map<string, number>();
+  for (const p of d.platillos) {
+    const k = p.id ? `id:${p.id}` : `nombre:${p.name}`;
+    sellMap.set(k, (sellMap.get(k) ?? 0) + p.qty);
+    if (p.id) nombreVendido.set(k, p.name);
+  }
+  const channel = new Map(Object.entries(d.canales));
+  const zone = new Map(Object.entries(d.zonas));
   const payment = new Map<string, number>();
-  const zone = new Map<string, number>();
-
-  let totalOrders = 0, cancelled = 0;
-  let prepSum = 0, prepN = 0, delSum = 0, delN = 0;
-
-  for (const o of rows) {
-    const created = new Date(o.created_at);
-    if (!inRange(created)) continue;
-    totalOrders += 1;
-
-    const isCancel = o.status === 'CANCEL';
-    if (isCancel) cancelled += 1;
-
-    // Heatmap + día de semana (sobre TODOS los pedidos del rango).
-    const key = diaDeNegocio(created, timezone, corte);
-    const wd = new Date(`${key}T12:00:00Z`).getUTCDay();
-    const hr = localHour(created, timezone);
-    weekdayCount[wd] += 1;
-    const hk = `${wd}-${hr}`;
-    heatMap.set(hk, (heatMap.get(hk) ?? 0) + 1);
-
-    if (!isCancel) {
-      const ch = o.order_type;
-      channel.set(ch, (channel.get(ch) ?? 0) + 1);
-      const pm = normalizarMetodo(o.payment_method);
-      payment.set(pm, (payment.get(pm) ?? 0) + 1);
-      if (o.delivery_zone) zone.set(o.delivery_zone, (zone.get(o.delivery_zone) ?? 0) + 1);
-
-      // Por id del platillo, no por el nombre del pedido: renombrar un
-      // platillo partía su ranking en dos (auditoría 2026-11-03, X19/PA-T14).
-      for (const it of o.items ?? []) {
-        const k = it.product_id ? `id:${it.product_id}` : `nombre:${it.name_snapshot}`;
-        sellMap.set(k, (sellMap.get(k) ?? 0) + Number(it.quantity));
-        if (!it.product_id) continue;
-        if (!nombreVendido.has(k)) nombreVendido.set(k, it.name_snapshot);
-      }
-
-      // Tiempos (minutos) — solo donde hay marca de tiempo (pedidos nuevos).
-      if (o.ready_at) {
-        const m = (new Date(o.ready_at).getTime() - created.getTime()) / 60000;
-        if (m >= 0 && m < 1440) { prepSum += m; prepN += 1; }
-      }
-      if (o.delivered_at && o.order_type === 'DELIVERY') {
-        const m = (new Date(o.delivered_at).getTime() - created.getTime()) / 60000;
-        if (m >= 0 && m < 1440) { delSum += m; delN += 1; }
-      }
-    }
+  for (const [metodo, n] of Object.entries(d.pagos)) {
+    const k = normalizarMetodo(metodo);
+    payment.set(k, (payment.get(k) ?? 0) + n);
   }
 
-  const heat: HeatCell[] = [...heatMap.entries()].map(([k, count]) => {
-    const [day, hour] = k.split('-').map(Number);
-    return { day, hour, count };
-  });
   const heatMax = heat.reduce((m, c) => Math.max(m, c.count), 0);
 
   // Franja pico.
@@ -194,7 +129,7 @@ export async function getAnalytics(
 
   // Velocidad de productos: top y "no se mueven" (incluye productos con 0 ventas).
   // El nombre es el de HOY en la carta; uno borrado conserva el del pedido.
-  const enCarta = (productData ?? []) as { id: string; name: string; is_available: boolean | null }[];
+  const enCarta = carta.data ?? [];
   const velocity: Velocity[] = enCarta.map((p) => ({ id: p.id, name: p.name, qty: sellMap.get(`id:${p.id}`) ?? 0 }));
   const idsEnCarta = new Set(enCarta.map((p) => `id:${p.id}`));
   for (const [k, qty] of sellMap) {
@@ -212,7 +147,7 @@ export async function getAnalytics(
     [...m.entries()].map(([key, count]) => ({ key, label: labeler(key), count })).sort((a, b) => b.count - a.count);
 
   return {
-    estado, from, to,
+    estado: 'ok', from, to,
     totalOrders,
     validOrders: totalOrders - cancelled,
     cancelled,
@@ -224,9 +159,9 @@ export async function getAnalytics(
     // y la pantalla imprimía «CARD» (auditoría 2026-11-03, X19).
     byPayment: mkSplit(payment, nombreDelMetodo),
     byZone: mkSplit(zone, (k) => k),
-    avgPrepMin: prepN > 0 ? prepSum / prepN : null,
-    avgDeliveryMin: delN > 0 ? delSum / delN : null,
-    prepSamples: prepN,
-    deliverySamples: delN,
+    avgPrepMin: d.prep.min,
+    avgDeliveryMin: d.entrega.min,
+    prepSamples: d.prep.n,
+    deliverySamples: d.entrega.n,
   };
 }

@@ -508,7 +508,11 @@ huellas(n, que, ok, cuando) as (values
      'DESPUÉS del despliegue: antes, un dueño con sesión no abre la carta de otro local'),
   ('235', 'las fotos solo las toca quien edita la carta',
      pg_get_functiondef(to_regprocedure('public.leogin_puede_subir_foto(text)')) not like '%get_my_restaurant_id%',
-     'en cualquier momento: sin ella un mesero puede borrar las fotos pidiéndoselo directo al almacén')
+     'en cualquier momento: sin ella un mesero puede borrar las fotos pidiéndoselo directo al almacén'),
+  ('236', 'lo anulado fuera de lo vendido y totales completos',
+     to_regprocedure('public.leogin_analitica(uuid, date, date, text, integer)') is not null
+     and pg_get_functiondef(to_regprocedure('public.leogin_sales_report(uuid, date, date, text, integer)')) like '%order_voids%',
+     'ANTES del despliegue: el código nuevo le pide estos totales a la base')
 )
 select n as migracion,
        case when ok is null then '—' when ok then 'sí' else 'NO' end as aplicada,
