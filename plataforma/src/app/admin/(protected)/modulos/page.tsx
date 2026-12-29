@@ -4,7 +4,7 @@ import { getAdminContext } from '@/lib/db/admin';
 import { getRestaurantBySlug } from '@/lib/db/restaurants';
 import { createServiceClient } from '@/lib/supabase/service';
 import ModulesPanel from '@/components/admin/modules-panel';
-import { getPlatformContactSettings } from '@/lib/actions/super-admin';
+import { getPlatformContactSettings } from '@/lib/db/contacto-plataforma';
 import { getRestaurantPlanPresentation } from '@/lib/db/billing';
 import type { ModulesMap, ModuleSettings } from '@/lib/modules';
 import type { OrderType } from '@/lib/theme/defaults';

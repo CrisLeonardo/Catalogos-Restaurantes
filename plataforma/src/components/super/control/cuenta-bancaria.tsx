@@ -1,6 +1,6 @@
 'use client';
 
-import type { PlatformContactSettings } from '@/lib/actions/super-admin';
+import type { PlatformContactSettings } from '@/lib/db/contacto-plataforma';
 import { guardarContacto, guardarCuenta } from '@/lib/actions/control-ajustes';
 import { FormularioDeAjuste } from './formulario';
 import s from './control.module.css';

@@ -3,7 +3,7 @@ import AvisoLectura from '@/components/admin/aviso-lectura';
 import { isOverdue } from '@/lib/db/billing';
 import { pagoEnLineaDe } from '@/lib/db/pagos-en-linea';
 import type { MyBilling } from '@/lib/actions/billing';
-import type { getPlatformContactSettings } from '@/lib/actions/super-admin';
+import type { getPlatformContactSettings } from '@/lib/db/contacto-plataforma';
 import type { ultimoComprobante } from '@/lib/db/comprobantes';
 import { lineaDeVencimiento } from '@/lib/cobro-fechas';
 import { CONTACT_WHATSAPP } from '@/lib/contacto';

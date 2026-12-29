@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { getAdminContext } from '@/lib/db/admin';
 import { isModuleActive } from '@/lib/modules';
-import { getPlatformContactSettings } from '@/lib/actions/super-admin';
+import { getPlatformContactSettings } from '@/lib/db/contacto-plataforma';
 import TutorialHub from '@/components/admin/tutorial-hub';
 import { can } from '@/lib/permissions';
 import { abrible, INTENCIONES } from '@/lib/ayuda/intenciones';

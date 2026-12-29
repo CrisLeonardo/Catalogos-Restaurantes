@@ -26,7 +26,7 @@ import { Button } from '@/components/ui/button';
 import { List, ListButton, ListText } from '@/components/ui/list';
 import { startGuidedTour } from '@/components/admin/guided-tour';
 import { getGuidedTour } from '@/lib/tutorial/tours';
-import type { PlatformContactSettings } from '@/lib/actions/super-admin';
+import type { PlatformContactSettings } from '@/lib/db/contacto-plataforma';
 import {
   TUTORIAL_SECTIONS,
   getPlanLevelNum,

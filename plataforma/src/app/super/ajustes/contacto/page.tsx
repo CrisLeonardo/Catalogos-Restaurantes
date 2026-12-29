@@ -1,6 +1,6 @@
 import { FormularioDeContacto } from '@/components/super/control/cuenta-bancaria';
 import { Titulo } from '@/components/super/control/piezas';
-import { getPlatformContactSettings } from '@/lib/actions/super-admin';
+import { getPlatformContactSettings } from '@/lib/db/contacto-plataforma';
 
 export const metadata = { title: 'Tu contacto — Leogin' };
 export const dynamic = 'force-dynamic';
