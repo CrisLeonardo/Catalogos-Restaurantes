@@ -551,6 +551,15 @@ const TODO_ENCENDIDO: NavContext = {
   planActual: 'PREMIUM', showStaff: true, preview: true,
 };
 
+/* Pantallas reales que no tienen entrada propia en el menú (se llega desde
+   otra). Sin esto quedaban sin candado: cualquiera del equipo abría
+   Proveedores escribiendo la dirección (auditoría 2026-12-29). La prueba
+   «toda página del panel…» obliga a decidir el caso de cada página nueva. */
+const FUERA_DEL_MENU: { href: string; key: string }[] = [
+  { href: '/admin/proveedores', key: 'proveedores' },
+  { href: '/admin/tu-ano', key: 'metricas' },
+];
+
 let rutasConSeccion: { href: string; key: string }[] | null = null;
 
 /**
@@ -560,7 +569,10 @@ let rutasConSeccion: { href: string; key: string }[] | null = null;
  * gana a cualquier prefijo más corto.
  */
 export function seccionDeRuta(pathname: string): string | null {
-  rutasConSeccion ??= buildNav(TODO_ENCENDIDO).flatMap((g) => g.items.map((i) => ({ href: i.href, key: i.key })));
+  rutasConSeccion ??= [
+    ...buildNav(TODO_ENCENDIDO).flatMap((g) => g.items.map((i) => ({ href: i.href, key: i.key }))),
+    ...FUERA_DEL_MENU,
+  ];
   let mejor: { key: string; len: number } | null = null;
   for (const r of rutasConSeccion) {
     if (isActivePath(pathname, r.href) && (!mejor || r.href.length > mejor.len)) {

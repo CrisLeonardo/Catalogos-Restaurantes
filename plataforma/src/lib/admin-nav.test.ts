@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { buildNav, barraMovil, destinoActivo, seccionDeRuta, type BarraMovil, type NavContext } from './admin-nav';
 import { permisosDePuesto } from './permisos-trabajo';
@@ -285,5 +285,37 @@ describe('quien vende solo en línea no ve el salón con candado', () => {
   it('en la vista previa del súper admin se enseña todo', () => {
     const vistos = hrefs({ ...CTX_DUEÑO, planActual: 'EN_LINEA', dineInEnabled: false, preview: true });
     for (const r of SALON) expect(vistos.some((h) => h.startsWith(r)), r).toBe(true);
+  });
+});
+
+/* La regla del layout sale del menú, así que una página fuera del menú quedaba
+   abierta a cualquiera del equipo: pasó con Proveedores (auditoría 2026-12-29).
+   Página nueva = o tiene sección, o se apunta aquí con su motivo. */
+describe('toda página del panel tiene sección o un motivo para no tenerla', () => {
+  const SIN_SECCION: Record<string, string> = {
+    '/admin': 'Hoy: la ve todo el equipo y cada bloque mira su permiso',
+    '/admin/ajustes': 'portada: enseña solo lo que cada quien puede abrir',
+    '/admin/ayuda': 'ayuda',
+    '/admin/buscar': 'cada resultado mira su permiso',
+    '/admin/canales': 'redirección',
+    '/admin/escritorio': 'redirección',
+    '/admin/impresion': 'redirección',
+    '/admin/sin-internet': 'redirección',
+  };
+  const raiz = join(process.cwd(), 'src/app/admin/(protected)');
+  const rutas = readdirSync(raiz, { recursive: true, encoding: 'utf8' })
+    .map((f) => f.replaceAll('\\', '/'))
+    .filter((f) => f === 'page.tsx' || f.endsWith('/page.tsx'))
+    .map((f) => ('/admin/' + f.slice(0, -'page.tsx'.length)).replace(/\/$/, ''));
+
+  it('encuentra las páginas', () => { expect(rutas.length).toBeGreaterThan(30); });
+
+  it('ninguna queda sin decidir', () => {
+    expect(rutas.filter((r) => !seccionDeRuta(r) && !(r in SIN_SECCION))).toEqual([]);
+  });
+
+  it('Proveedores pide su permiso', () => {
+    expect(seccionDeRuta('/admin/proveedores')).toBe('proveedores');
+    expect(can('RESTAURANT_STAFF', ['cocina'], 'proveedores')).toBe(false);
   });
 });

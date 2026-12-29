@@ -226,11 +226,10 @@ export type WaiterOption = { id: string; name: string };
 /**
  * Quién puede quedarse una mesa.
  *
- * Es la misma regla que `listWaiters` (lib/actions/staff.ts) —personal con
- * permiso «mesero»— más el DUEÑO, que en un local de veinte mesas trabaja el
+ * Es el personal con permiso «mesero» más el DUEÑO, que en un local de veinte mesas trabaja el
  * salón como uno más y ahí no aparece porque su rol es otro.
  *
- * No se reutiliza `listWaiters` porque esa pasa por `buildMemberList`, que
+ * No se pasa por `buildMemberList` (lib/actions/staff.ts), que
  * consulta Auth una vez por persona para saber cómo entra cada quien: aquí
  * solo hacen falta el nombre y el id, y esto se carga con el salón entero
  * (ver M-23, el peso de esta pantalla).
