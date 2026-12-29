@@ -496,7 +496,16 @@ huellas(n, que, ok, cuando) as (values
      'antes del despliegue: sin ella quitar un PIN no cierra la sesión abierta'),
   ('232', 'el PIN de desbloqueo de la pantalla',
      to_regclass('public.pins_de_bloqueo') is not null,
-     'antes del despliegue: sin ella el dueño no puede encender el bloqueo de pantalla')
+     'antes del despliegue: sin ella el dueño no puede encender el bloqueo de pantalla'),
+  ('233', 'el dueño no se quita el cobro solo y el salón recibe en vivo',
+     exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime'
+             and schemaname = 'public' and tablename = 'waiter_calls')
+     and pg_get_functiondef(to_regprocedure('public.leogin_candado_restaurante()')) like '%de_perfil%',
+     'en cualquier momento: sin ella un dueño deja de pagar marcándose como muestra y el salón no se actualiza en vivo'),
+  ('234', 'costos, existencias y PIN de entrada fuera de la llave pública',
+     not has_column_privilege('anon', 'public.products', 'cost', 'select')
+     and not has_column_privilege('anon', 'public.restaurants', 'entry_pin_hash', 'select'),
+     'DESPUÉS del despliegue: antes, un dueño con sesión no abre la carta de otro local')
 )
 select n as migracion,
        case when ok is null then '—' when ok then 'sí' else 'NO' end as aplicada,
