@@ -292,7 +292,7 @@ function useFoto(src: string | null, ancho: number, luz = true): Imagen | null |
 
 /* El logo es el mismo para la semana, la tira y la pieza: se pide una vez. */
 const logos = new Map<string, Promise<HTMLImageElement | null>>();
-function pedirLogo(restaurantId: string): Promise<HTMLImageElement | null> {
+export function pedirLogo(restaurantId: string): Promise<HTMLImageElement | null> {
   let p = logos.get(restaurantId);
   if (!p) {
     p = import('@/lib/documents/qr-art').then((art) => art.cargarLogo(restaurantId)).catch(() => null);

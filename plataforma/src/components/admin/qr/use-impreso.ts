@@ -13,7 +13,7 @@ import type { DatosFormato } from '@/lib/formatos-atrae';
 import { disenosPara, fraseImpresa, frasesImpresas, MAX_NOTA, type DisenoImpreso, type Lugar, type Tamano } from '@/lib/impresos';
 import type { FotosFormato, Imagen } from '@/lib/documents/formatos-art';
 import type { PiezaImpresa } from '@/lib/documents/impreso-art';
-import { enBlanco, useCartel, useLogo } from './use-cartel';
+import { enBlanco, pedirLogo, useCartel, useLogo } from './use-cartel';
 
 export const nombreDeDiseno = (id: DisenoImpreso): string => (id === 'tinta' ? 'Poca tinta' : EN_LINEA_ATRAE.find((d) => d.id === id)!.nombre);
 
@@ -68,12 +68,16 @@ export function useImpreso({ lugar, tamano, atrae, edicion, foto, pide }: {
 /* ── Los códigos ──────────────────────────────────────────── */
 
 const codigos = new Map<string, Promise<Imagen>>();
-/** El código de esa dirección. Se pide una vez; si falló, la próxima lo vuelve a intentar. */
-export function pedirCodigo(url: string, px: number): Promise<Imagen> {
-  const k = `${px}:${url}`;
+/** El código de esa dirección, con el logo del restaurante al centro. Se pide una vez; si falló, la próxima lo vuelve a intentar. */
+export function pedirCodigo(url: string, px: number, logoDe: string | null): Promise<Imagen> {
+  const k = `${px}:${logoDe}:${url}`;
   let p = codigos.get(k);
   if (!p) {
-    p = import('@/lib/documents/qr-art').then((art) => art.codigoSolo(url, px));
+    p = Promise.all([import('@/lib/documents/qr-art'), logoDe ? pedirLogo(logoDe) : null]).then(([art, logo]) => {
+      // Tiene logo y no llegó: sale limpio, y la próxima vez se vuelve a pedir.
+      if (logoDe && !logo) codigos.delete(k);
+      return art.codigoConLogo(url, px, logo);
+    });
     codigos.set(k, p);
     p.catch(() => codigos.delete(k));
   }
@@ -81,22 +85,22 @@ export function pedirCodigo(url: string, px: number): Promise<Imagen> {
 }
 
 /** De cuatro en cuatro: un local grande pide cien. */
-export async function pedirCodigos(urls: readonly string[], px: number): Promise<Map<string, Imagen>> {
+export async function pedirCodigos(urls: readonly string[], px: number, logoDe: string | null): Promise<Map<string, Imagen>> {
   const out = new Map<string, Imagen>(), cola = [...new Set(urls)];
-  await Promise.all(Array.from({ length: 4 }, async () => { for (let u = cola.shift(); u; u = cola.shift()) out.set(u, await pedirCodigo(u, px)); }));
+  await Promise.all(Array.from({ length: 4 }, async () => { for (let u = cola.shift(); u; u = cola.shift()) out.set(u, await pedirCodigo(u, px, logoDe)); }));
   return out;
 }
 
 /** El código para lo que se ve: null mientras llega; `falla` = no se pudo, con cómo reintentar. */
-export function useCodigo(url: string | null, px: number): { qr: Imagen | null; falla: boolean; reintentar: () => void } {
+export function useCodigo(url: string | null, px: number, logoDe: string | null): { qr: Imagen | null; falla: boolean; reintentar: () => void } {
   const [listo, setListo] = useState<{ de: string; qr: Imagen | null } | null>(null), [vez, setVez] = useState(0);
-  const de = `${px}:${url}`;
+  const de = `${px}:${logoDe}:${url}`;
   useEffect(() => {
     if (!url) return;
     let vivo = true;
-    pedirCodigo(url, px).then((qr) => { if (vivo) setListo({ de, qr }); }, () => { if (vivo) setListo({ de, qr: null }); });
+    pedirCodigo(url, px, logoDe).then((qr) => { if (vivo) setListo({ de, qr }); }, () => { if (vivo) setListo({ de, qr: null }); });
     return () => { vivo = false; };
-  }, [de, px, url, vez]);
+  }, [de, logoDe, px, url, vez]);
   const mio = listo?.de === de ? listo : null;
   return { qr: mio?.qr ?? null, falla: !!mio && !mio.qr, reintentar: useCallback(() => { setListo(null); setVez((n) => n + 1); }, []) };
 }

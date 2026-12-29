@@ -21,6 +21,7 @@ Los de las mesas estaban en Ajustes › Salón y el del mostrador en Atrae clien
 - **Cada mesa sale con su número**, todas o solo las que se escojan, y el pedido llega con esa mesa.
 - **Se dice cómo va y de qué tamaño:** de pie y doblado, en acrílico, pegado, carta o media carta. Se ve la pieza y también la hoja, con cuántas caben, dónde cortar y dónde doblar, y a qué distancia se lee.
 - **Los diseños de «Pide en línea», adaptados a cada tamaño**, más uno de poca tinta. Se escogen viéndolos, no en una lista.
+- **El logo del restaurante va al centro de todos los códigos**, no solo en «Solo código». El marco toma la forma del logo, y uno blanco lleva fondo oscuro para que se vea. Sin logo, el código sale limpio.
 - **Se editan como las publicaciones:** frase, foto, encuadre y color, más un renglón propio, como el Wi-Fi. Se recuerda en ese aparato.
 - **Imprimir directo desde la computadora**, o descargar el PDF. «Solo código» baja las imágenes para la imprenta, juntas en un archivo.
 - **Ajustes › Salón quedó corto:** una fila lleva a los códigos y, al agregar mesas, ofrece imprimir solo las nuevas. En el plano, cada mesa tiene el suyo. Quien solo tiene permiso de Mesas los sigue imprimiendo.

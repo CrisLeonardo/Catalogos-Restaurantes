@@ -132,7 +132,8 @@ export function CodigosQR({ restaurantId, restaurantName, slug, accent, atrae, m
   const cuantos = enHoja ? hojas.length : van?.length ?? 1, i = Math.min(paso, Math.max(0, cuantos - 1));
   const mesa = nadie ? 1 : van ? van[enHoja ? 0 : i] : null;
   const px = Math.round(codigoDe(tamano, diseno ?? 'tinta') * 10);
-  const { qr, falla, reintentar } = useCodigo(lugar === 'codigo' ? null : urlDe(mesa), px);
+  const logoDe = atrae.logoDe ?? null;
+  const { qr, falla, reintentar } = useCodigo(lugar === 'codigo' ? null : urlDe(mesa), px, logoDe);
 
   const ajustar = (x: Partial<Ajustes>) => {
     const sig = { ...ajustes, ...x };
@@ -164,7 +165,7 @@ export function CodigosQR({ restaurantId, restaurantName, slug, accent, atrae, m
     const sola = diseno && impreso.armar(diseno);
     if (!sola) throw new Error('pieza');
     const [art, hoja, listos] = await Promise.all([
-      import('@/lib/documents/impreso-art'), import('@/lib/documents/hoja-impresa'), pedirCodigos(hojas.flat().map(urlDe), px),
+      import('@/lib/documents/impreso-art'), import('@/lib/documents/hoja-impresa'), pedirCodigos(hojas.flat().map(urlDe), px, logoDe),
     ]);
     await art.prepararImpreso(sola.datos);
     return hoja.pdfDeHojas(hojas, tamano, (m) => ({ ...sola, mesa: m, qr: listos.get(urlDe(m)) ?? null }), {
@@ -253,9 +254,9 @@ export function CodigosQR({ restaurantId, restaurantName, slug, accent, atrae, m
         </div>
       )}
       {lugar === 'codigo'
-        ? <SoloCodigo url={urlDe(mesa)} logoDe={atrae.logoDe ?? null} alt={`Código QR${dice || ' de tu carta'}`} />
+        ? <SoloCodigo url={urlDe(mesa)} logoDe={logoDe} alt={`Código QR${dice || ' de tu carta'}`} />
         : falla ? <p className={r.aviso} role="alert">No se pudo armar el código. <button type="button" className={r.enlace} onClick={reintentar}>Volver a intentar</button></p>
-        : enHoja ? (sola ? <Hoja mesas={hojas[i] ?? []} tamano={tamano} sola={sola} urlDe={urlDe} px={px} alt={`Hoja ${i + 1} de ${hojas.length}`} /> : hueco)
+        : enHoja ? (sola ? <Hoja mesas={hojas[i] ?? []} tamano={tamano} sola={sola} urlDe={urlDe} px={px} logoDe={logoDe} alt={`Hoja ${i + 1} de ${hojas.length}`} /> : hueco)
         : pieza ? <Pieza pieza={pieza} ancho={900} alt={alt} className={s.papel} style={razon} /> : hueco}
       <div className={s.pie}>
         {cuantos > 1 && (
@@ -458,8 +459,8 @@ function Pieza({ pieza, ancho, alt = '', className, style }: { pieza: PiezaImpre
 }
 
 /** La hoja tal como sale de la impresora. */
-function Hoja({ mesas, tamano, sola, urlDe, px, alt }: {
-  mesas: readonly (number | null)[]; tamano: Tamano; sola: Omit<PiezaImpresa, 'qr' | 'mesa'>; urlDe: (m: number | null) => string; px: number; alt: string;
+function Hoja({ mesas, tamano, sola, urlDe, px, logoDe, alt }: {
+  mesas: readonly (number | null)[]; tamano: Tamano; sola: Omit<PiezaImpresa, 'qr' | 'mesa'>; urlDe: (m: number | null) => string; px: number; logoDe: string | null; alt: string;
 }) {
   const ref = useRef<HTMLCanvasElement | null>(null);
   const { fotos, ...resto } = sola, firma = JSON.stringify([resto, mesas, mesas.map(urlDe)]);
@@ -469,7 +470,7 @@ function Hoja({ mesas, tamano, sola, urlDe, px, alt }: {
     (async () => {
       try {
         const [datos, van, urls] = JSON.parse(firma) as [typeof resto, (number | null)[], string[]];
-        const [art, hoja, qrs] = await Promise.all([import('@/lib/documents/impreso-art'), import('@/lib/documents/hoja-impresa'), pedirCodigos(urls, px)]);
+        const [art, hoja, qrs] = await Promise.all([import('@/lib/documents/impreso-art'), import('@/lib/documents/hoja-impresa'), pedirCodigos(urls, px, logoDe)]);
         await art.prepararImpreso(datos.datos);
         if (!vivo || !ref.current) return;
         const im = hoja.dibujarHoja(van, datos.tamano as Tamano, (m) => ({ ...datos, fotos, mesa: m, qr: (qrs.get(urls[van.indexOf(m)]) as Imagen | undefined) ?? null }), 5), c = ref.current;
@@ -480,7 +481,7 @@ function Hoja({ mesas, tamano, sola, urlDe, px, alt }: {
       } catch { if (vivo) setFalla(true); }
     })();
     return () => { vivo = false; };
-  }, [firma, fotos, px]);
+  }, [firma, fotos, logoDe, px]);
   const razon = { '--razon': tamano.apaisada ? 279.4 / 215.9 : 215.9 / 279.4 } as CSSProperties;
   return falla ? <p className={r.aviso} role="alert">No se pudo armar la hoja. {SIN_CONEXION}</p> : <canvas ref={ref} className={s.papel} style={razon} role="img" aria-label={alt} />;
 }
