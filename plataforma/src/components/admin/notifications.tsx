@@ -34,6 +34,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { syncRealtimeAuth } from '@/lib/supabase/realtime-auth';
+import { vigilarEntrega } from '@/lib/supabase/canal-rechazado';
 import { Icon } from '@/components/icons';
 import { friendlyError } from '@/lib/friendly-error';
 import {
@@ -371,21 +372,21 @@ export default function AdminNotifications({
               requireInteraction: true,
             });
           }
-        })
-        .subscribe((status) => {
-          if (cancelled || closing) return;
-          if (status === 'SUBSCRIBED') { retryDelay = 2000; return; }
-          // El socket puede caerse en silencio (red inestable, laptop en
-          // suspensión, JWT que tarda en refrescar) y el canal no se
-          // reconecta solo — sin esto, el toast/sonido deja de llegar hasta
-          // recargar la página. Reintentar con backoff exponencial (máx 30s).
-          if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
-            closing = true;
-            supabase.removeChannel(ch);
-            retryTimer = setTimeout(() => { if (!cancelled) connect(); }, retryDelay);
-            retryDelay = Math.min(retryDelay * 2, 30_000);
-          }
         });
+      // El socket puede caerse en silencio (red inestable, laptop en
+      // suspensión, JWT que tarda en refrescar) y el canal no se
+      // reconecta solo — sin esto, el toast/sonido deja de llegar hasta
+      // recargar la página. Reintentar con backoff exponencial (máx 30s).
+      const caido = () => {
+        if (cancelled || closing) return;
+        closing = true;
+        supabase.removeChannel(ch);
+        retryTimer = setTimeout(() => { if (!cancelled) connect(); }, retryDelay);
+        retryDelay = Math.min(retryDelay * 2, 30_000);
+      };
+      vigilarEntrega(ch, { entrega: () => { retryDelay = 2000; }, rechazo: caido }).subscribe((status) => {
+        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') caido();
+      });
       channel = ch;
     }
 

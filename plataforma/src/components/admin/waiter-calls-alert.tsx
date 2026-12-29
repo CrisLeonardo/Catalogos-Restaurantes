@@ -20,6 +20,7 @@
 import { useEffect, useRef, useState, useTransition, useCallback } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { syncRealtimeAuth } from '@/lib/supabase/realtime-auth';
+import { vigilarEntrega } from '@/lib/supabase/canal-rechazado';
 import { Icon } from '@/components/icons';
 import { primeAudio, playWaiterSound, loadSoundSettings, claimSoundEvent } from '@/lib/sounds';
 import {
@@ -203,12 +204,17 @@ export default function WaiterCallsAlert({
           const c = payload.new as { id: string; restaurant_id: string; resolved_at: string | null };
           if (c.restaurant_id !== restaurantId) return;
           if (c.resolved_at) setCalls((prev) => prev.filter((x) => x.id !== c.id));
-        })
-        .subscribe((status) => {
-          // Marca la cadencia del sondeo de respaldo (ver arriba).
-          setRealtimeVivo(status === 'SUBSCRIBED');
-          if (status === 'CHANNEL_ERROR') refresh();
         });
+      // Marca la cadencia del sondeo de respaldo (ver arriba): solo se relaja
+      // cuando el servidor confirma que entrega, no al abrirse el canal.
+      vigilarEntrega(channel, {
+        entrega: () => { if (!cancelled) setRealtimeVivo(true); },
+        rechazo: () => { if (!cancelled) { setRealtimeVivo(false); refresh(); } },
+      }).subscribe((status) => {
+        if (cancelled || status === 'SUBSCRIBED') return;
+        setRealtimeVivo(false);
+        if (status === 'CHANNEL_ERROR') refresh();
+      });
     })();
 
     return () => {
