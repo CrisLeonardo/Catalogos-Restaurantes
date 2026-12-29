@@ -512,6 +512,8 @@ export interface CajaState {
   /** Propinas del turno, ya sugeridas por mesero según lo que atendió. */
   tips: TipShare[];
   tipsTotal: number;
+  /** Propina cobrada en mesas pagadas que siguen sin liberar. */
+  tipsEnMesas?: number;
   draft: CajaDraft | null;
   cloudDraft?: BorradorCaja | null;
   draftUnavailable?: boolean;
@@ -580,6 +582,7 @@ function estadoDeCaja(ctx: Ctx, l: LecturaDelTurno): CajaState {
     expensesTotal: l.gastosTotal,
     tips: l.propinas,
     tipsTotal: l.propinasTotal,
+    tipsEnMesas: l.propinasEnMesas,
     draft: t?.draft
       ? {
           id: t.id,

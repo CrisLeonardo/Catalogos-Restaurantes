@@ -20,7 +20,7 @@ const input = { restaurantId: RID, counts: {}, openingFloat: 0 };
 
 function lectura(): LecturaDelTurno {
   return { controlCaja: { revision: 12, ultimoCierreId: CUT }, dia: '2026-11-05', desde: '2026-11-05T11:00:00.000Z', hasta,
-    abierto: null, ultimoCierre: null, cobros: [], gastos: [], gastosTotal: 0, propinas: [], propinasTotal: 0,
+    abierto: null, ultimoCierre: null, cobros: [], gastos: [], gastosTotal: 0, propinas: [], propinasTotal: 0, propinasEnMesas: 0,
     pendientes: { mesas: [], domicilios: [], paraLlevar: [], total: 0 }, sinMigracion: false,
     cuadre: { porMetodo: {}, efectivo: 0, cobrado: 0, devoluciones: 0, devolucionesEfectivo: 0, pedidos: 0,
       liberadasSinCobrar: { pedidos: 0, total: 0 }, entregadosSinCobro: { pedidos: 0, total: 0 } } };

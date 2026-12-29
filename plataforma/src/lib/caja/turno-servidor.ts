@@ -118,6 +118,9 @@ export interface LecturaDelTurno {
   gastosTotal: number;
   propinas: PropinaPorPersona[];
   propinasTotal: number;
+  /** Propina ya cobrada en mesas que nadie ha liberado: se reparte en el
+      turno en que se liberen, así que el cierre tiene que decirlo. */
+  propinasEnMesas: number;
   pendientes: Pendientes;
   /** La 145 no ha corrido en esta base: no hay turnos ni correcciones. */
   sinMigracion: boolean;
@@ -467,6 +470,14 @@ export async function leerTurno(db: Db, opts: {
     pagadoPorPedido.set(f.order_id, cent((pagadoPorPedido.get(f.order_id) ?? 0) + Number(f.amount)));
   }
 
+  let propinasEnMesas = 0;
+  for (const o of vivos) {
+    const total = Number(o.total ?? 0);
+    if (o.es_prueba || o.order_type !== 'DINE_IN' || !(total > 0)) continue;
+    if (total - (pagadoPorPedido.get(o.id) ?? 0) > 0.004) continue;
+    propinasEnMesas = cent(propinasEnMesas + Number(o.tip ?? 0));
+  }
+
   const mesas = new Map<number, { tableNumber: number; label: string; pedidos: number; porCobrar: number }>();
   const domicilios: Pendientes['domicilios'] = [];
   const paraLlevar: Pendientes['paraLlevar'] = [];
@@ -520,6 +531,7 @@ export async function leerTurno(db: Db, opts: {
     gastosTotal: cent(gastos.reduce((s, g) => s + g.amount, 0)),
     propinas,
     propinasTotal,
+    propinasEnMesas,
     pendientes,
     sinMigracion,
   };
