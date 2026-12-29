@@ -16,7 +16,7 @@ import { useAvisoCanje } from '@/components/menu/use-aviso-canje';
 import { getMyCheckoutProfile } from '@/lib/actions/loyalty';
 import { addLocalOrder, getLocalProfile, saveLocalProfile, getServiceMode, saveServiceMode } from '@/lib/customer-local';
 import type { OrderType as ConfigOrderType } from '@/lib/theme/defaults';
-import { esElMismoCarrito, getQueuedOrders, pedidoParaRetomar, removeQueuedOrder, saveQueuedOrder, type MotivoNoGuardado } from '@/lib/order-queue';
+import { conEspera, esElMismoCarrito, getQueuedOrders, pedidoParaRetomar, removeQueuedOrder, saveQueuedOrder, type MotivoNoGuardado } from '@/lib/order-queue';
 import { leerBorrador, guardarBorrador, borrarBorrador } from '@/lib/checkout-borrador';
 import { tryHubOrder, warmUpHub } from '@/lib/hub-fallback';
 import { problemaDeTelefono } from '@/lib/schemas';
@@ -214,6 +214,8 @@ export default function CheckoutForm({
   // congelados del intento actual, para reintentar sin duplicar el pedido
   // ni releer estado en vivo del formulario.
   const clientIdRef = useRef<string | null>(null);
+  /** Cuándo se confirmó: guardado mucho rato, ya no se manda solo. */
+  const confirmadoEnRef = useRef<string | null>(null);
   const pendingPayloadRef = useRef<unknown>(null);
   const pendingSnapshotRef = useRef<PendingSnapshot | null>(null);
   const retryingRef = useRef(false);
@@ -648,7 +650,7 @@ export default function CheckoutForm({
     const guardado = saveQueuedOrder(restaurantId, {
       clientId,
       payload,
-      queuedAt: new Date().toISOString(),
+      queuedAt: confirmadoEnRef.current ?? new Date().toISOString(),
       total: pendingSnapshotRef.current?.totalSnapshot,
       snapshot: pendingSnapshotRef.current ?? undefined,
     });
@@ -665,7 +667,7 @@ export default function CheckoutForm({
     const guardado = saveQueuedOrder(restaurantId, {
       clientId,
       payload,
-      queuedAt: new Date().toISOString(),
+      queuedAt: confirmadoEnRef.current ?? new Date().toISOString(),
       total: pendingSnapshotRef.current?.totalSnapshot,
       snapshot: pendingSnapshotRef.current ?? undefined,
     });
@@ -681,7 +683,7 @@ export default function CheckoutForm({
     retryingRef.current = true;
     start(async () => {
       try {
-        const result = await createOrder(payload);
+        const result = await createOrder(conEspera(payload, confirmadoEnRef.current));
         if (result.error) {
           // El servidor lo rechaza en definitiva (ej. producto agotado
           // mientras esperaba la señal) — no tiene sentido seguir
@@ -753,6 +755,7 @@ export default function CheckoutForm({
       };
       const c = p.customer ?? {};
       clientIdRef.current = retomar.clientId;
+      confirmadoEnRef.current = retomar.queuedAt;
       pendingPayloadRef.current = retomar.payload;
       pendingSnapshotRef.current = retomar.snapshot as PendingSnapshot;
       // El formulario vuelve como lo dejó: si el local lo rechaza, corrige y
@@ -780,7 +783,7 @@ export default function CheckoutForm({
       for (const q of cola) {
         if (q.clientId === retomar?.clientId) continue;
         try {
-          const result = await createOrder(q.payload);
+          const result = await createOrder(conEspera(q.payload, q.queuedAt));
           if (result.success) {
             removeQueuedOrder(restaurantId, q.clientId);
             // Si lo que queda en el carrito es justo ese pedido, ya entró:
@@ -852,6 +855,7 @@ export default function CheckoutForm({
     const totalSnapshot = finalTotal;
 
     if (!clientIdRef.current) clientIdRef.current = crypto.randomUUID();
+    confirmadoEnRef.current = new Date().toISOString();
     const pasePrueba = leerPasePrueba(restaurantId);
     const origen = leerOrigen(restaurantId);
 
@@ -929,7 +933,7 @@ export default function CheckoutForm({
     const guardado = saveQueuedOrder(restaurantId, {
       clientId: clientIdRef.current,
       payload,
-      queuedAt: new Date().toISOString(),
+      queuedAt: confirmadoEnRef.current ?? new Date().toISOString(),
       total: totalSnapshot,
       snapshot: pendingSnapshotRef.current,
     });

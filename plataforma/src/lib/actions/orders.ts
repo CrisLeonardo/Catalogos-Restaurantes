@@ -9,6 +9,7 @@ import { revalidarSalon } from '@/lib/salon-cache';
 import { after } from 'next/server';
 import { headers } from 'next/headers';
 import { createOrderSchema, waiterOrderSchema, mensajeDeValidacion, type CreateOrderInput } from '@/lib/schemas';
+import { ESPERA_MAXIMA_COMENSAL_MIN, ESPERA_MAXIMA_MESERO_MIN } from '@/lib/order-queue';
 import { rateLimit, clientIp } from '@/lib/rate-limit';
 import { cubosDelPedido } from '@/lib/limite-pedidos';
 import { sendPushToRestaurant } from '@/lib/push';
@@ -411,6 +412,12 @@ export async function createOrder(
       orderNumber: existing.order_number as string,
       publicToken: existing.public_token as string,
     };
+  }
+
+  // Guardado sin señal hace mucho: no se manda solo (uno programado sí, que
+  // para eso trae su hora y se valida abajo).
+  if (!programadoPara && (parsed.data.minutosEnEspera ?? 0) > ESPERA_MAXIMA_COMENSAL_MIN) {
+    return { error: 'Pasó más de media hora desde que lo confirmaste. Si todavía lo quieres, confírmalo otra vez.' };
   }
 
   // Rate-limit: endpoint público sin login. Frena inundación de pedidos
@@ -961,6 +968,11 @@ export async function createWaiterOrder(rawInput: unknown): Promise<WaiterOrderR
 
   if (existing) {
     return { success: true, orderId: existing.id as string, orderNumber: existing.order_number as string };
+  }
+
+  // Una comanda de otro turno ya no va a cocina: esa mesa es de otra gente.
+  if (!parsed.data.programadoPara && (parsed.data.minutosEnEspera ?? 0) > ESPERA_MAXIMA_MESERO_MIN) {
+    return { error: 'Se guardó hace más de 12 horas.' };
   }
 
   if (!restaurant) return { error: 'Restaurante no encontrado.' };

@@ -187,6 +187,12 @@ const createOrderBase = z
      */
     clientId: z.string().guid().optional(),
     /**
+     * Minutos que el pedido lleva guardado sin señal en el aparato, medidos
+     * con su propio reloj. Si ya no viene a cuento, no se manda solo
+     * (lib/order-queue.ts).
+     */
+    minutosEnEspera: z.number().min(0).optional().catch(undefined),
+    /**
      * Mesero que tomó el pedido — solo relevante para el camino del hub
      * offline (offline-orders/route.ts): createWaiterOrder() ya resuelve el
      * mesero de la sesión real y lo ignora si viene en el payload.

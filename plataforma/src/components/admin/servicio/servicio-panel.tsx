@@ -83,7 +83,7 @@ import {
 } from '@/lib/actions/servicio';
 import { tryHubOrder, warmUpHub } from '@/lib/hub-fallback';
 import { otraRonda, ultimaRonda } from '@/lib/servicio/ronda';
-import { causaNoGuardado, getQueuedOrders, saveQueuedOrder, removeQueuedOrder } from '@/lib/order-queue';
+import { causaNoGuardado, conEspera, getQueuedOrders, saveQueuedOrder, removeQueuedOrder } from '@/lib/order-queue';
 import { billBreakdown, type BillBreakdown } from '@/lib/bill-split';
 import type { OrderWithItems, TableOccupancy, TableCall } from '@/lib/db/orders';
 import { remainingQuantity } from '@/lib/pedido-cantidades';
@@ -851,7 +851,7 @@ export default function ServicioPanel({
         const lugar = cliente?.name || 'Pedido';
         let res: Awaited<ReturnType<typeof createWaiterOrder>>;
         try {
-          res = await createWaiterOrder(q.payload);
+          res = await createWaiterOrder(conEspera(q.payload, q.queuedAt));
         } catch {
           break; // sigue sin señal: el próximo intento lo vuelve a probar
         }
