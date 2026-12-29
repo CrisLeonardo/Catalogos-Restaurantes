@@ -1027,7 +1027,8 @@ export default function ServicioPanel({
           const hub = await tryHubOrder(hubUrl, hubToken, input);
           if (hub?.success) {
             removeQueuedOrder(restaurantId, clientId, 'waiter');
-            setAviso({ text: `Pedido ${hub.orderNumber} impreso — se sincroniza solo al volver la señal.` });
+            // Fijo: hasta que vuelva la señal la mesa sigue viéndose libre.
+            setAviso({ text: `Sin internet, pero ya se imprimió en cocina · ${lugar}. No lo repitas: aparece aquí al volver la señal.`, fijo: true });
             return;
           }
         }

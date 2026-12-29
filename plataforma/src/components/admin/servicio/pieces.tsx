@@ -181,6 +181,8 @@ export function Campo({ label, children }: { label: string; children: ReactNode 
 export interface Aviso {
   text: string;
   bad?: boolean;
+  /** Se queda hasta que lo cierren: hay algo que saber antes de seguir. */
+  fijo?: boolean;
   /** Lo que se acaba de hacer se puede deshacer: el botón vive AQUÍ. */
   undo?: () => void;
   undoLabel?: string;
@@ -210,7 +212,7 @@ export function Toast({ aviso, onClose, arriba = false }: { aviso: Aviso; onClos
   useEffect(() => { cerrar.current = onClose; }, [onClose]);
 
   useEffect(() => {
-    if (aviso.bad) return;
+    if (aviso.bad || aviso.fijo) return;
     const t = setTimeout(() => cerrar.current(), aviso.undo ? 4000 : 2000);
     return () => clearTimeout(t);
   }, [aviso]);
