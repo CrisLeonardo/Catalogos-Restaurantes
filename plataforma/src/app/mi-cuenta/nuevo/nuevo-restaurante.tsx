@@ -246,19 +246,18 @@ export default function NuevoRestaurante({
   const precioPlan = precioVisibleEnAlta(pricing, plan);
   const conPrueba = pricing.trialDays > 0 && plan !== 'BASICO' && !sinPrueba;
   /* El primer cobro, con monto, fecha y dónde se paga (LZ-01; maqueta
-     §3). La fecha sale de la misma regla que guarda el alta: vence el día
-     del alta, cada mes; del 29 al 31, el 28. Cada restaurante tiene su
-     propio cobro: no «se suma» a otro. */
+     §3). Se abre hoy; los siguientes, el mismo día de cada mes (del 29 al 31,
+     el 28). Decía «vence el 28» a quien contrataba el 29: ayer. Cada
+     restaurante tiene su propio cobro: no «se suma» a otro. */
   const { billing_day: diaCobro, started_at: hoy } = diaDeCobroDelAlta();
   const [anio, mes, dia] = hoy.split('-').map(Number);
-  const vence = new Date(Date.UTC(anio, mes - 1, diaCobro));
-  const fechaVence = new Intl.DateTimeFormat('es-GT', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(vence);
+  const fechaHoy = new Intl.DateTimeFormat('es-GT', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(anio, mes - 1, dia)));
   const monto = fmtMoney(pricing.prices[plan], 'GTQ', Number.isInteger(pricing.prices[plan]) ? 0 : 2);
   const notaCobro = plan === 'BASICO'
     ? 'El plan Gratis publica tu carta para siempre, sin tarjeta.'
     : conPrueba
       ? `Empiezas con ${pricing.trialDays} días gratis, sin tarjeta. Si quieres seguir por ${precioPlan}, confirma la contratación en Mi suscripción.`
-      : `${sinPrueba && pricing.trialDays > 0 ? `${TEXTO_SIN_PRUEBA[sinPrueba]} ` : ''}Tu primer cobro es de ${monto} y vence ${diaCobro === dia ? `hoy, ${fechaVence}` : `el ${fechaVence}`}; después, cada ${diaCobro}. Lo pagas desde Mi suscripción. Sin contrato: lo cambias o das de baja cuando quieras.`;
+      : `${sinPrueba && pricing.trialDays > 0 ? `${TEXTO_SIN_PRUEBA[sinPrueba]} ` : ''}Tu primer cobro es de ${monto} y vence hoy, ${fechaHoy}; después, cada ${diaCobro}. Lo pagas desde Mi suscripción. Sin contrato: lo cambias o das de baja cuando quieras.`;
 
   return (
     <form ref={formRef} action={formAction} style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
@@ -336,7 +335,7 @@ export default function NuevoRestaurante({
           <p role="status" className="note note-warn" style={{ margin: 0, fontSize: 13 }}>
             <span>
               {TEXTO_SIN_PRUEBA[sinPrueba]} Este restaurante no tiene días gratis: se cobra {precioPlan} desde que lo crees
-              (primer cobro {diaCobro === dia ? `hoy, ${fechaVence}` : `el ${fechaVence}`}). Si solo quieres la carta, elige «Solo ven la carta»: es gratis.
+              (primer cobro hoy, {fechaHoy}). Si solo quieres la carta, elige «Solo ven la carta»: es gratis.
             </span>
           </p>
         )}
