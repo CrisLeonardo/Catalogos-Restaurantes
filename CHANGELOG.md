@@ -5,7 +5,11 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
 ## Sin publicar
-Migración **229**: se aplica **antes** de desplegar el código.
+Migraciones **229** y **230**: se aplican **antes** de desplegar el código.
+
+### Avisos de pedidos: al local correcto, y ya no a quien salió del equipo
+- **Quien tiene dos locales se apuntaba siempre al primero.** La campana vale ahora para el panel donde está, y al pasar al otro local se apunta también a ese.
+- **Al quitar a alguien del equipo, o suspender su cuenta, su teléfono deja de recibir pedidos**, que llevan el nombre del cliente. Los aparatos apuntados antes de la 230 quedan a nombre de su dueño cuando vuelven a abrir el panel; hasta entonces no se pueden quitar solos.
 
 ### Acceso de muestra: entrar al panel de cada demo
 Para enseñarle a un negocio su panel en vivo mientras pide desde su carta. Maqueta aprobada: [`MAQUETA_ACCESO_DE_MUESTRA_2026-12-28.html`](docs/diseno/MAQUETA_ACCESO_DE_MUESTRA_2026-12-28.html).

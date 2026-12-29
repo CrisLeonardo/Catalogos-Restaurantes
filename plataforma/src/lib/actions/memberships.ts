@@ -35,6 +35,7 @@ import { findAccountIdByEmail, getAccountById } from '@/lib/db/accounts';
 import { LEGACY_ROLE } from '@/lib/membership-roles';
 import { dejariaSinDueño } from '@/lib/membership-rules';
 import { leerPapel } from '@/lib/permisos-trabajo';
+import { olvidarAvisos } from '@/lib/avisos-de-quien';
 
 export type MembershipState = { error: string; reauth?: true } | { ok: string } | null;
 
@@ -214,6 +215,7 @@ export async function revokeMembership(prevState: MembershipState, formData: For
     .eq('user_id', userId)
     .eq('restaurant_id', restaurantId);
   if (error) return { error: 'No se pudo quitar. Inténtalo de nuevo.' };
+  await olvidarAvisos(db, userId, restaurantId);
 
   // Y el puntero del camino viejo, si apuntaba aquí: dejarlo puesto le
   // devolvería el acceso por la otra puerta, que es la que siguen mirando

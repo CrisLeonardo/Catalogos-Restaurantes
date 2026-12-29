@@ -52,6 +52,7 @@ import {
   type ImpedimentoEnlace,
 } from '@/lib/account-rescue-rules';
 import type { AccountRow } from '@/lib/db/accounts';
+import { olvidarAvisos } from '@/lib/avisos-de-quien';
 
 export type AccountActionState = { error: string; reauth?: true } | { ok: string } | null;
 
@@ -337,6 +338,7 @@ export async function toggleAccountSuspension(
     ban_duration: suspender ? '876000h' : 'none',
   });
   if (error) return { error: error.message };
+  if (suspender) await olvidarAvisos(sesion.db, userId);
 
   await logSuper(sesion, {
     action: suspender ? 'cuenta.suspender' : 'cuenta.reactivar',
