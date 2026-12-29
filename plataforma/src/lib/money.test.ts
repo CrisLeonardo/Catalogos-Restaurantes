@@ -25,6 +25,12 @@ describe('fmtMoney', () => {
   it('nunca escribe NaN', () => {
     expect(fmtMoney(Number.NaN)).toBe('Q0.00');
   });
+
+  it('el signo va antes del símbolo', () => {
+    expect(fmtMoney(-5)).toBe('−Q5.00');
+    expect(fmtCurrency(-1146.5, { symbol: 'Q', position: 'prefix', locale: 'es-GT' })).toBe('−Q1,146.50');
+    expect(fmtCurrency(-5, { symbol: ' Bs', position: 'suffix', locale: 'es-GT' })).toBe('−5.00 Bs');
+  });
 });
 
 /** La moneda que configuró el restaurante (REN-06: eran cuatro copias). */

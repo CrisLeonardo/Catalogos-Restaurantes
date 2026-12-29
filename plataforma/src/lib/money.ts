@@ -35,7 +35,8 @@ export function currencySymbol(currency = 'GTQ'): string {
 export function fmtMoney(n: number, currency = 'GTQ', decimals = 2): string {
   const sym = currencySymbol(currency);
   const num = Number.isFinite(n) ? n : 0;
-  return `${sym}${num.toLocaleString(LOCALE, { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}`;
+  // El signo va antes del símbolo: «−Q5.00», no «Q-5.00».
+  return `${num < 0 ? '−' : ''}${sym}${Math.abs(num).toLocaleString(LOCALE, { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}`;
 }
 
 /** Cómo escribe los importes un restaurante (Ajustes › Pedidos y cobro):
@@ -54,9 +55,10 @@ export function fmtCurrency(n: number, c: PanelCurrency, decimals = 2): string {
   const opts = { minimumFractionDigits: decimals, maximumFractionDigits: decimals };
   let num: string;
   try {
-    num = num0.toLocaleString(c.locale, opts);
+    num = Math.abs(num0).toLocaleString(c.locale, opts);
   } catch {
-    num = num0.toLocaleString(LOCALE, opts);
+    num = Math.abs(num0).toLocaleString(LOCALE, opts);
   }
-  return c.position === 'suffix' ? `${num}${c.symbol}` : `${c.symbol}${num}`;
+  const signo = num0 < 0 ? '−' : '';
+  return c.position === 'suffix' ? `${signo}${num}${c.symbol}` : `${signo}${c.symbol}${num}`;
 }
