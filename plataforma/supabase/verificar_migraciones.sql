@@ -505,7 +505,10 @@ huellas(n, que, ok, cuando) as (values
   ('234', 'costos, existencias y PIN de entrada fuera de la llave pública',
      not has_column_privilege('anon', 'public.products', 'cost', 'select')
      and not has_column_privilege('anon', 'public.restaurants', 'entry_pin_hash', 'select'),
-     'DESPUÉS del despliegue: antes, un dueño con sesión no abre la carta de otro local')
+     'DESPUÉS del despliegue: antes, un dueño con sesión no abre la carta de otro local'),
+  ('235', 'las fotos solo las toca quien edita la carta',
+     pg_get_functiondef(to_regprocedure('public.leogin_puede_subir_foto(text)')) not like '%get_my_restaurant_id%',
+     'en cualquier momento: sin ella un mesero puede borrar las fotos pidiéndoselo directo al almacén')
 )
 select n as migracion,
        case when ok is null then '—' when ok then 'sí' else 'NO' end as aplicada,
