@@ -9,6 +9,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { necesitaAprobacion, puedeAprobar } from './void-approval';
+import { CONTROL_TOTAL, PUESTOS } from './permisos-trabajo';
 
 describe('necesitaAprobacion', () => {
   it('lo que aún no salió a cocina se anula solo', () => {
@@ -36,22 +37,25 @@ describe('puedeAprobar', () => {
     expect(puedeAprobar('RESTAURANT_WAITER', null)).toBe(false);
   });
 
-  it('un staff con acceso al panel firma, aunque también tome mesas', () => {
-    // El encargado que además atiende: la línea no es «¿usa el panel de
-    // mesero?» sino «¿lleva algo más del local?».
-    expect(puedeAprobar('RESTAURANT_STAFF', ['mesero', 'finanzas'])).toBe(true);
-    expect(puedeAprobar('RESTAURANT_STAFF', ['pedidos'])).toBe(true);
+  it('de los puestos, solo el Encargado firma', () => {
+    // Antes bastaba con no ser mesero: el cocinero autorizaba con su PIN y
+    // Caja se firmaba sola un descuento del 100 % (auditoría 2026-12-29).
+    const firman = PUESTOS.filter((p) => puedeAprobar('RESTAURANT_STAFF', p.permisos)).map((p) => p.key);
+    expect(firman).toEqual(['encargado']);
   });
 
-  it('un staff sin permisos definidos todavía firma (aún sin restringir)', () => {
-    // Mismo criterio que `can()`: permissions null = no se ha limitado.
-    expect(puedeAprobar('RESTAURANT_STAFF', null)).toBe(true);
+  it('«Control total» firma', () => {
+    expect(puedeAprobar('RESTAURANT_STAFF', CONTROL_TOTAL)).toBe(true);
   });
 
-  it('un repartidor puro no es mesero, así que no lo bloquea esta regla', () => {
-    // No es un descuido: quien decide de verdad si puede tocar el pedido es
-    // el permiso 'mesero' de voidOrder. Aquí solo se separa encargado de
-    // mesero, y un repartidor nunca llega a esta pantalla.
-    expect(puedeAprobar('RESTAURANT_STAFF', ['reparto'])).toBe(true);
+  it('a medida: firma quien puede corregir cobros, devolver o administrar al equipo', () => {
+    for (const llave of ['caja.corregir', 'caja.devolver', 'personal']) {
+      expect(puedeAprobar('RESTAURANT_STAFF', ['mesero', llave])).toBe(true);
+    }
+    expect(puedeAprobar('RESTAURANT_STAFF', ['pedidos', 'mesas', 'catalogo'])).toBe(false);
+  });
+
+  it('sin lista de permisos no firma: desde la 177 eso es «sin acceso»', () => {
+    expect(puedeAprobar('RESTAURANT_STAFF', null)).toBe(false);
   });
 });
