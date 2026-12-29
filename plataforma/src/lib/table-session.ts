@@ -20,24 +20,29 @@ function storageKey(restaurantId: string): string {
   return `${STORAGE_PREFIX}${restaurantId}`;
 }
 
+/** Cuándo se leyó la mesa de esta entrada del historial (en `history.state`). */
+export const MARCA_MESA = 'mesaLeidaEn';
+
 /**
- * ¿Esta carga viene de un ícono "Añadir a inicio" (modo standalone)?
- * "Añadir a inicio" (a diferencia de una instalación real de PWA) guarda la
- * URL EXACTA que estaba abierta al agregarlo — si el comensal lo hizo justo
- * tras escanear el QR, ese ícono queda apuntando a ...?mesa=N para siempre.
- * Un escaneo real de QR siempre abre en el navegador normal (nunca directo
- * en el ícono standalone), así que aquí NUNCA hay que confiar en ?mesa= de
- * la URL: solo refleja lo que ya haya vigente en localStorage + su TTL.
+ * Cuándo se escaneó la mesa que trae la dirección, o null si esa dirección ya
+ * no cuenta como un escaneo.
+ *
+ * Que la carta abra como app NO descarta la mesa: en Android, la cámara le
+ * entrega el QR a la app instalada (la de Leogin o la del restaurante) en vez
+ * del navegador, y ese escaneo es tan real como el otro (dueño, 2026-12-28).
+ *
+ * Lo que sí se descarta es una dirección vieja que se vuelve a abrir sola:
+ *  · el ícono de iPhone, que puede haber guardado la dirección con la mesa y
+ *    nunca recibe un QR de la cámara;
+ *  · la pestaña o la app que el teléfono restaura horas después, que trae en
+ *    su historial la hora en que se leyó por primera vez.
  */
-export function isStandaloneLaunch(): boolean {
-  if (typeof window === 'undefined') return false;
-  try {
-    if (window.matchMedia?.('(display-mode: standalone)').matches) return true;
-    if ((window.navigator as Navigator & { standalone?: boolean }).standalone === true) return true;
-  } catch {
-    /* noop */
-  }
-  return false;
+export function escaneadaEn(): number | null {
+  if (typeof window === 'undefined') return null;
+  if ((window.navigator as Navigator & { standalone?: boolean }).standalone === true) return null;
+  const leida = (window.history.state as Record<string, unknown> | null)?.[MARCA_MESA];
+  if (typeof leida !== 'number') return Date.now();
+  return Date.now() - leida > TTL_MS ? null : leida;
 }
 
 /** Mesa escaneada por el comensal, o null si no escaneó el QR de mesa (o ya expiró). */
@@ -65,11 +70,11 @@ export function getScannedTable(restaurantId: string): number | null {
 }
 
 /** Guarda la mesa escaneada (se llama desde el menú cuando llega ?mesa=N). */
-export function setScannedTable(restaurantId: string, table: number): void {
+export function setScannedTable(restaurantId: string, table: number, ts: number = Date.now()): void {
   if (typeof window === 'undefined') return;
   try {
     if (table > 0) {
-      localStorage.setItem(storageKey(restaurantId), JSON.stringify({ table, ts: Date.now() }));
+      localStorage.setItem(storageKey(restaurantId), JSON.stringify({ table, ts }));
     }
   } catch {
     /* localStorage no disponible */

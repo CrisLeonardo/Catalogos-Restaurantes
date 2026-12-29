@@ -93,6 +93,8 @@ interface Props {
   allowedOrderTypes?: ConfigOrderType[];
   /** Modalidad preelegida desde la Cápsula de Servicio del menú. */
   initialMode?: OrderType | null;
+  /** Avisa el cambio de modalidad, para que al volver a la carta se conserve. */
+  onModalidad?: (tipo: OrderType) => void;
   /** Callback al confirmar el pedido (p. ej. abrir la Comanda Viva en Pedidos). */
   onPedidoConfirmado?: (done: CheckoutDone) => void;
   /** Cierra la hoja y vuelve a la carta. */
@@ -126,6 +128,7 @@ export default function CheckoutForm({
   enHoja = false,
   allowedOrderTypes,
   initialMode = null,
+  onModalidad,
   onPedidoConfirmado,
   onVolverMenu,
 }: Props) {
@@ -295,6 +298,18 @@ export default function CheckoutForm({
   const enMesa = type === 'DINE_IN' && !kiosk && config.dineInTableCount > 0;
   const mesaValida = mesaExiste(tableNumber, config.dineInTableCount);
   const porQr = enMesa && mesaPorQr && mesaValida;
+  /* Sentado en una mesa también se pide para llevar (dueño, 2026-12-28): esas
+     dos opciones van siempre a la vista. «A domicilio» sigue a un toque, para
+     quien ya no está en el local. */
+  const domicilioAparte = hasScannedTable && !cambiarTipo && type !== 'DELIVERY'
+    && typeOptions.some((o) => o.id === 'DINE_IN') && typeOptions.some((o) => o.id === 'DELIVERY');
+  const opcionesALaVista = domicilioAparte ? typeOptions.filter((o) => o.id !== 'DELIVERY') : typeOptions;
+  function elegirTipo(tipo: OrderType) {
+    setType(tipo);
+    if (kiosk) return;
+    saveServiceMode(restaurantId, tipo);
+    onModalidad?.(tipo);
+  }
   const verDetalles = !enMesa || detallesMesa;
   const pideContacto = type !== 'DINE_IN' || (mostrador && !enMesa);
 
@@ -377,7 +392,8 @@ export default function CheckoutForm({
     const n = getScannedTable(restaurantId);
     if (n != null && n <= config.dineInTableCount) {
       setHasScannedTable(true);
-      setType('DINE_IN');
+      // Si en la carta ya eligió otra cosa (para llevar), se respeta.
+      if (!initialMode || initialMode === 'DINE_IN') setType('DINE_IN');
       ponerMesa(n, true);
     }
     // Y se re-valida el TTL mientras la página sigue viva (PWA dormida que
@@ -1001,14 +1017,14 @@ export default function CheckoutForm({
 
       <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         {/* Tipo de pedido */}
-        {typeOptions.length > 1 && (!porQr || cambiarTipo) && (
+        {opcionesALaVista.length > 1 && (
           <div>
             <label className="t-kicker" style={{ fontSize: 'var(--m-fs-xs)', textShadow: labelShadow }}>{content.checkout.typeLabel}</label>
             <div className="glass-quiet" style={{ display: 'flex', padding: 4, borderRadius: 'var(--m-r-md)', marginTop: 'var(--m-sp-2)' }}>
-              {typeOptions.map((o) => {
+              {opcionesALaVista.map((o) => {
                 const on = type === o.id;
                 return (
-                  <button key={o.id} type="button" onClick={() => { setType(o.id); if (!kiosk) saveServiceMode(restaurantId, o.id); }} className="press" aria-pressed={on}
+                  <button key={o.id} type="button" onClick={() => elegirTipo(o.id)} className="press" aria-pressed={on}
                     style={{ flex: 1, padding: '0 6px', minHeight: 'var(--m-tap)', borderRadius: 'var(--m-r-sm)', border: 'none', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, background: on ? activeBg : 'transparent', color: on ? activeText : 'var(--u-text-2)', fontWeight: 600, fontSize: 'var(--m-fs-sm)', transition: 'background-color 150ms, color 150ms', whiteSpace: 'nowrap' }}>
                     <Icon name={o.icon} size={15} />{o.label}
                   </button>
@@ -1209,10 +1225,10 @@ export default function CheckoutForm({
               style={{ display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 'var(--m-tap)', padding: 0, background: 'none', border: 'none', cursor: 'pointer', color: 'var(--brand-accent-ink, var(--u-text))', fontWeight: 600, fontSize: 'var(--m-fs-sm)' }}>
               <Icon name="plus" size={16} /> Agregar nombre, nota o preferencia
             </button>
-            {porQr && typeOptions.length > 1 && !cambiarTipo && (
-              <button type="button" onClick={() => setCambiarTipo(true)} className="press t-mute"
+            {porQr && domicilioAparte && (
+              <button type="button" onClick={() => { setCambiarTipo(true); elegirTipo('DELIVERY'); }} className="press t-mute"
                 style={{ minHeight: 'var(--m-tap)', padding: 0, background: 'none', border: 'none', cursor: 'pointer', fontSize: 'var(--m-fs-sm)', color: 'var(--u-text-3)', textDecoration: 'underline' }}>
-                ¿No estás en el local? Cambiar tipo de pedido
+                ¿No estás en el local? Pedir a domicilio
               </button>
             )}
           </div>

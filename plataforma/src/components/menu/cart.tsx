@@ -81,6 +81,7 @@ export function CartPanel({
   googleReviewUrl = null,
   checkoutData = null,
   serviceMode = null,
+  onServiceMode,
   puntosCarta = null,
   onOrderConfirmed,
   ofrecerGrupo = false,
@@ -104,6 +105,8 @@ export function CartPanel({
   googleReviewUrl?: string | null;
   checkoutData?: CheckoutMenuData | null;
   serviceMode?: SavedServiceMode | null;
+  /** Cambió la modalidad dentro del pago: la carta la sigue. */
+  onServiceMode?: (m: SavedServiceMode) => void;
   puntosCarta?: ReglaPuntos | null;
   /** Cuando el Checkout Express confirma un pedido: avisa para ir a Comanda Viva. */
   onOrderConfirmed?: (token: string | null) => void;
@@ -216,6 +219,7 @@ export function CartPanel({
           puntosAlPagar={checkoutData.puntosAlPagar}
           allowedOrderTypes={checkoutData.allowedOrderTypes}
           initialMode={serviceMode}
+          onModalidad={onServiceMode}
           enHoja
           onPedidoConfirmado={(done) => {
             onOrderConfirmed?.(done.trackToken || null);
