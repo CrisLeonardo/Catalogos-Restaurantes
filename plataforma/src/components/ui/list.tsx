@@ -6,6 +6,7 @@ import Link from 'next/link';
 import PanelLink from '@/components/admin/panel-link';
 
 import { cn } from '@/lib/utils';
+import { ListRow } from './list-row';
 
 /* ============================================================
    LISTA AGRUPADA — la pieza base del panel (rediseño, Fase 2)
@@ -40,9 +41,7 @@ function List({ className, ...props }: React.ComponentProps<'div'>) {
  *  tablet sobre el mostrador tanto como con ratón. */
 const rowClass = 'flex w-full items-center gap-3.5 px-4 py-3.5 text-left min-h-11';
 
-function ListRow({ className, ...props }: React.ComponentProps<'div'>) {
-  return <div data-slot="list-row" className={cn(rowClass, className)} {...props} />;
-}
+// `ListRow` vive en list-row.tsx: responde al toque y esta pieza también la usa el servidor.
 
 /** Fila que navega. Es un <Link>, no un div con onClick: se puede abrir en
  *  otra pestaña, se anuncia como enlace y funciona sin JavaScript. */

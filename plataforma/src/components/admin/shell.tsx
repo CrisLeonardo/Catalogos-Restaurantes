@@ -772,8 +772,7 @@ export default function AdminShell({
         className="admin-fab press"
         data-active={enTomarPedido ? '1' : '0'}
         aria-current={enTomarPedido ? 'page' : undefined}
-        aria-label="Tomar un pedido"
-        title="Tomar un pedido"
+        title="Tomar pedido"
       >
         <span className="admin-fab-dot" aria-hidden>
           <Icon name="plus" size={26} strokeWidth={2.4} />
