@@ -77,6 +77,22 @@ export async function resolveStaffDestination(
      rebote es idéntico al de un canje fallido. */
   if (!profile.restaurant_id) return `/mi-cuenta${suffix}`;
 
+  return destinoEnSuLocal(supabase, profile, tenantSlug, suffix);
+}
+
+/**
+ * El panel del restaurante «de casa» de este perfil, sin preguntar nada más.
+ * Es el destino de quien entra con PIN: lo marcó en la pantalla de ESE local,
+ * así que ya dijo dónde va a trabajar. Pasando por la regla de arriba, quien
+ * trabaja en dos sucursales caía en Mi cuenta y ahí se le pedía el PIN de
+ * entrada del dueño, que no tiene por qué saber.
+ */
+export async function destinoEnSuLocal(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  profile: ProfileLike,
+  tenantSlug: string | null,
+  suffix = '',
+): Promise<string> {
   const { data: rest } = await supabase
     .from('restaurants')
     .select('slug')
