@@ -28,6 +28,7 @@ import {
 import { longDate } from '@/lib/documents/format';
 import { labelOf } from '@/lib/payment-method';
 import { todasLasFilas } from '@/lib/db/todas-las-filas';
+import { lineasEnPie } from '@/lib/pedido-cantidades';
 
 const UUID_RE = /^[0-9a-f-]{36}$/i;
 
@@ -144,7 +145,7 @@ export async function exportBackupXlsx(
     [pedidos, cobros, facturas] = await Promise.all([
       todasLasFilas<Record<string, unknown>>((desde, hasta) => db
         .from('orders')
-        .select('order_number, created_at, customer_name, customer_phone, order_type, table_number, status, payment_method, subtotal, discount, loyalty_discount, delivery_fee, tip, total, notes, es_prueba, items:order_items(name_snapshot, quantity)')
+        .select('order_number, created_at, customer_name, customer_phone, order_type, table_number, status, payment_method, subtotal, discount, loyalty_discount, delivery_fee, tip, total, notes, es_prueba, items:order_items(id, name_snapshot, quantity), voids:order_voids(item_id, quantity)')
         .eq('restaurant_id', restaurantId)
         .order('created_at', { ascending: false })
         .order('id', { ascending: true })
@@ -231,7 +232,7 @@ export async function exportBackupXlsx(
   const wsOrd = wb.addWorksheet('Pedidos');
   const ordRows = pedidos.filas.map((o) => {
     const [fecha, hora] = fechaHora(o.created_at as string, tz);
-    const items = ((o.items as { name_snapshot: string; quantity: number }[] | null) ?? [])
+    const items = lineasEnPie(o.items as { id: string; name_snapshot: string; quantity: number }[] | null, o.voids as { item_id: string | null; quantity: number }[] | null)
       .map((it) => `${it.quantity}x ${it.name_snapshot}`)
       .join(' | ');
     return [

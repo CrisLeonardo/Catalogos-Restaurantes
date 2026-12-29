@@ -76,6 +76,8 @@ import {
   anticipoDe, cuandoLargo, esHoraProgramableAhora, horaDeMostradorValida, prepararDesde,
 } from '@/lib/programados';
 import { aceptaProgramados } from '@/lib/programados-servidor';
+import { lineasEnPie } from '@/lib/pedido-cantidades';
+import { porBloques } from '@/lib/db/por-bloques';
 import type { DocumentBranding } from '@/lib/documents/types';
 import type {
   OrderItemOption,
@@ -2573,17 +2575,18 @@ async function buildOrdersExportData(
   const since = new Date();
   since.setDate(since.getDate() - safeDays);
 
-  const [{ data: restaurant }, { data: orders }, branding] = await Promise.all([
+  const [{ data: restaurant }, { data: orders, error: errPedidos }, branding] = await Promise.all([
     db.from('restaurants').select('name, slug, timezone').eq('id', restaurantId).single(),
-    db
+    porBloques((a, b) => db
       .from('orders')
-      .select('order_number, created_at, customer_name, customer_phone, order_type, status, subtotal, delivery_fee, total, notes, items:order_items(name_snapshot, quantity, options_snapshot)')
+      .select('order_number, created_at, customer_name, customer_phone, order_type, status, subtotal, delivery_fee, total, notes, items:order_items(id, name_snapshot, quantity, options_snapshot), voids:order_voids(item_id, quantity)')
       .eq('restaurant_id', restaurantId)
       .gte('created_at', since.toISOString())
-      .order('created_at', { ascending: false })
-      .limit(5000),
+      .order('created_at', { ascending: false }).order('id').range(a, b)),
     resolveRestaurantBranding(restaurantId),
   ]);
+  // Sin esto, una consulta caída bajaba un archivo vacío como si no hubiera pedidos.
+  if (errPedidos) return { error: 'No se pudieron leer los pedidos. Vuelve a intentarlo.' };
 
   const tz = (restaurant?.timezone as string) || 'America/Guatemala';
 
@@ -2598,7 +2601,7 @@ async function buildOrdersExportData(
       fecha = created.toLocaleDateString('es-GT');
       hora = created.toLocaleTimeString('es-GT', { hour: '2-digit', minute: '2-digit' });
     }
-    const items = ((o.items as Record<string, unknown>[] | null) ?? [])
+    const items = lineasEnPie(o.items as Record<string, unknown>[] | null, o.voids)
       .map((it) => {
         const opts = (it.options_snapshot as OrderItemOption[] | null) ?? [];
         const extra = opts.length > 0 ? ` (${opts.map((x) => x.choice).join(', ')})` : '';
@@ -2859,7 +2862,7 @@ export async function getPublicOrder(
   const { data } = await db
     .from('orders')
     .select(
-      `id, order_number, status, order_type, customer_name, subtotal, delivery_fee, discount, loyalty_points_redeemed, loyalty_discount, tip, total, created_at, accepted_at, ready_at, served_at, delivered_at, restaurant_id, es_prueba, items:order_items(product_id, is_reward, name_snapshot, quantity, subtotal, options_snapshot, cocina_estacion_id, cocina_preparada_at${await hayPedidoEntreAmigos() ? ', persona' : ''})` as '*',
+      `id, order_number, status, order_type, customer_name, subtotal, delivery_fee, discount, loyalty_points_redeemed, loyalty_discount, tip, total, created_at, accepted_at, ready_at, served_at, delivered_at, restaurant_id, es_prueba, voids:order_voids(item_id, quantity), items:order_items(id, product_id, is_reward, name_snapshot, quantity, subtotal, options_snapshot, cocina_estacion_id, cocina_preparada_at${await hayPedidoEntreAmigos() ? ', persona' : ''})` as '*',
     )
     .eq('public_token', token)
     .single();
@@ -2886,6 +2889,7 @@ export async function getPublicOrder(
     : [{ data: null }, { data: null }];
   const compraPts = (abonos ?? []).filter((m) => m.tipo === 'EARN').reduce((n, m) => n + Number(m.points), 0);
   const bienvenidaPts = (abonos ?? []).filter((m) => m.tipo === 'SIGNUP').reduce((n, m) => n + Number(m.points), 0);
+  const enPie = lineasEnPie(data.items as Record<string, unknown>[] | null, data.voids as { item_id: string | null; quantity: number }[] | null);
 
   return {
     programadoPara: programacion?.programado_para ?? null,
@@ -2912,10 +2916,10 @@ export async function getPublicOrder(
     esPrueba: data.es_prueba === true,
     calificado: !!calificacion?.length,
     platos: (() => {
-      const deCocina = ((data.items as Record<string, unknown>[] | null) ?? []).filter((it) => it.cocina_estacion_id);
+      const deCocina = enPie.filter((it) => it.cocina_estacion_id);
       return deCocina.length ? { listos: deCocina.filter((it) => it.cocina_preparada_at).length, total: deCocina.length } : null;
     })(),
-    items: ((data.items as Record<string, unknown>[] | null) ?? []).map((it) => ({
+    items: enPie.map((it) => ({
       productId: (it.product_id as string | null) ?? null,
       premio: it.is_reward === true,
       name: it.name_snapshot as string,
@@ -2985,7 +2989,7 @@ export async function getMyOrderRefs(restaurantId: string): Promise<MyOrderRef[]
   const db = createServiceClient();
   const { data } = await db
     .from('orders')
-    .select('public_token, order_number, total, created_at, order_type, items:order_items(name_snapshot, quantity)')
+    .select('public_token, order_number, total, created_at, order_type, items:order_items(id, name_snapshot, quantity), voids:order_voids(item_id, quantity)')
     .eq('restaurant_id', restaurantId)
     .eq('customer_id', customerId)
     .order('created_at', { ascending: false })
@@ -2997,9 +3001,10 @@ export async function getMyOrderRefs(restaurantId: string): Promise<MyOrderRef[]
     total: number;
     created_at: string;
     order_type?: string | null;
-    items?: Array<{ name_snapshot: string; quantity: number }> | null;
+    items?: Array<{ id: string; name_snapshot: string; quantity: number }> | null;
+    voids?: Array<{ item_id: string | null; quantity: number }> | null;
   }>).map((o) => {
-    const itemsList = (o.items ?? []).filter((it) => it.name_snapshot);
+    const itemsList = lineasEnPie(o.items, o.voids).filter((it) => it.name_snapshot);
     const shown = itemsList.slice(0, 3).map((it) => `${Number(it.quantity) || 1}× ${it.name_snapshot}`).join(' · ');
     const extra = itemsList.length > 3 ? ` +${itemsList.length - 3}` : '';
     const ot = o.order_type === 'PICKUP' || o.order_type === 'DELIVERY' || o.order_type === 'DINE_IN' ? o.order_type : undefined;

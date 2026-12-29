@@ -18,6 +18,7 @@ import { getPrintStations, getStationMap, type PrintStation } from '@/lib/db/pri
 import { repartirPorEstacion, etiquetaDeParte, estacionesConPapel } from '@/lib/print-routing';
 import { leerPieDeRecibo } from '@/lib/db/pie-recibo';
 import { PLAN_ORDER, PLANS } from '@/lib/plans';
+import { ANULADO, lineasEnPie } from '@/lib/pedido-cantidades';
 
 const PLANES_CON_IMPRESION = PLAN_ORDER.filter((plan) => PLANS[plan].hasPrinting);
 
@@ -199,13 +200,13 @@ async function loadOrderWithItems(
 ): Promise<OrderWithItems | null> {
   const { data: row } = await db
     .from('orders')
-    .select('*, items:order_items(*), waiter:profiles!orders_waiter_id_fkey(full_name)')
+    .select(`*, items:order_items(*), ${ANULADO}, waiter:profiles!orders_waiter_id_fkey(full_name)` as '*')
     .eq('id', orderId)
     .eq('restaurant_id', restaurantId)
     .single();
   if (!row) return null;
-  const { waiter, ...order } = row as Record<string, unknown> & { waiter?: { full_name: string | null } | null };
-  return { ...order, waiter_name: waiter?.full_name ?? null } as OrderWithItems;
+  const { waiter, voids, ...order } = row as unknown as OrderWithItems & { waiter?: { full_name: string | null } | null };
+  return { ...order, items: lineasEnPie(order.items, voids), waiter_name: waiter?.full_name ?? null } as OrderWithItems;
 }
 
 /** Nombre + formato de fecha/hora del ticket, en UNA consulta.

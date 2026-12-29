@@ -22,6 +22,7 @@ import { writeCredentials, readCredentials, isSecretKeyConfigured } from '@/lib/
 import { transmitirDocumento } from '@/lib/fel/transmit';
 import { getAdapter } from '@/lib/fel/providers/registry';
 import type { FelAmbiente } from '@/lib/fel/providers/types';
+import { ANULADO, lineasEnPie } from '@/lib/pedido-cantidades';
 
 export type FelActionResult = {
   error?: string;
@@ -222,12 +223,13 @@ interface OrderRow {
   discount: number | null;
   loyalty_discount: number | null;
   status: string;
-  items: Array<{ name_snapshot: string; quantity: number; subtotal: number }> | null;
+  items: Array<{ id: string; name_snapshot: string; quantity: number; subtotal: number }> | null;
+  voids: Array<{ item_id: string | null; quantity: number }> | null;
 }
 
 function pedidoDesdeOrden(order: OrderRow): PedidoParaFacturar {
   return {
-    lineas: (order.items ?? []).map((it) => ({
+    lineas: lineasEnPie(order.items, order.voids).map((it) => ({
       descripcion: it.name_snapshot,
       cantidad: Number(it.quantity),
       importe: Number(it.subtotal),
@@ -241,7 +243,7 @@ function pedidoDesdeOrden(order: OrderRow): PedidoParaFacturar {
 }
 
 const CAMPOS_ORDEN =
-  'id, total, delivery_fee, tip, discount, loyalty_discount, status, items:order_items(name_snapshot, quantity, subtotal)';
+  `id, total, delivery_fee, tip, discount, loyalty_discount, status, items:order_items(id, name_snapshot, quantity, subtotal), ${ANULADO}`;
 
 export async function emitInvoice(restaurantId: string, input: EmitInvoiceInput): Promise<FelActionResult> {
   const auth = await authorizeFel(restaurantId);
