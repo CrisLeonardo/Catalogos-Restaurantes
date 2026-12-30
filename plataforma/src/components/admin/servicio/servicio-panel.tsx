@@ -1190,7 +1190,9 @@ export default function ServicioPanel({
           setSel({ kind: 'none' });
           setPantalla('sala');
         }
-        setAviso({ text: operacion === 'pagada' ? `Cuenta pagada cerrada · Mesa ${mesa} libre`
+        // `fijo`: sin solicitud es un cobro recuperado tras perder la respuesta.
+        // Quien cobró tiene que verlo, o dudará si cobrar otra vez.
+        setAviso({ fijo: !solicitud, text: operacion === 'pagada' ? `Cuenta pagada cerrada · Mesa ${mesa} libre`
           : `${money(res.cobrado ?? 0)} cobrado · Mesa ${mesa} libre` });
       } else {
         if (sigueEnMesa && solicitud) {
@@ -1203,7 +1205,7 @@ export default function ServicioPanel({
               ? { titulo: `Mesa ${mesa} cobrada`, detalle: `${money(entro)} ${conQuePagaron(original.pagos)}`, falta: 0 }
               : { titulo: `${money(entro)} cobrado`, detalle: `Pagó ${conQuePagaron(original.pagos)}`, falta: Math.round((saldoAntes - entro) * 100) / 100 }),
           });
-        } else setAviso({ text: `${money(res.cobrado ?? 0)} cobrado · la mesa sigue abierta` });
+        } else setAviso({ text: `${money(res.cobrado ?? 0)} cobrado · la mesa sigue abierta`, fijo: !solicitud });
         if (sigueEnMesa) await cargarMesa(mesa);
       }
     } catch {
