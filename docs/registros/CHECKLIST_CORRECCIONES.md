@@ -70,7 +70,7 @@ El informe quedó fuera del repo (`Documents/Auditoria-Leogin-2026-11-21/auditor
 - [x] **Límite de usuarios por plan.** Decisión del dueño (2026-11-23): cuenta toda persona con acceso al local, dueño y PIN incluidos (Básico y En línea 1, Estándar 2, Premium sin tope), y quien ya excede conserva a su gente pero no suma más. Aplicado en el alta de personal, al invitar y al aceptar (`lib/cupo-usuarios.ts`); Personal avisa antes de llenar la ficha. Auditoría de lanzamiento 2026-11-23, LZ-08.
 - [ ] **Grupo automático al crear el 2.º restaurante.** Hoy se arma solo; el informe propone que vincular locales bajo una marca sea una decisión explícita (ya existe «Crear el link del grupo»). Decisión del dueño.
 - [x] **Acceso en el teléfono (P2).** Hecho en `feat/acceso-y-equipo` (maqueta §2 y §3, aprobada el 2026-11-22). Medido a 390 × 844: el acceso del local pasa de 381 a 215 px, con «Correo o usuario | Con PIN» arriba; `leogin.com` pasa de 404 a 267 px. El error se anuncia, el cursor vuelve al campo y el correo escrito se conserva. El registro no se toca, por decisión del dueño.
-- [ ] **Recuperación probada de punta a punta (P1).** Con Resend, Google y pérdida del segundo factor en aparatos reales; medir el tiempo de atención real antes de prometer un plazo.
+- [ ] **Recuperación probada de punta a punta (P1).** Por WhatsApp (sin correo, decisión del 29-dic), Google y pérdida del segundo factor en aparatos reales; medir el tiempo de atención real antes de prometer un plazo.
 
 ## Atrae clientes 2026-12-07 — pruebas en aparatos reales
 
@@ -86,12 +86,13 @@ El plan quedó cerrado en [`PLAN_ATRAE_CLIENTES_2026-12-07.md`](../archivo/plane
 Informe: [`AUDITORIA_PRUEBA_DE_FUEGO_2026-12-29.md`](../auditorias/AUDITORIA_PRUEBA_DE_FUEGO_2026-12-29.md).
 
 - [x] **Migraciones 233 a 239 aplicadas y código desplegado** el 29-dic (#357). También la 154: no queda ninguna pendiente.
-- [ ] **Revisar Salón y Caja en producción** con la sesión del dueño.
+- [x] **Salón, Caja, Pedidos y Hoy en producción**, vistos con sesión el 29-dic en teléfono y PC, sin mover nada; el panel queda suscrito en vivo a pedidos y llamadas de mesa.
+- [x] **Recuperar la contraseña: solo por WhatsApp** (decisión del dueño, 29-dic). Conectar un correo para otros avisos no lo cambia.
 - [x] **Propina:** apagada de fábrica y opcional para el restaurante; encendida, el comensal no la quita (decisión del dueño, 29-dic).
 - [ ] **Un pago real con Recurrente**, de principio a fin.
-- [ ] **Un turno con teléfonos e impresora físicos**, con un corte de internet a propósito.
-- [ ] **Avisar a los locales:** Caja y Recepción ya no se autorizan solas; hace falta un encargado.
-- [ ] **Maquetas pendientes:** descuento de mesa con firma, aviso de pedido sin enviar al volver a la carta, local pausado.
+- [ ] **Un turno con teléfonos e impresora físicos**, con un corte de internet a propósito. Se omite por decisión del dueño (29-dic): queda sin comprobar.
+- [ ] **Avisar a los locales:** Caja y Recepción ya no se autorizan solas; hace falta un encargado. [Mensaje listo](../negocio/AVISO_LOCALES_QUIEN_AUTORIZA_2026-12-29.md), sin enviar.
+- [ ] **Descuento de mesa con firma, pedido sin enviar y local en pausa:** [maqueta](../diseno/MAQUETA_DESCUENTO_PENDIENTE_PAUSA_2026-12-29.html) lista, espera el visto bueno del dueño.
 - [ ] **Encargos entregados** en Caja y Finanzas.
 - [ ] **Comanda repetida** cuando contestan a la vez la nube y el programa del local.
 

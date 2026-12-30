@@ -92,24 +92,24 @@ El 29 de diciembre, en este orden y sin caídas:
 3. Migración **234**: antes, un dueño con sesión no habría podido abrir la carta de otro local.
 4. Migración **154**, pendiente desde noviembre. `plataforma/supabase/verificar_migraciones.sql` ya no reporta ninguna.
 
-Después se abrieron la portada, los planes, la entrada y una carta, sin errores, y la llave pública ya no lee costos ni existencias. **No se revisó el panel con sesión.**
+Después se abrieron la portada, los planes, la entrada y una carta, sin errores, y la llave pública ya no lee costos ni existencias. Más tarde ese día se vieron con sesión Hoy, Pedidos, Salón y Caja, en teléfono y PC, sin mover nada: el panel queda suscrito en vivo a pedidos y a llamadas de mesa.
 
 ## Decisiones del dueño
 
 1. **Propina: decidido el 29 de diciembre.** Viene apagada y encenderla es opción del restaurante. Encendida, el comensal no puede quitarla. Queda dicho que, según la prensa, DIACO la considera voluntaria ([2023](https://www.prensalibre.com/revista-d/propina-diaco-0-1280272233/)); no se revisó la norma.
-2. **Descuento a una mesa con firma.** Existe en el código, pero ninguna pantalla lo abre. Recuperarlo o quitarlo; lleva maqueta.
-3. **Pedido pendiente sin señal.** Quien confirmó sin señal, cerró y vuelve solo a la carta no ve ningún aviso hasta abrir el carrito. Lleva maqueta.
+2. **Descuento a una mesa con firma.** Existe en el código, pero ninguna pantalla lo abre. [Maqueta](../diseno/MAQUETA_DESCUENTO_PENDIENTE_PAUSA_2026-12-29.html) lista para decidir.
+3. **Pedido pendiente sin señal.** Quien confirmó sin señal, cerró y vuelve solo a la carta no ve ningún aviso hasta abrir el carrito. En la misma maqueta.
 4. **Encargos entregados.** Su dinero no entra a Caja ni a Finanzas.
 5. **Suspensión automática por falta de pago.** En producción está apagada.
-6. **Local pausado.** El comensal lee «Este menú no existe».
-7. **Repositorio público.** No tiene claves, pero todo el código está a la vista.
+6. **Local pausado.** El comensal lee «Este menú no existe». En la misma maqueta.
+7. **Recuperar la contraseña: decidido el 29 de diciembre.** Solo por WhatsApp. El tutorial y la ayuda prometían un enlace por correo que no llegaba; ya no.
+8. **Repositorio público.** No tiene claves, pero todo el código está a la vista.
 
 ## Lo que no se pudo comprobar
 
 - **Teléfonos reales**: iPhone y Android, con la app instalada, los avisos y su sonido.
 - **Impresoras físicas** de 58 y 80 mm, y el certificado de la PC del local en una red de verdad. Se ensayó con el programa real, una impresora simulada y sin ese certificado.
 - **Un pago real** con Recurrente, de principio a fin.
-- **Recuperar la contraseña por correo.** No encontré el correo de Leogin conectado en el dominio, así que hoy depende de contestar un WhatsApp a mano. Conviene conectarlo antes de tener varios locales.
 - **El instalador de Escritorio**, que sigue sin firma: Windows muestra una advertencia.
 - **Velocidad en producción con carga.** No se hicieron pruebas de carga ahí a propósito.
 - **Factura electrónica (FEL)**: está apagada.
