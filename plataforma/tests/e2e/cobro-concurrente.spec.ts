@@ -19,7 +19,7 @@ try {
 const api = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 if (!api || !['localhost', '127.0.0.1', '[::1]'].includes(new URL(api).hostname)) throw new Error('Cobro E2E solo admite Supabase local.');
 const db = createClient(api, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
-const origin = 'http://localhost:3000';
+const origin = process.env.E2E_ORIGIN ?? 'http://localhost:3000';
 const suffix = Math.random().toString(36).slice(2);
 const slug = `aud-cobro-${suffix}`;
 let restaurantId = '';
