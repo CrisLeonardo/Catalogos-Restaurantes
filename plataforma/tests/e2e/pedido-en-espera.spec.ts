@@ -51,17 +51,17 @@ async function pedidos() {
 /** Abre la carta con un pedido de una sopa guardado hace esos minutos. Se
     escribe desde un archivo del mismo sitio: con la carta ya abierta, ella
     misma lo mandaba antes de recargar. */
-async function volverConPedido(page: Page, minutos: number, clientId: string = crypto.randomUUID()) {
+async function volverConPedido(page: Page, minutos: number, clientId: string = crypto.randomUUID(), bolsaVacia = false) {
   await page.goto(`http://${slug}.${raiz}/robots.txt`);
-  await page.evaluate(({ local, sopa, minutos, clientId }) => {
+  await page.evaluate(({ local, sopa, minutos, clientId, bolsaVacia }) => {
     const linea = { productId: sopa, name: 'Sopa', price: 40, quantity: 1 };
-    localStorage.setItem(`cart-${local}`, JSON.stringify([{ ...linea, lineId: sopa, image_url: null }]));
+    localStorage.setItem(`cart-${local}`, JSON.stringify(bolsaVacia ? [] : [{ ...linea, lineId: sopa, image_url: null }]));
     localStorage.setItem(`order-queue-${local}`, JSON.stringify([{
       clientId, queuedAt: new Date(Date.now() - minutos * 60_000).toISOString(), total: 40,
       payload: { restaurantId: local, items: [linea], rewardLines: [], customer: { name: 'Ana', phone: '55512345', type: 'PICKUP', notes: '' }, deliveryFee: 0, paymentMethod: 'CASH', tipAccepted: false, clientId },
       snapshot: { itemsSnapshot: [{ name: 'Sopa', opts: '', qty: 1, sub: 40 }], feeSnapshot: 0, tipSnapshot: 0, totalSnapshot: 40, discountSnapshot: 0, paymentSnapshot: 'CASH', cashAmountSnapshot: 0, orderTypeSnapshot: 'PICKUP' },
     }]));
-  }, { local, sopa: platillo.Sopa, minutos, clientId });
+  }, { local, sopa: platillo.Sopa, minutos, clientId, bolsaVacia });
   await page.goto(`http://${slug}.${raiz}/?vista=carta`);
 }
 
@@ -145,5 +145,14 @@ test.describe('en la PC', () => {
     await lateral.getByRole('button', { name: 'Enviar' }).click();
     await expect(lateral).toContainText('Pedido enviado');
     await expect(lateral).not.toContainText('Todavía vacío');
+  });
+
+  test('se ve también si ya vació la bolsa', async ({ page }) => {
+    await volverConPedido(page, 45, undefined, true);
+    const lateral = page.getByRole('complementary', { name: 'Tu pedido' });
+    await expect(lateral).toContainText('¿Todavía lo quieres?');
+    await lateral.getByRole('button', { name: 'No' }).click();
+    await expect(lateral).toContainText('Todavía vacío');
+    expect(await pedidos()).toHaveLength(0);
   });
 });

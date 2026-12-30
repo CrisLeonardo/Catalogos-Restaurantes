@@ -92,7 +92,7 @@ Informe: [`AUDITORIA_PRUEBA_DE_FUEGO_2026-12-29.md`](../auditorias/AUDITORIA_PRU
 - [ ] **Un pago real con Recurrente**, de principio a fin.
 - [ ] **Un turno con teléfonos e impresora físicos**, con un corte de internet a propósito. Se omite por decisión del dueño (29-dic): queda sin comprobar.
 - [ ] **Avisar a los locales:** Caja y Recepción ya no se autorizan solas; hace falta un encargado. [Mensaje listo](../negocio/AVISO_LOCALES_QUIEN_AUTORIZA_2026-12-29.md), sin enviar.
-- [x] **Descuento de mesa con firma, pedido sin enviar y local en pausa:** construidos según la [maqueta](../diseno/MAQUETA_DESCUENTO_PENDIENTE_PAUSA_2026-12-29.html), con las cinco recomendaciones aprobadas el 29-dic. La migración **240** va antes del despliegue. Falta verlos en teléfonos reales.
+- [x] **Descuento de mesa con firma, pedido sin enviar y local en pausa:** construidos según la [maqueta](../diseno/MAQUETA_DESCUENTO_PENDIENTE_PAUSA_2026-12-29.html), con las cinco recomendaciones aprobadas el 29-dic. En producción desde el 30-dic (PR #361, migración **240** aplicada antes). Falta verlos en teléfonos reales y el recibo en papel.
 - [ ] **Encargos entregados** en Caja y Finanzas.
 - [ ] **Comanda repetida** cuando contestan a la vez la nube y el programa del local.
 
