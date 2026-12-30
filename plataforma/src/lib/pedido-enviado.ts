@@ -5,7 +5,6 @@ import { borrarBorrador } from '@/lib/checkout-borrador';
 import { removeQueuedOrder } from '@/lib/order-queue';
 import { olvidarOrigen } from '@/lib/origen-cliente';
 import { olvidarPasePrueba } from '@/lib/pedido-prueba-cliente';
-import { clearScannedTable } from '@/lib/table-session';
 
 /* Lo que queda anotado en el aparato cuando el servidor recibe un pedido.
    Lo usan el pago y el aviso de la carta que reenvía uno guardado sin señal:
@@ -39,7 +38,6 @@ export function anotarPedidoEnviado(
   olvidarPasePrueba(restaurantId);
   // El origen cuenta un pedido: el siguiente ya llega por su cuenta.
   olvidarOrigen(restaurantId);
-  // El pedido ya salió: cierra la sesión de mesa del comensal para que no
-  // siga "detectándose" en ella si vuelve a abrir el mismo enlace después.
-  if (snapshot.orderTypeSnapshot === 'DINE_IN') clearScannedTable(restaurantId);
+  // La mesa escaneada no se toca: sigue sentado y puede pedir otra ronda o
+  // llamar al mesero. Vence sola (lib/table-session).
 }

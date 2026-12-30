@@ -7,10 +7,10 @@
      · el checkout (la opción "Comer en local" solo aparece si hay mesa).
 
    Antes el checkout BORRABA la clave al leerla, dejando sin mesa al
-   botón de llamar. Ahora nadie la borra al leer: solo se limpia al
-   terminar un pedido DINE_IN (clearScannedTable) o al expirar el TTL
-   (quien vuelve horas/días después por un acceso directo guardado no
-   debe seguir viendo la mesa de su última visita).
+   botón de llamar. Ahora ni leerla ni enviar un pedido la borran: solo se
+   limpia al tocar «Cambiar» en el pago (clearScannedTable) o al expirar
+   el TTL (quien vuelve horas/días después por un acceso directo guardado
+   no debe seguir viendo la mesa de su última visita).
    ============================================================ */
 
 const STORAGE_PREFIX = 'qr-mesa-';
@@ -81,7 +81,7 @@ export function setScannedTable(restaurantId: string, table: number, ts: number 
   }
 }
 
-/** Limpia la mesa (al cerrar la sesión de mesa: tras un pedido DINE_IN). */
+/** Limpia la mesa: el comensal dijo que no es la suya («Cambiar»). */
 export function clearScannedTable(restaurantId: string): void {
   if (typeof window === 'undefined') return;
   try {
