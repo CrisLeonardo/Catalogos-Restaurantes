@@ -16,7 +16,8 @@ Migración **240**, **antes** de desplegar el código. Maqueta aprobada: [`MAQUE
 
 ### Un pedido sin señal ya no se queda callado
 - **Quien confirmó sin señal ve el aviso en la carta** aunque la cierre y vuelva: antes solo aparecía al abrir el carrito.
-- **Al volver la señal sale solo durante la primera media hora.** Después pregunta «¿Lo envío?», por si ya comió en otro lado.
+- **Al volver la señal sale solo durante la primera media hora.** Después pregunta «¿Todavía lo quieres?», por si ya comió en otro lado.
+- Corregido el mismo día: en PC, si ya había vaciado la bolsa, «Tu pedido» salía en blanco en vez de mostrar el aviso.
 
 ### El local en pausa dice su nombre
 - Quien escanea el código de un local que Leogin puso en pausa lee **su nombre, que por ahora no recibe pedidos por aquí** y «Volver a intentar». Antes decía «Este menú no existe» y le ofrecía crear un restaurante.

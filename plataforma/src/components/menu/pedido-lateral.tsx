@@ -59,7 +59,8 @@ export default function PedidoLateral({
         )}
       </div>
 
-      {!soloAviso && aviso}
+      {/* Con la bolsa vacía no hay lista bajo la cual ponerlo: va aquí. */}
+      {(!soloAviso || count === 0) && aviso}
 
       {count === 0 ? (!aviso && (
         <div style={{ padding: '18px 8px', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
