@@ -70,7 +70,7 @@ const MODO_NOMBRE: Record<ModoPedido, string> = {
 function detallePlan(plan: PlanAlta, como: ComoTePiden): string {
   if (plan === 'BASICO') return `Solo la carta con QR, sin pedidos en línea · hasta ${PLANS.BASICO.maxProducts} platillos`;
   if (plan === 'EN_LINEA' || plan === 'ESTANDAR') {
-    const modos = modosEstandar(como).map((m) => (m === 'dine_in' ? 'comer en local por mostrador' : MODO_NOMBRE[m])).join(' y ');
+    const modos = modosEstandar(como).map((m) => MODO_NOMBRE[m]).join(' y ');
     return `Empiezas con ${modos} y puedes activar los tres modos en Funciones. Sin tope de pedidos ni platillos, ${PLANS[plan].users} ${plan === 'EN_LINEA' ? 'usuario' : 'usuarios'} y ${PLANS[plan].mesas} mesas, corte de caja y reportes`;
   }
   return 'Todo: los tres modos, mesas y meseros, inventario, lealtad y usuarios sin límite';

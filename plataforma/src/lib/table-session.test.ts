@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MARCA_MESA, escaneadaEn, getScannedTable, setScannedTable } from './table-session';
+import { MARCA_MESA, escaneadaEn, getScannedTable, renewScannedTable, setScannedTable } from './table-session';
 
 const HORA = 3_600_000;
 const AHORA = new Date('2026-12-28T19:00:00Z').getTime();
@@ -40,18 +40,42 @@ describe('la mesa que trae la dirección', () => {
     expect(escaneadaEn()).toBeNull();
   });
 
-  it('al recargar conserva la hora del escaneo, y a las tres horas ya no cuenta', () => {
-    telefono({ state: { [MARCA_MESA]: AHORA - 2 * HORA } });
-    expect(escaneadaEn()).toBe(AHORA - 2 * HORA);
-    telefono({ state: { [MARCA_MESA]: AHORA - 4 * HORA } });
+  it('al recargar conserva la hora del escaneo, y a las dos horas ya no cuenta', () => {
+    telefono({ state: { [MARCA_MESA]: AHORA - HORA } });
+    expect(escaneadaEn()).toBe(AHORA - HORA);
+    telefono({ state: { [MARCA_MESA]: AHORA - 3 * HORA } });
     expect(escaneadaEn()).toBeNull();
   });
 
-  it('recargar no alarga la mesa: vence tres horas después del escaneo', () => {
+  it('recargar no alarga la mesa: vence dos horas después del escaneo', () => {
     telefono();
-    setScannedTable('r1', 1, AHORA - 2 * HORA);
+    setScannedTable('r1', 1, AHORA - HORA);
+    setScannedTable('r1', 1, AHORA - HORA);
     expect(getScannedTable('r1')).toBe(1);
     vi.setSystemTime(AHORA + 1.5 * HORA);
     expect(getScannedTable('r1')).toBeNull();
+  });
+
+  it('enviar un pedido vuelve a empezar el plazo, y recargar no lo recorta', () => {
+    telefono();
+    setScannedTable('r1', 4, AHORA - 1.5 * HORA);
+    renewScannedTable('r1');
+    setScannedTable('r1', 4, AHORA - 1.5 * HORA);
+    vi.setSystemTime(AHORA + 1.5 * HORA);
+    expect(getScannedTable('r1')).toBe(4);
+  });
+
+  it('una mesa vencida no revive al enviar un pedido', () => {
+    telefono();
+    setScannedTable('r1', 4, AHORA - 3 * HORA);
+    renewScannedTable('r1');
+    expect(getScannedTable('r1')).toBeNull();
+  });
+
+  it('escanear otra mesa la cambia aunque la anterior sea más reciente', () => {
+    telefono();
+    setScannedTable('r1', 4);
+    setScannedTable('r1', 7, AHORA - HORA);
+    expect(getScannedTable('r1')).toBe(7);
   });
 });

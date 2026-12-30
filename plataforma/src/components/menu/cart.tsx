@@ -210,7 +210,6 @@ export function CartPanel({
           restaurantLng={restaurantLng}
           deliveryRadiusKm={deliveryRadiusKm}
           hasCoupons={checkoutData.hasCoupons}
-          mostrador={checkoutData.mostrador}
           encuestasActive={checkoutData.encuestasActive}
           googleReviewUrl={googleReviewUrl}
           hubUrl={checkoutData.hubUrl}

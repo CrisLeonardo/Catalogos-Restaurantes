@@ -22,7 +22,6 @@ export interface ServiceBarProps {
   pendiente?: boolean;
   allowedTypes: ConfigOrderType[];
   tableNumber: number | null;
-  mostrador: boolean;
   deliveryZonesCount?: number;
   onChangeMode: (m: SavedServiceMode) => void;
   onOpenTableCart?: () => void;
@@ -35,7 +34,6 @@ export default function ServiceBar({
   pendiente = false,
   allowedTypes,
   tableNumber,
-  mostrador,
   deliveryZonesCount = 0,
   onChangeMode,
   onOpenTableCart,
@@ -53,14 +51,12 @@ export default function ServiceBar({
     eta: string | null;
   }> = [];
 
-  if (allowedTypes.includes('dine_in') && (tableNumber || mostrador)) {
+  if (allowedTypes.includes('dine_in') && tableNumber) {
     options.push({
       id: 'DINE_IN',
       icon: 'utensils',
-      label: tableNumber ? `Mesa ${tableNumber}` : content.checkout.dineIn,
-      sub: tableNumber
-        ? (config.pedidoDeMesa ? 'Tu pedido llega aquí · pedido compartido activo' : 'Tu pedido llega directo a esta mesa')
-        : 'Para comer en el local',
+      label: `Mesa ${tableNumber}`,
+      sub: config.pedidoDeMesa ? 'Tu pedido llega aquí · pedido compartido activo' : 'Tu pedido llega directo a esta mesa',
       eta: null,
     });
   }

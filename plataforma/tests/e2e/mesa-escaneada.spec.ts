@@ -15,7 +15,7 @@ test('la hora del escaneo sobrevive y cerrar una ficha no recarga', async ({ pag
   expect((await marca()).t).toBe(a.t);
   await page.goBack(); await expect(page.getByRole('dialog')).toBeHidden();
   await page.waitForTimeout(1500); expect(cargas).toBe(2);
-  await page.evaluate(() => { localStorage.clear(); history.replaceState({ ...history.state, mesaLeidaEn: Date.now() - 4 * 3600e3 }, ''); });
+  await page.evaluate(() => { localStorage.clear(); history.replaceState({ ...history.state, mesaLeidaEn: Date.now() - 3 * 3600e3 }, ''); });
   await page.reload(); await page.waitForTimeout(1500);
   expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('qr-mesa')))).toEqual([]);
 });

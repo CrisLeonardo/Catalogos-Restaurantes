@@ -13,7 +13,6 @@ export interface CheckoutMenuData {
   whatsappNumber: string | null;
   deliveryZones: { nombre: string; tarifa: number }[];
   hasCoupons: boolean;
-  mostrador: boolean;
   encuestasActive: boolean;
   hubUrl: string | null;
   hubToken: string | null;

@@ -22,7 +22,7 @@ import { anotarPedidoEnviado } from '@/lib/pedido-enviado';
 import { leerBorrador, guardarBorrador } from '@/lib/checkout-borrador';
 import { tryHubOrder, warmUpHub } from '@/lib/hub-fallback';
 import { problemaDeTelefono } from '@/lib/schemas';
-import { getScannedTable, setScannedTable, clearScannedTable, watchScannedTable } from '@/lib/table-session';
+import { getScannedTable, setScannedTable, watchScannedTable } from '@/lib/table-session';
 import { mesaExiste } from '@/lib/mesa-valida';
 import MesaPedido from '@/components/checkout/mesa-pedido';
 import { isKioskMode, saltaASeguimientoAlConfirmar } from '@/lib/kiosk';
@@ -76,7 +76,6 @@ interface Props {
   restaurantLng?: number | null;
   deliveryRadiusKm?: number | null;
   hasCoupons?: boolean;
-  mostrador?: boolean;
   encuestasActive?: boolean;
   /** Enlace de reseñas de Google del restaurante (208). */
   googleReviewUrl?: string | null;
@@ -121,7 +120,6 @@ export default function CheckoutForm({
   restaurantLng,
   deliveryRadiusKm,
   hasCoupons = false,
-  mostrador = false,
   encuestasActive = false,
   googleReviewUrl = null,
   hubUrl = null,
@@ -170,7 +168,7 @@ export default function CheckoutForm({
   const stablePrefix = useStableLinkPrefix();
   const tp = (path: string) => (stablePrefix ? `${stablePrefix}${path}` : path);
 
-  // En mostrador se puede pedir para comer en local sin escanear una mesa.
+  // «Comer en local» existe solo con la mesa escaneada.
   const [hasScannedTable, setHasScannedTable] = useState(false);
 
   // MODO KIOSKO (autoservicio, dispositivo compartido del mostrador): el
@@ -188,7 +186,7 @@ export default function CheckoutForm({
   const typeOptions = kiosk
     ? [{ id: 'PICKUP' as const, label: content.checkout.pickup, icon: 'bag' }]
     : ([
-        effectiveOrderTypes.includes('dine_in') && !enGrupo && (mostrador || hasScannedTable) && { id: 'DINE_IN' as const, label: content.checkout.dineIn, icon: 'utensils' },
+        effectiveOrderTypes.includes('dine_in') && !enGrupo && hasScannedTable && { id: 'DINE_IN' as const, label: content.checkout.dineIn, icon: 'utensils' },
         effectiveOrderTypes.includes('delivery') && { id: 'DELIVERY'  as const, label: content.checkout.delivery, icon: 'truck' },
         effectiveOrderTypes.includes('pickup')   && { id: 'PICKUP'    as const, label: content.checkout.pickup, icon: 'bag' },
       ].filter(Boolean) as { id: OrderType; label: string; icon: string }[]);
@@ -236,13 +234,11 @@ export default function CheckoutForm({
 
   const [name, setName]       = useState('');
   const [phone, setPhone]     = useState('');
-  /* Con mostrador, «Comer aquí» se ofrece sin mesa, pero no llega elegido:
-     quien pide desde su casa no debe encontrarlo marcado. Si escanea el QR
-     de su mesa, el efecto de abajo lo elige. Si eligió modalidad en la
-     Cápsula de Servicio del menú, se respeta aquí. */
-  const tipoInicial = (initialMode && typeOptions.some((o) => o.id === initialMode) ? typeOptions.find((o) => o.id === initialMode) : undefined)
-    ?? (mostrador ? typeOptions.find((o) => o.id !== 'DINE_IN') : undefined)
-    ?? typeOptions[0];
+  /* Si eligió modalidad en la Cápsula de Servicio del menú, se respeta aquí.
+     La mesa escaneada se lee después de montar: el efecto de abajo la elige.
+     Sin ningún otro modo (local que solo atiende mesas) queda «Comer en
+     local», que pide escanear. */
+  const tipoInicial = typeOptions.find((o) => o.id === initialMode) ?? typeOptions[0];
   const [type, setType]       = useState<OrderType>(tipoInicial?.id ?? 'DINE_IN');
   const [address, setAddress] = useState('');
   const [zone, setZone]       = useState('');
@@ -298,19 +294,8 @@ export default function CheckoutForm({
      lo demás sigue a un toque en «Agregar nombre, nota o preferencia». */
   const [detallesMesa, setDetallesMesa] = useState(false);
   const [cambiarTipo, setCambiarTipo] = useState(false);
-  /* Comer en el local pide la mesa (dueño, 2026-12-24): escrita o del QR.
-     Solo la del QR esconde el tipo de pedido: quien la escribe acaba de
-     elegirlo y la pantalla no debe cambiarle bajo el dedo. */
-  const [mesaPorQr, setMesaPorQr] = useState(false);
-  const mesaPorQrRef = useRef(false);
-  function ponerMesa(numero: number | null, deQr: boolean) {
-    mesaPorQrRef.current = deQr;
-    setMesaPorQr(deQr);
-    setTableNumber(numero);
-  }
   const enMesa = type === 'DINE_IN' && !kiosk && config.dineInTableCount > 0;
   const mesaValida = mesaExiste(tableNumber, config.dineInTableCount);
-  const porQr = enMesa && mesaPorQr && mesaValida;
   /* Sentado en una mesa también se pide para llevar (dueño, 2026-12-28): esas
      dos opciones van siempre a la vista. «A domicilio» sigue a un toque, para
      quien ya no está en el local. */
@@ -324,7 +309,7 @@ export default function CheckoutForm({
     onModalidad?.(tipo);
   }
   const verDetalles = !enMesa || detallesMesa;
-  const pideContacto = type !== 'DINE_IN' || (mostrador && !enMesa);
+  const pideContacto = type !== 'DINE_IN';
 
   // Geo: coordenadas del pin del cliente en el mapa
   const [deliveryLat, setDeliveryLat] = useState<number | undefined>(undefined);
@@ -418,7 +403,7 @@ export default function CheckoutForm({
       setHasScannedTable(true);
       // Si en la carta ya eligió otra cosa (para llevar), se respeta.
       if (!initialMode || initialMode === 'DINE_IN') setType('DINE_IN');
-      ponerMesa(n, true);
+      setTableNumber(n);
     }
     // Y se re-valida el TTL mientras la página sigue viva (PWA dormida que
     // vuelve horas después): al vencer, "Comer en local" desaparece y el tipo
@@ -426,14 +411,12 @@ export default function CheckoutForm({
     return watchScannedTable(restaurantId, (t) => {
       const valid = t != null && t <= config.dineInTableCount;
       setHasScannedTable(valid);
-      if (valid) {
-        ponerMesa(t, true);
-      } else {
-        // La mesa escrita a mano no es de esta sesión: no se borra al volver.
-        if (mesaPorQrRef.current) ponerMesa(null, false);
+      setTableNumber(valid ? t : null);
+      if (!valid) {
         setType((prev) => {
-          if (prev !== 'DINE_IN' || mostrador) return prev;
-          return config.orderTypes.includes('delivery') ? 'DELIVERY' : 'PICKUP';
+          if (prev !== 'DINE_IN') return prev;
+          if (effectiveOrderTypes.includes('delivery')) return 'DELIVERY';
+          return effectiveOrderTypes.includes('pickup') ? 'PICKUP' : prev;
         });
       }
     });
@@ -482,7 +465,7 @@ export default function CheckoutForm({
     geo:     geoActive && (deliveryLat === undefined || deliveryLng === undefined)
               ? 'Coloca tu ubicación en el mapa' : '',
     table:   !enMesa || mesaValida ? ''
-              : tableNumber === null ? 'Dinos en qué mesa estás' : `No hay mesa ${tableNumber} en este local`,
+              : tableNumber === null ? 'Escanea el QR de tu mesa' : `No hay mesa ${tableNumber} en este local`,
   };
 
   // Envío: manda la tarifa de la zona elegida; sin zonas configuradas (o antes
@@ -1051,16 +1034,11 @@ export default function CheckoutForm({
           <MesaPedido
             local={{ restaurantId, slug }}
             totalMesas={config.dineInTableCount}
-            numero={tableNumber}
-            porQr={porQr}
+            numero={mesaValida ? tableNumber : null}
             etiqueta={content.checkout.mesa}
             detectada={content.checkout.mesaDetected}
-            // Un número que no existe se dice al escribirlo, no al enviar.
-            error={tried || tableNumber !== null ? errs.table : ''}
-            puedeCambiar={mostrador}
-            onEscribir={(n) => ponerMesa(n, false)}
-            onCambiar={() => { clearScannedTable(restaurantId); setHasScannedTable(false); ponerMesa(null, false); }}
-            onEscaneada={(n) => { setScannedTable(restaurantId, n); setHasScannedTable(true); ponerMesa(n, true); }}
+            error={tried ? errs.table : ''}
+            onEscaneada={(n) => { setScannedTable(restaurantId, n); setHasScannedTable(true); setTableNumber(n); }}
             activeBg={activeBg}
             activeText={activeText}
           />
@@ -1238,7 +1216,7 @@ export default function CheckoutForm({
               style={{ display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 'var(--m-tap)', padding: 0, background: 'none', border: 'none', cursor: 'pointer', color: 'var(--brand-accent-ink, var(--u-text))', fontWeight: 600, fontSize: 'var(--m-fs-sm)' }}>
               <Icon name="plus" size={16} /> Agregar nombre, nota o preferencia
             </button>
-            {porQr && domicilioAparte && (
+            {mesaValida && domicilioAparte && (
               <button type="button" onClick={() => { setCambiarTipo(true); elegirTipo('DELIVERY'); }} className="press t-mute"
                 style={{ minHeight: 'var(--m-tap)', padding: 0, background: 'none', border: 'none', cursor: 'pointer', fontSize: 'var(--m-fs-sm)', color: 'var(--u-text-3)', textDecoration: 'underline' }}>
                 ¿No estás en el local? Pedir a domicilio
@@ -1614,7 +1592,7 @@ export default function CheckoutForm({
         <PrimaryButton size="lg" full iconRight="arrowRight" disabled={isPending || !!avisoCanje || !!problemaDomicilio} style={{ opacity: isPending || avisoCanje || problemaDomicilio ? 0.6 : 1, marginTop: 4 }}>
           {isPending ? 'Enviando…'
             : horaProgramada && programados ? `Programar para ${cuandoLargo(horaProgramada, new Date(), programados.timezone)}`
-            : enMesa && !mesaValida ? 'Escribe tu mesa para enviar'
+            : enMesa && !mesaValida ? 'Escanea tu mesa para enviar'
             : `${enMesa ? 'Enviar a mi mesa' : enGrupo ? 'Enviar pedido' : content.checkout.confirm}${enHoja ? ` · ${formatPrice(finalTotal, config)}` : ''}`}
         </PrimaryButton>
       </form>

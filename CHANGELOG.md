@@ -7,6 +7,12 @@ Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop 
 ## Sin publicar
 Migración **240**, **antes** de desplegar el código. Maqueta aprobada: [`MAQUETA_DESCUENTO_PENDIENTE_PAUSA_2026-12-29.html`](docs/diseno/MAQUETA_DESCUENTO_PENDIENTE_PAUSA_2026-12-29.html).
 
+### «Comer aquí», solo desde la mesa escaneada
+- **Sin escanear el QR de una mesa no se ofrece.** Antes, con plan Emprendedor o superior, salía siempre y bastaba escribir un número. Ya no se escribe: la mesa sale del QR, y «Cambiar» abre el escáner. El servidor tampoco acepta un pedido del comensal sin mesa.
+- **La mesa vence a las 2 horas** de lo último que hizo en ella: escanear o pedir. Antes eran 3 desde el escaneo.
+- **Enviar un pedido ya no borra la mesa:** quien sigue sentado pide otra ronda o llama al mesero sin volver a escanear.
+- Consecuencia: un local de mostrador sin mesas ya no ofrece «Comer aquí» en la carta; sus clientes piden «Para llevar».
+
 ### Descuento a una mesa, con motivo y firma
 - **Al cobrar, junto a «Dividir cuenta»:** 5, 10, 15 o 20 %, u otra cantidad en quetzales, y por qué.
 - **Lo firma quien autoriza las anulaciones.** Dueño y encargado lo aplican solos; los demás piden el PIN de un encargado. También para quitarlo. Queda en la actividad del local con el motivo y quién firmó.

@@ -239,15 +239,6 @@ export const PLAN_ORDER_TYPES_BLOCKED: Partial<Record<PlanCode, ('dine_in' | 'pi
   BASICO: ['dine_in', 'delivery'],
 };
 
-/** Los modos que el plan deja usar, de una lista pedida. */
-/** Comer en local por mostrador, sin QR de mesa: Estándar lo trae y los
- *  planes superiores lo heredan (los planes son acumulativos). En Premium
- *  convive con el servicio por mesa: si el comensal escaneó su mesa, el
- *  pedido va a esa mesa. */
-export function tieneMostrador(plan: PlanCode | string | null | undefined): boolean {
-  return PLANS[validPlanCode(plan)].hasOrders;
-}
-
 /** La configuración se conserva al bajar de plan; solo las mesas activas se acotan. */
 export function mesasHabilitadas(plan: string | null | undefined, configuradas: number): number {
   const cupo = PLANS[validPlanCode(plan)].mesas;
@@ -260,6 +251,7 @@ export function planPermiteTomarPedido(plan: string | null | undefined, rol: str
   return rol === 'SUPER_ADMIN' || funciones.hasWaiterPanel || (funciones.hasOrders && rol === 'RESTAURANT_OWNER');
 }
 
+/** Los modos que el plan deja usar, de una lista pedida. */
 export function orderTypesForPlan<T extends string>(plan: PlanCode | string | null | undefined, types: T[]): T[] {
   const bloqueados = (PLAN_ORDER_TYPES_BLOCKED[(plan ?? 'BASICO') as PlanCode] ?? []) as string[];
   return types.filter((t) => !bloqueados.includes(t));

@@ -133,10 +133,10 @@ function defaultServiceMode(allowed: ConfigOrderType[], hasTable: boolean): Save
   return 'DINE_IN';
 }
 
-function modeAllowed(m: SavedServiceMode, allowed: ConfigOrderType[], hasTable: boolean, mostrador: boolean): boolean {
+function modeAllowed(m: SavedServiceMode, allowed: ConfigOrderType[], hasTable: boolean): boolean {
   if (m === 'DELIVERY') return allowed.includes('delivery');
   if (m === 'PICKUP') return allowed.includes('pickup');
-  return allowed.includes('dine_in') && (hasTable || mostrador);
+  return allowed.includes('dine_in') && hasTable;
 }
 
 export default function MenuClient({
@@ -214,8 +214,6 @@ export default function MenuClient({
     return ['delivery', 'pickup'];
   }, [checkoutData?.allowedOrderTypes, config.orderTypes]);
 
-  const mostrador = !!checkoutData?.mostrador;
-
   const [serviceMode, setServiceMode] = useState<SavedServiceMode>(() =>
     defaultServiceMode(allowedOrderTypes, Boolean(initialMesa && initialMesa > 0)),
   );
@@ -235,12 +233,12 @@ export default function MenuClient({
       return;
     }
     const saved = getServiceMode(restaurantId);
-    if (saved && modeAllowed(saved, allowedOrderTypes, tableScanned, mostrador)) {
+    if (saved && modeAllowed(saved, allowedOrderTypes, tableScanned)) {
       setServiceMode(saved);
     } else {
       setServiceMode(defaultServiceMode(allowedOrderTypes, tableScanned));
     }
-  }, [restaurantId, tableScanned, allowedOrderTypes, mostrador]);
+  }, [restaurantId, tableScanned, allowedOrderTypes]);
 
   function handleChangeServiceMode(m: SavedServiceMode) {
     setServiceMode(m);
@@ -552,7 +550,6 @@ export default function MenuClient({
               pendiente={!modoListo}
               allowedTypes={allowedOrderTypes}
               tableNumber={tableScanned ? mesaActual : null}
-              mostrador={mostrador}
               deliveryZonesCount={checkoutData?.deliveryZones?.length ?? 0}
               onChangeMode={handleChangeServiceMode}
               onOpenTableCart={config.pedidoDeMesa && tableScanned ? () => openBag('bolsa', 'mesa') : undefined}

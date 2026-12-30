@@ -104,7 +104,7 @@ test('de Ventas al panel de la demo: su acceso, el pedido en vivo y su fin', asy
       const comensal = await browser.newContext({ viewport: { width: 390, height: 844 } });
       otros.push(comensal);
       const carta = await comensal.newPage();
-      await carta.goto(`http://${slug}.${rootDomain}/`);
+      await carta.goto(`http://${slug}.${rootDomain}/?mesa=3`);
       const verMenu = carta.getByRole('button', { name: 'Ver el menú' });
       if (await verMenu.isVisible()) await verMenu.click();
       const agregar = carta.getByRole('button', { name: `Agregar ${platillo}` });
@@ -113,9 +113,6 @@ test('de Ventas al panel de la demo: su acceso, el pedido en vivo y su fin', asy
         await expect(carta.getByRole('button', { name: /^Ver carrito/ }).first()).toBeVisible({ timeout: 3_000 });
       }).toPass({ timeout: 60_000 });
       await carta.goto(`http://${slug}.${rootDomain}/checkout`);
-      await carta.getByRole('button', { name: 'Comer aquí' }).click();
-      await carta.getByRole('button', { name: 'Escribe tu mesa para enviar' }).click();
-      await carta.getByPlaceholder('Número de mesa').fill('3');
       await carta.getByRole('button', { name: 'Enviar a mi mesa' }).click();
       await expect(carta.getByText('¡Pedido enviado!')).toBeVisible({ timeout: 60_000 });
       await expect(async () => {

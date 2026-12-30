@@ -6,15 +6,16 @@
      · el botón flotante "Llamar al mesero" (solo aparece si hay mesa),
      · el checkout (la opción "Comer en local" solo aparece si hay mesa).
 
-   Antes el checkout BORRABA la clave al leerla, dejando sin mesa al
-   botón de llamar. Ahora nadie la borra al leer: solo se limpia al
-   terminar un pedido DINE_IN (clearScannedTable) o al expirar el TTL
-   (quien vuelve horas/días después por un acceso directo guardado no
-   debe seguir viendo la mesa de su última visita).
+   No hay otra forma de estar en una mesa: ni escribiendo el número ni por
+   el plan del local (dueño, 2026-12-30).
+
+   La mesa vence sola a las 2 horas de lo último que se hizo en ella:
+   escanear o enviar un pedido. Quien sigue sentado y pide otra ronda la
+   conserva; quien ya se fue no la encuentra al volver.
    ============================================================ */
 
 const STORAGE_PREFIX = 'qr-mesa-';
-const TTL_MS = 3 * 60 * 60 * 1000; // 3 horas: cubre una visita normal al restaurante
+const TTL_MS = 2 * 60 * 60 * 1000; // 2 horas desde el último escaneo o pedido
 
 function storageKey(restaurantId: string): string {
   return `${STORAGE_PREFIX}${restaurantId}`;
@@ -74,21 +75,23 @@ export function setScannedTable(restaurantId: string, table: number, ts: number 
   if (typeof window === 'undefined') return;
   try {
     if (table > 0) {
-      localStorage.setItem(storageKey(restaurantId), JSON.stringify({ table, ts }));
+      const key = storageKey(restaurantId);
+      // En la misma mesa gana la hora más nueva: al recargar, la dirección trae
+      // la del primer escaneo y no debe borrar lo que sumó un pedido.
+      const antes = JSON.parse(localStorage.getItem(key) ?? 'null') as { table?: number; ts?: number } | null;
+      const hora = antes?.table === table && Number.isFinite(antes.ts) ? Math.max(antes.ts as number, ts) : ts;
+      localStorage.setItem(key, JSON.stringify({ table, ts: hora }));
     }
   } catch {
     /* localStorage no disponible */
   }
 }
 
-/** Limpia la mesa (al cerrar la sesión de mesa: tras un pedido DINE_IN). */
-export function clearScannedTable(restaurantId: string): void {
-  if (typeof window === 'undefined') return;
-  try {
-    localStorage.removeItem(storageKey(restaurantId));
-  } catch {
-    /* noop */
-  }
+/** Tras un pedido a la mesa: sigue sentado, así que el plazo vuelve a empezar.
+    Una mesa ya vencida no revive. */
+export function renewScannedTable(restaurantId: string): void {
+  const table = getScannedTable(restaurantId);
+  if (table != null) setScannedTable(restaurantId, table);
 }
 
 /** Milisegundos hasta que expire la sesión de mesa vigente (null = no hay). */
@@ -112,7 +115,7 @@ export function scannedTableMsLeft(restaurantId: string): number | null {
    la página. En un teléfono real la PWA/pestaña queda viva en
    memoria horas o días — al reabrirla NO se vuelve a montar nada,
    así que "Llamar al mesero" y "Comer en local" seguían ofreciéndose
-   aunque el TTL de 3 horas ya hubiera vencido. Estos helpers avisan
+   aunque el plazo ya hubiera vencido. Estos helpers avisan
    cuándo re-leer: al volver la pestaña a primer plano (visibilitychange/
    focus/pageshow) y en el instante exacto en que vence el TTL.
    ------------------------------------------------------------ */

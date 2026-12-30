@@ -108,7 +108,7 @@ async function cleanupTenant(t: TestTenant | undefined) {
   try { await admin.auth.admin.deleteUser(t.ownerId); } catch { /* ya no existe */ }
 }
 
-for (const plan of ['ESTANDAR', 'PREMIUM'] as const) test(`${plan === 'ESTANDAR' ? 'Estándar' : 'Premium'} recibe pedidos de mostrador con las tres modalidades activas`, async ({ page }) => {
+for (const plan of ['ESTANDAR', 'PREMIUM'] as const) test(`${plan === 'ESTANDAR' ? 'Estándar' : 'Premium'} ofrece «Comer aquí» solo con la mesa escaneada`, async ({ page }) => {
   test.setTimeout(240_000);
   const local = await makeTenant(`mostrador-${plan.toLowerCase()}`, plan);
   try {
@@ -126,13 +126,14 @@ for (const plan of ['ESTANDAR', 'PREMIUM'] as const) test(`${plan === 'ESTANDAR'
     await page.goto(tenantUrl(local.slug, '/checkout'));
     await expect(page.getByRole('button', { name: 'Para llevar' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'A domicilio' })).toBeVisible();
-    // Sin mesa escaneada, «Comer aquí» se ofrece pero no llega elegido.
-    await expect(page.getByRole('button', { name: 'Comer aquí' })).toHaveAttribute('aria-pressed', 'false');
-    await page.getByRole('button', { name: 'Comer aquí' }).click();
-    // Comer en el local pide la mesa: sin ella no se envía.
-    await page.getByRole('button', { name: 'Escribe tu mesa para enviar' }).click();
-    await expect(page.getByText('Dinos en qué mesa estás')).toBeVisible();
-    await page.getByPlaceholder('Número de mesa').fill('3');
+    // Sin mesa escaneada no existe «Comer aquí».
+    await expect(page.getByRole('button', { name: 'Comer aquí' })).toHaveCount(0);
+    // El QR de la mesa la habilita y la deja elegida.
+    await page.goto(tenantUrl(local.slug, '/?mesa=3'));
+    await expect.poll(() => page.evaluate(() => Object.keys(localStorage).some((k) => k.startsWith('qr-mesa')))).toBe(true);
+    await page.goto(tenantUrl(local.slug, '/checkout'));
+    await expect(page.getByRole('button', { name: 'Comer aquí' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByPlaceholder('Número de mesa')).toHaveCount(0);
     await page.getByRole('button', { name: 'Enviar a mi mesa' }).click();
     await expect(page.getByText('¡Pedido enviado!')).toBeVisible({ timeout: 60_000 });
 

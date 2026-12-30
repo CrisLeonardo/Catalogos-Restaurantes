@@ -36,7 +36,7 @@ import { hayPedidoEntreAmigos, tarjetaDeGrupo } from '@/lib/db/pedido-grupo';
 import { conArticulo } from '@/lib/pedido-grupo';
 import { platilloEstrella } from '@/lib/menu/estrella';
 import { enlaceDeAlta, leerIntencion, type IntencionAlta } from '@/lib/alta';
-import { PLANS, hasPlanFeature, orderTypesForPlan, planPriceLabel, tieneMostrador } from '@/lib/plans';
+import { PLANS, hasPlanFeature, orderTypesForPlan, planPriceLabel } from '@/lib/plans';
 import { hasActiveCoupons } from '@/lib/db/cupones';
 import { getDeliveryZones } from '@/lib/db/zones';
 import { getAgentHubInfo } from '@/lib/print-agent';
@@ -455,7 +455,6 @@ export default async function Home({
         whatsappNumber: data.restaurant.orders_whatsapp_enabled === false ? null : whatsappNumber,
         deliveryZones: deliveryZones.map((z) => ({ nombre: z.nombre, tarifa: z.tarifa })),
         hasCoupons,
-        mostrador: tieneMostrador(planActual),
         encuestasActive: isModuleActive(mod, modSettings, 'encuestas'),
         hubUrl: hubInfo.hubUrl,
         hubToken: hubInfo.hubToken,

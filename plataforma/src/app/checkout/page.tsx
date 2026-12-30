@@ -17,7 +17,7 @@ import { isModuleActive } from '@/lib/modules';
 import { getAgentHubInfo } from '@/lib/print-agent';
 import CheckoutForm from '@/components/checkout-form';
 import CheckoutBlocked from '@/components/checkout-blocked';
-import { orderTypesForPlan, tieneMostrador } from '@/lib/plans';
+import { orderTypesForPlan } from '@/lib/plans';
 import { getPublicLoyaltyCached } from '@/lib/db/loyalty';
 import { isGoogleAuthEnabled } from '@/lib/auth-config';
 import { regaloEnCartaEncendido } from '@/lib/regalo-carta';
@@ -150,7 +150,6 @@ export default async function CheckoutPage() {
           restaurantLng={restaurant.location_lng}
           deliveryRadiusKm={restaurant.delivery_radius_km}
           hasCoupons={hasCoupons}
-          mostrador={tieneMostrador(planActual)}
           encuestasActive={encuestasActive}
           googleReviewUrl={restaurant.google_review_url ?? null}
           hubUrl={hubUrl}
