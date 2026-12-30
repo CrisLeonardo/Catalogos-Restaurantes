@@ -13,7 +13,7 @@ import { createClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
 import { rateLimit, clientIp } from '@/lib/rate-limit';
 import { logActivity } from '@/lib/activity';
-import { resolveStaffDestination } from '@/lib/auth/destination';
+import { destinoEnSuLocal } from '@/lib/auth/destination';
 import { writeOperatorCookie } from '@/lib/auth/operator-session';
 import { cerrarSesionesDe } from '@/lib/cerrar-sesiones';
 import { writeSessionActivity } from '@/lib/auth/session-activity';
@@ -276,7 +276,7 @@ export async function verifyStaffPin(prevState: PinVerifyState, formData: FormDa
   });
 
   const tenantSlug = headersList.get('x-tenant-slug');
-  const destination = await resolveStaffDestination(
+  const destination = await destinoEnSuLocal(
     supabase,
     profile as { role: string; permissions: string[] | null; restaurant_id: string | null },
     tenantSlug,

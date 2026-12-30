@@ -3,7 +3,7 @@ import EstadoDeRecurrente from '@/components/super/control/estado-recurrente';
 import FormularioDeCuenta from '@/components/super/control/cuenta-bancaria';
 import { Eti, Titulo } from '@/components/super/control/piezas';
 import s from '@/components/super/control/control.module.css';
-import { getPlatformContactSettings } from '@/lib/actions/super-admin';
+import { getPlatformContactSettings } from '@/lib/db/contacto-plataforma';
 
 export const metadata = { title: 'Cómo te pagan — Leogin' };
 export const dynamic = 'force-dynamic';

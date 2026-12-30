@@ -8,6 +8,8 @@ import { buildKitchenEscPos, ticketTime, ticketDateTime, type TicketFormat } fro
 import { shortOrderNumber } from '@/lib/order-number';
 import { fmtCurrency, type PanelCurrency } from '@/lib/money';
 import { nombreConGrupo, porPersona } from '@/lib/pedido-grupo';
+import { lineasEnPie } from '@/lib/pedido-cantidades';
+import { telefonoReal } from '@/lib/reminder';
 
 /** Todo el texto del pedido, escapado: el nombre, la dirección y las notas
     los escribe quien pide, y aquí se arma HTML con ellos. */
@@ -26,7 +28,7 @@ function renglones(items: OrderWithItems['items'], nombre: (persona: string) => 
 }
 
 export function buildKitchenHtml(pedido: OrderWithItems, restaurante: string, format: TicketFormat): string {
-  const order = textoSeguro(pedido);
+  const order = textoSeguro({ ...pedido, items: lineasEnPie(pedido.items, pedido.voids) });
   const restaurantName = textoSeguro(restaurante);
   const orderTypeLabel =
     order.order_type === 'PICKUP'  ? 'Para llevar' :
@@ -136,7 +138,7 @@ export function showsPayment(order: { order_type: string; status: string }): boo
 }
 
 export function buildReceiptHtml(pedido: OrderWithItems, currency: PanelCurrency, restaurante: string, format: TicketFormat): string {
-  const order = textoSeguro(pedido);
+  const order = textoSeguro({ ...pedido, items: lineasEnPie(pedido.items, pedido.voids) });
   const restaurantName = textoSeguro(restaurante);
   function fmt(n: number) { return fmtCurrency(n, currency); }
 
@@ -245,7 +247,7 @@ export function buildReceiptHtml(pedido: OrderWithItems, currency: PanelCurrency
 <hr class="sep">
 <div class="label">Cliente</div>
 <div class="value">${nombreConGrupo(order.customer_name, order.items)}</div>
-<div class="small">${order.customer_phone}</div>
+${telefonoReal(order.customer_phone) ? `<div class="small">${order.customer_phone}</div>` : ''}
 <div class="label" style="margin-top:5px">Tipo</div>
 <div class="value">${orderTypeLabel}</div>
 ${addressHtml}

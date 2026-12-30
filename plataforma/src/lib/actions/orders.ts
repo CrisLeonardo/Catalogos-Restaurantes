@@ -9,6 +9,7 @@ import { revalidarSalon } from '@/lib/salon-cache';
 import { after } from 'next/server';
 import { headers } from 'next/headers';
 import { createOrderSchema, waiterOrderSchema, mensajeDeValidacion, type CreateOrderInput } from '@/lib/schemas';
+import { ESPERA_MAXIMA_COMENSAL_MIN, ESPERA_MAXIMA_MESERO_MIN } from '@/lib/order-queue';
 import { rateLimit, clientIp } from '@/lib/rate-limit';
 import { cubosDelPedido } from '@/lib/limite-pedidos';
 import { sendPushToRestaurant } from '@/lib/push';
@@ -35,7 +36,7 @@ import { pasePruebaValido } from '@/lib/pedido-prueba';
 import { notifyOrderStatus } from '@/lib/whatsapp/notify';
 import { getCustomerIdByAuthUser, resolveDinerAuthUserId } from '@/lib/db/loyalty';
 import { resolveItemOptions } from '@/lib/order-options';
-import { isUnavailable } from '@/lib/product-availability';
+import { seVende } from '@/lib/product-availability';
 import { isPaymentMethod, type PaymentMethod } from '@/lib/payment-method';
 import { leerCartel, type CartelPublicado } from '@/lib/db/carteles';
 import { baseConCartel } from '@/lib/cartel';
@@ -65,10 +66,7 @@ function campoMesa(porNumero: boolean, tableNumber: number): [string, string | n
 import { resolveRestaurantBranding } from '@/lib/documents/branding';
 import { getOrdersForTable, type OrderWithItems } from '@/lib/db/orders';
 import { emitirFacturaAutomatica } from '@/lib/actions/fel';
-import {
-  createBrandedWorkbook, addBrandedHeader, writeStyledTable, freezeHeaderRow, autoFitColumns,
-  workbookToBase64,
-} from '@/lib/documents/excel';
+import { libroPorPartes } from '@/lib/documents/excel-por-partes';
 import { longDate } from '@/lib/documents/format';
 import { orderTypesForPlan, planPermiteTomarPedido } from '@/lib/plans';
 import { conPunto, fraseDeRegreso, pausaVigente } from '@/lib/pausa-pedidos';
@@ -76,12 +74,15 @@ import {
   anticipoDe, cuandoLargo, esHoraProgramableAhora, horaDeMostradorValida, prepararDesde,
 } from '@/lib/programados';
 import { aceptaProgramados } from '@/lib/programados-servidor';
+import { lineasEnPie } from '@/lib/pedido-cantidades';
+import { porBloques } from '@/lib/db/por-bloques';
 import type { DocumentBranding } from '@/lib/documents/types';
 import type {
   OrderItemOption,
   OrderStatus,
   ProductOptionGroup,
 } from '@/types';
+import { telefonoReal } from '@/lib/reminder';
 
 export interface CreateOrderResult {
   success?: boolean;
@@ -94,6 +95,8 @@ export interface CreateOrderResult {
    *  unitarios vigentes, en el mismo orden que `items`, y qué cambió. */
   preciosActualizados?: number[];
   preciosCambiados?: PrecioCambiado[];
+  /** El restaurante cobra propina y la pantalla no la mostraba. */
+  faltabaPropina?: boolean;
 }
 
 export type VerifiedOrderItem = {
@@ -134,7 +137,7 @@ async function verifyAndPriceItems(
   const [{ data: dbProducts, error: productsError }, cartel] = await Promise.all([
     db
       .from('products')
-      .select('id, name, price, cost, is_available, unavailable_at, vuelve_at, track_stock, stock, options')
+      .select('id, name, price, cost, is_active, is_available, unavailable_at, vuelve_at, track_stock, stock, options')
       .eq('restaurant_id', restaurantId)
       .in('id', productIds),
     porCartel?.cartel ?? null,
@@ -157,7 +160,7 @@ async function verifyAndPriceItems(
 
   for (const item of items) {
     const product = productById.get(item.productId);
-    if (!product || isUnavailable(product, ahora)) {
+    if (!seVende(product, ahora)) {
       return { error: `"${item.name}" ya no está disponible.${notAvailableSuffix}` };
     }
 
@@ -224,7 +227,6 @@ async function computeOrderPricing(
   restaurantId: string,
   themeConfig: ThemeConfig,
   orderType: CreateOrderInput['customer']['type'],
-  tipAccepted: boolean,
   couponCode: string | undefined,
   verifiedItems: VerifiedOrderItem[],
   zoneName: string | null | undefined,
@@ -266,10 +268,9 @@ async function computeOrderPricing(
   const applied = await resolveCoupon(restaurantId, couponCode, subtotal);
   const discount = applied ? applied.discount : 0;
 
-  // Propina: solo para los tipos de pedido que el restaurante habilitó
-  // (tipOrderTypes). Se calcula server-side sobre el subtotal (antes de
-  // descuento); el cliente solo indica si la acepta (boolean), nunca el monto.
-  const tip = computeTip(themeConfig, orderType, tipAccepted, subtotal);
+  // Propina: la decide el restaurante (tipEnabled + tipOrderTypes) y se
+  // calcula aquí sobre el subtotal, antes de descuento.
+  const tip = computeTip(themeConfig, orderType, subtotal);
 
   const total = Math.max(0, subtotal + fee - discount + tip);
 
@@ -411,6 +412,12 @@ export async function createOrder(
       orderNumber: existing.order_number as string,
       publicToken: existing.public_token as string,
     };
+  }
+
+  // Guardado sin señal hace mucho: no se manda solo (uno programado sí, que
+  // para eso trae su hora y se valida abajo).
+  if (!programadoPara && (parsed.data.minutosEnEspera ?? 0) > ESPERA_MAXIMA_COMENSAL_MIN) {
+    return { error: 'Pasó más de media hora desde que lo confirmaste. Si todavía lo quieres, confírmalo otra vez.' };
   }
 
   // Rate-limit: endpoint público sin login. Frena inundación de pedidos
@@ -673,13 +680,23 @@ export async function createOrder(
   }
 
   const { subtotal, fee, discount, tip, total, applied } = await computeOrderPricing(
-    restaurantId, themeConfig, customer.type, tipAccepted, parsed.data.couponCode, verifiedItems,
+    restaurantId, themeConfig, customer.type, parsed.data.couponCode, verifiedItems,
     customer.type === 'DELIVERY' ? customer.zone : null,
     zones,
     customer.type === 'DELIVERY'
       ? ((coverage as { distance_km: number | null } | null)?.distance_km ?? null)
       : null,
   );
+
+  /* El restaurante cobra propina y la pantalla no la mostró: carta abierta
+     desde antes de encenderla, o un envío manipulado. No se crea a escondidas
+     con otro total, y tampoco sin propina. */
+  if (tip > 0 && !tipAccepted) {
+    return {
+      error: `Este restaurante cobra ${themeConfig.tipPercent}% de propina. Revisa el total y vuelve a enviar.`,
+      faltabaPropina: true,
+    };
+  }
 
   // Reglas de domicilio: no se envían canjes de puntos solos (sin consumo pagado)
   // y, si el local configuró un mínimo opcional, el subtotal pagado debe alcanzarlo.
@@ -902,7 +919,7 @@ export async function createWaiterOrder(rawInput: unknown): Promise<WaiterOrderR
   const parsed = waiterOrderSchema.safeParse(rawInput);
   if (!parsed.success) return { error: mensajeDeValidacion(parsed.error.issues) };
 
-  const { restaurantId, items, customer, tipAccepted, clientId, openItems } = parsed.data;
+  const { restaurantId, items, customer, clientId, openItems } = parsed.data;
 
   // Autenticación obligatoria (es mesero, no cliente anónimo).
   const { data: { user } } = await getStaffUser();
@@ -963,6 +980,11 @@ export async function createWaiterOrder(rawInput: unknown): Promise<WaiterOrderR
     return { success: true, orderId: existing.id as string, orderNumber: existing.order_number as string };
   }
 
+  // Una comanda de otro turno ya no va a cocina: esa mesa es de otra gente.
+  if (!parsed.data.programadoPara && (parsed.data.minutosEnEspera ?? 0) > ESPERA_MAXIMA_MESERO_MIN) {
+    return { error: 'Se guardó hace más de 12 horas.' };
+  }
+
   if (!restaurant) return { error: 'Restaurante no encontrado.' };
   if (restaurant.status !== 'active') return { error: 'El restaurante no está disponible.' };
   if (!planPermiteTomarPedido(restaurant.plan_actual as string, acceso.actor.effectiveRole)) {
@@ -1010,7 +1032,7 @@ export async function createWaiterOrder(rawInput: unknown): Promise<WaiterOrderR
   // La propina se calcula con el tipo YA normalizado: si no, un cliente
   // manipulado podía mandar type: 'DELIVERY' y cobrar (o evitar) la propina
   // de un tipo de pedido distinto al que se guarda.
-  const tip = computeTip(themeConfig, waiterOrderType, tipAccepted, subtotal);
+  const tip = computeTip(themeConfig, waiterOrderType, subtotal);
   const total = Math.max(0, subtotal + tip);
 
   const address = waiterOrderType === 'DINE_IN' && customer.tableNumber !== undefined
@@ -2573,17 +2595,18 @@ async function buildOrdersExportData(
   const since = new Date();
   since.setDate(since.getDate() - safeDays);
 
-  const [{ data: restaurant }, { data: orders }, branding] = await Promise.all([
+  const [{ data: restaurant }, { data: orders, error: errPedidos }, branding] = await Promise.all([
     db.from('restaurants').select('name, slug, timezone').eq('id', restaurantId).single(),
-    db
+    porBloques((a, b) => db
       .from('orders')
-      .select('order_number, created_at, customer_name, customer_phone, order_type, status, subtotal, delivery_fee, total, notes, items:order_items(name_snapshot, quantity, options_snapshot)')
+      .select('order_number, created_at, customer_name, customer_phone, order_type, status, subtotal, delivery_fee, total, notes, items:order_items(id, name_snapshot, quantity, options_snapshot), voids:order_voids(item_id, quantity)')
       .eq('restaurant_id', restaurantId)
       .gte('created_at', since.toISOString())
-      .order('created_at', { ascending: false })
-      .limit(5000),
+      .order('created_at', { ascending: false }).order('id').range(a, b)),
     resolveRestaurantBranding(restaurantId),
   ]);
+  // Sin esto, una consulta caída bajaba un archivo vacío como si no hubiera pedidos.
+  if (errPedidos) return { error: 'No se pudieron leer los pedidos. Vuelve a intentarlo.' };
 
   const tz = (restaurant?.timezone as string) || 'America/Guatemala';
 
@@ -2598,7 +2621,7 @@ async function buildOrdersExportData(
       fecha = created.toLocaleDateString('es-GT');
       hora = created.toLocaleTimeString('es-GT', { hour: '2-digit', minute: '2-digit' });
     }
-    const items = ((o.items as Record<string, unknown>[] | null) ?? [])
+    const items = lineasEnPie(o.items as Record<string, unknown>[] | null, o.voids)
       .map((it) => {
         const opts = (it.options_snapshot as OrderItemOption[] | null) ?? [];
         const extra = opts.length > 0 ? ` (${opts.map((x) => x.choice).join(', ')})` : '';
@@ -2610,7 +2633,7 @@ async function buildOrdersExportData(
       date: fecha,
       time: hora,
       customerName: String(o.customer_name),
-      customerPhone: String(o.customer_phone),
+      customerPhone: telefonoReal(o.customer_phone as string | null) ?? '',
       orderType: o.order_type === 'PICKUP' ? 'Para llevar' : o.order_type === 'DINE_IN' ? 'Comer en local' : 'A domicilio',
       status: ORDER_STATUS_LABEL[o.status as OrderStatus] ?? String(o.status),
       items,
@@ -2655,11 +2678,11 @@ export interface PendingNewOrder {
  * Ventana de 30 minutos: al abrir el panel interesa saber qué entró y sigue sin
  * atender, no arrastrar un pedido NEW olvidado de ayer.
  */
-export async function getPendingNewOrders(restaurantId: string): Promise<PendingNewOrder[]> {
-  if (!restaurantId) return [];
+export async function getPendingNewOrders(restaurantId: string): Promise<PendingNewOrder[] | null> {
+  if (!restaurantId) return null;
 
   const { data: { user } } = await getStaffUser();
-  if (!user) return [];
+  if (!user) return null;
 
   const db = createServiceClient();
   const { data: profile } = await db
@@ -2667,7 +2690,7 @@ export async function getPendingNewOrders(restaurantId: string): Promise<Pending
     .select('role, restaurant_id')
     .eq('id', user.id)
     .single();
-  if (!profile) return [];
+  if (!profile) return null;
 
   // Cualquier miembro del restaurante puede ver el aviso (dueño, caja, mesero):
   // el objetivo es justamente que no dependa de que una persona concreta esté
@@ -2675,7 +2698,7 @@ export async function getPendingNewOrders(restaurantId: string): Promise<Pending
   const ownsBranch = profile.role === 'SUPER_ADMIN'
     || (await canActOnGroupBranch(restaurantId))
     || (await canActOnRestaurant(profile.restaurant_id, restaurantId));
-  if (!ownsBranch) return [];
+  if (!ownsBranch) return null;
 
   const since = new Date(Date.now() - 30 * 60_000).toISOString();
   /* `*` y no la lista de columnas: así la marca de programado aceptado
@@ -2689,7 +2712,8 @@ export async function getPendingNewOrders(restaurantId: string): Promise<Pending
     .order('created_at', { ascending: true })
     .limit(30);
 
-  if (error) return [];
+  /* `null` = no se pudo leer: quien avisa no debe callarse por eso. */
+  if (error) return null;
   /* Un programado que el local ya aceptó espera su hora en NEW: no es un
      pedido sin atender y no debe sonar. Uno sin aceptar sí. */
   return ((data ?? []) as (PendingNewOrder & { programado_aceptado_at?: string | null })[])
@@ -2716,24 +2740,19 @@ export async function exportOrdersXlsx(
   if ('error' in data) return data;
   const { rows, branding, filename } = data;
 
-  const subtitle = `Últimos ${days} días · Generado el ${longDate(new Date().toISOString())}`;
-  const wb = await createBrandedWorkbook();
-  const ws = wb.addWorksheet('Pedidos');
-  addBrandedHeader(ws, { branding, title: 'Listado de pedidos', subtitle, columnsSpan: 12 });
-
-  const { headerRow } = writeStyledTable(
-    ws, branding,
-    ['Número', 'Fecha', 'Hora', 'Cliente', 'Teléfono', 'Tipo', 'Estado', 'Platillos', 'Subtotal', 'Envío', 'Total', 'Notas'],
-    rows.map((r) => [
+  const libro = await libroPorPartes(branding);
+  await libro.hoja({
+    nombre: 'Pedidos', titulo: 'Listado de pedidos',
+    subtitulo: `Últimos ${days} días · Generado el ${longDate(new Date().toISOString())}`,
+    columnas: ['Número', 'Fecha', 'Hora', 'Cliente', 'Teléfono', 'Tipo', 'Estado', 'Platillos', 'Subtotal', 'Envío', 'Total', 'Notas'],
+    filas: rows.map((r) => [
       r.orderNumber, r.date, r.time, r.customerName, r.customerPhone, r.orderType, r.status, r.items,
       r.subtotal, r.deliveryFee, r.total, r.notes,
     ]),
-    { currencyCols: [9, 10, 11] },
-  );
-  freezeHeaderRow(ws, headerRow);
-  autoFitColumns(ws, { max: 36 });
+    dinero: [9, 10, 11], anchoMaximo: 36,
+  });
 
-  const xlsx = await workbookToBase64(wb);
+  const xlsx = await libro.terminar();
   return { xlsx, filename: `${filename}.xlsx` };
 }
 
@@ -2779,6 +2798,8 @@ export interface PublicOrder {
   items: PublicOrderItem[];
   /** Pedido de prueba del dueño (183): el seguimiento lo dice. */
   esPrueba?: boolean;
+  /** Ya mandó su calificación: la encuesta no se vuelve a ofrecer al recargar. */
+  calificado?: boolean;
   /** Pedido programado (209): para cuándo y si el local ya lo aceptó. */
   programadoPara?: string | null;
   programadoAceptado?: boolean;
@@ -2857,7 +2878,7 @@ export async function getPublicOrder(
   const { data } = await db
     .from('orders')
     .select(
-      `id, order_number, status, order_type, customer_name, subtotal, delivery_fee, discount, loyalty_points_redeemed, loyalty_discount, tip, total, created_at, accepted_at, ready_at, served_at, delivered_at, restaurant_id, es_prueba, items:order_items(product_id, is_reward, name_snapshot, quantity, subtotal, options_snapshot, cocina_estacion_id, cocina_preparada_at${await hayPedidoEntreAmigos() ? ', persona' : ''})` as '*',
+      `id, order_number, status, order_type, customer_name, subtotal, delivery_fee, discount, loyalty_points_redeemed, loyalty_discount, tip, total, created_at, accepted_at, ready_at, served_at, delivered_at, restaurant_id, es_prueba, voids:order_voids(item_id, quantity), items:order_items(id, product_id, is_reward, name_snapshot, quantity, subtotal, options_snapshot, cocina_estacion_id, cocina_preparada_at${await hayPedidoEntreAmigos() ? ', persona' : ''})` as '*',
     )
     .eq('public_token', token)
     .single();
@@ -2875,12 +2896,16 @@ export async function getPublicOrder(
   } | null;
 
   // Solo los abonos reales de este pedido. El saldo total de la cuenta sigue siendo privado.
-  const { data: abonos } = data.status === 'DELIVERED' || data.status === 'SERVED'
-    ? await db.from('loyalty_transactions').select('tipo, points')
-        .eq('restaurant_id', restaurantId).eq('order_id', data.id).in('tipo', ['EARN', 'SIGNUP'])
-    : { data: null };
+  const [{ data: abonos }, { data: calificacion }] = data.status === 'DELIVERED' || data.status === 'SERVED'
+    ? await Promise.all([
+        db.from('loyalty_transactions').select('tipo, points')
+          .eq('restaurant_id', restaurantId).eq('order_id', data.id).in('tipo', ['EARN', 'SIGNUP']),
+        db.from('order_ratings').select('id').eq('order_id', data.id).limit(1),
+      ])
+    : [{ data: null }, { data: null }];
   const compraPts = (abonos ?? []).filter((m) => m.tipo === 'EARN').reduce((n, m) => n + Number(m.points), 0);
   const bienvenidaPts = (abonos ?? []).filter((m) => m.tipo === 'SIGNUP').reduce((n, m) => n + Number(m.points), 0);
+  const enPie = lineasEnPie(data.items as Record<string, unknown>[] | null, data.voids as { item_id: string | null; quantity: number }[] | null);
 
   return {
     programadoPara: programacion?.programado_para ?? null,
@@ -2905,11 +2930,12 @@ export async function getPublicOrder(
     readyAt: (data.ready_at as string | null) ?? null,
     finishedAt: ((data.served_at ?? data.delivered_at) as string | null) ?? null,
     esPrueba: data.es_prueba === true,
+    calificado: !!calificacion?.length,
     platos: (() => {
-      const deCocina = ((data.items as Record<string, unknown>[] | null) ?? []).filter((it) => it.cocina_estacion_id);
+      const deCocina = enPie.filter((it) => it.cocina_estacion_id);
       return deCocina.length ? { listos: deCocina.filter((it) => it.cocina_preparada_at).length, total: deCocina.length } : null;
     })(),
-    items: ((data.items as Record<string, unknown>[] | null) ?? []).map((it) => ({
+    items: enPie.map((it) => ({
       productId: (it.product_id as string | null) ?? null,
       premio: it.is_reward === true,
       name: it.name_snapshot as string,
@@ -2979,7 +3005,7 @@ export async function getMyOrderRefs(restaurantId: string): Promise<MyOrderRef[]
   const db = createServiceClient();
   const { data } = await db
     .from('orders')
-    .select('public_token, order_number, total, created_at, order_type, items:order_items(name_snapshot, quantity)')
+    .select('public_token, order_number, total, created_at, order_type, items:order_items(id, name_snapshot, quantity), voids:order_voids(item_id, quantity)')
     .eq('restaurant_id', restaurantId)
     .eq('customer_id', customerId)
     .order('created_at', { ascending: false })
@@ -2991,9 +3017,10 @@ export async function getMyOrderRefs(restaurantId: string): Promise<MyOrderRef[]
     total: number;
     created_at: string;
     order_type?: string | null;
-    items?: Array<{ name_snapshot: string; quantity: number }> | null;
+    items?: Array<{ id: string; name_snapshot: string; quantity: number }> | null;
+    voids?: Array<{ item_id: string | null; quantity: number }> | null;
   }>).map((o) => {
-    const itemsList = (o.items ?? []).filter((it) => it.name_snapshot);
+    const itemsList = lineasEnPie(o.items, o.voids).filter((it) => it.name_snapshot);
     const shown = itemsList.slice(0, 3).map((it) => `${Number(it.quantity) || 1}× ${it.name_snapshot}`).join(' · ');
     const extra = itemsList.length > 3 ? ` +${itemsList.length - 3}` : '';
     const ot = o.order_type === 'PICKUP' || o.order_type === 'DELIVERY' || o.order_type === 'DINE_IN' ? o.order_type : undefined;

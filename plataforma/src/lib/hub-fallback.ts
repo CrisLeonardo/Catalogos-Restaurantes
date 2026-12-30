@@ -14,6 +14,12 @@ import type { CreateOrderResult } from '@/lib/actions/orders';
 
 const TIMEOUT_MS = 2500;
 
+/** Qué red se le declara a Chrome (Local Network Access). La misma PC es
+    «loopback»: decirle «private» a localhost hace fallar la petición. */
+function redDe(hubUrl: string): 'loopback' | 'private' {
+  return /^https?:\/\/(localhost|127\.0\.0\.1)(?=[:/]|$)/i.test(hubUrl) ? 'loopback' : 'private';
+}
+
 /** Precalienta el camino al hub HTTPS mientras HAY internet: deja la
     resolución DNS del hostname en caché del sistema (durante un corte total
     el DNS público ya no responde) y dispara el prompt de "acceso a red
@@ -25,7 +31,7 @@ export function warmUpHub(hubUrl: string | null | undefined): void {
   try {
     void fetch(`${hubUrl.replace(/\/+$/, '')}/health`, {
       signal: AbortSignal.timeout(4000),
-      targetAddressSpace: 'private',
+      targetAddressSpace: redDe(hubUrl),
     } as RequestInit).catch(() => {});
   } catch {
     /* no-op */
@@ -49,7 +55,7 @@ export async function tryHubPinVerify(hubUrl: string, hubToken: string | null, p
       },
       body: JSON.stringify({ profileId, pin }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
-      targetAddressSpace: 'private',
+      targetAddressSpace: redDe(hubUrl),
     } as RequestInit);
     const data = await res.json();
     if (!res.ok) return { ok: false, error: (data as { error?: string }).error ?? 'No se pudo validar el PIN.' };
@@ -79,7 +85,7 @@ export async function tryHubOrder(hubUrl: string, hubToken: string | null, paylo
       // local (sin esto, o si el usuario no lo concede, el fetch falla y se
       // cae a la cola local — ver ARQUITECTURA_OFFLINE.md §8.1). Los
       // navegadores que no conocen la opción la ignoran sin efecto.
-      targetAddressSpace: 'private',
+      targetAddressSpace: redDe(hubUrl),
     } as RequestInit);
     if (!res.ok) return null;
     const data = (await res.json()) as CreateOrderResult;

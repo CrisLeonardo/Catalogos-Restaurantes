@@ -12,6 +12,7 @@ import { rangoEnPalabras } from '@/lib/rango-en-palabras';
 import { diaDeNegocio } from '@/lib/caja/dia';
 import { corteDelRestaurante } from '@/lib/db/dia-negocio';
 import { adminUrl } from '@/lib/tenant';
+import { nombrePlanMinimo } from '@/lib/planes-comparativa';
 import n from '@/components/admin/negocio.module.css';
 import s from '@/components/mi-cuenta/mi-cuenta.module.css';
 
@@ -64,7 +65,7 @@ export default async function FinanzasGrupoPage({
   if (!scope) redirect('/mi-cuenta');
   const varios = scope.isGroup;
 
-  /* Los reportes financieros vienen con el plan Estándar. Con un solo
+  /* Los reportes financieros vienen con un plan de pago. Con un solo
      restaurante esta pantalla no puede ser el atajo que los entrega gratis:
      se enseña qué es y con qué plan viene, no los números. */
   if (!scope.hasFinance && !varios) return <FinanzasBloqueadas upgradeUrl={scope.upgradeUrl} />;
@@ -162,7 +163,7 @@ export default async function FinanzasGrupoPage({
           {!scope.hasFinance ? (
             <div className={`${n.tarjeta} ${s.candado}`}>
               <Icon name="key" size={18} />
-              <span>Ganancia, margen y descargas vienen con el plan Estándar.</span>
+              <span>Ganancia, margen y descargas vienen desde el plan {nombrePlanMinimo('finance')}.</span>
               {scope.upgradeUrl && <a className={n.enlace} href={scope.upgradeUrl}>Ver mi plan</a>}
             </div>
           ) : (
@@ -251,7 +252,7 @@ function FinanzasBloqueadas({ upgradeUrl }: { upgradeUrl: string | null }) {
         <h1 style={{ fontSize: 22, fontWeight: 800, letterSpacing: '-.02em', margin: 0, color: 'var(--u-text)' }}>Finanzas</h1>
         <p style={{ fontSize: 14, color: 'var(--u-text-2)', lineHeight: 1.5, margin: '8px 0 0' }}>
           Lo vendido, el costo, la ganancia y el margen de tu negocio, con descarga a Excel y PDF.
-          Vienen con el plan <strong>Estándar</strong>. Cómo va hoy lo ves igual en Restaurantes, sin cambiar de plan.
+          Vienen desde el plan <strong>{nombrePlanMinimo('finance')}</strong>. Cómo va hoy lo ves igual en Restaurantes, sin cambiar de plan.
         </p>
       </div>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>

@@ -772,8 +772,7 @@ export default function AdminShell({
         className="admin-fab press"
         data-active={enTomarPedido ? '1' : '0'}
         aria-current={enTomarPedido ? 'page' : undefined}
-        aria-label="Tomar un pedido"
-        title="Tomar un pedido"
+        title="Tomar pedido"
       >
         <span className="admin-fab-dot" aria-hidden>
           <Icon name="plus" size={26} strokeWidth={2.4} />
@@ -1001,6 +1000,8 @@ export default function AdminShell({
             <AdminNotifications
               restaurantId={restaurantId}
               kitchenMode={isKitchen}
+              conMesa={llamadaMeseroActive}
+              conCocina={rutasPermitidas.has('/admin/cocina')}
             />
           ) : (
             <span className="glass-quiet adm-desk-only" style={{ width: 42, height: 42, borderRadius: 'calc(12px * var(--admin-panel-radius, 1))', display: 'grid', placeItems: 'center', color: 'var(--u-text)', boxShadow: 'var(--adm-shadow-xs, none)' }}>

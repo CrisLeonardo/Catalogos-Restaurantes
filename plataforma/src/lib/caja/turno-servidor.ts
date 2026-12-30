@@ -18,11 +18,13 @@
 
 import type { createServiceClient } from '@/lib/supabase/service';
 import { faltaLaColumna, faltaLaMigracion, faltaLaFuncion } from '@/lib/db/migracion-ausente';
+import { porBloques } from '@/lib/db/por-bloques';
 import { etiquetaDeMesa, mesaDeFila } from '@/lib/mesa';
 import { diaDeNegocio } from './dia';
 import {
   cuadrarPeriodo, inicioDelPeriodo, netoPorMetodo,
   type CuadreDelPeriodo, type Movimiento, type PedidoSinFilas, type ClaseMovimiento,
+  propinaQueQueda,
 } from './libro';
 
 type Db = ReturnType<typeof createServiceClient>;
@@ -118,6 +120,9 @@ export interface LecturaDelTurno {
   gastosTotal: number;
   propinas: PropinaPorPersona[];
   propinasTotal: number;
+  /** Propina ya cobrada en mesas que nadie ha liberado: se reparte en el
+      turno en que se liberen, así que el cierre tiene que decirlo. */
+  propinasEnMesas: number;
   pendientes: Pendientes;
   /** La 145 no ha corrido en esta base: no hay turnos ni correcciones. */
   sinMigracion: boolean;
@@ -178,12 +183,20 @@ export async function ultimoCierre(db: Db, restaurantId: string): Promise<Ultimo
 
 type FilaPago = { id: string; order_id: string; method: string; amount: number | string; kind?: string | null; created_at: string; caja_registrado_en?: string | null };
 
+/** Una lista de pedidos por trozos que caben en una dirección (los ids viajan en
+    ella: con 250 el gateway local ya la rechaza), de cuatro en cuatro. */
+async function porTrozos<T>(ids: string[], pedir: (trozo: string[]) => Promise<T[]>): Promise<T[]> {
+  const trozos = Array.from({ length: Math.ceil(ids.length / 150) }, (_, i) => ids.slice(i * 150, (i + 1) * 150));
+  const out: T[] = [];
+  for (let i = 0; i < trozos.length; i += 4) out.push(...(await Promise.all(trozos.slice(i, i + 4).map(pedir))).flat());
+  return out;
+}
+
 /** Las filas de `order_payments` de unos pedidos, cualquiera sea su fecha. */
 export async function filasDePedidos(db: Db, restaurantId: string, orderIds: string[]): Promise<FilaPago[]> {
   if (orderIds.length === 0) return [];
-  const out: FilaPago[] = [];
-  for (let i = 0; i < orderIds.length; i += 300) {
-    const trozo = orderIds.slice(i, i + 300);
+  return porTrozos(orderIds, async (trozo) => {
+    const out: FilaPago[] = [];
     for (let desde = 0; ; desde += 500) {
       let res = await db.from('order_payments').select('id, order_id, method, amount, kind, created_at')
         .eq('restaurant_id', restaurantId).in('order_id', trozo).order('id').range(desde, desde + 499);
@@ -194,10 +207,9 @@ export async function filasDePedidos(db: Db, restaurantId: string, orderIds: str
       if (res.error) throw new Error('No se pudo leer el libro de cobros: ' + res.error.message);
       const filas = (res.data ?? []) as FilaPago[];
       out.push(...filas);
-      if (filas.length < 500) break;
+      if (filas.length < 500) return out;
     }
-  }
-  return out;
+  });
 }
 
 const aMovimiento = (f: FilaPago): Movimiento => ({
@@ -295,20 +307,20 @@ export async function leerTurno(db: Db, opts: {
   let filasDelPeriodo: FilaPago[];
   if (circuito) filasDelPeriodo = circuito.pagos;
   else {
-    const res = await db.from('order_payments').select('id, order_id, method, amount, kind, created_at')
-      .eq('restaurant_id', restaurantId).filter('created_at', incluirDesde ? 'gte' : 'gt', desdeIso).lte('created_at', hastaIso).limit(5000);
+    const res = await porBloques<FilaPago>((a, b) => db.from('order_payments').select('id, order_id, method, amount, kind, created_at')
+      .eq('restaurant_id', restaurantId).filter('created_at', incluirDesde ? 'gte' : 'gt', desdeIso).lte('created_at', hastaIso)
+      .order('created_at').order('id').range(a, b));
     if (res.error) throw new Error('No se pudo leer el periodo legado: ' + res.error.message);
-    filasDelPeriodo = (res.data ?? []) as FilaPago[];
+    filasDelPeriodo = res.data ?? [];
   }
   const entregados: FilaPedido[] = [];
   if (circuito) {
-    for (let i = 0; i < circuito.entregados.length; i += 300) {
-      entregados.push(...await pedidos(db, (cols) => db.from('orders').select(cols)
-        .eq('restaurant_id', restaurantId).in('id', circuito!.entregados.slice(i, i + 300))));
-    }
-  } else entregados.push(...await pedidos(db, (cols) => db.from('orders').select(cols)
+    entregados.push(...await porTrozos(circuito.entregados, (trozo) => pedidos(db, (cols) => db.from('orders').select(cols)
+      .eq('restaurant_id', restaurantId).in('id', trozo))));
+  } else entregados.push(...await pedidos(db, (cols) => porBloques((a, b) => db.from('orders').select(cols)
     .eq('restaurant_id', restaurantId).eq('status', 'DELIVERED')
-    .filter('delivered_at', incluirDesde ? 'gte' : 'gt', desdeIso).lte('delivered_at', hastaIso).limit(5000)));
+    .filter('delivered_at', incluirDesde ? 'gte' : 'gt', desdeIso).lte('delivered_at', hastaIso)
+    .order('delivered_at').order('id').range(a, b))));
   // El pedido de prueba del dueño (183) nunca es dinero (desde la 207 ni siquiera se entrega).
   for (let i = entregados.length - 1; i >= 0; i--) if (entregados[i].es_prueba) entregados.splice(i, 1);
 
@@ -333,8 +345,8 @@ export async function leerTurno(db: Db, opts: {
   /* ── 3. Los cobros, pedido por pedido ── */
   const idsConMovimiento = [...new Set(movimientos.map((m) => m.orderId))];
   const faltanDatos = idsConMovimiento.filter((id) => !entregados.some((o) => o.id === id));
-  const otros = faltanDatos.length === 0 ? [] : await pedidos(db, (cols) => db
-    .from('orders').select(cols).eq('restaurant_id', restaurantId).in('id', faltanDatos.slice(0, 1000)));
+  const otros = await porTrozos(faltanDatos, (trozo) => pedidos(db, (cols) => db
+    .from('orders').select(cols).eq('restaurant_id', restaurantId).in('id', trozo)));
   const porId = new Map<string, FilaPedido>([...entregados, ...otros].map((o) => [o.id, o]));
 
   const todasLasFilas = await filasDePedidos(db, restaurantId, idsConMovimiento);
@@ -347,13 +359,13 @@ export async function leerTurno(db: Db, opts: {
 
   /* ¿Qué mesas están ocupadas ahora? Una mesa cobrada por error no se puede
      reabrir encima de otra cuenta. */
-  const vivos = await pedidos(db, (cols) => db
+  const vivos = await pedidos(db, (cols) => porBloques((a, b) => db
     .from('orders')
     .select(cols)
     .eq('restaurant_id', restaurantId)
     .not('status', 'in', '("DELIVERED","CANCEL")')
     .gte('created_at', new Date(ahora.getTime() - 48 * 3600_000).toISOString())
-    .limit(2000));
+    .order('created_at').order('id').range(a, b)));
   const mesasOcupadas = new Set(
     vivos.filter((o) => o.order_type === 'DINE_IN').map((o) => mesaDeFila(o)).filter((n): n is number => n != null),
   );
@@ -430,8 +442,12 @@ export async function leerTurno(db: Db, opts: {
      este turno. */
   const porMesero = new Map<string, { name: string; tables: Set<string>; amount: number }>();
   let propinasTotal = 0;
+  const devueltoPorPedido = new Map<string, number>();
+  for (const f of filasDeEntregados) {
+    if (f.kind === 'REFUND') devueltoPorPedido.set(f.order_id, cent((devueltoPorPedido.get(f.order_id) ?? 0) - Number(f.amount)));
+  }
   for (const o of entregados) {
-    const monto = Number(o.tip ?? 0);
+    const monto = propinaQueQueda(Number(o.tip ?? 0), Number(o.total ?? 0), devueltoPorPedido.get(o.id) ?? 0);
     if (!(monto > 0)) continue;
     if (o.order_type === 'DINE_IN' && !conFilas.has(o.id)) continue; // liberada sin cobrar
     propinasTotal = cent(propinasTotal + monto);
@@ -456,15 +472,23 @@ export async function leerTurno(db: Db, opts: {
   /* Y los entregados sin cobro de la última semana (auditoría 26-nov):
      entregar ya no cobra, así que el dinero sigue pendiente hasta que
      alguien lo registre. Más atrás que una semana ya no es «del turno». */
-  const entregadosRecientes = (await pedidos(db, (cols) => db.from('orders').select(cols)
+  const entregadosRecientes = (await pedidos(db, (cols) => porBloques((a, b) => db.from('orders').select(cols)
     .eq('restaurant_id', restaurantId).eq('status', 'DELIVERED').neq('order_type', 'DINE_IN')
     .gte('delivered_at', new Date(ahora.getTime() - 7 * 24 * 3600_000).toISOString())
-    .limit(1000))).filter((o) => !o.es_prueba && Number(o.total ?? 0) > 0);
+    .order('delivered_at').order('id').range(a, b)))).filter((o) => !o.es_prueba && Number(o.total ?? 0) > 0);
   const pagadoVivo = await filasDePedidos(db, restaurantId, [...vivos, ...entregadosRecientes].map((o) => o.id));
   const pagadoPorPedido = new Map<string, number>();
   for (const f of pagadoVivo) {
     if (f.kind === 'REFUND') continue;
     pagadoPorPedido.set(f.order_id, cent((pagadoPorPedido.get(f.order_id) ?? 0) + Number(f.amount)));
+  }
+
+  let propinasEnMesas = 0;
+  for (const o of vivos) {
+    const total = Number(o.total ?? 0);
+    if (o.es_prueba || o.order_type !== 'DINE_IN' || !(total > 0)) continue;
+    if (total - (pagadoPorPedido.get(o.id) ?? 0) > 0.004) continue;
+    propinasEnMesas = cent(propinasEnMesas + Number(o.tip ?? 0));
   }
 
   const mesas = new Map<number, { tableNumber: number; label: string; pedidos: number; porCobrar: number }>();
@@ -520,6 +544,7 @@ export async function leerTurno(db: Db, opts: {
     gastosTotal: cent(gastos.reduce((s, g) => s + g.amount, 0)),
     propinas,
     propinasTotal,
+    propinasEnMesas,
     pendientes,
     sinMigracion,
   };

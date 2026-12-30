@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useEffect, useRef, useState, useTransition } from 'react';
+import React, { useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Icon } from '@/components/icons';
 import { Field, PrimaryButton } from '@/components/menu/ui';
 import { leerCarritoGuardado, useCart } from '@/lib/cart-context';
@@ -16,7 +17,7 @@ import { useAvisoCanje } from '@/components/menu/use-aviso-canje';
 import { getMyCheckoutProfile } from '@/lib/actions/loyalty';
 import { addLocalOrder, getLocalProfile, saveLocalProfile, getServiceMode, saveServiceMode } from '@/lib/customer-local';
 import type { OrderType as ConfigOrderType } from '@/lib/theme/defaults';
-import { esElMismoCarrito, getQueuedOrders, pedidoParaRetomar, removeQueuedOrder, saveQueuedOrder, type MotivoNoGuardado } from '@/lib/order-queue';
+import { conEspera, esElMismoCarrito, getQueuedOrders, pedidoParaRetomar, removeQueuedOrder, saveQueuedOrder, type MotivoNoGuardado } from '@/lib/order-queue';
 import { leerBorrador, guardarBorrador, borrarBorrador } from '@/lib/checkout-borrador';
 import { tryHubOrder, warmUpHub } from '@/lib/hub-fallback';
 import { problemaDeTelefono } from '@/lib/schemas';
@@ -32,6 +33,7 @@ import {
   type OrderType, type PendingSnapshot, type CheckoutDone,
 } from '@/components/checkout/checkout-model';
 import OrderSummary, { type AppliedCoupon } from '@/components/checkout/order-summary';
+import { validateCoupon } from '@/lib/actions/cupones';
 import CheckoutSuccess from '@/components/checkout/checkout-success';
 import { PayOption, FormSection, CheckoutQueued } from '@/components/checkout/form-parts';
 import EmptyCart from '@/components/checkout/empty-cart';
@@ -42,6 +44,7 @@ import { CuandoPedido, type ProgramadosCheckout } from '@/components/checkout/cu
 import { cuandoLargo } from '@/lib/programados';
 import PuntosAlPagarLinea, { type PuntosAlPagar } from '@/components/checkout/puntos-al-pagar';
 import { useGrupo } from '@/lib/grupo-context';
+import { leerMonto } from '@/lib/money';
 import { ListaGrupo } from '@/components/menu/grupo/piezas';
 import { sumaDe } from '@/lib/pedido-grupo';
 
@@ -133,6 +136,7 @@ export default function CheckoutForm({
   onVolverMenu,
 }: Props) {
   const config  = useThemeConfig();
+  const router  = useRouter();
   const content = useThemeContent();
   const checkoutTitleT = useText('heading', 'checkoutTitle');
   const avisoCanje = useAvisoCanje(restaurantId);
@@ -150,6 +154,8 @@ export default function CheckoutForm({
      líneas de `items` del pedido son las del carrito sin recompensas, en el
      mismo orden. */
   function aplicarPreciosNuevos(result: CreateOrderResult): string | null {
+    // Encendieron la propina con la carta abierta: se trae para verla en el total.
+    if (result.faltabaPropina) router.refresh();
     if (!result.preciosActualizados || !result.preciosCambiados) return null;
     const lineas = items.filter((i) => !i.rewardId);
     actualizarPrecios(lineas.map((l, i) => ({ lineId: l.lineId, price: result.preciosActualizados![i] ?? l.price })));
@@ -189,12 +195,6 @@ export default function CheckoutForm({
   const labelShadow = shadowCss(config.checkoutTextShadow);
   const payGlass    = config.checkoutPayGlass !== false;
 
-  // Precalienta el hub HTTPS (DNS + permiso de red local) mientras hay señal,
-  // para que el fallback funcione si el internet se cae a mitad del pedido.
-  useEffect(() => {
-    warmUpHub(hubUrl);
-  }, [hubUrl]);
-
   const [step, setStep] = useState<Step>('form');
   /* Si la cola del aparato NO pudo guardar el pedido (memoria llena,
      modo privado), la pantalla «sin conexión» no puede decir «se guardó»:
@@ -203,6 +203,12 @@ export default function CheckoutForm({
   // Lo que enseña la confirmación; se fija al confirmarse (ver CheckoutDone).
   const [done, setDone] = useState<CheckoutDone | null>(null);
   const [error, setError] = useState('');
+  /* El pedido no salió: que se vea. En el teléfono el aviso quedaba debajo de
+     la pantalla y parecía que «Confirmar» no había hecho nada. */
+  const errorRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (error) errorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [error]);
   const [repetido, setRepetido] = useState<{ minutos: number; token: string | null } | null>(null);
   const repetirAunAsi = useRef(false);
   const [tried, setTried] = useState(false);
@@ -212,6 +218,8 @@ export default function CheckoutForm({
   // congelados del intento actual, para reintentar sin duplicar el pedido
   // ni releer estado en vivo del formulario.
   const clientIdRef = useRef<string | null>(null);
+  /** Cuándo se confirmó: guardado mucho rato, ya no se manda solo. */
+  const confirmadoEnRef = useRef<string | null>(null);
   const pendingPayloadRef = useRef<unknown>(null);
   const pendingSnapshotRef = useRef<PendingSnapshot | null>(null);
   const retryingRef = useRef(false);
@@ -324,47 +332,50 @@ export default function CheckoutForm({
   // Cupón aplicado (lo que se escribe en la casilla vive en OrderSummary).
   const [appliedCoupon, setAppliedCoupon] = useState<AppliedCoupon | null>(null);
 
+  /* Lo que hay en el formulario ahora mismo, para saber al llegar la respuesta
+     del servidor si el comensal ya escribió algo. */
+  const enPantalla = JSON.stringify([name, phone, address, zone, deliveryLat, deliveryLng, editContacto, editEntrega]);
+  const enPantallaRef = useRef(enPantalla);
+  useEffect(() => { enPantallaRef.current = enPantalla; }, [enPantalla]);
+
   useEffect(() => {
     // Kiosko: JAMÁS autocompletar — serían los datos del cliente anterior.
     if (isKioskMode()) { setProfileChecked(true); return; }
     let cancelled = false;
-    (async () => {
-      try {
-        // Prioridad: cuenta de Google enlazada (sigue al comensal a cualquier
-        // dispositivo) sobre el perfil local de este dispositivo únicamente.
-        const remote = await getMyCheckoutProfile(restaurantId).catch(() => null);
-        if (cancelled || formularioRetomadoRef.current) return;
-        if (remote) {
-          setName(remote.name);
-          setPhone(remote.phone);
-          if (remote.address) setAddress(remote.address);
-          if (remote.zone && deliveryZones.some((z) => z.nombre === remote.zone)) setZone(remote.zone);
-          if (remote.lat != null && remote.lng != null) { setDeliveryLat(remote.lat); setDeliveryLng(remote.lng); }
-          setWelcomeBack(true);
-          return;
-        }
+    const zonaVigente = (z?: string | null) => (z && deliveryZones.some((d) => d.nombre === z) ? z : '');
+    /* Lo que estaba escribiendo antes de recargar gana sobre el perfil
+       guardado (auditoría 28-nov, CHK-02). */
+    const b = formularioRetomadoRef.current ? null : leerBorrador(restaurantId);
+    /** Llena el formulario y devuelve cómo queda, para reconocerlo después. */
+    const poner = (p: { name: string; phone: string; address?: string | null; zone?: string | null; lat?: number | null; lng?: number | null } | null): string => {
+      // El pin es de la dirección guardada: con otra escrita a medias, no va.
+      const mismaCasa = !b?.address || b.address === p?.address;
+      const pin = mismaCasa && p?.lat != null && p?.lng != null ? { lat: p.lat, lng: p.lng } : null;
+      const nombre = b?.name || p?.name || '';
+      const telefono = b?.phone || p?.phone || '';
+      const direccion = b?.address || p?.address || '';
+      const zona = zonaVigente(b?.zone) || zonaVigente(p?.zone);
+      setName(nombre); setPhone(telefono); setAddress(direccion); setZone(zona);
+      setDeliveryLat(pin?.lat); setDeliveryLng(pin?.lng);
+      if (p) setWelcomeBack(true);
+      return JSON.stringify([nombre, telefono, direccion, zona, pin?.lat, pin?.lng, false, false]);
+    };
 
-        const p = getLocalProfile(restaurantId);
-        if (!p) return;
-        setName(p.name);
-        setPhone(p.phone);
-        if (p.address) setAddress(p.address);
-        if (p.zone && deliveryZones.some((z) => z.nombre === p.zone)) setZone(p.zone);
-        if (p.lat != null && p.lng != null) { setDeliveryLat(p.lat); setDeliveryLng(p.lng); }
-        setWelcomeBack(true);
-      } finally {
-        /* Lo que estaba escribiendo antes de recargar gana sobre el perfil
-           guardado (auditoría 28-nov, CHK-02). */
-        const b = !cancelled && !formularioRetomadoRef.current ? leerBorrador(restaurantId) : null;
-        if (b) {
-          if (b.name) setName(b.name);
-          if (b.phone) setPhone(b.phone);
-          if (b.address) setAddress(b.address);
-          if (b.notes) setNotes(b.notes);
-          if (b.zone && deliveryZones.some((z) => z.nombre === b.zone)) setZone(b.zone);
-        }
-        if (!cancelled) setProfileChecked(true);
-      }
+    /* Los datos de este aparato entran al momento. Los de la cuenta de Google
+       (que siguen al comensal a cualquier dispositivo) tienen prioridad, pero
+       tardan una ida y vuelta: si mientras tanto escribió algo, manda lo que
+       escribió. Antes se lo borraban, y el pedido salía con el nombre y la
+       dirección de la vez pasada (prueba de fuego 2026-12-29). */
+    let puesto = enPantallaRef.current;
+    if (!formularioRetomadoRef.current) {
+      puesto = poner(getLocalProfile(restaurantId));
+      if (b?.notes) setNotes(b.notes);
+    }
+    (async () => {
+      const remote = await getMyCheckoutProfile(restaurantId).catch(() => null);
+      if (cancelled) return;
+      if (remote && !formularioRetomadoRef.current && enPantallaRef.current === puesto) poner(remote);
+      setProfileChecked(true);
     })();
     return () => { cancelled = true; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -383,6 +394,14 @@ export default function CheckoutForm({
     const t = setTimeout(() => guardarBorrador(restaurantId, { name, phone, address, notes, zone }), 400);
     return () => clearTimeout(t);
   }, [profileChecked, restaurantId, name, phone, address, notes, zone]);
+
+  // Precalienta el hub HTTPS (DNS + permiso de red local) mientras hay señal,
+  // para que el fallback funcione si el internet se cae a mitad del pedido.
+  // Solo a quien está en el local: el navegador pregunta por el permiso, y a
+  // quien pide desde su casa no se le pide nada que no le sirve.
+  useEffect(() => {
+    if (hasScannedTable || isKioskMode()) warmUpHub(hubUrl);
+  }, [hubUrl, hasScannedTable]);
 
   useEffect(() => {
     if (!config.orderTypes.includes('dine_in')) return;
@@ -474,15 +493,14 @@ export default function CheckoutForm({
   const discount     = appliedCoupon ? Math.min(appliedCoupon.discount, total) : 0;
 
   // Propina obligatoria — según los tipos de pedido que el restaurante habilitó (tipOrderTypes).
-  const tipAvailable = tipAppliesToType(config, type);
-  const showTip      = tipAvailable;
+  const showTip      = tipAppliesToType(config, type);
   const tipAmount    = showTip ? Math.round(total * (Number(config.tipPercent) || 0)) / 100 : 0;
 
   const finalTotal   = Math.max(0, total + deliveryFee - discount + tipAmount);
 
   // cashAmount: opcional para efectivo a domicilio; si se llena, debe cubrir el total final
   const cashAmountTrim = cashAmount.trim();
-  const cashAmountNum = cashAmountTrim ? Number(cashAmountTrim.replace(',', '.')) : NaN;
+  const cashAmountNum = leerMonto(cashAmountTrim);
   const cashAmountValidoNum = Number.isFinite(cashAmountNum) && cashAmountNum > 0;
   const pagoEnEfectivo = type === 'DELIVERY' && paymentMethod === 'CASH';
   const cashAmountErr = pagoEnEfectivo && cashAmountTrim
@@ -505,11 +523,29 @@ export default function CheckoutForm({
   const valid = !errs.cuando && !errs.name && !errs.phone && !errs.address && !errs.zone && !errs.geo && !errs.table
     && !outOfZone && !geoOutOfRange && cashAmountValid && !avisoCanje && !problemaDomicilio;
 
-  // Si cambia el carrito o el tipo de pedido, el cupón se revalida (se limpia).
+  /* Si cambia lo que lleva, el cupón se vuelve a comprobar con el subtotal
+     nuevo: se queda si sigue valiendo y, si no, la caja del cupón dice por
+     qué. El envío no entra: el descuento sale solo del subtotal, y antes
+     elegir la zona lo borraba sin decir nada (auditoría 2026-12-29). */
+  const cuponPuesto = appliedCoupon?.code ?? null;
+  const [avisoCupon, setAvisoCupon] = useState<string | null>(null);
+  const cambiarCupon = useCallback((c: AppliedCoupon | null) => { setAppliedCoupon(c); setAvisoCupon(null); }, []);
+  const totalDelCupon = useRef(total);
   useEffect(() => {
-    if (appliedCoupon) setAppliedCoupon(null);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [total, deliveryFee]);
+    if (totalDelCupon.current === total) return;
+    totalDelCupon.current = total;
+    if (!cuponPuesto) return;
+    let vigente = true;
+    validateCoupon(restaurantId, cuponPuesto, total)
+      .then((r) => {
+        if (!vigente) return;
+        setAppliedCoupon(r.ok ? { discount: r.discount, code: r.code } : null);
+        setAvisoCupon(r.ok ? null : `Quitamos el cupón ${cuponPuesto}: ${r.error}`);
+      })
+      // Sin señal se queda: el servidor lo vuelve a comprobar al confirmar.
+      .catch(() => {});
+    return () => { vigente = false; };
+  }, [total, cuponPuesto, restaurantId]);
 
   /** Aplica el resultado exitoso de createOrder (primer intento o reintento
       desde la cola) usando el snapshot congelado del pedido, no el estado
@@ -628,7 +664,7 @@ export default function CheckoutForm({
     const guardado = saveQueuedOrder(restaurantId, {
       clientId,
       payload,
-      queuedAt: new Date().toISOString(),
+      queuedAt: confirmadoEnRef.current ?? new Date().toISOString(),
       total: pendingSnapshotRef.current?.totalSnapshot,
       snapshot: pendingSnapshotRef.current ?? undefined,
     });
@@ -645,7 +681,7 @@ export default function CheckoutForm({
     const guardado = saveQueuedOrder(restaurantId, {
       clientId,
       payload,
-      queuedAt: new Date().toISOString(),
+      queuedAt: confirmadoEnRef.current ?? new Date().toISOString(),
       total: pendingSnapshotRef.current?.totalSnapshot,
       snapshot: pendingSnapshotRef.current ?? undefined,
     });
@@ -661,7 +697,7 @@ export default function CheckoutForm({
     retryingRef.current = true;
     start(async () => {
       try {
-        const result = await createOrder(payload);
+        const result = await createOrder(conEspera(payload, confirmadoEnRef.current));
         if (result.error) {
           // El servidor lo rechaza en definitiva (ej. producto agotado
           // mientras esperaba la señal) — no tiene sentido seguir
@@ -733,6 +769,7 @@ export default function CheckoutForm({
       };
       const c = p.customer ?? {};
       clientIdRef.current = retomar.clientId;
+      confirmadoEnRef.current = retomar.queuedAt;
       pendingPayloadRef.current = retomar.payload;
       pendingSnapshotRef.current = retomar.snapshot as PendingSnapshot;
       // El formulario vuelve como lo dejó: si el local lo rechaza, corrige y
@@ -741,15 +778,15 @@ export default function CheckoutForm({
       if (c.name) setName(c.name);
       if (c.phone) setPhone(c.phone);
       if (c.type && typeOptions.some((o) => o.id === c.type)) setType(c.type);
-      if (c.address) setAddress(c.address);
+      setAddress(c.address ?? '');
       if (c.notes) setNotes(c.notes);
-      if (c.zone) setZone(c.zone);
+      setZone(c.zone ?? '');
       if (typeof c.tableNumber === 'number') setTableNumber(c.tableNumber);
       if (c.coursePreference) setCoursePreference(c.coursePreference);
-      if (typeof c.deliveryLat === 'number' && typeof c.deliveryLng === 'number') {
-        setDeliveryLat(c.deliveryLat);
-        setDeliveryLng(c.deliveryLng);
-      }
+      // Con su propio pin o sin ninguno: nunca con el de la dirección guardada.
+      const conPin = typeof c.deliveryLat === 'number' && typeof c.deliveryLng === 'number';
+      setDeliveryLat(conPin ? c.deliveryLat : undefined);
+      setDeliveryLng(conPin ? c.deliveryLng : undefined);
       if (p.paymentMethod) setPaymentMethod(p.paymentMethod);
       if (p.cashAmount) setCashAmount(String(p.cashAmount));
       formularioRetomadoRef.current = true;
@@ -760,7 +797,7 @@ export default function CheckoutForm({
       for (const q of cola) {
         if (q.clientId === retomar?.clientId) continue;
         try {
-          const result = await createOrder(q.payload);
+          const result = await createOrder(conEspera(q.payload, q.queuedAt));
           if (result.success) {
             removeQueuedOrder(restaurantId, q.clientId);
             // Si lo que queda en el carrito es justo ese pedido, ya entró:
@@ -832,6 +869,7 @@ export default function CheckoutForm({
     const totalSnapshot = finalTotal;
 
     if (!clientIdRef.current) clientIdRef.current = crypto.randomUUID();
+    confirmadoEnRef.current = new Date().toISOString();
     const pasePrueba = leerPasePrueba(restaurantId);
     const origen = leerOrigen(restaurantId);
 
@@ -886,6 +924,7 @@ export default function CheckoutForm({
         const result = await grupo.enviar(resto);
         if (result.error) {
           clientIdRef.current = null;
+          if (result.faltabaPropina) router.refresh();
           setError(result.preciosCambiados ? avisoDePrecios(result.preciosCambiados, (n) => formatPrice(n, config)) : result.error);
           return;
         }
@@ -909,7 +948,7 @@ export default function CheckoutForm({
     const guardado = saveQueuedOrder(restaurantId, {
       clientId: clientIdRef.current,
       payload,
-      queuedAt: new Date().toISOString(),
+      queuedAt: confirmadoEnRef.current ?? new Date().toISOString(),
       total: totalSnapshot,
       snapshot: pendingSnapshotRef.current,
     });
@@ -1007,11 +1046,11 @@ export default function CheckoutForm({
         deliveryFee={deliveryFee}
         discount={discount}
         tipAmount={tipAmount}
-        tipAvailable={tipAvailable}
         finalTotal={finalTotal}
         hasCoupons={hasCoupons}
         appliedCoupon={appliedCoupon}
-        onCouponChange={setAppliedCoupon}
+        onCouponChange={cambiarCupon}
+        avisoCupon={avisoCupon}
         colapsable={enHoja}
       />
 
@@ -1552,7 +1591,7 @@ export default function CheckoutForm({
         )}
 
         {error && (
-          <p role="alert" style={{ fontSize: 'var(--m-fs-sm)', color: 'var(--c-danger, #ff6b6b)', background: 'color-mix(in srgb, var(--c-danger, #ff6b6b) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--c-danger, #ff6b6b) 20%, transparent)', borderRadius: 'var(--radius-lg)', padding: '10px 14px' }}>{error}</p>
+          <p ref={errorRef} role="alert" style={{ fontSize: 'var(--m-fs-sm)', color: 'var(--c-danger, #ff6b6b)', background: 'color-mix(in srgb, var(--c-danger, #ff6b6b) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--c-danger, #ff6b6b) 20%, transparent)', borderRadius: 'var(--radius-lg)', padding: '10px 14px' }}>{error}</p>
         )}
 
         {repetido && (

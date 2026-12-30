@@ -10,20 +10,25 @@
  * La regla, en una frase: **lo que todavía no ha salido a cocina se anula
  * solo; lo que ya salió necesita a un encargado.**
  *
- * Y "encargado" no es un permiso nuevo —no hacía falta inventarlo—: es
- * cualquiera del restaurante que NO sea mesero puro, que es la línea que el
- * sistema ya traza entre quien solo toma pedidos y quien lleva el local
- * (`isMeseroOnly`). De ahí salen las dos mitades:
+ * Y "encargado" no es un permiso nuevo —no hacía falta inventarlo—: es el
+ * dueño o quien tiene alguna de las tareas que el dueño reparte como
+ * delicadas y que mueven dinero ya registrado o al equipo (`LLAVES_QUE_FIRMAN`).
+ * Hasta el 2026-12-29 era «cualquiera que no sea mesero puro»; con los
+ * puestos (177) eso convertía en encargado a Cocina, Reparto y Recepción, y
+ * Caja se autorizaba sola un descuento del 100 %. De ahí salen las dos mitades:
  *
  *   · si QUIEN ANULA ya es encargado, firma él y no hay PIN que pedir;
- *   · si es un mesero, tiene que pasarle la tablet a alguien de la lista.
+ *   · si no lo es, tiene que pasarle la tablet a alguien de la lista.
  *
  * El PIN es el mismo de entrar al panel (`staff_pins`, migración 074), con
  * su mismo candado por intentos fallidos: no hay una segunda credencial que
  * aprender ni que administrar.
  */
-import { isMeseroOnly } from '@/lib/permissions';
 import type { OrderStatus } from '@/types';
+
+/** Corregir cobros, devolver o administrar al equipo: el puesto Encargado y
+    «Control total» las traen; los demás puestos, no. */
+export const LLAVES_QUE_FIRMAN = ['caja.corregir', 'caja.devolver', 'personal'];
 
 /**
  * ¿Este pedido ya salió a cocina?
@@ -41,7 +46,9 @@ export function puedeAprobar(
   role: string | null | undefined,
   permissions: string[] | null | undefined,
 ): boolean {
-  return !isMeseroOnly(role, permissions);
+  if (role === 'SUPER_ADMIN' || role === 'RESTAURANT_OWNER') return true;
+  return role === 'RESTAURANT_STAFF' && Array.isArray(permissions)
+    && LLAVES_QUE_FIRMAN.some((llave) => permissions.includes(llave));
 }
 
 /** Alguien de la lista de «¿quién autoriza?» del diálogo. */

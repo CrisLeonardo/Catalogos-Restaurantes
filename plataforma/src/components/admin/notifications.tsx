@@ -1,56 +1,61 @@
 'use client';
 
 /* ============================================================
-   NOTIFICACIONES DEL ADMIN — campana + configuración de sonido
+   NOTIFICACIONES DEL ADMIN — la campana y la hoja «Avisos»
    ------------------------------------------------------------
    Dos capas:
-   1. In-app (Realtime): toast + sonido mientras la pestaña está abierta.
-   2. Push (Web Push/VAPID): notificación en la barra del sistema aunque
-      la app esté cerrada o en segundo plano.
+   1. In-app (Realtime): sonido y tarjeta mientras Leogin está abierto.
+   2. Push (Web Push/VAPID) o notificación de Windows: llega aunque la
+      app esté cerrada o en segundo plano.
 
-   Estados de la campana:
-   · 'off'      → sin configurar → gris
-   · 'basic'    → permiso OK, sin push aún → amarillo
-   · 'on'       → permiso + push activo → verde
-   · 'blocked'  → bloqueado por el navegador → rojo
-   · 'busy'     → procesando → azul
+   Una sola campana (maqueta aprobada 2026-12-29,
+   docs/diseno/MAQUETA_AVISOS_SONIDO_2026-12-29.html): abre «Avisos», donde
+   están el volumen del aparato, qué avisos insisten hasta que alguien
+   atienda y el interruptor de las notificaciones. El punto rojo sale solo
+   cuando el sonido está apagado.
 
-   Sonidos (ver src/lib/sounds.ts): este componente NO reproduce ninguno.
-   Solo aloja el panel de ajustes (volumen / repetición / probar). Cada
-   sonido tiene un dueño único, para que dos componentes no puedan sonar
-   encimados por el mismo evento:
-   · Pedido nuevo  → new-orders-alert.tsx  (playOrderSound)
-   · Llamar mesero → waiter-calls-alert.tsx (playWaiterSound)
-   · Cocina        → kitchen-display.tsx    (playKitchenSound)
-   Aquí solo se traducen los INSERT de Realtime a eventos DOM
-   (`order-new`, `waiter-call-new`) que esos dueños escuchan, más la
-   notificación del sistema (push / Tauri).
+   Este componente no suena por su cuenta: cada aviso tiene un dueño único,
+   para que dos componentes no suenen encimados por el mismo evento.
+   · Pedido nuevo  → new-orders-alert.tsx
+   · Llamar mesero → waiter-calls-alert.tsx
+   · Cocina        → kitchen-display.tsx
+   Quién insiste y hasta cuándo: lib/insistencia.ts.
+   Aquí se traducen los INSERT de Realtime a eventos DOM (`order-new`,
+   `waiter-call-new`) que esos dueños escuchan, más la notificación del
+   sistema.
 
-   kitchenMode=true → sin toast de llamada al mesero en la pantalla de
+   kitchenMode=true → sin aviso de llamada al mesero en la pantalla de
    cocina (por diseño: la cocina no atiende mesas).
    ============================================================ */
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { syncRealtimeAuth } from '@/lib/supabase/realtime-auth';
+import { vigilarEntrega } from '@/lib/supabase/canal-rechazado';
 import { Icon } from '@/components/icons';
+import { Button } from '@/components/ui/button';
+import { HojaOperativa } from '@/components/ui/hoja-operativa';
+import { Switch } from '@/components/ui/switch';
 import { friendlyError } from '@/lib/friendly-error';
 import {
   primeAudio,
-  playOrderSound,
-  playWaiterSound,
+  sonarAviso,
   loadSoundSettings,
   saveSoundSettings,
   isAudioUnlocked,
   tryAutoUnlockAudio,
   DEFAULT_SOUND_SETTINGS,
+  EVENTO_ABRIR_AVISOS,
+  type SoundKind,
   type SoundSettings,
 } from '@/lib/sounds';
 import type { Order } from '@/types';
 import { usePathname as useRutaNavegador } from 'next/navigation';
 import { panelBaseFrom, panelHref } from '@/lib/panel-links';
 import { shortOrderNumber } from '@/lib/order-number';
+import s from './avisos.module.css';
 
 /* ── Leogin Desktop (Tauri): notificaciones nativas ──────────────────────
    Dentro del webview de escritorio, Notification.requestPermission()/
@@ -142,33 +147,47 @@ type BellState = 'off' | 'basic' | 'on' | 'blocked' | 'busy';
     recargar el webview — ver "Detectar estado inicial"). */
 const DESKTOP_NOTIF_KEY = 'leogin-desktop-notif-enabled';
 
+/* ── Los avisos que pueden insistir ──────────────────────────────────── */
+const AVISOS = [
+  { kind: 'order',   clave: 'orderNag',   nombre: 'Pedido nuevo',      insiste: 'Insiste hasta que lo acepten' },
+  { kind: 'waiter',  clave: 'waiterNag',  nombre: 'Llamada de mesa',   insiste: 'Insiste hasta «Atendido»' },
+  { kind: 'kitchen', clave: 'kitchenNag', nombre: 'Comanda en cocina', insiste: 'Insiste hasta que la reciban' },
+] as const;
+
 /* ── Componente principal ────────────────────────────────────────────── */
 export default function AdminNotifications({
   restaurantId,
   kitchenMode = false,
+  conMesa = true,
+  conCocina = true,
 }: {
   restaurantId: string;
   kitchenMode?: boolean;
+  /** El local recibe llamadas de mesa. */
+  conMesa?: boolean;
+  /** Esta persona usa la pantalla de Cocina. */
+  conCocina?: boolean;
 }) {
   const router = useRouter();
   /* Prefijo del origen unico ('' en el subdominio de hoy). Ver lib/panel-links.ts. */
   const base = panelBaseFrom(useRutaNavegador());
 
-  const [state,          setState]          = useState<BellState>('off');
-  const [toast,          setToast]          = useState<string | null>(null);
-  const [popup,          setPopup]          = useState<{ msg: string; type: 'info' | 'error' } | null>(null);
-  const [showSoundPanel, setShowSoundPanel] = useState(false);
-  const [soundSettings,  setSoundSettings]  = useState<SoundSettings>(DEFAULT_SOUND_SETTINGS);
-  const [audioBlocked,   setAudioBlocked]   = useState(false);
+  const [state,        setState]        = useState<BellState>('off');
+  const [toast,        setToast]        = useState<string | null>(null);
+  const [mensaje,      setMensaje]      = useState<{ texto: string; mal?: boolean } | null>(null);
+  const [abierta,      setAbierta]      = useState(false);
+  const [ajustes,      setAjustes]      = useState<SoundSettings>(DEFAULT_SOUND_SETTINGS);
+  const [audioBlocked, setAudioBlocked] = useState(false);
+  const [sonando,      setSonando]      = useState<SoundKind | null>(null);
   // Diferido a un efecto (no calculado directo en el render) para no
   // desalinear el HTML del servidor con el del cliente al hidratar.
-  const [isTauri,        setIsTauri]        = useState(false);
+  const [isTauri,      setIsTauri]      = useState(false);
   useEffect(() => { setIsTauri(Boolean(getTauriNotification())); }, []);
 
-  const toastTimer  = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const popupTimer  = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const kitchenRef  = useRef(kitchenMode);
-  const swRegRef    = useRef<ServiceWorkerRegistration | null>(null);
+  const toastTimer   = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const sonandoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const kitchenRef   = useRef(kitchenMode);
+  const swRegRef     = useRef<ServiceWorkerRegistration | null>(null);
 
   /* El coalescer de router.refresh() que vivía aquí se fue a NewOrdersAlert,
      que ahora es el dueño único del evento "pedido nuevo" (sonido, tarjeta y
@@ -177,15 +196,30 @@ export default function AdminNotifications({
 
   useEffect(() => { kitchenRef.current = kitchenMode;  }, [kitchenMode]);
 
-  /* Cargar ajustes de sonido desde localStorage */
-  useEffect(() => { setSoundSettings(loadSoundSettings()); }, []);
+  const activarSonido = useCallback(() => {
+    primeAudio();
+    void tryAutoUnlockAudio().then((listo) => setAudioBlocked(!listo));
+  }, []);
+
+  const abrirHoja = useCallback(() => {
+    setAjustes(loadSoundSettings());
+    setMensaje(null);
+    setAbierta(true);
+    activarSonido();
+  }, [activarSonido]);
+
+  /* «Avisos y sonido» desde otra pantalla (Cocina › ⋯). */
+  useEffect(() => {
+    window.addEventListener(EVENTO_ABRIR_AVISOS, abrirHoja);
+    return () => window.removeEventListener(EVENTO_ABRIR_AVISOS, abrirHoja);
+  }, [abrirHoja]);
 
   /* Desbloquear AudioContext con el primer gesto del usuario (click, tecla o
      toque) en cualquier parte de la página. Sin un gesto previo, el navegador
      deja el AudioContext "suspended": los eventos Realtime que lleguen antes
      (típico justo tras cargar/recargar el panel) muestran el toast/tarjeta
-     con normalidad pero suenan en silencio. Mientras siga bloqueado, se
-     muestra un indicador junto al botón de sonido (ver JSX más abajo). */
+     con normalidad pero suenan en silencio. Mientras siga bloqueado, la
+     campana lleva un punto rojo y «Avisos» lo dice. */
   useEffect(() => {
     let cancelled = false;
     setAudioBlocked(!isAudioUnlocked());
@@ -360,7 +394,7 @@ export default function AdminNotifications({
           const tableLabel = call.table_number ? ` · Mesa ${call.table_number}` : '';
 
           if (toastTimer.current) clearTimeout(toastTimer.current);
-          setToast(`🔔 Llamada al mesero${tableLabel}`);
+          setToast(`Llamada al mesero${tableLabel}`);
           toastTimer.current = setTimeout(() => setToast(null), 8000);
 
           {
@@ -371,21 +405,21 @@ export default function AdminNotifications({
               requireInteraction: true,
             });
           }
-        })
-        .subscribe((status) => {
-          if (cancelled || closing) return;
-          if (status === 'SUBSCRIBED') { retryDelay = 2000; return; }
-          // El socket puede caerse en silencio (red inestable, laptop en
-          // suspensión, JWT que tarda en refrescar) y el canal no se
-          // reconecta solo — sin esto, el toast/sonido deja de llegar hasta
-          // recargar la página. Reintentar con backoff exponencial (máx 30s).
-          if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
-            closing = true;
-            supabase.removeChannel(ch);
-            retryTimer = setTimeout(() => { if (!cancelled) connect(); }, retryDelay);
-            retryDelay = Math.min(retryDelay * 2, 30_000);
-          }
         });
+      // El socket puede caerse en silencio (red inestable, laptop en
+      // suspensión, JWT que tarda en refrescar) y el canal no se
+      // reconecta solo — sin esto, el toast/sonido deja de llegar hasta
+      // recargar la página. Reintentar con backoff exponencial (máx 30s).
+      const caido = () => {
+        if (cancelled || closing) return;
+        closing = true;
+        supabase.removeChannel(ch);
+        retryTimer = setTimeout(() => { if (!cancelled) connect(); }, retryDelay);
+        retryDelay = Math.min(retryDelay * 2, 30_000);
+      };
+      vigilarEntrega(ch, { entrega: () => { retryDelay = 2000; }, rechazo: caido }).subscribe((status) => {
+        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') caido();
+      });
       channel = ch;
     }
 
@@ -404,44 +438,55 @@ export default function AdminNotifications({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [restaurantId, router]);
 
-  /* ── Clic en la campana ──────────────────────────────────────────── */
-  async function handleBell() {
+  function cambiar(parte: Partial<SoundSettings>) {
+    const siguiente = { ...ajustes, ...parte };
+    setAjustes(siguiente);
+    saveSoundSettings(siguiente);
+  }
+
+  async function probar(kind: SoundKind) {
+    primeAudio();
+    const listo = isAudioUnlocked() || await tryAutoUnlockAudio();
+    setAudioBlocked(!listo);
+    if (!listo) return;
+    if (ajustes.volume <= 0) { setMensaje({ texto: 'Sube el volumen para oírlo.' }); return; }
+    setMensaje(null);
+    sonarAviso(kind, { force: true });
+    setSonando(kind);
+    if (sonandoTimer.current) clearTimeout(sonandoTimer.current);
+    sonandoTimer.current = setTimeout(() => setSonando(null), 1600);
+  }
+
+  /* ── Avisar con Leogin cerrado ───────────────────────────────────── */
+  const informar = (texto: string) => setMensaje({ texto });
+  const fallar = (texto: string) => setMensaje({ texto, mal: true });
+
+  async function alternarNotificaciones(activar: boolean) {
     if (state === 'busy') return;
     primeAudio();
+    setMensaje(null);
 
     // Leogin Desktop: permiso nativo de Windows, sin Push/Service Worker.
     const tn = getTauriNotification();
     if (tn) {
-      if (state === 'blocked') {
-        showPopup('Notificaciones bloqueadas por Windows. Ve a Configuración → Sistema → Notificaciones y actívalas para Leogin.', 'error');
-        return;
-      }
-      if (state === 'on') {
-        showPopup('Las notificaciones de Windows ya están activas para Leogin.', 'info');
-        return;
-      }
+      if (!activar) { informar('En la computadora se quitan desde Windows: Configuración → Sistema → Notificaciones.'); return; }
+      if (state === 'blocked') { fallar('Actívalas en Windows: Configuración → Sistema → Notificaciones → Leogin.'); return; }
       setState('busy');
       let perm: 'granted' | 'denied' | 'default';
       try { perm = await tn.requestPermission(); } catch { perm = 'denied'; }
       if (perm === 'granted') {
         setState('on');
         try { localStorage.setItem(DESKTOP_NOTIF_KEY, '1'); } catch {}
-        showPopup('¡Listo! Windows te avisará cuando entre un pedido nuevo.', 'info');
         try { tn.sendNotification({ title: 'Notificaciones activadas', body: 'Te avisaremos aquí cuando entre un pedido nuevo.' }); } catch {}
       } else {
         setState('blocked');
         try { localStorage.removeItem(DESKTOP_NOTIF_KEY); } catch {}
-        showPopup('Notificaciones bloqueadas por Windows. Ve a Configuración → Sistema → Notificaciones y actívalas para Leogin.', 'error');
+        fallar('Actívalas en Windows: Configuración → Sistema → Notificaciones → Leogin.');
       }
       return;
     }
 
-    if (state === 'blocked') {
-      showPopup('Las notificaciones están bloqueadas. Toca el candado en la barra del navegador y cámbialas a "Permitir".', 'error');
-      return;
-    }
-
-    if (state === 'on') {
+    if (!activar) {
       setState('busy');
       try {
         const reg = swRegRef.current ?? await navigator.serviceWorker.ready;
@@ -449,7 +494,15 @@ export default function AdminNotifications({
         if (sub) await deleteSub(sub);
       } catch {}
       setState('basic');
-      showPopup('Push desactivado. Seguirás recibiendo avisos dentro de la app.', 'info');
+      return;
+    }
+
+    if (typeof Notification === 'undefined' || !('serviceWorker' in navigator)) {
+      fallar('Este navegador no permite avisar con Leogin cerrado.');
+      return;
+    }
+    if (state === 'blocked') {
+      fallar('El navegador las bloqueó. Toca el candado de la barra de direcciones y elige «Permitir».');
       return;
     }
 
@@ -464,18 +517,12 @@ export default function AdminNotifications({
 
     if (perm === 'denied') {
       setState('blocked');
-      showPopup('Notificaciones bloqueadas. Actívalas en el candado de la barra del navegador.', 'error');
+      fallar('El navegador las bloqueó. Toca el candado de la barra de direcciones y elige «Permitir».');
       return;
     }
     if (perm !== 'granted') {
       setState('off');
-      showPopup('Acepta el permiso de notificaciones para continuar.', 'info');
-      return;
-    }
-
-    if (!('serviceWorker' in navigator)) {
-      setState('basic');
-      showPopup('Tu navegador no soporta notificaciones en segundo plano. Recibirás avisos mientras la pestaña esté abierta.', 'info');
+      informar('Acepta el permiso de notificaciones para continuar.');
       return;
     }
 
@@ -493,227 +540,112 @@ export default function AdminNotifications({
         const result = await saveSub(sub, restaurantId);
         if (result.ok) {
           setState('on');
-          showPopup('¡Listo! Recibirás notificaciones en este dispositivo aunque cierres el navegador.', 'info');
-          reg.showNotification('Notificaciones push activadas', {
+          reg.showNotification('Notificaciones activadas', {
             body: 'Te avisaremos aquí cuando entre un pedido nuevo.',
             icon: '/icon-192.png',
             badge: '/badge.svg',
           });
         } else {
           setState('basic');
-          showPopup(`Error al guardar la suscripción: ${result.error ?? 'intenta de nuevo'}.`, 'error');
+          fallar(`No se pudo guardar: ${result.error ?? 'intenta de nuevo'}.`);
         }
       } else {
         setState('basic');
         if (errorMsg === 'VAPID_MISSING') {
-          showPopup('Falta NEXT_PUBLIC_VAPID_PUBLIC_KEY en el servidor.', 'error');
+          fallar('Falta NEXT_PUBLIC_VAPID_PUBLIC_KEY en el servidor.');
         } else if (errorMsg?.includes('registration failed') || errorMsg?.includes('not https')) {
-          showPopup('Las notificaciones push requieren HTTPS en el dominio principal.', 'error');
+          fallar('Las notificaciones requieren HTTPS en el dominio principal.');
         } else {
-          showPopup(`No se pudo activar push: ${errorMsg ?? 'error desconocido'}. Recibirás avisos con la pestaña abierta.`, 'error');
+          fallar(`No se pudo activar: ${errorMsg ?? 'error desconocido'}.`);
         }
       }
     } catch (e) {
       setState('basic');
-      showPopup(friendlyError(e), 'error');
+      fallar(friendlyError(e));
     }
   }
 
-  function showPopup(msg: string, type: 'info' | 'error') {
-    setPopup({ msg, type });
-    if (popupTimer.current) clearTimeout(popupTimer.current);
-    popupTimer.current = setTimeout(() => setPopup(null), 8000);
-  }
-
-  function updateSound(partial: Partial<SoundSettings>) {
-    setSoundSettings(prev => {
-      const next = { ...prev, ...partial };
-      saveSoundSettings(next);
-      return next;
-    });
-  }
-
-  /* ── Estilos según estado ────────────────────────────────────────── */
-  const dotColor =
-    state === 'on'      ? 'var(--c-ok)' :
-    state === 'basic'   ? '#facc15' :
-    state === 'blocked' ? 'var(--c-danger)' :
-    state === 'busy'    ? 'var(--c-info)' :
-    'color-mix(in srgb, var(--u-text) 25%, transparent)';
-
-  const tooltip =
-    state === 'on'      ? (isTauri ? 'Notificaciones de Windows activas' : 'Push activo — toca para desactivar') :
-    state === 'basic'   ? 'Toca para activar notificaciones en segundo plano' :
-    state === 'blocked' ? 'Notificaciones bloqueadas — toca para instrucciones' :
+  const notificaciones =
     state === 'busy'    ? 'Configurando…' :
-    'Activar notificaciones de pedidos nuevos';
+    state === 'blocked' ? (isTauri ? 'Bloqueadas por Windows' : 'Bloqueadas por el navegador') :
+    state === 'on'      ? 'Llega como notificación a este aparato' :
+    'Apagado: solo con Leogin abierto';
 
-  const btnBase: React.CSSProperties = {
-    width: 42, height: 42, borderRadius: 'var(--radius-lg)', border: 'none', background: 'none',
-    display: 'grid', placeItems: 'center', color: 'var(--u-text)', cursor: 'pointer',
-  };
+  const filas = AVISOS.filter((a) => (a.kind !== 'waiter' || conMesa) && (a.kind !== 'kitchen' || conCocina || kitchenMode));
+  const volumen = Math.round(ajustes.volume * 100);
 
   return (
     <>
-      {/* ── Campana ── */}
       <button
         type="button"
-        onClick={handleBell}
-        disabled={state === 'busy'}
+        onClick={abrirHoja}
         className="glass-quiet press tap44"
-        title={tooltip}
+        title="Avisos"
+        aria-label={audioBlocked ? 'Avisos: el sonido está apagado' : 'Avisos'}
+        aria-haspopup="dialog"
         style={{
-          ...btnBase, position: 'relative',
-          opacity: state === 'busy' ? 0.65 : 1,
-          cursor:  state === 'busy' ? 'default' : 'pointer',
+          width: 42, height: 42, borderRadius: 'var(--radius-lg)', border: 'none', background: 'none',
+          display: 'grid', placeItems: 'center', color: 'var(--u-text)', cursor: 'pointer', position: 'relative',
         }}
       >
         <Icon name="bell" size={19} />
-        <span style={{
-          position: 'absolute', top: 9, right: 9, width: 8, height: 8,
-          borderRadius: 'var(--radius-full)', background: dotColor, border: '2px solid var(--brand-bg)',
-          transition: 'background 300ms',
-        }} />
+        {audioBlocked && <span className={s.punto} aria-hidden="true" />}
       </button>
 
-      {/* ── Botón de configuración de sonido ── */}
-      <button
-        type="button"
-        onClick={() => { primeAudio(); setAudioBlocked(!isAudioUnlocked()); setShowSoundPanel(v => !v); }}
-        className="glass-quiet press tap44"
-        title={audioBlocked ? 'El sonido está bloqueado por el navegador — toca aquí para activarlo' : 'Configurar sonidos de notificación'}
-        style={{
-          ...btnBase, position: 'relative',
-          opacity: showSoundPanel ? 1 : 0.65,
-          color:   showSoundPanel ? 'var(--u-text)' : 'var(--u-text-3)',
-        }}
-      >
-        <Icon name="volume" size={17} />
-        {audioBlocked && (
-          <span style={{
-            position: 'absolute', top: 9, right: 9, width: 8, height: 8,
-            borderRadius: 'var(--radius-full)', background: 'var(--c-danger)', border: '2px solid var(--brand-bg)',
-          }} />
-        )}
-      </button>
+      {/* Portal: en pantalla completa la barra de arriba se oculta. */}
+      {abierta && createPortal(
+        <HojaOperativa label="Avisos" resumen={<span className={s.rotulo}>En este aparato</span>} className={s.hoja} onClose={() => setAbierta(false)}>
+          {audioBlocked && (
+            <div className={s.alerta}>
+              <i aria-hidden="true" />
+              <span role="status">El sonido está apagado</span>
+              <Button type="button" size="touch" onClick={activarSonido}>Activar</Button>
+            </div>
+          )}
 
-      {/* ── Panel de configuración de sonidos ── */}
-      {showSoundPanel && (
-        <div
-          className="glass-solid"
-          style={{
-            position: 'fixed', top: 70, right: 16, zIndex: 9999,
-            width: 290, borderRadius: 'var(--radius-lg)', padding: 16,
-            border: '1px solid var(--glass-stroke)',
-            boxShadow: '0 8px 32px rgba(0,0,0,0.3)',
-          }}
-        >
-          {/* Cabecera */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-            <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--u-text)' }}>
-              Sonidos de notificación
-            </span>
-            <button
-              type="button"
-              onClick={() => setShowSoundPanel(false)}
-              className="press"
-              style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--u-text-3)', padding: 2, borderRadius: 'var(--radius-sm)' }}
-            >
-              <Icon name="x" size={15} />
-            </button>
+          <p className={s.rotulo}>Volumen</p>
+          <div className={s.volumen}>
+            <Icon name="volume" size={18} aria-hidden />
+            <input
+              type="range" min={0} max={100} step={5} value={volumen} aria-label="Volumen" aria-valuetext={`${volumen} %`}
+              onChange={(e) => cambiar({ volume: Number(e.target.value) / 100 })}
+            />
+            <output>{volumen}%</output>
           </div>
 
-          {/* Fila: Pedidos nuevos */}
-          <SoundRow
-            label="🛎 Pedidos nuevos"
-            volume={soundSettings.orderVolume}
-            repeat={soundSettings.orderRepeat}
-            maxRepeat={3}
-            onVolume={v  => updateSound({ orderVolume:  v })}
-            onRepeat={r  => updateSound({ orderRepeat:  r })}
-            onTest={() => { primeAudio(); setAudioBlocked(!isAudioUnlocked()); playOrderSound(soundSettings.orderVolume, soundSettings.orderRepeat, { force: true }); }}
-          />
+          <p className={s.rotulo}>Sigue sonando si nadie atiende · cada 20 s</p>
+          <ul className={s.lista}>
+            {filas.map((a) => (
+              <li key={a.kind} className={s.fila}>
+                <button type="button" className={s.probar} data-sonando={sonando === a.kind || undefined}
+                  aria-label={`Probar ${a.nombre}`} title="Probar" onClick={() => void probar(a.kind)}>
+                  <Icon name="play" size={16} aria-hidden />
+                </button>
+                <label className={s.toca}>
+                  <span className={s.texto}>
+                    <strong>{a.nombre}</strong>
+                    <small>{ajustes[a.clave] ? a.insiste : 'Solo suena al llegar'}</small>
+                  </span>
+                  <Switch checked={ajustes[a.clave]} onCheckedChange={(v) => cambiar({ [a.clave]: v })} />
+                </label>
+              </li>
+            ))}
+          </ul>
 
-          {/* Recordatorio insistente: un solo chime se pierde con facilidad
-              (encargado en la bodega, cobrando, local ruidoso). Con esto el
-              aviso se repite cada ~22 s mientras el pedido siga sin atender. */}
-          <label style={{
-            display: 'flex', alignItems: 'flex-start', gap: 8, cursor: 'pointer',
-            marginTop: 9, marginBottom: 2,
-          }}>
-            <input
-              type="checkbox"
-              checked={soundSettings.orderNag}
-              onChange={e => { primeAudio(); updateSound({ orderNag: e.target.checked }); }}
-              style={{ marginTop: 2, accentColor: 'var(--brand-accent, #6366f1)', cursor: 'pointer', flexShrink: 0 }}
-            />
-            <span style={{ fontSize: 11, color: 'var(--u-text-2)', lineHeight: 1.45 }}>
-              Repetir el aviso hasta que alguien atienda el pedido
-              <span style={{ display: 'block', color: 'var(--u-text-3)', fontSize: 11 }}>
-                Se repite cada 22 s (máximo 10 veces) mientras la alerta siga en pantalla.
-              </span>
-            </span>
-          </label>
-
-          <div style={{ height: 1, background: 'var(--glass-stroke)', margin: '10px 0' }} />
-
-          {/* Fila: Llamar al mesero */}
-          <SoundRow
-            label="🔔 Llamar al mesero"
-            volume={soundSettings.waiterVolume}
-            repeat={soundSettings.waiterRepeat}
-            maxRepeat={3}
-            onVolume={v  => updateSound({ waiterVolume:  v })}
-            onRepeat={r  => updateSound({ waiterRepeat:  r })}
-            onTest={() => { primeAudio(); setAudioBlocked(!isAudioUnlocked()); playWaiterSound(soundSettings.waiterVolume, soundSettings.waiterRepeat, { force: true }); }}
-          />
-
-          <div style={{ height: 1, background: 'var(--glass-stroke)', margin: '10px 0' }} />
-
-          {/* Fila: Cocina */}
-          <SoundRow
-            label="👨‍🍳 Cocina"
-            volume={soundSettings.kitchenVolume}
-            repeat={soundSettings.kitchenRepeat}
-            maxRepeat={2}
-            onVolume={v  => updateSound({ kitchenVolume:  v })}
-            onRepeat={r  => updateSound({ kitchenRepeat:  r })}
-            onTest={() => {
-              // Importar dinámicamente para no añadir el símbolo al bundle de cocina
-              import('@/lib/sounds').then(m => {
-                primeAudio();
-                setAudioBlocked(!m.isAudioUnlocked());
-                m.playKitchenSound(soundSettings.kitchenVolume, soundSettings.kitchenRepeat, { force: true });
-              });
-            }}
-          />
-
-          {audioBlocked && (
-            <p style={{ fontSize: 11, color: 'var(--c-danger)', marginTop: 10, marginBottom: 4, lineHeight: 1.5, fontWeight: 600 }}>
-              🔇 El sonido está bloqueado por el navegador en esta pestaña. Toca cualquier botón (por ejemplo &quot;Probar&quot;) para activarlo.
-            </p>
-          )}
-          <p style={{ fontSize: 11, color: 'var(--u-text-3)', marginTop: 10, lineHeight: 1.5 }}>
-            Los ajustes se guardan automáticamente en este dispositivo.
-          </p>
-        </div>
-      )}
-
-      {/* ── Popup de estado (errores / info) ── */}
-      {popup && (
-        <div
-          className="glass-solid anim-pop"
-          style={{
-            position: 'fixed', top: 70, right: showSoundPanel ? 322 : 16,
-            zIndex: 9998, maxWidth: 320,
-            padding: '12px 15px', borderRadius: 'var(--radius-lg)', fontSize: 12, lineHeight: 1.55,
-            color: popup.type === 'error' ? 'var(--c-danger)' : 'var(--u-text-2)',
-            border: `1px solid ${popup.type === 'error' ? 'var(--c-danger-line)' : 'var(--glass-stroke)'}`,
-            transition: 'right 200ms',
-          }}
-        >
-          {popup.msg}
-        </div>
+          <div className={s.aparte}>
+            <div className={s.fila}>
+              <label className={s.toca}>
+                <span className={s.texto}>
+                  <strong>Avisar con Leogin cerrado</strong>
+                  <small>{notificaciones}</small>
+                </span>
+                <Switch checked={state === 'on'} disabled={state === 'busy'} onCheckedChange={(v) => void alternarNotificaciones(v)} />
+              </label>
+            </div>
+          </div>
+          {mensaje && <p className={s.mensaje} data-mal={mensaje.mal || undefined} role={mensaje.mal ? 'alert' : 'status'}>{mensaje.texto}</p>}
+        </HojaOperativa>,
+        document.body,
       )}
 
       {/* ── Toast pedido/mesero ── */}
@@ -737,73 +669,5 @@ export default function AdminNotifications({
         </div>
       )}
     </>
-  );
-}
-
-/* ── Sub-componente: fila de ajuste de sonido ───────────────────────── */
-function SoundRow({
-  label, volume, repeat, maxRepeat, onVolume, onRepeat, onTest,
-}: {
-  label:    string;
-  volume:   number;
-  repeat:   number;
-  maxRepeat: number;
-  onVolume: (v: number) => void;
-  onRepeat: (r: number) => void;
-  onTest:   () => void;
-}) {
-  return (
-    <div style={{ marginBottom: 2 }}>
-      <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--u-text-2)', marginBottom: 7 }}>
-        {label}
-      </div>
-
-      {/* Slider de volumen */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 6 }}>
-        <Icon name="volume" size={12} style={{ color: 'var(--u-text-3)', flexShrink: 0 }} />
-        <input
-          type="range"
-          min={0} max={100}
-          value={Math.round(volume * 100)}
-          onChange={e => onVolume(Number(e.target.value) / 100)}
-          style={{ flex: 1, accentColor: 'var(--brand-accent, #6366f1)', cursor: 'pointer' }}
-        />
-        <span style={{ fontSize: 11, color: 'var(--u-text-3)', minWidth: 28, textAlign: 'right' }}>
-          {Math.round(volume * 100)}%
-        </span>
-      </div>
-
-      {/* Repetición + probar */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-        <span style={{ fontSize: 11, color: 'var(--u-text-3)' }}>Repetir:</span>
-        {Array.from({ length: maxRepeat }, (_, i) => i + 1).map(n => (
-          <button
-            key={n}
-            type="button"
-            onClick={() => onRepeat(n)}
-            style={{
-              padding: '2px 8px', borderRadius: 'var(--radius-sm)', fontSize: 11, cursor: 'pointer',
-              background: repeat === n ? 'var(--c-alt-line)' : 'transparent',
-              color:      repeat === n ? 'var(--u-text)' : 'var(--u-text-3)',
-              border:     `1px solid ${repeat === n ? 'var(--c-alt-line)' : 'var(--glass-stroke)'}`,
-              fontWeight: repeat === n ? 700 : 400,
-            }}
-          >
-            {n}×
-          </button>
-        ))}
-        <button
-          type="button"
-          onClick={onTest}
-          style={{
-            marginLeft: 'auto', padding: '2px 10px', borderRadius: 'var(--radius-sm)', fontSize: 11,
-            cursor: 'pointer', background: 'color-mix(in srgb, var(--u-text) 6%, transparent)',
-            color: 'var(--u-text-2)', border: '1px solid var(--glass-stroke)',
-          }}
-        >
-          ▶ Probar
-        </button>
-      </div>
-    </div>
   );
 }

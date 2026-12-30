@@ -12,6 +12,7 @@ import {
   isOutOfStock,
   isUnavailable,
   razonDeAgotado,
+  seVende,
   withEffectiveAvailability,
 } from './product-availability';
 
@@ -78,5 +79,18 @@ describe('withEffectiveAvailability', () => {
     expect(a.is_available).toBe(true);
     expect(b.is_available).toBe(false);
     expect(c).toBe(normal);
+  });
+});
+
+describe('seVende: lo que el servidor deja pedir', () => {
+  it('lo visible y disponible sí', () => {
+    expect(seVende({ is_active: true, is_available: true }, AHORA)).toBe(true);
+  });
+  it('lo oculto no, aunque esté disponible (auditoría 2026-12-29)', () => {
+    expect(seVende({ is_active: false, is_available: true }, AHORA)).toBe(false);
+  });
+  it('ni lo agotado ni lo que ya no existe', () => {
+    expect(seVende({ is_active: true, is_available: false }, AHORA)).toBe(false);
+    expect(seVende(null, AHORA)).toBe(false);
   });
 });

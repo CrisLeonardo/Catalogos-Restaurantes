@@ -133,6 +133,10 @@ export default async function AdminHomePage({ searchParams }: {
   const planDeCaja = (restaurant?.plan_actual ?? null) as PlanCode | null;
   const cajaDelPlan = !planDeCaja || !PLANS[planDeCaja] || PLANS[planDeCaja].hasFinance;
   const cajaVisible = !!caja && !caja.ciego && !caja.needsMigration && cajaDelPlan;
+  /* Las cifras del día y la tendencia son «Ver ventas»: antes las veía
+     cualquiera que abriera Hoy —Cocina, Reparto— y a quien cuenta a ciegas
+     le decían lo vendido (auditoría 2026-12-29). */
+  const veVentas = ['metricas', 'finanzas', 'analitica', 'caja.ver_esperado'].some(allow);
   const cierres = cajaVisible && restaurantId ? await getCierresDelDia(restaurantId, caja.date) : null;
 
   /* Primeros pasos por resultado (2.2). La guía se va sola al cumplirse los
@@ -554,7 +558,7 @@ export default async function AdminHomePage({ searchParams }: {
         />
       );
     }
-  } else if (stats && stats.todayOrders > 0) {
+  } else if (veVentas && stats && stats.todayOrders > 0) {
     /* Sin acceso a Caja: lo pedido, dicho como lo que es. */
     dinero = (
       <DineroHoy
@@ -604,9 +608,9 @@ export default async function AdminHomePage({ searchParams }: {
     />
   ) : null;
 
-  const tendencia = !verResumen && stats && ((stats.series.length > 0 && stats.totalLast14 > 0) || stats.topToday.length > 0) ? (
+  const tendencia = !verResumen && stats && ((veVentas && stats.series.length > 0 && stats.totalLast14 > 0) || stats.topToday.length > 0) ? (
     <>
-      {stats.series.length > 0 && stats.totalLast14 > 0 && (
+      {veVentas && stats.series.length > 0 && stats.totalLast14 > 0 && (
         <SalesTrendWidget
           series={stats.series}
           totalLast14={stats.totalLast14}
@@ -647,7 +651,7 @@ export default async function AdminHomePage({ searchParams }: {
       {encabezado}
 
       {/* El pedido número 1 del restaurante es una fiesta (P3). */}
-      {ordersEnabled && restaurantId && !esLeogin && (
+      {ordersEnabled && restaurantId && !esLeogin && allow('pedidos') && (
         <FiestaPrimerPedido restaurantId={restaurantId} restaurantName={brandName} />
       )}
 

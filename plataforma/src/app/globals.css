@@ -2635,6 +2635,10 @@ html[data-canvas="movil"] .m-grid[data-cols="3"] {
   border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   background: var(--hoja-superficie);
   color: var(--u-text);
+  /* Se abre dentro de donde esté su botón: sin esto heredaba el estilo de
+     ese sitio («Nuevo cobro» salía toda en mayúsculas). */
+  letter-spacing: normal;
+  text-transform: none;
   overscroll-behavior: contain;
 }
 .hoja-operativa[open] { display: flex; flex-direction: column; }
@@ -2663,6 +2667,7 @@ html[data-canvas="movil"] .m-grid[data-cols="3"] {
 }
 .hoja-operativa-cerrar:hover { background: var(--surface-3); }
 .hoja-operativa-cuerpo { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px; }
+.hoja-operativa-cuerpo:last-child { padding-bottom: max(16px, env(safe-area-inset-bottom, 0px)); }
 .hoja-operativa-pie {
   border-top: 1px solid var(--u-hair);
   padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));

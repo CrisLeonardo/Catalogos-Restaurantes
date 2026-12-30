@@ -21,7 +21,7 @@
 import { revalidatePath, updateTag } from 'next/cache';
 import { createServiceClient } from '@/lib/supabase/service';
 import { duenoDelRestaurante } from '@/lib/auth/acceso-cobro';
-import { getPlatformContactSettings } from '@/lib/actions/super-admin';
+import { getPlatformContactSettings } from '@/lib/db/contacto-plataforma';
 import { emailEnabled, sendEmail } from '@/lib/email';
 import {
   PLANS, esPlanPublico, modosAlCambiarDePlan, modulosAlCambiarDePlan, type PlanCode,

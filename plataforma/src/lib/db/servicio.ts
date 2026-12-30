@@ -11,6 +11,7 @@
 
 import { unstable_cache } from 'next/cache';
 import { createServiceClient } from '@/lib/supabase/service';
+import { leerUnidadesVendidas } from '@/lib/db/unidades-vendidas';
 import { leerPuestos, ROLES_SERVICIO, type PreferenciasServicio, type RolServicio } from '@/lib/servicio/turno';
 
 export async function getPreferenciasServicio(restaurantId: string): Promise<PreferenciasServicio> {
@@ -34,37 +35,13 @@ const DIAS = 14;
 const CUANTOS = 9;
 
 async function leerMasPedidos(restaurantId: string): Promise<string[]> {
-  const db = createServiceClient();
-  const desde = new Date(Date.now() - DIAS * 24 * 60 * 60 * 1000).toISOString();
-
   /* Se cuentan UNIDADES, no renglones: un plato que se pide de cuatro en
      cuatro pesa más que uno que se pide de uno en uno cuatro veces, y en
-     una comanda eso es exactamente lo que quieres a un toque.
-
-     Los pedidos cancelados quedan fuera —no se vendieron— y los de
+     una comanda eso es exactamente lo que quieres a un toque. Los de
      mostrador y domicilio entran igual: lo más pedido del local es lo más
      pedido del local, salga por donde salga. */
-  const { data, error } = await db
-    .from('order_items')
-    .select('product_id, quantity, order:orders!inner(restaurant_id, created_at, status)')
-    .eq('order.restaurant_id', restaurantId)
-    .gte('order.created_at', desde)
-    .neq('order.status', 'CANCEL')
-    .not('product_id', 'is', null)
-    .limit(4000);
-
-  if (error) return [];
-
-  const suma = new Map<string, number>();
-  for (const row of (data ?? []) as unknown as { product_id: string | null; quantity: number }[]) {
-    if (!row.product_id) continue;
-    suma.set(row.product_id, (suma.get(row.product_id) ?? 0) + Number(row.quantity ?? 0));
-  }
-
-  return [...suma.entries()]
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, CUANTOS)
-    .map(([id]) => id);
+  const desde = new Date(Date.now() - DIAS * 24 * 60 * 60 * 1000).toISOString();
+  return (await leerUnidadesVendidas(restaurantId, desde) ?? []).slice(0, CUANTOS).map(({ id }) => id);
 }
 
 /**

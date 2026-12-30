@@ -10,7 +10,7 @@ import { PlanPricingProvider } from '@/components/plan-pricing-context';
 import { getEffectivePlanPricing } from '@/lib/db/billing';
 import VerifyEmailBanner from '@/components/admin/verify-email-banner';
 import SessionHeartbeat from '@/components/admin/session-heartbeat';
-import { can, isMeseroOnly } from '@/lib/permissions';
+import { can, isMeseroOnly, isRepartidorOnly } from '@/lib/permissions';
 import { seccionDeRuta } from '@/lib/admin-nav';
 import { internalPanelPath } from '@/lib/panel-links';
 import { authPathFor } from '@/lib/tenant';
@@ -77,6 +77,9 @@ export default async function AdminProtectedLayout({
   if (isMeseroOnly(profile.role, profile.permissions)) {
     redirect(await panelLink('/admin/mesero'));
   }
+  /* El repartidor puro tampoco: su pantalla es /repartidor. Entraba a Hoy y no
+     había ni un enlace a sus entregas (auditoría 2026-12-29). */
+  if (isRepartidorOnly(profile.role, profile.permissions)) redirect('/repartidor');
 
   const isOperatorSession = !!opCookie;
   const bloqueo = await bloqueoDe(user.id);

@@ -17,6 +17,7 @@ import { fmtMoney } from '@/lib/money';
 import { useValueDirty } from '@/lib/use-form-dirty';
 import { mesasEnPalabras } from '@/lib/impresos';
 import { MAX_NUMERO_MESA } from '@/lib/mesa-valida';
+import { ListRow } from '@/components/ui/list-row';
 
 type Patch = Pick<ThemeConfig,
   'orderTypes' | 'dineInTableCount' | 'dineInCourseOptions' |
@@ -121,7 +122,7 @@ export default function TablesPanel({ restaurantId, config: initial, floorPlan, 
       <Card className="flex flex-col gap-3.5 p-4.5">
         <div className="adm-label">Configuración</div>
 
-        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 14 }}>
+        <ListRow className="min-h-0 p-0" style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 14 }}>
           <div>
             <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--u-text)', marginBottom: 3 }}>Comer en local</div>
             <div style={{ fontSize: 12, color: 'var(--u-text-4)', lineHeight: 1.4 }}>
@@ -133,11 +134,11 @@ export default function TablesPanel({ restaurantId, config: initial, floorPlan, 
             checked={dineInEnabled}
             onCheckedChange={(on) => { set('orderTypes', toggleIn(patch.orderTypes, 'dine_in', on)); }}
           />
-        </div>
+        </ListRow>
 
         {/* El pedido de la mesa (auditoría «La carta que vende», migración 190). */}
         {dineInEnabled && (
-          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 14, paddingTop: 12, borderTop: '1px solid var(--u-hair)' }}>
+          <ListRow className="min-h-0 p-0" style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 14, paddingTop: 12, borderTop: '1px solid var(--u-hair)' }}>
             <div>
               <div style={{ fontSize: 13, color: 'var(--u-text-2)', fontWeight: 500 }}>Pedido de la mesa</div>
               <div style={{ fontSize: 12, color: 'var(--u-text-4)', marginTop: 2, lineHeight: 1.4 }}>
@@ -149,7 +150,7 @@ export default function TablesPanel({ restaurantId, config: initial, floorPlan, 
               checked={patch.pedidoDeMesa === true}
               onCheckedChange={(on) => set('pedidoDeMesa', on)}
             />
-          </div>
+          </ListRow>
         )}
 
         {/* El paso de limpieza se mudó a Ajustes › Pedidos y cobro › «¿Cómo

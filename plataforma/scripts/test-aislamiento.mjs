@@ -141,9 +141,16 @@ async function cleanup() {
   for (const id of created.restaurants) { try { await admin.from('restaurants').delete().eq('id', id); } catch {} }
 }
 
+/** «No vio nada» solo vale si la base contestó. Un «permiso denegado» (42501)
+    es una respuesta; una consulta cancelada por tiempo o una red caída no lo
+    es, y antes contaba como «sin fuga» (prueba de fuego 2026-12-29). */
+function contestada({ data, error }, que) {
+  if (error && error.code !== '42501') throw new Error(`sin respuesta de la base en «${que}»: ${error.message}`);
+  return data ?? [];
+}
+
 async function rows(client, table, col, val) {
-  const { data } = await client.from(table).select('*').eq(col, val);
-  return data?.length ?? 0;
+  return contestada(await client.from(table).select('*').eq(col, val), table).length;
 }
 
 async function main() {
@@ -165,12 +172,12 @@ async function main() {
   check('A no ve clientes de B', (await rows(asA, 'customers', 'restaurant_id', B.id)) === 0);
   check('A no ve facturas/cobros de B', (await rows(asA, 'invoices', 'restaurant_id', B.id)) === 0);
   {
-    const { data } = await asA.from('products').select('id').eq('id', B.prodHidden);
+    const data = contestada(await asA.from('products').select('id').eq('id', B.prodHidden), 'products');
     check('A no ve los productos OCULTOS (inactivos) de B', (data?.length ?? 0) === 0, `vio ${data?.length}`);
   }
   {
     // "Tráeme TODOS los pedidos" sin filtro: RLS solo debe devolver los de A.
-    const { data } = await asA.from('orders').select('restaurant_id');
+    const data = contestada(await asA.from('orders').select('restaurant_id'), 'orders');
     const otros = (data ?? []).filter((o) => o.restaurant_id !== A.id);
     check('SELECT pedidos sin filtro solo devuelve los de A', otros.length === 0, `${otros.length} de otros`);
   }
@@ -179,7 +186,7 @@ async function main() {
   check('A no ve SUS PROPIOS order_voids por anon (tabla sin políticas, solo service_role)', (await rows(asA, 'order_voids', 'restaurant_id', A.id)) === 0);
   check('A no ve order_voids de B por anon', (await rows(asA, 'order_voids', 'restaurant_id', B.id)) === 0);
   {
-    const { data } = await asA.from('order_voids').insert({ restaurant_id: A.id, order_id: A.orderId, reason: 'Intento anon', requested_by: A.ownerId }).select('id');
+    const data = contestada(await asA.from('order_voids').insert({ restaurant_id: A.id, order_id: A.orderId, reason: 'Intento anon', requested_by: A.ownerId }).select('id'), 'order_voids');
     check('A no puede insertar en order_voids por anon', (data?.length ?? 0) === 0, `insertó ${data?.length}`);
   }
 
@@ -188,7 +195,7 @@ async function main() {
   check('A no ve gift_cards de B por anon', (await rows(asA, 'gift_cards', 'restaurant_id', B.id)) === 0);
   check('A no ve tip_distributions de B por anon', (await rows(asA, 'tip_distributions', 'restaurant_id', B.id)) === 0);
   {
-    const { data } = await asA.from('gift_cards').insert({ restaurant_id: A.id, code: `HACK-${SUFFIX}`, initial_balance: 999, balance: 999 }).select('id');
+    const data = contestada(await asA.from('gift_cards').insert({ restaurant_id: A.id, code: `HACK-${SUFFIX}`, initial_balance: 999, balance: 999 }).select('id'), 'gift_cards');
     check('A no puede insertar en gift_cards por anon', (data?.length ?? 0) === 0, `insertó ${data?.length}`);
   }
   {
@@ -202,11 +209,11 @@ async function main() {
 
   console.log('\n── Escritura cruzada: A NO debe poder tocar B ──');
   {
-    const { data } = await asA.from('products').update({ name: 'HACKEADO' }).eq('id', B.prodActive).select('id');
+    const data = contestada(await asA.from('products').update({ name: 'HACKEADO' }).eq('id', B.prodActive).select('id'), 'products');
     check('A no puede editar un producto de B', (data?.length ?? 0) === 0, `editó ${data?.length}`);
   }
   {
-    const { data } = await asA.from('products').delete().eq('id', B.prodActive).select('id');
+    const data = contestada(await asA.from('products').delete().eq('id', B.prodActive).select('id'), 'products');
     check('A no puede borrar un producto de B', (data?.length ?? 0) === 0, `borró ${data?.length}`);
   }
   {
@@ -214,7 +221,7 @@ async function main() {
     check('A no puede insertar productos en B', !!error, error ? '' : 'el insert pasó (¡mal!)');
   }
   {
-    const { data } = await asA.from('orders').update({ status: 'CANCEL' }).eq('id', B.orderId).select('id');
+    const data = contestada(await asA.from('orders').update({ status: 'CANCEL' }).eq('id', B.orderId).select('id'), 'orders');
     check('A no puede cambiar el estado de un pedido de B', (data?.length ?? 0) === 0, `cambió ${data?.length}`);
   }
   {

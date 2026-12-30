@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { causaNoGuardado, esElMismoCarrito, getQueuedOrders, pedidoParaRetomar, removeQueuedOrder, saveQueuedOrder } from './order-queue';
+import { causaNoGuardado, conEspera, esElMismoCarrito, getQueuedOrders, pedidoParaRetomar, removeQueuedOrder, saveQueuedOrder } from './order-queue';
 import { noSeEnvio } from '@/components/checkout/checkout-model';
 
 /** localStorage de mentira: guarda en memoria y puede fallar a voluntad. */
@@ -124,5 +124,19 @@ describe('¿el pedido en espera es el carrito que sigue en el aparato? (H113)', 
     expect(esElMismoCarrito(payload, [])).toBe(false);
     expect(esElMismoCarrito({ items: [] }, carrito)).toBe(false);
     expect(esElMismoCarrito(null, carrito)).toBe(false);
+  });
+});
+
+describe('un pedido guardado sin señal caduca (prueba de fuego 2026-12-29)', () => {
+  const ahora = Date.parse('2026-12-29T18:00:00Z');
+  it('viaja con los minutos que lleva esperando', () => {
+    expect(conEspera({ a: 1 }, '2026-12-29T17:20:00Z', ahora)).toEqual({ a: 1, minutosEnEspera: 40 });
+    expect(conEspera({ a: 1 }, '2026-12-28T18:00:00Z', ahora)).toEqual({ a: 1, minutosEnEspera: 1440 });
+  });
+  it('con el reloj atrasado o sin fecha no inventa una espera', () => {
+    expect(conEspera({ a: 1 }, '2026-12-29T19:00:00Z', ahora)).toEqual({ a: 1, minutosEnEspera: 0 });
+    expect(conEspera({ a: 1 }, 'ayer', ahora)).toEqual({ a: 1 });
+    expect(conEspera({ a: 1 }, null, ahora)).toEqual({ a: 1 });
+    expect(conEspera(null, '2026-12-29T17:20:00Z', ahora)).toBeNull();
   });
 });

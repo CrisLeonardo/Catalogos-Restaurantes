@@ -92,7 +92,9 @@ export default async function MiCuentaPage({ searchParams }: { searchParams: Pro
           ? 'No pudimos abrir ese restaurante. Revisa la dirección o elige uno de tus restaurantes.'
           : acceso === 'en-pausa'
             ? 'Ese restaurante está en pausa por ahora. Pregúntale al dueño.'
-            : null}
+            : acceso === 'pausado'
+              ? 'Leogin puso ese restaurante en pausa. Escríbenos y lo revisamos contigo.'
+              : null}
     />
   );
 }

@@ -1,4 +1,5 @@
 import { createServiceClient } from '@/lib/supabase/service';
+import { inicioDeHoy } from '@/lib/db/dia-negocio';
 import { lecturaDe, type Lectura } from '@/lib/db/lectura';
 
 export type WaitlistStatus = 'WAITING' | 'NOTIFIED' | 'SEATED' | 'CANCELLED' | 'NO_SHOW';
@@ -63,8 +64,7 @@ export async function getRecentWaitlist(restaurantId: string, limit = 30): Promi
 
 export async function getWaitlistSummary(restaurantId: string): Promise<Lectura<WaitlistSummary>> {
   const db = createServiceClient();
-  const todayStart = new Date();
-  todayStart.setHours(0, 0, 0, 0);
+  const todayStart = await inicioDeHoy(restaurantId);
 
   const [{ data: active, error: e1 }, { data: seatedToday, error: e2 }] = await Promise.all([
     db.from('waitlist_entries').select('status').eq('restaurant_id', restaurantId).in('status', ['WAITING', 'NOTIFIED']),

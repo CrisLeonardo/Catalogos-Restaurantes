@@ -542,8 +542,9 @@ export function tipAppliesToType(config: ThemeConfig, orderType: CustomerOrderTy
   return config.tipOrderTypes.includes(toConfigOrderType(orderType));
 }
 
-/** Monto autoritativo de propina sobre un subtotal (servidor: siempre recalcular aquí, nunca confiar en un monto que mande el cliente). */
-export function computeTip(config: ThemeConfig, orderType: CustomerOrderType, tipAccepted: boolean, subtotal: number): number {
-  if (!tipAccepted || !tipAppliesToType(config, orderType)) return 0;
+/** Monto autoritativo de propina sobre un subtotal. Encenderla es opción del
+ *  restaurante; encendida, se cobra: nada de lo que mande el teléfono la quita. */
+export function computeTip(config: ThemeConfig, orderType: CustomerOrderType, subtotal: number): number {
+  if (!tipAppliesToType(config, orderType)) return 0;
   return Math.round(subtotal * (Number(config.tipPercent) || 0)) / 100;
 }

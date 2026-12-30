@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { abiertoA, conOrigen, horarioDelDia, textoParaAcompanar, type DatosAtrae, type Edicion, type Pieza, type PlatilloAtrae } from '@/lib/atrae-clientes';
 import { avisoDe, comoPedir, datosDeAviso, entregaDe, platilloDelAviso, platosEnLinea, type DatosAviso } from '@/lib/avisos-atrae';
 import { deCartaPara, esDeCarta, seOfreceDeCarta } from '@/lib/carta-atrae';
@@ -303,8 +303,11 @@ export function pedirLogo(restaurantId: string): Promise<HTMLImageElement | null
   return p;
 }
 
+const sinCambios = () => () => {};
+
 /** undefined = cargando, null = no tiene. */
 export function useLogo(de: string | null): HTMLImageElement | null | undefined {
+  const enNavegador = useSyncExternalStore(sinCambios, () => true, () => false);
   const [lista, setLista] = useState<{ de: string; img: HTMLImageElement | null } | null>(null);
   useEffect(() => {
     if (!de) return;
@@ -312,6 +315,7 @@ export function useLogo(de: string | null): HTMLImageElement | null | undefined 
     void pedirLogo(de).then((img) => { if (vivo) setLista({ de, img }); });
     return () => { vivo = false; };
   }, [de]);
-  if (!de) return null;
+  // En el servidor no hay lienzo donde pintar: se responde al llegar al navegador.
+  if (!de) return enNavegador ? null : undefined;
   return lista?.de === de ? lista.img : undefined;
 }

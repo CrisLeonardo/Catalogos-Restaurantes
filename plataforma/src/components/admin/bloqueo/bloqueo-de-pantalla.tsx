@@ -374,7 +374,7 @@ function Esperando({ restaurantId }: { restaurantId: string }) {
   useEffect(() => {
     let vivo = true;
     const mirar = () => getPendingNewOrders(restaurantId).then((lista) => {
-      if (!vivo) return;
+      if (!vivo || !lista) return;
       const ultimo = lista.at(-1);
       setNuevos(ultimo ? { cuantos: lista.length, hace: Math.floor((Date.now() - Date.parse(ultimo.created_at)) / 60_000) } : null);
     }).catch(() => {});

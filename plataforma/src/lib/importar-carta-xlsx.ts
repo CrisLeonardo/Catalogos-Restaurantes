@@ -1,5 +1,7 @@
 import type { Worksheet } from 'exceljs';
-import { MAX_FILAS } from '@/lib/importar-carta';
+
+/** Tope de lectura: más que cualquier carta, para poder decir cuántas filas sobran. */
+const MAX_LEIDAS = 5000;
 
 /* Un .xlsx a filas de celdas (ficha 2.4), con exceljs. Aparte de la acción
    para poder probarlo con un libro armado en memoria. Las celdas con
@@ -19,7 +21,7 @@ export async function hojasDeXlsx(datos: ArrayBuffer, cuantas = 10): Promise<unk
 function celdasDe(hoja: Worksheet): unknown[][] {
   const celdas: unknown[][] = [];
   hoja.eachRow({ includeEmpty: false }, (fila) => {
-    if (celdas.length > MAX_FILAS + 1) return;
+    if (celdas.length > MAX_LEIDAS) return;
     celdas.push((fila.values as unknown[]).slice(1).map((v) => {
       if (v && typeof v === 'object') {
         const o = v as { text?: unknown; result?: unknown; richText?: { text: string }[] };

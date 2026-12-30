@@ -19,6 +19,7 @@
    en la carta, así que llega con el nombre puesto y solo falta el
    precio. */
 
+import { leerMonto } from '@/lib/money';
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/icons';
 
@@ -54,7 +55,7 @@ export default function OpenItemDialog({
     if (nombreInicial.trim()) precioRef.current?.focus();
   }, [nombreInicial]);
 
-  const valor = Number(precio.replace(',', '.'));
+  const valor = leerMonto(precio);
   const precioOk = precio.trim() !== '' && Number.isFinite(valor) && valor >= 0 && valor <= 100_000;
   const listo = name.trim().length > 0 && precioOk;
   const total = precioOk ? valor * qty : 0;

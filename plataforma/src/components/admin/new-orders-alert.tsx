@@ -28,6 +28,9 @@
      "Ver pedido" o "Visto". Y mientras haya alguna sin atender el
      título de la pestaña parpadea, para que se note aunque el
      panel esté en otra pestaña o minimizado.
+   · El SONIDO insiste (lib/insistencia.ts) solo mientras el pedido
+     siga «Nuevo»: en cuanto lo aceptan, pasa solo a cocina o tocan
+     «Visto», se calla. Antes seguía sonando después de aceptarlo.
    ============================================================ */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -35,14 +38,8 @@ import { usePathname, useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { syncRealtimeAuth } from '@/lib/supabase/realtime-auth';
 import { Icon } from '@/components/icons';
-import {
-  primeAudio,
-  playOrderSound,
-  loadSoundSettings,
-  claimSoundEvent,
-  startOrderNag,
-  stopOrderNag,
-} from '@/lib/sounds';
+import { primeAudio, sonarAviso, claimSoundEvent } from '@/lib/sounds';
+import { esperaDesde, INSISTE_TOPE_MS, porAtender } from '@/lib/insistencia';
 import { getPendingNewOrders, type PendingNewOrder } from '@/lib/actions/orders';
 import type { Order } from '@/types';
 import { panelBaseFrom, panelHref, internalPanelPath } from '@/lib/panel-links';
@@ -131,6 +128,20 @@ export default function NewOrdersAlert({
 
   const muteRef = useRef(muteChime);
   useEffect(() => { muteRef.current = muteChime; }, [muteChime]);
+  const showCardsRef = useRef(showCards);
+  useEffect(() => { showCardsRef.current = showCards; }, [showCards]);
+
+  /* Lo que hace sonar: pedidos que siguen «Nuevos». Va aparte de las
+     tarjetas, que se quedan hasta «Visto». */
+  const sinAtender = useRef(new Map<string, { desde: number; agregado: number }>());
+  const publicar = useCallback(() => {
+    porAtender('order', muteRef.current ? [] : [...sinAtender.current.values()].map((v) => v.desde));
+  }, []);
+  const dejarDeSonar = useCallback((id: string) => {
+    if (sinAtender.current.delete(id)) publicar();
+  }, [publicar]);
+  useEffect(() => { publicar(); }, [muteChime, publicar]);
+  useEffect(() => () => porAtender('order', []), []);
 
   // Pantallas que YA se refrescan solas con su propio canal en vivo:
   // Pedidos (orders-panel), Mesas y Tomar pedidos (useSalonLive, que escucha
@@ -192,15 +203,44 @@ export default function NewOrdersAlert({
     if (muteRef.current) return;
     if (!claimSoundEvent('order', id)) return;
     primeAudio();
-    const s = loadSoundSettings();
-    playOrderSound(s.orderVolume, s.orderRepeat);
+    sonarAviso('order');
   }, []);
 
   const addOrder = useCallback((o: PendingNewOrder, live: boolean) => {
     if (dismissedRef.current.has(o.id)) return;
     noteNew(o.id, live);
+    if (!sinAtender.current.has(o.id)) {
+      sinAtender.current.set(o.id, {
+        desde: esperaDesde(o.created_at, live || snapshotDone.current),
+        agregado: Date.now(),
+      });
+      publicar();
+    }
     setOrders((prev) => (prev.some((x) => x.id === o.id) ? prev : [...prev, o]));
-  }, [noteNew]);
+  }, [noteNew, publicar]);
+
+  /* ── Descartar ──────────────────────────────────────────────────── */
+  const dismiss = useCallback((id: string, broadcast = true) => {
+    dismissedRef.current.add(id);
+    saveDismissed(dismissedRef.current);
+    dejarDeSonar(id);
+    setOrders((prev) => prev.filter((x) => x.id !== id));
+    if (!broadcast || typeof BroadcastChannel === 'undefined') return;
+    try {
+      const bc = new BroadcastChannel(ACK_CHANNEL);
+      bc.postMessage({ id });
+      bc.close();
+    } catch {}
+  }, [dejarDeSonar]);
+
+  /* El pedido salió de «Nuevos» (lo aceptaron, aquí o en otro aparato, o
+     pasó solo a cocina). Deja de sonar; y si el tablero está a la vista, la
+     tarjeta escondida también se da por vista: si no, reaparecía al cambiar
+     de pantalla y el título seguía parpadeando. */
+  const atendido = useCallback((id: string) => {
+    if (showCardsRef.current) dejarDeSonar(id);
+    else if (sinAtender.current.has(id)) dismiss(id, false);
+  }, [dejarDeSonar, dismiss]);
 
   /* Vía 3 — sondeo de respaldo. Es lo que hace que el aviso funcione con el
      socket de Realtime caído, que es el caso en el que antes no pasaba
@@ -210,14 +250,26 @@ export default function NewOrdersAlert({
        el socket caído). Sin capturarlo, cada intento dejaba un «Failed to
        fetch» sin atender en la consola. Se deja como estaba y se reintenta
        en el siguiente tic. */
-    let list: PendingNewOrder[];
+    const pedidoEn = Date.now();
+    let list: PendingNewOrder[] | null;
     try { list = await getPendingNewOrders(restaurantId); } catch { return; }
+    if (!list) return;
     list.forEach((o) => addOrder(o, false));
+    /* Lo que ya no viene como «Nuevo» se atendió sin que el canal avisara.
+       No cuenta lo que salió por viejo (el sondeo mira 30 minutos), ni se
+       sabe nada con la lista llena (30). */
+    if (list.length < 30) {
+      const siguen = new Set(list.map((o) => o.id));
+      for (const [id, v] of [...sinAtender.current]) {
+        const porViejo = pedidoEn - v.desde > INSISTE_TOPE_MS - 60_000;
+        if (!siguen.has(id) && v.agregado < pedidoEn && !porViejo) atendido(id);
+      }
+    }
     // Después de procesar el primer lote: de aquí en adelante lo que aparezca
     // por sondeo SÍ es un pedido nuevo (y suena) — es la vía que cubre el caso
     // de Realtime caído, en el que antes no pasaba absolutamente nada.
     snapshotDone.current = true;
-  }, [restaurantId, addOrder]);
+  }, [restaurantId, addOrder, atendido]);
 
   useEffect(() => { refresh(); }, [refresh]);
 
@@ -329,7 +381,10 @@ export default function NewOrdersAlert({
           // visto, y desaparecería el aviso justo por el mecanismo que
           // pretende evitarlo.
           if (o.status === 'CANCEL' || o.status === 'DELIVERED') {
+            dejarDeSonar(o.id);
             setOrders((prev) => prev.filter((x) => x.id !== o.id));
+          } else if (o.status !== 'NEW' || o.programado_aceptado_at) {
+            atendido(o.id);
           }
         })
         .subscribe((status) => {
@@ -347,20 +402,7 @@ export default function NewOrdersAlert({
       channel?.unsubscribe();
       stopAuthSync();
     };
-  }, [restaurantId, addOrder, refresh, refreshSoon]);
-
-  /* ── Descartar ──────────────────────────────────────────────────── */
-  const dismiss = useCallback((id: string, broadcast = true) => {
-    dismissedRef.current.add(id);
-    saveDismissed(dismissedRef.current);
-    setOrders((prev) => prev.filter((x) => x.id !== id));
-    if (!broadcast || typeof BroadcastChannel === 'undefined') return;
-    try {
-      const bc = new BroadcastChannel(ACK_CHANNEL);
-      bc.postMessage({ id });
-      bc.close();
-    } catch {}
-  }, []);
+  }, [restaurantId, addOrder, refresh, refreshSoon, atendido, dejarDeSonar]);
 
   const dismissAll = useCallback(() => {
     orders.forEach((o) => dismiss(o.id));
@@ -378,15 +420,6 @@ export default function NewOrdersAlert({
     };
     return () => bc.close();
   }, [dismiss]);
-
-  /* ── Sonido insistente mientras nadie atienda ───────────────────── */
-  useEffect(() => {
-    if (muteChime || orders.length === 0) { stopOrderNag(); return; }
-    const s = loadSoundSettings();
-    if (!s.orderNag) { stopOrderNag(); return; }
-    startOrderNag(s.orderVolume, s.orderRepeat);
-    return () => stopOrderNag();
-  }, [orders.length, muteChime]);
 
   /* ── Título de la pestaña parpadeando ───────────────────────────────
      La pieza que hace que el aviso funcione con el panel en segundo plano o

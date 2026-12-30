@@ -33,26 +33,28 @@ describe('tipAppliesToType', () => {
 });
 
 describe('computeTip', () => {
-  it('devuelve 0 si el cliente no aceptó la propina', () => {
-    expect(computeTip(TIP_CONFIG, 'DINE_IN', false, 100)).toBe(0);
+  it('viene apagada: un restaurante nuevo no cobra propina', () => {
+    const nuevo = resolveTheme(null).config;
+    expect(nuevo.tipEnabled).toBe(false);
+    for (const t of ['DINE_IN', 'PICKUP', 'DELIVERY'] as const) expect(computeTip(nuevo, t, 100)).toBe(0);
   });
 
   it('devuelve 0 si el tipo de pedido no tiene propina obligatoria', () => {
-    expect(computeTip(TIP_CONFIG, 'DELIVERY', true, 100)).toBe(0);
+    expect(computeTip(TIP_CONFIG, 'DELIVERY', 100)).toBe(0);
   });
 
   it('calcula el porcentaje exacto sobre el subtotal', () => {
-    expect(computeTip(TIP_CONFIG, 'DINE_IN', true, 100)).toBe(10);
-    expect(computeTip({ ...TIP_CONFIG, tipPercent: 12.5 }, 'DINE_IN', true, 10)).toBe(1.25);
+    expect(computeTip(TIP_CONFIG, 'DINE_IN', 100)).toBe(10);
+    expect(computeTip({ ...TIP_CONFIG, tipPercent: 12.5 }, 'DINE_IN', 10)).toBe(1.25);
   });
 
   it('redondea al centavo más cercano en subtotales con decimales', () => {
     // 33.33 * 10% = 3.333 → redondea a 3.33 (dos decimales de moneda).
-    expect(computeTip(TIP_CONFIG, 'DINE_IN', true, 33.33)).toBe(3.33);
+    expect(computeTip(TIP_CONFIG, 'DINE_IN', 33.33)).toBe(3.33);
   });
 
   it('nunca calcula propina sobre subtotal 0', () => {
-    expect(computeTip(TIP_CONFIG, 'DINE_IN', true, 0)).toBe(0);
+    expect(computeTip(TIP_CONFIG, 'DINE_IN', 0)).toBe(0);
   });
 });
 

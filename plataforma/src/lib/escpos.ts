@@ -6,6 +6,7 @@ import { labelOf, countsAsCash } from '@/lib/payment-method';
 import { shortOrderNumber } from '@/lib/order-number';
 import type { PieRecibo } from '@/lib/atrae-clientes';
 import { nombreConGrupo, ordenarPorPersona } from '@/lib/pedido-grupo';
+import { telefonoReal } from '@/lib/reminder';
 
 // ── Fecha y hora del ticket ──────────────────────────────────────────────────
 /* Estos builders corren en DOS sitios con relojes distintos:
@@ -224,8 +225,12 @@ export function buildKitchenEscPos(
   b.bold(true).line(opts.station?.parte ? order.customer_name : nombreConGrupo(order.customer_name, order.items)).bold(false);
 
   if (order.order_type === 'DINE_IN' && order.address) {
-    const waiter = order.waiter_name ? `  Mesero: ${order.waiter_name}` : '';
-    b.line(`Mesa: ${order.address}${waiter}`);
+    // Sin nombre, el pedido se llama como su mesa: no se repite.
+    const linea = [
+      order.address === order.customer_name ? null : order.address,
+      order.waiter_name ? `Mesero: ${order.waiter_name}` : null,
+    ].filter(Boolean).join('  ');
+    if (linea) b.line(linea);
   }
   if (order.order_type === 'DELIVERY' && order.address)
     b.line(`Dir: ${order.address}`);
@@ -395,9 +400,9 @@ export function buildReceiptEscPos(
    .sep('-');
 
   b.line(nombreConGrupo(order.customer_name, order.items));
-  if (order.customer_phone) b.line(order.customer_phone);
+  if (telefonoReal(order.customer_phone)) b.line(order.customer_phone);
   if (order.order_type === 'DELIVERY' && order.address) b.line(order.address);
-  if (order.order_type === 'DINE_IN' && order.address)  b.line(`Mesa: ${order.address}`);
+  if (order.order_type === 'DINE_IN' && order.address && order.address !== order.customer_name) b.line(order.address);
 
   b.sep('-');
 
@@ -431,7 +436,8 @@ export function buildReceiptEscPos(
    .sep('-');
 
   if (pagosMesa?.length) {
-    for (const pago of pagosMesa) b.row(labelOf(pago.method), fm(pago.amount));
+    // Un cobro anulado deja su método en cero: eso no se pagó.
+    for (const pago of pagosMesa) if (pago.amount !== 0) b.row(labelOf(pago.method), fm(pago.amount));
   } else if (order.order_type !== 'DINE_IN' || order.status === 'DELIVERED') {
     b.line(labelOf(order.payment_method));
     if (countsAsCash(order.payment_method) && order.cash_amount && order.cash_amount > 0) {

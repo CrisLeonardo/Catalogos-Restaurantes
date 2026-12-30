@@ -221,11 +221,33 @@ export async function anularCorte(input: FirmaInput & {
   if (error) return { error: error.message };
   if (!anulado || anulado.length === 0) return { error: 'Ese corte ya se había anulado.' };
 
+  // Si algo de lo que sigue falla, el corte vuelve a quedar como estaba: un
+  // corte anulado sin su turno reabierto pierde el fondo y los gastos.
+  let gastos: string[] = [];
+  const dejarComoEstaba = async (causa: string): Promise<{ error: string }> => {
+    console.error('[anularCorte] no se pudo reabrir', restaurantId, id, causa);
+    const { error: sinVolver } = await ctx.db
+      .from('cash_counts')
+      .update({ status: 'CLOSED', void_reason: null, voided_at: null, voided_by: null, void_approved_by: null })
+      .eq('id', id);
+    const { error: sinGastos } = gastos.length > 0
+      ? await ctx.db.from('cash_expenses').update({ cash_count_id: id }).in('id', gastos)
+      : { error: null };
+    if (sinVolver || sinGastos) {
+      console.error('[anularCorte] quedó a medias', restaurantId, id, (sinVolver ?? sinGastos)?.message);
+      return { error: 'El corte se anuló, pero el turno no se reabrió. Ábrelo con el mismo fondo y revisa los gastos.' };
+    }
+    return { error: 'No se pudo reabrir el turno, así que el corte sigue como estaba. Intenta otra vez.' };
+  };
+
   // Los gastos vuelven al turno: siguen habiendo salido del cajón.
-  await ctx.db.from('cash_expenses').update({ cash_count_id: null }).eq('cash_count_id', id);
+  const { data: sueltos, error: errGastos } = await ctx.db
+    .from('cash_expenses').update({ cash_count_id: null }).eq('cash_count_id', id).select('id');
+  if (errGastos) return dejarComoEstaba(errGastos.message);
+  gastos = (sueltos ?? []).map((g) => g.id as string);
 
   // Y el turno se reabre con su mismo fondo, para contarlo de nuevo.
-  await ctx.db.from('cash_counts').insert({
+  const { error: errReabrir } = await ctx.db.from('cash_counts').insert({
     restaurant_id: restaurantId,
     business_date: l.dia,
     status: 'OPEN',
@@ -236,6 +258,7 @@ export async function anularCorte(input: FirmaInput & {
     shift_label: corte.shift_label ?? null,
     created_by: ctx.userId,
   });
+  if (errReabrir) return dejarComoEstaba(errReabrir.message);
 
   await logActivity({
     restaurantId,
@@ -512,6 +535,8 @@ export interface CajaState {
   /** Propinas del turno, ya sugeridas por mesero según lo que atendió. */
   tips: TipShare[];
   tipsTotal: number;
+  /** Propina cobrada en mesas pagadas que siguen sin liberar. */
+  tipsEnMesas?: number;
   draft: CajaDraft | null;
   cloudDraft?: BorradorCaja | null;
   draftUnavailable?: boolean;
@@ -580,6 +605,7 @@ function estadoDeCaja(ctx: Ctx, l: LecturaDelTurno): CajaState {
     expensesTotal: l.gastosTotal,
     tips: l.propinas,
     tipsTotal: l.propinasTotal,
+    tipsEnMesas: l.propinasEnMesas,
     draft: t?.draft
       ? {
           id: t.id,

@@ -29,7 +29,7 @@ vi.mock('@/lib/rate-limit', () => ({
 }));
 vi.mock('@/lib/activity', () => ({ logActivity: (...a: unknown[]) => logActivity(...a) }));
 vi.mock('@/lib/auth/access-log', () => ({ logPanelAccess: vi.fn() }));
-vi.mock('@/lib/auth/destination', () => ({ resolveStaffDestination: async () => '/panel/rincon502' }));
+vi.mock('@/lib/auth/destination', () => ({ destinoEnSuLocal: async () => '/panel/rincon502' }));
 vi.mock('@/lib/auth/operator-session', () => ({ writeOperatorCookie: vi.fn() }));
 vi.mock('@/lib/auth/session-activity', () => ({ writeSessionActivity: (...a: unknown[]) => writeSessionActivity(...a) }));
 const ctx = { db: null as unknown, restaurantId: LOCAL, userId: 'quien-manda', as: 'OWNER', ownPermissions: null as string[] | null };

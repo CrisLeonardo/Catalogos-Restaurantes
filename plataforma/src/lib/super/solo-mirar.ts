@@ -45,13 +45,14 @@ export function soloMira(pase: Pase | null, slug: string | null, ahora = Date.no
 /** Funciones de la base que solo leen (o solo cuentan intentos). */
 export const RPC_QUE_SOLO_LEEN: ReadonlySet<string> = new Set([
   'check_delivery_coverage', 'get_group_branches', 'visit_stats',
-  'leogin_archivos_en_uso', 'leogin_atrae_senales', 'leogin_compute_monthly_fee', 'leogin_contexto_caja',
+  'leogin_analitica', 'leogin_archivos_en_uso', 'leogin_atrae_senales', 'leogin_compras_de_clientes',
+  'leogin_compute_monthly_fee', 'leogin_contexto_caja',
   'leogin_contexto_pago_mesa', 'leogin_correo_del_dueno', 'leogin_cuentas_sin_restaurante', 'leogin_fee_breakdown',
   'leogin_fuera_de_plazo', 'leogin_leer_periodo_caja_limites', 'leogin_motivo_sin_prueba', 'leogin_puntos_compra', 'leogin_rate_limit',
   'leogin_receptores_caja', 'leogin_recuperar_cierre_caja', 'leogin_recuperar_intento_cobro',
   'leogin_resumen_pedidos_vivos', 'leogin_rondas_cocina', 'leogin_sales_report', 'leogin_saldos_platos_mesa',
   'leogin_super_cuentas', 'leogin_super_sesiones', 'leogin_super_tareas',
-  'leogin_salud_restaurantes', 'leogin_super_clientes',
+  'leogin_salud_restaurantes', 'leogin_super_clientes', 'leogin_unidades_vendidas',
 ]);
 
 export function esEscritura(url: string, metodo = 'GET'): boolean {

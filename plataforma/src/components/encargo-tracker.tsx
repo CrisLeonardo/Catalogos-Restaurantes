@@ -82,8 +82,11 @@ export default function EncargoTracker({
   function confirmar() {
     setError(null);
     startTransition(async () => {
-      const res = await confirmarPropuestaCliente({ token, restaurantId });
+      const res = await confirmarPropuestaCliente({ token, restaurantId, cotizadoAt: encargo.cotizadoAt });
       if (!res.ok) {
+        // Lo más probable es que la propuesta cambiara: se enseña la vigente.
+        const fresco = await leerEncargoPublico(token, restaurantId).catch(() => null);
+        if (fresco) setEncargo(fresco);
         setError(res.error);
         return;
       }
@@ -141,7 +144,7 @@ export default function EncargoTracker({
         encargo.estado === 'CONFIRMADO'
           ? encargo.anticipoRecibido
             ? 'Fecha apartada · anticipo registrado.'
-            : `Apartado${encargo.horaEntrega ? ` para las ${encargo.horaEntrega}` : ''}.`
+            : `Apartado${encargo.horaEntrega ? ` para las ${encargo.horaEntrega.replace(/\.$/, '')}` : ''}.`
           : undefined,
       hora: encargo.confirmadoAt,
       estado:

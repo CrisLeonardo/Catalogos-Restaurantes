@@ -13,6 +13,7 @@ import crypto from 'node:crypto';
 import { createServiceClient } from '@/lib/supabase/service';
 import { revalidatePath } from 'next/cache';
 import { esPuesto, fueraDelTecho, normalizarPermisos, type PuestoKey } from '@/lib/permisos-trabajo';
+import { actorEn, tiene } from '@/lib/auth/capacidades';
 import { ownerCtx, assertStaffOfRestaurant, type PersonalCtx } from '@/lib/auth/personal';
 import {
   SYNTHETIC_EMAIL_DOMAIN, isSyntheticStaffEmail,
@@ -525,14 +526,6 @@ export async function removeStaff(_prevState: StaffState, formData: FormData): P
   return { ok: true };
 }
 
-/** Lista el personal con permiso "mesero" (toma pedidos en mesa). */
-export async function listWaiters(restaurantId: string): Promise<StaffMember[]> {
-  if (!UUID_RE.test(restaurantId)) return [];
-  const db = createServiceClient();
-  const members = await buildMemberList(db, await leerEquipo(db, restaurantId), restaurantId);
-  return members.filter((m) => m.permissions?.includes('mesero'));
-}
-
 /* ── Bitácora de actividad ──────────────────────────────────── */
 export type ActivityRow = {
   id: number;
@@ -546,6 +539,8 @@ export type ActivityRow = {
 
 export async function getActivityLog(restaurantId: string, limit = 40): Promise<ActivityRow[]> {
   if (!UUID_RE.test(restaurantId)) return [];
+  const actor = await actorEn(restaurantId);
+  if (!actor || !tiene(actor, 'personal')) return [];
   const db = createServiceClient();
   const { data } = await db
     .from('activity_log')

@@ -10,6 +10,7 @@
 import { redirect } from 'next/navigation';
 import TablesPanel from '@/components/admin/tables-panel';
 import PlanLockedScreen from '@/components/admin/plan-locked-screen';
+import { PLAN_MINIMO_CON_MESAS } from '@/lib/planes-comparativa';
 import { getSalonData } from '../../mesas/salon-data';
 import { panelLink } from '@/lib/panel-links-server';
 import { getActiveTableNumbers } from '@/lib/db/orders';
@@ -25,7 +26,8 @@ export default async function AjustesSalonPage() {
     return (
       <PlanLockedScreen
         feature="Configuración del salón"
-        description="Activa Comer en local en tu plan de pago para configurar tus mesas y sus códigos QR."
+        description="Configura tus mesas y sus códigos QR."
+        plan={PLAN_MINIMO_CON_MESAS}
         icon="grid"
       />
     );

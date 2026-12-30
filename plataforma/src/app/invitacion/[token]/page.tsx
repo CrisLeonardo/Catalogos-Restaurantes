@@ -8,6 +8,7 @@ import { createServiceClient } from '@/lib/supabase/service';
 import { lookupInvitation } from '@/lib/actions/invitations';
 import { isGoogleAuthEnabled } from '@/lib/auth-config';
 import AcceptInviteClient from './accept-invite-client';
+import Entrando from './entrando';
 
 export const metadata: Metadata = {
   title: 'Invitación — Leogin',
@@ -36,6 +37,7 @@ export default async function InvitacionPage({
   const lookup = await lookupInvitation(token);
 
   if (!lookup.ok) {
+    if (lookup.url) return <InviteShell><Entrando url={`${lookup.url}?welcome=1`} /></InviteShell>;
     const message =
       lookup.reason === 'expired'
         ? 'Esta invitación ya venció. Pídele al dueño del restaurante que te mande una nueva.'

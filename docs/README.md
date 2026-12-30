@@ -22,6 +22,8 @@ La [reestructura de planes del 25 de noviembre](planes/PLAN_REESTRUCTURA_PLANES_
 
 La [propuesta de cuatro planes del 20 de diciembre](planes/PLAN_CUATRO_PLANES_LEOGIN_2026-12-20.md) incorpora Emprendedor a Q99, revisa los módulos nuevos y documenta qué falta para ofrecer los cupos y funciones de cada plan.
 
+La [prueba de fuego del 29 de diciembre](auditorias/AUDITORIA_PRUEBA_DE_FUEGO_2026-12-29.md) recorre todo Leogin antes del lanzamiento: veredicto, lo corregido, el orden de las migraciones 233 a 239 y lo que falta comprobar con aparatos reales.
+
 La [auditoría de recta final del 24 de noviembre](auditorias/AUDITORIA_RECTA_FINAL_LEOGIN_2026-11-24.md) reúne las pruebas recientes, los bloqueos de salida y las condiciones del primer piloto.
 
 La [auditoría de experiencia de la web pública del 24 de noviembre](auditorias/AUDITORIA_EXPERIENCIA_WEB_PUBLICA_2026-11-24.md) evalúa cómo un dueño entiende la oferta, compara, prueba y se registra desde distintos dispositivos.

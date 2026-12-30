@@ -342,7 +342,7 @@ function HojaFormulario({ restaurantId, cupon, timezone, advanced, onClose, onHe
         <label className={s.campo}>
           Código
           <input className="adm-field" value={codigo} maxLength={20} autoCapitalize="characters" placeholder="NAVIDAD15"
-            onChange={(e) => setCodigo(e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, ''))} />
+            onChange={(e) => { setCodigo(e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, '')); setError(null); }} />
           {codigo.length > 0 && codigo.length < 3 && <small>Al menos 3 letras o números.</small>}
         </label>
 

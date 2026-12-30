@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { OrderWithItems } from '@/lib/db/orders';
-import { hayComandaOlvidada, lineasResueltas, PLAZO_LINEA_MS, type LineaEnCamino } from './toques';
+import { lineasResueltas, PLAZO_LINEA_MS, porRecibir, sinEmpezar, type LineaEnCamino } from './toques';
 
 type Linea = { cocina_preparada_at?: string | null };
 
@@ -47,16 +47,31 @@ describe('lineasResueltas', () => {
   });
 });
 
-describe('hayComandaOlvidada', () => {
-  const ahora = 10 * 60_000;
-  it('avisa de una comanda nueva sin aceptar pasado un minuto', () => {
-    expect(hayComandaOlvidada([pedido({ status: 'NEW', created_at: new Date(ahora - 61_000).toISOString() })], ahora)).toBe(true);
+describe('sinEmpezar', () => {
+  it('cuenta lo nuevo que nadie ha empezado', () => {
+    expect(sinEmpezar([pedido({ status: 'NEW' }), pedido({ id: 'p2', status: 'PREP' })]).map((o) => o.id)).toEqual(['p1']);
   });
-  it('no avisa antes del minuto ni de las que ya están en preparación', () => {
-    expect(hayComandaOlvidada([pedido({ status: 'NEW', created_at: new Date(ahora - 30_000).toISOString() })], ahora)).toBe(false);
-    expect(hayComandaOlvidada([pedido({ status: 'PREP' })], ahora)).toBe(false);
+  it('no cuenta un pedido de mesa por QR que espera al mesero', () => {
+    expect(sinEmpezar([pedido({ status: 'NEW', order_type: 'DINE_IN', table_number: 4 })])).toEqual([]);
   });
-  it('no avisa de un pedido de mesa por QR que espera al mesero', () => {
-    expect(hayComandaOlvidada([pedido({ status: 'NEW', order_type: 'DINE_IN', table_number: 4 })], ahora)).toBe(false);
+});
+
+describe('porRecibir', () => {
+  const anunciadas = new Map([['p1', 500]]);
+  const plato = { quantity: 1 };
+  it('suena mientras nadie la haya tocado', () => {
+    const r = porRecibir(anunciadas, [pedido({ items: [plato] as Linea[] })]);
+    expect(r.map((x) => [x.pedido.id, x.desde])).toEqual([['p1', 500]]);
+  });
+  it('se calla al marcar un plato, al pasar a Listos o si no se anunció', () => {
+    expect(porRecibir(anunciadas, [pedido({ items: [{ ...plato, cocina_preparada_at: 'x' }] as Linea[] })])).toEqual([]);
+    expect(porRecibir(anunciadas, [pedido({ status: 'READY', items: [plato] as Linea[] })])).toEqual([]);
+    expect(porRecibir(anunciadas, [pedido({ status: 'CANCEL', items: [plato] as Linea[] })])).toEqual([]);
+    expect(porRecibir(anunciadas, [pedido({ id: 'otra', items: [plato] as Linea[] })])).toEqual([]);
+  });
+  it('en una estación solo cuenta lo que lleva platos suyos', () => {
+    const o = pedido({ items: [{ ...plato, cocina_estacion_id: 'barra' }] as unknown as Linea[] });
+    expect(porRecibir(anunciadas, [o], 'barra')).toHaveLength(1);
+    expect(porRecibir(anunciadas, [o], 'plancha')).toEqual([]);
   });
 });

@@ -1,5 +1,6 @@
 import 'server-only';
 import { createServiceClient } from '@/lib/supabase/service';
+import { porBloques } from '@/lib/db/por-bloques';
 import { esCodigo, type OfertaCartel, type ResultadoCartel } from '@/lib/cartel';
 import { leerSenales, type SenalesAtrae } from '@/lib/ideas-atrae';
 
@@ -49,14 +50,14 @@ export async function resultadosDeCarteles(restaurantId: string, dias: number, c
       .limit(100);
     if (error || !data?.length) return [];
     const filas = data as { id: string; codigo: string; tipo: string; formato: string; product_id: string | null; nombre: string; visitas: number; created_at: string; oferta_desde: string | null; oferta_hasta: string | null }[];
-    const { data: pedidos } = await db
+    const { data: pedidos } = await porBloques<{ cartel_id: string; total: number | string | null; status: string; es_prueba: boolean | null }>((a, b) => db
       .from('orders')
       .select('cartel_id, total, status, es_prueba')
       .eq('restaurant_id', restaurantId)
       .in('cartel_id', filas.map((f) => f.id))
-      .limit(5000);
+      .order('id').range(a, b));
     const suma = new Map<string, { n: number; q: number }>();
-    for (const p of (pedidos ?? []) as { cartel_id: string; total: number | string | null; status: string; es_prueba: boolean | null }[]) {
+    for (const p of pedidos ?? []) {
       if (p.status === 'CANCEL' || p.es_prueba === true) continue;
       const r = suma.get(p.cartel_id) ?? { n: 0, q: 0 };
       r.n += 1;

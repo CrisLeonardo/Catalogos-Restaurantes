@@ -24,7 +24,7 @@ import ReceiptDownloadButton from '@/components/super/receipt-download-button';
 import { panelLink, panelBase } from '@/lib/panel-links-server';
 import { panelHref } from '@/lib/panel-links';
 import { conMesesLegibles, fechaCorta } from '@/lib/dates';
-import { getPlatformContactSettings } from '@/lib/actions/super-admin';
+import { getPlatformContactSettings } from '@/lib/db/contacto-plataforma';
 import { ultimoComprobante } from '@/lib/db/comprobantes';
 import { codigoDePago } from '@/lib/pago-plan';
 import CobroPendiente from '@/components/admin/cobro-pendiente';

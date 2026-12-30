@@ -414,6 +414,7 @@ export default function CashClose({ restaurantId, operador, state, dateLabel, ca
               tips={tips}
               setTips={(value) => cambiar({ tips: value })}
               total={state.tipsTotal}
+              enMesas={state.tipsEnMesas ?? 0}
               notes={notes}
               setNotes={(value) => cambiar({ notes: value })}
             />
@@ -981,10 +982,11 @@ function PasoGastos({ restaurantId, state, onAviso, onCambio }: {
 }
 
 /* ── Paso 3 · propinas ────────────────────────────────────────── */
-function PasoPropinas({ tips, setTips, total, notes, setNotes }: {
+function PasoPropinas({ tips, setTips, total, enMesas, notes, setNotes }: {
   tips: TipShare[];
   setTips: (t: TipShare[]) => void;
   total: number;
+  enMesas: number;
   notes: string;
   setNotes: (v: string) => void;
 }) {
@@ -1021,9 +1023,14 @@ function PasoPropinas({ tips, setTips, total, notes, setNotes }: {
       </div>
 
       <Tarjeta titulo="Cómo se reparten">
+        {enMesas > 0 && (
+          <p style={{ margin: '0 0 8px', fontSize: 13, color: 'var(--u-text-2)', lineHeight: 1.5 }}>
+            Faltan {money(enMesas)} de mesas ya pagadas que siguen abiertas. Libéralas antes de cerrar para repartirlos en este turno.
+          </p>
+        )}
         {tips.length === 0 ? (
           <p style={{ margin: 0, fontSize: 13, color: 'var(--u-text-3)', lineHeight: 1.5 }}>
-            Hoy no entró ninguna propina. Puedes cerrar el turno igual.
+            {enMesas > 0 ? 'Todavía no hay propinas para repartir.' : 'Hoy no entró ninguna propina. Puedes cerrar el turno igual.'}
           </p>
         ) : (
           <>

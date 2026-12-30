@@ -45,6 +45,8 @@ import CupoTanda from '@/components/admin/cupo-tanda';
 import { OpcionesAgotado } from '@/components/admin/hoja-agotar';
 import { AGOTADO_POR_OMISION, razonDeAgotado, type AgotadoHasta } from '@/lib/product-availability';
 import { descripcionVaga, GUIA_DESCRIPCION } from '@/lib/menu/descripcion';
+import { ListRow } from '@/components/ui/list-row';
+import { cn } from '@/lib/utils';
 
 interface ProductFormProps {
   restaurantId: string;
@@ -619,7 +621,7 @@ export default function ProductForm({
 
       {/* ── Disponibilidad ── */}
       <Seccion titulo="Disponibilidad" resumen={resumen.estado} abierta={duplicado}>
-        <div className={s.estado}>
+        <ListRow className={cn('min-h-0 p-0', s.estado)}>
           <div>
             <div id="ficha-disponible" style={{ fontSize: 14, fontWeight: 600 }}>{isAvailable ? 'Hay existencias' : 'Agotado'}</div>
             <div className={s.nota}>
@@ -631,7 +633,7 @@ export default function ProductForm({
             </div>
           </div>
           <Switch checked={isAvailable} onCheckedChange={setIsAvailable} aria-labelledby="ficha-disponible" />
-        </div>
+        </ListRow>
         {!isAvailable && (
           <OpcionesAgotado value={agotadoHasta} onChange={setAgotadoHasta} name="ficha-agotado-hasta" horaCorte={horaCorte} />
         )}
@@ -645,7 +647,7 @@ export default function ProductForm({
             inventarioActivo={cupo.inventarioActivo}
           />
         )}
-        <div className={s.estado}>
+        <ListRow className={cn('min-h-0 p-0', s.estado)}>
           <div>
             <div id="ficha-visible" style={{ fontSize: 14, fontWeight: 600, color: isActive ? 'var(--u-text)' : 'var(--c-danger)' }}>
               {isActive ? 'Mostrar en el menú' : 'Oculto del menú'}
@@ -655,7 +657,7 @@ export default function ProductForm({
             </div>
           </div>
           <Switch checked={isActive} onCheckedChange={setIsActive} aria-labelledby="ficha-visible" />
-        </div>
+        </ListRow>
       </Seccion>
 
       {/* ── Guardar ── */}

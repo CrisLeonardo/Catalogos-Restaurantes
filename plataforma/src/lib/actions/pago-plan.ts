@@ -20,7 +20,7 @@ import { currentSuperAdmin } from '@/lib/auth/super-admin-guard';
 import { logSuper } from '@/lib/super-admin-log';
 import { BUCKET_COMPROBANTES } from '@/lib/db/comprobantes';
 import { faltaLaTabla } from '@/lib/db/migracion-ausente';
-import { getPlatformContactSettings } from '@/lib/actions/super-admin';
+import { getPlatformContactSettings } from '@/lib/db/contacto-plataforma';
 import { emailEnabled, sendEmail } from '@/lib/email';
 import { sendPushToSuperAdmins } from '@/lib/push';
 import { avisarPagoRechazado, avisarPagoRecibido } from '@/lib/db/avisos-de-cobro';

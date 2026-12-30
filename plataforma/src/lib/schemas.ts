@@ -178,7 +178,8 @@ const createOrderBase = z
     paymentMethod: z.enum(['CASH', 'CARD']).default('CASH'),
     /** Monto en efectivo que el cliente dará (para que el repartidor lleve cambio). Solo DELIVERY+CASH. */
     cashAmount: z.number().min(0).max(1_000_000).optional(),
-    /** Indica si el cliente aceptó incluir propina. Solo cuenta en los tipos de pedido que el restaurante habilitó (tipOrderTypes). */
+    /** Si la pantalla mostró la propina en el total. No decide si se cobra (eso
+     *  es del restaurante): sirve para no cobrar un total que nadie vio. */
     tipAccepted: z.boolean().default(false),
     /**
      * ID idempotente generado por el cliente (estable entre reintentos del
@@ -186,6 +187,12 @@ const createOrderBase = z
      * cola offline reintenta un envío cuya respuesta se perdió.
      */
     clientId: z.string().guid().optional(),
+    /**
+     * Minutos que el pedido lleva guardado sin señal en el aparato, medidos
+     * con su propio reloj. Si ya no viene a cuento, no se manda solo
+     * (lib/order-queue.ts).
+     */
+    minutosEnEspera: z.number().min(0).optional().catch(undefined),
     /**
      * Mesero que tomó el pedido — solo relevante para el camino del hub
      * offline (offline-orders/route.ts): createWaiterOrder() ya resuelve el

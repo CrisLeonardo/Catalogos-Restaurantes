@@ -4,7 +4,7 @@ import { getStaffUser } from '@/lib/supabase/server';
 import { getMyRestaurantCards } from '@/lib/db/membership';
 import { getMyBilling } from '@/lib/actions/billing';
 import { getPricingSettings, getRestaurantPlanPresentation } from '@/lib/db/billing';
-import { getPlatformContactSettings } from '@/lib/actions/super-admin';
+import { getPlatformContactSettings } from '@/lib/db/contacto-plataforma';
 import { ultimoComprobante } from '@/lib/db/comprobantes';
 import CobroPendiente from '@/components/admin/cobro-pendiente';
 import VueltaDePago from '@/components/admin/vuelta-de-pago';

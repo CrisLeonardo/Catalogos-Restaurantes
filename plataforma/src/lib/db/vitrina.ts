@@ -1,6 +1,7 @@
 import { unstable_cache } from 'next/cache';
 import { createServiceClient } from '@/lib/supabase/service';
 import { faltaLaMigracion } from '@/lib/db/migracion-ausente';
+import { leerUnidadesVendidas } from '@/lib/db/unidades-vendidas';
 
 /* Datos de la Vitrina en modo lanzamiento (migración 141).
 
@@ -64,22 +65,8 @@ export function getArchivoVitrinaCached(restaurantId: string): Promise<EdicionAr
 export function getVendidosDesdeCached(restaurantId: string, desde: string): Promise<Record<string, number>> {
   return unstable_cache(
     async () => {
-      const db = createServiceClient();
-      const { data, error } = await db
-        .from('order_items')
-        .select('product_id, quantity, order:orders!inner(restaurant_id, created_at, status)')
-        .eq('order.restaurant_id', restaurantId)
-        .gte('order.created_at', desde)
-        .neq('order.status', 'CANCEL')
-        .not('product_id', 'is', null)
-        .limit(5000);
-      if (error || !data) return {};
-      const out: Record<string, number> = {};
-      for (const row of data as Array<{ product_id: string | null; quantity: number }>) {
-        if (!row.product_id) continue;
-        out[row.product_id] = (out[row.product_id] ?? 0) + (Number(row.quantity) || 0);
-      }
-      return out;
+      const vendidas = await leerUnidadesVendidas(restaurantId, desde) ?? [];
+      return Object.fromEntries(vendidas.map((v) => [v.id, v.unidades]));
     },
     ['vitrina-vendidos', restaurantId, desde],
     { revalidate: 60, tags: [`menu:${restaurantId}`] },

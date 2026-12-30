@@ -32,6 +32,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { syncRealtimeAuth } from '@/lib/supabase/realtime-auth';
+import { vigilarEntrega } from '@/lib/supabase/canal-rechazado';
 
 /** Un pedido nuevo o cambiado, o una llamada de mesa: las dos cosas
     cambian el salón exactamente igual. */
@@ -100,15 +101,22 @@ export function useSalonLive(canal: string, restaurantId: string, ocupado = fals
           .on('postgres_changes', { event: 'UPDATE', schema: 'public', table, filter: `restaurant_id=eq.${restaurantId}` }, refreshSoon);
       }
 
-      ch.subscribe((status) => {
+      const caido = () => {
         if (cancelled || cerrando) return;
-        if (status === 'SUBSCRIBED') { espera = 2000; return; }
-        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
-          cerrando = true;
-          supabase.removeChannel(ch);
-          retry = setTimeout(connect, espera);
-          espera = Math.min(espera * 2, 30_000);
-        }
+        cerrando = true;
+        supabase.removeChannel(ch);
+        retry = setTimeout(connect, espera);
+        espera = Math.min(espera * 2, 30_000);
+      };
+
+      /* La espera vuelve al principio cuando los cambios se entregan de
+         verdad, no al abrirse el canal: si el servidor rechaza lo pedido, el
+         salón se pone al día en cada intento en vez de quedarse quieto. */
+      vigilarEntrega(ch, {
+        entrega: () => { espera = 2000; },
+        rechazo: () => { refreshSoon(); caido(); },
+      }).subscribe((status) => {
+        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') caido();
       });
 
       channel = ch;

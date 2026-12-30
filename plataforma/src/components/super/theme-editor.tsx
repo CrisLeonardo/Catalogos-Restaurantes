@@ -567,7 +567,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+    <div role="group" aria-label={label} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
       <label style={{ fontSize: 12, color: 'var(--u-text-2)', fontWeight: 500 }}>{label}</label>
       {children}
     </div>
@@ -589,7 +589,7 @@ const optionStyle: React.CSSProperties = {
 function TextCtl({ label, value, onChange, placeholder }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string }) {
   return (
     <Field label={label}>
-      <input type="text" value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} className="adm-field" />
+      <input type="text" aria-label={label} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} className="adm-field" />
     </Field>
   );
 }
@@ -597,9 +597,9 @@ function TextCtl({ label, value, onChange, placeholder }: { label: string; value
 function ColorCtl({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-      <input type="color" value={value} onChange={(e) => onChange(e.target.value)} style={{ width: 36, height: 36, borderRadius: 'var(--radius-sm)', border: 'none', cursor: 'pointer', padding: 2, flexShrink: 0, background: 'transparent' }} />
+      <input type="color" aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} style={{ width: 36, height: 36, borderRadius: 'var(--radius-sm)', border: 'none', cursor: 'pointer', padding: 2, flexShrink: 0, background: 'transparent' }} />
       <span style={{ fontSize: 13, color: 'var(--u-text-2)', flex: 1 }}>{label}</span>
-      <input type="text" value={value} onChange={(e) => onChange(e.target.value)} className="adm-field" style={{ width: 96, fontFamily: 'var(--ui-font-mono)', fontSize: 12, padding: '6px 8px' }} />
+      <input type="text" aria-label={`${label}: código del color`} value={value} onChange={(e) => onChange(e.target.value)} className="adm-field" style={{ width: 96, fontFamily: 'var(--ui-font-mono)', fontSize: 12, padding: '6px 8px' }} />
     </div>
   );
 }
@@ -608,7 +608,7 @@ function Toggle({ label, value, onChange }: { label: string; value: boolean; onC
   return (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
       <span style={{ fontSize: 13, color: 'var(--u-text-2)' }}>{label}</span>
-      <button type="button" onClick={() => onChange(!value)} className="press" style={{ width: 42, height: 25, borderRadius: 'var(--radius-full)', border: 'none', cursor: 'pointer', padding: 3, background: value ? 'var(--u-text)' : 'color-mix(in srgb, var(--u-text) 12%, transparent)', display: 'flex', justifyContent: value ? 'flex-end' : 'flex-start', transition: 'background 180ms', flexShrink: 0 }}>
+      <button type="button" role="switch" aria-checked={value} aria-label={label} onClick={() => onChange(!value)} className="press" style={{ width: 42, height: 25, borderRadius: 'var(--radius-full)', border: 'none', cursor: 'pointer', padding: 3, background: value ? 'var(--u-text)' : 'color-mix(in srgb, var(--u-text) 12%, transparent)', display: 'flex', justifyContent: value ? 'flex-end' : 'flex-start', transition: 'background 180ms', flexShrink: 0 }}>
         <span style={{ width: 19, height: 19, borderRadius: 'var(--radius-full)', background: value ? 'var(--brand-bg)' : 'var(--u-text)' }} />
       </button>
     </div>
@@ -636,7 +636,7 @@ function Slider({ label, value, min, max, step, onChange, format }: { label: str
   const display = format ? format(value) : value.toFixed(2);
   return (
     <Field label={`${label} · ${display}`}>
-      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} style={{ width: '100%', accentColor: 'var(--brand-accent)' }} />
+      <input type="range" aria-label={label} min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} style={{ width: '100%', accentColor: 'var(--brand-accent)' }} />
     </Field>
   );
 }

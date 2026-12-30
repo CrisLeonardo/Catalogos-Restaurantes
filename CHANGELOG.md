@@ -7,6 +7,15 @@ Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop 
 ## Sin publicar
 Migraciones **229**, **230**, **231** y **232**: se aplican **antes** de desplegar el código.
 
+### Avisos que insisten hasta que alguien atienda
+Maqueta aprobada: [`MAQUETA_AVISOS_SONIDO_2026-12-29.html`](docs/diseno/MAQUETA_AVISOS_SONIDO_2026-12-29.html).
+- **Una sola campana arriba** abre «Avisos»: un volumen para el aparato, un interruptor por aviso y «Avisar con Leogin cerrado». El punto rojo sale solo cuando el sonido está apagado.
+- **Pedido nuevo, llamada de mesa y comanda en cocina** suenan cada 20 s hasta que alguien atienda, con tope de 30 minutos. Cada uno se puede dejar en «solo suena al llegar». Los tres vienen encendidos.
+- **Cocina:** aviso fijo con **«Recibida»** para callar una comanda sin empezar a prepararla. Las anulaciones insisten hasta «Confirmar anulación», y ahora también suenan las parciales.
+- Corregido: en Pedidos, **aceptar no callaba el aviso**; seguía hasta 10 veces y sin botón para pararlo.
+- Cambia: ya no hay un volumen por tipo de aviso (se conserva el más alto que tenías) ni «1× 2× 3×». Para no oír un tipo se apaga su insistencia; el primer sonido llega igual.
+- Límite: insiste con Leogin abierto. Con la app cerrada o la pantalla del teléfono apagada llega la notificación del sistema, una sola vez.
+
 ### La sesión ya no se cierra sola
 En la PC de caja se cerraba a los 30 minutos sin tocarla, y con ella se iban los pedidos de la pantalla: el escritorio dejaba de sonar sin que nadie se diera cuenta.
 - **Nadie de un restaurante tiene que volver a entrar** por haber dejado el aparato quieto, ni con correo, Google o PIN. El control total de Leogin sí sigue cerrándose a los 30 minutos.
@@ -77,6 +86,17 @@ Maqueta aprobada por el dueño el 2026-12-27 (con fotos de clientes: no se guard
 - **«Puyazo e hilachas»:** la «y» cambia a «e» cuando le toca.
 - **Un nombre largo ya no pierde su última letra** al repartirse en dos renglones, y el texto del horario ya no sale con dos puntos seguidos («10 p. m..»).
 - En `/antojo` siguen los dibujos generales, porque ahí no hay una carta de la cual tomar la estética.
+
+### Prueba de fuego antes de lanzar
+Informe: [`AUDITORIA_PRUEBA_DE_FUEGO_2026-12-29.md`](docs/auditorias/AUDITORIA_PRUEBA_DE_FUEGO_2026-12-29.md). Migraciones **233**, **235**, **236**, **237**, **238** y **239** antes del despliegue (la 236, obligatoria) y **234** después.
+- **Cambia quién autoriza:** Caja y Recepción ya no se aprueban solas anulaciones ni descuentos; hace falta el dueño o un encargado.
+- **Sin internet funciona de verdad** con la PC del local: el navegador lo bloqueaba. Lo servido durante el corte siempre llega a la caja.
+- **El salón se actualiza en vivo**, y descargar el respaldo de un año ya no tumba el servidor.
+- **Propina:** sigue apagada de fábrica y encenderla es opción del restaurante. Encendida, se cobra siempre: el comensal no puede quitarla, ni en el pedido compartido de la mesa, donde nunca se sumaba.
+- **Cuando un pedido no sale, el motivo queda a la vista** en el teléfono.
+- **El dinero cuadra** con anulaciones, con más de mil pedidos y con cantidades como «Q1,250».
+- **En el checkout**, lo que escribe el comensal ya no lo pisan sus datos de la vez pasada, y un pedido guardado sin señal no entra solo al día siguiente.
+- **Permisos:** cada puesto toca solo lo suyo también en la base, y los costos dejan de ser legibles con la llave pública.
 
 ## v0.65.0 · 2026-12-27 · Publicaciones con la estética de cada carta y control total para alguien de confianza
 PR #342, #343 y #344. Sin migraciones.

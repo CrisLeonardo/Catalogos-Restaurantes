@@ -19,6 +19,7 @@ import { getEncargoPublicoPorToken, type EncargoPublico } from '@/lib/db/encargo
 import { assetPath } from '@/lib/asset-image';
 import { faltaLaMigracion } from '@/lib/db/migracion-ausente';
 import { hasPlanFeature } from '@/lib/plans';
+import { nombrePlanMinimo } from '@/lib/planes-comparativa';
 import { fmtMoney } from '@/lib/money';
 import { subdomainUrl } from '@/lib/tenant';
 import { clientIp, rateLimit } from '@/lib/rate-limit';
@@ -42,6 +43,7 @@ const DEMO_ASSET_RE = /^\/(demo|vitrina-prueba)\/[A-Za-z0-9/_-]+\.(webp|png|jpe?
 const MSG_SIN_MIGRACION = 'Falta aplicar la migración 211 de encargos y galería.';
 const CODIGO_SIN_CUPO = 'P2110';
 const MSG_SIN_CUPO = 'Esa fecha ya no tiene cupo o está bloqueada.';
+const MSG_PROPUESTA_NUEVA = 'El local cambió su propuesta. Revísala y confirma si estás de acuerdo.';
 
 function esImagenValidaDelRestaurante(url: string, restaurantId: string): boolean {
   const limpia = url.trim();
@@ -330,14 +332,16 @@ export async function responderCotizacionEncargo(input: {
 
   if (!rest || !enc) return { ok: false, error: 'No se encontró el encargo.' };
   if (!hasPlanFeature(rest.plan_actual as string, rest.modules as Record<string, boolean>, 'orders')) {
-    return { ok: false, error: 'Tu plan actual muestra la galería. Sube al plan Estándar para gestionar solicitudes.' };
+    return { ok: false, error: `Tu plan actual muestra la galería. Sube al plan ${nombrePlanMinimo('encargos')} para gestionar solicitudes.` };
   }
 
   const nota = (input.notaRestaurante ?? '').trim().slice(0, 500) || null;
   const ahoraIso = new Date().toISOString();
   const nuevoEstado: EstadoEncargo = input.confirmarDirecto ? 'CONFIRMADO' : 'COTIZADO';
 
-  const { error } = await db
+  /* Solo se cotiza lo que el cliente aún no acepta: desde una pestaña vieja se
+     le podía cambiar el precio a un encargo ya confirmado. */
+  const { data: guardado, error } = await db
     .from('encargo_pedidos')
     .update({
       precio_acordado: precio,
@@ -347,10 +351,16 @@ export async function responderCotizacionEncargo(input: {
       ...(input.confirmarDirecto ? { confirmado_at: ahoraIso } : {}),
     })
     .eq('id', input.id)
-    .eq('restaurant_id', ctx.restaurantId);
+    .eq('restaurant_id', ctx.restaurantId)
+    .in('estado', ['POR_COTIZAR', 'COTIZADO'])
+    .select('id')
+    .maybeSingle();
 
   if (error) {
     return { ok: false, error: error.code === CODIGO_SIN_CUPO ? MSG_SIN_CUPO : 'No se pudo guardar la propuesta.' };
+  }
+  if (!guardado) {
+    return { ok: false, error: 'Este encargo ya no espera precio: el cliente lo aceptó o se descartó. Actualiza la página.' };
   }
   updateTag(`encargos:${ctx.restaurantId}`);
 
@@ -601,9 +611,13 @@ export async function crearSolicitudEncargo(input: {
   return { ok: false, error: 'Hubo mucha actividad al mismo tiempo. Intenta enviar de nuevo.' };
 }
 
+/** El cliente acepta la propuesta que tiene en pantalla. `cotizadoAt` dice cuál
+ *  es: si el local cambió el precio o las condiciones mientras la miraba, no se
+ *  acepta la nueva a ciegas (auditoría 2026-12-29). */
 export async function confirmarPropuestaCliente(input: {
   token: string;
   restaurantId: string;
+  cotizadoAt: string | null;
 }): Promise<ResultadoAccionEncargo> {
   if (!UUID_RE.test(input.token) || !UUID_RE.test(input.restaurantId)) {
     return { ok: false, error: 'Enlace de encargo no válido.' };
@@ -612,7 +626,7 @@ export async function confirmarPropuestaCliente(input: {
   const db = createServiceClient();
   const { data: enc } = await db
     .from('encargo_pedidos')
-    .select('id, estado')
+    .select('id, estado, cotizado_at')
     .eq('token', input.token)
     .eq('restaurant_id', input.restaurantId)
     .maybeSingle();
@@ -624,6 +638,9 @@ export async function confirmarPropuestaCliente(input: {
   if (enc.estado !== 'COTIZADO') {
     return { ok: false, error: 'Este encargo todavía está pendiente de cotización.' };
   }
+  if (!enc.cotizado_at || input.cotizadoAt !== enc.cotizado_at) {
+    return { ok: false, error: MSG_PROPUESTA_NUEVA };
+  }
 
   const { data: confirmado, error } = await db
     .from('encargo_pedidos')
@@ -633,6 +650,7 @@ export async function confirmarPropuestaCliente(input: {
     })
     .eq('id', enc.id)
     .eq('estado', 'COTIZADO')
+    .eq('cotizado_at', enc.cotizado_at)
     .select('id')
     .maybeSingle();
 
@@ -647,7 +665,7 @@ export async function confirmarPropuestaCliente(input: {
   if (!confirmado) {
     const actual = await getEncargoPublicoPorToken(input.token, input.restaurantId);
     if (actual?.estado === 'CONFIRMADO' || actual?.estado === 'ENTREGADO') return { ok: true };
-    return { ok: false, error: 'La cotización cambió. Vuelve a abrir el enlace para ver su estado.' };
+    return { ok: false, error: MSG_PROPUESTA_NUEVA };
   }
   updateTag(`encargos:${input.restaurantId}`);
   return { ok: true };

@@ -7,6 +7,8 @@ import type { FotosFormato } from '@/lib/documents/formatos-art';
 import type { Marco } from '@/lib/documents/formatos-pincel';
 import type { DatosFormato, FormatoId } from '@/lib/formatos-atrae';
 import s from './redes.module.css';
+import { ListRow } from '@/components/ui/list-row';
+import { cn } from '@/lib/utils';
 
 const ENTERA: Encuadre = { z: 1, x: 0.5, y: 0.5 };
 /** Desde aquí, cada píxel de la foto se estira tanto que se nota. */
@@ -126,10 +128,10 @@ export function AcomodarFoto({ id, datos, fotos, encuadre, onCambio, luz, onLuz,
           aria-valuetext={`${e.z.toFixed(1)} veces`} onChange={(x) => { mover({ ...actual.current, z: Number(x.target.value) }); guardarLuego(); }} />
       </label>
       {borrosa && <p className={s.falta} role="status">{e.z > 1.05 ? 'Tan cerca, la foto sale borrosa.' : 'Esta foto sale borrosa en este cartel. Prueba con una más grande.'}</p>}
-      <div className={s.interruptor}>
+      <ListRow className={cn('min-h-0 p-0', s.interruptor)}>
         <span>Mejorar la luz</span>
         <Switch checked={luz} onCheckedChange={onLuz} aria-label="Mejorar la luz de la foto" />
-      </div>
+      </ListRow>
     </div>
   );
 }

@@ -17,6 +17,7 @@ import { useEffect, useState } from 'react';
 import { Icon } from '@/components/icons';
 import { applyTableDiscount, getDiscountApproval, type VoidApproval } from '@/lib/actions/orders';
 import { PIN_LENGTH } from '@/lib/staff-pin-constants';
+import { leerMonto } from '@/lib/money';
 
 /** Los motivos que de verdad se dan en un salón. Se tocan en vez de
     escribirse: con el salón lleno, un campo de texto vacío acaba diciendo
@@ -60,7 +61,7 @@ export default function DiscountDialog({
   const pidePin = !!aprob && !aprob.selfApproves;
   const sinEncargados = pidePin && aprob.approvers.length === 0;
 
-  const num = Number(valor.replace(',', '.'));
+  const num = leerMonto(valor);
   const valido = valor.trim() !== '' && Number.isFinite(num) && num >= 0
     && (kind === 'percent' ? num <= 100 : num <= consumo);
   /** Lo que se le va a quitar a la cuenta, ya en dinero. */

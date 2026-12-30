@@ -59,6 +59,9 @@ export function nombrePlanMinimo(funcion: FuncionPlan): string {
   return PLANS[planMinimo(funcion)].name;
 }
 
+/** El plan más económico que trae mesas (Emprendedor: hasta 5). */
+export const PLAN_MINIMO_CON_MESAS = PUBLIC_PLANS.find((c) => PLANS[c].mesas !== 0) ?? 'ESTANDAR';
+
 /** La etiqueta, siempre con la misma forma: «Gratis», «Desde Estándar» o
     «Premium» (el plan más alto no lleva «Desde»). */
 export function etiquetaPlan(funcion: FuncionPlan): string {

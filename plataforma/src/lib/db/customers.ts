@@ -1,4 +1,5 @@
 import { createServiceClient } from '@/lib/supabase/service';
+import { porBloques } from '@/lib/db/por-bloques';
 import type { Customer, Order } from '@/types';
 import type { CustomerSort } from '@/lib/customer-sort';
 
@@ -7,6 +8,16 @@ import type { CustomerSort } from '@/lib/customer-sort';
    que llaman ya validaron la sesión y el restaurante del admin. */
 
 export const CUSTOMERS_PAGE_SIZE = 20;
+
+/** Pedidos entregados y gasto por cliente, sumados en la base (migración 236):
+    los de la lista o, sin lista, todos los que han comprado. */
+async function comprasDeClientes(restaurantId: string, ids?: string[]): Promise<Map<string, { orders: number; spent: number }>> {
+  if (ids && ids.length === 0) return new Map();
+  const { data, error } = await createServiceClient().rpc('leogin_compras_de_clientes', { p_restaurant: restaurantId, p_clientes: ids ?? null });
+  if (error) console.error('[clientes]', error.code ?? '', error.message ?? '');
+  return new Map(((data ?? []) as { id: string; pedidos: number; gasto: number }[])
+    .map((c) => [c.id, { orders: c.pedidos, spent: Number(c.gasto) }]));
+}
 
 /* Texto de búsqueda listo para un filtro `or=` de PostgREST: fuera las comas,
    paréntesis, comodines y barras, que cambian el sentido del filtro. */
@@ -84,25 +95,8 @@ export async function getCustomers(
         : dataQuery.order('last_order_at', { ascending: false, nullsFirst: false });
   const { data: customers } = await dataQuery.range(from, from + size - 1);
 
-  const ids = (customers ?? []).map((c) => c.id as string);
   // Solo pedidos entregados de ESTA página (cancelados no cuentan).
-  const { data: delivered } = ids.length
-    ? await db
-        .from('orders')
-        .select('customer_id, total')
-        .eq('restaurant_id', restaurantId)
-        .eq('status', 'DELIVERED')
-        .in('customer_id', ids)
-    : { data: [] };
-
-  const deliveredMap = new Map<string, { orders: number; spent: number }>();
-  for (const o of delivered ?? []) {
-    const cid = o.customer_id as string;
-    const curr = deliveredMap.get(cid) ?? { orders: 0, spent: 0 };
-    curr.orders++;
-    curr.spent += Number(o.total);
-    deliveredMap.set(cid, curr);
-  }
+  const deliveredMap = await comprasDeClientes(restaurantId, (customers ?? []).map((c) => c.id as string));
 
   const rows = (customers ?? []).map((c) => {
     const d = deliveredMap.get(c.id as string) ?? { orders: 0, spent: 0 };
@@ -128,22 +122,11 @@ export interface CustomersSummary {
 /** KPIs globales (no por página): total de clientes, recurrentes y gasto histórico. */
 export async function getCustomersSummary(restaurantId: string): Promise<CustomersSummary> {
   const db = createServiceClient();
-  const [{ count }, { data: delivered }] = await Promise.all([
+  const [{ count }, perCustomer] = await Promise.all([
     db.from('customers').select('id', { count: 'exact', head: true }).eq('restaurant_id', restaurantId),
-    db.from('orders').select('customer_id, total')
-      .eq('restaurant_id', restaurantId).eq('status', 'DELIVERED').not('customer_id', 'is', null),
+    comprasDeClientes(restaurantId),
   ]);
-
-  const perCustomer = new Map<string, { orders: number; spent: number }>();
-  let totalSpent = 0;
-  for (const o of delivered ?? []) {
-    const cid = o.customer_id as string;
-    const curr = perCustomer.get(cid) ?? { orders: 0, spent: 0 };
-    curr.orders++;
-    curr.spent += Number(o.total);
-    perCustomer.set(cid, curr);
-    totalSpent += Number(o.total);
-  }
+  const totalSpent = [...perCustomer.values()].reduce((n, v) => n + v.spent, 0);
   /* Del mismo mapa que ya estaba armado salen tres cifras más, sin una sola
      consulta extra: cuántos han comprado alguna vez, y cuánto gasta POR
      PEDIDO quien vuelve frente a quien vino una sola vez.
@@ -199,9 +182,7 @@ export interface CustomerExportRow extends Customer {
 
 /**
  * TODOS los clientes del restaurante, sin paginar — pensado para exportar
- * (a diferencia de getCustomers, que tope a 100/página para la UI). El
- * listado de clientes de un restaurante es de cientos, no millones, así que
- * un solo select() es seguro.
+ * (a diferencia de getCustomers, que tope a 100/página para la UI).
  */
 export async function getAllCustomersForExport(
   restaurantId: string,
@@ -209,40 +190,24 @@ export async function getAllCustomersForExport(
 ): Promise<CustomerExportRow[]> {
   const db = createServiceClient();
 
-  const { data: customers } = await db
-    .from('customers')
-    .select('*')
-    .eq('restaurant_id', restaurantId)
-    .order('last_order_at', { ascending: false, nullsFirst: false });
-
-  const rows = (customers ?? []) as Customer[];
-  const ids = rows.map((c) => c.id);
-
-  const [delivered, loyaltyAccounts] = await Promise.all([
-    ids.length
-      ? db.from('orders').select('customer_id, total').eq('restaurant_id', restaurantId).eq('status', 'DELIVERED').in('customer_id', ids)
-      : Promise.resolve({ data: [] as { customer_id: string; total: number }[] }),
-    includeLoyalty && ids.length
-      ? db.from('loyalty_accounts').select('customer_id, points_balance, lifetime_points').eq('restaurant_id', restaurantId).in('customer_id', ids)
-      : Promise.resolve({ data: [] as { customer_id: string; points_balance: number; lifetime_points: number }[] }),
+  /* Por bloques: con una sola consulta, un restaurante de 2,000 clientes
+     descargaba 1,000 y nadie se enteraba (auditoría 2026-12-29). */
+  const [{ data: customers, error }, deliveredMap, cuentas] = await Promise.all([
+    porBloques<Customer>((a, b) => db.from('customers').select('*').eq('restaurant_id', restaurantId)
+      .order('last_order_at', { ascending: false, nullsFirst: false }).order('id').range(a, b)),
+    comprasDeClientes(restaurantId),
+    includeLoyalty
+      ? porBloques<{ customer_id: string; points_balance: number; lifetime_points: number }>((a, b) => db
+        .from('loyalty_accounts').select('customer_id, points_balance, lifetime_points').eq('restaurant_id', restaurantId)
+        .order('id').range(a, b))
+      : null,
   ]);
-
-  const deliveredMap = new Map<string, { orders: number; spent: number }>();
-  for (const o of delivered.data ?? []) {
-    const cid = o.customer_id as string;
-    const curr = deliveredMap.get(cid) ?? { orders: 0, spent: 0 };
-    curr.orders++;
-    curr.spent += Number(o.total);
-    deliveredMap.set(cid, curr);
-  }
-
-  const loyaltyMap = new Map<string, { balance: number; lifetime: number }>();
-  for (const a of loyaltyAccounts.data ?? []) {
-    loyaltyMap.set(a.customer_id as string, {
-      balance: Number(a.points_balance) || 0,
-      lifetime: Number(a.lifetime_points) || 0,
-    });
-  }
+  if (error || cuentas?.error) throw new Error('No se pudieron leer los clientes: ' + ((error ?? cuentas?.error)?.message ?? 'consulta fallida'));
+  const rows = customers ?? [];
+  const loyaltyMap = new Map((cuentas?.data ?? []).map((a) => [a.customer_id, {
+    balance: Number(a.points_balance) || 0,
+    lifetime: Number(a.lifetime_points) || 0,
+  }]));
 
   return rows.map((c) => {
     const d = deliveredMap.get(c.id) ?? { orders: 0, spent: 0 };

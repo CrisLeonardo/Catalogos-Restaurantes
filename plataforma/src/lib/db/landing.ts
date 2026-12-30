@@ -2,6 +2,7 @@ import 'server-only';
 
 import { unstable_cache } from 'next/cache';
 import { createServiceClient } from '@/lib/supabase/service';
+import { porBloques } from '@/lib/db/por-bloques';
 import { getRestaurantByIdCached } from '@/lib/db/restaurants';
 import { getMenuDataCached, getTopSellingProductIdsCached } from '@/lib/db/menu';
 import { formatPrice } from '@/lib/theme/resolve';
@@ -184,10 +185,11 @@ export async function getShowcaseOptions(): Promise<ShowcaseOption[]> {
   const db = createServiceClient();
   const [{ data: rests }, { data: fotos }] = await Promise.all([
     db.from('restaurants').select('id, name, slug').eq('status', 'active').order('name'),
-    db.from('products').select('restaurant_id').eq('is_active', true).not('image_url', 'is', null).limit(20000),
+    porBloques<{ restaurant_id: string }>((a, b) => db.from('products').select('restaurant_id')
+      .eq('is_active', true).not('image_url', 'is', null).order('id').range(a, b)),
   ]);
   const conFoto = new Map<string, number>();
-  for (const f of (fotos ?? []) as { restaurant_id: string }[]) {
+  for (const f of fotos ?? []) {
     conFoto.set(f.restaurant_id, (conFoto.get(f.restaurant_id) ?? 0) + 1);
   }
   return ((rests ?? []) as { id: string; name: string; slug: string }[]).map((r) => ({

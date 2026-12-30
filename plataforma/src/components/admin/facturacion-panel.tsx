@@ -29,6 +29,7 @@ import { FIELD_LABEL } from '@/components/admin/field-label';
 import SaveBar, { type SaveStatus } from '@/components/admin/save-bar';
 import { useValueDirty } from '@/lib/use-form-dirty';
 import PageTabs from '@/components/admin/page-tabs';
+import { ListRow } from '@/components/ui/list-row';
 
 interface Props {
   restaurantId: string;
@@ -136,13 +137,13 @@ function Fila({ label, children, ancho }: { label: string; children: React.React
 
 function Interruptor({ label, nota, checked, onChange }: { label: string; nota: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
-    <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start', gridColumn: '1 / -1' }}>
+    <ListRow className="min-h-0 p-0" style={{ display: 'flex', gap: 12, alignItems: 'flex-start', gridColumn: '1 / -1' }}>
       <Switch checked={checked} onCheckedChange={onChange} aria-label={label} />
       <div>
         <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--u-text)' }}>{label}</div>
         <div style={{ fontSize: 12, color: 'var(--u-text-4)', marginTop: 2 }}>{nota}</div>
       </div>
-    </div>
+    </ListRow>
   );
 }
 
@@ -479,10 +480,10 @@ function EmitForm({ restaurantId, settings, invoiceable, listo, onGoConfig }: { 
         </Fila>
       </div>
 
-      <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+      <ListRow className="min-h-0 p-0" style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
         <Switch checked={extranjero} onCheckedChange={setExtranjero} aria-label="Cliente extranjero" />
         <span style={{ fontSize: 13, color: 'var(--u-text-3)' }}>El cliente es extranjero (pasaporte)</span>
-      </div>
+      </ListRow>
 
       {idInvalido && <Aviso tono="danger">{explicarIdInvalido(receptorId)}</Aviso>}
 

@@ -3,6 +3,8 @@ import { faltaLaColumna } from '@/lib/db/migracion-ausente';
 import { hayColumnaMesa, mesaDeFila, direccionDeMesa } from '@/lib/db/mesa-columna';
 import { diaDeNegocio, inicioDelDia, minutosDelDia, sumarDias as sumarDiasKey } from '@/lib/caja/dia';
 import { corteDelRestaurante } from '@/lib/db/dia-negocio';
+import { getSalesReport } from '@/lib/db/reports';
+import { porBloques } from '@/lib/db/por-bloques';
 import { llamadaVigenteDesde } from '@/lib/llamada-vigente';
 import type { Order, OrderItem, OrderStatus, OrderVoid } from '@/types';
 import { esDeMesaSinConfirmar } from '@/lib/pedido/mesa-qr';
@@ -397,14 +399,14 @@ export async function getTableTurnsToday(restaurantId: string, timezone: string)
      haber corrido), así que el analizador de tipos de Supabase no puede
      deducir la forma: se declara a mano. */
   const cols = `address, delivered_at${(await hayColumnaMesa()) ? ', table_number' : ''}`;
-  const { data } = await db
+  const { data } = await porBloques<unknown>((a, b) => db
     .from('orders')
     .select(cols)
     .eq('restaurant_id', restaurantId)
     .eq('order_type', 'DINE_IN')
     .eq('status', 'DELIVERED')
     .gte('delivered_at', desde.toISOString())
-    .limit(2000);
+    .order('delivered_at').order('id').range(a, b));
 
   const corte = await corteDelRestaurante(restaurantId);
   const hoy = diaDeNegocio(new Date(), timezone, corte);
@@ -458,26 +460,20 @@ export interface OrderStats {
 /**
  * Cuántos pedidos van hoy (día de negocio del restaurante), sin la serie de
  * 14 días ni los platillos que trae `getOrderStats`: Pedidos ahora solo
- * enseña esta cifra (auditoría 12-dic, P1-5). Se leen las últimas 36 h,
- * que cubren cualquier corte de día, y solo la hora de cada pedido.
+ * enseña esta cifra (auditoría 12-dic, P1-5). La cuenta la hace la base.
  */
 export async function contarPedidosDeHoy(
   restaurantId: string,
   timezone: string = 'America/Guatemala',
 ): Promise<number> {
-  const db = createServiceClient();
-  const desde = new Date(Date.now() - 36 * 60 * 60_000);
-  const [{ data }, corte] = await Promise.all([
-    db.from('orders')
-      .select('created_at')
-      .eq('restaurant_id', restaurantId)
-      .neq('status', 'CANCEL')
-      .eq('es_prueba', false)
-      .gte('created_at', desde.toISOString()),
-    corteDelRestaurante(restaurantId),
-  ]);
-  const hoy = diaDeNegocio(new Date(), timezone, corte);
-  return (data ?? []).filter((o) => diaDeNegocio(new Date(o.created_at as string), timezone, corte) === hoy).length;
+  const corte = await corteDelRestaurante(restaurantId);
+  const { count } = await createServiceClient().from('orders')
+    .select('id', { count: 'exact', head: true })
+    .eq('restaurant_id', restaurantId)
+    .neq('status', 'CANCEL')
+    .eq('es_prueba', false)
+    .gte('created_at', inicioDelDia(diaDeNegocio(new Date(), timezone, corte), timezone, corte).toISOString());
+  return count ?? 0;
 }
 
 /**
@@ -489,41 +485,20 @@ export async function getOrderStats(
   restaurantId: string,
   timezone: string = 'America/Guatemala',
 ): Promise<OrderStats> {
-  const db = createServiceClient();
-
-  // Ventana de 14 días: margen de 1 día extra para cubrir el desfase UTC↔local.
-  const since = new Date();
-  since.setDate(since.getDate() - 14);
-  since.setHours(0, 0, 0, 0);
-
-  const { data } = await db
-    .from('orders')
-    .select('id, created_at, total, waiter_id')
-    .eq('restaurant_id', restaurantId)
-    .neq('status', 'CANCEL')
-    // El pedido de prueba del dueño no es una venta (migración 183).
-    .eq('es_prueba', false)
-    .gte('created_at', since.toISOString());
-
-  const rawOrders = data ?? [];
-  const now = new Date();
+  /* Suma la base (`leogin_sales_report`), no este servidor: leyendo los pedidos
+     uno por uno, PostgREST entrega 1,000 y calla. Un local de 70 pedidos al día
+     pasaba de ahí en dos semanas y «Hoy» enseñaba ventas de menos
+     (auditoría 2026-12-29). */
   const corte = await corteDelRestaurante(restaurantId);
-  const todayKey = diaDeNegocio(now, timezone, corte);
-
-  // Total por día local (clave YYYY-MM-DD en la zona del restaurante).
-  const byDay = new Map<string, number>();
-  const todayIds: string[] = [];
-  let todaySales = 0;
-  let todayOnline = 0;
-  for (const o of rawOrders) {
-    const key = diaDeNegocio(new Date(o.created_at as string), timezone, corte);
-    byDay.set(key, (byDay.get(key) ?? 0) + Number(o.total));
-    if (key === todayKey) {
-      todayIds.push(o.id as string);
-      todaySales += Number(o.total);
-      if (!o.waiter_id) todayOnline += 1;
-    }
-  }
+  const todayKey = diaDeNegocio(new Date(), timezone, corte);
+  const [quincena, hoy, enLinea] = await Promise.all([
+    getSalesReport(restaurantId, sumarDiasKey(todayKey, -13), todayKey, timezone, corte),
+    getSalesReport(restaurantId, todayKey, todayKey, timezone, corte),
+    createServiceClient().from('orders').select('id', { count: 'exact', head: true })
+      .eq('restaurant_id', restaurantId).neq('status', 'CANCEL').eq('es_prueba', false).is('waiter_id', null)
+      .gte('created_at', inicioDelDia(todayKey, timezone, corte).toISOString()),
+  ]);
+  const byDay = new Map(quincena.series.map((d) => [d.date, d.revenue]));
 
   // Serie de 14 días terminando hoy (en hora local del restaurante).
   const series: DaySale[] = [];
@@ -544,33 +519,14 @@ export async function getOrderStats(
     series.push({ label, date: key, total: dayTotal, isToday: i === 0 });
   }
 
-  // Top de productos de hoy.
-  let topToday: TopProduct[] = [];
-  if (todayIds.length > 0) {
-    const { data: items } = await db
-      .from('order_items')
-      .select('name_snapshot, quantity')
-      .in('order_id', todayIds);
-
-    const map: Record<string, number> = {};
-    (items ?? []).forEach((it: { name_snapshot: string; quantity: number }) => {
-      map[it.name_snapshot] = (map[it.name_snapshot] ?? 0) + it.quantity;
-    });
-    topToday = Object.entries(map)
-      .map(([name, qty]) => ({ name, qty }))
-      .sort((a, b) => b.qty - a.qty)
-      .slice(0, 5);
-  }
-
-  const todayOrders = todayIds.length;
   return {
     series,
-    topToday,
+    topToday: hoy.topByQuantity,
     totalLast14,
-    todaySales,
-    todayOrders,
-    todayTicket: todayOrders > 0 ? todaySales / todayOrders : 0,
-    todayOnline,
+    todaySales: hoy.revenue,
+    todayOrders: hoy.orders,
+    todayTicket: hoy.orders > 0 ? hoy.revenue / hoy.orders : 0,
+    todayOnline: enLinea.count ?? 0,
   };
 }
 
@@ -622,15 +578,16 @@ export async function getDayPace(
   }
 
   const db = createServiceClient();
-  const { data } = await db
+  const { data } = await porBloques<{ created_at: string; total: number }>((a, b) => db
     .from('orders')
     .select('created_at, total')
     .eq('restaurant_id', restaurantId)
     .neq('status', 'CANCEL')
+    .eq('es_prueba', false)
     .or(ventanas
       .map((v) => `and(created_at.gte.${v.from.toISOString()},created_at.lt.${v.to.toISOString()})`)
       .join(','))
-    .limit(2000);
+    .order('created_at').order('id').range(a, b));
 
   if (!data || data.length === 0) return null;
 

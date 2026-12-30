@@ -267,3 +267,12 @@ export function montoDeLinea(opts: {
   const factor = consumoPedido > 0 ? totalPedido / consumoPedido : 1;
   return cent(parte * factor);
 }
+
+/** La propina que de verdad queda para repartir: devolver parte de la cuenta
+    devuelve la parte proporcional de la propina, igual que la calcula
+    `montoDeLinea`. */
+export function propinaQueQueda(propina: number, totalPedido: number, devuelto: number): number {
+  if (!(propina > 0)) return 0;
+  if (!(totalPedido > 0) || !(devuelto > 0)) return cent(propina);
+  return cent(propina * Math.max(0, 1 - devuelto / totalPedido));
+}

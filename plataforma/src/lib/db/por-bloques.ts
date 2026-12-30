@@ -8,6 +8,8 @@
    desempate único, p. ej. `id`) para que los bloques no se pisen.
    Un error en cualquier bloque se devuelve tal cual: una lectura a
    medias NO se hace pasar por completa.
+   Casi siempre basta el primer bloque; si llega lleno, los demás se piden
+   de cuatro en cuatro para que un local grande no espere uno por uno.
    ============================================================ */
 
 export const BLOQUE = 1000;
@@ -20,13 +22,15 @@ export async function porBloques<T>(
   pedir: (desde: number, hasta: number) => PromiseLike<Respuesta<T>>,
 ): Promise<Respuesta<T>> {
   const todas: T[] = [];
-  for (let i = 0; i < MAX_BLOQUES; i++) {
-    const desde = i * BLOQUE;
-    const { data, error } = await pedir(desde, desde + BLOQUE - 1);
-    if (error) return { data: null, error };
-    const filas = data ?? [];
-    todas.push(...filas);
-    if (filas.length < BLOQUE) break;
+  for (let i = 0; i < MAX_BLOQUES;) {
+    const tanda = i === 0 ? 1 : Math.min(4, MAX_BLOQUES - i);
+    const respuestas = await Promise.all(Array.from({ length: tanda }, async (_, k) => pedir((i + k) * BLOQUE, (i + k + 1) * BLOQUE - 1)));
+    for (const { data, error } of respuestas) {
+      if (error) return { data: null, error };
+      todas.push(...(data ?? []));
+      if (!data || data.length < BLOQUE) return { data: todas, error: null };
+    }
+    i += tanda;
   }
   return { data: todas, error: null };
 }

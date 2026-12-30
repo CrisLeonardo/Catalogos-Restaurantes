@@ -5,6 +5,7 @@ import { markPickedUp, markDelivered } from '@/lib/actions/drivers';
 import type { DriverOrder, ShiftSummary } from '@/lib/db/drivers';
 import { fmtMoney } from '@/lib/money';
 import { shortOrderNumber } from '@/lib/order-number';
+import { telefonoReal } from '@/lib/reminder';
 
 /* ============================================================
    Pantalla del repartidor (Fase 2)
@@ -23,11 +24,13 @@ function money(n: number): string {
 }
 
 export default function DriverBoard({
-  driverName, orders, summary,
+  driverName, orders, summary, salir,
 }: {
   driverName: string;
   orders: DriverOrder[];
   summary: ShiftSummary;
+  /** Botón para cerrar sesión: esta pantalla no lleva el armazón del panel. */
+  salir?: React.ReactNode;
 }) {
   const cardSt: React.CSSProperties = {
     border: '1px solid var(--u-hair)', borderRadius: 'var(--radius-lg)',
@@ -41,9 +44,12 @@ export default function DriverBoard({
 
   return (
     <div style={{ padding: 16, maxWidth: 560, margin: '0 auto' }}>
-      <header style={{ marginBottom: 18 }}>
-        <h1 style={{ fontSize: 20, fontWeight: 700 }}>Mis entregas</h1>
-        <p style={{ fontSize: 13, color: 'var(--u-text-3)' }}>{driverName}</p>
+      <header style={{ marginBottom: 18, display: 'flex', alignItems: 'center', gap: 12 }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <h1 style={{ fontSize: 20, fontWeight: 700 }}>Mis entregas</h1>
+          <p style={{ fontSize: 13, color: 'var(--u-text-3)' }}>{driverName}</p>
+        </div>
+        {salir}
       </header>
 
       {/* Cuadre del turno */}
@@ -124,9 +130,11 @@ export default function DriverBoard({
             </div>
 
             <div style={{ display: 'flex', gap: 10, marginTop: 12, flexWrap: 'wrap' }}>
-              <a href={`tel:${o.customer_phone}`} className="chip" style={{ textDecoration: 'none' }}>
-                <Icon name="phone" size={12} /> Llamar
-              </a>
+              {telefonoReal(o.customer_phone) && (
+                <a href={`tel:${o.customer_phone}`} className="chip" style={{ textDecoration: 'none' }}>
+                  <Icon name="phone" size={12} /> Llamar
+                </a>
+              )}
               {mapUrl && (
                 <a href={mapUrl} target="_blank" rel="noopener noreferrer" className="chip" style={{ textDecoration: 'none' }}>
                   <Icon name="mapPin" size={12} /> Ver mapa
@@ -148,7 +156,7 @@ export default function DriverBoard({
                   htmlFor={`cash-${o.id}`}
                   style={{ fontSize: 11, color: 'var(--u-text-3)', display: 'block', marginTop: 12, marginBottom: 5 }}
                 >
-                  Efectivo recibido (dejalo vacío si pagó con tarjeta)
+                  Efectivo recibido (déjalo vacío si pagó con tarjeta)
                 </label>
                 <input
                   id={`cash-${o.id}`}

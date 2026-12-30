@@ -37,13 +37,13 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { buildReceiptHtml, showsPayment } from './pedidos/tickets-navegador';
 import css from './order-card.module.css';
+import { telefonoReal } from '@/lib/reminder';
 
 const OrderLocationMap = dynamic(() => import('./order-location-map'), { ssr: false });
 
 /** Moneda del restaurante (viene del tema resuelto en el servidor). */
 export type { PanelCurrency };
 
-const SIN_TELEFONO = '00000000';
 const opcionesDe = (o: { choice: string; variant?: string }[] | null | undefined) =>
   (o ?? []).map((x) => (x.variant ? `${x.choice} (${x.variant})` : x.choice)).join(' · ');
 
@@ -230,7 +230,7 @@ export default function OrderCard({
   const platillos = lineas.reduce((n, l) => n + l.quedan, 0);
   const cobro = estadoDelCobro(resumen, total, order.cash_collected);
   const pagado = cobro === 'Cobro registrado' && total > 0;
-  const conTelefono = !!order.customer_phone && order.customer_phone !== SIN_TELEFONO;
+  const conTelefono = !!telefonoReal(order.customer_phone);
   const extras: [string, number][] = ([
     ['Envío', Number(order.delivery_fee)],
     ['Propina', Number(order.tip)],

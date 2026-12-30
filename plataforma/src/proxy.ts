@@ -29,6 +29,7 @@ import {
   sessionCookieNames,
 } from "@/lib/supabase/cookies";
 import { analiticaConfig } from "@/lib/analytics";
+import { HUB_TLS_PORT } from "@/lib/hub-tls/puerto";
 import { CABECERA_SOPORTE, PASE_COOKIE, partesDelPase, soloMira } from "@/lib/super/solo-mirar";
 import {
   SESION_DE_CONTROL,
@@ -1011,8 +1012,9 @@ function buildCsp(nonce: string): string {
     // red). Es a propósito, no un resto de desarrollo (auditoría 28-nov,
     // SEC-01): se queda solo http/ws, que es lo que el agente habla.
     // *.LEOGIN_HUB_DOMAIN: el hub con TLS (patrón Plex) al que el checkout y
-    // el mesero llaman cuando se va el internet; sin él, la CSP lo bloqueaba.
-    `connect-src 'self' ${supabaseHttp} ${supabaseWs} http://localhost:* ws://localhost:*${hubTls ? ` https://*.${hubTls}` : ''}${analytics ? ` ${analytics.origen}` : ''}`,
+    // el mesero llaman cuando se va el internet. Con su puerto: sin él, el
+    // navegador solo permite el 443 y bloqueaba todos esos pedidos.
+    `connect-src 'self' ${supabaseHttp} ${supabaseWs} http://localhost:* ws://localhost:*${hubTls ? ` https://*.${hubTls}:${HUB_TLS_PORT}` : ''}${analytics ? ` ${analytics.origen}` : ''}`,
 
     "worker-src 'self' blob:",
     "frame-src 'self'",

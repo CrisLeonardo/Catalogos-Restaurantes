@@ -14,6 +14,7 @@
    (auditoría de lanzamiento 2026-11-23, LZ-11; maqueta
    docs/diseno/MAQUETA_ALTA_CON_PLAN_2026-11-23.html). */
 import { esPlanPublico, planPriceLabel, planPriceQ, type PlanPricing, type PUBLIC_PLANS } from './plans';
+import { leerMonto } from './money';
 
 export type ComoTePiden = 'carta' | 'llevar' | 'mostrador' | 'mesas';
 export type PlanAlta = (typeof PUBLIC_PLANS)[number];
@@ -87,10 +88,10 @@ export function leerPlatosDelAlta(raw: unknown): { lista: PlatoAlta[] } | { erro
   const lista: PlatoAlta[] = [];
   for (const f of filas.slice(0, 20)) {
     const nombre = String((f as { nombre?: unknown } | null)?.nombre ?? '').trim().slice(0, 120);
-    const precioTxt = String((f as { precio?: unknown } | null)?.precio ?? '').replace(',', '.').trim();
+    const precioTxt = String((f as { precio?: unknown } | null)?.precio ?? '').trim();
     if (!nombre && !precioTxt) continue;
     if (nombre.length < 2) return { error: 'A un platillo le falta el nombre.' };
-    const precio = Math.round(Number(precioTxt) * 100) / 100;
+    const precio = Math.round(leerMonto(precioTxt) * 100) / 100;
     if (!precioTxt || !Number.isFinite(precio) || precio <= 0 || precio > 100000) {
       return { error: `Revisa el precio de «${nombre}».` };
     }

@@ -24,6 +24,7 @@ import { createServiceClient } from '@/lib/supabase/service';
 import {
   getPublicRewards, leerAjustesExtraLealtad, loyaltyActive, puntosDelPedido, resolveDinerAuthUserId,
 } from '@/lib/db/loyalty';
+import { telefonoReal } from '@/lib/reminder';
 
 const UUID_RE = /^[0-9a-f-]{36}$/i;
 /** Un pedido viejo ya no entra al sorteo (alguien que reabre el enlace días después). */
@@ -127,8 +128,7 @@ async function calcularLealtad(
         bienvenida = signupBonus;
       }
     } else if (!conCuenta) {
-      const tel = (orderMeta.customerPhone ?? '').replace(/\D/g, '');
-      if (tel) {
+      if (telefonoReal(orderMeta.customerPhone)) {
         const { count } = await db
           .from('orders')
           .select('id', { count: 'exact', head: true })

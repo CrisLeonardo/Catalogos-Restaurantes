@@ -496,7 +496,33 @@ huellas(n, que, ok, cuando) as (values
      'antes del despliegue: sin ella quitar un PIN no cierra la sesión abierta'),
   ('232', 'el PIN de desbloqueo de la pantalla',
      to_regclass('public.pins_de_bloqueo') is not null,
-     'antes del despliegue: sin ella el dueño no puede encender el bloqueo de pantalla')
+     'antes del despliegue: sin ella el dueño no puede encender el bloqueo de pantalla'),
+  ('233', 'el dueño no se quita el cobro solo y el salón recibe en vivo',
+     exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime'
+             and schemaname = 'public' and tablename = 'waiter_calls')
+     and pg_get_functiondef(to_regprocedure('public.leogin_candado_restaurante()')) like '%de_perfil%',
+     'en cualquier momento: sin ella un dueño deja de pagar marcándose como muestra y el salón no se actualiza en vivo'),
+  ('234', 'costos, existencias y PIN de entrada fuera de la llave pública',
+     not has_column_privilege('anon', 'public.products', 'cost', 'select')
+     and not has_column_privilege('anon', 'public.restaurants', 'entry_pin_hash', 'select'),
+     'DESPUÉS del despliegue: antes, un dueño con sesión no abre la carta de otro local'),
+  ('235', 'las fotos solo las toca quien edita la carta',
+     pg_get_functiondef(to_regprocedure('public.leogin_puede_subir_foto(text)')) not like '%get_my_restaurant_id%',
+     'en cualquier momento: sin ella un mesero puede borrar las fotos pidiéndoselo directo al almacén'),
+  ('236', 'lo anulado fuera de lo vendido y totales completos',
+     to_regprocedure('public.leogin_analitica(uuid, date, date, text, integer)') is not null
+     and pg_get_functiondef(to_regprocedure('public.leogin_sales_report(uuid, date, date, text, integer)')) like '%order_voids%',
+     'ANTES del despliegue: el código nuevo le pide estos totales a la base'),
+  ('237', 'lo servido sin internet se cobra aunque el inventario no alcance',
+     to_regprocedure('public.leogin_pedido_sin_internet(uuid, jsonb, jsonb)') is not null,
+     'en cualquier momento: sin ella un pedido servido durante un corte se pierde si el inventario decía menos'),
+  ('238', 'las reglas de lectura preguntan una vez qué locales son míos',
+     exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'orders' and policyname = 'orders_member'
+             and qual like '%leogin_locales_de_mi_equipo%'),
+     'en cualquier momento: sin ella una consulta sin filtro ocupa la base varios segundos cuando hay miles de pedidos'),
+  ('239', 'índices para eliminar un local con historia',
+     to_regclass('public.order_payments_order_item_idx') is not null and to_regclass('public.order_payments_reverses_idx') is not null,
+     'en cualquier momento: sin ella no se puede eliminar un local con miles de ventas')
 )
 select n as migracion,
        case when ok is null then '—' when ok then 'sí' else 'NO' end as aplicada,

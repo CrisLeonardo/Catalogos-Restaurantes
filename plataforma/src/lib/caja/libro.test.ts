@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   cuadrarPeriodo, inicioDelPeriodo, esperadoEnCajon, netoPorMetodo,
-  filasDeCambioDeMetodo, metodoPrincipal, devolvible, montoDeLinea,
+  filasDeCambioDeMetodo, metodoPrincipal, devolvible, montoDeLinea, propinaQueQueda,
   esperadoDelCorte, type Movimiento, type PedidoSinFilas,
 } from './libro';
 import {
@@ -232,5 +232,22 @@ describe('historial de cortes (auditoría 26-nov, hallazgo 7)', () => {
     // Fondo Q100, gasto Q7.25, ventas en efectivo Q0, contado Q91.75, faltante Q1.
     expect(esperadoDelCorte({ counted_cash: '91.75', difference: '-1.00' })).toBe(92.75);
     expect(esperadoEnCajon(100, 0, 7.25)).toBe(92.75);
+  });
+});
+
+describe('la propina después de una devolución (prueba de fuego 2026-12-29)', () => {
+  it('sin devoluciones queda entera', () => {
+    expect(propinaQueQueda(9, 99, 0)).toBe(9);
+  });
+  it('devolver una de cinco limonadas devuelve también su parte', () => {
+    expect(propinaQueQueda(9, 99, 19.8)).toBe(7.2);
+  });
+  it('devuelta la cuenta entera no hay nada que repartir', () => {
+    expect(propinaQueQueda(9, 99, 99)).toBe(0);
+    expect(propinaQueQueda(9, 99, 120)).toBe(0);
+  });
+  it('un pedido sin propina o en cero no inventa nada', () => {
+    expect(propinaQueQueda(0, 99, 10)).toBe(0);
+    expect(propinaQueQueda(5, 0, 10)).toBe(5);
   });
 });

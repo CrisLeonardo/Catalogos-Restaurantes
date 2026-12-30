@@ -17,7 +17,7 @@ import Link from 'next/link';
 import { Icon } from '@/components/icons-carta';
 import { useCart } from '@/lib/cart-context';
 import { useThemeConfig } from '@/lib/theme/context';
-import { formatPrice } from '@/lib/theme/resolve';
+import { computeTip, formatPrice } from '@/lib/theme/resolve';
 import { getVisitorId } from '@/lib/customer-local';
 import { useTenantPrefix } from '@/lib/tenant-client';
 import { enviarMesa, estadoMesa, quitarDeMesa, sumarAMesa, type EstadoMesa, type LineaMesa } from '@/lib/actions/mesa-compartida';
@@ -72,7 +72,10 @@ export default function MesaCompartida({ restaurantId, mesa }: { restaurantId: s
 
   const lineas = estado.estado === 'abierta' ? estado.lineas : [];
   const porPersona = agrupar(lineas);
-  const totalMesa = lineas.reduce((s, l) => s + l.precio * l.quantity, 0);
+  const consumo = lineas.reduce((s, l) => s + l.precio * l.quantity, 0);
+  /* La misma propina que cobrará el servidor: el total no puede crecer después. */
+  const propina = computeTip(config, 'DINE_IN', consumo);
+  const totalMesa = consumo + propina;
 
   function sumar() {
     const nombre = persona.trim();
@@ -183,6 +186,13 @@ export default function MesaCompartida({ restaurantId, mesa }: { restaurantId: s
             style={{ minHeight: 48, borderRadius: 'var(--m-r-lg)', border: '1px solid var(--u-hair-2)', background: 'var(--surface-3)', color: 'var(--u-text)', fontWeight: 700, cursor: 'pointer' }}>
             {pendiente ? 'Sumando…' : 'Sumar lo mío a la mesa'}
           </button>
+        </div>
+      )}
+
+      {propina > 0 && (
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--m-fs-sm)', color: 'var(--u-text-3)' }}>
+          <span>Propina ({config.tipPercent}%)</span>
+          <span className="ct-price">{formatPrice(propina, config)}</span>
         </div>
       )}
 

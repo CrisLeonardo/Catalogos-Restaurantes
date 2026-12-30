@@ -10,6 +10,7 @@ import type { ReactNode } from 'react';
 import { Icon } from '@/components/icons';
 import { HojaOperativa } from '@/components/ui/hoja-operativa';
 import { PAYMENT_LABEL, PAYMENT_METHODS, type PaymentMethod } from '@/lib/payment-method';
+import { leerMonto } from '@/lib/money';
 import type { PagoCobro } from '@/lib/cobro-intento';
 import css from './cobro.module.css';
 
@@ -17,9 +18,9 @@ export const centavos = (n: number) => Math.round(n * 100);
 
 export function leerCentavos(valor: string): number | null {
   const v = valor.trim();
-  if (!/^\d{1,8}(?:[.,]\d{1,2})?$/.test(v)) return null;
-  const [entero, decimales = ''] = v.replace(',', '.').split('.');
-  return Number(entero) * 100 + Number(decimales.padEnd(2, '0'));
+  const conMiles = /^[1-9]\d{0,2}(?:,\d{3})+(?:\.\d{1,2})?$/.test(v);
+  if (!conMiles && !/^\d{1,8}(?:[.,]\d{1,2})?$/.test(v)) return null;
+  return centavos(leerMonto(v));
 }
 
 /** Los billetes con los que alguien pagaría ese total. */

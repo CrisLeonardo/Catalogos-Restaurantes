@@ -14,7 +14,7 @@ import {
   type ComoTePiden, type HorarioAlta, type IntencionAlta, type ModoPedido, type PlanAlta,
 } from '@/lib/alta';
 import { diaDeCobroDelAlta } from '@/lib/billing-signup';
-import { fmtMoney } from '@/lib/money';
+import { fmtMoney, leerMonto } from '@/lib/money';
 import { TEXTO_SIN_PRUEBA, type MotivoSinPrueba } from '@/lib/prueba-del-dueno';
 import { ErrorBox, Field, Stepper, WizardNav, enfocarCampo, localSlugify } from '@/components/signup/wizard-ui';
 import { leerLista } from '@/lib/importar-carta';
@@ -148,12 +148,17 @@ export default function NuevoRestaurante({
     const todas = leerLista(lista);
     const leidas = todas.filter((f) => f.precio !== null && f.precio > 0 && !f.duda);
     if (leidas.length === 0) { setAvisoLista('No encontramos platillos con precio. Revisa que cada línea tenga nombre y precio.'); return; }
-    setFilas(leidas.slice(0, 20).map((f) => ({ nombre: f.nombre, precio: String(f.precio) })));
+    /* Lo que ya escribió se queda y la lista va detrás: antes se borraba sin
+       avisar (auditoría 2026-12-29). Si un platillo se repite, manda la lista. */
+    const enLista = new Set(leidas.map((f) => f.nombre.trim().toLowerCase()));
+    const escritas = filas.filter((f) => f.nombre.trim() && !enLista.has(f.nombre.trim().toLowerCase()));
+    const caben = Math.max(0, 20 - escritas.length);
+    setFilas([...escritas, ...leidas.slice(0, caben).map((f) => ({ nombre: f.nombre, precio: String(f.precio) }))]);
     /* Lo que no se usó se dice, con nombre: nunca se descarta en silencio. */
     const fuera = todas.filter((f) => !leidas.includes(f)).map((f) => f.nombre);
     const avisos = [
       fuera.length ? `No usamos ${fuera.length === 1 ? 'una línea' : `${fuera.length} líneas`} sin precio claro (${fuera.slice(0, 3).join(', ')}${fuera.length > 3 ? '…' : ''}); agrégalas a mano.` : null,
-      leidas.length > 20 ? 'Tomamos los primeros 20. El resto lo importas desde tu panel, en Menú › Importar carta.' : null,
+      leidas.length > caben ? 'Aquí caben 20 platillos. El resto lo importas desde tu panel, en Menú › Importar carta.' : null,
     ].filter(Boolean);
     setAvisoLista(avisos.length ? avisos.join(' ') : null);
     setPegando(false);
@@ -185,7 +190,7 @@ export default function NuevoRestaurante({
 
   /* Lo que ya se puede pintar en la carta: filas completas y válidas. */
   const platos = useMemo(() => filas
-    .map((f) => ({ nombre: f.nombre.trim(), precio: Math.round(Number(f.precio.replace(',', '.')) * 100) / 100 }))
+    .map((f) => ({ nombre: f.nombre.trim(), precio: Math.round(leerMonto(f.precio) * 100) / 100 }))
     .filter((p) => p.nombre.length >= 2 && Number.isFinite(p.precio) && p.precio > 0), [filas]);
 
   const pasos = esElPrimero ? ['Tu cuenta', 'Tu negocio', 'Qué vendes', 'Tu carta'] : ['Tu negocio', 'Qué vendes', 'Tu carta'];
@@ -241,19 +246,18 @@ export default function NuevoRestaurante({
   const precioPlan = precioVisibleEnAlta(pricing, plan);
   const conPrueba = pricing.trialDays > 0 && plan !== 'BASICO' && !sinPrueba;
   /* El primer cobro, con monto, fecha y dónde se paga (LZ-01; maqueta
-     §3). La fecha sale de la misma regla que guarda el alta: vence el día
-     del alta, cada mes; del 29 al 31, el 28. Cada restaurante tiene su
-     propio cobro: no «se suma» a otro. */
+     §3). Se abre hoy; los siguientes, el mismo día de cada mes (del 29 al 31,
+     el 28). Decía «vence el 28» a quien contrataba el 29: ayer. Cada
+     restaurante tiene su propio cobro: no «se suma» a otro. */
   const { billing_day: diaCobro, started_at: hoy } = diaDeCobroDelAlta();
   const [anio, mes, dia] = hoy.split('-').map(Number);
-  const vence = new Date(Date.UTC(anio, mes - 1, diaCobro));
-  const fechaVence = new Intl.DateTimeFormat('es-GT', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(vence);
+  const fechaHoy = new Intl.DateTimeFormat('es-GT', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(anio, mes - 1, dia)));
   const monto = fmtMoney(pricing.prices[plan], 'GTQ', Number.isInteger(pricing.prices[plan]) ? 0 : 2);
   const notaCobro = plan === 'BASICO'
     ? 'El plan Gratis publica tu carta para siempre, sin tarjeta.'
     : conPrueba
       ? `Empiezas con ${pricing.trialDays} días gratis, sin tarjeta. Si quieres seguir por ${precioPlan}, confirma la contratación en Mi suscripción.`
-      : `${sinPrueba && pricing.trialDays > 0 ? `${TEXTO_SIN_PRUEBA[sinPrueba]} ` : ''}Tu primer cobro es de ${monto} y vence ${diaCobro === dia ? `hoy, ${fechaVence}` : `el ${fechaVence}`}; después, cada ${diaCobro}. Lo pagas desde Mi suscripción. Sin contrato: lo cambias o das de baja cuando quieras.`;
+      : `${sinPrueba && pricing.trialDays > 0 ? `${TEXTO_SIN_PRUEBA[sinPrueba]} ` : ''}Tu primer cobro es de ${monto} y vence hoy, ${fechaHoy}; después, cada ${diaCobro}. Lo pagas desde Mi suscripción. Sin contrato: lo cambias o das de baja cuando quieras.`;
 
   return (
     <form ref={formRef} action={formAction} style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
@@ -331,7 +335,7 @@ export default function NuevoRestaurante({
           <p role="status" className="note note-warn" style={{ margin: 0, fontSize: 13 }}>
             <span>
               {TEXTO_SIN_PRUEBA[sinPrueba]} Este restaurante no tiene días gratis: se cobra {precioPlan} desde que lo crees
-              (primer cobro {diaCobro === dia ? `hoy, ${fechaVence}` : `el ${fechaVence}`}). Si solo quieres la carta, elige «Solo ven la carta»: es gratis.
+              (primer cobro hoy, {fechaHoy}). Si solo quieres la carta, elige «Solo ven la carta»: es gratis.
             </span>
           </p>
         )}

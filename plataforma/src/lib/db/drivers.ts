@@ -9,6 +9,7 @@
    ============================================================ */
 
 import { createServiceClient } from '@/lib/supabase/service';
+import { inicioDeHoy } from '@/lib/db/dia-negocio';
 
 export interface Driver {
   id: string;
@@ -120,8 +121,7 @@ export interface DriverCashRow {
  */
 export async function getDriversCashToday(restaurantId: string): Promise<DriverCashRow[]> {
   const db = createServiceClient();
-  const since = new Date();
-  since.setHours(0, 0, 0, 0);
+  const since = await inicioDeHoy(restaurantId);
 
   const [{ data: orders }, drivers] = await Promise.all([
     db
@@ -161,15 +161,10 @@ export async function getDriversCashToday(restaurantId: string): Promise<DriverC
     .sort((a, b) => a.nombre.localeCompare(b.nombre));
 }
 
-/**
- * Resumen del turno para cuadrar caja. "Hoy" = desde la medianoche local del
- * servidor; es una aproximación deliberada — el cierre de turno real puede
- * cruzar la medianoche y eso se afina cuando exista el concepto de turno.
- */
-export async function getDriverShiftSummary(driverId: string): Promise<ShiftSummary> {
+/** Resumen de hoy para cuadrar caja: el día de negocio del restaurante. */
+export async function getDriverShiftSummary(driverId: string, restaurantId: string): Promise<ShiftSummary> {
   const db = createServiceClient();
-  const since = new Date();
-  since.setHours(0, 0, 0, 0);
+  const since = await inicioDeHoy(restaurantId);
 
   const { data } = await db
     .from('orders')

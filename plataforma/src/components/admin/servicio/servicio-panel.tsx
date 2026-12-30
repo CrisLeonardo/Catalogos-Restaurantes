@@ -83,7 +83,7 @@ import {
 } from '@/lib/actions/servicio';
 import { tryHubOrder, warmUpHub } from '@/lib/hub-fallback';
 import { otraRonda, ultimaRonda } from '@/lib/servicio/ronda';
-import { causaNoGuardado, getQueuedOrders, saveQueuedOrder, removeQueuedOrder } from '@/lib/order-queue';
+import { causaNoGuardado, conEspera, getQueuedOrders, saveQueuedOrder, removeQueuedOrder } from '@/lib/order-queue';
 import { billBreakdown, type BillBreakdown } from '@/lib/bill-split';
 import type { OrderWithItems, TableOccupancy, TableCall } from '@/lib/db/orders';
 import { remainingQuantity } from '@/lib/pedido-cantidades';
@@ -851,7 +851,7 @@ export default function ServicioPanel({
         const lugar = cliente?.name || 'Pedido';
         let res: Awaited<ReturnType<typeof createWaiterOrder>>;
         try {
-          res = await createWaiterOrder(q.payload);
+          res = await createWaiterOrder(conEspera(q.payload, q.queuedAt));
         } catch {
           break; // sigue sin señal: el próximo intento lo vuelve a probar
         }
@@ -1027,7 +1027,8 @@ export default function ServicioPanel({
           const hub = await tryHubOrder(hubUrl, hubToken, input);
           if (hub?.success) {
             removeQueuedOrder(restaurantId, clientId, 'waiter');
-            setAviso({ text: `Pedido ${hub.orderNumber} impreso — se sincroniza solo al volver la señal.` });
+            // Fijo: hasta que vuelva la señal la mesa sigue viéndose libre.
+            setAviso({ text: `Sin internet, pero ya se imprimió en cocina · ${lugar}. No lo repitas: aparece aquí al volver la señal.`, fijo: true });
             return;
           }
         }
@@ -1189,7 +1190,9 @@ export default function ServicioPanel({
           setSel({ kind: 'none' });
           setPantalla('sala');
         }
-        setAviso({ text: operacion === 'pagada' ? `Cuenta pagada cerrada · Mesa ${mesa} libre`
+        // `fijo`: sin solicitud es un cobro recuperado tras perder la respuesta.
+        // Quien cobró tiene que verlo, o dudará si cobrar otra vez.
+        setAviso({ fijo: !solicitud, text: operacion === 'pagada' ? `Cuenta pagada cerrada · Mesa ${mesa} libre`
           : `${money(res.cobrado ?? 0)} cobrado · Mesa ${mesa} libre` });
       } else {
         if (sigueEnMesa && solicitud) {
@@ -1202,7 +1205,7 @@ export default function ServicioPanel({
               ? { titulo: `Mesa ${mesa} cobrada`, detalle: `${money(entro)} ${conQuePagaron(original.pagos)}`, falta: 0 }
               : { titulo: `${money(entro)} cobrado`, detalle: `Pagó ${conQuePagaron(original.pagos)}`, falta: Math.round((saldoAntes - entro) * 100) / 100 }),
           });
-        } else setAviso({ text: `${money(res.cobrado ?? 0)} cobrado · la mesa sigue abierta` });
+        } else setAviso({ text: `${money(res.cobrado ?? 0)} cobrado · la mesa sigue abierta`, fijo: !solicitud });
         if (sigueEnMesa) await cargarMesa(mesa);
       }
     } catch {

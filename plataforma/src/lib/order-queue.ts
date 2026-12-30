@@ -31,6 +31,23 @@ export interface QueuedOrder {
   snapshot?: unknown;
 }
 
+/* ── Un pedido guardado sin señal caduca ─────────────────────────────
+   Quien se quedó sin señal, cerró y comió en otro lado abría la carta al
+   día siguiente y el pedido de ayer entraba solo a cocina. Pasado este
+   tiempo ya no se manda: vuelve a la pantalla para confirmarlo otra vez.
+   Lo decide el servidor, que primero mira si ese mismo pedido ya había
+   entrado. Al mesero se le da el turno entero: sus comandas hay que
+   cobrarlas aunque la señal tarde horas. */
+export const ESPERA_MAXIMA_COMENSAL_MIN = 30;
+export const ESPERA_MAXIMA_MESERO_MIN = 12 * 60;
+
+/** El pedido con los minutos que lleva esperando, para reenviarlo. */
+export function conEspera(payload: unknown, desde: string | null, ahora = Date.now()): unknown {
+  const inicio = desde ? Date.parse(desde) : NaN;
+  if (!Number.isFinite(inicio) || !payload || typeof payload !== 'object') return payload;
+  return { ...payload, minutosEnEspera: Math.max(0, Math.round((ahora - inicio) / 60_000)) };
+}
+
 /** El pedido en espera que se retoma en pantalla al volver: el más reciente
     que trae su resumen. Los de antes (sin resumen) siguen el camino viejo. */
 export function pedidoParaRetomar(list: QueuedOrder[]): QueuedOrder | null {
