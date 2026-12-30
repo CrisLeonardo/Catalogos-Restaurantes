@@ -3,7 +3,7 @@ import { cache } from 'react';
 import { headers } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { BranchSelector, MenuShell, DemoOperativa, CartaNoCargo } from '@/components/islas-de-la-raiz';
-import { getRestaurantBySlugCached } from '@/lib/db/restaurants';
+import { getLocalEnPausa, getRestaurantBySlugCached } from '@/lib/db/restaurants';
 import { getGroupBranches } from '@/lib/db/org-public';
 import { getEstadosVigentesCached } from '@/lib/db/estados';
 import { getEncargosCartaCached } from '@/lib/db/encargos';
@@ -88,7 +88,7 @@ export async function generateMetadata({
         robots: { index: false, follow: false },
       };
     }
-    return { title: 'Restaurante no encontrado' };
+    return { title: (await getLocalEnPausa(slug).catch(() => null))?.nombre ?? 'Restaurante no encontrado' };
   }
 
   const name = data.restaurant.name;
