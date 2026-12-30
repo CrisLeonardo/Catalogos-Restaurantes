@@ -515,7 +515,11 @@ huellas(n, que, ok, cuando) as (values
      'ANTES del despliegue: el código nuevo le pide estos totales a la base'),
   ('237', 'lo servido sin internet se cobra aunque el inventario no alcance',
      to_regprocedure('public.leogin_pedido_sin_internet(uuid, jsonb, jsonb)') is not null,
-     'en cualquier momento: sin ella un pedido servido durante un corte se pierde si el inventario decía menos')
+     'en cualquier momento: sin ella un pedido servido durante un corte se pierde si el inventario decía menos'),
+  ('238', 'las reglas de lectura preguntan una vez qué locales son míos',
+     exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'orders' and policyname = 'orders_member'
+             and qual like '%leogin_locales_de_mi_equipo%'),
+     'en cualquier momento: sin ella una consulta sin filtro ocupa la base varios segundos cuando hay miles de pedidos')
 )
 select n as migracion,
        case when ok is null then '—' when ok then 'sí' else 'NO' end as aplicada,

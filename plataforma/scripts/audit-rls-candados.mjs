@@ -163,7 +163,7 @@ async function main() {
     }
     // Abierta a anon Y sin pedir identidad (p. ej. `with check (true)`): una
     // regla «para public» que exige auth.uid() o membresía no la cumple un anónimo.
-    const pideIdentidad = /auth\.uid|is_member_of|is_my_group_branch|get_my_/.test(r.condicion);
+    const pideIdentidad = /auth\.uid|is_member_of|is_my_group_branch|get_my_|leogin_locales_de_mi_/.test(r.condicion);
     if (SIN_INSERCION_PUBLICA.includes(r.relname) && r.para_anon && ['a', '*'].includes(r.cmd) && !pideIdentidad) {
       hallazgos.push(`${r.relname} volvió a aceptar inserciones públicas («${r.polname}»): eso se hace desde el servidor (migración 139).`);
     }

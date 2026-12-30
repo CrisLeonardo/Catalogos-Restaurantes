@@ -197,6 +197,9 @@ jobs:
       - name: Lo servido sin internet se cobra (237)
         run: docker exec -i supabase_db_plataforma psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < supabase/pruebas/237_pedido_sin_internet.sql
 
+      - name: Quién ve qué no cambia y se pregunta una vez (238)
+        run: docker exec -i supabase_db_plataforma psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < supabase/pruebas/238_lectura_de_lo_mio.sql
+
       - name: Caché de Next.js (.next/cache)
         uses: actions/cache@v6
         with:
