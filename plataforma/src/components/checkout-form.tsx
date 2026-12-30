@@ -203,6 +203,12 @@ export default function CheckoutForm({
   // Lo que enseña la confirmación; se fija al confirmarse (ver CheckoutDone).
   const [done, setDone] = useState<CheckoutDone | null>(null);
   const [error, setError] = useState('');
+  /* El pedido no salió: que se vea. En el teléfono el aviso quedaba debajo de
+     la pantalla y parecía que «Confirmar» no había hecho nada. */
+  const errorRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (error) errorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [error]);
   const [repetido, setRepetido] = useState<{ minutos: number; token: string | null } | null>(null);
   const repetirAunAsi = useRef(false);
   const [tried, setTried] = useState(false);
@@ -487,8 +493,7 @@ export default function CheckoutForm({
   const discount     = appliedCoupon ? Math.min(appliedCoupon.discount, total) : 0;
 
   // Propina obligatoria — según los tipos de pedido que el restaurante habilitó (tipOrderTypes).
-  const tipAvailable = tipAppliesToType(config, type);
-  const showTip      = tipAvailable;
+  const showTip      = tipAppliesToType(config, type);
   const tipAmount    = showTip ? Math.round(total * (Number(config.tipPercent) || 0)) / 100 : 0;
 
   const finalTotal   = Math.max(0, total + deliveryFee - discount + tipAmount);
@@ -1041,7 +1046,6 @@ export default function CheckoutForm({
         deliveryFee={deliveryFee}
         discount={discount}
         tipAmount={tipAmount}
-        tipAvailable={tipAvailable}
         finalTotal={finalTotal}
         hasCoupons={hasCoupons}
         appliedCoupon={appliedCoupon}
@@ -1587,7 +1591,7 @@ export default function CheckoutForm({
         )}
 
         {error && (
-          <p role="alert" style={{ fontSize: 'var(--m-fs-sm)', color: 'var(--c-danger, #ff6b6b)', background: 'color-mix(in srgb, var(--c-danger, #ff6b6b) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--c-danger, #ff6b6b) 20%, transparent)', borderRadius: 'var(--radius-lg)', padding: '10px 14px' }}>{error}</p>
+          <p ref={errorRef} role="alert" style={{ fontSize: 'var(--m-fs-sm)', color: 'var(--c-danger, #ff6b6b)', background: 'color-mix(in srgb, var(--c-danger, #ff6b6b) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--c-danger, #ff6b6b) 20%, transparent)', borderRadius: 'var(--radius-lg)', padding: '10px 14px' }}>{error}</p>
         )}
 
         {repetido && (

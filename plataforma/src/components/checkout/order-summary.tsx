@@ -15,7 +15,7 @@ export interface AppliedCoupon { discount: number; code: string }
    comensal escribe su nombre o su dirección — antes cada tecla volvía a
    pintar la lista entera. Lo que se escribe en el cupón vive aquí dentro. */
 const OrderSummary = memo(function OrderSummary({
-  restaurantId, items, total, pointsToRedeem, deliveryFee, discount, tipAmount, tipAvailable,
+  restaurantId, items, total, pointsToRedeem, deliveryFee, discount, tipAmount,
   finalTotal, hasCoupons, appliedCoupon, onCouponChange, avisoCupon = null, colapsable = false, soloTotales = false,
 }: {
   restaurantId: string;
@@ -25,7 +25,6 @@ const OrderSummary = memo(function OrderSummary({
   deliveryFee: number;
   discount: number;
   tipAmount: number;
-  tipAvailable: boolean;
   finalTotal: number;
   hasCoupons: boolean;
   appliedCoupon: AppliedCoupon | null;
@@ -128,21 +127,6 @@ const OrderSummary = memo(function OrderSummary({
         {/* Cupón — solo si el restaurante tiene cupones activos */}
         {hasCoupons && (
           <CouponBox restaurantId={restaurantId} total={total} applied={appliedCoupon} onChange={onCouponChange} aviso={avisoCupon} />
-        )}
-
-        {/* Propina — obligatoria cuando el restaurante la habilita. */}
-        {tipAvailable && (
-          <div style={{ borderTop: '1px solid var(--u-hair)', paddingTop: 12 }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-              <span style={{ fontSize: 'var(--m-fs-sm)', color: 'var(--u-text-2)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                <Icon name="sparkle" size={15} style={{ color: 'var(--brand-accent-ink)' }} />
-                Propina ({config.tipPercent}%)
-              </span>
-              <span style={{ fontSize: 'var(--m-fs-sm)', fontWeight: 700, color: 'var(--u-text)' }}>
-                +{formatPrice(tipAmount, config)}
-              </span>
-            </div>
-          </div>
         )}
       </div>
     </div>
