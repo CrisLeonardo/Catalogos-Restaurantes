@@ -73,7 +73,7 @@ export const INTENCIONES: Intencion[] = [
   },
   {
     id: 'no-puedo-entrar', titulo: 'No puedo entrar', comun: true,
-    respuesta: 'Si olvidaste tu contraseña, toca «Olvidé mi contraseña» en la pantalla de entrada y te llega un enlace a tu correo. Si eres del personal y entras con PIN, el dueño o tu encargado te crea uno nuevo en Personal.',
+    respuesta: 'Si olvidaste tu contraseña, toca «Olvidé mi contraseña» en la pantalla de entrada y escríbenos por WhatsApp: te ayudamos a cambiarla. Si eres del personal y entras con PIN, el dueño o tu encargado te crea uno nuevo en Personal.',
     ruta: '/mi-cuenta/seguridad', accion: 'Cambiar mi contraseña',
     sinonimos: ['no puedo entrar', 'olvide mi contrasena', 'contrasena', 'clave', 'pin', 'olvide el pin', 'acceso',
       'recuperar cuenta', 'no me deja entrar', 'bloqueado'],

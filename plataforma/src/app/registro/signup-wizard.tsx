@@ -340,7 +340,7 @@ export default function SignupWizard({
               </p>
             )}
             <p id="signup-email-hint" className={a.ayuda}>
-              Con este correo entrarás a tu panel y recuperarás tu contraseña si se te olvida.
+              Con este correo entrarás a tu panel.
             </p>
           </div>
         )}

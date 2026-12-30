@@ -82,7 +82,7 @@ export async function requestPasswordReset(
   if (!recuperacionAutomatica()) {
     return {
       error:
-        'Todavía no podemos enviar correos. Escríbenos por WhatsApp y te ayudamos a entrar.',
+        'Las contraseñas se cambian por WhatsApp. Escríbenos y te ayudamos a entrar.',
     };
   }
 

@@ -9,8 +9,8 @@ import { resendEmailVerification } from '@/lib/actions/email-verification';
  *
  * A propósito NO bloquea nada: el restaurante ya está operando y un correo
  * que se fue a spam no puede dejar a un cliente real fuera de su panel. Lo
- * que sí hace es no dejar que se olvide, porque de ese correo depende poder
- * recuperar la contraseña.
+ * que sí hace es no dejar que se olvide, porque ahí llegan los avisos de su
+ * plan y sus pagos.
  */
 export default function VerifyEmailBanner({ email }: { email: string | null }) {
   const [pending, startTransition] = useTransition();
@@ -32,7 +32,7 @@ export default function VerifyEmailBanner({ email }: { email: string | null }) {
         {message ?? (
           <>
             Falta confirmar tu correo{email ? <> <strong style={{ color: 'var(--u-text)' }}>({email})</strong></> : null}.
-            Es por donde recuperarías tu contraseña si se te olvida.
+            Ahí te llegan los avisos de tu plan y tus pagos.
           </>
         )}
       </div>
