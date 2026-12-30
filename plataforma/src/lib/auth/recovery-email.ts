@@ -65,15 +65,20 @@ export function resetLandingUrl(): string {
  *     `{{ .RedirectTo }}?token={{ .TokenHash }}` (ver
  *     `supabase/templates/recovery.html`), y
  *   · `https://<dominio>/admin/auth/recuperar` en las Redirect URLs.
- * TODO(leonardo): elegir Resend o el SMTP de Supabase y configurarlo en Render.
  */
 export function recoveryViaSupabase(): boolean {
   return process.env.AUTH_RECOVERY_VIA_SUPABASE === '1';
 }
 
-/** ¿Se puede recuperar la contraseña sola, por correo? */
+/**
+ * ¿Se puede recuperar la contraseña sola, por correo?
+ *
+ * Decisión del dueño (2026-12-29): solo por WhatsApp. Conectar un proveedor
+ * de correo para otros avisos NO la enciende; hace falta pedirlo con
+ * `RECUPERAR_POR_CORREO=1`.
+ */
 export function recuperacionAutomatica(): boolean {
-  return emailEnabled() || recoveryViaSupabase();
+  return process.env.RECUPERAR_POR_CORREO === '1' && (emailEnabled() || recoveryViaSupabase());
 }
 
 /** `bienvenida`: el mismo enlace para quien estrena la cuenta que le abrió Leogin. */

@@ -112,7 +112,7 @@ export const TUTORIAL_SECTIONS: TutorialSectionDef[] = [
         id: 'login',
         title: 'Entra a tu panel',
         description:
-          'Entra a distleogin.com, toca «Entrar» y escribe tu correo y contraseña (o entra con Google). Si olvidaste tu contraseña, toca «Olvidé mi contraseña» en esa misma pantalla y te llega un enlace a tu correo.',
+          'Entra a distleogin.com, toca «Entrar» y escribe tu correo y contraseña (o entra con Google). Si olvidaste tu contraseña, toca «Olvidé mi contraseña» en esa misma pantalla y escríbenos por WhatsApp: te ayudamos a cambiarla.',
         route: 'distleogin.com → Entrar',
       },
       {

@@ -4,6 +4,13 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
+## Sin publicar
+Sin migraciones.
+
+### La contraseña se recupera solo por WhatsApp
+- El tutorial, la ayuda y el registro ya no prometen un enlace por correo: dicen que se pide por WhatsApp.
+- Conectar un correo para otros avisos ya no cambia esa pantalla por su cuenta; haría falta pedirlo con `RECUPERAR_POR_CORREO=1`.
+
 ## v0.66.0 · 2026-12-29 · Prueba de fuego antes de lanzar, avisos que insisten y sesiones que no se cierran
 PR #346, #347, #348, #350 a #357. Migraciones **229** a **239**: todas antes de desplegar el código, salvo la **234**, que va después.
 
