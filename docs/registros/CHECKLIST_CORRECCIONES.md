@@ -86,7 +86,7 @@ El plan quedó cerrado en [`PLAN_ATRAE_CLIENTES_2026-12-07.md`](../archivo/plane
 Informe: [`AUDITORIA_PRUEBA_DE_FUEGO_2026-12-29.md`](../auditorias/AUDITORIA_PRUEBA_DE_FUEGO_2026-12-29.md).
 
 - [ ] **Aplicar 233, 235, 236, 237, 238 y 239, desplegar y después la 234.**
-- [ ] **Decidir la propina:** hoy es obligatoria y puede ir contra la norma guatemalteca.
+- [x] **Propina:** apagada de fábrica y opcional para el restaurante; encendida, el comensal no la quita (decisión del dueño, 29-dic).
 - [ ] **Un pago real con Recurrente**, de principio a fin.
 - [ ] **Un turno con teléfonos e impresora físicos**, con un corte de internet a propósito.
 - [ ] **Avisar a los locales:** Caja y Recepción ya no se autorizan solas; hace falta un encargado.

@@ -4,13 +4,9 @@ Auditoría completa antes del lanzamiento: web pública, super admin, dueños, l
 
 ## Veredicto
 
-**Lo que hoy está en producción no debe lanzarse todavía. Lo que hay en esta rama sí, acompañando a los primeros locales**, cuando se cumplan tres cosas:
+**Leogin puede lanzarse con esta entrega, acompañando a los primeros locales.** La versión anterior, la que estaba en producción hasta el 29 de diciembre, no debía lanzarse. Antes de crecer faltan las comprobaciones que piden aparatos o dinero reales (§ «Lo que no se pudo comprobar»).
 
-1. Integrar la rama y aplicar sus migraciones en el orden de abajo.
-2. Hacer las comprobaciones que piden aparatos o dinero reales (§ «Lo que no se pudo comprobar»).
-3. Decidir sobre la propina obligatoria (§ «Decisiones del dueño», 1).
-
-Se encontraron **cuatro problemas que impedían lanzar** y unos cincuenta importantes. Los cuatro están corregidos y probados en la rama; ninguno está todavía en producción.
+Se encontraron **cuatro problemas que impedían lanzar** y unos cincuenta importantes. Los cuatro están corregidos y probados.
 
 ## Los cuatro que impedían lanzar
 
@@ -28,8 +24,8 @@ Todo contra una base Postgres real en esta PC, con navegadores reales a 390 y 12
 | Prueba | Resultado |
 |---|---|
 | Tipos, lint, compilación | Sin errores |
-| Pruebas unitarias | 2 893 en verde, 249 archivos (1 omitida desde antes) |
-| Dinero contra Postgres real | 245/245 |
+| Pruebas unitarias | 2 907 en verde, 251 archivos (1 omitida desde antes) |
+| Dinero contra Postgres real | 249/249 |
 | Pruebas SQL de migraciones | 15/15 |
 | Navegador de punta a punta (Playwright) | 62/62 |
 | Aislamiento entre restaurantes | 28/28, 0 fugas |
@@ -59,7 +55,10 @@ La carta y los pedidos se midieron en esta PC, no en el servidor de producción:
 - Si al anular un corte no se podía reabrir el turno, se perdía el fondo y la pantalla decía que todo salió bien.
 - El cliente podía aceptar un encargo a un precio que no había visto.
 
+- **La propina se podía esquivar:** bastaba con que el teléfono mandara «no la acepto», y el pedido compartido de la mesa nunca la llevaba. Ahora decide solo la configuración del local.
+
 **Pedidos**
+- Cuando un pedido no salía, en el teléfono el motivo quedaba debajo de la pantalla y parecía que «Confirmar» no hacía nada.
 - Un platillo oculto se podía pedir desde un carrito guardado.
 - Un pedido guardado sin señal entraba a cocina al día siguiente. Ahora, pasada media hora, pide confirmarlo de nuevo.
 - Lo servido durante un corte y agotado mientras tanto nunca llegaba a la caja (237).
@@ -86,8 +85,6 @@ El detalle está en los commits de la rama, uno por problema.
 
 ## Orden para ponerlo en producción
 
-**Antes de nada: el repositorio es público y esta rama explica fallos que siguen vivos en producción.** Conviene cerrarlo antes de publicarla, o publicar, aplicar y desplegar el mismo día. La rama estuvo unos minutos en GitHub el 29 de diciembre, sin PR, y se retiró.
-
 1. Aplicar **233, 235, 236, 237, 238 y 239**. La **236 es obligatoria antes** del código nuevo; las otras van en cualquier momento.
 2. Integrar la rama y esperar a que el despliegue termine.
 3. Aplicar la **234 después**: antes, un dueño con sesión no puede abrir la carta de otro local.
@@ -95,13 +92,13 @@ El detalle está en los commits de la rama, uno por problema.
 
 ## Decisiones del dueño
 
-1. **Propina obligatoria.** Leogin la suma sin que el comensal pueda quitarla. Según la prensa, DIACO sostiene que en Guatemala es voluntaria ([2023](https://www.prensalibre.com/revista-d/propina-diaco-0-1280272233/), [distribución](https://www.prensalibre.com/economia/polemica-por-distribucion-de-propina/)). No se revisó el Decreto 06-2003 ni es asesoría legal: conviene consultarlo antes de vender. Hacerla opcional lleva maqueta.
+1. **Propina: decidido el 29 de diciembre.** Viene apagada y encenderla es opción del restaurante. Encendida, el comensal no puede quitarla. Queda dicho que, según la prensa, DIACO la considera voluntaria ([2023](https://www.prensalibre.com/revista-d/propina-diaco-0-1280272233/)); no se revisó la norma.
 2. **Descuento a una mesa con firma.** Existe en el código, pero ninguna pantalla lo abre. Recuperarlo o quitarlo; lleva maqueta.
 3. **Pedido pendiente sin señal.** Quien confirmó sin señal, cerró y vuelve solo a la carta no ve ningún aviso hasta abrir el carrito. Lleva maqueta.
 4. **Encargos entregados.** Su dinero no entra a Caja ni a Finanzas.
 5. **Suspensión automática por falta de pago.** En producción está apagada.
 6. **Local pausado.** El comensal lee «Este menú no existe».
-7. **Repositorio público.** No tiene claves, pero todo el código está a la vista, y publicar esta rama daría la receta de lo que aún no está corregido en producción.
+7. **Repositorio público.** No tiene claves, pero todo el código está a la vista.
 
 ## Lo que no se pudo comprobar
 
@@ -120,7 +117,7 @@ El detalle está en los commits de la rama, uno por problema.
 - En modo kiosko, un carrito abandonado queda para la siguiente persona, y se pide teléfono.
 - Mesero, Cocina y Reparto pueden leer directo en la base pedidos, cupones e ingredientes con su costo, solo de su local.
 - Caja escribe siempre «Q», aunque el local use otra moneda.
-- Los avisos de pedido nuevo apilados tapan la parte de arriba del teléfono (zona del PR #356).
+- Los avisos de pedido nuevo apilados tapan la parte de arriba del teléfono (los avisos de #356 no cambian ese lugar).
 - Quedan textos de 11 px y ajustes de accesibilidad en pantallas secundarias.
 - `agente-impresion/package.json` dice 0.7.1 y el programa 0.8.1.
 - Hay 20 PR abiertos, la mitad de actualizaciones automáticas.

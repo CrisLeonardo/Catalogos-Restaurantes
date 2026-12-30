@@ -92,6 +92,8 @@ Informe: [`AUDITORIA_PRUEBA_DE_FUEGO_2026-12-29.md`](docs/auditorias/AUDITORIA_P
 - **Cambia quién autoriza:** Caja y Recepción ya no se aprueban solas anulaciones ni descuentos; hace falta el dueño o un encargado.
 - **Sin internet funciona de verdad** con la PC del local: el navegador lo bloqueaba. Lo servido durante el corte siempre llega a la caja.
 - **El salón se actualiza en vivo**, y descargar el respaldo de un año ya no tumba el servidor.
+- **Propina:** sigue apagada de fábrica y encenderla es opción del restaurante. Encendida, se cobra siempre: el comensal no puede quitarla, ni en el pedido compartido de la mesa, donde nunca se sumaba.
+- **Cuando un pedido no sale, el motivo queda a la vista** en el teléfono.
 - **El dinero cuadra** con anulaciones, con más de mil pedidos y con cantidades como «Q1,250».
 - **En el checkout**, lo que escribe el comensal ya no lo pisan sus datos de la vez pasada, y un pedido guardado sin señal no entra solo al día siguiente.
 - **Permisos:** cada puesto toca solo lo suyo también en la base, y los costos dejan de ser legibles con la llave pública.
