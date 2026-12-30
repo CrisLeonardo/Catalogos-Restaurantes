@@ -45,13 +45,17 @@ interface HojaCobroProps {
   nota?: string;
   /** Para avisar si no hay turno de caja abierto (CAJA-01). */
   restaurantId?: string;
+  /** Abre «Descuento». Sin esto (para llevar, práctica, todo con cupón) no hay botón. */
+  onDescuento?: () => void;
+  /** Por qué se rebajó, para decirlo junto al importe. */
+  motivoDescuento?: string | null;
   /** Abre ya en «Dividir cuenta». */
   dividirAlAbrir?: boolean;
 }
 
 export default function HojaCobro({
   titulo, resumen, desglose, porCobrar, yaCobrado, saldosPlatos, contexto, money, redondear,
-  busy, onClose, onCobrarTodo, onCobrarParte, onAbonar, onGuardarPartes, mantieneMesa, nota, restaurantId, dividirAlAbrir = false,
+  busy, onClose, onCobrarTodo, onCobrarParte, onAbonar, onGuardarPartes, mantieneMesa, nota, restaurantId, onDescuento, motivoDescuento, dividirAlAbrir = false,
 }: HojaCobroProps) {
   /* Sin turno abierto, el cobro queda «fuera de turno» y el arqueo no lo
      encuentra (auditoría 28-nov, CAJA-01): se ofrece abrirlo aquí mismo. */
@@ -92,6 +96,8 @@ export default function HojaCobro({
   const [recibido, setRecibido] = useState('');
 
   const saldada = contexto?.saldada ?? false;
+  /* Cortesía completa: no se debe nada y nadie ha pagado. Se puede corregir. */
+  const invita = saldada && yaCobrado === 0 && !!desglose && desglose.discount > 0;
   const puedeAbonar = !!contexto && !contexto.avisoCuotas;
   const cobrables = [...resumen.cocina, ...resumen.servidas].filter((l) =>
     !l.pagada && !l.enviando && (!saldosPlatos || (saldosPlatos[l.id] ?? 0) > 0));
@@ -149,8 +155,9 @@ export default function HojaCobro({
   const debajo = [
     desglose && desglose.delivery > 0 ? `Envío ${money(desglose.delivery)}` : null,
     desglose && desglose.tip > 0 ? `Incluye ${money(desglose.tip)} de propina` : null,
-    desglose && desglose.discount > 0 ? `Descuento ${money(desglose.discount)}` : null,
     yaCobrado > 0 ? `Ya pagaron ${money(yaCobrado)}` : null,
+    desglose && desglose.discount > 0 ? `Descuento ${money(desglose.discount)}` : null,
+    desglose && desglose.discount > 0 ? motivoDescuento : null,
   ].filter(Boolean).join(' · ');
 
   return (
@@ -162,7 +169,12 @@ export default function HojaCobro({
       footer={(
         <>
           {saldada ? (
-            <p className={css.nota}>Cuenta pagada. La mesa sigue ocupada hasta que la liberes.</p>
+            <>
+              <p className={css.nota}>{invita
+                ? 'La casa invita: no queda nada por cobrar. La mesa sigue ocupada hasta que la liberes.'
+                : 'Cuenta pagada. La mesa sigue ocupada hasta que la liberes.'}</p>
+              {invita && onDescuento && <button type="button" className="pase-boton" data-alto onClick={onDescuento}>Cambiar descuento</button>}
+            </>
           ) : (
             <>
               {mostrarPago && (
@@ -178,9 +190,16 @@ export default function HojaCobro({
                 </>
               )}
               {puedeDividir && (
-                <button type="button" className="pase-boton" data-alto disabled={busy} onClick={() => elegirModo(modo === 'todo' ? primerModo : 'todo')}>
-                  {modo === 'todo' ? 'Dividir cuenta' : 'Cobrar la cuenta completa'}
-                </button>
+                <div className={modo === 'todo' && onDescuento ? css.par : css.pie}>
+                  <button type="button" className="pase-boton" data-alto disabled={busy} onClick={() => elegirModo(modo === 'todo' ? primerModo : 'todo')}>
+                    {modo === 'todo' ? 'Dividir cuenta' : 'Cobrar la cuenta completa'}
+                  </button>
+                  {modo === 'todo' && onDescuento && (
+                    <button type="button" className="pase-boton" data-alto disabled={busy} onClick={onDescuento}>
+                      {desglose && desglose.discount > 0 ? 'Cambiar descuento' : 'Descuento'}
+                    </button>
+                  )}
+                </div>
               )}
             </>
           )}

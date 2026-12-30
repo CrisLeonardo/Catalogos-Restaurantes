@@ -14,6 +14,7 @@ import WaiterCallButton from '@/components/menu/waiter-call-button';
 import ServiceBar from '@/components/menu/service-bar';
 import { useAvisoCanje } from '@/components/menu/use-aviso-canje';
 import BottomNav, { type NavTab } from '@/components/menu/bottom-nav';
+import { AvisoPedidoEnEspera, usePedidoEnEspera } from '@/components/menu/pedido-en-espera';
 import { VitrinaBag, VitrinaTopBar } from '@/components/menu/vitrina-bar';
 import { useHojaEnHistorial, leerHojaGuardada, olvidarHojaGuardada } from '@/components/menu/use-hoja-en-historial';
 import { useCart, carritoGuardadoTieneAlgo } from '@/lib/cart-context';
@@ -470,6 +471,16 @@ export default function MenuClient({
     </>
   ) : null;
 
+  // Un pedido confirmado sin señal que el restaurante todavía no tiene.
+  const enEspera = usePedidoEnEspera({
+    restaurantId,
+    activo: ordersEnabled && !demo && !kiosk && !cartOpen && !grupo.vista,
+    onEnviado: () => { setHasActiveOrder(true); setOrderRefreshKey((k) => k + 1); },
+  });
+  const avisoEnEspera = (columna = false) => enEspera && (
+    <AvisoPedidoEnEspera espera={enEspera} columna={columna} onVer={() => openBag('pago', 'mio')} onSeguir={openPedidos} />
+  );
+
   const canCheckoutInSheet = !demo && !!checkoutData && !checkoutData.blockedReason;
   const restauranteNombre = checkoutData?.restaurantName ?? config.brandName;
   /* En la mesa ya existe el pedido compartido por QR: aquí es para pedir a
@@ -821,7 +832,14 @@ export default function MenuClient({
         />
       )}
       {ordersEnabled && (vitrina
-        ? !selected && !cartOpen && !accountOpen && <VitrinaBag onOpen={() => openBag('bolsa', 'mio')} conBarra={vitrinaConBarra} />
+        ? !selected && !cartOpen && !accountOpen && (enEspera
+          ? (
+            <div className="m-vbag-wrap m-vbag-pila" data-con-barra={vitrinaConBarra ? '1' : undefined}>
+              {avisoEnEspera()}
+              {!enEspera.ocupaLaBolsa && <VitrinaBag suelta onOpen={() => openBag('bolsa', 'mio')} />}
+            </div>
+          )
+          : <VitrinaBag onOpen={() => openBag('bolsa', 'mio')} conBarra={vitrinaConBarra} />)
         : !selected && !cartOpen && (esMuestra || kiosk) && <CartBar onOpen={() => openBag('bolsa', 'mio')} navigationVisible={false} />)}
 
       {/* En la Vitrina el pedido en curso flota sobre la carta. Se monta siempre
@@ -849,6 +867,8 @@ export default function MenuClient({
       )}
       {barraVisible && !grupo.vista && (
         <PedidoLateral
+          aviso={avisoEnEspera(true)}
+          soloAviso={!!enEspera?.ocupaLaBolsa}
           onAbrirGrupo={ofrecerGrupo ? () => openBag('grupo', 'mio') : undefined}
           avisoCanje={avisoCanje}
           onVer={() => openBag('bolsa', 'mio')}
@@ -884,7 +904,8 @@ export default function MenuClient({
       {barraVisible && (
         <div className="m-barra-telefono">
           <BottomNav
-            pedido={barra.count > 0 ? {
+            aviso={avisoEnEspera()}
+            pedido={barra.count > 0 && !enEspera?.ocupaLaBolsa ? {
               count: barra.count,
               importe: formatPrice(barra.total, config),
               label: grupo.esInvitado ? 'Lo tuyo' : content.cart.barCta,

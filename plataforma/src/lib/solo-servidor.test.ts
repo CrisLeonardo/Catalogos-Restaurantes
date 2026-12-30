@@ -54,5 +54,5 @@ describe('lo del servidor no llega al navegador', () => {
       }
     }
     expect(malos).toEqual([]);
-  });
+  }, 30_000); // Lee todo `src`: con la máquina ocupada pasa de los 5 s de fábrica.
 });

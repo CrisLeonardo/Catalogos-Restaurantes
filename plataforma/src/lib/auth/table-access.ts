@@ -24,6 +24,8 @@ export interface TableActor {
   userId: string;
   role: string;
   effectiveRole: string;
+  /** Sus permisos EN ESTE local, no los de su sucursal de origen. */
+  permissions: string[] | null;
   /** El restaurante del perfil. `null` en el super admin, que no tiene uno. */
   profileRestaurantId: string | null;
 }
@@ -97,6 +99,7 @@ export async function assertTableAccess(
       userId: user.id,
       role,
       effectiveRole: efectivo.role ?? role,
+      permissions: efectivo.permissions ?? null,
       profileRestaurantId: (profile.restaurant_id as string | null) ?? null,
     },
   };

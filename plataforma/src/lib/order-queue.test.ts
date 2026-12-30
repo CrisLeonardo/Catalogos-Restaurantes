@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { causaNoGuardado, conEspera, esElMismoCarrito, getQueuedOrders, pedidoParaRetomar, removeQueuedOrder, saveQueuedOrder } from './order-queue';
+import { causaNoGuardado, conEspera, esElMismoCarrito, getQueuedOrders, pasoLaEspera, pedidoParaRetomar, removeQueuedOrder, saveQueuedOrder, sinLoPedido } from './order-queue';
 import { noSeEnvio } from '@/components/checkout/checkout-model';
 
 /** localStorage de mentira: guarda en memoria y puede fallar a voluntad. */
@@ -138,5 +138,38 @@ describe('un pedido guardado sin señal caduca (prueba de fuego 2026-12-29)', ()
     expect(conEspera({ a: 1 }, 'ayer', ahora)).toEqual({ a: 1 });
     expect(conEspera({ a: 1 }, null, ahora)).toEqual({ a: 1 });
     expect(conEspera(null, '2026-12-29T17:20:00Z', ahora)).toBeNull();
+  });
+});
+
+describe('un pedido en espera y el carrito (29-dic)', () => {
+  const linea = (productId: string, quantity: number, extra: object = {}) => ({ productId, quantity, ...extra });
+  const pedidoDe = (...items: object[]) => ({ items });
+
+  it('con el mismo carrito no queda nada', () => {
+    expect(sinLoPedido([linea('a', 2), linea('b', 1)], pedidoDe(linea('b', 1), linea('a', 2)))).toEqual([]);
+  });
+
+  it('lo que se agregó después sigue ahí, aunque sea más de lo mismo', () => {
+    expect(sinLoPedido([linea('a', 3), linea('c', 1)], pedidoDe(linea('a', 2)))).toEqual([linea('a', 1), linea('c', 1)]);
+  });
+
+  it('no confunde otra opción ni otra nota con lo pedido', () => {
+    const grande = linea('a', 1, { options: [{ groupId: 'g', choiceId: 'grande' }] });
+    const sinCebolla = linea('a', 1, { note: 'sin cebolla' });
+    expect(sinLoPedido([grande, sinCebolla], pedidoDe(linea('a', 1)))).toEqual([grande, sinCebolla]);
+  });
+
+  it('los premios canjeados salen; los otros se quedan', () => {
+    const premio = (rewardId: string) => linea('p', 1, { rewardId });
+    expect(sinLoPedido([premio('r1'), premio('r2')], { items: [], rewardLines: [{ rewardId: 'r1' }] })).toEqual([premio('r2')]);
+  });
+
+  it('caduca a la media hora, salvo que traiga su hora', () => {
+    const ahora = Date.parse('2026-12-29T18:00:00Z');
+    const hace = (min: number, payload: object = {}) => ({ clientId: 'x', payload, queuedAt: new Date(ahora - min * 60_000).toISOString() });
+    expect(pasoLaEspera(hace(30), ahora)).toBe(false);
+    expect(pasoLaEspera(hace(31), ahora)).toBe(true);
+    expect(pasoLaEspera(hace(300, { programadoPara: '2026-12-30T18:00:00Z' }), ahora)).toBe(false);
+    expect(pasoLaEspera({ ...hace(1), queuedAt: 'ayer' }, ahora)).toBe(false);
   });
 });

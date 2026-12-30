@@ -97,11 +97,11 @@ Después se abrieron la portada, los planes, la entrada y una carta, sin errores
 ## Decisiones del dueño
 
 1. **Propina: decidido el 29 de diciembre.** Viene apagada y encenderla es opción del restaurante. Encendida, el comensal no puede quitarla. Queda dicho que, según la prensa, DIACO la considera voluntaria ([2023](https://www.prensalibre.com/revista-d/propina-diaco-0-1280272233/)); no se revisó la norma.
-2. **Descuento a una mesa con firma.** Existe en el código, pero ninguna pantalla lo abre. [Maqueta](../diseno/MAQUETA_DESCUENTO_PENDIENTE_PAUSA_2026-12-29.html) lista para decidir.
-3. **Pedido pendiente sin señal.** Quien confirmó sin señal, cerró y vuelve solo a la carta no ve ningún aviso hasta abrir el carrito. En la misma maqueta.
+2. **Descuento a una mesa con firma: decidido el 29 de diciembre y construido** según la [maqueta](../diseno/MAQUETA_DESCUENTO_PENDIENTE_PAUSA_2026-12-29.html). Lo firma quien autoriza las anulaciones, no baja la propina y queda anotado. El código anterior rebajaba pedido por pedido, sin candado; ahora lo hace la base en un solo paso (migración 240).
+3. **Pedido pendiente sin señal: decidido el 29 de diciembre y construido.** La carta avisa. Sale solo durante la primera media hora; después pregunta.
 4. **Encargos entregados.** Su dinero no entra a Caja ni a Finanzas.
 5. **Suspensión automática por falta de pago.** En producción está apagada.
-6. **Local pausado.** El comensal lee «Este menú no existe». En la misma maqueta.
+6. **Local pausado: decidido el 29 de diciembre y construido.** Dice su nombre, sin el motivo.
 7. **Recuperar la contraseña: decidido el 29 de diciembre.** Solo por WhatsApp. El tutorial y la ayuda prometían un enlace por correo que no llegaba; ya no.
 8. **Repositorio público.** No tiene claves, pero todo el código está a la vista.
 

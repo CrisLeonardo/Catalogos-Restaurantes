@@ -34,6 +34,9 @@ import {
 } from '@/lib/cobro-intento';
 import { createServiceClient } from '@/lib/supabase/service';
 import { assertTableAccess } from '@/lib/auth/table-access';
+import { listarAprobadores, verificarAprobador } from '@/lib/auth/firma-encargado';
+import { puedeAprobar, type Aprobador } from '@/lib/void-approval';
+import { MOTIVO_MAX, MOTIVO_MIN, descuentoValido, type TipoDescuento } from '@/lib/servicio/descuento';
 import { revalidarSalon } from '@/lib/salon-cache';
 import { hayTurnosDeMesa } from '@/lib/db/table-sessions';
 import { faltaLaColumna, faltaLaFuncion } from '@/lib/db/migracion-ausente';
@@ -442,6 +445,66 @@ export async function ejecutarAbonoMesa(
   }
   revalidarSalon();
   return resultado;
+}
+
+/* ────────────────────────────────────────────────────────────
+   DESCUENTO DE MESA
+   ------------------------------------------------------------
+   Lo firma la misma gente que firma una anulación: dueño y encargado lo
+   aplican solos; los demás pasan el aparato a alguien de la lista, que
+   teclea su PIN. El dinero, el motivo y la firma se guardan juntos en la
+   base (migración 240), con el mismo candado que cobrar.
+   ──────────────────────────────────────────────────────────── */
+
+/** ¿Puede quien está cobrando firmar solo, o a quién le pasa el aparato? */
+export async function quienAutorizaDescuento(
+  restaurantId: string,
+): Promise<{ firmaSolo: boolean; encargados: Aprobador[] } | { error: string }> {
+  const acceso = await assertTableAccess(restaurantId, ['caja.cobrar']);
+  if ('error' in acceso) return acceso;
+  const { effectiveRole, permissions } = acceso.actor;
+  if (puedeAprobar(effectiveRole, permissions)) return { firmaSolo: true, encargados: [] };
+  return { firmaSolo: false, encargados: await listarAprobadores(createServiceClient(), restaurantId) };
+}
+
+export async function descontarMesa(restaurantId: string, datos: {
+  mesa: number;
+  /** La cuenta que se estaba viendo: si cambió, no se aplica. */
+  cuenta: string;
+  tipo: TipoDescuento;
+  /** 0 = quitar el descuento. */
+  valor: number;
+  motivo: string;
+  encargado?: string | null;
+  pin?: string | null;
+}): Promise<{ error?: string; aplicado?: number }> {
+  const motivo = typeof datos.motivo === 'string' ? datos.motivo.trim() : '';
+  if (!Number.isInteger(datos.mesa) || datos.mesa < 1 || !/^[a-f0-9]{32}$/.test(datos.cuenta)
+      || !descuentoValido(datos.tipo, datos.valor)) return { error: 'Escribe un descuento válido.' };
+  if (motivo.length < MOTIVO_MIN || motivo.length > MOTIVO_MAX) return { error: 'Escribe el motivo del descuento.' };
+
+  const acceso = await assertTableAccess(restaurantId, ['caja.cobrar']);
+  if ('error' in acceso) return acceso;
+  const { userId, effectiveRole, permissions } = acceso.actor;
+  const db = createServiceClient();
+  let firmante = userId;
+  if (!puedeAprobar(effectiveRole, permissions)) {
+    if (!datos.encargado || !datos.pin) return { error: 'Un descuento lo autoriza un encargado con su PIN.' };
+    const firma = await verificarAprobador(db, restaurantId, datos.encargado, datos.pin);
+    if ('error' in firma) return firma;
+    firmante = firma.id;
+  }
+
+  const { data, error } = await db.rpc('leogin_descontar_mesa', {
+    p_restaurant: restaurantId, p_mesa: datos.mesa, p_cuenta: datos.cuenta, p_tipo: datos.tipo,
+    p_valor: datos.valor, p_motivo: motivo, p_actor: userId, p_firmante: firmante,
+  });
+  if (error) {
+    if (faltaLaFuncion(error)) return { error: 'Falta la migración 240 para poner descuentos.' };
+    return { error: /^(LGD0[12]|22023)$/.test(error.code ?? '') ? error.message : 'No se pudo poner el descuento. Inténtalo otra vez.' };
+  }
+  revalidarSalon();
+  return { aplicado: Number((data as { aplicado: number }).aplicado) };
 }
 
 /* ────────────────────────────────────────────────────────────

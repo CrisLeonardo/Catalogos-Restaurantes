@@ -171,6 +171,28 @@ export const getRestaurantBySlugCached = cache(
 );
 
 /**
+ * ¿Esta dirección es de un local que Leogin puso en pausa a mano? Lo pregunta
+ * solo la página 404: el comensal que escaneó un código bueno merece leer el
+ * nombre del lugar, no «este menú no existe». Trae nada más nombre y logo; el
+ * motivo no sale de aquí. Si la lectura falla, se queda el 404 de siempre.
+ */
+export const getLocalEnPausa = cache(
+  async (slug: string): Promise<{ nombre: string; logo: string | null } | null> => {
+    if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) return null;
+    const { data } = await createServiceClient()
+      .from('restaurants')
+      .select('name, status, restaurant_billing(suspended_for_nonpayment), restaurant_themes(*)')
+      .eq('slug', slug)
+      .eq('status', 'suspended')
+      .maybeSingle();
+    if (!data || estadoPublico(data) !== 'oculta') return null;
+    const tema = (Array.isArray(data.restaurant_themes) ? data.restaurant_themes[0] : data.restaurant_themes) as RestaurantTheme | null;
+    const { config } = resolveTheme(tema, slug, { brandName: data.name });
+    return { nombre: data.name, logo: config.pwaIconUrl ?? config.logoUrl ?? null };
+  }
+);
+
+/**
  * Igual que getRestaurantBySlugCached, pero por id. Para la portada de
  * Leogin, que enseña el menú de un restaurante elegido en el Super
  * (vitrina y testimonios, WEB-02/03): el id no cambia aunque cambie el

@@ -63,6 +63,10 @@ export function humanizarClave(clave: string): string {
   return t ? t.charAt(0).toUpperCase() + t.slice(1) : clave;
 }
 
+/** «, con la firma de Marta»: quién puso su PIN, si no fue quien lo hizo. */
+const autorizo = (m: Record<string, unknown>) =>
+  typeof m.autorizo === 'string' && m.autorizo ? `, con la firma de ${m.autorizo}` : '';
+
 /** El verbo y su complemento, sin el sujeto («anuló un plato…»). */
 function queHizo(r: ActivityLike): string {
   const m = r.meta ?? {};
@@ -80,8 +84,9 @@ function queHizo(r: ActivityLike): string {
       const cuanto = m.tipo === 'percent' && valor != null
         ? `del ${valor} %`
         : monto != null ? `de ${fmtMoney(monto)}` : '';
+      if (valor === 0) return `quitó el descuento de la mesa ${e}${autorizo(m)}`;
       const motivo = typeof m.motivo === 'string' && m.motivo ? ` («${m.motivo}»)` : '';
-      return `aplicó un descuento ${cuanto} en la mesa ${e}${motivo}`.replace(/\s+/g, ' ');
+      return `aplicó un descuento ${cuanto} en la mesa ${e}${motivo}${autorizo(m)}`.replace(/\s+/g, ' ');
     }
     case 'articulo_libre':
       return `agregó un artículo fuera del menú al pedido ${e}`;

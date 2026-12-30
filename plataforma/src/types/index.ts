@@ -306,6 +306,9 @@ export interface Order {
   delivery_fee: number;
   /** Descuento aplicado (migración 022, cupón desde migración 093); total = subtotal + envío - descuento. */
   discount: number;
+  gift_card_id?: string | null;
+  /** Por qué se rebajó en la mesa (migración 240). Solo para el equipo. */
+  descuento_motivo?: string | null;
   coupon_id: string | null;
   coupon_code: string | null;
   /** Propina aplicada (migración 027); solo DINE_IN cuando el restaurante la habilita. */

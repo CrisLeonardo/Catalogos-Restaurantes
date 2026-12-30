@@ -5,7 +5,22 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
 ## Sin publicar
-Sin migraciones.
+Migración **240**, **antes** de desplegar el código. Maqueta aprobada: [`MAQUETA_DESCUENTO_PENDIENTE_PAUSA_2026-12-29.html`](docs/diseno/MAQUETA_DESCUENTO_PENDIENTE_PAUSA_2026-12-29.html).
+
+### Descuento a una mesa, con motivo y firma
+- **Al cobrar, junto a «Dividir cuenta»:** 5, 10, 15 o 20 %, u otra cantidad en quetzales, y por qué.
+- **Lo firma quien autoriza las anulaciones.** Dueño y encargado lo aplican solos; los demás piden el PIN de un encargado. También para quitarlo. Queda en la actividad del local con el motivo y quién firmó.
+- **Baja la comida, no la propina**, y no puede pasar de lo que falta por pagar. Uno nuevo sustituye al anterior.
+- **No se suma a otro beneficio:** un pedido con cupón, puntos o vale se queda como está.
+- Límites: es para mesas, no para llevar ni a domicilio. Lo que se pida después del descuento no se rebaja solo; se toca «Cambiar descuento».
+
+### Un pedido sin señal ya no se queda callado
+- **Quien confirmó sin señal ve el aviso en la carta** aunque la cierre y vuelva: antes solo aparecía al abrir el carrito.
+- **Al volver la señal sale solo durante la primera media hora.** Después pregunta «¿Lo envío?», por si ya comió en otro lado.
+
+### El local en pausa dice su nombre
+- Quien escanea el código de un local que Leogin puso en pausa lee **su nombre, que por ahora no recibe pedidos por aquí** y «Volver a intentar». Antes decía «Este menú no existe» y le ofrecía crear un restaurante.
+- Por falta de pago no cambia nada: la carta se sigue viendo, sin pedidos.
 
 ### La contraseña se recupera solo por WhatsApp
 - El tutorial, la ayuda y el registro ya no prometen un enlace por correo: dicen que se pide por WhatsApp.

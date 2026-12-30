@@ -1,5 +1,7 @@
 import { headers } from 'next/headers';
 import { Glass } from '@/components/glass';
+import { LocalEnPausa } from '@/components/menu/local-en-pausa';
+import { getLocalEnPausa } from '@/lib/db/restaurants';
 import { stableRootUrl } from '@/lib/tenant';
 
 /* ============================================================
@@ -12,7 +14,10 @@ import { stableRootUrl } from '@/lib/tenant';
    · en la dirección de un restaurante que no existe, lo dice con
      palabras de comensal, ofrece volver a Leogin y —quien llega
      aquí a veces es el dueño buscando su menú— «Crea tu menú gratis»;
-   · en el dominio principal, «esta página no existe» y el inicio.
+   · en el dominio principal, «esta página no existe» y el inicio;
+   · si el restaurante existe y Leogin lo puso en pausa, dice su nombre y qué
+     hacer (prueba de fuego 2026-12-29), en todas sus direcciones: la carta,
+     la mesa escaneada, el pago y el seguimiento.
    ============================================================ */
 
 const btnBase: React.CSSProperties = {
@@ -24,6 +29,8 @@ const btnBase: React.CSSProperties = {
 export default async function NotFound() {
   const h = await headers();
   const slug = h.get('x-admin-area') ? null : h.get('x-tenant-slug');
+  const enPausa = slug ? await getLocalEnPausa(slug).catch(() => null) : null;
+  if (enPausa) return <LocalEnPausa {...enPausa} />;
   const root = stableRootUrl();
 
   return (

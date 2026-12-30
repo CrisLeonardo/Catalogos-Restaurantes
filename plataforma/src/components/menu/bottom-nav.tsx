@@ -31,6 +31,9 @@ interface Props {
   onSelectCuenta: () => void;
   /** Bolsa flotante encima de los 4 tabs (los tabs NUNCA ocultan sus nombres). */
   pedido?: PedidoEnBarra | null;
+  /** Un pedido confirmado que el restaurante todavía no tiene: va donde va
+      la bolsa, encima de las pestañas. */
+  aviso?: ReactNode;
   /** Opcional: si no vive en la cápsula superior (p. ej. Vitrina), va aquí. */
   mesero?: ReactNode;
   /** Punto verde en «Pedidos» cuando hay un pedido activo en curso. */
@@ -54,6 +57,7 @@ export default function BottomNav({
   onSelectFidelidad,
   onSelectCuenta,
   pedido = null,
+  aviso = null,
   mesero = null,
   hasActiveOrder = false,
   hasUnlockedReward = false,
@@ -69,6 +73,7 @@ export default function BottomNav({
   return (
     <nav className={styles.dock} aria-label="Navegación principal">
       <div className={styles.stack}>
+        {aviso}
         {lleva && (
           <button
             type="button"
