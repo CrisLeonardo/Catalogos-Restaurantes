@@ -81,6 +81,19 @@ El plan quedó cerrado en [`PLAN_ATRAE_CLIENTES_2026-12-07.md`](../archivo/plane
 - [ ] **Pie del recibo** en impresoras térmicas de 58 y 80 mm, con la PC principal.
 - [ ] **El recibo impreso desde el navegador**, sin PC principal, todavía no lleva el pie de puntos.
 
+## Prueba de fuego 2026-12-29 — antes de lanzar
+
+Informe: [`AUDITORIA_PRUEBA_DE_FUEGO_2026-12-29.md`](../auditorias/AUDITORIA_PRUEBA_DE_FUEGO_2026-12-29.md).
+
+- [ ] **Aplicar 233, 235, 236, 237, 238 y 239, desplegar y después la 234.**
+- [ ] **Decidir la propina:** hoy es obligatoria y puede ir contra la norma guatemalteca.
+- [ ] **Un pago real con Recurrente**, de principio a fin.
+- [ ] **Un turno con teléfonos e impresora físicos**, con un corte de internet a propósito.
+- [ ] **Avisar a los locales:** Caja y Recepción ya no se autorizan solas; hace falta un encargado.
+- [ ] **Maquetas pendientes:** descuento de mesa con firma, aviso de pedido sin enviar al volver a la carta, local pausado.
+- [ ] **Encargos entregados** en Caja y Finanzas.
+- [ ] **Comanda repetida** cuando contestan a la vez la nube y el programa del local.
+
 ## Ya corregidos — verificados en código, sin acción pendiente
 
 - [x] Comanda de cocina se imprimía hasta 3 veces (tabla `print_jobs` evita reencolar).

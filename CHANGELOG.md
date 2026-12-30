@@ -78,6 +78,15 @@ Maqueta aprobada por el dueño el 2026-12-27 (con fotos de clientes: no se guard
 - **Un nombre largo ya no pierde su última letra** al repartirse en dos renglones, y el texto del horario ya no sale con dos puntos seguidos («10 p. m..»).
 - En `/antojo` siguen los dibujos generales, porque ahí no hay una carta de la cual tomar la estética.
 
+### Prueba de fuego antes de lanzar
+Informe: [`AUDITORIA_PRUEBA_DE_FUEGO_2026-12-29.md`](docs/auditorias/AUDITORIA_PRUEBA_DE_FUEGO_2026-12-29.md). Migraciones **233**, **235**, **236**, **237**, **238** y **239** antes del despliegue (la 236, obligatoria) y **234** después.
+- **Cambia quién autoriza:** Caja y Recepción ya no se aprueban solas anulaciones ni descuentos; hace falta el dueño o un encargado.
+- **Sin internet funciona de verdad** con la PC del local: el navegador lo bloqueaba. Lo servido durante el corte siempre llega a la caja.
+- **El salón se actualiza en vivo**, y descargar el respaldo de un año ya no tumba el servidor.
+- **El dinero cuadra** con anulaciones, con más de mil pedidos y con cantidades como «Q1,250».
+- **En el checkout**, lo que escribe el comensal ya no lo pisan sus datos de la vez pasada, y un pedido guardado sin señal no entra solo al día siguiente.
+- **Permisos:** cada puesto toca solo lo suyo también en la base, y los costos dejan de ser legibles con la llave pública.
+
 ## v0.65.0 · 2026-12-27 · Publicaciones con la estética de cada carta y control total para alguien de confianza
 PR #342, #343 y #344. Sin migraciones.
 
