@@ -83,12 +83,16 @@ El detalle está en los commits de la rama, uno por problema.
 
 **Caja y Recepción ya no se autorizan solas las anulaciones y los descuentos.** Antes bastaba tener ese puesto; ahora hace falta el dueño o un encargado con su PIN. Un local que hoy trabaja sin encargado tiene que nombrar uno.
 
-## Orden para ponerlo en producción
+## Cómo se puso en producción
 
-1. Aplicar **233, 235, 236, 237, 238 y 239**. La **236 es obligatoria antes** del código nuevo; las otras van en cualquier momento.
-2. Integrar la rama y esperar a que el despliegue termine.
-3. Aplicar la **234 después**: antes, un dueño con sesión no puede abrir la carta de otro local.
-4. Correr `plataforma/supabase/verificar_migraciones.sql`. La 154, pendiente desde antes, seguirá saliendo.
+El 29 de diciembre, en este orden y sin caídas:
+
+1. Migraciones **233, 235, 236, 237, 238 y 239**, con el código anterior todavía en línea.
+2. PR #357, con el CI en verde, y espera a que el despliegue terminara.
+3. Migración **234**: antes, un dueño con sesión no habría podido abrir la carta de otro local.
+4. Migración **154**, pendiente desde noviembre. `plataforma/supabase/verificar_migraciones.sql` ya no reporta ninguna.
+
+Después se abrieron la portada, los planes, la entrada y una carta, sin errores, y la llave pública ya no lee costos ni existencias. **No se revisó el panel con sesión.**
 
 ## Decisiones del dueño
 

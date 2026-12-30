@@ -85,7 +85,8 @@ El plan quedó cerrado en [`PLAN_ATRAE_CLIENTES_2026-12-07.md`](../archivo/plane
 
 Informe: [`AUDITORIA_PRUEBA_DE_FUEGO_2026-12-29.md`](../auditorias/AUDITORIA_PRUEBA_DE_FUEGO_2026-12-29.md).
 
-- [ ] **Aplicar 233, 235, 236, 237, 238 y 239, desplegar y después la 234.**
+- [x] **Migraciones 233 a 239 aplicadas y código desplegado** el 29-dic (#357). También la 154: no queda ninguna pendiente.
+- [ ] **Revisar Salón y Caja en producción** con la sesión del dueño.
 - [x] **Propina:** apagada de fábrica y opcional para el restaurante; encendida, el comensal no la quita (decisión del dueño, 29-dic).
 - [ ] **Un pago real con Recurrente**, de principio a fin.
 - [ ] **Un turno con teléfonos e impresora físicos**, con un corte de internet a propósito.

@@ -4,8 +4,8 @@ Cada versión es una etiqueta de git sobre un commit de `main` (`git show v0.7.0
 
 Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop llevan su propia versión (ver sus `package.json`).
 
-## Sin publicar
-Migraciones **229**, **230**, **231** y **232**: se aplican **antes** de desplegar el código.
+## v0.66.0 · 2026-12-29 · Prueba de fuego antes de lanzar, avisos que insisten y sesiones que no se cierran
+PR #346, #347, #348, #350 a #357. Migraciones **229** a **239**: todas antes de desplegar el código, salvo la **234**, que va después.
 
 ### Avisos que insisten hasta que alguien atienda
 Maqueta aprobada: [`MAQUETA_AVISOS_SONIDO_2026-12-29.html`](docs/diseno/MAQUETA_AVISOS_SONIDO_2026-12-29.html).
@@ -88,7 +88,7 @@ Maqueta aprobada por el dueño el 2026-12-27 (con fotos de clientes: no se guard
 - En `/antojo` siguen los dibujos generales, porque ahí no hay una carta de la cual tomar la estética.
 
 ### Prueba de fuego antes de lanzar
-Informe: [`AUDITORIA_PRUEBA_DE_FUEGO_2026-12-29.md`](docs/auditorias/AUDITORIA_PRUEBA_DE_FUEGO_2026-12-29.md). Migraciones **233**, **235**, **236**, **237**, **238** y **239** antes del despliegue (la 236, obligatoria) y **234** después.
+Informe: [`AUDITORIA_PRUEBA_DE_FUEGO_2026-12-29.md`](docs/auditorias/AUDITORIA_PRUEBA_DE_FUEGO_2026-12-29.md). Migraciones **233**, **235**, **236**, **237**, **238** y **239** antes del despliegue (la 236, obligatoria) y **234** después. Aplicadas en producción el 29 de diciembre, junto con la **154**, pendiente desde noviembre.
 - **Cambia quién autoriza:** Caja y Recepción ya no se aprueban solas anulaciones ni descuentos; hace falta el dueño o un encargado.
 - **Sin internet funciona de verdad** con la PC del local: el navegador lo bloqueaba. Lo servido durante el corte siempre llega a la caja.
 - **El salón se actualiza en vivo**, y descargar el respaldo de un año ya no tumba el servidor.
