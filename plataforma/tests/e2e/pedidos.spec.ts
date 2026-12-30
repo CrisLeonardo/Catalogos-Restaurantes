@@ -145,6 +145,31 @@ for (const plan of ['ESTANDAR', 'PREMIUM'] as const) test(`${plan === 'ESTANDAR'
   }
 });
 
+test('pedir a la mesa no la olvida: se puede seguir llamando al mesero', async ({ page }) => {
+  test.setTimeout(240_000);
+  const local = await makeTenant('ronda');
+  try {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(tenantUrl(local.slug, '/?mesa=3'));
+    const mesero = page.getByRole('button', { name: /mesa 3$/ }).first();
+    await expect(mesero).toBeVisible({ timeout: 90_000 });
+    const agregar = page.getByRole('button', { name: `Agregar ${local.productName}` });
+    await expect(async () => {
+      await agregar.click();
+      await expect(page.getByRole('button', { name: /^Ver carrito/ }).first()).toBeVisible({ timeout: 3_000 });
+    }).toPass({ timeout: 60_000 });
+    await page.goto(tenantUrl(local.slug, '/checkout'));
+    await page.getByRole('button', { name: 'Enviar a mi mesa' }).click();
+    await expect(page.getByText('¡Pedido enviado!')).toBeVisible({ timeout: 60_000 });
+
+    // Vuelve a la carta, como quien quiere pedir la cuenta.
+    await page.goto(tenantUrl(local.slug));
+    await expect(mesero).toBeVisible({ timeout: 30_000 });
+  } finally {
+    await cleanupTenant(local);
+  }
+});
+
 test.describe('Fase 0 — cobertura mínima E2E', () => {
   let tenantA: TestTenant;
   let tenantB: TestTenant;

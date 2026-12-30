@@ -7,6 +7,9 @@ Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop 
 ## Sin publicar
 Migración **240**, **antes** de desplegar el código. Maqueta aprobada: [`MAQUETA_DESCUENTO_PENDIENTE_PAUSA_2026-12-29.html`](docs/diseno/MAQUETA_DESCUENTO_PENDIENTE_PAUSA_2026-12-29.html).
 
+### Después de pedir, la mesa sigue
+- **Enviar un pedido en la mesa ya no la olvida.** Antes, al volver a la carta desaparecía «Mesero» y había que escanear otra vez para llamarlo o pedir la cuenta. La mesa sigue venciendo a las 3 horas del escaneo.
+
 ### Descuento a una mesa, con motivo y firma
 - **Al cobrar, junto a «Dividir cuenta»:** 5, 10, 15 o 20 %, u otra cantidad en quetzales, y por qué.
 - **Lo firma quien autoriza las anulaciones.** Dueño y encargado lo aplican solos; los demás piden el PIN de un encargado. También para quitarlo. Queda en la actividad del local con el motivo y quién firmó.
