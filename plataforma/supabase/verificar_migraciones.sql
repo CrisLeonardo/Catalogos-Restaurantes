@@ -522,7 +522,11 @@ huellas(n, que, ok, cuando) as (values
      'en cualquier momento: sin ella una consulta sin filtro ocupa la base varios segundos cuando hay miles de pedidos'),
   ('239', 'índices para eliminar un local con historia',
      to_regclass('public.order_payments_order_item_idx') is not null and to_regclass('public.order_payments_reverses_idx') is not null,
-     'en cualquier momento: sin ella no se puede eliminar un local con miles de ventas')
+     'en cualquier momento: sin ella no se puede eliminar un local con miles de ventas'),
+  ('240', 'descuento de una mesa, con motivo y firma',
+     to_regprocedure('public.leogin_descontar_mesa(uuid, integer, text, text, numeric, text, uuid, uuid)') is not null
+     and exists (select 1 from pg_trigger where tgname = 'leogin_descuento_no_pasa_de_la_comida' and not tgisinternal),
+     'ANTES del despliegue: sin ella el botón «Descuento» avisa que falta y no rebaja nada')
 )
 select n as migracion,
        case when ok is null then '—' when ok then 'sí' else 'NO' end as aplicada,

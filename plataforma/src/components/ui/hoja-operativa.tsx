@@ -11,7 +11,7 @@ function sobreVelo(event: MouseEvent<HTMLDialogElement>) {
 }
 
 export function HojaOperativa({
-  label, title, resumen, children, footer, onClose, closeLabel = 'Cerrar', className, deslizarParaCerrar = false,
+  label, title, resumen, children, footer, onClose, closeLabel = 'Cerrar', volver = false, className, deslizarParaCerrar = false,
 }: {
   label: string;
   title?: ReactNode;
@@ -21,6 +21,8 @@ export function HojaOperativa({
   footer?: ReactNode;
   onClose: () => void;
   closeLabel?: string;
+  /** Se llegó desde otra hoja: cerrar es volver, y la flecha va a la izquierda. */
+  volver?: boolean;
   className?: string;
   /** Teléfono: arrastrar hacia abajo cierra la hoja (ficha del platillo,
       fase 4 de «La carta que vende»). Solo con la hoja pegada abajo y el
@@ -100,6 +102,7 @@ export function HojaOperativa({
     <dialog
       ref={panel}
       className={cn('hoja-operativa', className)}
+      data-volver={volver || undefined}
       aria-label={label}
       onCancel={(event) => { event.preventDefault(); onClose(); }}
       onKeyDown={manejarTecla}
@@ -113,7 +116,7 @@ export function HojaOperativa({
       <header className="hoja-operativa-cabecera">
         <h2 ref={encabezado} tabIndex={-1}>{title ?? label}</h2>
         <button type="button" className="hoja-operativa-cerrar" aria-label={closeLabel} onClick={onClose}>
-          <Icon name="x" size={18} />
+          <Icon name={volver ? 'chevronLeft' : 'x'} size={volver ? 22 : 18} />
         </button>
         {resumen && <div className="hoja-operativa-resumen">{resumen}</div>}
       </header>

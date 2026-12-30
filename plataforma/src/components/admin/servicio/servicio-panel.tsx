@@ -48,6 +48,8 @@ import {
 import Carta from '@/components/admin/servicio/carta';
 import Comanda from '@/components/admin/servicio/comanda';
 import HojaCobro from '@/components/admin/servicio/hoja-cobro';
+import HojaDescuento from '@/components/admin/servicio/hoja-descuento';
+import { cuentaConDescuento } from '@/lib/servicio/descuento';
 import { HojaCobrado, conQuePagaron, vueltoDe } from '@/components/admin/servicio/cobro';
 import HojaRevisar from '@/components/admin/servicio/hoja-revisar';
 import {
@@ -162,6 +164,8 @@ type Hoja =
   | { k: 'mods'; product: Product; qty: number; line?: CartLine; volver?: 'revisar' }
   | { k: 'revisar' }
   | { k: 'cobrar'; dividir?: boolean }
+  /* Se abre desde el cobro y vuelve a él. */
+  | { k: 'descuento' }
   /* Ya se cobró: qué vuelto hay que entregar. */
   | { k: 'cobrado'; titulo: string; vuelto: number; detalle: string; falta: number; pedido: string | null }
   | { k: 'mesa' }
@@ -287,7 +291,7 @@ export default function ServicioPanel({
   useHojaEnHistorial({
     hoja: hoja?.k ?? null,
     cerrarTodo: () => setHoja(null),
-    cerrarArriba: () => setHoja((h) => (h?.k === 'mods' && h.volver ? { k: h.volver } : null)),
+    cerrarArriba: () => setHoja((h) => (h?.k === 'mods' && h.volver ? { k: h.volver } : h?.k === 'descuento' ? { k: 'cobrar' } : null)),
   });
   /* Se llegó desde el tablero de Mesas (`?volver=salon`): se ofrece volver. */
   const router = useRouter();
@@ -680,6 +684,10 @@ export default function ServicioPanel({
   const valorEnviado = desglose ? desglose.grandTotal : resumen.totalEnviado;
   const totalMesa = Math.round((valorEnviado + resumen.totalNuevo) * 100) / 100;
   const porCobrarReal = Math.max(0, contextoCobro?.saldo ?? Math.round((valorEnviado - cobrado) * 100) / 100);
+  const cuentaDescuento = useMemo(
+    () => (sel.kind === 'mesa' && contextoCobro ? cuentaConDescuento(mesaOrders) : null),
+    [sel.kind, contextoCobro, mesaOrders],
+  );
   const enLimpieza = mesaSel?.estado === 'limpieza';
   const puedeCobrar = puedeCobrarCuentas && !enLimpieza && (sel.kind === 'pedido' || !!contextoCobro)
     && resumen.nNuevas === 0 && !envioPendiente
@@ -2083,6 +2091,23 @@ export default function ServicioPanel({
           mantieneMesa={sel.kind === 'mesa'}
           restaurantId={restaurantId}
           dividirAlAbrir={hoja.dividir}
+          onDescuento={cuentaDescuento ? () => setHoja({ k: 'descuento' }) : undefined}
+          motivoDescuento={cuentaDescuento?.motivo}
+        />
+      )}
+
+      {hoja?.k === 'descuento' && sel.kind === 'mesa' && contextoCobro && cuentaDescuento && (
+        <HojaDescuento
+          restaurantId={restaurantId}
+          mesa={sel.n}
+          titulo={tituloSel}
+          cuenta={contextoCobro.cuenta}
+          porCobrar={porCobrarReal}
+          descuento={cuentaDescuento}
+          money={money}
+          onVolver={() => setHoja({ k: 'cobrar' })}
+          onAplicado={async () => { await cargarMesa(sel.n); setHoja((h) => (h?.k === 'descuento' ? { k: 'cobrar' } : h)); }}
+          onReleer={() => cargarMesa(sel.n)}
         />
       )}
 

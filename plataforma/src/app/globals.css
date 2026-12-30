@@ -2669,6 +2669,8 @@ html[data-canvas="movil"] .m-grid[data-cols="3"] {
   cursor: pointer;
 }
 .hoja-operativa-cerrar:hover { background: var(--surface-3); }
+.hoja-operativa[data-volver] .hoja-operativa-cabecera { grid-template-columns: auto minmax(0, 1fr); }
+.hoja-operativa[data-volver] .hoja-operativa-cerrar { order: -1; }
 .hoja-operativa-cuerpo { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px; }
 .hoja-operativa-cuerpo:last-child { padding-bottom: max(16px, env(safe-area-inset-bottom, 0px)); }
 .hoja-operativa-pie {

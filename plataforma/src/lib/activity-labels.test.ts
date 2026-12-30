@@ -31,6 +31,10 @@ describe('describirActividad', () => {
     expect(describirActividad(fila('order_status', 'SERVED'))).toBe('Pasó un pedido a «Servido»');
     expect(describirActividad(fila('descuento_mesa', '4', { tipo: 'percent', valor: 10, motivo: 'Cumpleaños' })))
       .toBe('Aplicó un descuento del 10 % en la mesa 4 («Cumpleaños»)');
+    expect(describirActividad(fila('descuento_mesa', '4', { tipo: 'amount', valor: 25, monto: 25, motivo: 'Una queja', autorizo: 'Marta' }, 'Leo')))
+      .toBe('Leo aplicó un descuento de Q25.00 en la mesa 4 («Una queja»), con la firma de Marta');
+    expect(describirActividad(fila('descuento_mesa', '4', { tipo: 'amount', valor: 0, monto: 0, motivo: 'Se quitó' }, 'Leo')))
+      .toBe('Leo quitó el descuento de la mesa 4');
     expect(describirActividad(fila('auto_archive', '1 mesa(s)'))).toBe('Cerró solo 1 mesa abandonada');
     expect(describirActividad(fila('channel_toggle', 'delivery', { active: true }))).toBe('Encendió «A domicilio»');
     expect(describirActividad(fila('mesa', '15', { pax: 5, sentar: true, source: 'reservation' })))

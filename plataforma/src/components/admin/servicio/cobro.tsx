@@ -45,11 +45,15 @@ export const conQuePagaron = (pagos: readonly PagoCobro[]) =>
 export const vueltoDe = (pagos: readonly PagoCobro[]) =>
   pagos.reduce((s, p) => s + (p.cashReceived != null ? Math.max(0, centavos(p.cashReceived) - centavos(p.amount)) : 0), 0) / 100;
 
-export function HojaDeCobro({ label, total, debajo, onClose, footer, children }: {
+export function HojaDeCobro({ label, total, antes, debajo, volver, onClose, footer, children }: {
   label: string;
   /** Lo que falta cobrar, ya escrito. */
   total: string;
+  /** Lo que se debía antes del descuento que se está eligiendo. */
+  antes?: string;
   debajo?: ReactNode;
+  /** Viene de otra hoja: «Volver al cobro». */
+  volver?: string;
   onClose: () => void;
   footer: ReactNode;
   children: ReactNode;
@@ -59,8 +63,13 @@ export function HojaDeCobro({ label, total, debajo, onClose, footer, children }:
       label={label}
       className={css.hoja}
       onClose={onClose}
+      volver={!!volver}
+      closeLabel={volver}
       resumen={<>
-        <p className={css.grande}><span className="sr-only">Por cobrar </span>{total}</p>
+        <p className={css.grande}>
+          <span className="sr-only">Por cobrar </span>{total}
+          {antes && <s><span className="sr-only">, antes </span>{antes}</s>}
+        </p>
         {debajo && <p className={css.debajo}>{debajo}</p>}
       </>}
       footer={<div className={css.pie}>{footer}</div>}

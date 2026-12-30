@@ -40,6 +40,9 @@ export const FUNCIONES_CRITICAS = [
   'leogin_cobrar_parte_mesa_idempotente',
   'leogin_cerrar_cuenta_pagada',
   'leogin_recuperar_intento_cobro',
+  // Descuento de mesa (migración 240)
+  'leogin_descontar_mesa',
+  'leogin_tope_descuento',
   // Cobro de un pedido en línea (migración 207)
   'leogin_cobrar_pedido',
   // Caja

@@ -8,6 +8,9 @@
 .hoja :global(.hoja-operativa-cuerpo) { padding: 0 20px 6px; }
 .hoja :global(.hoja-operativa-pie) { padding: 10px 20px max(20px, env(safe-area-inset-bottom, 0px)); border: 0; }
 .grande { margin: 0; font-size: 40px; line-height: 1.15; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.grande s { margin-left: 10px; font-size: 18px; font-weight: 500; letter-spacing: 0; color: var(--u-text-3); }
+.hoja[data-volver] :global(.hoja-operativa-cabecera) { padding-left: 8px; gap: 0 2px; }
+.hoja[data-volver] :global(.hoja-operativa-resumen) { padding-left: 12px; }
 .debajo { margin: 2px 0 0; font-size: 14px; line-height: 1.45; color: var(--u-text-2); font-variant-numeric: tabular-nums; }
 .cuerpo { display: grid; gap: 14px; padding-top: 14px; }
 .seg { display: flex; }
@@ -17,7 +20,13 @@
 .etiqueta { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
 .billetes { display: flex; flex-wrap: wrap; gap: 8px; }
 .billetes > button { flex: 1 1 58px; min-height: 48px; padding: 0 6px; font-size: 15px; font-variant-numeric: tabular-nums; }
-.billetes > button[aria-pressed='true'], .fila[aria-pressed='true'] { border-color: var(--adm-accent-fill); box-shadow: inset 0 0 0 1px var(--adm-accent-fill); }
+.motivos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.motivos > button { min-height: 48px; padding: 6px 10px; font-size: 15px; white-space: normal; }
+.motivos > .campo { grid-column: 1 / -1; font-weight: 500; }
+.motivos > .pin { text-align: center; font-weight: 700; letter-spacing: .3em; }
+.motivos > .pin::placeholder { letter-spacing: 0; }
+.pie > .par { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.billetes > button[aria-pressed='true'], .motivos > button[aria-pressed='true'], .fila[aria-pressed='true'] { border-color: var(--adm-accent-fill); box-shadow: inset 0 0 0 1px var(--adm-accent-fill); }
 .campo {
   width: 100%; height: 48px; padding: 0 12px; border: 1px solid var(--adm-border-2); border-radius: 11px; background: var(--adm-card); color: var(--u-text);
   font: 600 16px var(--ui-font-sans); font-variant-numeric: tabular-nums;
