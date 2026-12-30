@@ -86,6 +86,8 @@ El detalle está en los commits de la rama, uno por problema.
 
 ## Orden para ponerlo en producción
 
+**Antes de nada: el repositorio es público y esta rama explica fallos que siguen vivos en producción.** Conviene cerrarlo antes de publicarla, o publicar, aplicar y desplegar el mismo día. La rama estuvo unos minutos en GitHub el 29 de diciembre, sin PR, y se retiró.
+
 1. Aplicar **233, 235, 236, 237, 238 y 239**. La **236 es obligatoria antes** del código nuevo; las otras van en cualquier momento.
 2. Integrar la rama y esperar a que el despliegue termine.
 3. Aplicar la **234 después**: antes, un dueño con sesión no puede abrir la carta de otro local.
@@ -99,7 +101,7 @@ El detalle está en los commits de la rama, uno por problema.
 4. **Encargos entregados.** Su dinero no entra a Caja ni a Finanzas.
 5. **Suspensión automática por falta de pago.** En producción está apagada.
 6. **Local pausado.** El comensal lee «Este menú no existe».
-7. **Repositorio público.** No tiene claves, pero todo el código está a la vista.
+7. **Repositorio público.** No tiene claves, pero todo el código está a la vista, y publicar esta rama daría la receta de lo que aún no está corregido en producción.
 
 ## Lo que no se pudo comprobar
 
