@@ -72,7 +72,7 @@ async function syncOne(db: Db, agent: AgentIdentity, rawOrder: unknown): Promise
       error: parsed.error.issues[0]?.message ?? 'Datos inválidos.',
     };
   }
-  const { restaurantId, items, customer, paymentMethod, cashAmount, tipAccepted, clientId, waiterId } = parsed.data;
+  const { restaurantId, items, customer, paymentMethod, cashAmount, clientId, waiterId } = parsed.data;
 
   if (restaurantId !== agent.restaurantId) {
     return { clientId: clientId ?? null, ok: false, error: 'El pedido no pertenece a este restaurante.' };
@@ -159,7 +159,7 @@ async function syncOne(db: Db, agent: AgentIdentity, rawOrder: unknown): Promise
 
   const subtotal = verifiedItems.reduce((sum, i) => sum + i.price * i.quantity, 0);
   const fee = customer.type === 'DELIVERY' ? Math.max(0, Number(themeConfig.deliveryFee) || 0) : 0;
-  const tip = computeTip(themeConfig, customer.type, tipAccepted, subtotal);
+  const tip = computeTip(themeConfig, customer.type, subtotal);
   const total = Math.max(0, subtotal + fee + tip);
 
   const address =

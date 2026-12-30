@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Icon } from '@/components/icons';
 import { Field, PrimaryButton } from '@/components/menu/ui';
 import { leerCarritoGuardado, useCart } from '@/lib/cart-context';
@@ -135,6 +136,7 @@ export default function CheckoutForm({
   onVolverMenu,
 }: Props) {
   const config  = useThemeConfig();
+  const router  = useRouter();
   const content = useThemeContent();
   const checkoutTitleT = useText('heading', 'checkoutTitle');
   const avisoCanje = useAvisoCanje(restaurantId);
@@ -152,6 +154,8 @@ export default function CheckoutForm({
      líneas de `items` del pedido son las del carrito sin recompensas, en el
      mismo orden. */
   function aplicarPreciosNuevos(result: CreateOrderResult): string | null {
+    // Encendieron la propina con la carta abierta: se trae para verla en el total.
+    if (result.faltabaPropina) router.refresh();
     if (!result.preciosActualizados || !result.preciosCambiados) return null;
     const lineas = items.filter((i) => !i.rewardId);
     actualizarPrecios(lineas.map((l, i) => ({ lineId: l.lineId, price: result.preciosActualizados![i] ?? l.price })));
@@ -915,6 +919,7 @@ export default function CheckoutForm({
         const result = await grupo.enviar(resto);
         if (result.error) {
           clientIdRef.current = null;
+          if (result.faltabaPropina) router.refresh();
           setError(result.preciosCambiados ? avisoDePrecios(result.preciosCambiados, (n) => formatPrice(n, config)) : result.error);
           return;
         }

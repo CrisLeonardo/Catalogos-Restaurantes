@@ -95,6 +95,8 @@ export interface CreateOrderResult {
    *  unitarios vigentes, en el mismo orden que `items`, y qué cambió. */
   preciosActualizados?: number[];
   preciosCambiados?: PrecioCambiado[];
+  /** El restaurante cobra propina y la pantalla no la mostraba. */
+  faltabaPropina?: boolean;
 }
 
 export type VerifiedOrderItem = {
@@ -225,7 +227,6 @@ async function computeOrderPricing(
   restaurantId: string,
   themeConfig: ThemeConfig,
   orderType: CreateOrderInput['customer']['type'],
-  tipAccepted: boolean,
   couponCode: string | undefined,
   verifiedItems: VerifiedOrderItem[],
   zoneName: string | null | undefined,
@@ -267,10 +268,9 @@ async function computeOrderPricing(
   const applied = await resolveCoupon(restaurantId, couponCode, subtotal);
   const discount = applied ? applied.discount : 0;
 
-  // Propina: solo para los tipos de pedido que el restaurante habilitó
-  // (tipOrderTypes). Se calcula server-side sobre el subtotal (antes de
-  // descuento); el cliente solo indica si la acepta (boolean), nunca el monto.
-  const tip = computeTip(themeConfig, orderType, tipAccepted, subtotal);
+  // Propina: la decide el restaurante (tipEnabled + tipOrderTypes) y se
+  // calcula aquí sobre el subtotal, antes de descuento.
+  const tip = computeTip(themeConfig, orderType, subtotal);
 
   const total = Math.max(0, subtotal + fee - discount + tip);
 
@@ -680,13 +680,23 @@ export async function createOrder(
   }
 
   const { subtotal, fee, discount, tip, total, applied } = await computeOrderPricing(
-    restaurantId, themeConfig, customer.type, tipAccepted, parsed.data.couponCode, verifiedItems,
+    restaurantId, themeConfig, customer.type, parsed.data.couponCode, verifiedItems,
     customer.type === 'DELIVERY' ? customer.zone : null,
     zones,
     customer.type === 'DELIVERY'
       ? ((coverage as { distance_km: number | null } | null)?.distance_km ?? null)
       : null,
   );
+
+  /* El restaurante cobra propina y la pantalla no la mostró: carta abierta
+     desde antes de encenderla, o un envío manipulado. No se crea a escondidas
+     con otro total, y tampoco sin propina. */
+  if (tip > 0 && !tipAccepted) {
+    return {
+      error: `Este restaurante cobra ${themeConfig.tipPercent}% de propina. Revisa el total y vuelve a enviar.`,
+      faltabaPropina: true,
+    };
+  }
 
   // Reglas de domicilio: no se envían canjes de puntos solos (sin consumo pagado)
   // y, si el local configuró un mínimo opcional, el subtotal pagado debe alcanzarlo.
@@ -909,7 +919,7 @@ export async function createWaiterOrder(rawInput: unknown): Promise<WaiterOrderR
   const parsed = waiterOrderSchema.safeParse(rawInput);
   if (!parsed.success) return { error: mensajeDeValidacion(parsed.error.issues) };
 
-  const { restaurantId, items, customer, tipAccepted, clientId, openItems } = parsed.data;
+  const { restaurantId, items, customer, clientId, openItems } = parsed.data;
 
   // Autenticación obligatoria (es mesero, no cliente anónimo).
   const { data: { user } } = await getStaffUser();
@@ -1022,7 +1032,7 @@ export async function createWaiterOrder(rawInput: unknown): Promise<WaiterOrderR
   // La propina se calcula con el tipo YA normalizado: si no, un cliente
   // manipulado podía mandar type: 'DELIVERY' y cobrar (o evitar) la propina
   // de un tipo de pedido distinto al que se guarda.
-  const tip = computeTip(themeConfig, waiterOrderType, tipAccepted, subtotal);
+  const tip = computeTip(themeConfig, waiterOrderType, subtotal);
   const total = Math.max(0, subtotal + tip);
 
   const address = waiterOrderType === 'DINE_IN' && customer.tableNumber !== undefined

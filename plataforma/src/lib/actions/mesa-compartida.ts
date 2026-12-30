@@ -206,7 +206,7 @@ export async function enviarMesa(input: { restaurantId: string; mesa: number; cu
     })),
     customer: { name: `Mesa ${mesa}`, phone: '', type: 'DINE_IN', tableNumber: mesa },
     paymentMethod: 'CASH',
-    tipAccepted: false,
+    tipAccepted: true, // la pantalla de la mesa la muestra en el total
     clientId: cuentaId,
   });
   if (!r.success || !r.orderId) return { ok: false, error: r.error ?? 'No se pudo mandar a cocina. Intenta de nuevo.' };
