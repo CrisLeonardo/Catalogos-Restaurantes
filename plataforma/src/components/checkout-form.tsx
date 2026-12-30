@@ -322,47 +322,50 @@ export default function CheckoutForm({
   // Cupón aplicado (lo que se escribe en la casilla vive en OrderSummary).
   const [appliedCoupon, setAppliedCoupon] = useState<AppliedCoupon | null>(null);
 
+  /* Lo que hay en el formulario ahora mismo, para saber al llegar la respuesta
+     del servidor si el comensal ya escribió algo. */
+  const enPantalla = JSON.stringify([name, phone, address, zone, deliveryLat, deliveryLng, editContacto, editEntrega]);
+  const enPantallaRef = useRef(enPantalla);
+  useEffect(() => { enPantallaRef.current = enPantalla; }, [enPantalla]);
+
   useEffect(() => {
     // Kiosko: JAMÁS autocompletar — serían los datos del cliente anterior.
     if (isKioskMode()) { setProfileChecked(true); return; }
     let cancelled = false;
-    (async () => {
-      try {
-        // Prioridad: cuenta de Google enlazada (sigue al comensal a cualquier
-        // dispositivo) sobre el perfil local de este dispositivo únicamente.
-        const remote = await getMyCheckoutProfile(restaurantId).catch(() => null);
-        if (cancelled || formularioRetomadoRef.current) return;
-        if (remote) {
-          setName(remote.name);
-          setPhone(remote.phone);
-          if (remote.address) setAddress(remote.address);
-          if (remote.zone && deliveryZones.some((z) => z.nombre === remote.zone)) setZone(remote.zone);
-          if (remote.lat != null && remote.lng != null) { setDeliveryLat(remote.lat); setDeliveryLng(remote.lng); }
-          setWelcomeBack(true);
-          return;
-        }
+    const zonaVigente = (z?: string | null) => (z && deliveryZones.some((d) => d.nombre === z) ? z : '');
+    /* Lo que estaba escribiendo antes de recargar gana sobre el perfil
+       guardado (auditoría 28-nov, CHK-02). */
+    const b = formularioRetomadoRef.current ? null : leerBorrador(restaurantId);
+    /** Llena el formulario y devuelve cómo queda, para reconocerlo después. */
+    const poner = (p: { name: string; phone: string; address?: string | null; zone?: string | null; lat?: number | null; lng?: number | null } | null): string => {
+      // El pin es de la dirección guardada: con otra escrita a medias, no va.
+      const mismaCasa = !b?.address || b.address === p?.address;
+      const pin = mismaCasa && p?.lat != null && p?.lng != null ? { lat: p.lat, lng: p.lng } : null;
+      const nombre = b?.name || p?.name || '';
+      const telefono = b?.phone || p?.phone || '';
+      const direccion = b?.address || p?.address || '';
+      const zona = zonaVigente(b?.zone) || zonaVigente(p?.zone);
+      setName(nombre); setPhone(telefono); setAddress(direccion); setZone(zona);
+      setDeliveryLat(pin?.lat); setDeliveryLng(pin?.lng);
+      if (p) setWelcomeBack(true);
+      return JSON.stringify([nombre, telefono, direccion, zona, pin?.lat, pin?.lng, false, false]);
+    };
 
-        const p = getLocalProfile(restaurantId);
-        if (!p) return;
-        setName(p.name);
-        setPhone(p.phone);
-        if (p.address) setAddress(p.address);
-        if (p.zone && deliveryZones.some((z) => z.nombre === p.zone)) setZone(p.zone);
-        if (p.lat != null && p.lng != null) { setDeliveryLat(p.lat); setDeliveryLng(p.lng); }
-        setWelcomeBack(true);
-      } finally {
-        /* Lo que estaba escribiendo antes de recargar gana sobre el perfil
-           guardado (auditoría 28-nov, CHK-02). */
-        const b = !cancelled && !formularioRetomadoRef.current ? leerBorrador(restaurantId) : null;
-        if (b) {
-          if (b.name) setName(b.name);
-          if (b.phone) setPhone(b.phone);
-          if (b.address) setAddress(b.address);
-          if (b.notes) setNotes(b.notes);
-          if (b.zone && deliveryZones.some((z) => z.nombre === b.zone)) setZone(b.zone);
-        }
-        if (!cancelled) setProfileChecked(true);
-      }
+    /* Los datos de este aparato entran al momento. Los de la cuenta de Google
+       (que siguen al comensal a cualquier dispositivo) tienen prioridad, pero
+       tardan una ida y vuelta: si mientras tanto escribió algo, manda lo que
+       escribió. Antes se lo borraban, y el pedido salía con el nombre y la
+       dirección de la vez pasada (prueba de fuego 2026-12-29). */
+    let puesto = enPantallaRef.current;
+    if (!formularioRetomadoRef.current) {
+      puesto = poner(getLocalProfile(restaurantId));
+      if (b?.notes) setNotes(b.notes);
+    }
+    (async () => {
+      const remote = await getMyCheckoutProfile(restaurantId).catch(() => null);
+      if (cancelled) return;
+      if (remote && !formularioRetomadoRef.current && enPantallaRef.current === puesto) poner(remote);
+      setProfileChecked(true);
     })();
     return () => { cancelled = true; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -766,15 +769,15 @@ export default function CheckoutForm({
       if (c.name) setName(c.name);
       if (c.phone) setPhone(c.phone);
       if (c.type && typeOptions.some((o) => o.id === c.type)) setType(c.type);
-      if (c.address) setAddress(c.address);
+      setAddress(c.address ?? '');
       if (c.notes) setNotes(c.notes);
-      if (c.zone) setZone(c.zone);
+      setZone(c.zone ?? '');
       if (typeof c.tableNumber === 'number') setTableNumber(c.tableNumber);
       if (c.coursePreference) setCoursePreference(c.coursePreference);
-      if (typeof c.deliveryLat === 'number' && typeof c.deliveryLng === 'number') {
-        setDeliveryLat(c.deliveryLat);
-        setDeliveryLng(c.deliveryLng);
-      }
+      // Con su propio pin o sin ninguno: nunca con el de la dirección guardada.
+      const conPin = typeof c.deliveryLat === 'number' && typeof c.deliveryLng === 'number';
+      setDeliveryLat(conPin ? c.deliveryLat : undefined);
+      setDeliveryLng(conPin ? c.deliveryLng : undefined);
       if (p.paymentMethod) setPaymentMethod(p.paymentMethod);
       if (p.cashAmount) setCashAmount(String(p.cashAmount));
       formularioRetomadoRef.current = true;
