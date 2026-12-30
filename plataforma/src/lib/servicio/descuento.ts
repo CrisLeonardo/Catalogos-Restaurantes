@@ -28,12 +28,12 @@ export interface CuentaConDescuento {
 }
 
 type Pedido = Pick<Order, 'status' | 'subtotal' | 'discount'>
-  & Partial<Pick<Order, 'coupon_id' | 'loyalty_discount' | 'gift_card_id' | 'descuento_motivo'>>;
+  & Partial<Pick<Order, 'coupon_id' | 'coupon_code' | 'loyalty_discount' | 'gift_card_id' | 'descuento_motivo'>>;
 
 /** Null si no hay nada que rebajar (todo trae cupón, puntos o vale). */
 export function cuentaConDescuento(pedidos: readonly Pedido[]): CuentaConDescuento | null {
   const entran = pedidos.filter((o) => o.status !== 'DELIVERED' && o.status !== 'CANCEL'
-    && !o.coupon_id && !Number(o.loyalty_discount ?? 0) && !o.gift_card_id);
+    && !o.coupon_id && !o.coupon_code && !Number(o.loyalty_discount ?? 0) && !o.gift_card_id);
   const suma = (campo: 'subtotal' | 'discount') =>
     entran.reduce((s, o) => s + Math.round(Number(o[campo] ?? 0) * 100), 0) / 100;
   const base = suma('subtotal');

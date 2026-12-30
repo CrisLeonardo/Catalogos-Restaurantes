@@ -173,6 +173,15 @@ describe('240 · descuento de mesa', () => {
     expect((await descontar('percent', 10)).error).toMatch(/no tiene consumo/);
   });
 
+  it('si borran el cupón que usaba la mesa, su rebaja sigue siendo del cupón', async () => {
+    const cupon = checked(await db.from('coupons').insert({ restaurant_id: rid(), code: 'PRUEBA10', discount_type: 'PERCENT', discount_value: 10 }).select('id').single())!;
+    const o = await order([100], { total: 90 });
+    checked(await db.from('orders').update({ coupon_id: cupon.id, coupon_code: 'PRUEBA10', discount: 10 }).eq('id', o.id));
+    checked(await db.from('coupons').delete().eq('id', cupon.id));
+    expect((await descontar('percent', 20)).error).toMatch(/no tiene consumo/);
+    expect((await pedidos())[0]).toMatchObject({ coupon_id: null, discount: 10, total: 90 });
+  });
+
   it('una cortesía completa deja la mesa lista para liberarse, y se puede corregir', async () => {
     await order([75]);
     expect(await descontar('percent', 100)).toEqual({ aplicado: 75 });

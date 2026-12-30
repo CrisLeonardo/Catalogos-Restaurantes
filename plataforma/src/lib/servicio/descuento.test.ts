@@ -10,7 +10,7 @@ describe('descuento de mesa', () => {
   });
   it('deja fuera lo que trae cupón, puntos o vale, y lo ya cerrado', () => {
     expect(cuentaConDescuento([
-      pedido({ coupon_id: 'c' }), pedido({ loyalty_discount: 5 }), pedido({ gift_card_id: 'v' }),
+      pedido({ coupon_id: 'c' }), pedido({ coupon_id: null, coupon_code: 'BORRADO10', discount: 10 }), pedido({ loyalty_discount: 5 }), pedido({ gift_card_id: 'v' }),
       pedido({ status: 'CANCEL' as const }), pedido({ status: 'DELIVERED' as const }),
     ])).toBeNull();
   });

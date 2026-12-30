@@ -63,13 +63,15 @@ begin
     raise exception 'Esta cuenta ya está pagada.' using errcode = 'LGD01';
   end if;
 
+  -- `coupon_code` además de `coupon_id`: si borran el cupón, el pedido pierde
+  -- el enlace y conserva su rebaja, que no es nuestra.
   select array_agg(o.id), coalesce(sum(o.subtotal), 0), coalesce(sum(o.discount), 0),
       coalesce(sum(public.leogin_tope_descuento(o)), 0)
     into v_pedidos, v_base, v_previo, v_tope
     from public.orders o
     where o.restaurant_id = p_restaurant and o.table_number = p_mesa and o.order_type = 'DINE_IN'
       and o.status not in ('DELIVERED', 'CANCEL')
-      and o.coupon_id is null and o.loyalty_discount = 0 and o.gift_card_id is null;
+      and o.coupon_id is null and o.coupon_code is null and o.loyalty_discount = 0 and o.gift_card_id is null;
   if v_base <= 0 then
     raise exception 'Esta mesa no tiene consumo al que ponerle descuento.' using errcode = 'LGD01';
   end if;
