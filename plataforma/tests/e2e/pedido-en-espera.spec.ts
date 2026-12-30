@@ -1,6 +1,6 @@
 /* Un pedido confirmado sin señal: la carta dice que aún no se envía, lo manda
    sola al volver la señal y no lo repite (prueba de fuego 2026-12-29). */
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect as esperar, type Page } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -12,6 +12,8 @@ try {
   }
 } catch { /* usa las variables del sistema */ }
 
+// Antes de decidir consulta al servidor si el pedido ya entró: con carga pasa de 5 s.
+const expect = esperar.configure({ timeout: 20_000 });
 const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
 const raiz = (process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? 'localhost:3000').split(',')[0].trim();
 const sufijo = Math.random().toString(36).slice(2, 8);
