@@ -2667,6 +2667,7 @@ html[data-canvas="movil"] .m-grid[data-cols="3"] {
 }
 .hoja-operativa-cerrar:hover { background: var(--surface-3); }
 .hoja-operativa-cuerpo { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px; }
+.hoja-operativa-cuerpo:last-child { padding-bottom: max(16px, env(safe-area-inset-bottom, 0px)); }
 .hoja-operativa-pie {
   border-top: 1px solid var(--u-hair);
   padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));

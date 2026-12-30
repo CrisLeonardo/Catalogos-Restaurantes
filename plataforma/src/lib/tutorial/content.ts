@@ -445,8 +445,8 @@ export const TUTORIAL_SECTIONS: TutorialSectionDef[] = [
         id: 'notificaciones',
         title: 'Que no se te escape ninguno',
         description:
-          'Cada pedido nuevo suena y aparece un aviso en cualquier pantalla del panel. Toca la campana de arriba para activar las notificaciones del navegador (te avisan aunque tengas otra ventana abierta) y el altavoz para el sonido.',
-        route: 'Barra de arriba → campana y altavoz',
+          'Cada pedido nuevo suena y aparece un aviso en cualquier pantalla del panel, y sigue sonando hasta que alguien lo atienda. En la campana de arriba eliges el volumen, qué avisos insisten y si quieres que lleguen aunque cierres Leogin.',
+        route: 'Barra de arriba → campana',
       },
     ],
   },

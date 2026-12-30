@@ -23,7 +23,7 @@ import { guardarUsoDelAparato } from '@/lib/actions/aparato';
 import { sendTestPrint } from '@/lib/actions/print-agent';
 import { destinoDelAparato, MARCA_INICIO, ORDEN_USOS, USOS, type UsoAparato } from '@/lib/aparato';
 import { cookieKiosk, guardarPreferencia } from '@/lib/preferencias-aparato';
-import { playKitchenSound, playOrderSound, primeAudio } from '@/lib/sounds';
+import { primeAudio, sonarAviso } from '@/lib/sounds';
 import s from './este-aparato.module.css';
 
 const NOMBRE_SUGERIDO: Record<UsoAparato | 'panel', string> = {
@@ -164,8 +164,7 @@ export function AvisoAparatoListo({ uso }: { uso: UsoAparato | null }) {
 
   function sonar() {
     primeAudio();
-    if (uso === 'cocina') playKitchenSound(0.7, 1, { force: true });
-    else playOrderSound(0.7, 1, { force: true });
+    sonarAviso(uso === 'cocina' ? 'kitchen' : 'order', { force: true });
     setMsg('¿Lo oíste? Si no, sube el volumen del aparato.');
   }
 

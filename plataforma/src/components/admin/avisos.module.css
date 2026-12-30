@@ -1,0 +1,47 @@
+/* Hoja «Avisos» (maqueta aprobada 2026-12-29,
+   docs/diseno/MAQUETA_AVISOS_SONIDO_2026-12-29.html). */
+.hoja { --hoja-ancho: 460px; }
+/* «En este aparato» va pegado al título, como en la maqueta. */
+.hoja :global(.hoja-operativa-cabecera) { row-gap: 0; }
+.hoja :global(.hoja-operativa-cabecera h2) { grid-column: 1; grid-row: 1; align-self: end; }
+.hoja :global(.hoja-operativa-resumen) { grid-column: 1; grid-row: 2; align-self: start; }
+.hoja :global(.hoja-operativa-cerrar) { grid-column: 2; grid-row: 1 / span 2; }
+
+.alerta {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 14px; padding: 6px 6px 6px 14px;
+  border: 1px solid var(--adm-border-2); border-radius: var(--radius-lg);
+}
+.alerta i, .punto { flex: none; border-radius: 999px; background: var(--c-danger); }
+.alerta i { width: 8px; height: 8px; }
+.alerta span { flex: 1; min-width: 0; font-size: 14px; }
+
+.punto { position: absolute; top: 9px; right: 9px; width: 8px; height: 8px; border: 2px solid var(--brand-bg); box-sizing: content-box; }
+
+.rotulo { margin: 0; font-size: 12px; font-weight: 600; color: var(--u-text-3); }
+
+.volumen { display: flex; align-items: center; gap: 12px; min-height: 48px; margin-bottom: 14px; color: var(--u-text-3); }
+.volumen input { flex: 1; min-width: 0; height: 44px; margin: 0; accent-color: var(--adm-accent-fill); cursor: pointer; }
+.volumen output { width: 42px; text-align: right; font-size: 13px; font-variant-numeric: tabular-nums; }
+
+.lista { margin: 0; padding: 0; list-style: none; }
+.fila { display: flex; align-items: center; gap: 12px; min-height: 64px; border-top: 1px solid var(--u-hair); }
+.lista .fila:first-child { border-top: 0; }
+
+.probar {
+  flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
+  border: 1px solid var(--adm-border-2); border-radius: 999px; background: none; color: var(--u-text); cursor: pointer;
+}
+.probar:hover { background: var(--surface-2); }
+.probar[data-sonando] { background: var(--adm-accent-fill); border-color: var(--adm-accent-fill); color: var(--adm-on-accent); }
+
+/* La fila entera es el interruptor. */
+.toca { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 56px; cursor: pointer; }
+.texto { flex: 1; min-width: 0; }
+.texto strong { display: block; font-size: 15px; font-weight: 600; }
+.texto small { display: block; font-size: 13px; line-height: 1.35; color: var(--u-text-3); }
+
+.aparte { margin-top: 8px; border-top: 1px solid var(--adm-border-2); }
+.aparte .fila { border-top: 0; }
+
+.mensaje { margin: 4px 0 0; font-size: 13px; line-height: 1.45; color: var(--u-text-2); }
+.mensaje[data-mal] { color: var(--c-danger); }
