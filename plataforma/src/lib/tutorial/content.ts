@@ -697,6 +697,13 @@ export const TUTORIAL_SECTIONS: TutorialSectionDef[] = [
           'Cuando la mesa pide la cuenta, toca «Cobrar mesa» y con cuánto pagan: te dice el vuelto. «Dividir cuenta» la reparte en partes iguales, por platillos o por el monto que quieran.',
         route: 'Pedidos → Mesas → mesa → Cobrar mesa',
       },
+      {
+        id: 'descuento-mesa',
+        title: 'Haz un descuento',
+        description:
+          'Al cobrar, toca «Descuento», elige cuánto y por qué. Baja la comida, no la propina. El dueño y los encargados lo aplican solos; los demás piden el PIN de un encargado. Queda anotado en la actividad del local.',
+        route: 'Pedidos → Mesas → mesa → Cobrar mesa → Descuento',
+      },
     ],
   },
 

@@ -20,7 +20,7 @@ const ESCRIBEN = new Set([
   'leogin_ajustar_existencias', 'leogin_aplicar_lote_catalogo', 'leogin_apply_auto_price', 'leogin_apply_auto_price_all',
   'leogin_archive_abandoned_orders', 'leogin_borrar_categoria', 'leogin_cambiar_plan_en_prueba',
   'leogin_cerrar_cuenta_pagada', 'leogin_cerrar_saldo_mesa', 'leogin_cerrar_sesiones_de', 'leogin_cobrar_parte_mesa_idempotente',
-  'leogin_cobrar_pedido', 'leogin_confirmar_cierre_caja_con_recibo', 'leogin_confirmar_pago_en_linea',
+  'leogin_cobrar_pedido', 'leogin_confirmar_cierre_caja_con_recibo', 'leogin_confirmar_pago_en_linea', 'leogin_descontar_mesa',
   'leogin_confirmar_prueba_de_plan', 'leogin_confirmar_traspaso_caja', 'leogin_contar_compras', 'leogin_contratar_plan',
   'leogin_crear_compra', 'leogin_crear_pedido', 'leogin_crear_pedido_menu', 'leogin_fijar_precio_vigente',
   'leogin_generate_monthly_invoices', 'leogin_grupo_guardar_parte', 'leogin_grupo_quitar_linea',

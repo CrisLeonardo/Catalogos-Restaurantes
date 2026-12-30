@@ -40,6 +40,7 @@ const comoLoPiden: Record<string, string[]> = {
   'mesas/avisos-mesa': ['me llaman de una mesa', 'ver aviso de mesa', 'alerta del mesero', 'pedir asistencia en la mesa'],
   'meseros/tomar-pedido': ['tomar orden en mesa', 'enviar comanda a cocina', 'hacer un pedido desde la mesa', 'agregar plato a una mesa'],
   'meseros/cobrar-mesa': ['dividir la cuenta', 'separar la cuenta', 'cobrar por partes', 'cuentas separadas', 'pagar por separado', 'cobrar una mesa'],
+  'meseros/descuento-mesa': ['hacer un descuento a una mesa', 'rebajar la cuenta', 'descontar de la cuenta', 'dar una cortesia', 'quitar el descuento'],
   'inventario/reponer': ['entraron mas unidades', 'reponer stock', 'ajustar stock', 'corregir cantidades', 'meter existencias', 'actualizar inventario'],
   'inventario/alerta-bajo': ['aviso de stock bajo', 'me queda poco inventario', 'alerta de poco producto'],
   'analitica/horas-pico': ['horas de mas venta', 'hora con mas pedidos', 'en que horarios me piden mas'],
