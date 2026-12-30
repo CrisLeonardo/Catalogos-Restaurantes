@@ -519,7 +519,10 @@ huellas(n, que, ok, cuando) as (values
   ('238', 'las reglas de lectura preguntan una vez qué locales son míos',
      exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'orders' and policyname = 'orders_member'
              and qual like '%leogin_locales_de_mi_equipo%'),
-     'en cualquier momento: sin ella una consulta sin filtro ocupa la base varios segundos cuando hay miles de pedidos')
+     'en cualquier momento: sin ella una consulta sin filtro ocupa la base varios segundos cuando hay miles de pedidos'),
+  ('239', 'índices para eliminar un local con historia',
+     to_regclass('public.order_payments_order_item_idx') is not null and to_regclass('public.order_payments_reverses_idx') is not null,
+     'en cualquier momento: sin ella no se puede eliminar un local con miles de ventas')
 )
 select n as migracion,
        case when ok is null then '—' when ok then 'sí' else 'NO' end as aplicada,
