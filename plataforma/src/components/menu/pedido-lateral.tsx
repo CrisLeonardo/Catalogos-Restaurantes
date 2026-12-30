@@ -8,6 +8,7 @@
    Express nativo en hoja cuando está disponible.
    ============================================================ */
 
+import type { ReactNode } from 'react';
 import Link from 'next/link';
 import AssetImage from '@/components/asset-image';
 import { Icon } from '@/components/icons-carta';
@@ -22,6 +23,8 @@ export default function PedidoLateral({
   onVer,
   onCheckout,
   onAbrirGrupo,
+  aviso = null,
+  soloAviso = false,
 }: {
   avisoCanje?: string | null;
   onVer: () => void;
@@ -29,6 +32,10 @@ export default function PedidoLateral({
   onCheckout?: () => void;
   /** «Pedir con más gente» (223); sin él no se ofrece. */
   onAbrirGrupo?: () => void;
+  /** Un pedido confirmado que el restaurante todavía no tiene. */
+  aviso?: ReactNode;
+  /** Lo de la lista ya va en ese pedido: no se ofrece pagarlo otra vez. */
+  soloAviso?: boolean;
 }) {
   const { items, total, count } = useCart();
   const config = useThemeConfig();
@@ -52,7 +59,9 @@ export default function PedidoLateral({
         )}
       </div>
 
-      {count === 0 ? (
+      {!soloAviso && aviso}
+
+      {count === 0 ? (!aviso && (
         <div style={{ padding: '18px 8px', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
           <span style={{ width: 42, height: 42, borderRadius: 'var(--m-r-md)', background: 'var(--surface-2)', display: 'grid', placeItems: 'center', color: 'var(--u-text-3)' }}>
             <Icon name="bag" size={18} />
@@ -61,7 +70,7 @@ export default function PedidoLateral({
             Todavía vacío. Toca «+» en cualquier platillo para armar tu pedido.
           </p>
         </div>
-      ) : (
+      )) : (
         <>
           <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 10, overflowY: 'auto', minHeight: 0 }}>
             {items.map((i) => (
@@ -97,6 +106,7 @@ export default function PedidoLateral({
             ))}
           </ul>
 
+          {soloAviso ? aviso : (<>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', borderTop: '1px solid var(--u-hair)', paddingTop: 10, fontWeight: 700 }}>
             <span>Total</span>
             <span className="ct-price" style={{ fontSize: 'var(--m-fs-lg)' }}>{formatPrice(total, config)}</span>
@@ -137,6 +147,7 @@ export default function PedidoLateral({
           >
             Editar bolsa
           </button>
+          </>)}
         </>
       )}
     </aside>

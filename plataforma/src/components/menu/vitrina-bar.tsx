@@ -142,23 +142,27 @@ export function PrecioCartel({ amount, muted = false }: { amount: number; muted?
   );
 }
 
-export function VitrinaBag({ onOpen, conBarra = false }: { onOpen: () => void; conBarra?: boolean }) {
+export function VitrinaBag({ onOpen, conBarra = false, suelta = false }: {
+  onOpen: () => void; conBarra?: boolean;
+  /** Sin su propio lugar fijo: va debajo de otro aviso que ya lo tiene. */
+  suelta?: boolean;
+}) {
   const { count, total } = useCart();
   const content = useThemeContent();
   const { symbol, position, format } = usePrice();
   if (count === 0) return null;
   const monto = position === 'prefix' ? `${symbol}${format(total)}` : `${format(total)} ${symbol}`;
-  return (
-    <div className="m-vbag-wrap" data-con-barra={conBarra ? '1' : undefined}>
-      <div className="m-vbag anim-slide-up" role="status" data-carrito-destino="">
-        <div className="m-vbag-info">
-          <b>{count} {count === 1 ? content.cart.itemsOne : content.cart.itemsMany}</b>
-          <span>{monto}</span>
-        </div>
-        <button type="button" className="press m-vbag-cta" onClick={onOpen}>
-          {content.cart.barCta} →
-        </button>
+  const pildora = (
+    <div className="m-vbag anim-slide-up" role="status" data-carrito-destino="">
+      <div className="m-vbag-info">
+        <b>{count} {count === 1 ? content.cart.itemsOne : content.cart.itemsMany}</b>
+        <span>{monto}</span>
       </div>
+      <button type="button" className="press m-vbag-cta" onClick={onOpen}>
+        {content.cart.barCta} →
+      </button>
     </div>
   );
+  if (suelta) return pildora;
+  return <div className="m-vbag-wrap" data-con-barra={conBarra ? '1' : undefined}>{pildora}</div>;
 }

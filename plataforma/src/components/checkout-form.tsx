@@ -17,8 +17,9 @@ import { useAvisoCanje } from '@/components/menu/use-aviso-canje';
 import { getMyCheckoutProfile } from '@/lib/actions/loyalty';
 import { addLocalOrder, getLocalProfile, saveLocalProfile, getServiceMode, saveServiceMode } from '@/lib/customer-local';
 import type { OrderType as ConfigOrderType } from '@/lib/theme/defaults';
-import { conEspera, esElMismoCarrito, getQueuedOrders, pedidoParaRetomar, removeQueuedOrder, saveQueuedOrder, type MotivoNoGuardado } from '@/lib/order-queue';
-import { leerBorrador, guardarBorrador, borrarBorrador } from '@/lib/checkout-borrador';
+import { conEspera, esElMismoCarrito, getQueuedOrders, pedidoParaRetomar, removeQueuedOrder, saveQueuedOrder, sinLoPedido, type MotivoNoGuardado } from '@/lib/order-queue';
+import { anotarPedidoEnviado } from '@/lib/pedido-enviado';
+import { leerBorrador, guardarBorrador } from '@/lib/checkout-borrador';
 import { tryHubOrder, warmUpHub } from '@/lib/hub-fallback';
 import { problemaDeTelefono } from '@/lib/schemas';
 import { getScannedTable, setScannedTable, clearScannedTable, watchScannedTable } from '@/lib/table-session';
@@ -38,8 +39,8 @@ import CheckoutSuccess from '@/components/checkout/checkout-success';
 import { PayOption, FormSection, CheckoutQueued } from '@/components/checkout/form-parts';
 import EmptyCart from '@/components/checkout/empty-cart';
 import type { Sugerencia } from '@/components/menu/pairings';
-import { leerPasePrueba, olvidarPasePrueba } from '@/lib/pedido-prueba-cliente';
-import { leerOrigen, olvidarOrigen } from '@/lib/origen-cliente';
+import { leerPasePrueba } from '@/lib/pedido-prueba-cliente';
+import { leerOrigen } from '@/lib/origen-cliente';
 import { CuandoPedido, type ProgramadosCheckout } from '@/components/checkout/cuando-pedido';
 import { cuandoLargo } from '@/lib/programados';
 import PuntosAlPagarLinea, { type PuntosAlPagar } from '@/components/checkout/puntos-al-pagar';
@@ -141,7 +142,11 @@ export default function CheckoutForm({
   const checkoutTitleT = useText('heading', 'checkoutTitle');
   const avisoCanje = useAvisoCanje(restaurantId);
   const carrito = useCart();
-  const { clearCart, pointsToRedeem, actualizarPrecios } = carrito;
+  const { clearCart, ponerTodo, pointsToRedeem, actualizarPrecios } = carrito;
+  /* El reintento de un pedido retomado empieza al montar, antes de que el
+     carrito guardado se lea: al llegar la respuesta se mira el de ahora. */
+  const carritoRef = useRef(carrito.items);
+  useEffect(() => { carritoRef.current = carrito.items; }, [carrito.items]);
   /* Pedido entre amigos (223): quien lo abrió paga lo de todos. Aquí solo
      cambia de dónde salen los platillos y cómo se envía; la entrega, el pago
      y las reglas son los de cualquier pedido. */
@@ -553,7 +558,6 @@ export default function CheckoutForm({
   function finishSuccess(result: CreateOrderResult) {
     const snap = pendingSnapshotRef.current;
     if (!snap) return;
-    const clientIdForRef = clientIdRef.current;
 
     // Kiosko: no dejar rastro del cliente en el aparato compartido (ni perfil
     // para autocompletar, ni su pedido en el historial local del dispositivo).
@@ -564,29 +568,6 @@ export default function CheckoutForm({
         ...(zone && zone !== NO_ZONE ? { zone } : {}),
         ...(deliveryLat !== undefined && deliveryLng !== undefined ? { lat: deliveryLat, lng: deliveryLng } : {}),
       });
-      const shownItems = snap.itemsSnapshot.slice(0, 3).map((i) => `${i.qty}× ${i.name}`).join(' · ');
-      const extraItems = snap.itemsSnapshot.length > 3 ? ` +${snap.itemsSnapshot.length - 3}` : '';
-      const itemsSummary = shownItems ? `${shownItems}${extraItems}` : undefined;
-      if (result.publicToken) {
-        addLocalOrder(restaurantId, {
-          token: result.publicToken,
-          orderNumber: result.orderNumber ?? '',
-          createdAt: new Date().toISOString(),
-          total: snap.totalSnapshot,
-          itemsSummary,
-          orderType: snap.orderTypeSnapshot,
-        });
-      } else if (clientIdForRef) {
-        addLocalOrder(restaurantId, {
-          token: '',
-          clientId: clientIdForRef,
-          orderNumber: result.orderNumber ?? '',
-          createdAt: new Date().toISOString(),
-          total: snap.totalSnapshot,
-          itemsSummary,
-          orderType: snap.orderTypeSnapshot,
-        });
-      }
     }
 
     // Kiosko: el aparato del mostrador no tiene WhatsApp del cliente; el
@@ -617,26 +598,19 @@ export default function CheckoutForm({
     };
     setDone(doneObj);
 
-    if (clientIdRef.current) removeQueuedOrder(restaurantId, clientIdRef.current);
-    borrarBorrador(restaurantId);
+    anotarPedidoEnviado(restaurantId, { clientId: clientIdRef.current, snapshot: snap, result, enHistorial: !isKioskMode() });
+    // Lo que agregó mientras un pedido retomado esperaba la señal sigue ahí.
+    const quedan = formularioRetomadoRef.current ? sinLoPedido(carritoRef.current, pendingPayloadRef.current) : [];
     clientIdRef.current = null;
     pendingPayloadRef.current = null;
     pendingSnapshotRef.current = null;
-    // Un pase de prueba sirve para un solo pedido.
-    olvidarPasePrueba(restaurantId);
-    // El origen cuenta un pedido: el siguiente ya llega por su cuenta.
-    olvidarOrigen(restaurantId);
-
-    // El pedido ya salió: cierra la sesión de mesa del comensal para que no
-    // siga "detectándose" en ella si vuelve a abrir el mismo enlace después.
-    if (snap.orderTypeSnapshot === 'DINE_IN') clearScannedTable(restaurantId);
 
     // «Lo de siempre» (CV-33): la próxima vez, este pedido a un toque. Nunca
     // en el kiosko: el aparato es de todos.
     // En un pedido entre amigos, «lo de siempre» es lo suyo y no lo de todos.
     if (!isKioskMode()) guardarUltimoPedido(restaurantId, carrito.items, result.publicToken ?? undefined);
     contarPaso(restaurantId, 'pedido');
-    clearCart();
+    if (quedan.length > 0) ponerTodo(quedan); else clearCart();
     if (enGrupo) grupo.terminar();
     setStep('success');
     // En el kiosko la confirmación se queda a la vista: «Pedidos» saldría

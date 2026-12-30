@@ -2155,6 +2155,9 @@ html[data-canvas="movil"] .m-grid[data-cols="3"] {
 .m-vbag-wrap[data-con-barra] {
   bottom: calc(var(--m-nav-h) + 4px + env(safe-area-inset-bottom, 0px));
 }
+/* Un pedido que aún no se envía va en el lugar de la bolsa (y sobre ella). */
+.m-vbag-pila { flex-direction: column; align-items: center; gap: 8px; }
+.m-vbag-pila > * { max-width: 448px; }
 .m-vbag {
   pointer-events: auto;
   width: 100%;

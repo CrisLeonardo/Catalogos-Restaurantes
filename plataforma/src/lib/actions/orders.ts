@@ -97,6 +97,9 @@ export interface CreateOrderResult {
   preciosCambiados?: PrecioCambiado[];
   /** El restaurante cobra propina y la pantalla no la mostraba. */
   faltabaPropina?: boolean;
+  /** Se guardó sin señal hace más de media hora y no había entrado: se
+   *  pregunta antes de mandarlo. */
+  caducado?: boolean;
 }
 
 export type VerifiedOrderItem = {
@@ -417,7 +420,7 @@ export async function createOrder(
   // Guardado sin señal hace mucho: no se manda solo (uno programado sí, que
   // para eso trae su hora y se valida abajo).
   if (!programadoPara && (parsed.data.minutosEnEspera ?? 0) > ESPERA_MAXIMA_COMENSAL_MIN) {
-    return { error: 'Pasó más de media hora desde que lo confirmaste. Si todavía lo quieres, confírmalo otra vez.' };
+    return { caducado: true, error: 'Pasó más de media hora desde que lo confirmaste. Si todavía lo quieres, confírmalo otra vez.' };
   }
 
   // Rate-limit: endpoint público sin login. Frena inundación de pedidos

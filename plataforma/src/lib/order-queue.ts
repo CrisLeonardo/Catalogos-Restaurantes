@@ -48,6 +48,14 @@ export function conEspera(payload: unknown, desde: string | null, ahora = Date.n
   return { ...payload, minutosEnEspera: Math.max(0, Math.round((ahora - inicio) / 60_000)) };
 }
 
+/** ¿Pasó la media hora en la que un pedido guardado todavía sale solo? Uno
+    programado trae su hora: ese no caduca aquí. */
+export function pasoLaEspera(order: QueuedOrder, ahora = Date.now()): boolean {
+  if ((order.payload as { programadoPara?: unknown } | null)?.programadoPara) return false;
+  const desde = Date.parse(order.queuedAt);
+  return Number.isFinite(desde) && ahora - desde > ESPERA_MAXIMA_COMENSAL_MIN * 60_000;
+}
+
 /** El pedido en espera que se retoma en pantalla al volver: el más reciente
     que trae su resumen. Los de antes (sin resumen) siguen el camino viejo. */
 export function pedidoParaRetomar(list: QueuedOrder[]): QueuedOrder | null {
@@ -70,16 +78,39 @@ interface LineaComparable {
   rewardId?: unknown;
 }
 
+/** Qué platillo es, sin contar cuántos. */
+function firmaDePlatillo(l: LineaComparable): string {
+  const opciones = (Array.isArray(l.options) ? l.options : [])
+    .map((o: { groupId?: unknown; choiceId?: unknown; variantId?: unknown } | null) =>
+      `${String(o?.groupId ?? '')}:${String(o?.choiceId ?? '')}:${String(o?.variantId ?? '')}`)
+    .sort()
+    .join('|');
+  const nota = typeof l.note === 'string' ? l.note.trim().slice(0, 140) : '';
+  return `${String(l.productId ?? '')}#${opciones}#${nota}`;
+}
+
 function firmaDeLineas(lineas: readonly LineaComparable[]): string {
-  return JSON.stringify(lineas.map((l) => {
-    const opciones = (Array.isArray(l.options) ? l.options : [])
-      .map((o: { groupId?: unknown; choiceId?: unknown; variantId?: unknown } | null) =>
-        `${String(o?.groupId ?? '')}:${String(o?.choiceId ?? '')}:${String(o?.variantId ?? '')}`)
-      .sort()
-      .join('|');
-    const nota = typeof l.note === 'string' ? l.note.trim().slice(0, 140) : '';
-    return `${String(l.productId ?? '')}#${Number(l.quantity) || 0}#${opciones}#${nota}`;
-  }).sort());
+  return JSON.stringify(lineas.map((l) => `${firmaDePlatillo(l)}#${Number(l.quantity) || 0}`).sort());
+}
+
+/** Lo que queda en el carrito sin lo que ya va en ese pedido. Quien agregó
+    algo mientras esperaba la señal conserva solo eso: vaciarlo todo se lo
+    perdía, y dejarlo entero permitía pedir dos veces lo mismo. */
+export function sinLoPedido<T extends LineaComparable & { quantity: number }>(carrito: readonly T[], payload: unknown): T[] {
+  const p = (payload ?? {}) as { items?: unknown; rewardLines?: unknown };
+  const pedidas = new Map<string, number>();
+  for (const l of (Array.isArray(p.items) ? p.items : []) as LineaComparable[]) {
+    const firma = firmaDePlatillo(l);
+    pedidas.set(firma, (pedidas.get(firma) ?? 0) + (Number(l.quantity) || 0));
+  }
+  const premios = new Set(((Array.isArray(p.rewardLines) ? p.rewardLines : []) as LineaComparable[]).map((l) => l.rewardId));
+  return carrito.flatMap((l) => {
+    if (l.rewardId) return premios.has(l.rewardId) ? [] : [l];
+    const firma = firmaDePlatillo(l);
+    const quitar = Math.min(l.quantity, pedidas.get(firma) ?? 0);
+    if (quitar > 0) pedidas.set(firma, pedidas.get(firma)! - quitar);
+    return l.quantity > quitar ? [{ ...l, quantity: l.quantity - quitar }] : [];
+  });
 }
 
 /** ¿Las líneas del pedido en espera son las mismas que las del carrito?
