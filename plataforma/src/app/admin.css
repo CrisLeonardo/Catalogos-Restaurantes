@@ -1387,7 +1387,7 @@ html[data-scheme="dark"] .pase-tab[data-activa], html[data-scheme="dark"] .pase-
 .caja-main { flex: 1.25; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
 .caja-side { width: 340px; flex-shrink: 0; display: flex; flex-direction: column; gap: 12px; }
 .caja-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
-@media (max-width: 1180px) { .caja-body { flex-direction: column; } .caja-side { width: 100%; }}
+@media (max-width: 1180px) { .caja-body { flex-direction: column; } .caja-main, .caja-side { width: 100%; }}
 @media (max-width: 767px) { .caja-cards { grid-template-columns: minmax(0, 1fr); }}
 
 /* El turno, escrito dentro de la propia línea de contexto. Se dibuja
