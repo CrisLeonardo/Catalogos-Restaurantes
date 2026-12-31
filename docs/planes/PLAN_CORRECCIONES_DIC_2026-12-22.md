@@ -44,7 +44,7 @@ Las demos se probaron en Chromium con ventana de 500 px de ancho, no en un telé
 | D12-04 | P1 | Pedido #128 fantasma en la demo | ☑ 22 dic: `lib/demo-en-curso.ts`. No hay pedido hasta que el visitante lo envía |
 | D12-05 | P1 | La modalidad elegida no llega a cocina | ☑ 22 dic: `lugarDelPedido`. Una prueba por modalidad; el caso `mesas` abre en Mesa 4 |
 | D12-06 | P1 | El aviso de demo tapa las categorías | ☑ 22 dic: el aviso publica su alto en `--m-aviso`. En PC también tapaba el riel y «Tu pedido» |
-| D12-07 | P1 | La demo no muestra opciones de platillo | ◐ 22 dic: hecho y probado en local. Falta correr `supabase/actualizar_opciones_demo_rincon502.sql` en producción, con aprobación de Leonardo |
+| D12-07 | P1 | La demo no muestra opciones de platillo | ☑ 23 dic: `supabase/actualizar_opciones_demo_rincon502.sql` aplicado en producción con aprobación de Leonardo y comprobado en la demo publicada |
 | D12-08 | P1 | El registro no menciona los 14 días gratis | ☑ 22 dic: `signup-wizard.tsx` |
 | D12-09 | P1 | Aclarar que Leogin no emite factura FEL | ☑ 22 dic: `PREGUNTA_FEL`, la misma en la portada, `/planes` y Leo. El recibo dice «Este recibo no es una factura» |
 | D12-10 | P1 | Términos y privacidad desactualizados | ◐ 22 dic: «Gratis», días de gracia (los del código, 10 si no se cambian), facturas y guarda de compilación. Faltan los datos de Leonardo: responsable, NIT, dirección, reembolsos, IVA y correo de dominio |
