@@ -190,7 +190,7 @@ export const TUTORIAL_SECTIONS: TutorialSectionDef[] = [
     id: 'catalogo',
     title: 'Tus platillos',
     description: 'Agrega, edita y organiza los platillos de tu menú.',
-    icon: 'bag',
+    icon: 'menuAbierto',
     planLevel: 'all',
     steps: [
       {

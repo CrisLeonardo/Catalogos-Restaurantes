@@ -168,7 +168,7 @@ export function buildNav(ctx: NavContext): NavGroup[] {
     {
       key: 'menu',
       label: 'Menú',
-      icon: 'bag',
+      icon: 'menuAbierto',
       href: '/admin/menu',
       items: [
         { href: '/admin/menu', label: 'Platillos', key: 'catalogo' },
@@ -366,7 +366,7 @@ const PANTALLA: Record<string, { label: string; icon: string }> = {
   '/admin/reservaciones': { label: 'Reservas', icon: 'calendar' },
   '/admin/lista-espera': { label: 'Espera', icon: 'users' },
   '/admin/caja': { label: 'Caja', icon: 'caja' },
-  '/admin/menu': { label: 'Platillos', icon: 'bag' },
+  '/admin/menu': { label: 'Platillos', icon: 'menuAbierto' },
   '/admin/encargos': { label: 'Encargos', icon: 'calendar' },
   '/admin/ajustes/salon': { label: 'Salón', icon: 'layout' },
   /* Un ícono por pantalla (auditoría 28-nov, UI-02 y UI-03): las que no

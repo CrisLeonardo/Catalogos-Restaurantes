@@ -518,7 +518,7 @@ export default function CatalogPanel({ restaurantId, categories, products, maxPr
                     {p.image_url ? (
                       <AssetImage src={p.image_url} alt="" width={44} height={44} style={{ objectFit: 'cover', width: '100%', height: '100%' }} />
                     ) : (
-                      <BrandPattern icon={icon} seed={seedFromString(p.id)} iconScale={0.85} />
+                      <BrandPattern icon={icon} seed={seedFromString(p.id)} iconScale={1.5} />
                     )}
                   </span>
                   <span className={s.nombre}>
