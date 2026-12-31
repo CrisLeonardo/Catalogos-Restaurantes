@@ -26,6 +26,9 @@ Migración **240**, **antes** de desplegar el código. Maqueta aprobada: [`MAQUE
 - Quien escanea el código de un local que Leogin puso en pausa lee **su nombre, que por ahora no recibe pedidos por aquí** y «Volver a intentar». Antes decía «Este menú no existe» y le ofrecía crear un restaurante.
 - Por falta de pago no cambia nada: la carta se sigue viendo, sin pedidos.
 
+### Caja en el teléfono usa todo el ancho
+- La tarjeta de billetes y monedas dejaba un hueco a la derecha en teléfono y tableta. Ahora ocupa el ancho completo.
+
 ### La contraseña se recupera solo por WhatsApp
 - El tutorial, la ayuda y el registro ya no prometen un enlace por correo: dicen que se pide por WhatsApp.
 - Conectar un correo para otros avisos ya no cambia esa pantalla por su cuenta; haría falta pedirlo con `RECUPERAR_POR_CORREO=1`.
