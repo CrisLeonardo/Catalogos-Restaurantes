@@ -20,7 +20,10 @@
    ============================================================ */
 
 import { useActionState, useEffect, useRef, useState, useTransition } from 'react';
-import { Icon } from '@/components/icons';
+import { Icon, IconoDieta } from '@/components/icons';
+import { SelectorIcono } from '@/components/admin/selector-icono';
+import { iconoDeCategoria, iconoDePlatillo } from '@/lib/category-icon';
+import { nombreDeIcono } from '@/lib/iconos/catalogo';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import ImageUpload from './image-upload';
@@ -99,49 +102,6 @@ function normalizeTags(list: string[]): string[] {
   return out;
 }
 const etiquetaDeSello = (t: string) => PRESET_TAGS.find((p) => p.id === t)?.label ?? t;
-
-/** Ícono del patrón de marca cuando el platillo no tiene foto. */
-const PRODUCT_ICONS = [
-  { id: 'utensils',  label: 'General',   keywords: ['comida', 'food', 'menu', 'plato', 'platillo', 'general'] },
-  /* Comida concreta (auditoría 28-nov, UI-09): la carta ya los sugiere por
-     el nombre; aquí se pueden elegir a mano. Van antes de los genéricos
-     para que «Pollo» o «Papas» no caigan en «Pan» o «Picante». */
-  { id: 'chicken',   label: 'Pollo',     keywords: ['pollo', 'chicken', 'alitas', 'wings', 'pechuga', 'nuggets'] },
-  { id: 'fries',     label: 'Papas',     keywords: ['papas', 'papitas', 'fries'] },
-  { id: 'burger',    label: 'Hamburguesa', keywords: ['hamburguesa', 'burger'] },
-  { id: 'pizza',     label: 'Pizza',     keywords: ['pizza', 'calzone'] },
-  { id: 'taco',      label: 'Taco',      keywords: ['taco', 'burrito', 'quesadilla', 'nacho', 'gringa'] },
-  { id: 'sandwich',  label: 'Sándwich',  keywords: ['sandwich', 'sanwich', 'panini', 'shuco', 'chuco'] },
-  { id: 'steak',     label: 'Carne',     keywords: ['churrasco', 'lomito', 'steak', 'filete', 'bistec', 'costilla', 'chorizo'] },
-  { id: 'shrimp',    label: 'Mariscos',  keywords: ['camaron', 'shrimp', 'marisco', 'ceviche', 'pescado', 'tilapia'] },
-  { id: 'noodles',   label: 'Pasta',     keywords: ['pasta', 'espagueti', 'spaghetti', 'fideos', 'ramen', 'chow mein', 'lasagna'] },
-  { id: 'rice',      label: 'Arroz',     keywords: ['arroz', 'rice', 'bowl', 'poke'] },
-  { id: 'egg',       label: 'Huevo',     keywords: ['huevo', 'desayuno', 'omelette'] },
-  { id: 'softDrink', label: 'Bebida',    keywords: ['gaseosa', 'refresco', 'soda', 'limonada', 'horchata', 'jamaica', 'jugo'] },
-  { id: 'coffee',    label: 'Café',      keywords: ['cafe', 'coffee', 'expreso', 'latte', 'capuchino', 'americano', 'bebida', 'drink', 'moca', 'mocha'] },
-  { id: 'bagel',     label: 'Bagel',     keywords: ['bagel', 'rosquilla'] },
-  { id: 'croissant', label: 'Croissant', keywords: ['croissant', 'medialuna'] },
-  { id: 'ice',       label: 'Frío',      keywords: ['frio', 'helado', 'smoothie', 'shake', 'frape', 'batido', 'granizado', 'frozen', 'nieve'] },
-  { id: 'cookie',    label: 'Galleta',   keywords: ['galleta', 'cookie', 'postre', 'dulce', 'pastel', 'cake', 'torta', 'muffin', 'brownie', 'dessert'] },
-  { id: 'flame',     label: 'Picante',   keywords: ['picante', 'hot', 'spicy', 'salsa', 'chile', 'habanero', 'jalap'] },
-  { id: 'leaf',      label: 'Veggie',    keywords: ['vegano', 'veggie', 'vegetariano', 'ensalada', 'salad', 'fresco', 'saludable', 'green', 'organico'] },
-  { id: 'milk',      label: 'Leche',     keywords: ['leche', 'lacteo', 'dairy', 'milk', 'yogur', 'yogurt', 'queso', 'cheese'] },
-  { id: 'wheat',     label: 'Pan',       keywords: ['pan', 'panaderia', 'pizza', 'pasta', 'harina', 'trigo', 'bread', 'empanada', 'wrap', 'taco', 'baguette'] },
-  { id: 'star',      label: 'Favorito',  keywords: ['favorito', 'especial', 'premium', 'top', 'mejor', 'star', 'signature'] },
-  { id: 'sparkle',   label: 'Especial',  keywords: ['nuevo', 'new', 'novedad', 'fresh', 'especial', 'destacado', 'temporada', 'seasonal'] },
-];
-
-function fold(t: string) {
-  return t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-}
-
-function suggestIconFromName(name: string): string {
-  const n = fold(name);
-  for (const icon of PRODUCT_ICONS) {
-    if (icon.keywords.some((kw) => n.includes(kw))) return icon.id;
-  }
-  return 'utensils';
-}
 
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 
@@ -241,7 +201,8 @@ export default function ProductForm({
   const [sugerencia, setSugerencia] = useState<{ texto: string; dieta: string } | null>(null);
 
   const [icon, setIcon] = useState<string>(product?.icon ?? '');
-  const [iconSearch, setIconSearch] = useState('');
+  /* Para enseñar el ícono automático mientras se escribe. */
+  const [nombre, setNombre] = useState(product?.name ?? '');
 
   /* Categoría con alta en línea (E10). */
   const [cats, setCats] = useState<Category[]>(categories);
@@ -294,6 +255,10 @@ export default function ProductForm({
   const conIngles = bilingue || Boolean(product?.name_en || product?.description_en);
   const labelStyle: React.CSSProperties = FIELD_LABEL;
 
+  /* El que verá el comensal si no elige ninguno: el mismo que pinta la carta. */
+  const categoria = cats.find((k) => k.id === catId);
+  const iconoAutomatico = iconoDePlatillo({ name: nombre }, categoria && iconoDeCategoria(categoria));
+
   /* Resúmenes de las secciones cerradas. */
   const p = parseFloat(priceVal);
   const c = hasRecipe ? recipeCost : parseFloat(costVal);
@@ -301,7 +266,7 @@ export default function ProductForm({
   const margen = conCosto && !isNaN(p) && p > 0 ? Math.round(((p - c) / p) * 100) : null;
   const gruposUtiles = cleanOptions(options).length;
   const resumen = {
-    foto: imageUrl ? 'Con foto' : `Sin foto · ícono ${PRODUCT_ICONS.find((o) => o.id === (icon || 'utensils'))?.label ?? 'General'}`,
+    foto: imageUrl ? 'Con foto' : `Sin foto · ícono ${nombreDeIcono(icon || iconoAutomatico) ?? 'elegido'}`,
     descripcion: descripcion.trim() ? descripcion.trim() : 'Vacía',
     opciones: gruposUtiles ? plural(gruposUtiles, 'grupo', 'grupos') : 'Ninguna',
     dietas: dietaryTags.length ? dietaryTags.map((k) => DIETARY_TAG_MAP[k]?.label ?? k).join(', ') : 'Ninguna',
@@ -350,7 +315,7 @@ export default function ProductForm({
           <div>
             <label htmlFor="name" style={labelStyle}>Nombre *</label>
             <input id="name" name="name" type="text" required maxLength={120}
-              defaultValue={product?.name ?? ''} placeholder="Ej: Pepián de pollo" className="adm-field" autoFocus={!isEdit} />
+              value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Ej: Pepián de pollo" className="adm-field" autoFocus={!isEdit} />
           </div>
           <div>
             <label htmlFor="price" style={labelStyle}>Precio *</label>
@@ -429,40 +394,7 @@ export default function ProductForm({
         <ImageUpload restaurantId={restaurantId} currentUrl={product?.image_url} folder="products" onUpload={setImageUrl} />
         <div>
           <div className={s.subtitulo}>Ícono si no hay foto</div>
-          <input
-            type="text" value={iconSearch}
-            onChange={(e) => {
-              const v = e.target.value;
-              setIconSearch(v);
-              if (v.trim()) setIcon(suggestIconFromName(v));
-            }}
-            placeholder="Buscar (ej: pizza, café, helado…)" aria-label="Buscar ícono" className="adm-field" style={{ marginBottom: 10 }}
-          />
-          <div className="u-noscroll" style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 4 }}>
-            {PRODUCT_ICONS.filter((opt) => {
-              if (!iconSearch.trim()) return true;
-              const q = fold(iconSearch);
-              return fold(opt.label).includes(q) || opt.keywords.some((kw) => kw.includes(q));
-            }).map((opt) => {
-              const on = icon === opt.id || (!icon && opt.id === 'utensils');
-              return (
-                <button
-                  key={opt.id} type="button" title={opt.label} className="press" aria-pressed={on}
-                  onClick={() => { setIcon(icon === opt.id ? '' : opt.id); setIconSearch(''); }}
-                  style={{
-                    flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5,
-                    padding: '8px 10px', borderRadius: 'var(--radius-lg)', cursor: 'pointer', minWidth: 56,
-                    border: `1.5px solid ${on ? 'var(--u-text)' : 'var(--adm-border-2)'}`,
-                    background: on ? 'var(--u-text)' : 'var(--adm-card)',
-                    color: on ? 'var(--adm-card)' : 'var(--u-text-3)',
-                  }}
-                >
-                  <Icon name={opt.id} size={18} />
-                  <span style={{ fontSize: 11, fontWeight: 600 }}>{opt.label}</span>
-                </button>
-              );
-            })}
-          </div>
+          <SelectorIcono value={icon || null} sugerido={iconoAutomatico} onChange={(v) => setIcon(v ?? '')} enFila />
         </div>
       </Seccion>
 
@@ -517,7 +449,7 @@ export default function ProductForm({
                 const on = dietaryTags.includes(o.key);
                 return (
                   <button key={o.key} type="button" className={`${s.chip} press`} aria-pressed={on} onClick={() => toggleDietaryTag(o.key)}>
-                    <span aria-hidden>{o.icon}</span> {o.label}
+                    <IconoDieta icono={o.icon} sin={o.sin} size={18} /> {o.label}
                     {on && <Icon name="check" size={13} />}
                   </button>
                 );

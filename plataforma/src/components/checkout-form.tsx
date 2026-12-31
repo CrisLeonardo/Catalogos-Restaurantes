@@ -188,7 +188,7 @@ export default function CheckoutForm({
   const typeOptions = kiosk
     ? [{ id: 'PICKUP' as const, label: content.checkout.pickup, icon: 'bag' }]
     : ([
-        effectiveOrderTypes.includes('dine_in') && !enGrupo && (mostrador || hasScannedTable) && { id: 'DINE_IN' as const, label: content.checkout.dineIn, icon: 'utensils' },
+        effectiveOrderTypes.includes('dine_in') && !enGrupo && (mostrador || hasScannedTable) && { id: 'DINE_IN' as const, label: content.checkout.dineIn, icon: 'mesa' },
         effectiveOrderTypes.includes('delivery') && { id: 'DELIVERY'  as const, label: content.checkout.delivery, icon: 'truck' },
         effectiveOrderTypes.includes('pickup')   && { id: 'PICKUP'    as const, label: content.checkout.pickup, icon: 'bag' },
       ].filter(Boolean) as { id: OrderType; label: string; icon: string }[]);

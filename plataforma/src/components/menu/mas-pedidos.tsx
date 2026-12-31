@@ -10,6 +10,7 @@
 
 import AssetImage from '@/components/asset-image';
 import { Icon } from '@/components/icons-carta';
+import { iconoDePlatillo } from '@/lib/category-icon';
 import { Price } from '@/components/menu/ui';
 import { useLocale, useLocalized } from '@/lib/locale/context';
 import { useThemeConfig } from '@/lib/theme/context';
@@ -127,7 +128,7 @@ function PiezaVentas<P extends Pieza>({ d, en, onOpen }: { d: DestacadoVentas<P>
       <span className="m-acomp-foto m-mp-foto">
         {d.producto.image_url
           ? <AssetImage src={d.producto.image_url} alt="" fill sizes="64px" style={{ objectFit: 'cover' }} />
-          : <Icon name={d.producto.icon || 'utensils'} size={22} />}
+          : <Icon name={iconoDePlatillo(d.producto)} size={22} />}
       </span>
       <span className="m-mp-texto" aria-hidden>
         <span className="m-mp-dato" style={{ color: 'var(--brand-accent-ink, var(--u-text-3))', fontWeight: 700 }}>

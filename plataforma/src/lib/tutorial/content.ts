@@ -500,7 +500,7 @@ export const TUTORIAL_SECTIONS: TutorialSectionDef[] = [
     id: 'cocina',
     title: 'Pantalla de cocina',
     description: 'Lo que hay que preparar, en una tablet en la cocina.',
-    icon: 'flame',
+    icon: 'cocina',
     planLevel: 'popular',
     steps: [
       {

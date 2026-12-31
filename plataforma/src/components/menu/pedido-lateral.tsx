@@ -12,6 +12,7 @@ import type { ReactNode } from 'react';
 import Link from 'next/link';
 import AssetImage from '@/components/asset-image';
 import { Icon } from '@/components/icons-carta';
+import { iconoDePlatillo } from '@/lib/category-icon';
 import { useTenantPrefix } from '@/lib/tenant-client';
 import { useCart } from '@/lib/cart-context';
 import { useThemeConfig, useThemeContent } from '@/lib/theme/context';
@@ -86,7 +87,7 @@ export default function PedidoLateral({
                   {i.image_url ? (
                     <AssetImage src={i.image_url} alt="" fill sizes="40px" style={{ objectFit: 'cover' }} />
                   ) : (
-                    <Icon name={i.rewardId ? 'gift' : 'utensils'} size={15} />
+                    <Icon name={i.rewardId ? 'gift' : iconoDePlatillo({ name: i.name })} size={15} />
                   )}
                 </span>
                 <span style={{ flex: 1, minWidth: 0 }}>

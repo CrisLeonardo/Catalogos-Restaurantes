@@ -190,7 +190,7 @@ export default function OrderTracker({
     servido: content.tracking.statusServed,
     entregado: content.tracking.statusDelivered,
   });
-  const ICONO: Record<string, string> = { recibido: 'receipt', aceptado: 'thumbsUp', preparando: 'flame', listo: 'bag', camino: 'truck', final: 'check' };
+  const ICONO: Record<string, string> = { recibido: 'receipt', aceptado: 'thumbsUp', preparando: 'cocina', listo: 'bag', camino: 'truck', final: 'check' };
   /* Programado que espera su hora (209): ni «sigue sin aceptarse» ni el
      tiempo de siempre aplican todavía. */
   const programado = order.status === 'NEW' && order.programadoPara ? order.programadoPara : null;
@@ -400,7 +400,7 @@ export default function OrderTracker({
                       transition: 'all 300ms var(--ease-entry)',
                     }}
                   >
-                    <Icon name={done ? 'check' : ICONO[paso.clave] ?? 'check'} size={17} strokeWidth={done ? 2.8 : 2} />
+                    <Icon name={done ? 'check' : ICONO[paso.clave] ?? 'check'} size={17} strokeWidth={done ? 2.8 : 1.5} />
                   </div>
                   {!last && (
                     <div style={{ width: 2, flex: 1, minHeight: 22, margin: '4px 0', borderRadius: 2, background: done ? 'var(--u-text-3)' : 'var(--u-hair)', transition: 'background 300ms' }} />

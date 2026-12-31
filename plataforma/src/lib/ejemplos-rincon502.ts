@@ -50,10 +50,10 @@ export function totalEjemplo(n: NumeroEjemplo): string {
 
 /** Los premios de la demo. */
 export const PREMIOS_EJEMPLO: PublicReward[] = [
-  { id: 'demo-r1', product_id: 'p12', title: 'Malteada de la casa', description: 'Cremosa, con crema batida y cereza.', image_url: '/demo/rincon502/malteada.webp', icon: 'ice', tags: ['Nuevo'], points_cost: 50, stock: null },
-  { id: 'demo-r2', product_id: 'p3', title: 'Papas con Queso', description: 'Papas fritas cubiertas de queso fundido, tocino y cebollín.', image_url: '/demo/rincon502/papas-con-queso.webp', icon: 'fries', tags: ['Favorito'], points_cost: 80, stock: null },
-  { id: 'demo-r3', product_id: 'p10', title: 'Volcán de Chocolate', description: 'Pastel tibio con centro fundido y helado de vainilla.', image_url: '/demo/rincon502/volcan-de-chocolate.webp', icon: 'cookie', tags: ['Favorito'], points_cost: 100, stock: null },
-  { id: 'demo-r4', product_id: 'p1', title: 'Rincón Clásica Gratis', description: 'Nuestra hamburguesa clásica de 150 g con papas.', image_url: '/demo/rincon502/rincon-clasica.webp', icon: 'burger', tags: ['Favorito'], points_cost: 150, stock: null },
+  { id: 'demo-r1', product_id: 'p12', title: 'Malteada de la casa', description: 'Cremosa, con crema batida y cereza.', image_url: '/demo/rincon502/malteada.webp', icon: 'licuados', tags: ['Nuevo'], points_cost: 50, stock: null },
+  { id: 'demo-r2', product_id: 'p3', title: 'Papas con Queso', description: 'Papas fritas cubiertas de queso fundido, tocino y cebollín.', image_url: '/demo/rincon502/papas-con-queso.webp', icon: 'papas', tags: ['Favorito'], points_cost: 80, stock: null },
+  { id: 'demo-r3', product_id: 'p10', title: 'Volcán de Chocolate', description: 'Pastel tibio con centro fundido y helado de vainilla.', image_url: '/demo/rincon502/volcan-de-chocolate.webp', icon: 'chocolates', tags: ['Favorito'], points_cost: 100, stock: null },
+  { id: 'demo-r4', product_id: 'p1', title: 'Rincón Clásica Gratis', description: 'Nuestra hamburguesa clásica de 150 g con papas.', image_url: '/demo/rincon502/rincon-clasica.webp', icon: 'hamburguesa', tags: ['Favorito'], points_cost: 150, stock: null },
 ];
 
 /** La clienta de la tarjeta de puntos: le falta un sello para las papas. */

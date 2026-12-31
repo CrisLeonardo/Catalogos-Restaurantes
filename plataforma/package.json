@@ -15,8 +15,6 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
-    "@hugeicons/core-free-icons": "^4.4.0",
-    "@hugeicons/react": "^1.1.10",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.119.2",
     "@tesseract.js-data/spa": "^1.0.0",

@@ -676,7 +676,7 @@ function ComandaVivaCard({
 
   const ICONO: Record<string, string> = {
     recibido: 'receipt',
-    preparando: 'flame',
+    preparando: 'cocina',
     listo: 'bag',
     camino: 'truck',
     final: 'check',
@@ -846,7 +846,7 @@ function ComandaVivaCard({
                         transition: 'all 260ms var(--ease-out)',
                       }}
                     >
-                      <Icon name={done ? 'check' : ICONO[paso.clave] ?? 'check'} size={15} strokeWidth={done ? 2.6 : 2} />
+                      <Icon name={done ? 'check' : ICONO[paso.clave] ?? 'check'} size={15} strokeWidth={done ? 2.6 : 1.5} />
                     </span>
                     <span style={{ fontSize: 12, fontWeight: active ? 700 : 600, color: active ? 'var(--u-text)' : done ? 'var(--u-text-2)' : 'var(--u-text-4)', lineHeight: 1.2 }}>
                       {shortLabel}
