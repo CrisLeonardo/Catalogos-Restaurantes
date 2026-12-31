@@ -56,7 +56,7 @@ export default function ServiceBar({
   if (allowedTypes.includes('dine_in') && (tableNumber || mostrador)) {
     options.push({
       id: 'DINE_IN',
-      icon: 'utensils',
+      icon: 'mesa',
       label: tableNumber ? `Mesa ${tableNumber}` : content.checkout.dineIn,
       sub: tableNumber
         ? (config.pedidoDeMesa ? 'Tu pedido llega aquí · pedido compartido activo' : 'Tu pedido llega directo a esta mesa')

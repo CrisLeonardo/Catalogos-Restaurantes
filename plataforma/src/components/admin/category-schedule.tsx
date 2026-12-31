@@ -31,7 +31,7 @@ type DayState = { on: boolean; intervals: Interval[] };
 const PRESETS: { key: string; label: string; icon: string; open: string; close: string }[] = [
   { key: 'desayuno', label: 'Desayuno', icon: 'coffee', open: '07:00', close: '11:00' },
   { key: 'almuerzo', label: 'Almuerzo', icon: 'utensils', open: '12:00', close: '16:00' },
-  { key: 'cena',     label: 'Cena',     icon: 'flame',  open: '18:00', close: '22:00' },
+  { key: 'cena',     label: 'Cena',     icon: 'moon',   open: '18:00', close: '22:00' },
 ];
 
 function initDays(hours: WeeklyHours | null): Record<DayKey, DayState> {

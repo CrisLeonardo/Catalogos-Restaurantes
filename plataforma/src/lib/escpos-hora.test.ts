@@ -54,3 +54,12 @@ describe('hora de los tickets con el reloj del servidor en UTC', () => {
     expect(ticketTime(createdAt, { timezone: 'America/Bogota', locale: 'es-CO' })).toContain('9:30');
   });
 });
+
+describe('nota del platillo en la comanda', () => {
+  it('sale en letras: la térmica no tiene el signo de aviso y ponía «?»', () => {
+    const conNota = { ...order, items: [{ ...order.items[0], note: 'sin cebolla' }] } as typeof order;
+    const ticket = texto(buildKitchenEscPos(conNota, 'Prueba'));
+    expect(ticket).toContain('NOTA: sin cebolla');
+    expect(ticket).not.toContain('? sin cebolla');
+  });
+});

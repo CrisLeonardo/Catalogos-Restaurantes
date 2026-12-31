@@ -9,10 +9,10 @@ import type { IconName } from '@/components/icons';
 
 /** Nombre, ícono y tamaño inicial (relativo al lienzo) de cada referencia. */
 export const FIXTURE_META: Record<FixtureKind, { label: string; icon: IconName; w: number; h: number }> = {
-  bar:       { label: 'Barra',     icon: 'coffee',     w: 0.34, h: 0.10 },
+  bar:       { label: 'Barra',     icon: 'cocteles',   w: 0.34, h: 0.10 },
   reception: { label: 'Recepción', icon: 'bellRing',   w: 0.18, h: 0.12 },
-  cashier:   { label: 'Caja',      icon: 'wallet',     w: 0.15, h: 0.10 },
-  kitchen:   { label: 'Cocina',    icon: 'utensils',   w: 0.24, h: 0.16 },
+  cashier:   { label: 'Caja',      icon: 'caja',       w: 0.15, h: 0.10 },
+  kitchen:   { label: 'Cocina',    icon: 'cocina',     w: 0.24, h: 0.16 },
   entrance:  { label: 'Entrada',   icon: 'arrowRight', w: 0.16, h: 0.08 },
   restroom:  { label: 'Baños',     icon: 'users',      w: 0.14, h: 0.12 },
   wall:      { label: 'Muro',      icon: 'minus',      w: 0.30, h: 0.03 },

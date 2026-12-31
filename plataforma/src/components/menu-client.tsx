@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import dynamic from 'next/dynamic';
 import { Glass } from '@/components/glass';
 import { Icon } from '@/components/icons-carta';
+import { iconoDeCategoria, iconoDePlatillo } from '@/lib/category-icon';
 import Catalog from '@/components/menu/catalog';
 import ProductSheet from '@/components/menu/product-sheet';
 import { CartBar, CartPanel } from '@/components/menu/cart';
@@ -344,9 +345,7 @@ export default function MenuClient({
     [pairingsOn, cartOpen, enCarrito, products, categories, timezone],
   );
   const catIcon = useMemo(() => {
-    const m = new Map<string, string>();
-    for (const c of categories) m.set(c.id, c.icon?.trim() ? c.icon : 'utensils');
-    return m;
+    return new Map(categories.map((c) => [c.id, iconoDeCategoria(c)]));
   }, [categories]);
 
   function onAdd(product: ProdItem, sourceEl: HTMLElement) {
@@ -502,7 +501,7 @@ export default function MenuClient({
           aria-label={config.pedidoDeMesa ? `Mesa ${mesaActual}: ver el pedido de la mesa` : `Estás en la mesa ${mesaActual}; tu pedido llega a esta mesa`}
           onClick={config.pedidoDeMesa ? () => openBag('bolsa', 'mesa') : undefined}
         >
-          <Icon name="utensils" size={15} /> Mesa {mesaActual}
+          <Icon name="mesa" size={15} /> Mesa {mesaActual}
         </button>,
         huecoMesa,
       )}
@@ -515,7 +514,7 @@ export default function MenuClient({
           background: mesaInvalida ? 'var(--c-warn-bg)' : 'color-mix(in srgb, var(--u-text) 6%, var(--brand-bg))',
           border: `1px solid ${mesaInvalida ? 'var(--c-warn-line)' : 'var(--u-hair-2)'}`,
         }}>
-          <Icon name={mesaInvalida ? 'alertCircle' : 'utensils'} size={18} style={{ flexShrink: 0, marginTop: 1, color: mesaInvalida ? 'var(--c-warn)' : 'var(--u-text-2)' }} />
+          <Icon name={mesaInvalida ? 'alertCircle' : 'mesa'} size={18} style={{ flexShrink: 0, marginTop: 1, color: mesaInvalida ? 'var(--c-warn)' : 'var(--u-text-2)' }} />
           {mesaInvalida
             ? <span><strong>La mesa {mesaInvalida} no existe en {config.brandName || 'este local'}.</strong> Escanea el QR de tu mesa o pide ayuda al personal.</span>
             : <span style={{ flex: 1 }}><strong>Mesa {mesaActual}</strong> · tu pedido llega a esta mesa</span>}
@@ -736,7 +735,7 @@ export default function MenuClient({
         <ProductSheet
           key={editando ? `${selected.id}:${editando.lineId}` : selected.id}
           product={selected}
-          icon={selected.icon || catIcon.get(selected.category_id ?? '') || 'utensils'}
+          icon={iconoDePlatillo(selected, catIcon.get(selected.category_id ?? ''))}
           ordersEnabled={ordersEnabled}
           aviso={avisoAbierto?.id === selected.id ? avisoAbierto.texto : null}
           enlace={claveEnlace(selected, products)}

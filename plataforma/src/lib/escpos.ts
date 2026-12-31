@@ -248,7 +248,7 @@ export function buildKitchenEscPos(
     if (item.options_snapshot?.length)
       b.line(`   > ${item.options_snapshot.map((o) => o.variant ? `${o.choice} (${o.variant})` : o.choice).join(', ')}`);
     if (item.note)
-      b.bold(true).line(`   ⚠ ${item.note}`).bold(false);
+      b.bold(true).line(`   NOTA: ${item.note}`).bold(false);
   }
 
   if (order.notes) {

@@ -168,7 +168,7 @@ export function buildNav(ctx: NavContext): NavGroup[] {
     {
       key: 'menu',
       label: 'Menú',
-      icon: 'bag',
+      icon: 'menuAbierto',
       href: '/admin/menu',
       items: [
         { href: '/admin/menu', label: 'Platillos', key: 'catalogo' },
@@ -360,20 +360,20 @@ const PRINCIPALES = 4;
 
 /** Nombre corto e icono de una pantalla cuando ocupa una casilla propia. */
 const PANTALLA: Record<string, { label: string; icon: string }> = {
-  '/admin/pedidos': { label: 'Pedidos', icon: 'list' },
-  '/admin/cocina': { label: 'Cocina', icon: 'flame' },
-  '/admin/mesas': { label: 'Mesas', icon: 'grid' },
+  '/admin/pedidos': { label: 'Pedidos', icon: 'receipt' },
+  '/admin/cocina': { label: 'Cocina', icon: 'cocina' },
+  '/admin/mesas': { label: 'Mesas', icon: 'mesa' },
   '/admin/reservaciones': { label: 'Reservas', icon: 'calendar' },
   '/admin/lista-espera': { label: 'Espera', icon: 'users' },
-  '/admin/caja': { label: 'Caja', icon: 'banknote' },
-  '/admin/menu': { label: 'Platillos', icon: 'bag' },
+  '/admin/caja': { label: 'Caja', icon: 'caja' },
+  '/admin/menu': { label: 'Platillos', icon: 'menuAbierto' },
   '/admin/encargos': { label: 'Encargos', icon: 'calendar' },
   '/admin/ajustes/salon': { label: 'Salón', icon: 'layout' },
   /* Un ícono por pantalla (auditoría 28-nov, UI-02 y UI-03): las que no
      estaban aquí tomaban el del grupo, y «Más» mostraba ocho engranes y
      la barra de Básico la misma bolsa en Platillos y Categorías. */
   '/admin/categorias': { label: 'Categorías', icon: 'tag' },
-  '/admin/ingredientes': { label: 'Ingredientes', icon: 'leaf' },
+  '/admin/ingredientes': { label: 'Ingredientes', icon: 'vegetales' },
   '/admin/inventario': { label: 'Inventario', icon: 'box' },
   '/admin/proveedores': { label: 'Proveedores', icon: 'truck' },
   '/admin/compras': { label: 'Compras', icon: 'list' },
@@ -384,7 +384,7 @@ const PANTALLA: Record<string, { label: string; icon: string }> = {
   '/admin/metricas': { label: 'Métricas', icon: 'chart' },
   '/admin/analitica': { label: 'Analítica', icon: 'chart' },
   '/admin/finanzas': { label: 'Finanzas', icon: 'wallet' },
-  '/admin/facturacion': { label: 'Facturación', icon: 'receipt' },
+  '/admin/facturacion': { label: 'Facturación', icon: 'nota' },
   '/admin/perfil': { label: 'Perfil', icon: 'user' },
   '/admin/ajustes/restaurante': { label: 'Horarios', icon: 'clock' },
   '/admin/ajustes/entrega': { label: 'Entrega', icon: 'mapPin' },

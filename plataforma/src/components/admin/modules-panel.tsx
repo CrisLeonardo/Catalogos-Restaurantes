@@ -68,7 +68,7 @@ const CHANNEL_META: { id: OrderType; label: string; description: string; icon: s
     id: 'dine_in',
     label: 'Comer en el local',
     description: 'El cliente pide desde la mesa escaneando el QR. Requiere configurar el número de mesas.',
-    icon: 'utensils',
+    icon: 'mesa',
     configHref: '/admin/ajustes/salon',
   },
   {

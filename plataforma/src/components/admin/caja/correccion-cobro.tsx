@@ -170,7 +170,7 @@ export default function CorreccionCobro({
               <Opcion on={que === 'metodo'} onClick={() => setQue('metodo')} icono="creditCard"
                 titulo="Se cobró con otro método" detalle="Ej. marcaron Efectivo y pagó con tarjeta" />
               {reabrible && (
-                <Opcion on={que === 'mesa'} onClick={() => setQue('mesa')} icono="utensils"
+                <Opcion on={que === 'mesa'} onClick={() => setQue('mesa')} icono="mesa"
                   titulo="Era otra mesa" detalle="La mesa vuelve al salón y el cobro se compensa" />
               )}
               <Opcion on={que === 'devolver'} onClick={() => setQue('devolver')} icono="undo"

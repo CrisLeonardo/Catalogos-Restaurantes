@@ -23,6 +23,7 @@ import { useRouter } from 'next/navigation';
 import Link from '@/components/admin/panel-link';
 import AssetImage from '@/components/asset-image';
 import { Icon } from '@/components/icons';
+import { iconoDeCategoria, iconoDePlatillo } from '@/lib/category-icon';
 import { BrandPattern, seedFromString } from '@/components/brand-pattern';
 import { agotarPlatillos, aplicarLoteCatalogo, toggleProductAvailability, type LoteCambio } from '@/lib/actions/products';
 import HojaAgotar from '@/components/admin/hoja-agotar';
@@ -57,9 +58,6 @@ function calcProductPrice(p: Product): { total: number; hasCombo: boolean; hasSi
   return { total: p.price + comboDelta, hasCombo, hasSizes, hasExtras };
 }
 
-function pickIcon(icon: string | null | undefined): string {
-  return icon?.trim() || 'utensils';
-}
 
 /* Los sellos sugeridos se guardan con su clave; aquí se dicen con su nombre. */
 const SELLO: Record<string, string> = { new: 'Nuevo', fav: 'Favorito', hot: 'Picante', veg: 'Vegano' };
@@ -201,7 +199,7 @@ export default function CatalogPanel({ restaurantId, categories, products, maxPr
   const atProductLimit = maxProducts != null && products.length >= maxProducts;
   const nearProductLimit = maxProducts != null && !atProductLimit && products.length >= maxProducts * 0.8;
 
-  const catIconMap = new Map(categories.map((c) => [c.id, pickIcon(c.icon)]));
+  const catIconMap = new Map(categories.map((c) => [c.id, iconoDeCategoria(c)]));
   const ordenCategoria = useMemo(() => new Map(categories.map((c, i) => [c.id, i])), [categories]);
 
   /* «Agotado» con la misma regla del menú: lo apagado a mano (ya resuelto por
@@ -492,7 +490,7 @@ export default function CatalogPanel({ restaurantId, categories, products, maxPr
             </div>
           )}
           {list.map((p) => {
-            const icon = catIconMap.get(p.category_id ?? '') ?? 'utensils';
+            const icon = iconoDePlatillo(p, catIconMap.get(p.category_id ?? ''));
             const { total, hasCombo, hasSizes, hasExtras } = calcProductPrice(p);
             /* Se apaga lo que DESCRIBE el plato, no la fila entera. */
             const apagado = p.is_active ? (p.is_available ? 1 : 0.58) : 0.42;
@@ -520,7 +518,7 @@ export default function CatalogPanel({ restaurantId, categories, products, maxPr
                     {p.image_url ? (
                       <AssetImage src={p.image_url} alt="" width={44} height={44} style={{ objectFit: 'cover', width: '100%', height: '100%' }} />
                     ) : (
-                      <BrandPattern icon={icon} seed={seedFromString(p.id)} iconScale={0.85} />
+                      <BrandPattern icon={icon} seed={seedFromString(p.id)} iconScale={1.5} />
                     )}
                   </span>
                   <span className={s.nombre}>

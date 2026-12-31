@@ -298,7 +298,7 @@ export default function EncargoTracker({
                         border: `1px solid ${active ? 'transparent' : 'var(--u-hair)'}`,
                       }}
                     >
-                      <Icon name={done ? 'check' : paso.icono} size={17} strokeWidth={done ? 2.6 : 2} />
+                      <Icon name={done ? 'check' : paso.icono} size={17} strokeWidth={done ? 2.6 : 1.5} />
                     </div>
                     {!last && (
                       <div

@@ -48,7 +48,7 @@ const PAUSA_MS = 1100;
 const LECTURA_MS = 2800;
 const TOQUE_MS = 450;
 
-const ICONO_ROL: Record<RolEquipo, string> = { cocina: 'flame', caja: 'wallet', salon: 'utensils', duenio: 'phone' };
+const ICONO_ROL: Record<RolEquipo, string> = { cocina: 'cocina', caja: 'caja', salon: 'mesa', duenio: 'phone' };
 
 function coincide(a: Objetivo | null, b: Objetivo): boolean {
   if (!a || a.tipo !== b.tipo) return false;

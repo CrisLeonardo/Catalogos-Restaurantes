@@ -14,7 +14,8 @@ import AssetImage from '@/components/asset-image';
 import { PRODUCT_ART_SIZES } from '@/lib/asset-image';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Icon, ICON_PATHS } from '@/components/icons-carta';
+import { Icon } from '@/components/icons-carta';
+import { iconoDePlatillo } from '@/lib/category-icon';
 import { MenuSurface, Tag } from '@/components/menu/ui';
 import { BrandPattern, seedFromString } from '@/components/brand-pattern';
 import { useCart } from '@/lib/cart-context';
@@ -53,8 +54,6 @@ interface Props {
 }
 
 const fmtPts = (n: number) => n.toLocaleString('es-GT');
-const pickIcon = (icon: string | null | undefined): string =>
-  icon && ICON_PATHS[icon.trim()] ? icon.trim() : 'utensils';
 
 const DEMO_MOVEMENTS: MovimientoPuntos[] = [
   { id: 'dm-1', points: 28, tipo: 'earn', note: 'Pedido #121 entregado', order_id: null, created_at: new Date(Date.now() - 2 * 86_400_000).toISOString() },
@@ -763,7 +762,7 @@ function RewardCard({
           <AssetImage src={r.image_url} alt={r.title} fill style={{ objectFit: 'cover' }} sizes={PRODUCT_ART_SIZES} />
         ) : (
           <div style={{ position: 'absolute', inset: 0, color: 'var(--u-text)' }}>
-            <BrandPattern icon={pickIcon(r.icon)} seed={seedFromString(r.id)} iconScale={0.9} />
+            <BrandPattern icon={iconoDePlatillo({ icon: r.icon, name: r.title })} seed={seedFromString(r.id)} iconScale={0.9} />
           </div>
         )}
       </div>
