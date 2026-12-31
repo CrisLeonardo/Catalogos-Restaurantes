@@ -18,7 +18,7 @@ import AssetImage from '@/components/asset-image';
 import { PRODUCT_ART_SIZES } from '@/lib/asset-image';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { HojaOperativa } from '@/components/ui/hoja-operativa';
-import { Icon } from '@/components/icons-carta';
+import { Icon, IconoDieta } from '@/components/icons-carta';
 import { BrandPattern, seedFromString } from '@/components/brand-pattern';
 import { Tag, QtyStepper, PrimaryButton, Price } from '@/components/menu/ui';
 import { FrasePuntos } from '@/components/menu/puntos-pastilla';
@@ -350,7 +350,7 @@ export default function ProductSheet({
                     background: 'var(--surface-2)', border: '1px solid var(--u-hair)', fontSize: 'var(--m-fs-xs)', color: 'var(--u-text-2)',
                   }}
                 >
-                  <span aria-hidden>{t.icon}</span> {locale === 'en' ? t.labelEn : t.label}
+                  <IconoDieta icono={t.icon} sin={t.sin} size={18} />{locale === 'en' ? t.labelEn : t.label}
                 </span>
               );
             })}

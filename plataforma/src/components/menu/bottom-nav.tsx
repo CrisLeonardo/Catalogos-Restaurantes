@@ -105,7 +105,7 @@ export default function BottomNav({
                 aria-current={isActive ? 'page' : undefined}
               >
                 <span className={styles.mark}>
-                  <Icon name={tab.icon} size={19} strokeWidth={isActive ? 2.3 : 1.9} />
+                  <Icon name={tab.icon} size={21} strokeWidth={isActive ? 1.8 : 1.5} />
                   {tab.dot && !isActive && (
                     <span className={styles.dot} data-tone={tab.dot} aria-hidden />
                   )}

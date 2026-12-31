@@ -9,7 +9,7 @@ import { etiquetaDia, hora12 } from '@/lib/programados';
 import { pasosDelProgramado } from '@/lib/pedido/seguimiento';
 import type { PublicOrder } from '@/lib/actions/orders';
 
-const ICONO: Record<string, string> = { recibido: 'receipt', aceptado: 'thumbsUp', preparando: 'flame', listo: 'bag', camino: 'truck' };
+const ICONO: Record<string, string> = { recibido: 'receipt', aceptado: 'thumbsUp', preparando: 'cocina', listo: 'bag', camino: 'truck' };
 
 export default function ProgramadoEnEspera({ pedido, local, textos }: {
   pedido: PublicOrder;
@@ -47,7 +47,7 @@ export default function ProgramadoEnEspera({ pedido, local, textos }: {
                 color: activo ? 'var(--brand-on-accent, #fff)' : hecho ? 'var(--brand-bg)' : 'var(--u-text-3)',
                 border: activo || hecho ? 'none' : '1px solid var(--u-hair-2)',
               }}>
-                <Icon name={hecho ? 'check' : ICONO[paso.clave] ?? 'check'} size={15} strokeWidth={hecho ? 2.6 : 2} />
+                <Icon name={hecho ? 'check' : ICONO[paso.clave] ?? 'check'} size={15} strokeWidth={hecho ? 2.6 : 1.5} />
               </span>
               <span style={{ fontSize: 'var(--m-fs-sm)', lineHeight: 1.3 }}>
                 <span style={{ display: 'block', fontWeight: activo ? 700 : 600, color: hecho || activo ? 'var(--u-text)' : 'var(--u-text-3)' }}>{paso.label}</span>

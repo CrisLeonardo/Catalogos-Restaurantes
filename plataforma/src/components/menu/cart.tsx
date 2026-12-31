@@ -10,6 +10,7 @@ import dynamic from 'next/dynamic';
 import AssetImage from '@/components/asset-image';
 import { AvisoRepetir } from '@/components/menu/aviso-repetir';
 import { Icon } from '@/components/icons-carta';
+import { iconoDePlatillo } from '@/lib/category-icon';
 import { Price, QtyStepper, PrimaryButton } from '@/components/menu/ui';
 import { useCart } from '@/lib/cart-context';
 import { useThemeContent, useThemeConfig, useText } from '@/lib/theme/context';
@@ -338,7 +339,7 @@ export function CartPanel({
                     {item.image_url ? (
                       <AssetImage src={item.image_url} alt="" fill sizes="56px" style={{ objectFit: 'cover' }} />
                     ) : (
-                      <Icon name={item.rewardId ? 'gift' : 'utensils'} size={20} />
+                      <Icon name={item.rewardId ? 'gift' : iconoDePlatillo({ name: item.name })} size={20} />
                     )}
                   </div>
 

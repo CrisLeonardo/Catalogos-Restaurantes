@@ -7,8 +7,7 @@ import { getRestaurantByIdCached } from '@/lib/db/restaurants';
 import { getMenuDataCached, getTopSellingProductIdsCached } from '@/lib/db/menu';
 import { formatPrice } from '@/lib/theme/resolve';
 import { assetSrc } from '@/lib/asset-image';
-import { suggestIcon } from '@/lib/category-icon';
-import { ICON_PATHS } from '@/components/icons';
+import { iconoDeCategoria, iconoDePlatillo } from '@/lib/category-icon';
 import { subdomainUrl } from '@/lib/tenant';
 import {
   EMPTY_LANDING_SETTINGS,
@@ -100,8 +99,7 @@ async function buildShowcase(restaurantId: string): Promise<Showcase | null> {
 
   // El mismo icono que pinta la carta para un platillo sin foto: el suyo,
   // el de su categoría o el que sugiere el nombre de la categoría.
-  const valid = (icon: string | null | undefined) => (icon && ICON_PATHS[icon.trim()] ? icon.trim() : null);
-  const catIcon = new Map(menu.categories.map((c) => [c.id, valid(c.icon) ?? suggestIcon(c.name)]));
+  const catIcon = new Map(menu.categories.map((c) => [c.id, iconoDeCategoria(c)]));
   const picked = pickShowcaseProducts(menu.products, menu.categories.map((c) => c.id), top);
   // Con menos de dos platillos el teléfono quedaría vacío: mejor el ejemplo.
   if (picked.length < 2) return null;
@@ -113,7 +111,7 @@ async function buildShowcase(restaurantId: string): Promise<Showcase | null> {
     description: p.description,
     price: formatPrice(Number(p.price), cfg),
     image: p.image_url ? assetSrc(p.image_url, 128) : null,
-    icon: valid(p.icon) ?? catIcon.get(p.category_id ?? '') ?? 'utensils',
+    icon: iconoDePlatillo(p, catIcon.get(p.category_id ?? '')),
   }));
   const enCarrito = picked.slice(0, 2);
   const total = enCarrito.reduce((s, p) => s + Number(p.price), 0);

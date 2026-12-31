@@ -15,7 +15,7 @@ type PedidoParaNombrar = {
 };
 
 const TIPO: Record<string, { icono: string; texto: string }> = {
-  DINE_IN: { icono: 'utensils', texto: 'Comer en local' },
+  DINE_IN: { icono: 'mesa', texto: 'Comer en local' },
   PICKUP: { icono: 'bag', texto: 'Para llevar' },
   DELIVERY: { icono: 'truck', texto: 'A domicilio' },
 };

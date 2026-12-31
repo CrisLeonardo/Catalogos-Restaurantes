@@ -292,7 +292,7 @@ export default function DescargasPage() {
                 </div>
                 <div className="ed-red-nodo">
                   <span className="ed-red-ico" aria-hidden>
-                    <Icon name="flame" size={19} />
+                    <Icon name="cocina" size={19} />
                   </span>
                   <div>
                     <b>Pantalla de cocina</b>

@@ -24,10 +24,10 @@ const EXAMPLE: Showcase = {
   colors: { bg: '#161512', text: '#F7F3EF', accent: '#E4572E', onAccent: '#ffffff', scheme: 'dark' },
   categories: ['Hamburguesas', 'Entradas', 'Pizzas', 'Bebidas'],
   items: [
-    { id: 'e1', name: 'Rincón Clásica',  description: 'Carne de 150 g, cheddar y papas', price: 'Q52', image: '/demo/rincon502/rincon-clasica.webp',  icon: 'flame' },
-    { id: 'e2', name: 'Papas con Queso', description: 'Con tocino y cebollín',           price: 'Q35', image: '/demo/rincon502/papas-con-queso.webp', icon: 'flame' },
-    { id: 'e3', name: 'Pepperoni',       description: 'Mediana, con mucha mozzarella',  price: 'Q85', image: '/demo/rincon502/pizza-pepperoni.webp', icon: 'flame' },
-    { id: 'e4', name: 'Malteada',        description: 'Fresa, vainilla o chocolate',    price: 'Q28', image: '/demo/rincon502/malteada.webp',        icon: 'coffee' },
+    { id: 'e1', name: 'Rincón Clásica',  description: 'Carne de 150 g, cheddar y papas', price: 'Q52', image: '/demo/rincon502/rincon-clasica.webp',  icon: 'hamburguesa' },
+    { id: 'e2', name: 'Papas con Queso', description: 'Con tocino y cebollín',           price: 'Q35', image: '/demo/rincon502/papas-con-queso.webp', icon: 'papas' },
+    { id: 'e3', name: 'Pepperoni',       description: 'Mediana, con mucha mozzarella',  price: 'Q85', image: '/demo/rincon502/pizza-pepperoni.webp', icon: 'pizza' },
+    { id: 'e4', name: 'Malteada',        description: 'Fresa, vainilla o chocolate',    price: 'Q28', image: '/demo/rincon502/malteada.webp',        icon: 'licuados' },
   ],
   cart: { count: 2, total: 'Q80' },
 };

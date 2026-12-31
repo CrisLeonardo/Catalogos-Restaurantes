@@ -21,7 +21,7 @@ import { Section, SectionNote } from '@/components/ui/section';
 import { useToastManager } from '@/components/ui/toast';
 
 const HOJAS = [
-  { icon: 'bag', label: 'Catálogo', desc: 'Todos tus platillos, con precio, costo y existencias.' },
+  { icon: 'menuAbierto', label: 'Catálogo', desc: 'Todos tus platillos, con precio, costo y existencias.' },
   { icon: 'grid', label: 'Categorías', desc: 'Tu menú tal como está organizado hoy.' },
   { icon: 'users', label: 'Clientes', desc: 'Nombre, contacto, dirección y su historial de compra.' },
   // Los cobros van en su propia hoja, pero aquí se nombran con los

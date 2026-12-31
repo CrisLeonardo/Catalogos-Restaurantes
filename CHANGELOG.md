@@ -7,6 +7,14 @@ Esto es la plataforma (`plataforma/`). El agente de impresión y Leogin Desktop 
 ## Sin publicar
 Migración **240**, **antes** de desplegar el código. Maqueta aprobada: [`MAQUETA_DESCUENTO_PENDIENTE_PAUSA_2026-12-29.html`](docs/diseno/MAQUETA_DESCUENTO_PENDIENTE_PAUSA_2026-12-29.html).
 
+### Íconos propios de Leogin
+- **Una sola familia dibujada para Leogin** en la carta, el panel, el super admin y la web: línea pareja y una pieza sólida en tinta. Se retira la biblioteca pública de íconos. Maqueta aprobada: [`MAQUETA_ICONOS_LEOGIN_2026-12-30.html`](docs/diseno/MAQUETA_ICONOS_LEOGIN_2026-12-30.html).
+- **79 íconos de comida, con nombre, grupos y búsqueda** (antes 12 sin nombre): pastas, tamales, caldos, elotes, postres, licuados… Buscar «pepián» encuentra la olla.
+- **El automático sigue al nombre** de la categoría o del platillo. Las categorías que tenían el ícono que Leogin sugería se actualizan solas; las que el restaurante eligió se quedan igual. No hay migración.
+- **«Sin gluten» y «Contiene gluten» ya no se ven igual**, ni «Sin lactosa» y «Contiene lácteos»: el «sin» va tachado, en la tarjeta, la leyenda y la ficha.
+- **La nota del platillo sale como «NOTA: …»** en la comanda térmica: el signo de aviso no existe en esas impresoras.
+- Siguen con emoji los textos de WhatsApp, los saludos, los avisos del teléfono y la hora del pedido programado.
+
 ### Después de pedir, la mesa sigue
 - **Enviar un pedido en la mesa ya no la olvida.** Antes, al volver a la carta desaparecía «Mesero» y había que escanear otra vez para llamarlo o pedir la cuenta. La mesa sigue venciendo a las 3 horas del escaneo.
 

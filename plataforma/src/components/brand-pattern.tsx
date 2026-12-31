@@ -5,8 +5,8 @@
    Reemplaza el placeholder "foto": cuando un producto no tiene imagen real, se
    muestra este patrón de marca para que la tarjeta siga viéndose premium. */
 
-import { createElement, type CSSProperties } from 'react';
-import { ICON_PATHS } from '@/components/icons-carta';
+import type { CSSProperties } from 'react';
+import { FormaIcono, ICON_PATHS } from '@/components/icons-carta';
 
 /** Hash estable string → número, para usar el id del producto como seed. */
 export function seedFromString(s: string): number {
@@ -57,10 +57,7 @@ export function BrandPattern({
     { cx: r2(74 + rand() * 16), cy: r2(24 + rand() * 18), n: 2 + Math.floor(rand() * 3) },
     { cx: r2(82 + rand() * 10), cy: r2(78 + rand() * 14), n: 2 + Math.floor(rand() * 2) },
   ];
-  // ICON_PATHS ahora guarda iconos de Hugeicons (arreglo de tuplas [tag, attrs],
-  // no JSX) — se renderizan a mano en vez de dropearlos como children directos.
-  const iconEl = ICON_PATHS[icon] ?? ICON_PATHS.utensils;
-  const path = iconEl.map(([tag, attrs], i) => createElement(tag, { ...attrs, key: i }));
+  const trazo = ICON_PATHS[icon] ?? ICON_PATHS.general;
 
   return (
     <svg
@@ -82,13 +79,13 @@ export function BrandPattern({
       <g
         transform={`translate(${iconAt.x} ${iconAt.y}) scale(${1.7 * iconScale}) translate(-12 -12)`}
         stroke="currentColor"
-        strokeOpacity={iconOpacity}
+        opacity={iconOpacity}
         strokeWidth="1.5"
         fill="none"
         strokeLinecap="round"
         strokeLinejoin="round"
       >
-        {path}
+        <FormaIcono trazo={trazo} />
       </g>
     </svg>
   );

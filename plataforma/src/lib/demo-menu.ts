@@ -83,12 +83,12 @@ export const DEMO_THEME: ThemeRow = {
 const foto = (id: string) => `/demo/rincon502/${id}.webp`;
 
 export const DEMO_CATEGORIES: DemoCategory[] = [
-  { id: 'c1', name: 'Hamburguesas', icon: 'flame' },
-  { id: 'c2', name: 'Entradas',     icon: 'utensils' },
-  { id: 'c3', name: 'Pizzas',       icon: 'star' },
-  { id: 'c4', name: 'Pastas',       icon: 'wheat' },
-  { id: 'c5', name: 'Postres',      icon: 'cookie' },
-  { id: 'c6', name: 'Bebidas',      icon: 'ice' },
+  { id: 'c1', name: 'Hamburguesas', icon: null },
+  { id: 'c2', name: 'Entradas',     icon: null },
+  { id: 'c3', name: 'Pizzas',       icon: null },
+  { id: 'c4', name: 'Pastas',       icon: null },
+  { id: 'c5', name: 'Postres',      icon: null },
+  { id: 'c6', name: 'Bebidas',      icon: null },
 ];
 
 /* Algunos productos traen variantes y extras para que el prospecto VEA la

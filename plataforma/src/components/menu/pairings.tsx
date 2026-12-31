@@ -13,6 +13,7 @@
 
 import AssetImage from '@/components/asset-image';
 import { Icon } from '@/components/icons-carta';
+import { iconoDePlatillo } from '@/lib/category-icon';
 import { formatPriceCarta } from '@/lib/theme/resolve';
 import { useThemeConfig } from '@/lib/theme/context';
 import { useLocale } from '@/lib/locale/context';
@@ -66,7 +67,7 @@ export function Acompanantes({
               <span className="m-acomp-foto">
                 {s.image_url
                   ? <AssetImage src={s.image_url} alt="" fill sizes="112px" style={{ objectFit: 'cover' }} />
-                  : <Icon name="utensils" size={22} />}
+                  : <Icon name={iconoDePlatillo(s)} size={22} />}
                 <span className="m-acomp-marca" aria-hidden><Icon name={on ? 'check' : 'plus'} size={14} strokeWidth={on ? 3 : 2.4} /></span>
               </span>
               <span className="m-acomp-nombre">{nombre}</span>

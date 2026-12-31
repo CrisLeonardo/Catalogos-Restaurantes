@@ -408,7 +408,7 @@ function HojaEnlaceGrupo({ grupo, onClose }: { grupo: { nombre: string; enlace: 
                 Abrir <Icon name="arrowUpRight" size={16} />
               </a>
               <button type="button" className={s.secundario} aria-expanded={qr} onClick={() => setQr((v) => !v)}>
-                <Icon name="grid" size={16} /> {qr ? 'Ocultar QR' : 'Ver QR'}
+                <Icon name="qr" size={16} /> {qr ? 'Ocultar QR' : 'Ver QR'}
               </button>
             </div>
             {qr && (

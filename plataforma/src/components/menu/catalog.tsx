@@ -20,7 +20,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import AssetImage from '@/components/asset-image';
 import { FEATURED_ART_SIZES, PRODUCT_ART_SIZES } from '@/lib/asset-image';
-import { Icon, ICON_PATHS } from '@/components/icons-carta';
+import { Icon, IconoDieta } from '@/components/icons-carta';
 import { EVENTO_IR_A_CATEGORIA } from '@/lib/menu/ir-a-categoria';
 import { BrandPattern, seedFromString } from '@/components/brand-pattern';
 import { MenuSurface, AbrirPieza, Price, Tag, ctaClass } from '@/components/menu/ui';
@@ -40,7 +40,7 @@ import { useLocale, useLocalized } from '@/lib/locale/context';
 import { cuandoVuelveTexto, isUnavailable } from '@/lib/product-availability';
 import { esDestacado, favoritosArriba, limitarFavoritos } from '@/lib/menu-pairings';
 import type { Category, Product } from '@/types';
-import { suggestIcon, suggestPlatoIcon } from '@/lib/category-icon';
+import { iconoDeCategoria, iconoDePlatillo } from '@/lib/category-icon';
 import { antojosDisponibles, coincideAntojo, type AntojoId } from '@/lib/menu/antojos';
 import { precioEnCarta } from '@/lib/menu/opciones';
 import { marcarOrigen } from '@/lib/menu/origen-ficha';
@@ -176,13 +176,6 @@ function catAvailableNow(c: CatItem, timezone: string, now: Date): boolean {
   return isOpenNow(c.availability, timezone, now);
 }
 
-/** Ícono para el patrón/categoría: el nombre SVG de la categoría o un default.
-   Si el valor guardado no es un ícono SVG válido (p. ej. un emoji viejo), cae
-   a 'utensils' para no renderizar un ícono vacío. */
-function pickIcon(icon: string | null | undefined): string {
-  return icon && ICON_PATHS[icon.trim()] ? icon.trim() : 'utensils';
-}
-
 /** Un bloque de platillos que se dibuja junto. Con navegación por chips hay uno
     solo (sin encabezado); con secciones/acordeón hay uno por categoría. */
 /* Zona del local para decir cuándo vuelve lo agotado (auditoría 1.11). */
@@ -306,33 +299,21 @@ export default function Catalog({
   const now = useNowTick(60_000);
 
   const catIcon = useMemo(() => {
-    const m = new Map<string, string>();
-    // Sin icono elegido, el que sugiere el nombre (CAT-06), no la mesa de siempre.
-    for (const c of categories) m.set(c.id, c.icon && pickIcon(c.icon) !== 'utensils' ? pickIcon(c.icon) : suggestIcon(c.name));
-    return m;
+    // Sin ícono elegido, el que sugiere el nombre (CAT-06), no el de siempre.
+    return new Map(categories.map((c) => [c.id, iconoDeCategoria(c)]));
   }, [categories]);
 
   /* Leyenda de los íconos de dieta y alérgenos que usa ESTA carta: en la
-     tarjeta solo se ve 🌾 o 🌶️ y su nombre vivía en un `title`, que en el
+     tarjeta solo se ve el dibujo y su nombre vivía en un `title`, que en el
      teléfono no existe (auditoría 28-nov, UI-08). */
   const leyendaDieta = useMemo(() => {
     const vistos = new Map<string, (typeof DIETARY_TAG_MAP)[string]>();
     for (const p of products) for (const k of p.dietary_tags ?? []) {
       const t = DIETARY_TAG_MAP[k];
-      if (t && !vistos.has(t.icon + t.label)) vistos.set(t.icon + t.label, t);
+      if (t) vistos.set(k, t);
     }
     return [...vistos.values()];
   }, [products]);
-
-  /* Para el ARTE de un platillo sin foto, la categoría también se lee con
-     los íconos de comida concretos («Hamburguesas» → hamburguesa, no el pan
-     genérico). Las píldoras de categoría siguen con `catIcon`, igual que el
-     panel de Categorías (auditoría 28-nov, UI-09). */
-  const artIcon = useMemo(() => {
-    const m = new Map<string, string>();
-    for (const c of categories) m.set(c.id, catIcon.get(c.id) !== 'utensils' && c.icon ? catIcon.get(c.id)! : (suggestPlatoIcon(c.name) ?? catIcon.get(c.id) ?? 'utensils'));
-    return m;
-  }, [categories, catIcon]);
 
   // Disponibilidad por categoría según hora y zona horaria del restaurante.
   const catAvail = useMemo(() => {
@@ -649,7 +630,7 @@ export default function Catalog({
   }, [config.launchMode, card, groups]);
 
   const itemsProps = {
-    card, width, featuredIds, artIcon, ordersEnabled, qtyOf, onAdd, onOpen, edition,
+    card, width, featuredIds, catIcon, ordersEnabled, qtyOf, onAdd, onOpen, edition,
   };
 
   return (
@@ -957,15 +938,12 @@ export default function Catalog({
         </div>
       )}
       {!searching && totalItems > 0 && leyendaDieta.length > 0 && (
-        <p className="t-mute" style={{ margin: '28px 0 0', fontSize: 'var(--m-fs-xs)', lineHeight: 1.6, textAlign: 'center' }}>
-          {/* El espacio va fuera de cada etiqueta: es donde se parte el renglón.
-              Sin él, con cinco etiquetas la carta quedaba más ancha que el teléfono. */}
-          {leyendaDieta.map((t, i) => [
-            i > 0 && ' · ',
-            <span key={t.key} style={{ whiteSpace: 'nowrap' }}>
-              <span aria-hidden>{t.icon}</span> {locale === 'en' ? t.labelEn : t.label}
-            </span>,
-          ])}
+        <p className="t-mute" style={{ margin: '28px 0 0', fontSize: 'var(--m-fs-xs)', lineHeight: 1.6, display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '4px 14px' }}>
+          {leyendaDieta.map((t) => (
+            <span key={t.key} style={{ whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+              <IconoDieta icono={t.icon} sin={t.sin} size={16} />{locale === 'en' ? t.labelEn : t.label}
+            </span>
+          ))}
         </p>
       )}
     </div>
@@ -985,7 +963,7 @@ interface ItemsProps {
   width: LayoutWidth;
   featuredIds: Set<string>;
   /** Ícono de respaldo del arte de un platillo sin foto, por categoría. */
-  artIcon: Map<string, string>;
+  catIcon: Map<string, string>;
   ordersEnabled: boolean;
   qtyOf: (id: string) => number;
   onAdd: (p: ProdItem, el: HTMLElement) => void;
@@ -1002,7 +980,7 @@ const ENTRAN_CON_RELOJ = 6;
 /** Piezas que dibuja una repisa de Estantes antes de «Ver los N» (F4-14). */
 const REPISA_MAX = 8;
 
-function Items({ items, locked, card, width, featuredIds, artIcon, ordersEnabled, qtyOf, onAdd, onOpen, edition, primera = false }: ItemsProps) {
+function Items({ items, locked, card, width, featuredIds, catIcon, ordersEnabled, qtyOf, onAdd, onOpen, edition, primera = false }: ItemsProps) {
   const config = useThemeConfig();
   const anim = config.animations;
   /* Estantes con carta grande (CV-38; fase 4, F4-14): la repisa dibuja
@@ -1019,11 +997,7 @@ function Items({ items, locked, card, width, featuredIds, artIcon, ordersEnabled
   };
   useEffect(() => { if (card === 'carrusel') medirRepisa(); }, [card, items.length, repisaEntera]);
 
-  /* Sin ícono propio: lo que dice su nombre, luego lo que dice el nombre de
-     su categoría con los íconos de comida concretos («Rincón Clásica» en
-     «Hamburguesas» → hamburguesa) y al final el de la categoría (UI-09). */
-  const iconFor = (p: ProdItem) => (p.icon && ICON_PATHS[p.icon] ? p.icon : null)
-    || suggestPlatoIcon(p.name) || artIcon.get(p.category_id ?? '') || 'utensils';
+  const iconFor = (p: ProdItem) => iconoDePlatillo(p, catIcon.get(p.category_id ?? ''));
   const common = (p: ProdItem) => ({
     p, icon: iconFor(p), qty: qtyOf(p.id), ordersEnabled, forceUnavailable: locked, onAdd, onOpen,
   });
@@ -1657,18 +1631,18 @@ function AddControl({ p, qty, onAdd, onOpen, quiet = false }: {
 /** Fila compacta de íconos de alérgenos/dietas — no ocultable (info de seguridad
     alimentaria), a diferencia de config.showTags que sí controla las etiquetas
     de mercadeo libres del dueño. */
-function DietaryBadges({ keys, size = 13 }: { keys: string[] | null | undefined; size?: number }) {
+function DietaryBadges({ keys, size = 18 }: { keys: string[] | null | undefined; size?: number }) {
   const { locale } = useLocale();
   if (!keys || keys.length === 0) return null;
   const known = keys.map((k) => DIETARY_TAG_MAP[k]).filter(Boolean);
   if (known.length === 0) return null;
   return (
-    <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', color: 'var(--u-text-2)' }}>
       {known.map((t) => {
         const label = locale === 'en' ? t.labelEn : t.label;
         return (
-          <span key={t.key} title={label} aria-label={label} style={{ fontSize: size, lineHeight: 1 }}>
-            {t.icon}
+          <span key={t.key} title={label} aria-label={label} role="img">
+            <IconoDieta icono={t.icon} sin={t.sin} size={size} />
           </span>
         );
       })}
@@ -1915,7 +1889,7 @@ function PiezaTile({ p, icon, qty, ordersEnabled, forceUnavailable = false, onAd
         {name}
       </h3>
       {description && <p className="ct-product-desc m-pieza-desc">{description}</p>}
-      <DietaryBadges keys={p.dietary_tags} size={15} />
+      <DietaryBadges keys={p.dietary_tags} size={20} />
       {left !== null && total !== null ? (
         <div className="m-pieza-stock" role="status">
           <span>Quedan {left} de {total}</span>
@@ -1983,7 +1957,7 @@ function ProductRow({ p, icon, qty, ordersEnabled, forceUnavailable = false, onA
           )}
         </div>
         {description && <div className="line-clamp-2 ct-product-desc m-desc">{description}</div>}
-        <DietaryBadges keys={p.dietary_tags} size={12} />
+        <DietaryBadges keys={p.dietary_tags} size={16} />
         <Price amount={displayPrice(p)} antes={precioAntes(p)} desde={precioVariable(p)} size={14} muted={unavail} />
         <PuntosPastilla precio={displayPrice(p)} propios={p.loyalty_points} apagado={unavail} />
       </div>
@@ -2036,7 +2010,7 @@ function TextRow({ p, qty, ordersEnabled, forceUnavailable = false, onAdd, onOpe
           </div>
         )}
         <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--m-sp-2)', marginTop: 'var(--m-sp-2)', flexWrap: 'wrap' }}>
-          <DietaryBadges keys={p.dietary_tags} size={12} />
+          <DietaryBadges keys={p.dietary_tags} size={16} />
           {config.showTags && !unavail && p.tags?.[0] && <Tag label={p.tags[0]} small />}
           {unavail && (
             <span className="m-badge m-badge-quiet">

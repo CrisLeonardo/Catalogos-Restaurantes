@@ -131,7 +131,7 @@ export function Price({
 /* ── Tag con ícono (mapea etiquetas conocidas) ───────────── */
 
 const TAG_MAP: Record<string, { icon: string }> = {
-  picante: { icon: 'flame' }, hot: { icon: 'flame' },
+  picante: { icon: 'picante' }, hot: { icon: 'picante' },
   nuevo: { icon: 'sparkle' }, new: { icon: 'sparkle' },
   favorito: { icon: 'star' }, fav: { icon: 'star' },
   veggie: { icon: 'leaf' }, veg: { icon: 'leaf' }, vegano: { icon: 'leaf' },
